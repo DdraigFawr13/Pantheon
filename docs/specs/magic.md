@@ -50,18 +50,18 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 - **Given** a Tier 1 character with fixture skill `chain_lightning` (Storm, Bolt, Uncommon, mana 8) at rank 1, in a fight with two standard foes f1 and f2, both with intent `strike`
 - **When** the player attacks f1 with `skill: chain_lightning` and the check is a Success
-- **Then** `foe_hit` records 1 hit on f1, a second `foe_hit` records 1 hit on f2 with `source: bolt`, and `form_applied` records `{form: bolt, skill: chain_lightning, extra: ["f2"]}`; the fight summary names both foes. With a Common Bolt, no second hit. With f2 guarding, f2's extra hit is 0. **Check:** `test_d056_bolt_extra_target`
+- **Then** `foe_hit` records 1 hit on f1, a second `foe_hit` records 1 hit on f2 with `source: bolt`, and `form_applied` records `{form: bolt, skill: chain_lightning, size: "uncommon", extra: ["f2"]}`; `condition_applied` `{foe: "f1", condition: "held", exchanges: 1}` (Storm, on the target only); the fight summary names both foes. With a Common Bolt, no second hit. With f2 guarding, f2's extra hit is 0. **Check:** `test_d056_bolt_extra_target`
 
 ### J2 Ward, Wall, Mend, Sense and Bind change the exchange (S1)
 
 - **Given** a fight with one standard foe f1, intent `heavy`
-- **When**, in separate tests: the player guards with a Common Ward and the check is a Failure; guards with a Common Wall and the check is a Success; casts a Common Mend; casts a Common Sense on f1, then attacks f1; casts a Common Bind on f1
-- **Then** Ward: `block_percent` is 0 + `ward_bonus` (10) instead of 0. Wall: f1's blow this exchange is cancelled (`form_applied` `{form: wall, cancelled: "f1"}`, no damage). Mend: `effect_applied` heal of `mend_percent` (10 %) of max HP, f1 still strikes, no Momentum is gained and an ambush is not spent. Sense: `form_applied` `{form: sense, foe: "f1"}`, and the next attack check on f1 carries +`sense_bonus` (5) for the rest of the fight. Bind: `condition_applied` `{foe: "f1", condition: "held", exchanges: 1}` and f1 deals no damage this exchange. **Check:** `test_d056_ward_wall_mend_sense_bind`
+- **When**, in separate tests: the player guards with a Common Ward and the check is a Failure; guards with a Common Wall and the check is a Success at cost, then attacks next exchange; casts a Common Mend; casts a Common Sense on f1, then attacks f1; casts a Common Bind on f1
+- **Then** Ward: `block_percent` is 0 + `ward_bonus` (10) instead of 0. Wall: `block_percent` is 100 instead of 50 this exchange, and next exchange f1's heavy blow is cut by `ward_bonus` (30 − 10 = 20 %) though the player attacked (`form_applied` `{form: wall, block_percent: 100, standing: 10}`). Mend: `effect_applied` heal of `mend_percent` (10 %) of max HP, f1 still strikes, no Momentum is gained and an ambush is not spent. Sense: `form_applied` `{form: sense, foe: "f1"}`, and the next attack check on f1 carries +`sense_bonus` (5) for the rest of the fight. Bind: `condition_applied` `{foe: "f1", condition: "held", exchanges: 1}` and f1 deals no damage this exchange. **Check:** `test_d056_ward_wall_mend_sense_bind`
 
 ### J3 A Talent of one's own (S2)
 
 - **Given** a fixture `talents.yaml` with 9 Talents, and a new character just past the Dual Offer (sworn, then `choose class`), or one who refused both gods
-- **When** the command that sets the class (or the Unwritten resolution) completes
+- **When** the next `session turn` or `pantheon play` turn starts after the class is set (or the Unwritten resolution)
 - **Then** `talent_offered` lists three distinct Talent ids (A3); `session choose talent <id>` records `talent_chosen`; `session choose talent_name "Tally of the Storm"` records `talent_named`; the sheet shows "Talent: Tally of the Storm (Uncommon)" and the rule in words. A `discount` Talent of 20 % for Bolt makes an 8-mana Bolt's `skill_spent` cost 7 (rounding as `traits.skill_cost` does today). At level 11 (Tier 2) `talent_facet_gained` records the Tier 2 facet. Rejected: a Talent not on offer, a second Talent, a name with digits or outside 2 to 40 characters, a name before a Talent is chosen. **Check:** `test_d056_talent_offer_pick_name_and_facet`
 - **Given** a save whose events predate Talents (the `saves` branch timeline)
 - **When** the next session turn or `pantheon play` turn starts
@@ -89,7 +89,7 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 - **Given** no fight; a known NPC Tam who is `wary`; a character with fixture skill `quiet_word` (Mind, Sense, Common, mana 5)
 - **When** the narrator calls `cast` in the check step with `skill: quiet_word`, `purpose: persuade`, `target: "Tam"`, `stat: presence`, `challenge_tier: 1`
-- **Then** mana is spent; a check rolls at the purpose's difficulty from `purposes.yaml` (persuade: Hard), so D-051's preview applies; on Success `disposition_changed` `{npc: "Tam", from: "wary", to: "neutral"}` is recorded and the cast list for the next prompt shows it. A second persuade of Tam that day is rejected. Mend heals `mend_percent` (once per skill per day out of fights). `open`, `find` and `cross` record `spell_worked` `{purpose, target, outcome}` for the narrator to describe. Rejected: a form `purposes.yaml` doesn't allow for the purpose, a persuade target not in `state.npcs`, an unknown purpose, a cast during a fight. **Check:** `test_d056_cast_outside_fights`
+- **Then** mana is spent; a check rolls at the purpose's difficulty from `purposes.yaml` (persuade: Hard), so D-051's preview applies; on Success `disposition_changed` `{npc: "Tam", from: "wary", to: "neutral"}` is recorded and the NPC list in the next prompt shows it. A second persuade of Tam that day is rejected. Mend heals `mend_percent` (once per skill per day out of fights). `open`, `find` and `cross` record `spell_worked` `{purpose, target, outcome}` for the narrator to describe. Rejected: a form `purposes.yaml` doesn't allow for the purpose, a persuade target not in `state.npcs`, an unknown purpose, a cast during a fight. **Check:** `test_d056_cast_outside_fights`
 
 ### J8 A skill discovered by use (S6)
 
@@ -106,7 +106,7 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 ### J10 No effect amount comes from the narrator (S1, extended by each slice)
 
 - **Given** `tool_definitions()` after each slice
-- **Then** `FightMove`, `StartFight` and `Cast` take ids, a target, a stat, a difficulty and a challenge tier, and no field for damage, healing, hits, duration, bonus or cost. **Check:** `test_d056_magic_tools_take_no_effect_amounts` (`tests/engine/test_tools.py`); it fails now because `FightMove.move` has no `cast` and `StartFight` foes have no `affinity`.
+- **Then** `FightMove`, `StartFight` and `Cast` take ids, a target, a stat, a challenge tier and (`FightMove`, `StartFight` only) a difficulty, and no field for damage, healing, hits, duration, bonus or cost. **Check:** `test_d056_magic_tools_take_no_effect_amounts` (`tests/engine/test_tools.py`); it fails now because `FightMove.move` has no `cast` and `StartFight` foes have no `affinity`.
 
 ## Decisions
 
@@ -158,8 +158,8 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 - `FightMove.move` gains `cast`. A cast rolls `_fight_terms` like an attack on the target foe (Mend: Routine at the character's own tier, no target), spends no ambush, gains no Momentum, and every standing foe strikes; on a clean outcome it applies its form. `check_preview` reads the same terms, so odds and roll agree.
 - `_end_exchange` runs `tick_conditions` (burning hits, then durations count down) before it computes `result`. A condition applied in an exchange affects that exchange's foe action, since foes act after the player.
 - `_spend_skill` replaces its overspend roll with `roll_backlash` on the same `combat` stream and one d100 roll. `skill_spent` gains `affinity`, `form` and `move` (or `purpose`), and `clean` is recorded by the check that follows; `count_use` keys `affinity:form` on clean uses only.
-- `Foe` gains `affinity: str | None`, `conditions: dict[str, int]` and `sensed: bool`. `FoeArg` gains optional `affinity` (an id from `affinities.yaml`).
-- `GameState` gains `talent`, `talent_name`, `talent_offers`, `talent_facets: list[int]`, `skill_uses: dict[str, int]`, `discovered_tiers: list[int]`, `discovery_offer: str | None`, `branch`, `branch_offers`, `strains: dict[str, int]`, `exhausted: bool`, `mends_today: dict[str, int]`, `persuaded_today: dict[str, int]`. Old saves fold to defaults. The SQLite schema (`storage/db.py`, `SCHEMA_VERSION`) is unchanged: events and model-JSON snapshots carry the new fields with defaults, and GAME-05 is met by the folds and J3's old-save test.
+- `Foe` gains `affinity: str | None`, `conditions: dict[str, int]` and `sense_bonus: int = 0`. `FoeArg` gains optional `affinity` (an id from `affinities.yaml`).
+- `GameState` gains `talent`, `talent_name`, `talent_offers`, `talent_facets: list[int]`, `skill_uses: dict[str, int]`, `discovered_tiers: list[int]`, `discovery_offer: str | None`, `branch`, `branch_offers`, `strains: dict[str, int]`, `exhausted: bool`, `mends_on: dict[str, int]`, `persuaded_on: dict[str, int]`. Old saves fold to defaults. The SQLite schema (`storage/db.py`, `SCHEMA_VERSION`) is unchanged: events and model-JSON snapshots carry the new fields with defaults, and GAME-05 is met by the folds and J3's old-save test.
 - `traits.bonuses` and `traits.skill_cost` add `talent_effects`, which work with no class trait (the Unwritten).
 - New check-step tool `Cast` (`skill`, `purpose`, `target` 1 to 80 characters, `stat`, `challenge_tier`) outside fights. New event `disposition_changed`, ladder `hostile < wary < neutral < friendly`, one step up on a clean persuade.
 - Player commands in `ui/cli/session.py` `choose`: `talent`, `talent_name` (one quoted argument), `discovery`, `branch`. `pantheon play` lists the same offers in its menu. `ensure_talent_offer` runs at the start of each session and `pantheon play` turn.
@@ -169,7 +169,7 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 **Assumptions** (become D-058 on approval; first guesses to tune in play):
 
 - A1 Sizes. Common: extra 0, ward 10, move 10, mend 10, sense 5, conditions 1. Uncommon: extra 1, ward 15, move 15, mend 15, sense 10, conditions 2. Rare: extra 1, ward 20, move 20, mend 20, sense 10, conditions 2. Epic: extra 1, ward 25, move 25, mend 25, sense 15, conditions 3. Legendary to Divine: extra 2, ward 30, move 30, mend 30, sense 15, conditions 3. `tier_step` +5. Percent bonuses cap so `block_percent` never passes 100.
-- A2 Starter canon batch, approved with this spec: 8 skills (Spark Bolt, Chain Lightning, Tideward, Mending Tide, Ember Brand (Flame Strike), Iron Guard, Quiet Word (Mind Sense), Binding Thread (Binding Bind)); 9 Talents covering the six kinds; 3 discoveries; branches for the six Attuned elements (Flame, Frost, Storm, Stone, Wind, Tide). The ids and numbers go to the owner as a short canon list at S1.
+- A2 Starter canon batch, approved with this spec: 8 skills (Spark Bolt, Chain Lightning, Tideward, Mending Tide, Ember Brand (Flame Strike), Iron Guard, Quiet Word (Mind Sense), Binding Thread (Binding Bind)); 9 Talents covering the six kinds; 3 discoveries; branches for the six Attuned elements (Flame, Frost, Storm, Stone, Wind, Tide). The ids and numbers are in "Starter batch" below.
 - A3 Talent offers: weight 1 + the number of tags shared with the character (the Unwritten: people and origin only), three distinct draws on the `world` stream; a Talent whose kind duplicates the class trait's effect (`excludes_trait`) is not offered.
 - A4 Six Talent kinds, defined above. `foresight`, `convert` and `echo` from the first draft are cut: the first overlaps Studied Mark, the other two have no clean rule.
 - A5 Discounts from class traits and Talents add up, capped at 50 %, rounded as `traits.skill_cost` rounds today (`engine/traits.py:34`).
@@ -187,7 +187,7 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 - **Morgan tries:** a fight in session play with the starter skills: Chain Lightning hits a second foe, Tideward blocks on a failed roll, Binding Thread stops a blow.
 - **Checks that fail now:** J1, J2, J4 (`held` only), J10.
-- **Files:** `world/schemas.py`: `Form`, `Skill.form`, `FormRule`, `SizeRow`, condition schema; `world/loader.py`: move `skills` out of `_LATER_TABLES`, load `forms`, `sizes`, `conditions` (only `held` used yet), reference checks for form and affinity ids; `world/data/forms.yaml`, `sizes.yaml`, `conditions.yaml`, `skills.yaml` (starter 8, `canon:`); `engine/magic.py`: `form_effect`, `apply_condition`, `tick_conditions`, `hits_after_modifiers` (guard and Bolt only); `engine/tools.py`: `cast` move, `_fight_move` calls `form_effect`; `engine/combat.py`: `held` in `_blow_percent` and guard, tick before the victory test, summary words; `engine/state.py`: fold `form_applied`, `condition_applied`, `condition_ended`, `Foe.sensed`; `tests/conftest.py` fixtures; tests.
+- **Files:** `world/schemas.py`: `Form`, `Skill.form`, `FormRule`, `SizeRow`, condition schema; `world/loader.py`: move `skills` out of `_LATER_TABLES`, load `forms`, `sizes`, `conditions` (only `held` used yet), reference checks for form and affinity ids; `world/data/forms.yaml`, `sizes.yaml`, `conditions.yaml`, `skills.yaml` (starter 8, `canon:`); `engine/magic.py`: `form_effect`, `apply_condition`, `tick_conditions`, `hits_after_modifiers` (guard and Bolt only); `engine/tools.py`: `cast` move, `_fight_move` calls `form_effect`; `engine/combat.py`: `held` in `_blow_percent` and guard, tick before the victory test, summary words; `engine/state.py`: fold `form_applied`, `condition_applied`, `condition_ended`, `Foe.sense_bonus`; `tests/conftest.py` fixtures; tests.
 - **Waits on:** M2d merged (D-057).
 
 ### S2 Talents
@@ -215,14 +215,14 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 - **Morgan tries:** persuade a wary NPC with Quiet Word; mend a wound between fights.
 - **Checks that fail now:** J7.
-- **Files:** `purposes.yaml`; `engine/tools.py` `Cast`, `_cast`; `engine/state.py` `disposition_changed`, `mends_today`, `persuaded_today` (reset by day); prompt line; tests.
+- **Files:** `purposes.yaml`; `engine/tools.py` `Cast`, `_cast`; `engine/state.py` `disposition_changed`, `mends_on`, `persuaded_on` (keyed by `state.day`); prompt line; tests.
 - **Waits on:** S1.
 
 ### S6 Discoveries
 
 - **Morgan tries:** a scripted fight series where five clean Storm Walls bring the Cordon offer.
 - **Checks that fail now:** J8.
-- **Files:** `discoveries.yaml` (starter 3, `canon:`); `engine/magic.py` `count_use`, `maybe_offer_discovery`, `choose_discovery`; `engine/tools.py` `skill_spent` payload; `ui/cli/session.py` `choose discovery`; tests.
+- **Files:** `discoveries.yaml` (starter 3, `canon:`); `engine/magic.py` `count_use`, `maybe_offer_discovery`, `choose_discovery`; `engine/tools.py` `skill_resolved` after each skill's check; `ui/cli/session.py` `choose discovery`; tests.
 - **Waits on:** S1.
 
 ### S7 Branches at Tier 2
@@ -258,22 +258,22 @@ These settle every choice the second zero-decision and critic passes listed. Whe
 **Fights (S1 unless marked).**
 
 - Every skill's `form` fixes its move: Bolt and Strike `attack`; Ward, Guard and Wall `guard`; Move `flee`; Sense, Mend and Bind `cast`; Shape is rejected in fights. A skill used with another move is rejected: "<skill> is a <form>; use <move>".
-- Size row: `sizes.yaml` row for the character's current rarity of that skill (`state.skill_rarity`, else `Skill.rarity`), plus `tier_step` × (tier − 1).
+- Size row: `sizes.yaml` row for the character's current rarity of that skill (`state.skill_rarity`, else `Skill.rarity`), plus `tier_step` × (`state.tier` − 1). Caps: `block_percent` 100, `mend_percent` 50, `move_bonus` and `sense_bonus` 30.
 - Bolt: on a clean outcome, `extra_targets` other standing foes in id order (lowest first) each take 1 hit, then guard, element and pair, then the clamp.
-- Strike: on a clean outcome the target's guard intent does not reduce hits; from Uncommon, +1 hit.
+- Strike: on a clean outcome the target's guard intent does not reduce hits; from Uncommon, +1 hit, added after the ambush multiplier, clean outcomes only.
 - Ward and Guard: `block_percent` becomes `min(100, table value + ward_bonus)` on every outcome; on Triumph and Success it is already 100.
-- Wall: as Ward, and on a clean outcome it also cancels this exchange's blow of the standing foe with the highest intent damage (ties: lowest id).
-- Move: `move_bonus` is added to the flee check.
-- Sense: on a clean outcome `Foe.sense_bonus = max(current, size sense_bonus)` for the rest of the fight; it is added to every check against that foe. A failed Sense does nothing.
+- Wall: as Ward, and Success at cost blocks 100 like Success. On a clean outcome the wall stands one more exchange: `Fight.wall = ward_bonus`, and next exchange every blow's percent is cut by it after armour (floor 0), whatever the player's move; the following `exchange_ended` clears it (payload `wall: 0`).
+- Move: `magic.bonuses` adds `move_bonus` to a flee check made with a Move skill.
+- Sense: on a clean outcome `form_applied` carries `sense_bonus` and the fold sets `Foe.sense_bonus = max(current, it)` for the rest of the fight; `magic.bonuses` adds it to every check with that foe as target, casts included. A failed Sense does nothing.
 - Mend: the check is Routine at the character's own tier; Triumph or Success heals `mend_percent`, Success at cost half of it, rounded down; rejected when HP is full.
 - Bind: on a clean outcome applies `held` for the size row's `condition_exchanges`.
-- `cast` counts as an attack-side move for class traits: Blood Up adds its attack bonus, no defence-stat swap; Beast Form blocks it as it blocks any skill (`engine/tools.py:712`). `engine/combat.py` `move_terms` gains a `cast` branch: the target foe's threat difficulty and tier, or Routine at own tier for Mend. S1's files include `move_terms`.
-- New `engine/magic.py` `bonuses(state, data, stat, move, target)` returns Sense, Talent and strain modifiers; `_check_request` adds it beside `traits.bonuses`, so `check_preview` shows it. S1 builds it with Sense; S2 adds Talents; S4 adds strain.
+- `cast` and class traits: in `traits.bonuses` only Blood Up's low-HP bonus treats `cast` as an attack; the weapon bonus, Momentum, Opening, Studied Mark and the curse stay attack-only. `defence_stat` does not swap for `cast`. `_fight_terms` uses `Approach.OTHER` for `cast`. A trait activation (`trait: true`) with `cast` is rejected; Beast Form blocks it as it blocks any skill (`engine/tools.py:712`). `engine/combat.py` `move_terms` gains a `cast` branch: the target foe's threat difficulty and tier, or Routine at own tier for Mend. S1's files include `move_terms`.
+- New `engine/magic.py` `bonuses(state, data, stat, skill, move, target)` returns Sense, Move, Talent and strain modifiers as (label, amount); `_check_request` adds it beside `traits.bonuses`, so `check_preview` shows it. S1 builds it with Sense; S2 adds Talents; S4 adds strain.
 - Hit order: `attack_hits` → ambush multiplier → guard −1 floor 0 (skipped if Strike, `held` or `shaken`) → if hits ≥ 1: weak +1 or resists −1 floor 1 (S3) → if hits ≥ 1: pair +1 (S3) → clamp to `hits_left`. Pairs read the foe's conditions before this hit's conditions apply.
 - Conditions: duration counts foe actions, starting with this exchange's (foes act after the player); `_end_exchange` first applies `burning` hits (S3), then counts every condition down, then tests for victory. The counts after the tick go in `exchange_ended`'s payload as `conditions: {foe_id: {condition: left}}`, and the fold sets them; a condition at 0 emits `condition_ended`. A foe that was `held` in the previous exchange cannot be held this exchange (no stun-lock). Re-applying any other condition keeps the longer count. In S1, `conditions.yaml` holds only `held` with `applied_by: {frost, storm, binding}`; S3 adds the rest.
-- `foe_hit` gains an optional `source` (`bolt`, `burning`, `pair`); the fold ignores it.
+- `foe_hit` gains optional `source` (`bolt` for an extra target, `burning`), `element` (`weak`, `resists` or absent) and `pair` (a pair id or absent); the fold ignores them. A pair's +1 is part of the same `foe_hit`, not a second event.
 - `form_applied` payload: `form`, `skill`, `size` (the rarity row used, after any branch `size_up`), and per form `foe`, `extra`, `cancelled`, `block_percent`, `heal`.
-- After each skill's check, a new event `skill_resolved` `{skill, affinity, form, move, clean}` (out of fights `move` is the purpose) is recorded; `count_use` folds clean ones into `skill_uses["affinity:form"]`. Skills with `pool: None` never count; a Surge-paid skill counts.
+- After each skill's check, a new event `skill_resolved` `{skill, affinity, form, move, clean}` (out of fights `move` is the purpose) is recorded; `count_use` folds clean ones into `skill_uses["affinity:form"]`. Skills whose data cost is 0 never count; a Surge-paid skill counts. `skill_resolved` is emitted after `resolve_exchange` (fights) or after the check (`Cast`), and the same function then calls `maybe_offer_discovery`. Martial skills (`affinity: None`) key as `martial:form`.
 - `Skill.form` is optional in the schema so existing fixtures load; the loader rejects a canon skill without a form.
 - Starter batch (A2) numbers: Common skills cost 5, Uncommon 8, in their pool; Mend and Bind have cooldown 2, the rest 0; ids are the names in snake case. The owner sees the list in S1's `canon:` commit.
 
@@ -288,3 +288,68 @@ These settle every choice the second zero-decision and critic passes listed. Whe
 **Branches (S7).** The hook is `level_up` reaching level 11, which runs only after the Tier 2 Trial passes. `size_up` from Divine stays Divine. `adds_condition` lasts the size row's `condition_exchanges`. With no counted uses, branches are ordered by id. S7 needs S1 and S6 only.
 
 **Second-pass outcomes.** Fixed: "landed" renamed *clean* and defined; Strike, Guard, Move effects; Sense as a stored bonus; trait mapping for `cast`; condition timing and stun-lock; hit order with guard; `skill_resolved` for counting; A8 wording; Unwritten facets; every builder choice listed by the zero-decision pass. Contested: none. Escalated: none new.
+
+## Build rules, third pass (settled after the final zero-decision check)
+
+Where these differ from text above, these win.
+
+- **Conditions from hits.** A clean Bolt or Strike applies its affinity's condition from `applied_by` to the target only (not extra targets) for 1 exchange; Bind uses the size row's `condition_exchanges`. Ward, Guard, Wall, Sense and Mend apply none. `Fight` gains `held_last: list[str]`, set from `exchange_ended`'s payload `held_ended` (foes whose `held` reached 0 that exchange). Applying `held` to a foe in `held_last` does nothing and `form_applied` or the hit's `condition_applied` is replaced by `condition_resisted` `{foe, condition}`; the move's result says "f1 shakes off the hold". `held_last` resets at each `exchange_ended`.
+- **Wall state.** `Fight` gains `wall: int = 0`, set by `form_applied` `{form: wall, standing}` and reset by `exchange_ended` `wall: 0` one exchange later.
+- **Backlash events.** `backlash_rolled` `{skill, pool, stat, percent, chance, roll, row, amount}`: `stat` is the move's stat; `amount` is the HP lost for `hp_loss` (`ceil(max_hp × 10 / 100)`, capped at `hp − 1`), else 0. The fold applies `strain` (`strains[stat] −= 5`, floor −15) and `exhausted` from `row`; `hp_loss` also emits `effect_applied` damage `source: backlash`. Mend: Success at cost uses half the percent, rounded down; the heal is `ceil(max_hp × percent / 100)`, as items heal.
+- **Talent kinds** (params, rule):
+  - `discount {target, percent}`: `target` is a form id or an affinity id; matching skills cost less (A5).
+  - `extra_target {forms, count}`: clean outcomes of these forms reach `count` more foes by the Bolt rule (for Bind, `held` also goes on them). Stacks with a Bolt's `extra_targets`.
+  - `lingering {exchanges}`: every condition you apply lasts that many more exchanges.
+  - `wounded_power {bonus}`: while HP is below half of max HP, +`bonus` to every check that uses a skill.
+  - `first_cast_free {casts}`: the first `casts` skill uses of each fight cost 0 and cannot overspend. Not outside fights.
+  - `purpose_bonus {purpose, bonus}`: +`bonus` to `Cast` checks with that purpose.
+  - Params schema: `dict[str, str | int | list[str]]`. `excludes_trait` names a class id.
+- **Talent growth.** A facet per tier 2 to 7 comes from a per-kind table in `talents.yaml` `growth`, not per Talent: `discount` percent +5 each tier; `wounded_power` and `purpose_bonus` bonus +5 each tier; `extra_target` count +1 at Tiers 2 and 4, and `check_bonus` +5 on its forms at Tiers 3, 5, 6, 7; `lingering` exchanges +1 at Tiers 2, 4, 6, and `check_bonus` +5 on Bind at Tiers 3, 5, 7; `first_cast_free` casts +1 at Tiers 2, 4, 6, and `check_bonus` +5 on free casts at Tiers 3, 5, 7. `check_bonus` goes through `magic.bonuses`. `talent_facet_gained` `{tier, params}` carries the params after the step.
+- **Talent offer timing.** One rule: `ensure_talent_offer` runs at the start of each `session turn` and `pantheon play` turn, and offers when the character has a class or the `unwritten_path` flag, no Talent and no open offer. The class's skill offer (level 1, in the class command) draws on the `world` stream first; the Talent draw comes at the next turn. The old-save test needs no fixture file: it plays a new character to `choose class` with the J3 helpers, drops every `talent_*` event, and replays the rest.
+- **Cast outside fights.** `Cast` has no difficulty field: the purpose sets it. Overspending is rejected outside fights. Out-of-fight casts set no cooldown; the daily limits replace it. Mend's `target` must be "self". A failed persuade or Mend still uses the day's attempt. The state fields are `persuaded_on: dict[str, int]` (NPC id → `state.day`) and `mends_on: dict[str, int]` (skill id → `state.day`), replacing `persuaded_today` and `mends_today`; an attempt is allowed when the stored day differs from `state.day`.
+- **Skill offers start.** The starter skills carry `classes`, so `offer_skills` starts drawing from the `world` stream at levels 1, 3 and 5. Saves are events and do not change. A replay or seeded test whose expected values shift for that reason only is re-recorded in S1's commit, which names each one; no assertion is loosened.
+- **Branches with no data.** If the main affinity has no branches, the next named affinity by A9's order that has branches is used; if none has, no offer. `adds_condition` takes `condition: <id>`.
+- **Naming.** "NPC list" means the people in the prompt; `Cast` is the tool and `cast` the fight move.
+
+## Starter batch (A2, approved with this spec)
+
+**Skills** (`skills.yaml`; mana skills unless noted; ranks need the affinity at rank 1):
+
+| id | affinity, form, rarity | cost, cooldown | classes |
+|---|---|---|---|
+| spark_bolt | Storm Bolt, Common | 5, 0 | elementalist, spellblade, wildblood |
+| chain_lightning | Storm Bolt, Uncommon | 8, 0 | elementalist, wildblood |
+| tideward | Tide Ward, Common | 5, 0 | elementalist, arcanist, cantor |
+| mending_tide | Tide Mend, Common | 5, 2 | elementalist, wildblood, cantor |
+| ember_brand | Flame Strike, Common | 5, 0 | spellblade, elementalist |
+| iron_guard | none (martial) Guard, Common | stamina 5, 0 | sellsword, warden, fistsworn, reaver |
+| quiet_word | Mind Sense, Common | 5, 0 | arcanist, cantor, seer, inquisitor |
+| binding_thread | Binding Bind, Common | 5, 2 | arcanist, hexer |
+| cordon | Storm Wall, Uncommon | 8, 0 | none (discovery only) |
+| tidal_step | Tide Move, Uncommon | 8, 0 | none (discovery only) |
+| searing_mark | Flame Sense, Uncommon | 8, 0 | none (discovery only) |
+
+**Discoveries:** cordon needs `storm:bolt` 8 clean uses; tidal_step needs `tide:ward` 6; searing_mark needs `flame:strike` 6.
+
+**Talents** (name is the suggestion; tags in brackets):
+
+- ember_thrift, Ember Thrift, Common: `discount {target: flame, percent: 20}` [flame, humans, spellblade]; excludes elementalist.
+- tide_thrift, Tide Thrift, Common: `discount {target: tide, percent: 20}` [tide, saltborn, cantor]; excludes elementalist.
+- spare_motion, Spare Motion, Common: `discount {target: guard, percent: 20}` [stone, sellsword, warden, stonekin]; excludes fistsworn.
+- forked_path, Forked Path, Uncommon: `extra_target {forms: [bolt], count: 1}` [storm, elementalist, ledger_clerk].
+- long_hold, Long Hold, Uncommon: `lingering {exchanges: 1}` [binding, frost, arcanist, hexer].
+- cornered_wolf, Cornered Wolf, Uncommon: `wounded_power {bonus: 10}` [beast, fenfolk, wildblood, reaver]; excludes reaver.
+- opening_spark, Opening Spark, Uncommon: `first_cast_free {casts: 1}` [cutpurse, spellblade, toll_ferry_orphan].
+- honest_tongue, Honest Tongue, Common: `purpose_bonus {purpose: persuade, bonus: 10}` [mind, cantor, humans, shrine_sweeper].
+- far_eye, Far Eye, Common: `purpose_bonus {purpose: find, bonus: 10}` [wind, wayfinder, seer, ledger_clerk].
+
+**Branches** (`favours`, modifier):
+
+- Flame: wildfire (bolt, size_up); brand (strike, size_up).
+- Frost: rime (bolt, size_up); glacier (ward, size_up).
+- Storm: thunder (bolt, size_up); static (wall, size_up).
+- Stone: quake (strike, adds_condition shaken); bulwark (ward, size_up).
+- Wind: gale (move, size_up); squall (bolt, adds_condition blinded).
+- Tide: undertow (bolt, adds_condition held); current (mend, size_up).
+
+**Third-pass outcomes.** Fixed: all 17 findings of the final zero-decision check (Wall now lingers instead of repeating a clean guard; Talent kinds, growth and starter content written out; Sense and Move plumbing; trait mapping for `cast`; stun-lock state; conditions from hits; element and pair payloads; skill offer stream shift; `skill_resolved` timing; martial key; `Cast` limits and day keys; backlash payload and rounding; one Talent offer rule; Strike order; branch fallback; naming). Contested: none. Escalated: none.
