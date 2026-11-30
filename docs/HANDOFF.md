@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-11-06. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-11-30. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,21 +12,19 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-11-30 Magic rework planned with the owner (four forms, links under Design forms): D-056 (magic is tuned: element + form skills, Talents, discovered skills, sub-affinities, foe elements, conditions, out-of-fight spells, one backlash table) and D-057 (M2c S2 waits for an Oath rethink). Spec `docs/specs/magic.md` approved by the owner (D-058) and merged as PR #32. Oath round 1 form to follow.
+
 - 2026-11-06 M2c spec written and checked (`docs/specs/m2c-story-tools.md`, page https://claude.ai/artifact/GfdX54qwRPPpbFnmqNV6Sz, PR #31 draft): three fresh checks plus two re-checks, findings sorted in the spec; canon gaps G-40 to G-42; three questions for the owner (Open questions). `scripts/render_doc.py` renders any docs Markdown file to a phone page. S1 (people and places) is built on PR #31 (D-055 Assumed): tools, data, folds, prompt, Ledger, screen `cast` and `places`, Journal cards; local checks green. Not yet done: a screenshot of the new Journal cards (VER-06) and republishing the Table page, a fresh reviewer's pass of the S1 diff against the spec, the owner's spec approval.
 - 2026-11-06 `pantheon play` gear commands (`use`, `equip`, `unequip`, no turn, D-047), the game page's Journal links to the chronicle, and the play skill refreshes the chronicle page at Stop.
 - 2026-11-06 `pantheon chronicle` and the `/chronicle` skill (D-054, Accepted; PR #29 merged, owner approved): the story so far from the save as Markdown (playtest shape) or a phone page; tests in `tests/test_chronicle.py`. Page URL under Pages.
 - 2026-11-06 Design audit of M1d to M1f (owner chose design only): `docs/audit/2026-11-06-design.md`, 28 findings (3 strongly recommended: M2 plan stale, architecture section 3 stale, tapped options undecided). PR #23. Owner: "Do as you recommend": all 28 accepted (D-049); 23 fixed in e9f2a6f. Re-run pacing sim: 9.9 h to the Tier 2 Trial against D-014's 7 h target, median fight 6 exchanges (estimates; owner's fight playtest decides any retune).
 
 - 2026-11-06 M1.7 (D-041): `pantheon session` runs each turn step as a command; `/play` skill; `play-guard` hook (rules: D-044 (1)); saves as a text dump on the `saves` branch; the Pantheon Table page (https://claude.ai/artifact/WoBEwUTajnMQTrPV1NBJ3b) shows story, Character, Journal and Gear tabs from `session screen` JSON and sends taps to the session as comments.
-- 2026-11-06 D-042: 25 base classes with traits and blurbs (`world/data/classes.yaml`, power_tiers.md table, gods' favoured classes); `class-design` skill; roster page https://claude.ai/artifact/96Gk7pos2FRTar4ezcyRfS.
-- 2026-11-06 First session play, five turns: `docs/playtests/2026-11-06-session-play.md`. The owner: "the game works and the fundamentals are fun", the writing needs work and maybe shortening to move quicker ("we can get to that later"). Ddraig Fawr (he/him), Elementalist attuned to Storm, Enchanter, sworn to Ysmere; timeline `ddb27b36` on the `saves` branch.
-- 2026-11-06 M1d on PR #19: #16 merged in (its tests moved from the cut Wager-bound to Warden). Nine solo fight traits (D-045) as data in `world/data/combat.yaml` `traits`, read by `engine/traits.py`, through `CheckRequest.bonus`; `choose attunement <element>`. Session play runs fights (a picked fight option rolls first, a Downed turn runs by itself, `session tool --file`). LitRPG direction (D-046).
-- 2026-11-06 M1e on PR #19 (D-047, the owner's numbers, XP 15 % above the first draft): tier-scaled XP, foe XP and body loot, `grant_loot`, `adjust_inventory`, `adjust_currency`, five canon items, gear and tonics, `session use/equip/unequip`. `scripts/pacing_sim.py` estimates 7.0 h to Tier 2, so D-014 says about 7. M1f: `pantheon roll`, `sheet`, `log`. Game page: fight panel, Gear tab, Codex tab with sub-tabs and search. Scripted check: `docs/playtests/2026-11-06-m1-fight-check.md`.
 
 ## Next
 
 1. Audit fixes merged as PR #24 (owner approved 2026-11-06).
-2. **M2a merged as PR #27; M2b merged as PR #28** (owner approved 2026-11-06; D-053 Accepted): both play paths cap retries at a try plus 2, record dropped calls and fall back after three refused narrations; `pantheon play` has D-050's odds and preview through `engine/preview.py`. Spec `docs/specs/m2b-reliability.md` (shipped). **Next: finish M2c S1 on PR #31**: screenshot the Journal cards and republish the Table page, run a fresh `reviewer` over the S1 diff against the spec, then mark the PR ready on the owner's approval; then S2 (Oaths and Burdens) and S3 (clocks); the owner answers the spec's three Open questions.
+2. **M2a merged as PR #27; M2b merged as PR #28** (owner approved 2026-11-06; D-053 Accepted): both play paths cap retries at a try plus 2, record dropped calls and fall back after three refused narrations; `pantheon play` has D-050's odds and preview through `engine/preview.py`. Spec `docs/specs/m2b-reliability.md` (shipped). **Next (D-057): M2c S3 (clocks) and M2d; S2 waits for the Oath round. Then magic S1 to S7 (`docs/specs/magic.md`, BUILD_PLAN "Magic"), one fresh session per slice, before M3.5.** Earlier note: finish M2c S1 on PR #31: screenshot the Journal cards and republish the Table page, run a fresh `reviewer` over the S1 diff against the spec, then mark the PR ready on the owner's approval; then S2 (Oaths and Burdens) and S3 (clocks); the owner answers the spec's three Open questions.
 3. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 4. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
 5. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
@@ -44,6 +42,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
 
 ## Design forms (owner's answers live in each page's database)
+
+- Magic (D-056): round 1 https://claude.ai/artifact/XdSjaT6p9n6NaRSkGdQ989, round 2 https://claude.ai/artifact/AFzkN7dokoG6XfD67jsfx9, review https://claude.ai/artifact/WAczHUTtro8c2wJrFVD4V3, final (approved) https://claude.ai/artifact/Cqd5H3ujiTYAzgXRmwRL14, spec approval https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV (spec `docs/specs/magic.md`, checked in three passes; awaiting the owner).
 
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
 - M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP

@@ -54,7 +54,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-009 Overspending risks a permanent Injury
 
-- **Status:** Accepted (2026-10-30)
+- **Status:** Accepted (2026-10-30); amended by D-056 (2026-11-30): the Injury roll becomes the worst row of one backlash table
 - **Decision:** Mana or stamina may go up to 50 % below zero; afterwards a d100 roll at 2 % per 1 % overspent gives a permanent Injury, curable only by Rare+ Life skills or high-grade alchemy (what those are is open, G-18; until then no cure is built).
 - **Why:** owner's round 3 note. Gives Life and alchemy a purpose.
 
@@ -90,7 +90,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-015 First version scope and phone play
 
-- **Status:** Accepted (2026-10-30)
+- **Status:** Accepted (2026-10-30); amended by D-056 (2026-11-30): sub-affinities move into the first version
 - **Decision:** First playable version (through M3.5): the Ford Reaches, Tier 0 to Tier 2, the opening, bounties, crafting and professions, one rival, the first rift, the Unwritten path, the sealed affinity's first trace. A minimal phone web page arrives at M2.5. After: tactical combat, sub-affinities, full Oath list, codex and journal, romance (Standing plus flags), companions, holdings, prophecy, images (off until the owner sets a monthly cap).
 - **Why:** owner's keep list and final plan.
 
@@ -359,4 +359,22 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (2026-11-06; M2c is approved scope, D-052 (3); the spec `docs/specs/m2c-story-tools.md` awaits the owner's approval and its three Open questions)
 - **Decision:** The spec's assumptions A1 to A11, in short: the only region tier cap is the Ford Reaches' 3, applied to every `introduce_npc` call until the character's region is state (G-40); clock causes are data the owner's canon round sets; a Breach's atonement petition lasts 90 days and an unanswered later Oath offer 30; Oath slots by tier live in `rewards.yaml` from `world/power_tiers.md`; a god offers only at Standing 0 or more; `Hook.atones` names the Oath a petition restores; a later Oath adds 1 rank with no cap; duplicate names match when every word of the shorter is in the longer, articles dropped. S1 (people and places) is built on PR #31 from these.
 - **Why:** each is a number or rule canon leaves open; the spec records the alternatives and the owner's round can change any of them before S2.
+
+## D-056 Magic is tuned, not rebuilt: element + form skills, Talents, discovered skills, backlash
+
+- **Status:** Accepted (2026-11-30, the owner approved the final plan: "Approved, write the spec")
+- **Decision:** Keep affinities, skills and mana (D-008 stands). The first version of magic adds: (1) every skill is written as affinity + form + size (spell forms Bolt, Ward, Wall, Sense, Mend, Bind, Shape; martial forms Strike, Guard, Move), size from rarity and scaled by tier, all effects through one engine tool with a fixed effect list; (2) a **Talent** per character: at awakening the engine offers three, built from the character's named affinities, people, class and origin, the player picks one and names it (the narrator suggests a name); it changes how that character's skills work, sits on the Ledger with a rarity, and gains a facet each tier; the Unwritten get one from their origin; (3) **discovered skills**: the engine counts the character's own use of skills that cost mana or stamina and, after repeated or striking use, offers a skill of that shape from data, at most one per tier, on top of class picks; it is the character's discovery and the Ledger only records it; the Unwritten learn from teachers and shards instead; (4) a personal **sub-affinity** at Tier 2 for named affinities (amends D-015); (5) foes get affinities with weak and resistant elements and a short list of combining pairs; (6) **conditions on foes** that act on their shown intents; (7) out-of-fight spells (open, mend, find, cross, persuade) through engine checks with set difficulties; none hides deeds from records, disguises a tier or switches off another's skills, and persuasion never forces an Oath or a sworn word; (8) one shared **backlash** table flavoured by affinity, rolled on overspending mana or stamina; every row hits the body (HP, a stat penalty, exhaustion) and the worst is D-009's permanent Injury (amends D-009); (9) the Unwritten use shard skills by paying mana or stamina, limited by their existing caps. After the first version: push levels 1 to 3 for spells and martial skills, changed ground as Terrain, rituals, full spell composition at higher tiers, a light Ledger debt. Rejected: Favor per god in place of mana, spoken vows, rift-glass fuel, rewriting the Ledger.
+- **Why:** the owner's words: spells should "have impact", and "there is really nothing unique or special about any individual"; a Talent should be "unique to the person and change how they use spells and abilities". No skill data exists yet (`world/loader.py:181`), so the shape can change before M3.5 writes the content. Forms: https://claude.ai/artifact/XdSjaT6p9n6NaRSkGdQ989, https://claude.ai/artifact/AFzkN7dokoG6XfD67jsfx9, https://claude.ai/artifact/WAczHUTtro8c2wJrFVD4V3, https://claude.ai/artifact/Cqd5H3ujiTYAzgXRmwRL14. A sealed-canon review shaped (2), (3), (7), (8) and (9) (WLD-04).
+
+## D-057 M2c S2 (Oaths) waits for an Oath rethink; magic is built before M3.5
+
+- **Status:** Accepted (2026-11-30, the owner's review answers)
+- **Decision:** Build M2c S3 (clocks) and M2d (bounties) next; S2 (later Oaths, Burdens, Breaches) waits for an Oath design round, because the owner said Oaths give "the same kind of thing", Burdens "feel like rules, not story" and Oaths "come too early or too easily". The magic work (D-056) gets its own spec and is built after M2 and before M3.5.
+- **Why:** building S2 now would build rules the owner wants changed; S3 and M2d don't touch Oaths.
+
+## D-058 Magic spec: assumptions and starter batch
+
+- **Status:** Accepted (2026-11-30, the owner approved `docs/specs/magic.md` on its spec form, https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV)
+- **Decision:** Build the magic spec's seven slices S1 to S7 after M2d (D-057), with its assumptions A1 to A12, its build rules and its starter batch (11 skills, 9 Talents, 3 discoveries, 12 branches) as first guesses. The Elementalist's Attuned trait stays separate from Talents, and Elementalists are not offered elemental discount Talents. The owner wants a much wider variety of content later (M3.5 and after).
+- **Why:** the owner chose every recommended option; numbers are data, tuned by play (GAME-04, D-039).
 

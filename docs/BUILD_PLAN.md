@@ -185,6 +185,12 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 
 **Acceptance:** roadmap M3 (60-turn run within budget; turn-3 fact recalled at turn 55). **You test:** one long session on your phone.
 
+## Magic (D-056 to D-058; after M2d, before M3.5; 7 sessions, estimate)
+
+Spec: `docs/specs/magic.md` (approved 2026-11-30). One build session per slice, each with its own tests: S1 forms and sizes in fights, with `held`; S2 Talents; S3 conditions and foe elements; S4 backlash; S5 magic outside fights; S6 discoveries; S7 branches at Tier 2. S2 to S6 need only S1; S7 needs S1 and S6. S2 and S3 start with a mock-up you approve.
+
+**You test:** each slice's "Morgan tries" line in the spec; after S3, a recorded fight playtest. M3.5's skill batches are then written as element + form + size.
+
 ## M3.5: First content pass (2 to 3 sessions, plus canon review rounds)
 
 Canon batches for your approval (`canon:`), each a small PR:
