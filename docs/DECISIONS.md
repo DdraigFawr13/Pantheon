@@ -371,3 +371,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Accepted (2026-11-30, the owner's review answers)
 - **Decision:** Build M2c S3 (clocks) and M2d (bounties) next; S2 (later Oaths, Burdens, Breaches) waits for an Oath design round, because the owner said Oaths give "the same kind of thing", Burdens "feel like rules, not story" and Oaths "come too early or too easily". The magic work (D-056) gets its own spec and is built after M2 and before M3.5.
 - **Why:** building S2 now would build rules the owner wants changed; S3 and M2d don't touch Oaths.
+
+## D-058 Magic spec: assumptions and starter batch
+
+- **Status:** Accepted (2026-11-30, the owner approved `docs/specs/magic.md` on its spec form, https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV)
+- **Decision:** Build the magic spec's seven slices S1 to S7 after M2d (D-057), with its assumptions A1 to A12, its build rules and its starter batch (11 skills, 9 Talents, 3 discoveries, 12 branches) as first guesses. The Elementalist's Attuned trait stays separate from Talents, and Elementalists are not offered elemental discount Talents. The owner wants a much wider variety of content later (M3.5 and after).
+- **Why:** the owner chose every recommended option; numbers are data, tuned by play (GAME-04, D-039).
+

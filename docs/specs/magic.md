@@ -1,6 +1,6 @@
 # Magic: element + form skills, Talents, discovered skills, backlash
 
-- **Status:** Draft, checked (paraphrase, critic and zero-decision passes on 2026-11-30; findings sorted at the end)
+- **Status:** Approved (2026-11-30, owner's spec form https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV: all 7 slices, starter content as first guesses, Attuned stays separate from Talents). Checked in three passes; findings sorted at the end.
 - **Planned in:** round 1 https://claude.ai/artifact/XdSjaT6p9n6NaRSkGdQ989, round 2 https://claude.ai/artifact/AFzkN7dokoG6XfD67jsfx9, review https://claude.ai/artifact/WAczHUTtro8c2wJrFVD4V3, final plan (approved 2026-11-30) https://claude.ai/artifact/Cqd5H3ujiTYAzgXRmwRL14. **Decisions:** D-056 (this design), D-057 (build order), D-008 (mana stays), D-009 and D-015 (amended by D-056), D-045 (class traits; foes do not roll), D-050 and D-051 (odds and previews). Assumptions A1 to A12 below become D-058 on approval.
 
 **Terms.**
@@ -239,8 +239,8 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 ## Open questions
 
-- Do the A1 sizes and A2 starter names suit the owner, or should a short content form set them first? Proposed: approve as first guesses; play tunes them.
-- Should the Elementalist's attunement stay separate from its Talent? Proposed: separate; a Talent offer for an Elementalist excludes `discount` on the attuned element, which Attuned already gives.
+- Do the A1 sizes and A2 starter names suit the owner, or should a short content form set them first? Decided (owner, 2026-11-30): first guesses; play tunes them. The owner wants a much wider variety later.
+- Should the Elementalist's attunement stay separate from its Talent? Decided (owner, 2026-11-30): separate; an Elementalist is not offered elemental `discount` Talents.
 
 ## Findings from the checks (2026-11-30)
 
