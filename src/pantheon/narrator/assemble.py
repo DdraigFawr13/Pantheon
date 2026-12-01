@@ -25,11 +25,12 @@ SCENE_LENGTH = "150 to 250 words"  # The one home of the scene length (D-033 as 
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
     f"[Narrator: write the scene once: {SCENE_LENGTH}, third person, past tense, close on the character, in "
-    "plain everyday prose. The character reasons on the page, using stats by name, with a dry italic thought "
-    "now and then. Numbers only from the sheet or this turn's results; never state dice. Invent no "
-    "belongings and no injury the result did not give. Move the scene forward with something new, and never "
-    "reuse an image or phrase from earlier turns. Weigh what could be done next and what each choice would "
-    "cost, then end on a hook. No lists or headings. Never decide the player's next action.]"
+    "plain everyday prose, told like a straightforward storyteller: concrete detail, and the scene's actions "
+    "carry the story. No literary flourishes, little inner monologue, no italic thoughts. Numbers only from "
+    "the sheet or this turn's results; never state dice. Invent no belongings "
+    "and no injury the result did not give. Move the scene forward with something new, and never "
+    "reuse an image or phrase from earlier turns. Say plainly what could be done next and what each choice "
+    "would cost, then end on a hook. No lists or headings. Never decide the player's next action.]"
 )
 
 
