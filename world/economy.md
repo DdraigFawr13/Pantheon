@@ -20,6 +20,7 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | Sword | 15 sp |
 | Chain shirt | 3 gp |
 | Healing tonic (Common) | 2 sp |
+| Curing one Injury (a shrine priest or a Tallyhouse physician, plus 3 days' rest) | 5 gp |
 | Tallyhouse registration | 5 sp |
 | Tier 1 bounty, typical reward | 5 to 30 sp |
 | Shard fragment (Common) | 1 gp |

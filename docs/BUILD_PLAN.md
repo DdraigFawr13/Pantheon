@@ -18,13 +18,13 @@ Session estimates are estimates (REP-01), assuming 1 session is about 2 to 3 hou
 | Package | Why | From | Status |
 |---|---|---|---|
 | pydantic v2, rich, pytest, pytest-cov, hypothesis, ruff, mypy | SPEC section 3 | M0 | Approved |
-| fastapi | SPEC section 3 "Second UI"; needed early for the phone page (D-015); server-sent events written by hand | M2.5 | Approved |
-| uvicorn | The server that runs FastAPI | M2.5 | Approved (D-019) |
+| fastapi | SPEC section 3 "Second UI"; was for a local phone page (D-015) | M5 or later | Not needed now (D-069): the Table page is the phone page |
+| uvicorn | The server that runs FastAPI | M5 or later | Approved (D-019); not needed now (D-069) |
 | PyYAML | Parse YAML frontmatter (WLD-01) and data tables | M0 | Approved (D-019) |
 | anthropic | LLM adapter for both Anthropic and Ollama (OPS-01, D-020) | M2 | Approved (D-019) |
-| jinja2 | Server-rendered HTML for the phone page | M2.5 | Approved (D-019) |
+| jinja2 | Server-rendered HTML for a local page | M5 or later | Approved (D-019); not needed now (D-069) |
 
-HTMX loads from a pinned CDN script on the phone page; no build step.
+HTMX would load from a pinned CDN script on a local page; no build step. Not needed while the Table page is the phone page (D-069).
 
 ## Data layout
 
@@ -174,10 +174,9 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 
 ## M2.5: Phone page (1 session)
 
-- FastAPI app on the owner's Windows PC (D-021): one page with the prose stream (SSE), a text box, suggested-action buttons, and the status panel (HTMX partial) rendered from state. No accounts; reachable on home Wi-Fi and through Tailscale only.
-- `start.bat` one-click launcher for the game (it no longer starts Ollama, D-032) and a short setup guide: install uv and Tailscale (and Ollama only for a local model, started with `OLLAMA_CONTEXT_LENGTH=32768`, D-027), allow the port in Windows Firewall.
+Spec: `docs/specs/phone-page.md` (approved 2026-12-01, D-069). The Pantheon Table page is the phone page, played through your subscription with no API cost; no local server. One build slice after your fight playtest, starting with a mock-up you approve: a nicer, simpler page, the last 3 turns folded above the scene, a roll moment for Hard checks and harder, and the Character tab opening on a level-up, a class choice or a sworn Oath. A small separate slice builds G-44 (healers cure an Injury for 5 gp and 3 days) and G-45 (the engine records the last shrine).
 
-**Acceptance:** roadmap M2.5. **You test:** play the opening on your phone, at home and once over Tailscale.
+**Acceptance:** roadmap M2.5. **You test:** play the opening on your phone from the Table page, unfold Earlier, preview a Hard check and tap Go, level up once.
 
 ## M3: Memory (2 to 3 sessions)
 

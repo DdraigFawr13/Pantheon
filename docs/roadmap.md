@@ -48,9 +48,9 @@ Built in M1.5 to M1.7: the `LLMClient` protocol, the Anthropic adapter, `MockCli
 
 ## M2.5: Phone page
 
-- Minimal web page served locally: prose stream, text input, suggested actions, status panel rendered from state (D-015).
+- The Pantheon Table page is the phone page (D-069): prose, text input, suggested actions and the status panel rendered from the screen data, narrated by a Claude Code session through the owner's subscription. Adds the last 3 turns, a roll moment for Hard checks and harder, and the sheet on big moments, in a simpler page. No local server.
 
-**Acceptance:** the opening plays end to end on a phone browser on the local network.
+**Acceptance:** the opening plays end to end on the owner's phone from the Table page, with a Claude Code session narrating.
 
 ## M3: Memory (MEM-01 to MEM-04)
 

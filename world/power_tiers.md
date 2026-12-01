@@ -72,9 +72,9 @@ Spells cost mana; martial skills cost stamina. Pools refill fully after a rest a
 
 **Rest.** A **full rest** is about 6 hours somewhere safe (an inn bed, a guarded camp, a shrine). It refills HP, mana and stamina and clears cooldowns. Nobody rests inside a rift or on hostile ground. A **short rest** is about 1 hour anywhere not hostile: it recovers 25 % of maximum mana and stamina and 10 % of maximum HP, at most twice between full rests. Only a full rest counts as "a rest" for anything that lasts until the next rest or is counted between rests; a short rest ends none of them.
 
-**Shrines.** Every town has a shrine to the Hands; Greywater Shrine is the Ford Reaches' great shrine. A character returns at the last shrine where they rested or prayed; Cinder Ford's shrine counts from the start.
+**Shrines.** Every town has a shrine to the Hands; Greywater Shrine is the Ford Reaches' great shrine. A character returns at the last shrine where they rested or prayed; Cinder Ford's shrine counts from the start. The shrines are in Cinder Ford, Halewick, Kaulgard, Saltmere, Halcyr and Sorrowfield, and Greywater Shrine itself.
 
-**Overspending:** a character may spend up to 50 % of a pool's maximum below zero. Afterwards the engine rolls for a permanent **Injury**: the chance is 2 % for each 1 % of the pool overspent. An Injury is a lasting penalty (-10 to one stat, or -1 rank to one skill) curable only by a Rare or better Life skill or high-grade alchemy.
+**Overspending:** a character may spend up to 50 % of a pool's maximum below zero. Afterwards the engine rolls for a permanent **Injury**: the chance is 2 % for each 1 % of the pool overspent. An Injury is a lasting penalty (-10 to one stat, or -1 rank to one skill) curable by a Rare or better Life skill or high-grade alchemy, or by a shrine priest or a Tallyhouse physician for 5 gp and 3 days' rest.
 
 ## Classes
 

@@ -130,7 +130,8 @@ strong { font-weight:700; }
 
 
 def main() -> None:
-    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):  # `--help` once wrote the page to a file named so.
+    # `--help` once wrote the page to a file named so, and a `.md` path once overwrote BUILD_PLAN.md (PR #41).
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-") or not sys.argv[1].endswith(".html"):
         sys.exit("usage: python3 scripts/render_plan.py <out>.html")
     out_path = Path(sys.argv[1])
     commit = subprocess.run(
