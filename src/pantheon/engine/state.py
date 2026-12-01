@@ -142,6 +142,7 @@ class GameState(BaseModel):
     sworn_day: dict[str, int] = Field(default_factory=dict)  # Oath id to the day it was sworn.
     breached: list[str] = Field(default_factory=list)  # Oaths whose gifts are suspended until atoned.
     boon_choice: str | None = None  # weapon or shield: Kaul's forged boon.
+    rerolls_on: dict[int, int] = Field(default_factory=dict)  # Day to Fair Wager rerolls used that day.
     standing: dict[str, int] = Field(default_factory=dict)
     coin: int = 0  # Whole silver.
     coin_cp: int = 0  # Copper beyond the silver, 0 to 11 (12 cp = 1 sp).
@@ -289,6 +290,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.free_points -= 1
         case "check_resolved":
             state.checks_made += 1
+        case "check_rerolled":
+            state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "effect_applied":
             if payload["kind"] == "damage":
                 state.wounds += payload["amount"]
@@ -364,6 +367,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "exchange_ended":
             state.mana_spent -= payload["mana_regen"]
             state.stamina_spent -= payload["stamina_regen"]
+            oath_regen = payload.get("oath_regen", {})  # An Oath's gift (D-059); absent in older events.
+            state.wounds -= oath_regen.get("hp", 0)
+            state.mana_spent -= oath_regen.get("mana", 0)
+            state.stamina_spent -= oath_regen.get("stamina", 0)
             state.cooldowns = {k: v - 1 for k, v in state.cooldowns.items() if v > 1}
             if state.fight is not None:
                 state.fight.exchange += 1

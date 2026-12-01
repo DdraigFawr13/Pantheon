@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pantheon.engine.checks import final_outcome
 from pantheon.engine.timeline import Simulation
 
 _OUTCOME_WORDS = {
@@ -17,7 +18,8 @@ def render(sim: Simulation) -> str:
     parts = ["The narrator falls silent for a moment. The Ledger records only this:"]
     if results:
         for payload in results:
-            outcome = _OUTCOME_WORDS.get(str(payload.get("outcome")), "an unclear result")
+            final = final_outcome(sim.events, str(payload.get("check_id")))  # A reroll binds (D-059).
+            outcome = _OUTCOME_WORDS.get(str(final), "an unclear result")
             stakes = str(payload.get("stakes") or "your attempt")
             parts.append(f"- {stakes}: {outcome}.")
     else:

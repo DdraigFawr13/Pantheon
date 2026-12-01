@@ -6,6 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
+from pantheon.engine.oaths import gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import Evolution, GameData, Skill, Trait
 
@@ -59,12 +60,18 @@ def bonuses(
     target: str | None = None,
     activating: bool = False,
     category: str | None = None,
+    flags: frozenset[str] = frozenset(),
 ) -> list[tuple[str, int]]:
     """Each trait bonus on this check, as (trait name, amount). `activating`: the move uses the trait now.
 
-    `category` is the check's everyday skill (G-14), for traits such as Kitcraft.
+    `category` is the check's everyday skill (G-14), for traits such as Kitcraft. `flags` are the check's
+    `search` and `wilds` marks, which an Oath's `check_bonus` gift reads (D-059).
     """
     found: list[tuple[str, int]] = []
+    if flags:
+        for oath, gift in gifts_of(state, data):
+            if gift.kind == "check_bonus" and gift.params.get("flag") in flags:
+                found.append((oath.name, int(gift.params["amount"])))
     weapon = data.item_of(state.equipped.get("weapon", ""))
     if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
         found.append((weapon.name, weapon.attack_bonus))

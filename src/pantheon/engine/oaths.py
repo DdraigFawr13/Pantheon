@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine.checks import Outcome, resolve_check
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
@@ -192,3 +193,47 @@ def oath_view(state: GameState, data: GameData) -> list[dict[str, Any]]:
             }
         )
     return view
+
+
+def rerolls_left(state: GameState, data: GameData) -> int:
+    """Fair Wager rerolls left today: the active `reroll` gifts' count less those used (D-059)."""
+    count = sum(int(g.params["count"]) for _, g in gifts_of(state, data) if g.kind == "reroll")
+    return max(0, count - state.rerolls_on.get(state.day, 0))
+
+
+def rerollable(sim: Simulation) -> str | None:
+    """The check a reroll would replace now, or None: the last call rolled it, it failed by the dice, out of
+    a fight, nothing rerolled this turn, and a reroll is left today (Build rules, Reroll)."""
+    check_id = sim.last_check
+    if check_id is None or sim.rerolled or sim.state.fight is not None:
+        return None
+    if sim.checks.get(check_id) is not Outcome.FAILURE or not rerolls_left(sim.state, sim.rules.data):
+        return None
+    return check_id
+
+
+def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
+    """Roll a failed check again on the `checks` stream against the same terms; the new outcome binds."""
+    if rerollable(sim) != check_id:
+        if not rerolls_left(sim.state, sim.rules.data):
+            raise Rejected("no reroll is left today")
+        raise Rejected(
+            "a reroll needs a failed check, out of a fight, with nothing else done since it rolled "
+            "and no reroll yet this turn"
+        )
+    result = resolve_check(sim.rng, sim.check_requests[check_id])
+    if result.automatic:
+        raise Rejected("the tier gap decided that check, so a reroll cannot change it")
+    sim.checks[check_id] = result.outcome
+    sim.rerolled = True
+    sim.emit(
+        "check_rerolled",
+        {
+            "check_id": check_id,
+            "outcome": result.outcome.value,
+            "roll": result.roll,
+            "chance": result.chance,
+            "complication": result.complication,
+        },
+    )
+    return {"check_id": check_id, "outcome": result.outcome.value, "complication": result.complication}
