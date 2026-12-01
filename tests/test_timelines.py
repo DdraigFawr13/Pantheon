@@ -19,7 +19,7 @@ def run(tmp_path: Path, *args: str) -> int:
 
 
 def two_turns(tmp_path: Path) -> str:
-    _, _, tid = play(tmp_path, [*NEW_GAME, "1", "1", "Who speaks?", "/quit"], [*talk(), *narration()])
+    _, _, tid = play(tmp_path, [*NEW_GAME, "1", "1", "1", "Who speaks?", "/quit"], [*talk(), *narration()])
     return tid
 
 
@@ -68,7 +68,7 @@ def test_game05_a_bad_save_gives_a_message_and_stays_untouched(tmp_path: Path, c
 
 def test_resuming_asks_a_choice_left_open_when_the_game_closed(tmp_path: Path) -> None:
     play(tmp_path, NEW_GAME, talk())  # Input ends at the class prompt, right after the opening.
-    _, state, _ = play(tmp_path, ["1", "1", "/quit"], [])
+    _, state, _ = play(tmp_path, ["1", "1", "1", "/quit"], [])  # Class, profession, offered skill.
     assert state.class_id is not None
     assert state.profession is not None
 
@@ -76,7 +76,7 @@ def test_resuming_asks_a_choice_left_open_when_the_game_closed(tmp_path: Path) -
 def test_eng11_narrator_moves_the_calendar_and_the_player_sees_it(tmp_path: Path, capsys: Any) -> None:
     walk = ToolCall("t", "advance_time", {"span": "days", "count": 3, "reason": "the road north"})
     script = [*talk(), *narration(walk)]
-    _, state, _ = play(tmp_path, [*NEW_GAME, "1", "1", "I walk north", "/quit"], script)
+    _, state, _ = play(tmp_path, [*NEW_GAME, "1", "1", "1", "I walk north", "/quit"], script)
     assert state.day == 3
     out = capsys.readouterr().out
     assert "Time passes (the road north)." in out

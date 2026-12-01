@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
+RARITIES: tuple[Rarity, ...] = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "divine")
 _ID = r"^[a-z][a-z0-9_]*$"
 
 
@@ -113,11 +114,55 @@ class BaseClass(_Strict):
     blurb: str = ""  # One line on how the class feels to play, for the character page.
 
 
+Form = Literal["bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike", "guard", "move"]
+FORMS: tuple[Form, ...] = ("bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike", "guard", "move")
+
+
+class FormRule(_Strict):
+    """What a skill's form does in a fight: the move it rides (`none`: Shape, which works only outside fights)."""
+
+    id: Form
+    move: Literal["attack", "guard", "flee", "cast", "none"]
+
+
+class SizeRow(_Strict):
+    """How big a form's effect is at one rarity (docs/specs/magic.md A1)."""
+
+    extra_targets: int = Field(ge=0)
+    ward_bonus: int = Field(ge=0)
+    move_bonus: int = Field(ge=0)
+    mend_percent: int = Field(ge=0)
+    sense_bonus: int = Field(ge=0)
+    condition_exchanges: int = Field(ge=1)
+
+
+class Sizes(_Strict):
+    rows: dict[Rarity, SizeRow]
+    tier_step: int = Field(ge=0)  # Added per tier above 1 to ward, move, mend and sense.
+
+    @model_validator(mode="after")
+    def _every_rarity_has_a_row(self) -> Sizes:
+        missing = [r for r in RARITIES if r not in self.rows]
+        if missing:
+            raise ValueError(f"sizes: no row for {missing}")
+        return self
+
+
+class Condition(_Strict):
+    """A state on a foe that changes what its shown intent does (magic S1: `held`; S3 the rest)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    effect: Literal["no_blow"]
+    applied_by: tuple[str, ...] = ()  # Affinities whose clean Bolt or Strike applies it; Bind applies `held`.
+
+
 class Skill(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     affinity: str | None = None
     rarity: Rarity
+    form: Form | None = None  # Optional so test fixtures load; the loader rejects a canon skill without one.
     classes: tuple[str, ...] = ()
     pool: Literal["mana", "stamina"] | None = None
     cost: int = Field(default=0, ge=0)
@@ -498,6 +543,9 @@ class GameData(_Strict):
     bounties: tuple[Bounty, ...]
     everyday_skills: tuple[EverydaySkill, ...]
     factions: tuple[Faction, ...]
+    forms: tuple[FormRule, ...] = ()
+    sizes: Sizes | None = None
+    conditions: tuple[Condition, ...] = ()
     skills: tuple[Skill, ...] = ()
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
@@ -511,6 +559,12 @@ class GameData(_Strict):
 
     def everyday_ids(self) -> tuple[str, ...]:
         return tuple(s.id for s in self.everyday_skills)
+
+    def form_rule(self, form: str | None) -> FormRule | None:
+        return next((f for f in self.forms if f.id == form), None)
+
+    def condition_of(self, condition_id: str) -> Condition | None:
+        return next((c for c in self.conditions if c.id == condition_id), None)
 
     def item_of(self, item_id: str) -> Item | None:
         return next((i for i in self.items if i.id == item_id), None)

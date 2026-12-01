@@ -1,0 +1,12 @@
+# How big a form's effect is, by the skill's rarity (docs/specs/magic.md A1, D-058). First guesses tuned in play.
+# tier_step is added per tier above 1 to ward_bonus, move_bonus, mend_percent and sense_bonus.
+# Caps (engine): block 100 %, mend 50 %, move and sense 30.
+tier_step: 5
+rows:
+  common: {extra_targets: 0, ward_bonus: 10, move_bonus: 10, mend_percent: 10, sense_bonus: 5, condition_exchanges: 1}
+  uncommon: {extra_targets: 1, ward_bonus: 15, move_bonus: 15, mend_percent: 15, sense_bonus: 10, condition_exchanges: 2}
+  rare: {extra_targets: 1, ward_bonus: 20, move_bonus: 20, mend_percent: 20, sense_bonus: 10, condition_exchanges: 2}
+  epic: {extra_targets: 1, ward_bonus: 25, move_bonus: 25, mend_percent: 25, sense_bonus: 15, condition_exchanges: 3}
+  legendary: {extra_targets: 2, ward_bonus: 30, move_bonus: 30, mend_percent: 30, sense_bonus: 15, condition_exchanges: 3}
+  mythic: {extra_targets: 2, ward_bonus: 30, move_bonus: 30, mend_percent: 30, sense_bonus: 15, condition_exchanges: 3}
+  divine: {extra_targets: 2, ward_bonus: 30, move_bonus: 30, mend_percent: 30, sense_bonus: 15, condition_exchanges: 3}
