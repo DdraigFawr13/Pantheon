@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-01 **Magic S5 built** (D-073 Assumed): magic outside fights. New canon `world/data/purposes.yaml` (open, find, cross, persuade Hard; mend Routine; each with its forms). New check-step tool `cast` (`skill`, `purpose`, `target`, `stat`, `challenge_tier`) beside `request_check`: no overspend, no cooldown; persuade moves a known NPC one step up (`disposition_changed`) on a clean roll, once per NPC a day (`persuaded_on`); Mend heals the caster at own tier, once per skill a day (`mends_on`); open, find and cross record `spell_worked`. The D-051 preview shows the purpose's difficulty.
+- 2026-12-01 **Magic S5 merged as PR #47** (D-073 Assumed): magic outside fights. New canon `world/data/purposes.yaml` (open, find, cross, persuade Hard; mend Routine; each with its forms). New check-step tool `cast` (`skill`, `purpose`, `target`, `stat`, `challenge_tier`) beside `request_check`: no overspend, no cooldown; persuade moves a known NPC one step up (`disposition_changed`) on a clean roll, once per NPC a day (`persuaded_on`); Mend heals the caster at own tier, once per skill a day (`mends_on`); open, find and cross record `spell_worked`. The D-051 preview shows the purpose's difficulty.
 - Magic S1 (PR #46), Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
 
 ## Next
