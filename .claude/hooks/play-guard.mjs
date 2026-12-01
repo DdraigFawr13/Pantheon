@@ -42,7 +42,8 @@ function inside(path) {
 const READABLE = [/^prompts\/[^/]+$/, /^world\/[^/]+\.md$/, /^data\//, /^\.claude\/skills\/play\//];
 // Session steps the play skill uses. `export` and `import` replace or write saves, so only scripts/saves.sh runs them.
 const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "begin", "tool", "narrate",
-  "commit", "abandon", "go", "choose", "trial", "use", "equip", "unequip", "sheet", "hooks", "screen", "inspect"]);
+  "commit", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "sheet", "hooks",
+  "screen", "inspect"]);
 // Tools that read or write no project file.
 const HARMLESS = new Set(["ArtifactComments", "AskUserQuestion", "ToolSearch", "TodoWrite", "TaskCreate", "TaskUpdate",
   "TaskList", "TaskGet", "ReadNotifications"]);
