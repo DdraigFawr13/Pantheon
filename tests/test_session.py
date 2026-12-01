@@ -9,6 +9,7 @@ import pytest
 from pantheon.engine.checks import odds_band, shown_chance
 from pantheon.engine.state import xp_to_next
 from pantheon.storage.db import Database, EventRecord
+from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main
 
 SUGGEST = json.dumps(
@@ -1094,3 +1095,99 @@ def test_d056_session_choose_branch_asks_and_records_it(game: Game, tmp_path: Pa
     assert code == 0, text
     state, _ = game.state()
     assert state.branch == "thunder" and state.branch_offers == []
+
+
+# M2.5 phone page S1 (docs/specs/phone-page.md, D-069): earlier turns, the roll moment, the sheet moment.
+
+
+def _talk_turn(game: Game, said: str, prose: str) -> None:
+    assert game("begin", said)[0] == 0
+    assert game.narrate(prose)[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+
+
+def _screen(game: Game, tmp_path: Path) -> dict[str, Any]:
+    out = tmp_path / "screen.json"
+    assert game("screen", str(out))[0] == 0
+    screen: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
+    return screen
+
+
+def test_m25_screen_earlier_turns(game: Game, tmp_path: Path) -> None:
+    game.started()
+    assert _screen(game, tmp_path)["earlier"] == []  # The opening has nothing before it.
+    for word in ("once", "twice", "again", "harder"):
+        _talk_turn(game, f"I knock {word}", f"Wren knocked {word}.\n\nThe door stayed shut.")
+    screen = _screen(game, tmp_path)
+    assert screen["turn"] == 5
+    assert [e["turn"] for e in screen["earlier"]] == [2, 3, 4]
+    assert screen["earlier"][0] == {
+        "turn": 2,
+        "said": "I knock once",
+        "prose": ["Wren knocked once.", "The door stayed shut."],
+    }
+    assert screen["prose"] == ["Wren knocked harder.", "The door stayed shut."]  # The current turn as before.
+
+
+def test_m25_screen_earlier_turns_hide_the_narrators_directions(game: Game, tmp_path: Path) -> None:
+    game.started()
+    _talk_turn(game, "I wait", "Wren waited.")
+    assert _screen(game, tmp_path)["earlier"][0]["said"] == ""  # The opening's input is a direction.
+
+
+def test_m25_screen_roll_for_hard_checks_only(game: Game, tmp_path: Path) -> None:
+    _rolled_turn(game)
+    assert _screen(game, tmp_path)["roll"] is None  # Nothing committed yet: the reveal follows the turn.
+    game.narrate("Wren set her fingers to the stone.\n\n<<CHECK>>\n\nShe kept going.")
+    game("tool", "suggest_actions", SUGGEST)
+    assert game("commit")[0] == 0
+    check = _events(game, "check_resolved")[-1]
+    roll = _screen(game, tmp_path)["roll"]
+    assert roll == {
+        "label": "Hard Agility check",
+        "chance": odds_band(shown_chance(check["chance"])),
+        "result": check["outcome"].replace("_", " ") + (" + complication" if check["complication"] else ""),
+        "rerolled": "",
+    }
+    game("begin", "I step over the low fence")
+    easy = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a trip"})
+    assert game("tool", "request_check", easy)[0] == 0
+    game.narrate("Wren stepped over.\n\n<<CHECK>>")
+    game("tool", "suggest_actions", SUGGEST)
+    assert game("commit")[0] == 0
+    assert _screen(game, tmp_path)["roll"] is None  # A Routine check rolls with no reveal.
+
+
+def test_m25_roll_moment_skips_fight_moves_and_takes_the_reroll() -> None:
+    hard = {"check_id": "c1", "stat": "vigor", "difficulty": "hard", "chance": 50, "outcome": "failure"}
+    fight: list[tuple[str, dict[str, Any]]] = [
+        ("check_resolved", hard),
+        ("foe_hit", {}),
+        ("exchange_ended", {}),
+    ]
+    assert phone.roll_moment(fight) is None  # The move list showed its odds already.
+    rerolled = [("check_resolved", hard), ("check_rerolled", {"check_id": "c1", "outcome": "success"})]
+    assert phone.roll_moment(rerolled) == {
+        "label": "Hard Vigor check",
+        "chance": "possible",
+        "result": "success",
+        "rerolled": "yes",
+    }
+
+
+def test_m25_screen_moment(game: Game, tmp_path: Path) -> None:
+    game.started()
+    assert _screen(game, tmp_path)["moment"] == "class"  # Chosen before the opening, shown with it.
+    _talk_turn(game, "I wait", "Wren waited.")
+    assert _screen(game, tmp_path)["moment"] is None
+    events: list[EventRecord] = [
+        ("level_up", {"level": 2, "xp_spent": 0, "gains": {}, "free_points": 0}),
+    ]
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    assert _screen(game, tmp_path)["moment"] == "level"
+    assert phone.big_moment([("oath_sworn", {}), ("xp_gained", {})]) == "oath"
+    assert phone.big_moment([("oath_sworn", {}), ("level_up", {})]) == "level"  # Level first.

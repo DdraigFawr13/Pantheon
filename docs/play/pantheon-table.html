@@ -209,18 +209,49 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .oathrow .next { font: .76rem/1.45 var(--mono); color: var(--muted); }
 .oathrow .atone { font: .8rem/1.45 var(--mono); color: var(--blood); border-left: 3px solid var(--blood); padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .choice { transition: none; } .choice:hover { transform: none; } }
+/* Phone page (M2.5): earlier turns folded above the scene, the roll moment, the sheet moment. */
+.earlier { border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.earlier summary { font: 700 .82rem var(--display); letter-spacing: .08em; color: var(--muted); padding: 10px 12px; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.earlier[open] summary { border-bottom: 1px dashed var(--line); }
+.eturn { padding: 10px 12px 2px; font-size: .95rem; color: color-mix(in srgb, var(--ink) 82%, var(--muted)); }
+.eturn + .eturn { border-top: 1px dashed var(--line); }
+.eturn p { margin: 0 0 .7em; }
+.eturn .notice { padding-top: 7px !important; box-shadow: none; }
+.eturn .notice::before { content: none; }
+.ehead { font: 600 .74rem var(--mono); color: var(--muted); margin-bottom: 4px; }
+.esaid { font: italic .95rem/1.45 var(--prose); color: var(--brass); margin-bottom: 6px; }
+.esaid::before { content: "You: "; font-style: normal; color: var(--muted); }
+.elink { display: block; padding: 10px 12px 12px; color: var(--brass); font: 600 .84rem var(--mono); }
+.roll { border: 1px solid var(--brass); border-radius: 8px; background: var(--brass-soft); padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; box-shadow: 0 0 18px var(--glow); }
+.roll .rlabel { font: 700 .74rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.roll .rchance { grid-column: 1; font: 600 .9rem var(--mono); }
+.roll .rresult { grid-column: 2; grid-row: 1 / span 2; font: 700 1.35rem var(--display); letter-spacing: .04em; }
+.roll .rresult.good { color: var(--stam); } .roll .rresult.bad { color: var(--blood); }
+.roll.rolling .rresult { color: transparent; position: relative; }
+.roll.rolling .rresult::after { content: "◆ ◆ ◆"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--brass); font-size: .8rem; animation: pulse .5s ease-in-out infinite; }
+.roll:not(.rolling) .rresult { animation: land .35s ease-out; }
+@keyframes land { from { transform: scale(1.4); opacity: 0; } }
+.story { transition: opacity .3s ease; }
+.story.waiting { opacity: 0; }
+.moment { border: 1px solid var(--brass); border-radius: 8px; background: var(--brass-soft); padding: 14px; display: grid; gap: 6px; box-shadow: 0 0 24px var(--glow); }
+.moment .mlabel { font: 700 .72rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.moment .mtitle { font: 700 1.5rem/1.15 var(--display); color: var(--brass); }
+.moment .msub { font: .86rem/1.45 var(--mono); }
+.moment .back { justify-self: start; min-height: 44px; margin-top: 4px; font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
+.panel.draw .fill { animation: grow .9s ease-out both; }
+@keyframes grow { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .roll .rresult, .panel.draw .fill { animation: none !important; } .story { transition: none; } }
 
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1><button id="sheetBtn" type="button" disabled>Sheet</button></div>
+  <div class="who"><h1 id="name">Pantheon</h1></div>
   <div class="meta" id="meta">Waiting for the Ledger…</div>
   <div class="bars" id="bars"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-tab="story" aria-selected="true">Story</button>
     <button role="tab" data-tab="character" aria-selected="false">Character</button>
     <button role="tab" data-tab="journal" aria-selected="false">Journal</button>
-    <button role="tab" data-tab="gear" aria-selected="false">Gear</button>
     <button role="tab" data-tab="codex" aria-selected="false">Codex</button>
   </nav>
 </div></header>
@@ -230,9 +261,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   <section class="create card" id="create" hidden></section>
   <div id="tab-character" class="panel" hidden></div>
   <div id="tab-journal" class="panel" hidden></div>
-  <div id="tab-gear" class="panel" hidden></div>
   <div id="tab-codex" class="panel" hidden></div>
   <div id="tab-story" class="panel" style="display:grid;gap:18px">
+  <details class="earlier" id="earlier" hidden></details>
+  <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
   <section class="due" id="due" hidden></section>
@@ -290,7 +322,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
     note.hidden = !s.note;
     if (!s.created) {
-      $("tabs").hidden = true; $("tab-story").style.display = "none"; $("sheetBtn").disabled = true;
+      $("tabs").hidden = true; $("tab-story").style.display = "none";
       $("meta").textContent = "A new life";
       renderCreate(s.setup || { peoples: [], origins: [], stats: [], stat_array: [], flaws: [] });
       if (sentAt !== null && s.version !== sentAt) sentAt = null;
@@ -301,20 +333,22 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     renderCharacter(s); renderJournal(s); renderGear(s); renderCodex(s); showTab(tab);
     $("name").textContent = s.name || "Pantheon";
     const meta = $("meta"); meta.replaceChildren();
-    if (s.class) meta.append(el("span", "chip", s.class));
-    meta.append(el("span", "chip", s.level ? `Tier ${s.tier} · Level ${s.level}` : "Unwritten"));
+    meta.append(el("span", "chip", [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ")));
     meta.append(el("span", null, `${s.date} · Turn ${s.turn}`));
     const bars = $("bars"); bars.replaceChildren(
       meter("HP", s.hp, s.max_hp, "var(--blood)"),
       ...(s.level ? [meter("XP", s.xp, s.xp_next, "var(--brass)")] : [meter("Mana", s.mana ?? s.max_mana, s.max_mana, "var(--mana)")]),
     );
     renderFight(s.fight);
-    $("sheetBtn").disabled = false;
 
     const story = $("story"); story.replaceChildren();
     if (s.downed) story.append(el("div", "notice", "Downed"));
     (s.prose || []).forEach((line) => story.append(paragraph(line)));
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
+    renderEarlier(s);
+    const revealing = renderRoll(s);
+    story.classList.toggle("waiting", revealing);
+    if (revealing) setTimeout(() => openMoment(screen), REVEAL_MS); else openMoment(s);
 
     const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
     $("ledgerbox").hidden = !(s.ledger || []).length;
@@ -470,6 +504,82 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     return true;
   }
 
+  // Phone page (M2.5, D-069): the last turns folded above the scene, a short reveal for a Hard check, and
+  // the Character tab opened once on a level-up, a class or a sworn Oath.
+  const REVEAL_MS = 1100;
+  const calm = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+  function seen(kind, key) { try { return sessionStorage.getItem("pantheon-" + kind) === key; } catch { return false; } }
+  function mark(kind, key) { try { sessionStorage.setItem("pantheon-" + kind, key); } catch {} }
+
+  function renderEarlier(s) {
+    const box = $("earlier"), turns = s.earlier || [];
+    box.hidden = !turns.length;
+    const key = turns.map((t) => t.turn).join(",");
+    if (box.dataset.key === key) return; // Left open or shut as the player left it until a new turn.
+    box.dataset.key = key; box.replaceChildren(); box.open = false;
+    if (!turns.length) return;
+    const first = turns[0].turn, last = turns[turns.length - 1].turn;
+    box.append(el("summary", null, first === last ? `Earlier · turn ${first}` : `Earlier · turns ${first} to ${last}`));
+    turns.forEach((t) => {
+      const d = el("div", "eturn");
+      d.append(el("div", "ehead", `Turn ${t.turn}`));
+      if (t.said) d.append(el("div", "esaid", t.said));
+      t.prose.forEach((line) => d.append(paragraph(line)));
+      box.append(d);
+    });
+    const link = el("a", "elink", "Older turns: read the story so far");
+    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
+    box.append(link);
+  }
+
+  // The odds as a word first, then the outcome about a second later; the new prose waits for it.
+  // Once per turn (remembered for this tab); at once with reduced motion. Never the d100 (D-080 (18)).
+  function renderRoll(s) {
+    const box = $("roll"), r = s.roll;
+    box.hidden = !r;
+    if (!r) { box.replaceChildren(); box.dataset.key = ""; box.classList.remove("rolling"); return false; }
+    const key = `${s.timeline}:${s.turn}`;
+    if (box.dataset.key === key) return box.classList.contains("rolling");
+    box.dataset.key = key; box.replaceChildren();
+    const good = r.result.startsWith("success") || r.result.startsWith("triumph");
+    box.append(el("div", "rlabel", r.label), el("div", "rchance", `Odds: ${r.chance}`),
+      el("div", "rresult " + (good ? "good" : "bad"), r.result[0].toUpperCase() + r.result.slice(1) + (r.rerolled ? " (rerolled)" : "")));
+    if (seen("roll", key) || calm()) return false;
+    mark("roll", key);
+    box.classList.add("rolling");
+    setTimeout(() => { box.classList.remove("rolling"); $("story").classList.remove("waiting"); }, REVEAL_MS);
+    return true;
+  }
+
+  let momentOn = null, drawBars = false;
+  function openMoment(s) {
+    if (!s || !s.moment) return;
+    const key = `${s.timeline}:${s.turn}:${s.moment}`;
+    if (seen("moment", key)) return;
+    mark("moment", key);
+    momentOn = key; drawBars = !calm();
+    renderCharacter(s); renderGear(s); showTab("character");
+    window.scrollTo(0, 0);
+  }
+
+  function momentCard(s) {
+    const level = (s.ledger || []).find((l) => /^Level \d+!/.test(l));
+    const oath = (s.oath_list || [])[(s.oath_list || []).length - 1];
+    const cls = (s.class_catalogue || []).find((c) => c.current);
+    const [title, sub] = {
+      level: [`Level ${s.level}`, level ? `${level.replace(/^Level \d+!\s*/, "")}. The bars show where you stand now.` : "The bars show where you stand now."],
+      class: [`You are a ${s.class}`, cls ? cls.trait : ""],
+      oath: [oath ? `Sworn to ${oath.god}` : "Oath sworn", oath ? `${oath.name}. Its gifts are on the Journal tab.` : ""],
+    }[s.moment];
+    const c = el("section", "moment");
+    c.append(el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", title));
+    if (sub) c.append(el("div", "msub", sub));
+    const back = el("button", "back", "Back to the story"); back.type = "button";
+    back.addEventListener("click", () => { momentOn = null; renderCharacter(screen); renderGear(screen); showTab("story"); });
+    c.append(back);
+    return c;
+  }
+
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
   function busy() { return sentAt !== null || (screen && screen.in_progress && !screen.preview); }
 
@@ -479,6 +589,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
     st.classList.toggle("busy", waiting);
+    st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
     if (note) { st.textContent = note; return; }
     if (waiting) st.textContent = "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
@@ -551,17 +662,17 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   let tab = "story";
   try { tab = localStorage.getItem("pantheon-tab") || "story"; } catch {}
   function showTab(name) {
+    if (name === "gear") name = "character"; // Gear lives on the Character tab now (M2.5).
     tab = name;
     try { localStorage.setItem("pantheon-tab", name); } catch {}
     document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-    ["story", "character", "journal", "gear", "codex"].forEach((t) => {
+    ["story", "character", "journal", "codex"].forEach((t) => {
       const panel = $("tab-" + t);
       if (t === "story") panel.style.display = name === "story" ? "grid" : "none";
       else panel.hidden = name !== t;
     });
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
-  $("sheetBtn").addEventListener("click", () => showTab(tab === "character" ? "story" : "character"));
 
   function card(title, sub) {
     const c = el("section", "card");
@@ -649,7 +760,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       talent.append(el("div", "talentrule", s.talent.rule));
       if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
     }
-    box.append(...[who, talent, stats, skills, aff, titles].filter(Boolean));
+    const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
+    box.append(...[big, who, talent, stats, skills, aff, titles].filter(Boolean));
+    box.classList.toggle("draw", drawBars);
+    drawBars = false; // The bars grow once, on the render that opened the sheet.
   }
 
   function renderJournal(s) {
@@ -707,7 +821,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   }
 
   function renderGear(s) {
-    const box = $("tab-gear"); box.replaceChildren();
+    const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
     const purse = card("Purse", "12 copper make a silver; 20 silver make a gold.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const items = card("Carried", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");

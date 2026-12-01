@@ -96,6 +96,7 @@ from pantheon.narrator.loop import (
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, SaveError, TurnRecord
+from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
     OPENING_INPUT,
     create_timeline,
@@ -989,7 +990,8 @@ class Session:
             return {"created": False, "version": 0, "in_progress": False, "setup": self.setup_data()}
         state = self.db.load_state(tid)
         last = self.db.last_turn(tid)
-        recent = self.db.recent_turns(tid, 1)
+        rows = self.db.recent_turn_rows(tid, phone.EARLIER_SHOWN + 1)
+        recent = [(said, prose) for _, said, prose in rows[-1:]]
         logged = self.db.events(tid)
         events = [(e["type"], e["payload"]) for e in logged if e["turn"] >= last]
         prose = recent[0][1] if recent else ""
@@ -1138,6 +1140,9 @@ class Session:
             "hooks": [h.description for h in state.hooks if not h.resolved],
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
+            "earlier": phone.earlier_turns(rows),
+            "roll": phone.roll_moment(events),
+            "moment": phone.big_moment(events),
             "options": options,
             "offers": offers,
             "choices_due": self.choices_due(state),
