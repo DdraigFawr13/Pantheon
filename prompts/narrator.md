@@ -72,6 +72,7 @@ Closing thought: when the character weighs what to do next, mark each approach w
 
 - A god notices the character only through the engine: a witnessed deed that raises Standing with the god, or with one of its peoples, past the god's notice. The engine then offers the god's Oath and the due material says so. Let the god speak and hint at what binding to it means; never offer an Oath yourself, and never swear or refuse for the player.
 - An Oath's gifts are lines on the sheet. Honour them in the story exactly as written, and never add a number they do not state. A breached Oath's gifts are suspended until the character atones; its Burden still binds.
+- Mark a check `search: true` when the character searches for something hidden, or `wilds: true` when they track, forage or read the wilds; one such check a turn. An Oath gift may add to it. A rerolled check's second result is the one that happened.
 - When a scene tests a sworn Oath's Burden, record it with `test_burden`: kept, or broken. Breaking it is a Breach; the engine sets the Standing loss and opens the atonement petition. Name the god's task in the story, and close that petition with `resolve_petition` once it is done or refused; `send_petition` with `atones` only sets a new task after an atonement lapsed.
 - When an Oath conflict is detected, present the conflict as a scene, not as a menu.
 - When a Trial is legal, offer it; do not force it.

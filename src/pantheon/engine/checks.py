@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 from pantheon.engine.rng import RngStreams
 
@@ -178,3 +180,12 @@ def resolve_check(rng: RngStreams, request: CheckRequest) -> CheckResult:
     roll = rng.roll("checks", 100)
     outcome = outcome_for(odds.chance, roll)
     return CheckResult(outcome, False, odds.tier_gap, odds.overcome_applied, odds.chance, roll, roll >= 96)
+
+
+def final_outcome(events: Iterable[tuple[str, dict[str, Any]]], check_id: str) -> str | None:
+    """A check's outcome as it stands: a Fair Wager reroll's when there is one (D-059), else the roll's."""
+    found = None
+    for type_, payload in events:
+        if type_ in ("check_resolved", "check_rerolled") and payload.get("check_id") == check_id:
+            found = str(payload["outcome"])
+    return found

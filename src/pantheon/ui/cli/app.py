@@ -43,7 +43,7 @@ from pantheon.llm.anthropic_adapter import AnthropicClient
 from pantheon.llm.client import LLMClient
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
-from pantheon.narrator.notices import check_notice
+from pantheon.narrator.notices import check_notice, reroll_notice
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
@@ -320,6 +320,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
             p = {k: names[k].get(v, v) if k in names else v for k, v in p.items()}
         match type_:
+            case "check_rerolled":
+                lines.append(reroll_notice(p).strip("*"))
             case "check_resolved":
                 lines.append(check_notice(p).strip("*"))
             case "xp_gained":
@@ -727,6 +729,7 @@ class Game:
                 seed=self.db.seed(self.tid),
                 locks=self.locks,
                 previewed=previewed,
+                reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
             )
 
     def turn(self, player_input: str, chosen_check: dict[str, Any] | None = None) -> None:

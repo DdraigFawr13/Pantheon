@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pantheon.engine.combat import downed_exchange
+from pantheon.engine.oaths import reroll, rerollable, rerolls_left
 from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, stamp_odds
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
@@ -217,6 +219,28 @@ class _Turn:
         messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{note}{summary}"}
         return True
 
+    def offer_reroll(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
+        """Fair Wager (D-059): after a failed check and before any prose, the player may roll it again."""
+        check_id = rerollable(self.sim)
+        left = rerolls_left(self.sim.state, self.sim.rules.data)
+        if check_id is None or not ask(
+            f"The check failed. Reroll it with your Oath's gift ({left} left today)?"
+        ):
+            return
+        data = reroll(self.sim, check_id)
+        self.allowed |= numbers_in(data)
+        self.outcomes[-1] = data["outcome"]
+        self.log.append(f"rerolled {check_id}")
+        note = (
+            "[The player used a reroll, and its result replaces the first: "
+            f"{OUTCOME_MEANINGS[data['outcome']]}. Narrate this result only.]"
+        )
+        content = messages[-1]["content"]
+        if isinstance(content, str):
+            messages[-1] = {**messages[-1], "content": f"{content}\n\n{note}"}
+        else:
+            messages[-1] = {**messages[-1], "content": [*content, {"type": "text", "text": note}]}
+
     def downed(self, messages: list[dict[str, Any]]) -> None:
         """A hostile exchange runs whatever the player typed, since the Downed cannot act (D-039)."""
         data = downed_exchange(self.sim)
@@ -371,12 +395,14 @@ def take_turn(
     seed: int | None = None,
     locks: dict[str, dict[str, Any]] | None = None,
     previewed: bool = False,
+    reroll_ask: Callable[[str], bool] | None = None,
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
     With `locks` (the turn's stat locks, owned by the caller), a Hard or harder check the referee asks for
     stops the turn before it rolls and comes back as `preview` (D-050, D-051). The caller shows it and, on
     the player's yes, plays the turn again with it as `chosen_check` and `previewed`, so no referee runs.
+    With `reroll_ask`, a failed check the player can reroll (Fair Wager, D-059) asks before the prose.
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
@@ -400,6 +426,8 @@ def take_turn(
             return TurnOutcome(
                 "", False, [], rng_state, state, tokens_in, tokens_cached, tokens_out, run.log, run.preview
             )
+        if reroll_ask is not None:
+            run.offer_reroll(messages, reroll_ask)
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)

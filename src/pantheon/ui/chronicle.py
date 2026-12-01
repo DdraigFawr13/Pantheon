@@ -88,7 +88,10 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
 def tally(events: list[dict[str, Any]], turns: int) -> list[tuple[str, str]]:
     """The run in numbers, each one counted from recorded events (GAME-04)."""
     checks = [e["payload"] for e in events if e["type"] == "check_resolved"]
-    outcomes = Counter(str(c["outcome"]).replace("_", " ") for c in checks)
+    rerolled = {e["payload"]["check_id"]: e["payload"] for e in events if e["type"] == "check_rerolled"}
+    outcomes = Counter(  # A Fair Wager reroll's outcome replaces its check's (D-059).
+        str(rerolled.get(c.get("check_id"), c)["outcome"]).replace("_", " ") for c in checks
+    )
     xp = sum(int(e["payload"]["amount"]) for e in events if e["type"] == "xp_gained")
     hurt = sum(
         int(e["payload"]["amount"])
