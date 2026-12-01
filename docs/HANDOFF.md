@@ -20,7 +20,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Next
 
 0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
-1. **Magic S1 to S7 are built (D-072 to D-078; `docs/specs/magic.md`).** Next: the owner's recorded fight playtest (BUILD_PLAN, Magic), then M3.5. Owner follow-up (D-076 (11)): design less numeric Talent kinds (affinity changes, all-spell rules, innate powers) in a spec pass.
+1. **Magic S1 to S7 are built (D-072 to D-078; `docs/specs/magic.md`).** Next: **Talent kinds slice TK** (D-079, `docs/specs/talent-kinds.md`, owner approved 2026-12-01): 4 new kinds, 8 Talents, featured first pick, one swap offer; S3 is now merged. Then the owner's recorded fight playtest (BUILD_PLAN, Magic), then M3.5.
 2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
 4. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
