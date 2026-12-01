@@ -186,6 +186,7 @@ _TABLES = (
     "conditions",
     "backlash",
     "skills",
+    "discoveries",
 )
 _LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
 
@@ -230,6 +231,26 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [f"skill {skill.id}: unknown class {c}" for c in skill.classes if c not in classes]
         if (skill.pool is None) != (skill.cost == 0):
             problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
+    return problems + _discovery_problems(data, affinities)
+
+
+def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Each discovery names a known skill that costs something, earned in that skill's own affinity (S6)."""
+    skills = {s.id: s for s in data.skills}
+    problems = []
+    if len({d.skill for d in data.discoveries}) != len(data.discoveries):
+        problems.append("discovery skills must be unique")
+    for found in data.discoveries:
+        skill = skills.get(found.skill)
+        if skill is None:
+            problems.append(f"discovery {found.skill}: unknown skill")
+            continue
+        if found.needs.affinity != "martial" and found.needs.affinity not in affinities:
+            problems.append(f"discovery {found.skill}: unknown affinity {found.needs.affinity}")
+        if found.needs.affinity != (skill.affinity or "martial"):
+            problems.append(f"discovery {found.skill}: needs {found.needs.affinity} uses but is {skill.affinity}")
+        if skill.classes:
+            problems.append(f"discovery {found.skill}: a discovered skill is no class's offer")
     return problems
 
 

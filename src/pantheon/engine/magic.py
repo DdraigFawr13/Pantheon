@@ -183,3 +183,66 @@ def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, perc
             {"kind": "damage", "amount": amount, "source": "backlash", "reason": f"backlash from {skill}"},
         )
     return row
+
+
+DECLINE = "decline"
+
+
+def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome) -> None:
+    """Record a skill's check as `skill_resolved`, then see whether it brings a discovery (magic S6, J8).
+
+    `move` is the fight move, or the purpose outside fights. Skills whose data cost is 0 never count, so
+    only skills with a pool are recorded; a Surge-paid skill still counts (Build rules, Fights).
+    """
+    if skill is None or skill.pool is None or skill.form is None:
+        return
+    sim.emit(
+        "skill_resolved",
+        {
+            "skill": skill.id,
+            "affinity": skill.affinity,
+            "form": skill.form,
+            "move": move,
+            "clean": outcome in CLEAN,
+        },
+    )
+    maybe_offer_discovery(sim)
+
+
+def maybe_offer_discovery(sim: Simulation) -> None:
+    """Offer one discovery whose clean uses are met, once per tier, declined or not (A6).
+
+    "Once per tier" keys on `state.tier` at the offer. With more than one ready, the lowest skill id comes
+    first (an S6 assumption in DECISIONS). A skill already on the sheet is never offered.
+    """
+    state, data = sim.state, sim.rules.data
+    if state.discovery_offer is not None or state.tier in state.discovered_tiers:
+        return
+    ready = sorted(
+        d.skill
+        for d in data.discoveries
+        if d.skill not in state.skills
+        and state.skill_uses.get(f"{d.needs.affinity}:{d.needs.form}", 0) >= d.needs.uses
+    )
+    if ready:
+        sim.emit("discovery_offered", {"skill": ready[0], "tier": state.tier})
+
+
+def choose_discovery(sim: Simulation, choice: str) -> None:
+    """A player command: take the discovered skill at rank 1, or decline it. Either way the tier's offer is
+    spent (J8). The skill needs rank 1 in its affinity, which its uses guarantee."""
+    state = sim.state
+    offered = state.discovery_offer
+    if offered is None:
+        raise Rejected("no discovery is on offer")
+    choice = choice.strip().lower().replace("-", "_")
+    if choice == DECLINE:
+        sim.emit("discovery_declined", {"skill": offered})
+        return
+    if choice != offered:
+        raise Rejected(f"choose {offered} or {DECLINE}")
+    skill = skill_data(sim.rules.data, offered)
+    assert skill is not None
+    if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
+        raise Rejected(f"{skill.name} needs rank 1 in {skill.affinity}")
+    sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_discovery": True})

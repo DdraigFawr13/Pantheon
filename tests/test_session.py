@@ -997,3 +997,29 @@ def test_d056_cast_outside_fights_is_a_referee_tool_in_session_play(game: Game) 
     )
     code, out = game("tool", "cast", persuade)
     assert "not available" not in out and "quiet_word is not on the sheet" in out
+
+
+def test_d056_session_choose_discovery_asks_and_records_it(game: Game, tmp_path: Path) -> None:
+    """Magic S6 (J8): `session choose discovery <id|decline>`, listed with the other due choices."""
+    game.started()
+    events: list[EventRecord] = [
+        ("affinity_raised", {"affinity": "storm", "rank": 1}),
+        ("discovery_offered", {"skill": "cordon", "tier": 1}),
+    ]
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    assert "discovery: cordon, decline" in game("status")[1]
+    out = tmp_path / "screen.json"
+    game("screen", str(out))
+    group = next(
+        g for g in json.loads(out.read_text(encoding="utf-8"))["choice_groups"] if g["kind"] == "discovery"
+    )
+    assert [o["id"] for o in group["options"]] == ["cordon", "decline"]
+    code, text = game("choose", "discovery", "thunderclap")
+    assert code != 0 and "choose cordon or decline" in text
+    code, text = game("choose", "discovery", "cordon")
+    assert code == 0, text
+    state, _ = game.state()
+    assert state.skills["cordon"] == 1 and state.discovery_offer is None
