@@ -40,7 +40,7 @@ export function targetDir(args) {
 const MV_CP_VALUED = new Set(['-t', '--target-directory', '-S', '--suffix']);
 
 /** The arguments a simple command writes, removes or moves. */
-function written(c) {
+export function written(c) {
   const ops = () => operands(c.args);
   switch (c.name) {
     case 'sed':
@@ -69,7 +69,7 @@ export const checks = [
     id: 'synced.edit',
     rule: 'SRC-06',
     tools: ['Edit', 'Write', 'NotebookEdit', 'Bash'],
-    mode: 'ask', // D-037
+    mode: 'deny', // D-074
     test(input, facts) {
       const synced = facts.synced;
       if (!synced) return null;
