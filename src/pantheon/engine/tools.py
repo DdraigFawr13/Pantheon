@@ -50,10 +50,10 @@ from pantheon.engine.oaths import (
     raise_level,
 )
 from pantheon.engine.progression import evolution_options, gain_xp, level_up, skill_rank_cap
-from pantheon.engine.state import START_SHRINE, STATS, Action, GameState, Hook
+from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
-from pantheon.world.schemas import RARITIES, GameData, Item
+from pantheon.world.schemas import RARITIES, GameData, Item, Purpose, Skill
 
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
@@ -374,6 +374,22 @@ class AdjustCurrency(_Args):
     reason: str
 
 
+class Cast(_Args):
+    """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
+
+    open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
+    water, a height) or persuade (move one known person's mind a step). The engine sets every effect.
+    """
+
+    skill: str = Field(description="The skill on the sheet that is used.")
+    purpose: str = Field(description="One of: open, mend, find, cross, persuade.")
+    target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
+        description="What it works on: a known person's name for persuade, self for mend, else the thing."
+    )
+    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
+    challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
+
+
 class SuggestedAction(_Args):
     label: str = Field(description=f"One brief line of at most {MAX_ACTION_WORDS} words, with no digits.")
     violent: bool = False
@@ -457,7 +473,18 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
         request = _fight_terms(state, data, move)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return check_odds(_check_request(state, data, request, move.move, move.target, activating))
+    if "purpose" in check:
+        return check_odds(
+            _check_request(state, data, _cast_terms(state, data, Cast.model_validate(check))[0])
+        )
     return check_odds(_check_request(state, data, RequestCheck.model_validate(check)))
+
+
+def check_tool(check: dict[str, Any]) -> str:
+    """The check-step tool a stored or chosen check belongs to: a fight move, a cast or a plain check."""
+    if "move" in check:
+        return "fight_move"
+    return "cast" if "purpose" in check else "request_check"
 
 
 def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
@@ -1318,6 +1345,103 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     }
 
 
+def _known_npc(state: GameState, name: str) -> Npc:
+    """A person in the NPC list, by exact name ignoring case (Build rules, Outside fights)."""
+    found = next((n for n in state.npcs if n.name.casefold() == name.casefold()), None)
+    if found is None:
+        raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
+    return found
+
+
+def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCheck, Skill, Purpose]:
+    """Validate a cast outside a fight and work out its check, from state alone (GAME-02; magic S5, A7)."""
+    if state.fight is not None:
+        raise Rejected("in a fight, a skill rides fight_move")
+    purpose = data.purpose_of(args.purpose.lower())
+    if purpose is None:
+        raise Rejected(f"purpose must be one of: {', '.join(p.id for p in data.purposes)}")
+    name = args.skill.lower()
+    if name not in state.skills:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    skill = skill_data(data, name)
+    if skill is None or skill.form not in purpose.forms:
+        raise Rejected(
+            f"{args.skill} cannot serve {purpose.id}; that needs a {' or '.join(purpose.forms)} skill"
+        )
+    if state.cooldowns.get(name):
+        raise Rejected(f"{args.skill} is cooling down")
+    if skill.pool is not None:
+        left = state.mana if skill.pool == "mana" else state.stamina
+        if skill_cost(state, data, skill) > left:
+            raise Rejected(
+                f"{args.skill} costs more {skill.pool} than is left, and nobody overspends outside a fight"
+            )
+    tier = args.challenge_tier
+    if purpose.id == "mend":
+        if args.target.lower() != "self":
+            raise Rejected("a Mend outside a fight heals the caster: target self")
+        if not state.wounds:
+            raise Rejected("HP is full; there is nothing to mend")
+        if state.mends_on.get(name) == state.day:
+            raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
+        tier = state.tier  # As in a fight, a Mend is Routine at the character's own tier.
+    elif purpose.id == "persuade":
+        npc = _known_npc(state, args.target)
+        if npc.disposition == DISPOSITIONS[-1]:
+            raise Rejected(f"{npc.name} is already friendly")
+        if state.persuaded_on.get(npc.id) == state.day:
+            raise Rejected(f"{npc.name} has been persuaded once today; each person once a day")
+    request = RequestCheck(
+        stat=args.stat,
+        difficulty=Difficulty(purpose.difficulty),
+        challenge_tier=tier,
+        skill=name,
+        stakes=f"{purpose.id}: {args.target}",
+    )
+    return request, skill, purpose
+
+
+def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
+    """A skill used outside a fight (magic S5, J7): spend, roll at the purpose's difficulty, then its effect.
+
+    No cooldown is set; the daily limits replace it. A failed Mend or persuade still uses the day's attempt.
+    """
+    state, data = sim.state, sim.rules.data
+    request, skill, purpose = _cast_terms(state, data, args)
+    npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    sim.emit(
+        "skill_spent",
+        {
+            "skill": skill.id,
+            "pool": skill.pool,
+            "cost": skill_cost(state, data, skill) if skill.pool else 0,
+            "cooldown": 0,
+            "affinity": skill.affinity,
+            "form": skill.form,
+            "purpose": purpose.id,
+            **({"npc": npc.id} if npc else {}),
+        },
+    )
+    checked = _roll_check(sim, request)
+    outcome = Outcome(checked["outcome"])
+    result = {"check_id": checked["check_id"], "outcome": outcome.value}
+    if purpose.id == "mend":
+        heal = magic.mend_heal(sim, skill, outcome)
+        if heal:
+            sim.emit(
+                "effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name}
+            )
+        return {**result, "healed": heal}
+    if npc is not None:
+        if outcome not in magic.CLEAN:
+            return {**result, "summary": f"{npc.name} is unmoved."}
+        after = DISPOSITIONS[DISPOSITIONS.index(npc.disposition) + 1]
+        sim.emit("disposition_changed", {"npc": npc.name, "id": npc.id, "from": npc.disposition, "to": after})
+        return {**result, "summary": f"{npc.name} turns {after}."}
+    sim.emit("spell_worked", {"purpose": purpose.id, "target": args.target, "outcome": outcome.value})
+    return result
+
+
 def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     """Using a consumable is the player's whole exchange: nothing rolls, and the foes' blows land."""
     state = sim.state
@@ -1603,6 +1727,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),
+    "cast": (Cast, _cast),
     "grant_loot": (GrantLoot, _grant_loot),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
@@ -1646,6 +1771,9 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     hints = {
         ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + ".",
         ("request_check", "category"): "One of: " + ", ".join(data.everyday_ids()) + ".",
+        ("cast", "purpose"): "Each with its forms: "
+        + "; ".join(f"{p.id} ({', '.join(p.forms)})" for p in data.purposes)
+        + ".",
         ("travel_to", "place"): "Canon places: " + ", ".join(p.id for p in data.regions.places) + ".",
     }
     if capped:

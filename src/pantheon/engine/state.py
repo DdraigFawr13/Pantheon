@@ -41,6 +41,9 @@ class Hook(BaseModel):
         return bool(self.atones or self.burden_test or self.oath_request)
 
 
+DISPOSITIONS = ("hostile", "wary", "neutral", "friendly")  # A clean persuade moves one step up (magic S5).
+
+
 class Npc(BaseModel):
     """A person the narrator introduced. The `npc_introduced` payload is exactly these fields."""
 
@@ -191,6 +194,10 @@ class GameState(BaseModel):
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
+    persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).
+    mends_on: dict[str, int] = Field(
+        default_factory=dict
+    )  # Skill id to the day it last mended outside fights.
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
 
@@ -405,6 +412,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stamina_spent += payload["cost"]
             if payload["cooldown"]:
                 state.cooldowns[payload["skill"]] = payload["cooldown"]
+            if payload.get("purpose") == "persuade":  # A cast outside a fight uses the day's attempt.
+                state.persuaded_on[payload["npc"]] = state.day
+            elif payload.get("purpose") == "mend":
+                state.mends_on[payload["skill"]] = state.day
         case "overspend_rolled" | "condition_resisted":
             pass  # `overspend_rolled` is from saves before backlash (magic S4); it never changed state.
         case "backlash_rolled":
@@ -537,6 +548,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
+        case "disposition_changed":
+            next(n for n in state.npcs if n.id == payload["id"]).disposition = payload["to"]
+        case "spell_worked":
+            pass
         case "location_introduced":
             state.locations.append(Location(**payload))
         case "actions_suggested":

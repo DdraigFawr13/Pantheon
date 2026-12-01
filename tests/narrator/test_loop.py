@@ -7,7 +7,7 @@ import pytest
 
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import GameState, Npc, xp_to_next
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.llm.client import LLMReply, ToolCall
@@ -600,3 +600,46 @@ def test_d059_play_asks_for_a_fair_wager_reroll_before_the_prose() -> None:
         assert ("its result replaces the first" in str(prose_call)) is answer
         if answer:
             assert "Rerolled" in outcome.narration and outcome.state.rerolls_on == {outcome.state.day: 1}
+
+
+def _caster() -> tuple[GameState, dict[str, Any]]:
+    """A sworn character holding canon Quiet Word, who knows a wary Tam (magic S5)."""
+    state, rng = sworn_state()
+    state.skills["quiet_word"] = 1
+    state.skill_rarity["quiet_word"] = "common"
+    state.npcs.append(Npc(id="tam", name="Tam", role="ferryman", tier=1, disposition="wary", turn=0))
+    return state, rng
+
+
+PERSUADE = {
+    "skill": "quiet_word",
+    "purpose": "persuade",
+    "target": "Tam",
+    "stat": "presence",
+    "challenge_tier": 1,
+}
+
+
+def test_d056_cast_outside_fights_is_previewed_at_its_purposes_difficulty() -> None:
+    """J7: a cast is a referee tool, and D-051's preview shows the purpose's difficulty, not the call's."""
+    state, rng = _caster()
+    client = MockClient([tools(call("cast", **PERSUADE, difficulty="routine"))])
+    outcome = take_turn(client, WORLD, RULES, state, rng, [], "I talk Tam round.", 1, locks={})
+    assert outcome.preview is not None and outcome.preview["difficulty"] == "hard"
+    assert outcome.events == [] and outcome.state.checks_made == 0
+    client = MockClient([LLMReply(text=PROSE), SUGGEST])
+    outcome = take_turn(
+        client,
+        WORLD,
+        RULES,
+        state,
+        rng,
+        [],
+        "I talk Tam round.",
+        1,
+        locks={},
+        chosen_check=outcome.preview,
+        previewed=True,
+    )
+    kinds = [t for t, _ in outcome.events]
+    assert kinds[:2] == ["skill_spent", "check_resolved"] and outcome.state.persuaded_on == {"tam": 0}

@@ -15,11 +15,11 @@ from typing import Any
 
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
-from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, stamp_odds
+from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, stamp_odds
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import ToolResult, apply_tool, check_preview, tool_definitions
+from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
 from pantheon.narrator import fallback
 from pantheon.narrator.assemble import assemble, state_view
@@ -30,8 +30,10 @@ from pantheon.world.loader import World
 REFEREE_PROMPT = (
     "[Referee step, no story yet. If the player is attempting something physical, risky, stealthy, forceful "
     "or deceptive whose result is not certain, call request_check now and choose the stat, difficulty and "
-    "challenge_tier. If the action names a stat in brackets, use that stat. Asking a question, talking, "
-    "looking around and walking somewhere safe are never checks: for those, reply with the single word NONE.]"
+    "challenge_tier. If the player uses a skill on the sheet to open, mend, find, cross or persuade, call "
+    "cast instead; its purpose sets the difficulty. If the action names a stat in brackets, use that stat. "
+    "Asking a question, talking, looking around and walking somewhere safe are never checks: for those, "
+    "reply with the single word NONE.]"
 )
 FIGHT_REFEREE_PROMPT = (
     "[Referee step, no story yet. A fight is on, so unless the player is only talking, call fight_move now. "
@@ -209,7 +211,7 @@ class _Turn:
 
     def roll_chosen(self, messages: list[dict[str, Any]], check: dict[str, Any]) -> bool:
         """Roll the check the player saw on the option they picked (D-036). False if it no longer applies."""
-        result = apply_tool(self.sim, "fight_move" if "move" in check else "request_check", check)
+        result = apply_tool(self.sim, check_tool(check), check)
         if not result.accepted:
             self.log.append(f"rejected chosen check: {result.reason}")
             return False
@@ -266,7 +268,7 @@ class _Turn:
                 if gated is None:
                     return  # A Hard check waits for the player before anything rolls (NAR-08).
                 reply = gated
-            results = self.run_tools(reply, {"fight_move" if in_fight else "request_check"})
+            results = self.run_tools(reply, {"fight_move"} if in_fight else {"request_check", "cast"})
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
@@ -289,15 +291,18 @@ class _Turn:
         trial = dict(self.locks)  # Kept only if nothing stops, so an unrolled check fixes no stat.
         calls = []
         for call in reply.tool_calls:
-            if call.name == "request_check":
+            if call.name in ("request_check", "cast"):
                 try:  # A refused check fixes nothing; `run_tools` rejects and counts it.
                     check_preview(self.sim.state, self.sim.rules.data, call.args)
                 except (Rejected, ValueError, KeyError, TypeError):
                     calls.append(call)
                     continue
-                locked = lock(trial, call.args)
+                data = self.sim.rules.data  # A cast's purpose fixes its difficulty before and after the lock.
+                locked = settle(data, lock(trial, settle(data, call.args)))
                 if needs_preview(locked):
-                    self.preview = lock(self.locks, call.args)  # Only the previewed stat is fixed.
+                    self.preview = settle(
+                        data, lock(self.locks, settle(data, call.args))
+                    )  # Only its stat is fixed.
                     return None
                 call = replace(call, args=locked)
             calls.append(call)
@@ -365,16 +370,17 @@ def turn_tools(
 ) -> tuple[str, ...]:
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
-    Before the prose, only the referee's `request_check`, or `fight_move` in a fight (D-039); nothing while
-    Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old save's Dual
-    Offer the scene is only talk, so there is nothing to roll; bracketed text is the game speaking. After the
-    prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot grant it.
+    Before the prose, only the referee's `request_check` or `cast`, or `fight_move` in a fight (D-039);
+    nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
+    save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
+    speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
+    grant it.
     """
     if not narrated:
         talk = player_input.startswith("[")
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
-        return ("fight_move",) if state.fight is not None else ("request_check",)
+        return ("fight_move",) if state.fight is not None else ("request_check", "cast")
     names = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     return names if checked else tuple(n for n in names if n != "grant_xp")
 

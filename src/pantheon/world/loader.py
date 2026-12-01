@@ -181,6 +181,7 @@ _TABLES = (
     "everyday_skills",
     "factions",
     "forms",
+    "purposes",
     "sizes",
     "conditions",
     "backlash",
@@ -211,6 +212,8 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
     problems = [f"forms: no rule for {f}" for f in FORMS if data.form_rule(f) is None]
     if len({f.id for f in data.forms}) != len(data.forms):
         problems.append("form ids must be unique")
+    if len({p.id for p in data.purposes}) != len(data.purposes):
+        problems.append("purpose ids must be unique")
     for condition in data.conditions:
         problems += [
             f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities
