@@ -933,3 +933,49 @@ def test_d059_session_reroll_replaces_a_failed_check_before_the_prose(game: Game
     assert "Rerolled" in out
     state, _ = game.state()
     assert state.rerolls_on == {state.day: 1}
+
+
+def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
+    """Oath S5 (J5): a breaking option shows its price, always waits for `go`, and breaches on it."""
+    game.started()
+    assert game("begin", "I hold the mill gate all night as Captain Orrin ordered.")[0] == 0
+    assert game.narrate("She held the cracked post until dawn, and the captain saw it.")[0] == 0
+    deed = {"entity": "kaul", "kind": "grave", "direction": "+", "witness": "npc:Captain Orrin"}
+    for night in ("the first night", "the second night"):
+        held = json.dumps({**deed, "reason": f"held the gate {night}"})
+        assert game("tool", "adjust_standing", held)[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+    assert game("swear", "held_line", "weapon")[0] == 0
+    tempted = json.loads(SUGGEST)
+    tempted["actions"][1] |= {"label": "Leave the gate to find Tam", "breaks": "held_line"}
+    assert game("begin", "[Tam's voice from the river road.]")[0] == 0
+    assert game.narrate("Tam was calling from the river road, and the gate was hers to hold.")[0] == 0
+    assert game("tool", "suggest_actions", json.dumps(tempted))[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    price = "Breaks the Held Line: gifts suspended, Standing with Kaul -20"
+    assert f"Option 2, Leave the gate to find Tam: {price}" in out
+    before, turn = game.state()
+
+    code, out = game("begin", "--option", "2")
+    assert code == 0, out
+    assert price in out and "`session go` goes ahead" in out
+    assert game.narrate("She ran.")[0] != 0  # The price waits for the player.
+    assert game("abandon")[0] == 0
+    assert game.state() == (before, turn)  # Backing off changes nothing.
+
+    assert game("begin", "--option", "2")[0] == 0
+    code, out = game("go")
+    assert code == 0, out
+    assert game.narrate("She left the gate and ran for the river road.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert "Breach:" in out
+    state, _ = game.state()
+    assert state.breached == ["held_line"]
+    assert state.standing["kaul"] == before.standing["kaul"] - 20
+    assert state.hooks[-1].atones == "held_line"
+    [breached] = _events(game, "oath_breached")
+    assert breached == {"oath": "held_line", "god": "kaul", "by": "choice"}

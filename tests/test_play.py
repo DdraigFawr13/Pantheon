@@ -606,3 +606,30 @@ def test_play_gear_commands_use_the_engine_and_need_no_turn_D_047(tmp_path: Path
     with Database.open(db_path) as db:
         assert db.load_state(tid).equipped == {}
         assert db.last_turn(tid) == 1  # Gear commands take no turn.
+
+
+def test_d059_play_a_breaking_option_shows_its_price_and_breaches_on_yes(
+    old_save: None, tmp_path: Path, capsys: Any
+) -> None:
+    """Oath S5 (J5): outside a fight only the breaking option is picked by number, after its price."""
+    _code, sworn, _ = play(tmp_path, [*NEW_GAME, "1", "1", "1", "/quit"], [*talk(), *narration()])
+    [oath_id] = sworn.oaths
+    oath = next(o for o in WORLD.data.oaths if o.id == oath_id) if WORLD.data else None
+    assert oath is not None
+    god = next(g.name for g in WORLD.data.gods if g.id == oath.god) if WORLD.data else ""
+    tempting = [*ACTIONS[:2], {"label": "Break faith and run", "breaks": oath_id}]
+    suggest = LLMReply(tool_calls=(ToolCall("s", "suggest_actions", {"actions": tempting}),))
+    script = [*narration()[:2], suggest, *narration()]
+    capsys.readouterr()
+    lines = ["Wait for the dust", "1", "3", "n", "3", "y", "/quit"]
+    _code, state, tid = play(tmp_path, lines, script)
+    out = " ".join(capsys.readouterr().out.split())  # Rich wraps long lines.
+    price = f"Breaks the {oath.name}: gifts suspended, Standing with {god} -20"
+    assert f"Option 3, Break faith and run: {price}" in out
+    assert "There is no list outside a fight" in out  # Option 1 breaks nothing.
+    assert out.count(price) >= 3 and "You back off" in out
+    assert state.breached == [oath_id]
+    with Database.open(tmp_path / "game.db") as db:
+        breached = [e["payload"] for e in db.events(tid) if e["type"] == "oath_breached"]
+        assert db.recent_turns(tid, 1)[0][0] == "Break faith and run"
+    assert breached == [{"oath": oath_id, "god": oath.god, "by": "choice"}]

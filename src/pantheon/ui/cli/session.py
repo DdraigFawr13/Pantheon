@@ -36,7 +36,14 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
-from pantheon.engine.oaths import has_gift, reroll, rerollable, strongest
+from pantheon.engine.oaths import (
+    apply_breaking_choice,
+    breaking_price,
+    has_gift,
+    reroll,
+    rerollable,
+    strongest,
+)
 from pantheon.engine.preview import (
     ODDS_MARKER,
     chance,
@@ -84,6 +91,7 @@ from pantheon.ui.cli.app import (
     inspect_option,
     item_detail,
     ledger_lines,
+    menu_price,
     oath_list,
     odds_text,
     offer_choices,
@@ -137,6 +145,13 @@ class Pending:
     rejections: dict[str, int] = field(default_factory=dict)  # Per tool, and "prose" (NAR-06).
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
     rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
+    breaks: str | None = None  # The Oath the picked action breaks; the Breach is recorded on `go` (Oath S5).
+    break_go: bool = False  # The player saw the price and went ahead.
+
+    @property
+    def waiting(self) -> bool:
+        """A preview or a breaking choice's price waits for the player's `go`."""
+        return self.preview is not None or (self.breaks is not None and not self.break_go)
 
     def dropped_names(self) -> set[str]:
         return {str(call["name"]) for call in self.dropped}
@@ -262,6 +277,13 @@ class Session:
         outcomes: list[str] = []
         summaries: list[str] = []
         fighting, downed = state.fight is not None, state.fight is not None and state.downed
+        if pending.breaks is not None and pending.break_go:
+            try:  # The choice is the Breach, whatever the action then rolls (Oath S5).
+                apply_breaking_choice(sim, pending.breaks)
+            except Rejected as exc:
+                raise SessionError(
+                    f"That choice no longer breaks an Oath ({exc}). Run `session abandon`."
+                ) from exc
         if downed:
             exchange = downed_exchange(sim)  # The Downed cannot act; the foes press on (D-039).
             allowed |= numbers_in(exchange)
@@ -351,6 +373,7 @@ class Session:
                 "The player must choose first (`session choose <kind> <id>`): " + "; ".join(due)
             )
         chosen = None
+        breaks = None
         preview_only = False
         if option is not None:
             if not 1 <= option <= len(state.suggested):
@@ -364,13 +387,16 @@ class Session:
                 and option not in self._side(self.shown_path, tid, last).get("shown", [])
             ):
                 preview_only = True  # Its odds were never on screen, so the player sees them before it rolls.
+            breaks = action.breaks
             player_input = f"{action.label} ({action.tag})" if action.tag and not chosen else action.label
         if not player_input:
             player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
         if not player_input:
             raise SessionError("Say what the player does, or pass --option N.")
         pending = Pending(tid, self.db.last_turn(tid) + 1, player_input, None if preview_only else chosen)
-        if preview_only and chosen is not None:
+        if option is not None and breaks is not None:  # Always the price first, and any odds (Oath S5).
+            pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
+        elif preview_only and chosen is not None:
             locked = self._locked(pending, chosen)
             if self.needs_preview(locked):
                 pending.preview = locked
@@ -412,9 +438,10 @@ class Session:
             elif run.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in run.outcomes)
                 out(escape(NARRATE_OUTCOME.format(outcomes=note)))
-        if pending.preview is not None:
+        if pending.waiting:
             self.show_preview(pending)
-            out("Step: show the player the preview and wait. `session go` rolls it; `abandon` backs off.")
+            go = "goes ahead" if pending.preview is None else "rolls it"
+            out(f"Step: show the player the preview and wait. `session go` {go}; `abandon` backs off.")
             return
         names = self.offered(pending, run)
         if pending.narration is None:
@@ -435,6 +462,10 @@ class Session:
         if file is not None:
             raw = Path(file).read_text(encoding="utf-8")  # No shell quoting to break the JSON (D-041).
         pending = self.need_pending()
+        if pending.waiting:
+            raise SessionError(
+                "A preview is waiting for the player: `session go` or `session abandon` first."
+            )
         run = self.replay(pending)
         names = self.offered(pending, run)
         if name in pending.dropped_names():
@@ -489,7 +520,7 @@ class Session:
 
     def narrate(self, path: Path) -> None:
         pending = self.need_pending()
-        if pending.preview is not None:
+        if pending.waiting:
             raise SessionError(
                 "A preview is waiting for the player: `session go` or `session abandon` first."
             )
@@ -521,7 +552,7 @@ class Session:
     def commit(self) -> None:
         pending = self.need_pending()
         run = self.replay(pending)
-        if pending.preview is not None:
+        if pending.waiting:
             raise SessionError(
                 "A preview is waiting for the player: `session go` or `session abandon` first."
             )
@@ -579,8 +610,15 @@ class Session:
         return preview_text(state, self.world.data, check)
 
     def show_preview(self, pending: Pending) -> None:
-        assert pending.preview is not None
         state = self.db.load_state(pending.timeline)
+        if pending.breaks is not None:
+            assert self.world.data is not None
+            self.console.print(
+                f"[red bold]{escape(breaking_price(self.world.data, pending.breaks))}[/red bold]"
+            )
+        if pending.preview is None:
+            self.console.print("  Nothing happens until the player goes ahead.")
+            return
         stakes = pending.preview.get("stakes")
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         if stakes:
@@ -588,13 +626,15 @@ class Session:
 
     def screen_preview(self) -> dict[str, Any] | None:
         pending = self.load_pending()
-        if pending is None or pending.preview is None:
+        if pending is None or not pending.waiting:
             return None
         state = self.db.load_state(pending.timeline)
-        return {
-            "text": self.preview_text(state, pending.preview),
-            "stakes": pending.preview.get("stakes", ""),
-        }
+        assert self.world.data is not None
+        price = breaking_price(self.world.data, pending.breaks) if pending.breaks else ""
+        if pending.preview is None:
+            return {"text": price, "stakes": ""}
+        text = self.preview_text(state, pending.preview)
+        return {"text": f"{price}. {text}" if price else text, "stakes": pending.preview.get("stakes", "")}
 
     def reroll(self) -> None:
         """Fair Wager: roll the failed check again before any prose (D-059). The new outcome binds."""
@@ -616,8 +656,9 @@ class Session:
     def go(self) -> None:
         """The player saw the preview and goes ahead: roll exactly the previewed check."""
         pending = self.need_pending()
-        if pending.preview is None:
+        if not pending.waiting:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
+        pending.break_go = pending.breaks is not None
         pending.chosen_check, pending.preview = pending.preview, None
         run = self.replay(pending)
         self.save_pending(pending)
@@ -745,7 +786,7 @@ class Session:
             for number, action in enumerate(state.suggested, 1):
                 odds = odds_text(state, self.world, action)
                 tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
-                out(f"  {number}. {tag}{escape(action.label)}")
+                out(f"  {number}. {tag}{escape(action.label)}{menu_price(self.world, action)}")
         offers = offer_choices(state, self.world)
         terms = offer_terms(state, self.world)
         for oath_id, day in state.offered_on.items():
@@ -883,6 +924,7 @@ class Session:
                     "tag": action.tag.upper() if action.tag else "",
                     "odds": odds,
                     "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
+                    "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
                 }
             )
         offers = [

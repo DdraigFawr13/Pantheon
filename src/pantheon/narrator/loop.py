@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pantheon.engine.combat import downed_exchange
-from pantheon.engine.oaths import reroll, rerollable, rerolls_left
+from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
 from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, stamp_odds
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
@@ -397,6 +397,7 @@ def take_turn(
     locks: dict[str, dict[str, Any]] | None = None,
     previewed: bool = False,
     reroll_ask: Callable[[str], bool] | None = None,
+    breaks: str | None = None,
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -404,6 +405,8 @@ def take_turn(
     stops the turn before it rolls and comes back as `preview` (D-050, D-051). The caller shows it and, on
     the player's yes, plays the turn again with it as `chosen_check` and `previewed`, so no referee runs.
     With `reroll_ask`, a failed check the player can reroll (Fair Wager, D-059) asks before the prose.
+    With `breaks`, the player picked an action that breaks that Oath after seeing its price: the Breach is
+    recorded first, whatever the action then rolls (Oath S5).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
@@ -413,6 +416,8 @@ def take_turn(
     run.locks = locks
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
     narration: str | None = None
+    if breaks is not None:
+        apply_breaking_choice(sim, breaks)
     try:
         rolled = False
         if state.fight is not None and state.downed:

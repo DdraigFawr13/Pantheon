@@ -338,3 +338,84 @@ def raise_level(sim: Simulation, oath_id: str) -> OathLevel:
             payload["bonus"] += boon_growth(sim.state, data, boon)
         sim.emit("gift_gained", payload)
     return level
+
+
+# Burden tests and breaking options (Oath S5, docs/specs/oaths.md J5).
+
+
+def open_test(state: GameState, oath_id: str) -> int | None:
+    """The id of the Oath's open Burden test hook, if any (one at a time)."""
+    return next((h.id for h in state.hooks if h.burden_test == oath_id and not h.resolved), None)
+
+
+def test_due_day(state: GameState, data: GameData, oath_id: str) -> int:
+    """When the god next tests the Oath: test_first_days after swearing, then test_every_days after the last
+    test arrived. Derived from the day sworn and the last test's day, so old saves need no event."""
+    terms = data.rewards.oath
+    if oath_id in state.tested_on:
+        return state.tested_on[oath_id] + terms.test_every_days
+    return state.sworn_day.get(oath_id, 0) + terms.test_first_days
+
+
+def schedule_tests(sim: Simulation) -> None:
+    """Time passing brings each god's test of its Oath when due: one open test per Oath, none while the
+    Oath is breached (its due day waits). The situation is drawn from the Oath's `tests`."""
+    state, data = sim.state, sim.rules.data
+    for oath_id in list(state.oaths):
+        oath = oath_of(data, oath_id)
+        if oath is None or not oath.tests or oath_id in state.breached or open_test(state, oath_id):
+            continue
+        if state.day < test_due_day(state, data, oath_id):
+            continue
+        situation = oath.tests[sim.rng.roll("world", len(oath.tests)) - 1]
+        god = god_of(data, oath.god)
+        add_engine_hook(
+            sim,
+            f"{god.name} tests your {oath.name}: {situation}",
+            "when the story can put it to the character; record it with test_burden, kept or broken",
+            f"{god.name}'s test of the {oath.name}",
+            burden_test=oath.id,
+            deadline_day=state.day + data.rewards.oath.test_days,
+        )
+
+
+def lapse_tests(sim: Simulation) -> None:
+    """A test hook left unanswered past its deadline closes with no penalty."""
+    for hook in sim.state.hooks:
+        if hook.burden_test and not hook.resolved and sim.state.day > hook.deadline_day:
+            sim.emit("hook_closed", {"hook_id": hook.id, "reason": "left unanswered"})
+
+
+def close_test(sim: Simulation, oath_id: str) -> None:
+    """`test_burden` answers the Oath's open test, kept or broken."""
+    hook_id = open_test(sim.state, oath_id)
+    if hook_id is not None:
+        sim.emit("hook_closed", {"hook_id": hook_id, "reason": "tested"})
+
+
+def breakable(state: GameState, data: GameData, oath_id: str) -> Oath:
+    """An Oath a suggested action may break: sworn and not already breached."""
+    oath = oath_of(data, oath_id)
+    if oath is None or oath_id not in state.oaths:
+        raise Rejected(f"breaks names {oath_id!r}, which is not a sworn Oath")
+    if oath_id in state.breached:
+        raise Rejected(f"the {oath.name} is already breached")
+    return oath
+
+
+def breaking_price(data: GameData, oath_id: str) -> str:
+    """What picking a breaking action costs, as the player sees it before choosing (J5)."""
+    oath = oath_of(data, oath_id)
+    assert oath is not None
+    god = god_of(data, oath.god)
+    return (
+        f"Breaks the {oath.name}: gifts suspended, Standing with {god.name} "
+        f"-{data.rewards.oath.breach_standing}"
+    )
+
+
+def apply_breaking_choice(sim: Simulation, oath_id: str) -> int:
+    """The player picked an action that breaks a sworn Oath: the choice is the Breach, whatever any check
+    then rolls. Returns the atonement hook's id."""
+    oath = breakable(sim.state, sim.rules.data, oath_id)
+    return breach(sim, oath.id, "choice", f"chose to break the {oath.name}")
