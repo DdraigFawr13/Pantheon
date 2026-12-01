@@ -1,7 +1,7 @@
 # Oaths as earned blessings
 
-- **Status:** Draft
-- **Planned in:** Oath round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan (approved 2026-12-01) https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR. **Decisions:** D-057, D-059; assumptions become D-060 on approval.
+- **Status:** Approved (2026-12-01, spec form https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH)
+- **Planned in:** Oath round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan (approved 2026-12-01) https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR. **Decisions:** D-057, D-059; assumptions D-060.
 - **Replaces:** M2c S2 (`docs/specs/m2c-story-tools.md` S2, never built). Its `offer_oath`, `swear`/`refuse`, `test_burden`, Breach and atonement design is reused below where it still fits; where they differ, this spec wins.
 
 **Terms.** *Sworn, Favoured, Chosen*: an Oath's three levels. *Main Oath*: the first Oath sworn; only it rises past Sworn. *Notice*: the engine's record that a god will offer its Oath. *Gift*: an Oath's reward at a level. *Privilege*: a gift that is a standing in the god's faction, shown on the sheet and in the narrator's prompt, with no number. *Scribe step*: the third step of a turn, where the narrator records consequences through tools (D-031).
@@ -142,7 +142,7 @@ A gift is a Ledger line; it can be suspended while its Burden binds, and no gift
 - Sheet, `session screen`, the Table page and the chronicle show each Oath with its level, its active gifts' `text` and "suspended" when breached. S2 and S4 start with a `ui-mockups` mock-up the owner approves.
 - Prompt (`prompts/narrator.md`, `SCRIBE_PROMPT`): the new opening (survive the fall; no god); notice and the engine's offer; gifts as lines the narrator honours; `breaks` on actions; Burden test hooks.
 
-**Assumptions** (become D-060 on approval):
+**Assumptions** (D-060):
 
 - A1 Notice at Standing 20 (canon's Favored band) plus a witnessed gain for that god in the same turn; Favoured at 60 (Beloved); Chosen at 80 and Tier 2 or more.
 - A2 The Chosen Trial is one check at `challenge_tier` = tier + 1, Hard, on the stat the narrator names; a failure closes the petition ungranted and it can be sent again after 30 days.
