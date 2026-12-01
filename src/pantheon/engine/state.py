@@ -202,6 +202,9 @@ class GameState(BaseModel):
     )  # Skill id to the day it last mended outside fights.
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
+    skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
+    discovered_tiers: list[int] = Field(default_factory=list)  # Tiers whose one discovery offer is made.
+    discovery_offer: str | None = None  # The skill on offer, until taken or declined.
     talent: str | None = None  # The Talent picked from the offer (magic S2, D-056).
     talent_name: str | None = None  # The player's own name for it (A11).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
@@ -362,6 +365,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.skill_rarity[payload["skill"]] = payload["rarity"]
             if payload.get("from_offer"):
                 state.skill_offers.pop(0)
+            if payload.get("from_discovery"):
+                state.discovery_offer = None
+        case "skill_resolved":
+            if payload["clean"]:  # Only clean uses count toward a discovery (A6).
+                key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
+                state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
+        case "discovery_offered":
+            state.discovery_offer = payload["skill"]
+            state.discovered_tiers.append(payload["tier"])
+        case "discovery_declined":
+            state.discovery_offer = None
         case "affinity_raised":
             state.affinities[payload["affinity"]] = payload["rank"]
         case "shard_gained":

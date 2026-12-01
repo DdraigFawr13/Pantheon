@@ -1343,11 +1343,14 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     backlash = _spend_skill(sim, args) if args.skill is not None else None
     checked = _roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
+    used = skill_data(sim.rules.data, args.skill)
+    resolved = resolve_exchange(sim, args.move, args.target, outcome, used)
+    magic.count_use(sim, used, args.move, outcome)
     return {
         "check_id": checked["check_id"],
         "outcome": outcome.value,
         **({"backlash": backlash} if backlash else {}),
-        **resolve_exchange(sim, args.move, args.target, outcome, skill_data(sim.rules.data, args.skill)),
+        **resolved,
     }
 
 
@@ -1430,6 +1433,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     )
     checked = _roll_check(sim, request, purpose.id)
     outcome = Outcome(checked["outcome"])
+    magic.count_use(sim, skill, purpose.id, outcome)
     result = {"check_id": checked["check_id"], "outcome": outcome.value}
     if purpose.id == "mend":
         heal = magic.mend_heal(sim, skill, outcome)

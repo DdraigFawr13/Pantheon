@@ -244,6 +244,21 @@ class Talents(_Strict):
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
 
 
+class DiscoveryNeeds(_Strict):
+    """What earns a discovery: clean uses of one affinity and form (`martial` for skills with no affinity)."""
+
+    affinity: str
+    form: Form
+    uses: int = Field(ge=5)  # A6: at least 5 clean uses.
+
+
+class Discovery(_Strict):
+    """A skill offered after the character's own repeated, clean use of a shape of skill (magic S6, J8)."""
+
+    skill: str = Field(pattern=_ID)
+    needs: DiscoveryNeeds
+
+
 class Title(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -633,6 +648,7 @@ class GameData(_Strict):
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
     talents: Talents | None = None
+    discoveries: tuple[Discovery, ...] = ()
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
     evolutions: tuple[Evolution, ...] = ()

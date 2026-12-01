@@ -32,6 +32,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
+from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
@@ -478,7 +479,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     if a.get("breaks")
                 ]
             case "skill_gained":
-                lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']})")
+                found = ", your own discovery" if p.get("from_discovery") else ""
+                lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
+            case "discovery_offered":
+                lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {p['skill']}")
+            case "discovery_declined":
+                lines.append(f"Discovery declined: {p['skill']}")
             case "affinity_raised":
                 lines.append(f"[bold]Affinity:[/bold] {p['affinity']} rank {p['rank']}")
             case "shard_gained":
@@ -613,6 +619,10 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
         pick_skill(sim, _pick(ask, console, "Your class offers a skill", options))
+    if sim.state.discovery_offer is not None:
+        found = names[sim.state.discovery_offer]
+        options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]
+        choose_discovery(sim, _pick(ask, console, "Your practice opens a new skill", options))
     if sim.state.needs_evolution:
         evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
