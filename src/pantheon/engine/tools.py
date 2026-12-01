@@ -311,6 +311,10 @@ class FoeArg(_Args):
     name: str
     tier: int = Field(ge=0, le=8)
     threat: str = Field(description="minion, standard or elite.")
+    affinity: str | None = Field(
+        default=None,
+        description="The foe's element, an affinity id such as flame or frost; leave out if none.",
+    )
 
 
 class StartFight(_Args):
@@ -1220,7 +1224,13 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
-    return start_fight(sim, [(f.name, f.tier, f.threat) for f in args.foes], args.ambush, args.tracked)
+    return start_fight(
+        sim,
+        [(f.name, f.tier, f.threat) for f in args.foes],
+        args.ambush,
+        args.tracked,
+        [f.affinity for f in args.foes],
+    )
 
 
 def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
@@ -1437,6 +1447,8 @@ def _gift_terms(state: GameState, data: GameData, args: Cast) -> Purpose:
         npc = _known_npc(state, args.target)
         if npc.disposition == DISPOSITIONS[-1]:
             raise Rejected(f"{npc.name} is already friendly")
+        if state.persuaded_on.get(npc.id) == state.day:
+            raise Rejected(f"{npc.name} has been persuaded once today; each person once a day")
     return purpose
 
 
@@ -1444,10 +1456,18 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
     """The Odd Gift works as a Success with no roll and no cost, and records what that purpose records."""
     state, data = sim.state, sim.rules.data
     purpose = _gift_terms(state, data, args)
-    sim.emit("gift_used", {"purpose": purpose.id, "target": args.target, "talent": state.talent})
+    npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    sim.emit(
+        "gift_used",
+        {
+            "purpose": purpose.id,
+            "target": args.target,
+            "talent": state.talent,
+            **({"npc": npc.id} if npc else {}),
+        },
+    )
     result = {"outcome": Outcome.SUCCESS.value, "gift": True}
-    if purpose.id == "persuade":
-        npc = _known_npc(state, args.target)
+    if npc is not None:
         after = DISPOSITIONS[DISPOSITIONS.index(npc.disposition) + 1]
         sim.emit("disposition_changed", {"npc": npc.name, "id": npc.id, "from": npc.disposition, "to": after})
         return {**result, "summary": f"{npc.name} turns {after}."}

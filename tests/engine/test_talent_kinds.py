@@ -23,6 +23,8 @@ from tests.engine.test_talents import T_RULES, character, given
 _ = force  # The fixture, re-exported for pytest.
 
 BEAR = {"name": "Cave Bear", "tier": 1, "threat": "elite"}
+SALAMANDER = {"name": "Salamander", "tier": 1, "threat": "elite", "affinity": "flame"}
+CROW = {"name": "Storm Crow", "tier": 1, "threat": "elite", "affinity": "storm"}
 FEATURED = ("second_element", "rider", "innate", "turncoat")
 
 
@@ -36,15 +38,37 @@ def _gift(sim: Any, **args: Any) -> Any:
 
 
 def test_d079_second_element_puts_on_both_elements_conditions(force: Any) -> None:
-    """Cold Fire: flame also counts as frost, so a clean flame Bolt holds its target (frost holds)."""
+    """Cold Fire: flame also counts as frost, so a clean flame Bolt burns and holds its target."""
     sim = given(character("warden", "ember_bolt"), "cold_fire", "Cold Fire")
     force(Outcome.SUCCESS)
-    fight(sim, "strike", "strike")
+    fight(sim, "strike", foes=(BEAR,))
     events = move(sim, move="attack", target="f1", skill="ember_bolt")["events"]
-    assert [(p["foe"], p["condition"]) for p in of(events, "condition_applied")] == [("f1", "held")]
+    assert sorted(p["condition"] for p in of(events, "condition_applied")) == ["burning", "held"]
     plain = character("warden", "ember_bolt")
-    fight(plain, "strike", "strike")
-    assert not of(move(plain, move="attack", target="f1", skill="ember_bolt")["events"], "condition_applied")
+    fight(plain, "strike", foes=(BEAR,))
+    events = move(plain, move="attack", target="f1", skill="ember_bolt")["events"]
+    assert [p["condition"] for p in of(events, "condition_applied")] == ["burning"]
+
+
+def test_d079_second_element_takes_the_better_weakness_and_fires_its_pairs(force: Any) -> None:
+    """Against a flame foe (weak to frost, resists flame) Cold Fire's flame Bolt hits as frost: weak, +1.
+    On a burning foe it fires shatter (frost on burning) by itself."""
+    sim = given(character("warden", "ember_bolt"), "cold_fire", "Cold Fire")
+    force(Outcome.SUCCESS)
+    fight(sim, "strike", foes=(SALAMANDER,))
+    hit = of(move(sim, move="attack", target="f1", skill="ember_bolt")["events"], "foe_hit")[0]
+    assert (hit["hits"], hit["element"], hit["affinity"]) == (2, "weak", "frost")
+    plain = character("warden", "ember_bolt")
+    fight(plain, "strike", foes=(SALAMANDER,))
+    hit = of(move(plain, move="attack", target="f1", skill="ember_bolt")["events"], "foe_hit")[0]
+    assert (hit["hits"], hit["element"]) == (1, "resists")
+
+    sim = given(character("warden", "ember_bolt"), "cold_fire", "Cold Fire")
+    fight(sim, "strike", foes=({**BEAR, "threat": "elite"},))
+    assert sim.state.fight is not None
+    sim.state.fight.foes[0].conditions["burning"] = 1
+    hit = of(move(sim, move="attack", target="f1", skill="ember_bolt")["events"], "foe_hit")[0]
+    assert hit["pair"] == "shatter" and hit["hits"] == 2
 
 
 def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
@@ -63,6 +87,27 @@ def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
     assert talents.params(sim.state, data)["both_ways"] == 1
     assert skill_affinities(sim.state, data, spark) == ["storm", "tide"]
     assert talents.rule("second_element", talents.params(sim.state, data)).startswith("Your Tide")
+
+
+# Stolen Weave -----------------------------------------------------------------------------------------------
+
+
+def test_d079_turncoat_a_foes_blow_lends_its_element_to_the_next_skill(force: Any) -> None:
+    """Thief of Weather: a storm foe's damaging blow lends storm; the next flame Bolt holds (storm) instead
+    of burning (flame), and uses the lending up."""
+    sim = given(character("warden", "ember_bolt"), "thief_of_weather", "Thief of Weather")
+    force(Outcome.FAILURE, Outcome.SUCCESS)
+    fight(sim, "strike", foes=(CROW,))
+    first = move(sim, move="guard")["events"]
+    assert of(first, "element_lent") == [{"element": "storm", "foe": "f1", "skills": 1}]
+    assert sim.state.fight is not None and sim.state.fight.stolen_element == "storm"
+    second = move(sim, move="attack", target="f1", skill="ember_bolt")["events"]
+    assert [p["condition"] for p in of(second, "condition_applied")] == ["held"]
+    assert of(second, "element_spent") == [{"element": "storm", "skill": "ember_bolt"}]
+    assert replay(sim.events) == sim.state
+    plain = character("warden", "ember_bolt")
+    fight(plain, "strike", foes=(CROW,))
+    assert not of(move(plain, move="guard")["events"], "element_lent")
 
 
 # Second Nature ----------------------------------------------------------------------------------------------
@@ -218,3 +263,30 @@ def test_d079_rule_kinds_are_in_canon_two_each() -> None:
     assert DATA.talents is not None
     counts = {k: sum(t.kind == k for t in DATA.talents.talents) for k in FEATURED}
     assert counts == {k: 2 for k in FEATURED}
+
+
+def test_d079_a_persuade_gift_moves_one_person_a_step_once_a_day() -> None:
+    from pantheon.world.schemas import Talent
+
+    kind_face = Talent.model_validate(
+        {
+            "id": "kind_face",
+            "name": "Kind Face",
+            "rarity": "rare",
+            "kind": "innate",
+            "params": {"purpose": "persuade", "words": "a stranger warms to you", "uses": 2},
+        }
+    )
+    assert T_RULES.data.talents is not None
+    pool = T_RULES.data.talents.model_copy(update={"talents": (*T_RULES.data.talents.talents, kind_face)})
+    sim = character("warden")
+    sim.rules = replace(T_RULES, data=T_RULES.data.model_copy(update={"talents": pool}))
+    given(sim, "kind_face", "Kind Face")
+    meet = {"name": "Tam", "role": "ferryman", "tier": 1, "disposition": "wary"}
+    assert apply_tool(sim, "introduce_npc", meet).accepted
+    start = len(sim.events)
+    assert _gift(sim, purpose="persuade", target="Tam").accepted
+    assert [p["to"] for p in of(sim.events[start:], "disposition_changed")] == ["neutral"]
+    again = _gift(sim, purpose="persuade", target="Tam")
+    assert not again.accepted and "once today" in again.reason
+    assert replay(sim.events) == sim.state

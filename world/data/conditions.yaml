@@ -1,4 +1,9 @@
-# Conditions on foes (docs/specs/magic.md J4, D-058). Magic S1 has `held` only; S3 adds burning, blinded, shaken.
-# held: the foe deals no blow and its guard intent takes no hit off attacks. A clean Bolt or Strike of an affinity
-# in applied_by holds its target for 1 exchange; Bind holds whatever its affinity.
-- {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding]}
+# Conditions on foes (docs/specs/magic.md J4, D-058; magic S1 held, S3 the rest).
+# effect: no_blow (no blow, and its guard takes no hit off attacks); lose_hit (1 hit at each exchange's end,
+# before the victory test); half_blow (its blow percent is halved, rounded down); no_guard (its guard takes
+# no hit off attacks). A clean Bolt or Strike of an affinity in applied_by puts the condition on its target
+# for hit_exchanges; Bind holds whatever its affinity, for its size row's condition_exchanges.
+- {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2}
+- {id: burning, name: burning, effect: lose_hit, applied_by: [flame], hit_exchanges: 1}
+- {id: blinded, name: blinded, effect: half_blow, applied_by: [light], hit_exchanges: 2}
+- {id: shaken, name: shaken, effect: no_guard, applied_by: [mind], hit_exchanges: 2}

@@ -98,6 +98,7 @@ class Foe(BaseModel):
     intent_queue: list[str] = Field(default_factory=list)  # Foreseen intents, drawn ahead (Omens, D-059).
     conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
     sense_bonus: int = 0  # A clean Sense on this foe: a bonus to every check against it for the fight.
+    affinity: str | None = None  # The foe's element, named in start_fight (magic S3).
 
 
 class Fight(BaseModel):
@@ -115,6 +116,8 @@ class Fight(BaseModel):
     wall: int = 0  # A Wall still standing: every blow's percent is cut by this next exchange (magic S1).
     held_last: list[str] = Field(default_factory=list)  # Foes whose hold ended last exchange: no stun-lock.
     free_used: int = 0  # Skill uses this fight that a `first_cast_free` Talent paid for (magic S2).
+    stolen_element: str | None = None  # An element a foe's blow lent (Stolen Weave, D-079).
+    stolen_left: int = 0  # Costed skills left that use it.
     free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
 
     @property
@@ -444,9 +447,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True
+        case "element_lent":
+            assert state.fight is not None
+            state.fight.stolen_element, state.fight.stolen_left = payload["element"], payload["skills"]
+        case "element_spent":
+            assert state.fight is not None
+            state.fight.stolen_left = max(0, state.fight.stolen_left - 1)
+            if not state.fight.stolen_left:
+                state.fight.stolen_element = None
         case "gift_used":
             state.gift_used = state.gift_used + 1 if state.gift_day == state.day else 1
             state.gift_day = state.day
+            if "npc" in payload:
+                state.persuaded_on[payload["npc"]] = state.day
         case "talent_named":
             state.talent_name = payload["name"]
         case "talent_facet_gained":

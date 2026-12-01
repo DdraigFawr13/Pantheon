@@ -7,9 +7,10 @@ data; the narrator only describes the result (ENG-01, GAME-03).
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
@@ -19,11 +20,17 @@ from pantheon.engine.magic import (
     apply_condition,
     bolt_targets,
     extra_count,
+    has_effect,
     hit_conditions,
+    hit_length,
+    hits_after_modifiers,
     is_held,
     mend_heal,
+    pair_ends,
     rider_effect,
     size_of,
+    skill_affinities,
+    spend_lent,
     tick_conditions,
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
@@ -51,10 +58,18 @@ def intent_label(data: GameData, intent_id: str) -> str:
 
 
 def start_fight(
-    sim: Simulation, foes: Iterable[tuple[str, int, str]], ambush: bool = False, tracked: bool = False
+    sim: Simulation,
+    foes: Iterable[tuple[str, int, str]],
+    ambush: bool = False,
+    tracked: bool = False,
+    affinities: Sequence[str | None] = (),
 ) -> dict[str, Any]:
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
+    named = sim.rules.data.affinities.all_named()
+    for affinity in affinities:
+        if affinity is not None and affinity not in named:
+            raise Rejected(f"a foe's affinity must be one of {list(named)}")  # Magic S3: the foe's element.
     if state.fight is not None:
         raise Rejected("a fight is already on")
     if not 1 <= len(listed) <= table.max_foes:
@@ -72,6 +87,11 @@ def start_fight(
             "threat": threat,
             "hits_left": table.threats[threat].hits,
             "intent": _draw_intent(sim),
+            **(
+                {"affinity": affinities[number - 1]}
+                if number <= len(affinities) and affinities[number - 1]
+                else {}
+            ),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
@@ -125,6 +145,8 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
         percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
     if fight and fight.wall:
         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
+    if has_effect(sim.rules.data, foe, "half_blow"):
+        percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
     return percent
 
 
@@ -187,7 +209,8 @@ def _end_exchange(
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
-    ticked = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    dropped += burned
     wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or ("victory" if not state.fight.standing else None)
     used: list[str] = []
@@ -242,15 +265,68 @@ def _taken(name: str, hits: int, left: int, how: str = "") -> str:
     return f"{name} {taken} and has {left} left."
 
 
-def _guarded(table_intents: Any, foe: Foe) -> bool:
-    """A foe's guard intent takes a hit off attacks, unless it is held."""
-    return bool(next(i for i in table_intents if i.id == foe.intent).guards) and not is_held(foe)
+def _guarded(data: GameData, foe: Foe) -> bool:
+    """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
+    guards = next(i for i in data.combat.intents if i.id == foe.intent).guards
+    return bool(guards) and not has_effect(data, foe, "no_blow", "no_guard")
+
+
+def _element_named(data: GameData, foe: Foe, mine: list[str], element: str | None) -> str | None:
+    """Which of the skill's elements the foe was weak to, or resisted, for the summary and `foe_hit`."""
+    row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
+    if row is not None and element == "weak":
+        return next(a for a in mine if a in row.weak_to)
+    return mine[0] if mine else None
+
+
+def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None:
+    """Stolen Weave (`turncoat`): a damaging blow from a foe with an element lends that element to the next
+    skills; the first such foe by id lends, and a new lending replaces the old (D-079)."""
+    state, data = sim.state, sim.rules.data
+    if not damage or talents.kind(state, data) != "turncoat" or state.fight is None:
+        return None
+    lender = next(
+        (f for f in sorted(acting, key=lambda f: f.id) if f.affinity and _blow_percent(sim, f) > 0), None
+    )
+    if lender is None:
+        return None
+    skills = int(talents.params(state, data)["skills"])
+    sim.emit("element_lent", {"element": lender.affinity, "foe": lender.id, "skills": skills})
+    return f"{lender.name}'s {lender.affinity} lingers for the next spell."
+
+
+def _land(
+    sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any]
+) -> tuple[int, str]:
+    """A hit after guard: its element and pair steps, the clamp, then `foe_hit` (Build rules, hit order).
+
+    A shatter takes the burning off. Returns (hits, the reason in brackets for the summary, or "")."""
+    data = sim.rules.data
+    mine = skill_affinities(sim.state, data, skill) if skill is not None else []
+    hits, element, pair = hits_after_modifiers(data, foe, skill, hits, mine)
+    hits = min(hits, foe.hits_left)
+    affinity = _element_named(data, foe, mine, element)
+    why = [
+        f"weak to {affinity}" if element == "weak" else f"resists {affinity}" if element else "",
+        pair or "",
+    ]
+    if hits:
+        found = {
+            **({"element": element, "affinity": affinity} if element else {}),
+            **({"pair": pair} if pair else {}),
+        }
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, **extra, **found})
+    ended = pair_ends(data, pair)
+    if hits and ended and foe.conditions.get(ended):
+        sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
+    said = ", ".join(w for w in why if w)
+    return hits, f" ({said})" if said else ""
 
 
 def _bolt_extras(
     sim: Simulation, target: str, skill: Skill, size: dict[str, Any]
 ) -> tuple[list[str], list[str], int]:
-    """A clean Bolt's extra targets each take 1 hit, then guard, then the clamp.
+    """A clean Bolt's extra targets each take 1 hit, then guard, element and pair, then the clamp.
 
     Returns (ids, words, dropped)."""
     state = sim.state
@@ -259,11 +335,9 @@ def _bolt_extras(
     count = (size["extra_targets"] if skill.form == "bolt" else 0) + extra_count(state, sim.rules.data, skill)
     for other in bolt_targets(state.fight, target, count):
         ids.append(other.id)
-        hits = min(0 if _guarded(sim.rules.data.combat.intents, other) else 1, other.hits_left)
-        if hits:
-            sim.emit("foe_hit", {"foe": other.id, "name": other.name, "hits": hits, "source": "bolt"})
-            dropped += 0 if other.hits_left else 1
-        words.append(_taken(other.name, hits, other.hits_left, f" from {skill.name}"))
+        hits, why = _land(sim, other, 0 if _guarded(sim.rules.data, other) else 1, skill, {"source": "bolt"})
+        dropped += 1 if hits and not other.hits_left else 0
+        words.append(_taken(other.name, hits, other.hits_left, f" from {skill.name}{why}"))
     return ids, words, dropped
 
 
@@ -288,14 +362,12 @@ def _attack(
         struck = True
     if form == "strike" and size["rarity"] != "common":
         hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
-    if form != "strike" and _guarded(table.intents, foe):
+    if form != "strike" and _guarded(data, foe):
         hits = max(0, hits - 1)
-    hits = min(hits, foe.hits_left)
-    if hits:
-        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits})
+    hits, why = _land(sim, foe, hits, skill, {})
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
-    words = [_taken(foe.name, hits, left)]
+    words = [_taken(foe.name, hits, left, why)]
     if form in ("bolt", "strike") and skill is not None:
         reaches = form == "bolt" or extra_count(state, data, skill)
         extra, said, more = _bolt_extras(sim, foe.id, skill, size) if reaches else ([], [], 0)
@@ -313,7 +385,7 @@ def _attack(
         )
         for condition in hit_conditions(state, data, skill):  # Two for a Two-Natured Talent (D-079).
             if foe.hits_left:
-                said_condition = apply_condition(sim, foe, condition, 1)
+                said_condition = apply_condition(sim, foe, condition, hit_length(data, condition))
                 if said_condition:
                     words.append(said_condition)
         added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
@@ -408,18 +480,28 @@ def resolve_exchange(
         before, block = block, rider_effect(sim, skill, target, block)  # Second Nature's added form (D-079).
         if block != before:
             words.append(f"The spell's edge wards {block} percent of what comes.")
+    spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
     if ended is None:
         words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
     damage = _hurt(sim, percent, "blows in the exchange")
     if damage:
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
+        if ended is None and not state.downed:
+            words.append(_lend_element(sim, acting, damage) or "")
     else:
         words.append("No blow lands.")
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
+    burning = (
+        [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
+    )
     _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled)
+    words += [
+        f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
+        for f in burning
+    ]
     if state.downed:
         words.append("The character falls Downed.")
     words.append(_next_intents(sim))
