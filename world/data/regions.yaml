@@ -12,17 +12,18 @@ regions:
   - {id: candle_peaks, name: Candle Peaks, tier_cap: null}
   - {id: ford_reaches, name: The Ford Reaches, tier_cap: 3}
 
+# shrine: true marks a shrine to the Hands: every town plus Greywater Shrine (G-45, D-069; world/power_tiers.md).
 places:
-  - {id: halewick, name: Halewick, region: hale_plains}
-  - {id: kaulgard, name: Kaulgard, region: ironmarch_hills}
-  - {id: saltmere, name: Saltmere, region: southern_coast}
-  - {id: halcyr, name: Halcyr, region: candle_peaks}
-  - {id: sorrowfield, name: Sorrowfield, region: barrow_lands}
+  - {id: halewick, name: Halewick, region: hale_plains, shrine: true}
+  - {id: kaulgard, name: Kaulgard, region: ironmarch_hills, shrine: true}
+  - {id: saltmere, name: Saltmere, region: southern_coast, shrine: true}
+  - {id: halcyr, name: Halcyr, region: candle_peaks, shrine: true}
+  - {id: sorrowfield, name: Sorrowfield, region: barrow_lands, shrine: true}
   - {id: tallyhouse_of_brannock, name: The Tallyhouse of Brannock, region: ford_reaches}
-  - {id: cinder_ford, name: Cinder Ford, region: ford_reaches}
+  - {id: cinder_ford, name: Cinder Ford, region: ford_reaches, shrine: true}
   - {id: sunken_stair, name: The Sunken Stair, region: ford_reaches}
   - {id: rooks_road, name: "The Rooks' Road", region: ford_reaches}
-  - {id: greywater_shrine, name: Greywater Shrine, region: ford_reaches}
+  - {id: greywater_shrine, name: Greywater Shrine, region: ford_reaches, shrine: true}
   # The Long Wall stands on the Hale-Ironmarch border; the owner placed it in the Hale Plains (D-064, G-40).
   - {id: long_wall, name: The Long Wall, region: hale_plains}
   - {id: eldermere, name: Eldermere, region: antler_wilds}

@@ -433,7 +433,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "trained":
                 lines.append(f"Trained {p['skill']} for {p['days']} day{'s' if p['days'] > 1 else ''}")
             case "injury_cured":
-                lines.append(f"[bold]Injury cured:[/bold] {p['stat']} +{p['amount']} ({p['skill']})")
+                by = p["skill"] or f"a {p['healer'].replace('_', ' ')}, {format_cp(p['cost_cp'])}"
+                lines.append(f"[bold]Injury cured:[/bold] {p['stat']} +{p['amount']} ({by})")
+            case "shrine_recorded":
+                lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
                 state = "[bold]has filled[/bold]" if p["filled"] else "moves"
                 lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}")
@@ -475,7 +478,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "level_lost":
                 lines.append(f"[red]Level lost: now Level {p['level']}[/red]")
             case "reckoning":
-                lines.append(f"[red bold]Reckoning {p['count']}.[/red bold] You wake at the last shrine.")
+                lines.append(
+                    f"[red bold]Reckoning {p['count']}.[/red bold] "
+                    f"You wake at {p.get('name', 'the last shrine')}."
+                )
             case "died":
                 lines.append("[red bold]The Ledger closes. This death is final.[/red bold]")
             case _:

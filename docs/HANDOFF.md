@@ -18,7 +18,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. Any time: a small engine slice for G-44 (healer cure, 5 gp and 3 days) and G-45 (record the last shrine; places in `world/power_tiers.md` Shrines).
+0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Next (D-060): Oath S5 (S1 to S4 built) (`docs/specs/oaths.md`, BUILD_PLAN "Oaths"); then magic S1 to S7 (`docs/specs/magic.md`); one fresh session per slice, before M3.5.**
 2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.

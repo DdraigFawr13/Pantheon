@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
+START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
 START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
 
 type EventRecord = tuple[str, dict[str, Any]]
@@ -182,6 +183,7 @@ class GameState(BaseModel):
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
     place: str | None = None  # The known place the character last travelled to.
+    last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
 
     @property
@@ -413,6 +415,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stats[stat] -= loss
         case "reckoning":
             state.reckonings = payload["count"]
+            if "place" in payload:  # Reckonings before G-45 named no place.
+                state.place, state.region = payload["place"], payload["region"]
             state.wounds = state.mana_spent = state.stamina_spent = state.last_breath = 0
             state.downed = False
         case "died":
@@ -468,6 +472,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.skill_progress[payload["skill"]] = payload["progress"]
             else:
                 state.skill_progress.pop(payload["skill"], None)
+        case "shrine_recorded":
+            state.last_shrine = payload["place"]
         case "injury_cured":
             del state.injuries[payload["index"]]
             state.stats[payload["stat"]] += payload["amount"]

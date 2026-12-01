@@ -325,7 +325,9 @@ def _die(sim: Simulation) -> None:
             losses = {s: min(amount, state.stats[s]) for s, amount in wanted.items()}
             sim.emit("level_lost", {"level": state.level - 1, "losses": losses})
         injure(sim, f"Reckoning {count}")
-    sim.emit("reckoning", {"count": count})
+    shrine = sim.rules.data.regions.place_of(state.last_shrine)  # G-45: back at the last shrine.
+    where = {"place": shrine.id, "name": shrine.name, "region": shrine.region} if shrine else {}
+    sim.emit("reckoning", {"count": count, **where})
     if state.fight is not None:
         sim.emit("fight_ended", {"result": "reckoning"})
 
@@ -346,9 +348,11 @@ def downed_exchange(sim: Simulation) -> dict[str, Any]:
     _die(sim)
     if state.dead:
         return {"marks": marks, "summary": "Three Last Breaths: the character dies, and this death is final."}
+    shrine = sim.rules.data.regions.place_of(state.last_shrine)
     return {
         "marks": marks,
         "reckoning": count,
-        "summary": "Three Last Breaths: the character dies, and wakes at the last shrine, alive and whole. "
+        "summary": f"Three Last Breaths: the character dies, and wakes at "
+        f"{shrine.name if shrine else 'the last shrine'}, alive and whole. "
         "Their Ledger shows what the Reckoning took. The fight is over.",
     }

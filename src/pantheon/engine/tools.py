@@ -47,7 +47,7 @@ from pantheon.engine.oaths import (
     raise_level,
 )
 from pantheon.engine.progression import RARITIES, evolution_options, gain_xp, level_up, skill_rank_cap
-from pantheon.engine.state import STATS, Action, GameState, Hook
+from pantheon.engine.state import START_SHRINE, STATS, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.world.schemas import GameData, Item
@@ -219,9 +219,14 @@ class Train(_Args):
 
 
 class CureInjury(_Args):
-    """Cure a lasting Injury with the character's own Rare or better Life or healing profession skill."""
+    """Cure a lasting Injury: with the character's own Rare or better Life or healing profession skill, or
+    by a healer met in the story (a shrine priest at a shrine, a physician at the Tallyhouse) for a price."""
 
-    skill: str = Field(description="The skill on the sheet that heals.")
+    skill: str = Field(default="", description="The skill on the sheet that heals; leave empty for a healer.")
+    healer: Literal["shrine_priest", "physician"] | None = Field(
+        default=None,
+        description="A healer the character pays instead of a skill: the engine sets price and days.",
+    )
     injury: int = Field(default=0, ge=0, description="Which Injury, counting from 0 in the sheet's order.")
     reason: str
 
@@ -680,6 +685,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     else:
         sim.rested = sim.rested or args.span == "rest"
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
+    if args.span == "rest":
+        record_shrine(sim)
     date = date_of(state.day)
     return {"date": date.view()}
 
@@ -1038,6 +1045,10 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
         raise Rejected("an Injury is tended after the fight")
     if args.injury >= len(state.injuries):
         raise Rejected("the character has no Injury to cure there")
+    if bool(args.skill.strip()) == (args.healer is not None):
+        raise Rejected("name either the character's own skill or a healer, not both")
+    if args.healer is not None:
+        return _healer_cure(sim, args, args.healer)
     skill = args.skill.strip().lower()
     if skill not in state.skills:
         raise Rejected(f"{args.skill} is not on the sheet")
@@ -1059,6 +1070,49 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
     }
     sim.emit("injury_cured", payload)
     return {"stat": injury.stat, "restored": injury.amount}
+
+
+TALLYHOUSE = "tallyhouse_of_brannock"  # The Tallyhouse's physician (G-44); the Reaches have one Tallyhouse.
+
+
+def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, Any]:
+    """G-44 (D-069): a shrine priest at a shrine, or the Tallyhouse physician, for a price and days' rest."""
+    state, data = sim.state, sim.rules.data
+    terms = data.rewards.healer_cure
+    place = data.regions.place_of(state.place or START_SHRINE)  # Before any travel the character is at home.
+    if healer == "shrine_priest" and not (place and place.shrine):
+        raise Rejected("a shrine priest cures at a shrine; travel to one first")
+    if healer == "physician" and (place is None or place.id != TALLYHOUSE):
+        raise Rejected("a physician cures at the Tallyhouse; travel there first")
+    if state.purse_cp < terms.cost_cp:
+        raise Rejected(
+            f"the cure costs {format_cp(terms.cost_cp)}; the character has {format_cp(state.purse_cp)}"
+        )
+    injury = state.injuries[args.injury]
+    sim.emit(
+        "currency_changed", {"delta_cp": -terms.cost_cp, "reason": f"a {healer.replace('_', ' ')}'s cure"}
+    )
+    pass_time(sim, terms.days * MINUTES_PER_DAY, "days", args.reason)
+    payload = {
+        "index": args.injury,
+        "stat": injury.stat,
+        "amount": injury.amount,
+        "skill": "",
+        "healer": healer,
+        "cost_cp": terms.cost_cp,
+        "reason": args.reason,
+    }
+    sim.emit("injury_cured", payload)
+    if healer == "shrine_priest":
+        record_shrine(sim)
+    return {"stat": injury.stat, "restored": injury.amount, "paid": format_cp(terms.cost_cp)}
+
+
+def record_shrine(sim: Simulation) -> None:
+    """G-45: resting at a shrine makes it the place a Reckoning returns the character to."""
+    place = sim.rules.data.regions.place_of(sim.state.place or START_SHRINE)
+    if place is not None and place.shrine and place.id != sim.state.last_shrine:
+        sim.emit("shrine_recorded", {"place": place.id, "name": place.name})
 
 
 def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:

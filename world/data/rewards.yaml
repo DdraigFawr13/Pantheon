@@ -15,6 +15,8 @@ short_rest: {hp_percent: 10, mana_percent: 25, stamina_percent: 25, per_full_res
 training: {points_per_rank: 3, xp: minor, max_days: 30}
 # What the Tallyhouse buys (G-37, D-063): list prices from world/economy.md, in copper; it pays buy_percent.
 # Shards above Rare and fragments other than Common have no list price, so nobody buys them openly.
+# A healer met in the story cures one Injury (G-44, D-069): 5 gp from world/economy.md, plus 3 days' rest.
+healer_cure: {cost_cp: 1200, days: 3}
 shard_sale: {buy_percent: 50, shard_cp: {common: 1200, uncommon: 6000, rare: 28800}, fragment_cp: {common: 240}}
 # M1e, approved by the owner (D-047): XP scales with tier so each tier takes about tier_time_growth times
 # the last (D-014); foes give XP when brought down; loot tables pay coin, items and shard fragments.
