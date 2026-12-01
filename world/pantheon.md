@@ -81,6 +81,23 @@ Seven gods remain, called the **Hands**. Each holds a Seat in the divine council
 - **Wants:** walls torn down; balance of hunter and hunted. Opposes the Pact as human enclosure of the wild.
 - **Oath:** Long Hunt. **Favoured affinities:** Beast, Growth. **Favoured classes:** Wildkin, Reaver, Skinchanger.
 
+## Cults
+
+- **The Ironwrit (Kaul):** an order of smiths, armourers and old soldiers, with chapter-houses at the great forges of the Ironmarch and a small hall at any caravan forge. Each member carries a writ: an iron plate stamped once for every vow kept. It trains recruits, tests Rifter crews before hard rifts, and settles quarrels among its own by trial of endurance. A Forge-Warden council leads it, apart from the Warlord Moot.
+- **The Turning (Ysmere):** a loose fellowship of sailors, midwives, rain-callers and ferrymen, with no temples. It gathers at tide-lines, wells and river-crossings, marks births and departures, and casts a spiral shell into water before a journey. Strongest in Saltmere and the harbor towns. It teaches that nothing should be held still for ever.
+
+## Codex lines
+
+One public line per god, for the game page's Codex.
+
+- **Veshra, the Weighing One:** law, oaths and judgment; exacting, fair, unforgiving of breach.
+- **Kaul, the Iron Father:** war, forge and endurance; blunt, honourable by his own code.
+- **Ysmere, the Tidemother:** sea, rain, birth and change; vast, warm, indifferent to one life.
+- **Maru-Ghen, the Quiet Harvest:** death, soil and ancestors; patient, gentle, the enemy of undeath.
+- **Ilvane, the Lantern:** light, prophecy and hidden things; every prophecy has a price.
+- **Drovash, the Laughing Thief:** luck, trade, deceit and journeys; charming, bargain-driven, loyal to his own contracts.
+- **Hurrow, the Antlered:** wild, beasts, hunt and seasons; remote, patient, predatory.
+
 ## Rivalries
 
 - **Veshra and Drovash:** the central schism. Binding against freedom.

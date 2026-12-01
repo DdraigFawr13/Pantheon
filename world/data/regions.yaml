@@ -23,10 +23,10 @@ places:
   - {id: sunken_stair, name: The Sunken Stair, region: ford_reaches}
   - {id: rooks_road, name: "The Rooks' Road", region: ford_reaches}
   - {id: greywater_shrine, name: Greywater Shrine, region: ford_reaches}
-  # geography.md gives the Long Wall's region as "Hale-Ironmarch border", which is not a region; G-40.
+  # The Long Wall stands on the Hale-Ironmarch border; the owner placed it in the Hale Plains (D-064, G-40).
   - {id: long_wall, name: The Long Wall, region: hale_plains}
   - {id: eldermere, name: Eldermere, region: antler_wilds}
   - {id: black_orchard, name: The Black Orchard, region: barrow_lands}
 
 notables:
-  - {name: Hale Dunmore, role: Tallyhouse Registrar, tier: 3}
+  - {name: Edric Pell, role: Tallyhouse Registrar, tier: 3}

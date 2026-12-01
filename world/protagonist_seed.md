@@ -16,7 +16,7 @@ Used by the character-creation flow in M2. The player may override any element w
 - Age: 16 to 30, player's choice.
 - Standard stat array, assigned freely: **30, 27, 24, 20, 18**, plus the people's +3 and the Origin's +2.
 - Starting coin: 12 silver.
-- Starting gear: determined by Origin.
+- Starting gear: plain clothes and a pack, plus the Origin's kit (below).
 
 ## Origins (pick one)
 
@@ -26,6 +26,8 @@ Used by the character-creation flow in M2. The player may override any element w
 | **Toll-ferry orphan** | Agility +2 | Streetwise 1 | Harbors +5, Underlanes +5 | A pursuer in the Underlanes remembers your parent |
 | **Shrine-sweeper** | Resolve +2 | Ritual 1 | Convent +5, Lantern +5 | Has seen something in the cracked altar they cannot explain |
 
+
+**Origin kits:** Ledger-clerk's apprentice: a dagger, 1 healing tonic, a ledger-book with ink. Toll-ferry orphan: a dagger, rope (15 m), 1 healing tonic. Shrine-sweeper: 2 healing tonics, a shuttered lantern and candle stubs. The ledger-book, lantern and candles are story items with no rules.
 ## Flaw (pick one or write one)
 
 Hot-tempered. Compulsive about debts. Cannot refuse a dare. Distrusts anyone in a uniform. Hoards small objects.
@@ -46,4 +48,4 @@ Level 1 at the Awakening; the Ledger opens then; the player picks a base class a
 
 **Required engine events from the opening:** `character_created`, `awakened` (Level 1), `hook_registered` (the Debt and the Origin's complication).
 
-**Narrator guidance:** the scene shall end with the player standing in the rubble of the Stair, a Ledger open in the mind for the first time, an NPC rescuer present (Registrar Hale Dunmore or an Ironmarch caravan-master), and one clear short-term goal. No more than one major reveal in the first 5 turns.
+**Narrator guidance:** the scene shall end with the player standing in the rubble of the Stair, a Ledger open in the mind for the first time, an NPC rescuer present (Registrar Edric Pell or an Ironmarch caravan-master), and one clear short-term goal. No more than one major reveal in the first 5 turns.
