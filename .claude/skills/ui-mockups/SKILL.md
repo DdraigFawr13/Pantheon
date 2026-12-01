@@ -42,7 +42,7 @@ Not for screenshots of finished work: that is VER-06 and the style doc's new-scr
 2. Screen kind:
    - Each screen sits in a frame exactly the first target width wide (`width: <px>px`), inside an `overflow-x: auto` wrapper, so a wide frame scrolls instead of shrinking. The other widths the style names follow as further frames.
    - Show the states: normal, empty and alert, and loading where the screen loads data (the new-screen checklist's list).
-   - Text plus 2-3 images per page (Vulcan VR-60): screenshots of the normal state at each width the style names, up to 3. Take them last, after the fact check's and fresh check's fixes and before the check record, with the Playwright that cloud sessions have pre-installed (no new dependency; SAFE-01), and embed them as `data:` URIs. If Playwright isn't available or the user asked for no screenshots, skip them and say so in the record.
+   - Text plus 2-3 images per page (Vulcan VR-60): screenshots of the normal state at each width the style names, up to 3. Take them last, after the fact check's and fresh check's fixes and before the check record, with the Playwright that cloud sessions have pre-installed (no new dependency; SAFE-01), and embed them as `data:` URIs. Take them at `deviceScaleFactor: 2`, then run `node .claude/skills/ui-mockups/scripts/add-zoom.mjs <page>` (in the master: `core/skills/ui-mockups/scripts/add-zoom.mjs`): each screenshot fits the phone's width and opens full screen to zoom on a tap. Never put screenshots in a fixed-width strip that scrolls sideways; Morgan couldn't read them on a phone (dfma-review LESSONS "pages", D-024). Once the screen is built, mock a change with screenshots of the real screen on real data, not a drawing of it (dfma-review LESSONS "ui"). If Playwright isn't available or the user asked for no screenshots, skip them and say so in the record.
 3. Engine kind:
    - A numbers table across 3 seeds (Terms; the project's own seed list when it has one).
    - 3 sample lines in the project's log format.
@@ -57,7 +57,7 @@ Do every step; a screenshot is not a fact check (adventure-manager LESSONS:15).
 2. **Decisions.** Check every option and control against DECISIONS for conflicts (adventure-manager LESSONS:16). A control that lets the user do what a decision forbids is wrong even when every fact is right (Vulcan LESSONS:25).
 3. **Timeline.** Trace one timeline across all screens: the same character, item or record keeps its name, numbers and state from screen to screen.
 4. **Avoid lists.** Check the page against every master and `### Project` Avoid item and every Pitfall that applies to a mock-up. `(look)` items are checked by eye.
-5. **Lint.** Run `node .claude/skills/ui-mockups/scripts/mockup-lint.mjs <page> --min-text <the style's minimum text>` (in the master: `core/skills/ui-mockups/scripts/mockup-lint.mjs`). Fix each warning, or write in the record why it stays (an emoji or font the style picked: re-run with `--allow-emoji` or `--allow-font <name>`). Re-run until the last line is what the record will show.
+5. **Lint.** Run `node .claude/skills/ui-mockups/scripts/mockup-lint.mjs <page> --min-text <the style's minimum text>` (in the master: `core/skills/ui-mockups/scripts/mockup-lint.mjs`). Fix each warning, or write in the record why it stays (an emoji or font the style picked: re-run with `--allow-emoji` or `--allow-font <name>`). Re-run until the last line is what the record will show. Then open the page once in dark mode (Playwright `colorScheme: 'dark'`) and check the text reads; a `body-color` warning means it won't (dfma-review LESSONS "pages").
 6. Taps: check each control against the minimum tap size by eye or with the screenshot; the lint doesn't measure taps.
 
 The lint's known limits: it checks `font-size` only in `px`, `rem` and `em` (not other units, `clamp()`, `var()`, custom properties or the `font:` shorthand); it reads no external CSS; it doesn't skip CSS `/* */` comments; it doesn't decode entities. Check those by eye.
@@ -92,7 +92,7 @@ It holds:
 ## Publish and approve
 
 1. Only now publish the page with the Artifact tool (no link to Morgan before the record exists; Vulcan LESSONS:24). If the user said not to publish, or the tool isn't available, don't.
-2. Ask in chat, one question with the link: "Approve" / "Change (say what)" / "Rethink" (WS-03). Not published: ask the same question with the file's path.
+2. Ask on a fillable form that links the mock-up and saves the answer (the `planning-interview` form template, WS-08): "Approve" / "Change (say what)" / "Rethink", with a notes box. Not published: ask the same question in chat with the file's path.
 3. A change:
    - re-run the fact check and lint;
    - re-run the fresh check when that round changed a screen's layout, controls or tokens (not for wording-only fixes);
@@ -101,6 +101,7 @@ It holds:
 
 ## After approval
 
+- The session that made the mock-up stops here and does not build it; a fresh session builds the slice (WS-02).
 - Put the approved page's link in HANDOFF and in the slice's spec.
 - The build follows the style doc's new-screen checklist; its last item compares the built screen, screenshotted at the same width, with this mock-up and lists the differences for Morgan.
 
