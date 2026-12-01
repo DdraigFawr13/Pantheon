@@ -14,6 +14,7 @@ import pytest
 from pantheon.engine import tools
 from pantheon.engine.checks import CheckResult, Outcome
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
+from pantheon.engine.magic import hit_length
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
@@ -44,6 +45,10 @@ FIXTURES = (
     _skill("chain_lightning", "storm", "bolt", "uncommon", cost=8),
     _skill("spark_bolt", "storm", "bolt"),
     _skill("ember_bolt", "flame", "bolt"),
+    _skill("tide_bolt", "tide", "bolt"),
+    _skill("frost_bolt", "frost", "bolt"),
+    _skill("light_bolt", "light", "bolt"),
+    _skill("mind_bolt", "mind", "bolt"),
     _skill("tideward", "tide", "ward"),
     _skill("cordon", "storm", "wall"),
     _skill("mending_tide", "tide", "mend"),
@@ -66,6 +71,7 @@ CHOICES = CharacterChoices(
     debt="A name owed",
     stats={"vigor": 24, "agility": 27, "intellect": 30, "resolve": 20, "presence": 18},
 )
+HIT_HELD = hit_length(DATA, "held")  # A clean hit's hold: `hit_exchanges` in conditions.yaml (magic S3).
 HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
 WOLF = {"name": "Grey Wolf", "tier": 1, "threat": "standard"}
 
@@ -142,7 +148,7 @@ def test_d056_bolt_extra_target(force: Any) -> None:
         "extra": ["f2"],
     }
     assert of(done["events"], "condition_applied") == [
-        {"foe": "f1", "name": "Ash Hound", "condition": "held", "exchanges": 1}
+        {"foe": "f1", "name": "Ash Hound", "condition": "held", "exchanges": HIT_HELD}
     ]
     assert "Ash Hound" in done["result"]["summary"] and "Grey Wolf" in done["result"]["summary"]
 
@@ -171,9 +177,9 @@ def test_d056_bolt_no_extra_hit_or_hold_on_a_costly_hit(force: Any) -> None:
 
 
 def test_d056_bolt_of_an_affinity_with_no_condition_holds_nothing(force: Any) -> None:
-    sim = fight(character("ember_bolt"), "strike", "strike")
+    sim = fight(character("tide_bolt"), "strike", "strike")  # Tide applies no condition (conditions.yaml).
     force(Outcome.SUCCESS)
-    done = move(sim, move="attack", target="f1", skill="ember_bolt")
+    done = move(sim, move="attack", target="f1", skill="tide_bolt")
     assert not of(done["events"], "condition_applied")
 
 
@@ -438,5 +444,5 @@ def test_d056_forms_and_conditions_show_on_the_ledger(force: Any) -> None:
     wall = move(sim, move="guard", skill="cordon")
     lines = ledger_lines(bolt["events"] + wall["events"], sim.rules.data)
     assert "Chain Lightning arcs on to 1 more foe" in lines
-    assert "Ash Hound is held (1 exchange)" in lines and "Ash Hound is no longer held" in lines
+    assert f"Ash Hound is held ({HIT_HELD} exchanges)" in lines and "Ash Hound is no longer held" in lines
     assert "Cordon blocks 100%; it stands 10% next exchange" in lines

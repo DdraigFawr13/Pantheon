@@ -147,3 +147,18 @@ def test_d058_every_form_has_a_rule_and_conditions_name_known_affinities(tmp_pat
     conditions.write_text(conditions.read_text(encoding="utf-8").replace("binding]", "fate]"), encoding="utf-8")
     with pytest.raises(CanonError, match="condition held: unknown affinity fate"):
         load_data(tmp_path)
+
+
+def test_d077_elements_name_known_affinities_conditions_and_never_weak_and_resistant(tmp_path: Path) -> None:
+    for f in (WORLD / "data").glob("*.yaml"):
+        (tmp_path / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    elements = tmp_path / "elements.yaml"
+    original = elements.read_text(encoding="utf-8")
+    for old, new, problem in (
+        ("flame: {weak_to: [frost,", "flame: {weak_to: [glass,", "elements flame: unknown affinity glass"),
+        ("resists: [flame]}", "resists: [frost]}", "elements flame: weak to and resists frost"),
+        ("condition: burning,", "condition: soaked,", "pair shatter: unknown condition soaked"),
+    ):
+        elements.write_text(original.replace(old, new, 1), encoding="utf-8")
+        with pytest.raises(CanonError, match=problem):
+            load_data(tmp_path)

@@ -184,6 +184,7 @@ _TABLES = (
     "purposes",
     "sizes",
     "conditions",
+    "elements",
     "backlash",
     "skills",
     "talents",
@@ -220,6 +221,17 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [
             f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities
         ]
+    conditions = {c.id for c in data.conditions}
+    if data.elements is not None:
+        for foe, row in data.elements.affinities.items():
+            named = (foe, *row.weak_to, *row.resists)
+            problems += [f"elements {foe}: unknown affinity {a}" for a in named if a not in affinities]
+            problems += [f"elements {foe}: weak to and resists {a}" for a in set(row.weak_to) & set(row.resists)]
+        for pair in data.elements.pairs:
+            if pair.condition not in conditions:
+                problems.append(f"pair {pair.id}: unknown condition {pair.condition}")
+            if pair.affinity not in affinities:
+                problems.append(f"pair {pair.id}: unknown affinity {pair.affinity}")
     if data.backlash is not None:
         problems += [f"backlash: unknown affinity {a}" for a in data.backlash.flavour if a not in affinities]
     if len({s.id for s in data.skills}) != len(data.skills):

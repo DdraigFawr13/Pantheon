@@ -73,7 +73,7 @@ SCRIBE_PROMPT = (
     "Standing change this turn with a god or faction the clock turns on, or beat:<clock> after a bounty tied "
     "to it failed. take_bounty when the character takes one from the Tallyhouse board; record_beat when a "
     "taken bounty is done or failed. start_fight when foes attack or the "
-    "player attacks them, and end_fight only if "
+    "player attacks them (give a foe that is plainly of an element its affinity), and end_fight only if "
     "the story ends one early; the engine sets all fight damage, and searches won fights itself. grant_loot "
     "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). adjust_inventory "
     "and adjust_currency when items or coin change hands in the story, at the economy list's prices; "

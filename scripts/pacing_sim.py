@@ -103,19 +103,41 @@ def _loot(data: GameData, name: str, run: Run, rng: random.Random, turn: int) ->
 
 
 def _fight_length(data: GameData, foes: list[str], args: argparse.Namespace, rng: random.Random) -> int:
-    """Exchanges until every foe has taken its hits, from the check odds and the guard intent (F9)."""
+    """Exchanges until every foe has taken its hits, from the check odds and the guard intent (F9).
+
+    Magic S3 (D-077): a share of attacks use an elemental skill. A clean one may meet a weak (+1) or resistant
+    (-1, never below 1) foe; a Flame one burns for 1 more hit at the exchange's end; a hold, blinding or
+    shaking cancels the target's guard next exchange. Bolt extra targets and Talents are left out (estimate).
+    """
     combat = data.combat
     guard_share = sum(i.weight for i in combat.intents if i.guards) / sum(i.weight for i in combat.intents)
     hits_left = [combat.threats[f].hits for f in foes]
-    exchanges = 0
+    exchanges, unguarded = 0, False
     while hits_left and exchanges < FIGHT_CAP:
         exchanges += 1
         roll = rng.random()
         outcome = "triumph" if roll < args.triumph else "success" if roll < args.check_chance else "failure"
-        hits = combat.attack_hits[outcome] - (1 if rng.random() < guard_share else 0)
-        hits_left[0] -= max(hits, 0)
+        guarded = rng.random() < guard_share and not unguarded
+        hits = max(combat.attack_hits[outcome] - (1 if guarded else 0), 0)
+        unguarded = False
+        if hits and rng.random() < args.skill_share:
+            element = rng.random()
+            hits = (
+                hits + 1
+                if element < args.weak
+                else max(1, hits - 1)
+                if element < args.weak + args.resists
+                else hits
+            )
+            kind = rng.random()
+            if outcome != "failure" and kind < args.burning:
+                hits += 1  # Burning: 1 hit at the exchange's end.
+            elif outcome != "failure" and kind < args.burning + args.holding:
+                unguarded = True  # Held, blinded or shaken through the foe's next action.
+        hits_left[0] -= hits
         if hits_left[0] <= 0:
             hits_left.pop(0)
+            unguarded = False
     return exchanges
 
 
@@ -131,6 +153,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--triumph", type=float, default=0.1, help="share of attacks that triumph")
     parser.add_argument("--max-foes", type=int, default=3)
+    parser.add_argument(
+        "--skill-share",
+        type=float,
+        default=0.5,
+        help="estimate: attacks made with an elemental skill (magic S3)",
+    )
+    parser.add_argument("--weak", type=float, default=0.15, help="estimate: of those, foes weak to it")
+    parser.add_argument("--resists", type=float, default=0.15, help="estimate: of those, foes that resist it")
+    parser.add_argument("--burning", type=float, default=0.2, help="estimate: of those, Flame hits")
+    parser.add_argument(
+        "--holding", type=float, default=0.4, help="estimate: of those, hits that hold, blind or shake"
+    )
     parser.add_argument("--minion", type=float, default=0.4)
     parser.add_argument("--standard", type=float, default=0.45)
     parser.add_argument("--elite", type=float, default=0.15)
@@ -190,6 +224,13 @@ def main() -> None:
     print(f"Per {session}: about {coin / 12:.0f} sp of loot coin, {items:.1f} items.")
     fights = [n for r in runs for n in r.fight_turns]
     print(f"Fight length: median {statistics.median(fights):.0f} exchanges, {_share(fights, 4):.0%} over 4.")
+    plain = parse_args(["--skill-share", "0"])
+    before = [_fight_length(data, f, plain, rng) for f in _fight_sets(rng, plain, 2000)]
+    print(
+        f"  Without elemental skills: median {statistics.median(before):.0f}, "
+        f"{_share(before, 4):.0%} over 4; mean {statistics.mean(before):.2f} "
+        f"against {statistics.mean(fights):.2f} (magic S3)."
+    )
     firsts = [r.first_shard_turn for r in runs if r.first_shard_turn]
     if firsts:
         first = statistics.median(firsts) / per_session + 1
@@ -198,6 +239,13 @@ def main() -> None:
     print(f"Days to first Oath offer: median {oath:.0f}; days to Tier 2: median {gate:.0f}.")
     pace = f"{args.days_per_turn:g} in-world days a turn"
     print(f"  ({pace} is an estimate.) {share:.0%} of runs are offered an Oath in Tier 1.")
+
+
+def _fight_sets(rng: random.Random, args: argparse.Namespace, count: int) -> list[list[str]]:
+    threats, mix = ("minion", "standard", "elite"), (args.minion, args.standard, args.elite)
+    return [
+        [rng.choices(threats, mix)[0] for _ in range(rng.randint(1, args.max_foes))] for _ in range(count)
+    ]
 
 
 def _share(values: list[int], above: int) -> float:

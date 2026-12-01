@@ -56,6 +56,12 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .foe .intent::before { content: "Intent ▸ "; color: var(--blood); }
 .foe .foreseen { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
 .foe .foreseen::before { content: "Foreseen ▸ "; color: var(--brass); }
+.foe .elem { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
+.foe .elem b { color: var(--ink); font-weight: 600; }
+.foe .intent .cmod { color: var(--blood); font-weight: 400; }
+.foe .conds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.foe .cond { font: .78rem/1.35 var(--mono); color: var(--ink); border: 1px solid color-mix(in srgb, var(--blood) 45%, transparent); background: var(--page); border-radius: 6px; padding: 2px 8px; }
+.foe .cond b { color: var(--blood); font-weight: 600; text-transform: capitalize; }
 .ledger { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font: .8rem/1.4 var(--mono); color: var(--muted); }
 .ledger li::before { content: "▸ "; color: var(--brass); }
 h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
@@ -504,8 +510,23 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       const row = el("div", "foe");
       row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "pips", "●".repeat(foe.hits_left)));
       row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta", `${foe.hits_left} hit${foe.hits_left === 1 ? "" : "s"} left`));
-      row.append(el("span", "intent", foe.intent));
+      if (foe.element) {
+        // Magic S3: the foe's element, and what it is weak to and resists (elements.yaml).
+        const e = el("span", "elem"); e.append(el("b", null, foe.element.name));
+        const parts = [foe.element.weak_to.length ? `weak to ${foe.element.weak_to.join(", ")}` : "", foe.element.resists.length ? `resists ${foe.element.resists.join(", ")}` : ""].filter(Boolean);
+        if (parts.length) e.append(document.createTextNode(" · " + parts.join(" · ")));
+        row.append(e);
+      }
+      const it = el("span", "intent", foe.intent);
+      if (foe.intent_note) it.append(el("span", "cmod", " — " + foe.intent_note));
+      row.append(it);
       if ((foe.foreseen || []).length) row.append(el("span", "foreseen", foe.foreseen.join(", then ")));
+      if ((foe.condition_list || []).length) {
+        // Magic S3: each condition beside the intent, with what it does and how long it lasts.
+        const c = el("span", "conds");
+        foe.condition_list.forEach((k) => { const chip = el("span", "cond"); chip.append(el("b", null, k.name), document.createTextNode(` · ${k.left} more exchange${k.left === 1 ? "" : "s"}${k.does ? " · " + k.does : ""}`)); c.append(chip); });
+        row.append(c);
+      }
       box.append(row);
     });
   }

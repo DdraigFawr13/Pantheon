@@ -333,6 +333,18 @@ def _exchanges(count: int) -> str:
     return f"{count} exchange{'s' if count != 1 else ''}"
 
 
+def _hit_reason(p: dict[str, Any]) -> str:
+    """Why a hit was more or fewer (magic S3): the element, a pair, or burning."""
+    element = {"weak": "weak to {}", "resists": "resists {}"}.get(p.get("element", ""), "")
+    said = [
+        element.format(p.get("affinity", "")) if element else "",
+        p.get("pair", ""),
+        *(["burning"] if p.get("source") == "burning" else []),
+    ]
+    found = ", ".join(w for w in said if w)
+    return f" ({found})" if found else ""
+
+
 def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
     """A skill's form at work (magic S1), when no other Ledger line already shows it."""
     name = skills.get(p["skill"], p["skill"].replace("_", " "))
@@ -524,7 +536,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "petition_resolved":
                 lines.append(f"Petition {'granted' if p['granted'] else 'not granted'} ({p['reason']})")
             case "fight_started":
-                lines.append(f"[bold]A fight begins:[/bold] {', '.join(f['name'] for f in p['foes'])}")
+                foes = ", ".join(
+                    f["name"] + (f" ({f['affinity'].capitalize()})" if f.get("affinity") else "")
+                    for f in p["foes"]
+                )
+                lines.append(f"[bold]A fight begins:[/bold] {foes}")
             case "loot_granted":
                 lines.append(f"[bold]Loot[/bold] from {p['source']}:")
             case "currency_changed":
@@ -557,7 +573,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "talent_facet_gained" if data is not None:
                 lines.append(_facet_line(p, data))
             case "foe_hit":
-                lines.append(f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}")
+                lines.append(
+                    f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p)}"
+                )
             case "overspend_rolled":
                 lines.append(f"Overspent {p['skill']}: {p['chance']}% Injury risk, rolled {p['roll']}")
             case "backlash_rolled":

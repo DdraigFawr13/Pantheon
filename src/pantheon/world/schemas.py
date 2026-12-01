@@ -153,8 +153,30 @@ class Condition(_Strict):
 
     id: str = Field(pattern=_ID)
     name: str
-    effect: Literal["no_blow"]
+    effect: Literal["no_blow", "lose_hit", "half_blow", "no_guard"]
     applied_by: tuple[str, ...] = ()  # Affinities whose clean Bolt or Strike applies it; Bind applies `held`.
+    hit_exchanges: int = Field(default=1, ge=1)  # How long a clean hit's condition lasts (magic S3).
+
+
+class ElementRow(_Strict):
+    """What a foe of one affinity is weak to (+1 hit) and resists (-1 hit, never below 1) (magic S3)."""
+
+    weak_to: tuple[str, ...] = ()
+    resists: tuple[str, ...] = ()
+
+
+class Pair(_Strict):
+    """A hit of `affinity` on a foe with `condition` adds a hit; `ends` takes the condition off (magic S3)."""
+
+    id: str = Field(pattern=_ID)
+    condition: str
+    affinity: str
+    ends: bool = False
+
+
+class Elements(_Strict):
+    affinities: dict[str, ElementRow]
+    pairs: tuple[Pair, ...] = ()
 
 
 class BacklashRow(_Strict):
@@ -645,6 +667,7 @@ class GameData(_Strict):
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     conditions: tuple[Condition, ...] = ()
+    elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
     talents: Talents | None = None
