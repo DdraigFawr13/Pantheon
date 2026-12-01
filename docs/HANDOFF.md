@@ -13,6 +13,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-01 **Table page after the fight playtest** (D-082; engine side D-081): a rule line under each fight move (`ui/cli/words.py`), labels first with odds, rules and terms below, the Ledger below the choices, spell and stat descriptions at picks, every free point placed in one message, the Talent asked first, an optional Talent rename that never blocks. Tests: `tests/test_table_page.py`. Republish the Table page (https://claude.ai/artifact/WoBEwUTajnMQTrPV1NBJ3b) after any change to `docs/play/pantheon-table.html`.
+- 2026-12-01 **Owner's fight playtest** (`docs/playtests/2026-12-01-fight-playtest.md`; answers D-080, form https://claude.ai/artifact/9howyQFanX3HSMhBRCmQip): 6-exchange win over 3 Tier 1 crawlers, 70 to 7 HP; +565 foe XP took Ddraig to Level 3; coin-only loot. Length, danger and foe XP stay. Save on `saves` (1 free point still to place).
 - 2026-12-01 **Talent kinds built** (D-079, spec PR #53, `docs/specs/talent-kinds.md`): kinds `second_element`, `rider`, `innate` (`cast` skill `gift`), `turncoat` in `engine/talents.py`, `magic.py`, `combat.py`, `tools.py`; 8 canon Talents; every offer's first pick is featured; one swap offer (`choose talent <id>|keep`) for a Talent chosen before. Tests: `tests/engine/test_talent_kinds.py`. Later (owner: Soon): `last_stand`, `pool_swap`.
 - 2026-12-01 **Magic S3 merged as PR #52** (D-078, owner approved the form): conditions burning, blinded, shaken; `world/data/elements.yaml` (weak +1, resists -1 floor 1; pairs shatter, conduct); `Foe.affinity` from `start_fight`; a hit's held, blinded or shaken lasts 2 exchanges, burning 1 (`hit_exchanges`); 3 new Bolts (Rime Dart, Glare, Dread Word); fight panel element line, intent notes and condition chips. Playtest `docs/playtests/2026-12-01-magic-s3-fight.md`.
 - Magic S7 (PR #51), Magic S2 (PR #50), Magic S6 (PR #49), Magic S4 (PR #48), Magic S5 (PR #47), Magic S1 (PR #46), Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
@@ -20,14 +21,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Next
 
 0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
-1. **Magic S1 to S7 are built (D-072 to D-078; `docs/specs/magic.md`).** Next: **Talent kinds slice TK** (D-079, `docs/specs/talent-kinds.md`, owner approved 2026-12-01): 4 new kinds, 8 Talents, featured first pick, one swap offer; S3 is now merged. Then the owner's recorded fight playtest (BUILD_PLAN, Magic), then M3.5.
-2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
-3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
-4. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
+1. **Fight tuning slice (D-080)**, built in a fresh session: threat-scaled foe damage, Triumph carry-over, guard then heavy, a rule line per move, `grant_xp` refused for a won fight, XP per kill, standard foes roll loot twice, optional Talent name, Talent offers fit affinities, missed picks offered on load, HP after mending in the summary, odds as words (bands Assumed). Table page (S1 of M2.5 or this slice): extra lines below choices, spell and stat descriptions at picks; Talent first at creation. Then the owner plays again, then M3.5.
+2. Magic S1 to S7 and Talent kinds are built (D-072 to D-079).
+3. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
 
 ## Open questions
 
-- Pace: 9.9 h to Tier 2 against D-014's 7 h (estimate, D-047 (8)); the owner's fight playtest decides, with no preferred lever yet.
+- Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). Rerun the pacing sim with it.
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)?
 - Do the D-038 clock rates hold in play?
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
