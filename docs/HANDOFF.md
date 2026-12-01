@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-11-30. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-01. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-01 M2c S3 (clocks with causes) built on branch `claude/project-thread-r50rjb`: `advance_clock` moves a clock one segment for a witnessed Standing change with a god or faction its `causes` list (`world/data/clocks.yaml`, `canon:`, spec A2's proposed causes, for the owner's approval), once per clock per season; `beat:` causes are refused until M2d. Next: M2d (bounty board, `record_beat`).
 - 2026-11-30 Magic rework planned with the owner (four forms, links under Design forms): D-056 (magic is tuned: element + form skills, Talents, discovered skills, sub-affinities, foe elements, conditions, out-of-fight spells, one backlash table) and D-057 (M2c S2 waits for an Oath rethink). Spec `docs/specs/magic.md` approved by the owner (D-058) and merged as PR #32. Oath round 1 form to follow.
 
 - 2026-11-06 M2c spec written and checked (`docs/specs/m2c-story-tools.md`, page https://claude.ai/artifact/GfdX54qwRPPpbFnmqNV6Sz, PR #31 draft): three fresh checks plus two re-checks, findings sorted in the spec; canon gaps G-40 to G-42; three questions for the owner (Open questions). `scripts/render_doc.py` renders any docs Markdown file to a phone page. S1 (people and places) is built on PR #31 (D-055 Assumed): tools, data, folds, prompt, Ledger, screen `cast` and `places`, Journal cards; local checks green. Not yet done: a screenshot of the new Journal cards (VER-06) and republishing the Table page, a fresh reviewer's pass of the S1 diff against the spec, the owner's spec approval.

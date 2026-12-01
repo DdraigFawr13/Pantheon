@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
+    SEASON_DAYS,
     clock_value,
     counted_days,
     date_of,
@@ -191,6 +192,14 @@ class EngageClock(_Args):
 
     clock_id: str = Field(description="seat_vote, rift_tide, grain_war, ember_fever or lanterns_price.")
     reason: str
+
+
+class AdvanceClock(_Args):
+    """Move a global clock one segment for a cause tied to it: a witnessed Standing change this turn."""
+
+    clock_id: str = Field(description="seat_vote, rift_tide, grain_war, ember_fever or lanterns_price.")
+    cause: str = Field(description="standing:<god or faction id> whose Standing changed this turn.")
+    reason: str = Field(min_length=1, max_length=200)
 
 
 class FoeArg(_Args):
@@ -481,6 +490,7 @@ def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
         }
     delta = sim.rules.data.rewards.standing[args.kind] * (1 if args.direction == "+" else -1)
     change_standing(sim, args.entity, delta, args.reason)
+    sim.standing_causes.add(args.entity)
     return {"entity": args.entity, "rumour": False}
 
 
@@ -553,6 +563,53 @@ def _engage_clock(sim: Simulation, args: EngageClock) -> dict[str, Any]:
         raise Rejected(f"{clock.name} has already been touched today")
     sim.emit("clock_engaged", {"clock": clock.id, "counted_day": today, "reason": args.reason})
     return {"clock": clock.id}
+
+
+def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
+    """Only when the story supports it (world/factions.md): a cause tied to the clock, once a season."""
+    state, data = sim.state, sim.rules.data
+    clock = next((c for c in data.clocks if c.id == args.clock_id), None)
+    if clock is None:
+        raise Rejected(f"there is no clock {args.clock_id}")
+    value = clock_value(state, data, clock.id)
+    if value >= clock.segments:
+        raise Rejected(f"{clock.name} is already filled")
+    if args.cause.startswith("beat:"):
+        raise Rejected("story beats arrive with the bounty board; use a standing: cause")
+    if args.cause not in clock.causes:
+        allowed = ", ".join(c for c in clock.causes if c.startswith("standing:"))
+        raise Rejected(f"{clock.name} does not turn on {args.cause}; its causes are {allowed}")
+    entity = args.cause.removeprefix("standing:")
+    if entity not in sim.standing_causes:
+        raise Rejected(f"no witnessed deed changed Standing with {entity} this turn")
+    today = counted_days(state.day)
+    if state.clocks_engaged.get(clock.id) == today:
+        raise Rejected(f"{clock.name} has already been touched today")
+    last = state.clocks_story_advanced.get(clock.id)
+    if last is not None and today - last < SEASON_DAYS:
+        raise Rejected(f"{clock.name} has already moved in the story this season")
+    new_value = value + 1
+    sim.emit(
+        "clock_advanced",
+        {
+            "clock": clock.id,
+            "name": clock.name,
+            "value": new_value,
+            "segments": clock.segments,
+            "neglected": False,
+            "filled": new_value == clock.segments,
+            "story": True,
+            "reason": args.reason,
+            "counted_day": today,
+        },
+    )
+    sim.emit("clock_engaged", {"clock": clock.id, "counted_day": today, "reason": args.reason})
+    return {
+        "clock": clock.id,
+        "value": new_value,
+        "segments": clock.segments,
+        "filled": new_value == clock.segments,
+    }
 
 
 _ARTICLES = {"the", "a", "an"}
@@ -1055,6 +1112,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "send_petition": (SendPetition, _send_petition),
     "resolve_petition": (ResolvePetition, _resolve_petition),
     "engage_clock": (EngageClock, _engage_clock),
+    "advance_clock": (AdvanceClock, _advance_clock),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),

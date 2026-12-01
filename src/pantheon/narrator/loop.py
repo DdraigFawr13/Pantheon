@@ -60,7 +60,8 @@ SCRIBE_PROMPT = (
     "introduce_location the first time an invented person or place matters, and reuse the known ones. "
     "advance_time whenever the scene took real time, such as a journey or a sleep (rest also heals). "
     "send_petition if a sworn god asked a small thing; resolve_petition when one was done or refused. "
-    "engage_clock if a tested deed touched a global clock's threads. start_fight when foes attack or the "
+    "engage_clock if a tested deed touched a global clock's threads; advance_clock only for a witnessed "
+    "Standing change this turn with a god or faction the clock turns on. start_fight when foes attack or the "
     "player attacks them, and end_fight only if "
     "the story ends one early; the engine sets all fight damage, and searches won fights itself. grant_loot "
     "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). adjust_inventory "
@@ -84,6 +85,7 @@ SCRIBE_TOOLS = (
     "send_petition",
     "resolve_petition",
     "engage_clock",
+    "advance_clock",
     "grant_loot",
     "adjust_inventory",
     "adjust_currency",

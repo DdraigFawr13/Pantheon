@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import Flag, FlagRegistry, GameData
+from pantheon.world.schemas import STANDING_ENTITIES, Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -226,5 +226,12 @@ def _check_references(data: GameData, folder: Path) -> None:
         if class_id not in classes:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
+    entities = {*STANDING_ENTITIES, *data.god_ids()}
+    for clock in data.clocks:
+        problems += [
+            f"clock {clock.id}: unknown Standing entity in {cause}"
+            for cause in clock.causes
+            if cause.startswith("standing:") and cause.removeprefix("standing:") not in entities
+        ]
     if problems:
         raise CanonError(f"{folder}: " + "; ".join(problems))

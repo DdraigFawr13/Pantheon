@@ -138,6 +138,7 @@ class GameState(BaseModel):
     minutes: int = 0
     clocks: dict[str, int] = Field(default_factory=dict)
     clocks_engaged: dict[str, int] = Field(default_factory=dict)
+    clocks_story_advanced: dict[str, int] = Field(default_factory=dict)  # Clock id to the counted day.
     fight: Fight | None = None
     mana_spent: int = 0
     stamina_spent: int = 0
@@ -363,6 +364,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.minutes += payload["minutes"]
         case "clock_advanced":
             state.clocks[payload["clock"]] = payload["value"]
+            if payload.get("story"):
+                state.clocks_story_advanced[payload["clock"]] = payload["counted_day"]
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
         case "npc_introduced":

@@ -208,17 +208,28 @@ class Item(_Strict):
         return self.kind in ("weapon", "armour")
 
 
+# Faction Standing keys as world/factions.md names them; god ids come from gods.yaml (m2c S3).
+STANDING_ENTITIES = ("hale", "tallyhouse", "convent", "lantern", "harbors", "underlanes", "ironmarch", "wilds")
+
+
 class Clock(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     segments: int = Field(gt=0)
     start: int = Field(ge=0)
     filled: str
+    causes: tuple[str, ...] = Field(min_length=1)  # standing:<god or faction> or beat:<this clock's id>.
 
     @model_validator(mode="after")
     def _starts_within_its_segments(self) -> Clock:
         if self.start > self.segments:
             raise ValueError(f"clock {self.id}: start is above its segments")
+        for cause in self.causes:
+            kind, _, ref = cause.partition(":")
+            if kind == "beat" and ref != self.id:
+                raise ValueError(f"clock {self.id}: a beat cause must name its own clock, not {ref}")
+            if kind not in ("standing", "beat") or not ref:
+                raise ValueError(f"clock {self.id}: cause {cause} is not standing:<id> or beat:<id>")
         return self
 
 

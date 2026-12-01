@@ -1,4 +1,4 @@
-"""ENG-02, ENG-06, D-024, D-031: the narrator's story tools (spec m2c-story-tools, S1: people and places)."""
+"""ENG-02, ENG-06, D-024, D-031: story tools (spec m2c-story-tools, S1 people and places, S3 clocks)."""
 
 from typing import Any
 
@@ -174,3 +174,121 @@ def test_eng02_introduce_npc_rejects_malformed_arguments(bad: dict[str, Any]) ->
     sim = sworn()
     assert not apply_tool(sim, "introduce_npc", {**TAM, **bad}).accepted
     assert not sim.state.npcs
+
+
+# S3: clocks with causes (J6, J7).
+
+
+def ironmarch_seen(sim: Simulation, entity: str = "ironmarch", witness: str = "npc:Tam") -> None:
+    args = {
+        "entity": entity,
+        "kind": "slight",
+        "direction": "+",
+        "witness": witness,
+        "reason": "held the ford",
+    }
+    assert apply_tool(sim, "adjust_standing", args).accepted
+
+
+def move_grain_war(sim: Simulation, cause: str = "standing:ironmarch") -> Any:
+    return apply_tool(
+        sim, "advance_clock", {"clock_id": "grain_war", "cause": cause, "reason": "Ironmarch talk"}
+    )
+
+
+def later(sim: Simulation, days: int) -> Simulation:
+    while days > 0:
+        step = min(days, 90)
+        assert apply_tool(sim, "advance_time", {"span": "days", "count": step, "reason": "road"}).accepted
+        days -= step
+        sim = next_turn(sim)
+    return sim
+
+
+def test_eng02_advance_clock_moves_a_clock_for_a_witnessed_standing_cause() -> None:
+    sim = sworn()
+    ironmarch_seen(sim)
+    result = move_grain_war(sim)
+    assert result.accepted, result.reason
+    assert result.data == {"clock": "grain_war", "value": 3, "segments": 6, "filled": False}
+    advanced = [p for t, p in sim.events if t == "clock_advanced"]
+    assert advanced == [
+        {
+            "clock": "grain_war",
+            "name": "The Grain War",
+            "value": 3,
+            "segments": 6,
+            "neglected": False,
+            "filled": False,
+            "story": True,
+            "reason": "Ironmarch talk",
+            "counted_day": 0,
+        }
+    ]
+    assert (
+        "clock_engaged",
+        {"clock": "grain_war", "counted_day": 0, "reason": "Ironmarch talk"},
+    ) in sim.events
+    assert "The Grain War moves: 3 of 6" in ledger_lines(sim.events)
+    folded = replay(sim.events)
+    assert folded.clocks_story_advanced == {"grain_war": 0} == sim.state.clocks_story_advanced  # ENG-06.
+
+
+@pytest.mark.parametrize(
+    ("clock", "cause", "why"),
+    [
+        ("lanterns_price", "standing:hale", "does not turn on"),
+        ("grain_war", "standing:hale", "no witnessed deed"),
+        ("grain_war", "beat:grain_war", "bounty board"),
+        ("nonsense", "standing:ironmarch", "no clock"),
+    ],
+)
+def test_eng02_advance_clock_refuses_an_untied_cause_and_records_nothing(
+    clock: str, cause: str, why: str
+) -> None:
+    sim = sworn()
+    ironmarch_seen(sim)
+    before = len(sim.events)
+    result = apply_tool(sim, "advance_clock", {"clock_id": clock, "cause": cause, "reason": "x"})
+    assert not result.accepted
+    assert why in result.reason
+    assert len(sim.events) == before
+
+
+def test_eng02_a_rumour_or_a_petition_lapse_is_no_cause() -> None:
+    sim = sworn()
+    ironmarch_seen(sim, witness="none")  # Unseen: a rumour, Standing unchanged.
+    assert "no witnessed deed" in move_grain_war(sim).reason
+    assert sim.standing_causes == set()
+
+
+def test_eng02_advance_clock_once_a_season_and_not_when_filled() -> None:
+    sim = sworn()
+    ironmarch_seen(sim)
+    assert move_grain_war(sim).accepted
+    sim = later(next_turn(sim), 30)
+    ironmarch_seen(sim)
+    assert "this season" in move_grain_war(sim).reason
+    sim = later(next_turn(sim), 60)  # 90 counted days after the first move.
+    ironmarch_seen(sim)
+    assert move_grain_war(sim).accepted, "a new season allows one more story move"
+    sim = next_turn(sim)
+    sim.state.clocks["grain_war"] = 6
+    ironmarch_seen(sim)
+    assert "already filled" in move_grain_war(sim).reason
+
+
+def test_eng02_advance_clock_not_on_a_day_the_clock_was_engaged() -> None:
+    sim = sworn()
+    check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 1}
+    assert apply_tool(sim, "request_check", check).accepted
+    assert apply_tool(sim, "engage_clock", {"clock_id": "grain_war", "reason": "scouted"}).accepted
+    ironmarch_seen(sim)
+    assert "touched today" in move_grain_war(sim).reason
+
+
+def test_d031_advance_clock_is_a_scribe_tool_only() -> None:
+    state = sworn().state
+    assert "advance_clock" in SCRIBE_TOOLS and "advance_clock" in {d["name"] for d in tool_definitions()}
+    assert "advance_clock" not in turn_tools(state, "I look around")
+    assert "advance_clock" in turn_tools(state, "I look around", narrated=True, checked=True)
