@@ -543,3 +543,22 @@ def test_eng07_a_trial_needs_a_class() -> None:
     with pytest.raises(Rejected, match="needs a class"):
         attempt_trial(sim)
     assert sim.state.checks_made == 0
+
+
+def test_d056_magic_tools_take_no_effect_amounts() -> None:
+    """J10: fight tools take ids, a target, a stat, a tier and a difficulty, never an effect amount."""
+    tools = {t["name"]: t for t in tool_definitions()}
+    move = tools["fight_move"]["input_schema"]["properties"]
+    assert "cast" in move["move"]["enum"]
+    forbidden = ("damage", "heal", "hits", "duration", "bonus", "cost", "amount", "percent", "exchanges")
+
+    def names(schema: dict[str, Any]) -> list[str]:
+        found = list(schema.get("properties", {}))
+        for value in schema.get("properties", {}).values():
+            if isinstance(value, dict) and "items" in value:
+                found += names(value["items"])
+        return found
+
+    for tool in ("fight_move", "start_fight"):
+        bad = [n for n in names(tools[tool]["input_schema"]) if any(word in n for word in forbidden)]
+        assert bad == [], f"{tool} takes an effect amount: {bad}"

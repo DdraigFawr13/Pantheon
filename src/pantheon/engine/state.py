@@ -93,6 +93,8 @@ class Foe(BaseModel):
     hits_left: int
     intent: str
     intent_queue: list[str] = Field(default_factory=list)  # Foreseen intents, drawn ahead (Omens, D-059).
+    conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
+    sense_bonus: int = 0  # A clean Sense on this foe: a bonus to every check against it for the fight.
 
 
 class Fight(BaseModel):
@@ -107,6 +109,8 @@ class Fight(BaseModel):
     tracked: bool = False  # The story marked the quarry as tracked (Long Hunt's First strike, D-059).
     struck: bool = False  # The first clean attack in a tracked fight has landed.
     foreseen: bool = False  # Omens were read this fight (once a fight).
+    wall: int = 0  # A Wall still standing: every blow's percent is cut by this next exchange (magic S1).
+    held_last: list[str] = Field(default_factory=list)  # Foes whose hold ended last exchange: no stun-lock.
 
     @property
     def standing(self) -> list[Foe]:
@@ -242,6 +246,17 @@ class GameState(BaseModel):
     def trial_ready(self) -> bool:
         """Level 10, 20 and so on with XP full: the next level takes an Ascension Trial."""
         return self.level > 0 and self.level % 10 == 0 and self.xp >= xp_to_next(self.level)
+
+
+def _fold_form(state: GameState, payload: dict[str, Any]) -> None:
+    """A form's lasting marks on the fight: Sense's bonus on its foe, a Wall left standing (magic S1)."""
+    fight = state.fight
+    assert fight is not None
+    if payload["form"] == "sense":
+        foe = next(f for f in fight.foes if f.id == payload["foe"])
+        foe.sense_bonus = max(foe.sense_bonus, payload["sense_bonus"])
+    elif payload["form"] == "wall" and payload.get("standing"):
+        fight.wall = payload["standing"]
 
 
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
@@ -386,8 +401,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stamina_spent += payload["cost"]
             if payload["cooldown"]:
                 state.cooldowns[payload["skill"]] = payload["cooldown"]
-        case "overspend_rolled":
+        case "overspend_rolled" | "condition_resisted":
             pass
+        case "form_applied":
+            _fold_form(state, payload)
+        case "condition_applied":
+            assert state.fight is not None
+            foe = next(f for f in state.fight.foes if f.id == payload["foe"])
+            condition = payload["condition"]
+            foe.conditions[condition] = max(foe.conditions.get(condition, 0), payload["exchanges"])
+        case "condition_ended":
+            assert state.fight is not None
+            next(f for f in state.fight.foes if f.id == payload["foe"]).conditions.pop(
+                payload["condition"], None
+            )
         case "exchange_ended":
             state.mana_spent -= payload["mana_regen"]
             state.stamina_spent -= payload["stamina_regen"]
@@ -401,10 +428,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
                 state.fight.opened = state.fight.opened or payload.get("attacked", False)
                 state.fight.struck = state.fight.struck or payload.get("struck", False)
+                if "wall" in payload:
+                    state.fight.wall = payload["wall"]
+                state.fight.held_last = list(payload.get("held_ended", []))
                 for foe in state.fight.foes:
                     if foe.id in payload.get("foreseen_used", []):
                         foe.intent_queue.pop(0)
                     foe.intent = payload["intents"].get(foe.id, foe.intent)
+                    if "conditions" in payload:  # Exchanges before magic S1 carry no conditions.
+                        foe.conditions = dict(payload["conditions"].get(foe.id, {}))
         case "fight_ended":
             state.fight = None
             state.cooldowns = {}

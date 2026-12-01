@@ -1,0 +1,4 @@
+# Conditions on foes (docs/specs/magic.md J4, D-058). Magic S1 has `held` only; S3 adds burning, blinded, shaken.
+# held: the foe deals no blow and its guard intent takes no hit off attacks. A clean Bolt or Strike of an affinity
+# in applied_by holds its target for 1 exchange; Bind holds whatever its affinity.
+- {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding]}

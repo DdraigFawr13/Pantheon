@@ -1,0 +1,12 @@
+# Skill forms (docs/specs/magic.md, D-056, D-058): the move each form rides in a fight. Shape works only outside
+# fights. The purposes a form serves outside fights live in purposes.yaml (magic S5).
+- {id: bolt, move: attack}
+- {id: strike, move: attack}
+- {id: ward, move: guard}
+- {id: guard, move: guard}
+- {id: wall, move: guard}
+- {id: move, move: flee}
+- {id: sense, move: cast}
+- {id: mend, move: cast}
+- {id: bind, move: cast}
+- {id: shape, move: none}

@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.world.schemas import Evolution, GameData, Skill
+from pantheon.world.schemas import RARITIES, Evolution, GameData, Skill
 
-RARITIES = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "divine")
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
 _SKILL_CAP_BY_TIER = {0: 1, 1: 2, 2: 3, 3: 4}
 MAX_SKILL_RANK = 5

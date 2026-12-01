@@ -12,11 +12,22 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
+from pantheon.engine.magic import (
+    CLEAN,
+    HELD,
+    apply_condition,
+    bolt_targets,
+    hit_condition,
+    is_held,
+    mend_heal,
+    size_of,
+    tick_conditions,
+)
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.state import STATS, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, Skill
 
 _INJURY_AMOUNT = 10
 _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
@@ -75,12 +86,19 @@ def foe_of(fight: Fight, target: str | None) -> Foe:
     return foe
 
 
-def move_terms(state: GameState, data: GameData, move: str, target: str | None) -> tuple[str, int]:
-    """The difficulty and challenge tier of a move. The engine sets both, never the narrator (ENG-02)."""
+def move_terms(
+    state: GameState, data: GameData, move: str, target: str | None, form: str | None = None
+) -> tuple[str, int]:
+    """The difficulty and challenge tier of a move. The engine sets both, never the narrator (ENG-02).
+
+    A cast rolls like an attack on its target foe; a Mend is Routine at the character's own tier (magic S1).
+    """
     fight, table = state.fight, data.combat
     if fight is None:
         raise Rejected("there is no fight")
-    if move == "attack":
+    if move == "cast" and form == "mend":
+        return "routine", state.tier
+    if move in ("attack", "cast"):
         foe = foe_of(fight, target)
         return table.threats[foe.threat].difficulty, foe.tier
     highest = max(f.tier for f in fight.standing)
@@ -90,7 +108,7 @@ def move_terms(state: GameState, data: GameData, move: str, target: str | None) 
 def _blow_percent(sim: Simulation, foe: Foe) -> int:
     table = sim.rules.data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
-    if intent.damage_percent == 0:
+    if intent.damage_percent == 0 or is_held(foe):
         return 0
     gap = foe.tier - sim.state.tier
     percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
@@ -102,6 +120,8 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
     if armour is not None:
         block = armour.block_percent + boon_growth(sim.state, sim.rules.data, armour.id)
         percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
+    if fight and fight.wall:
+        percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
     return percent
 
 
@@ -158,10 +178,13 @@ def _end_exchange(
     attacked: bool = False,
     dropped: int = 0,
     struck: bool = False,
+    walled: bool = False,
 ) -> None:
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
+    ticked = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or ("victory" if not state.fight.standing else None)
     used: list[str] = []
     intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
@@ -180,6 +203,8 @@ def _end_exchange(
             "momentum": momentum,
             "attacked": attacked,
             **({"oath_regen": oath_regen} if oath_regen else {}),
+            **ticked,
+            **wall,
             **({"foreseen_used": used} if used else {}),
             **({"oath_gifts": named} if oath_regen else {}),
             **(
@@ -205,43 +230,160 @@ def _next_intents(sim: Simulation) -> str:
     return f"{shown}. Show this at the end of the scene."
 
 
+def _taken(name: str, hits: int, left: int, how: str = "") -> str:
+    if not left:
+        return f"{name} is down."
+    taken = "takes no hit" if not hits else f"takes {hits} hit{'s' if hits > 1 else ''}{how}"
+    return f"{name} {taken} and has {left} left."
+
+
+def _guarded(table_intents: Any, foe: Foe) -> bool:
+    """A foe's guard intent takes a hit off attacks, unless it is held."""
+    return bool(next(i for i in table_intents if i.id == foe.intent).guards) and not is_held(foe)
+
+
+def _bolt_extras(
+    sim: Simulation, target: str, skill: Skill, size: dict[str, Any]
+) -> tuple[list[str], list[str], int]:
+    """A clean Bolt's extra targets each take 1 hit, then guard, then the clamp.
+
+    Returns (ids, words, dropped)."""
+    state = sim.state
+    assert state.fight is not None
+    ids, words, dropped = [], [], 0
+    for other in bolt_targets(state.fight, target, size["extra_targets"]):
+        ids.append(other.id)
+        hits = min(0 if _guarded(sim.rules.data.combat.intents, other) else 1, other.hits_left)
+        if hits:
+            sim.emit("foe_hit", {"foe": other.id, "name": other.name, "hits": hits, "source": "bolt"})
+            dropped += 0 if other.hits_left else 1
+        words.append(_taken(other.name, hits, other.hits_left, f" from {skill.name}"))
+    return ids, words, dropped
+
+
+def _attack(
+    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None
+) -> tuple[list[str], int, int, int, bool]:
+    """The attack move: hits on the target, then a clean Bolt's or Strike's form. Returns (words, hits, left,
+    dropped, struck)."""
+    state, table, data = sim.state, sim.rules.data.combat, sim.rules.data
+    assert state.fight is not None
+    foe = foe_of(state.fight, target)
+    form = skill.form if skill is not None and outcome in CLEAN else None
+    size = size_of(state, data, skill.id) if skill is not None and form else {}
+    hits = table.attack_hits[outcome.value]
+    trait = trait_of(state, data)
+    if trait and state.fight.ambush and not state.fight.opened:
+        hits *= trait.ambush_hit_multiplier  # Opening: the unseen first strike (D-045).
+    struck = False
+    first = has_gift(state, data, "first_strike")
+    if first and state.fight.tracked and not state.fight.struck and outcome not in _LANDED:
+        hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
+        struck = True
+    if form == "strike" and size["rarity"] != "common":
+        hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
+    if form != "strike" and _guarded(table.intents, foe):
+        hits = max(0, hits - 1)
+    hits = min(hits, foe.hits_left)
+    if hits:
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits})
+    left = foe.hits_left
+    dropped = 1 if hits and not left else 0
+    words = [_taken(foe.name, hits, left)]
+    if form in ("bolt", "strike") and skill is not None:
+        extra, said, more = _bolt_extras(sim, foe.id, skill, size) if form == "bolt" else ([], [], 0)
+        words += said
+        dropped += more
+        sim.emit(
+            "form_applied",
+            {
+                "form": form,
+                "skill": skill.id,
+                "size": size["rarity"],
+                "foe": foe.id,
+                **({"extra": extra} if form == "bolt" else {}),
+            },
+        )
+        condition = hit_condition(data, skill)
+        if condition and foe.hits_left:
+            said_condition = apply_condition(sim, foe, condition, 1)
+            if said_condition:
+                words.append(said_condition)
+    return words, hits, left, dropped, struck
+
+
+def _guard_form(sim: Simulation, skill: Skill, outcome: Outcome, block: int) -> tuple[int, bool]:
+    """Ward, Guard and Wall add their size to the block on every outcome; a Wall's costly success holds like a
+    success, and a Wall that holds stands one more exchange (magic S1, D-072). Returns (block, walled)."""
+    size = size_of(sim.state, sim.rules.data, skill.id)
+    wall = skill.form == "wall"
+    if wall and outcome is Outcome.SUCCESS_AT_COST:
+        block = sim.rules.data.combat.block_percent[Outcome.SUCCESS.value]
+    block = min(100, block + size["ward_bonus"])
+    standing = wall and outcome is not Outcome.FAILURE
+    sim.emit(
+        "form_applied",
+        {
+            "form": skill.form,
+            "skill": skill.id,
+            "size": size["rarity"],
+            "block_percent": block,
+            **({"standing": size["ward_bonus"]} if standing else {}),
+        },
+    )
+    return block, standing
+
+
+def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -> list[str]:
+    """Sense, Mend or Bind: no ambush spent, no Momentum, and every standing foe still strikes (magic S1)."""
+    state, data = sim.state, sim.rules.data
+    assert state.fight is not None
+    size = size_of(state, data, skill.id)
+    applied = {"form": skill.form, "skill": skill.id, "size": size["rarity"]}
+    if skill.form == "mend":
+        heal = mend_heal(sim, skill, outcome)
+        if not heal:
+            return [f"{skill.name} gives nothing."]
+        sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name})
+        sim.emit("form_applied", {**applied, "heal": heal})
+        return [f"{skill.name} restores {heal} HP."]
+    foe = foe_of(state.fight, target)
+    if outcome not in CLEAN:
+        return [f"{skill.name} fails to take hold of {foe.name}."]
+    if skill.form == "sense":
+        sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": size["sense_bonus"]})
+        return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
+    if foe.id in state.fight.held_last:
+        return [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+    sim.emit("form_applied", {**applied, "foe": foe.id, "cancelled": [foe.id]})
+    return [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+
+
 def resolve_exchange(
-    sim: Simulation, move: str, target: str | None, outcome: Outcome | None
+    sim: Simulation, move: str, target: str | None, outcome: Outcome | None, skill: Skill | None = None
 ) -> dict[str, Any]:
-    """Apply one exchange after its check has rolled: the player's move, then the foes' intents."""
+    """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
+    intents."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     acting = list(state.fight.standing)
-    words, hits, left = [], 0, 0
-    block = 0
+    words: list[str] = []
+    hits, left, block = 0, 0, 0
     ended = None
-    dropped, struck = 0, False
+    dropped, struck, walled = 0, False, False
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
-        foe = foe_of(state.fight, target)
-        hits = table.attack_hits[outcome.value]
-        trait = trait_of(state, sim.rules.data)
-        if trait and state.fight.ambush and not state.fight.opened:
-            hits *= trait.ambush_hit_multiplier  # Opening: the unseen first strike (D-045).
-        first = has_gift(state, sim.rules.data, "first_strike")
-        if first and state.fight.tracked and not state.fight.struck and outcome not in _LANDED:
-            hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
-            struck = True
-        if next(i for i in table.intents if i.id == foe.intent).guards:
-            hits = max(0, hits - 1)
-        hits = min(hits, foe.hits_left)
-        if hits:
-            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits})
-        left = foe.hits_left
-        dropped = 1 if hits and not left else 0
-        taken = "takes no hit" if not hits else f"takes {hits} hit{'s' if hits > 1 else ''}"
-        words.append(f"{foe.name} {taken} and has {left} left." if left else f"{foe.name} is down.")
+        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill)
         if outcome not in _LANDED:
-            acting = [f for f in acting if f.id != foe.id]
+            acting = [f for f in acting if f.id != target]
+    elif move == "cast" and outcome is not None and skill is not None:
+        words = _cast(sim, target, outcome, skill)
     elif move == "item" or outcome is None:
         words.append("The character spends the exchange on it while the foes strike.")
     else:
         block = table.block_percent[outcome.value]
+        if move == "guard" and skill is not None and skill.form in ("ward", "guard", "wall"):
+            block, walled = _guard_form(sim, skill, outcome, block)
         if move == "flee" and outcome is not Outcome.FAILURE:
             ended = "fled"
             words.append("The character gets away.")
@@ -249,6 +391,8 @@ def resolve_exchange(
             words.append(f"The guard stops {block} percent of what comes.")
         else:
             words.append("The escape fails.")
+    if ended is None:
+        words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
     damage = _hurt(sim, percent, "blows in the exchange")
     if damage:
@@ -258,7 +402,7 @@ def resolve_exchange(
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
-    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck)
+    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled)
     if state.downed:
         words.append("The character falls Downed.")
     words.append(_next_intents(sim))
@@ -270,7 +414,7 @@ def resolve_exchange(
         "hp": state.hp,
         "max_hp": state.max_hp,
         "fight_over": state.fight is None,
-        "summary": " ".join(words),
+        "summary": " ".join(w for w in words if w),
     }
 
 

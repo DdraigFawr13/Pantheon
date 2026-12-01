@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import Flag, FlagRegistry, GameData
+from pantheon.world.schemas import FORMS, Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -180,8 +180,12 @@ _TABLES = (
     "bounties",
     "everyday_skills",
     "factions",
+    "forms",
+    "sizes",
+    "conditions",
+    "skills",
 )
-_LATER_TABLES = ("skills", "titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
+_LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
 
 
 def load_data(folder: Path) -> GameData:
@@ -199,6 +203,28 @@ def load_data(folder: Path) -> GameData:
         raise CanonError(f"{folder}: {exc}") from exc
     _check_references(data, folder)
     return data
+
+
+def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
+    """Forms, sizes, conditions and skills agree with each other (docs/specs/magic.md, S1)."""
+    problems = [f"forms: no rule for {f}" for f in FORMS if data.form_rule(f) is None]
+    if len({f.id for f in data.forms}) != len(data.forms):
+        problems.append("form ids must be unique")
+    for condition in data.conditions:
+        problems += [
+            f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities
+        ]
+    if len({s.id for s in data.skills}) != len(data.skills):
+        problems.append("skill ids must be unique")
+    for skill in data.skills:
+        if skill.form is None:
+            problems.append(f"skill {skill.id}: no form")
+        if skill.affinity is not None and skill.affinity not in affinities:
+            problems.append(f"skill {skill.id}: unknown affinity {skill.affinity}")
+        problems += [f"skill {skill.id}: unknown class {c}" for c in skill.classes if c not in classes]
+        if (skill.pool is None) != (skill.cost == 0):
+            problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
+    return problems
 
 
 def _check_references(data: GameData, folder: Path) -> None:
@@ -240,6 +266,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         if class_id not in classes:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
+    problems += _magic_problems(data, affinities, classes)
     everyday = set(data.everyday_ids())
     regions = {r.id for r in data.regions.regions}
     gods = set(data.god_ids())

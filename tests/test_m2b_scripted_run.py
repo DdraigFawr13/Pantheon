@@ -133,6 +133,7 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
         *NEW_GAME,
         "1",  # The class.
         "1",  # The profession.
+        "1",  # The class's offered skill (magic S1, D-072).
         "I take stock of the rubble",
         "I climb the wall",
         "n",

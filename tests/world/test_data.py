@@ -110,3 +110,40 @@ def test_eng09_item_prices_and_tonic_heal_match_their_homes() -> None:
     assert wrong == {}
     tonic = next(i for i in items if i["id"] == "healing_tonic")
     assert tonic["heal_percent"] == yaml.safe_load(_text("data/rewards.yaml"))["heal_percent"]["aid"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("form: bolt, rarity: common", "rarity: common", "skill spark_bolt: no form"),
+        ("affinity: storm, form: bolt, rarity: common", "affinity: fate, form: bolt, rarity: common", "unknown affinity fate"),
+        ("classes: [arcanist, hexer]", "classes: [arcanist, bard]", "unknown class bard"),
+        ("cost: 5, classes: [arcanist, cantor, seer", "cost: 0, classes: [arcanist, cantor, seer", "a pool needs a cost"),
+    ],
+)
+def test_d058_skills_need_known_forms_affinities_and_classes(
+    tmp_path: Path, old: str, new: str, message: str
+) -> None:
+    """Magic S1: every canon skill has a form, and its affinity and classes exist (Build rules)."""
+    for f in (WORLD / "data").glob("*.yaml"):
+        (tmp_path / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    skills = tmp_path / "skills.yaml"
+    text = skills.read_text(encoding="utf-8")
+    assert old in text
+    skills.write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(CanonError, match=message):
+        load_data(tmp_path)
+
+
+def test_d058_every_form_has_a_rule_and_conditions_name_known_affinities(tmp_path: Path) -> None:
+    for f in (WORLD / "data").glob("*.yaml"):
+        (tmp_path / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    forms = tmp_path / "forms.yaml"
+    forms.write_text(forms.read_text(encoding="utf-8").replace("- {id: shape, move: none}\n", ""), encoding="utf-8")
+    with pytest.raises(CanonError, match="forms: no rule for shape"):
+        load_data(tmp_path)
+    forms.write_text((WORLD / "data" / "forms.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+    conditions = tmp_path / "conditions.yaml"
+    conditions.write_text(conditions.read_text(encoding="utf-8").replace("binding]", "fate]"), encoding="utf-8")
+    with pytest.raises(CanonError, match="condition held: unknown affinity fate"):
+        load_data(tmp_path)
