@@ -20,7 +20,7 @@ from rich.panel import Panel
 from pantheon.config import Config, load_config
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check
-from pantheon.engine.combat import intent_label
+from pantheon.engine.combat import foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
     allocate_point,
@@ -31,7 +31,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
-from pantheon.engine.oaths import oath_of, reached_gifts, refuse, swear
+from pantheon.engine.oaths import BOON_CHOICES, boon_growth, oath_of, reached_gifts, refuse, swear
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
 from pantheon.engine.rng import RngStreams
@@ -69,12 +69,14 @@ _BARE_COMMANDS = {
     "trial": "/trial",
 }
 _BARE_GEAR = re.compile(r"(use|equip|unequip)\s+\S+", re.I)
+_BARE_FORESEE = re.compile(r"foresee\s+\S+", re.I)
 _BARE_INSPECT = re.compile(r"inspect(\s+\S+)?", re.I)
 _HELP = (
     "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
     "risky action shows its odds before it rolls. In a fight, type a move's number or your own.\n"
     "Commands: sheet (your character) · hooks (what may come back) · inspect 2 (a fight move, free)\n"
     "use <item> · equip <item> · unequip weapon|armour (gear, no turn)\n"
+    "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
 _NO_LIST = "There is no list outside a fight; type what you do."
@@ -271,9 +273,12 @@ def oath_list(state: GameState, world: World) -> list[dict[str, Any]]:
         gifts = []
         for gift in reached_gifts(state, data, oath):
             item = None
-            if gift.kind == "item" and state.boon_choice in ("weapon", "shield"):
+            if gift.kind == "item" and "weapon" not in gift.params and state.boon_choice in BOON_CHOICES:
+                continue  # A boon's growth shows on the boon itself, once, at its current bonus.
+            if gift.kind == "item" and state.boon_choice is not None and state.boon_choice in BOON_CHOICES:
                 item = data.item_of(str(gift.params.get(state.boon_choice, "")))
-            gifts.append(f"{item.name}: {item_detail(item)}" if item else gift.text)
+            growth = boon_growth(state, data, item.id) if item else 0
+            gifts.append(f"{item.name}: {item_detail(item, growth)}" if item else gift.text)
         out.append(
             {
                 "id": oath.id,
@@ -314,7 +319,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
     if data is not None:
         names["god"] = {g.id: g.name for g in data.gods}
         names["oath"] = {o.id: o.name for o in data.oaths}
-        names["gift"] = {g.id: g.name for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
+        names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     lines = []
     for type_, p in events:
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
@@ -364,8 +369,33 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "oath_refused":
                 lapsed = p["reason"] == "left unanswered"
                 lines.append(f"The {p['oath']} offer lapsed" if lapsed else f"Refused: the {p['oath']}")
+            case "gift_gained" if "item" in p:
+                item = data.item_of(p["item"]) if data is not None else None
+                grown = (
+                    item_detail(item, p["bonus"] - (item.attack_bonus or item.block_percent)) if item else ""
+                )
+                lines.append(f"Gift: {item.name if item else p['item']} grows: {grown.split(', bound')[0]}")
             case "gift_gained":
                 lines.append(f"Gift: {p['gift']}")
+            case "oath_level_raised":
+                level = str(p["oath_level"]).capitalize()
+                god = names["god"].get(str(p.get("god", "")), str(p.get("god", "")))
+                lines.append(f"[bold]{level}:[/bold] {god} raises your {p['oath']}".replace("  ", " "))
+            case "intents_foreseen":
+                labels = {i.id: i.label for i in data.combat.intents} if data is not None else {}
+                seen = ", ".join(labels.get(i, i) for i in p["intents"])
+                lines.append(f"Omens: {p['name']} will: {seen}")
+            case "exchange_ended":
+                regen = p.get("oath_regen", {})
+                gained = ", ".join(
+                    f"+{regen[k]} {n}"
+                    for k, n in (("hp", "HP"), ("mana", "mana"), ("stamina", "stamina"))
+                    if regen.get(k)
+                )
+                if gained:
+                    lines.append(f"{gained} ({', '.join(p.get('oath_gifts', [])) or 'Oath gift'})")
+                if p.get("struck"):
+                    lines.append(f"First strike ({p.get('struck_by', 'Oath gift')}): hits doubled")
             case "burden_tested" if p["kept"]:
                 lines.append(f"Burden kept: the {p['oath']}")
             case "oath_breached":
@@ -407,6 +437,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "clock_advanced":
                 state = "[bold]has filled[/bold]" if p["filled"] else "moves"
                 lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}")
+            case "petition_resolved" if "trial_after" in p:
+                when = format_date(date_of(p["trial_after"]))
+                god = names["god"].get(str(p.get("god", "")), "The god")
+                lines.append(f"The Trial is failed. {god} hears another from {when}")
             case "petition_resolved":
                 lines.append(f"Petition {'granted' if p['granted'] else 'not granted'} ({p['reason']})")
             case "fight_started":
@@ -615,11 +649,12 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
     return terms
 
 
-def item_detail(item: Item) -> str:
-    """An item's effect in words; worth is left out for an Oath's item, which is never sold."""
+def item_detail(item: Item, growth: int = 0) -> str:
+    """An item's effect in words; worth is left out for an Oath's item, which is never sold. `growth` is
+    what a forged boon gains from its Oath's level (D-059)."""
     parts = [
-        f"+{item.attack_bonus} on attacks" if item.attack_bonus else "",
-        f"blows {item.block_percent} points softer" if item.block_percent else "",
+        f"+{item.attack_bonus + growth} on attacks" if item.attack_bonus else "",
+        f"blows {item.block_percent + growth} points softer" if item.block_percent else "",
         f"heals {item.heal_percent}% of max HP" if item.heal_percent else "",
         "bound to your Oath, never sold or dropped"
         if item.oath_item
@@ -780,6 +815,18 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _foresee(self, foe: str) -> None:
+        """Omens (Kept Light, Favoured): see a foe's next intents, once a fight, with no move spent."""
+        sim = self._command_sim()
+        try:
+            foresee(sim, foe)
+        except Rejected as exc:
+            self.console.print(f"[red]{escape(str(exc))}[/red]")
+            return
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def _settle_offer(self, choice: str) -> str | None:
         sim = self._command_sim()
         try:
@@ -840,6 +887,8 @@ class Game:
                 return self._settle_offer(f"refuse:{rest.strip()}" if rest.strip() else "refuse")
             case "/use" | "/equip" | "/unequip":
                 self._gear(command[1:].lower(), rest.strip())
+            case "/foresee":
+                self._foresee(rest.strip())
             case _:
                 self.console.print(_HELP)
         return None
@@ -872,7 +921,7 @@ class Game:
             if not line:
                 continue
             line = _BARE_COMMANDS.get(line.lower(), line)
-            if _BARE_INSPECT.fullmatch(line) or _BARE_GEAR.fullmatch(line):
+            if _BARE_INSPECT.fullmatch(line) or _BARE_GEAR.fullmatch(line) or _BARE_FORESEE.fullmatch(line):
                 line = f"/{line}"
             choice = None
             if line.isdecimal() and first <= int(line) < first + len(offers):

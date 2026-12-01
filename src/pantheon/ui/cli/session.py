@@ -25,7 +25,7 @@ from rich.text import Text
 
 from pantheon.config import Config, load_config
 from pantheon.engine.calendar import clock_value, date_of, format_date
-from pantheon.engine.combat import downed_exchange, intent_label
+from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
     allocate_point,
@@ -36,7 +36,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
-from pantheon.engine.oaths import reroll, rerollable
+from pantheon.engine.oaths import has_gift, reroll, rerollable, strongest
 from pantheon.engine.preview import (
     ODDS_MARKER,
     chance,
@@ -828,6 +828,18 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def foresee(self, foe: str) -> None:
+        """Omens (Kept Light, Favoured): once a fight, see a foe's next intents. It costs no move (D-068)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            foresee(sim, foe)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def trial(self) -> None:
         self.no_pending()
         sim = self.command_sim()
@@ -1001,14 +1013,46 @@ class Session:
             "choices_due": self.choices_due(state),
             "choice_groups": self.choice_groups(state),
             "trial_ready": state.trial_ready,
+            "foresee": self.foresee_options(state),
         }
+
+    def foresee_options(self, state: GameState) -> list[dict[str, str]]:
+        """The Omens button for each standing foe, while the gift is unspent this fight (D-059)."""
+        assert self.world.data is not None
+        gift = has_gift(state, self.world.data, "intent_sight")
+        if gift is None or state.fight is None or state.fight.foreseen or state.downed:
+            return []
+        count = strongest(state, self.world.data, "intent_sight", "intents")
+        return [
+            {
+                "foe": f.id,
+                "label": f"Foresee the {f.name}'s next {count} intents ({gift.name}, once this fight)",
+            }
+            for f in state.fight.standing
+        ]
 
     def rise_step(self, state: GameState, oath: dict[str, Any]) -> str:
         """How the main Oath rises next, without naming that level's gifts (owner, Oath S2 form)."""
         assert self.world.data is not None
         terms = self.world.data.rewards.oath
-        if not oath["main"] or oath["suspended"] or oath["level"] != "Sworn":
+        if not oath["main"] or oath["suspended"] or oath["level"] == "Chosen":
             return ""
+        if oath["level"] == "Favoured":
+            god_id = next(o.god for o in self.world.data.oaths if o.id == oath["id"])
+            if state.trial_after is not None and state.day < state.trial_after:
+                when = format_date(date_of(state.trial_after))
+                return (
+                    f"Chosen: {oath['god']} hears another Trial from {when} "
+                    f"(Standing now {state.standing.get(god_id, 0)})."
+                )
+            cls = self.world.data.class_of(state.class_id)
+            stat = f" {cls.primary.capitalize()}" if cls else ""
+            return (
+                f"Chosen: a Trial at Standing {terms.chosen_standing} with {oath['god']} "
+                f"(now {state.standing.get(god_id, 0)}) and Tier {terms.chosen_min_tier} "
+                f"(now Tier {state.tier}). "
+                f"Ask {oath['god']} for it; it is one Hard{stat} check a tier above yours."
+            )
         god_id = next(o.god for o in self.world.data.oaths if o.id == oath["id"])
         when = format_date(date_of(state.sworn_day.get(oath["id"], state.day) + terms.favour_min_days))
         return (
@@ -1149,6 +1193,7 @@ class Session:
                     "threat": f.threat,
                     "hits_left": f.hits_left,
                     "intent": intent_label(self.world.data, f.intent),
+                    "foreseen": [intent_label(self.world.data, i) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,
                 }
                 for f in fight.standing
@@ -1374,6 +1419,8 @@ def add_parser(sub: Any) -> None:
     refuse = steps.add_parser("refuse", help="refuse an offered Oath")
     refuse.add_argument("oath")
     steps.add_parser("trial", help="face the Ascension Trial")
+    omens = steps.add_parser("foresee", help="Omens: see a foe's next intents, once a fight (D-059)")
+    omens.add_argument("foe", help="the foe's id on the fight screen, such as f1")
     for verb, about in (
         ("use", "use a consumable item"),
         ("equip", "wield or wear an item"),
@@ -1464,6 +1511,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.choose("offer", f"refuse:{args.oath}")
         case "trial":
             session.trial()
+        case "foresee":
+            session.foresee(args.foe)
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
         case "sheet":

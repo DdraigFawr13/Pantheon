@@ -6,6 +6,7 @@ The state counts minutes from the start of play. Dates, seasons and clocks are w
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from pantheon.engine.oaths import lapse_offers
 from pantheon.engine.state import GameState
@@ -136,7 +137,11 @@ def _lapse_petitions(sim: Simulation) -> None:
     state = sim.state
     for hook in state.hooks:
         if hook.petition_god and not hook.resolved and state.day > hook.deadline_day:
-            sim.emit("petition_resolved", {"hook_id": hook.id, "granted": False, "reason": "left too long"})
+            payload: dict[str, Any] = {"hook_id": hook.id, "granted": False, "reason": "left too long"}
+            if hook.oath_request == "trial":  # A lapsed Trial waits like a failed one (Levels (S4)).
+                payload["trial_after"] = state.day + sim.rules.data.rewards.oath.trial_retry_days
+                payload["god"] = hook.petition_god
+            sim.emit("petition_resolved", payload)
             if hook.oath_hook:  # A lapsed atonement leaves the Breach and costs nothing more (D-059).
                 continue
             change_standing(

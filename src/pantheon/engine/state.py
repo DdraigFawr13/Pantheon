@@ -90,6 +90,7 @@ class Foe(BaseModel):
     threat: str
     hits_left: int
     intent: str
+    intent_queue: list[str] = Field(default_factory=list)  # Foreseen intents, drawn ahead (Omens, D-059).
 
 
 class Fight(BaseModel):
@@ -101,6 +102,9 @@ class Fight(BaseModel):
     cursed: str | None = None  # The foe a Malediction marks.
     form: bool = False  # Beast Form is on.
     trait_used: bool = False  # The class's once-per-fight trait.
+    tracked: bool = False  # The story marked the quarry as tracked (Long Hunt's First strike, D-059).
+    struck: bool = False  # The first clean attack in a tracked fight has landed.
+    foreseen: bool = False  # Omens were read this fight (once a fight).
 
     @property
     def standing(self) -> list[Foe]:
@@ -143,6 +147,8 @@ class GameState(BaseModel):
     breached: list[str] = Field(default_factory=list)  # Oaths whose gifts are suspended until atoned.
     boon_choice: str | None = None  # weapon or shield: Kaul's forged boon.
     rerolls_on: dict[int, int] = Field(default_factory=dict)  # Day to Fair Wager rerolls used that day.
+    trial_after: int | None = None  # No Chosen Trial may be sent before this day (a failed or lapsed one).
+    tracked_on: int | None = None  # The day a tracked fight last started; one a day (A10).
     standing: dict[str, int] = Field(default_factory=dict)
     coin: int = 0  # Whole silver.
     coin_cp: int = 0  # Copper beyond the silver, 0 to 11 (12 cp = 1 sp).
@@ -275,6 +281,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.affinities[payload["affinity"]] = payload["affinity_rank"]
             if "level" in payload:
                 state.level = max(state.level, payload["level"])
+        case "oath_level_raised":
+            state.oath_levels[payload["oath"]] = payload["oath_level"]
+        case "intents_foreseen":
+            assert state.fight is not None
+            state.fight.foreseen = True
+            next(f for f in state.fight.foes if f.id == payload["foe"]).intent_queue = list(
+                payload["intents"]
+            )
         case "gift_gained" | "burden_tested":
             pass  # Ledger lines; gifts are derived from the Oath's level (D-059).
         case "oath_breached":
@@ -327,7 +341,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stats[payload["stat"]] -= payload["amount"]
             state.wounds = min(state.wounds, state.max_hp)
         case "fight_started":
-            state.fight = Fight(foes=[Foe(**f) for f in payload["foes"]], ambush=payload.get("ambush", False))
+            state.fight = Fight(
+                foes=[Foe(**f) for f in payload["foes"]],
+                ambush=payload.get("ambush", False),
+                tracked=payload.get("tracked", False),
+            )
+            if payload.get("tracked"):
+                state.tracked_on = state.day
         case "currency_changed":
             state.coin, state.coin_cp = divmod(state.purse_cp + payload["delta_cp"], 12)
         case "item_changed":
@@ -376,7 +396,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.exchange += 1
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
                 state.fight.opened = state.fight.opened or payload.get("attacked", False)
+                state.fight.struck = state.fight.struck or payload.get("struck", False)
                 for foe in state.fight.foes:
+                    if foe.id in payload.get("foreseen_used", []):
+                        foe.intent_queue.pop(0)
                     foe.intent = payload["intents"].get(foe.id, foe.intent)
         case "fight_ended":
             state.fight = None
@@ -423,6 +446,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.hooks.append(Hook(**payload))
         case "petition_resolved":
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
+            if "trial_after" in payload:  # A Chosen Trial closed ungranted or lapsed (D-059 Levels).
+                state.trial_after = payload["trial_after"]
         case "time_advanced":
             state.minutes += payload["minutes"]
             if payload.get("span") == "rest":

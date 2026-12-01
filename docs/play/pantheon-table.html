@@ -54,6 +54,8 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .foe .pips { font: .9rem var(--mono); color: var(--blood); letter-spacing: .1em; }
 .foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
 .foe .intent::before { content: "Intent ▸ "; color: var(--blood); }
+.foe .foreseen { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
+.foe .foreseen::before { content: "Foreseen ▸ "; color: var(--brass); }
 .ledger { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font: .8rem/1.4 var(--mono); color: var(--muted); }
 .ledger li::before { content: "▸ "; color: var(--brass); }
 h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
@@ -318,6 +320,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const blocked = groups.length > 0;
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
+      (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", tag: "TRIAL", odds: "", n: null }, "Pantheon trial"));
     }
     if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
@@ -471,6 +474,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "pips", "●".repeat(foe.hits_left)));
       row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta", `${foe.hits_left} hit${foe.hits_left === 1 ? "" : "s"} left`));
       row.append(el("span", "intent", foe.intent));
+      if ((foe.foreseen || []).length) row.append(el("span", "foreseen", foe.foreseen.join(", then ")));
       box.append(row);
     });
   }
