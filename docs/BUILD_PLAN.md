@@ -198,7 +198,7 @@ Spec: `docs/specs/oaths.md` (approved 2026-12-01). It replaces M2c S2. One build
 
 ## Magic (D-056 to D-058; after the Oaths, before M3.5; 7 sessions, estimate)
 
-Spec: `docs/specs/magic.md` (approved 2026-11-30). One build session per slice, each with its own tests: S1 forms and sizes in fights, with `held`; S2 Talents; S3 conditions and foe elements; S4 backlash; S5 magic outside fights; S6 discoveries; S7 branches at Tier 2. S2 to S6 need only S1; S7 needs S1 and S6. S2 and S3 start with a mock-up you approve. **S1 built 2026-12-01** (D-072). **S4 built 2026-12-01** (D-073).
+Spec: `docs/specs/magic.md` (approved 2026-11-30). One build session per slice, each with its own tests: S1 forms and sizes in fights, with `held`; S2 Talents; S3 conditions and foe elements; S4 backlash; S5 magic outside fights; S6 discoveries; S7 branches at Tier 2. S2 to S6 need only S1; S7 needs S1 and S6. S2 and S3 start with a mock-up you approve. **S1 built 2026-12-01** (D-072). **S4 built 2026-12-01** (D-074).
 
 **You test:** each slice's "Morgan tries" line in the spec; after S3, a recorded fight playtest. M3.5's skill batches are then written as element + form + size.
 
