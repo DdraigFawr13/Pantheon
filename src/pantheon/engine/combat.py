@@ -10,6 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
 from pantheon.engine.magic import (
@@ -358,6 +359,9 @@ def _attack(
             said_condition = apply_condition(sim, foe, condition, hit_length(data, condition))
             if said_condition:
                 words.append(said_condition)
+        added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
+        if added and foe.hits_left:
+            words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
     return words, hits, left, dropped, struck
 
 

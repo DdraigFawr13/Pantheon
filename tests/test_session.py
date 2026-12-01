@@ -1063,3 +1063,30 @@ def test_d056_session_choose_discovery_asks_and_records_it(game: Game, tmp_path:
     assert code == 0, text
     state, _ = game.state()
     assert state.skills["cordon"] == 1 and state.discovery_offer is None
+
+
+def test_d056_session_choose_branch_asks_and_records_it(game: Game, tmp_path: Path) -> None:
+    """Magic S7 (J9): `session choose branch <id>`, listed with the other due choices and on the screen."""
+    game.started()
+    events: list[EventRecord] = [("branch_offered", {"affinity": "storm", "options": ["thunder", "static"]})]
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    assert "branch: thunder, static" in game("status")[1]
+    out = tmp_path / "screen.json"
+    game("screen", str(out))
+    group = next(
+        g for g in json.loads(out.read_text(encoding="utf-8"))["choice_groups"] if g["kind"] == "branch"
+    )
+    assert group["options"][0] == {
+        "id": "thunder",
+        "name": "Thunder",
+        "detail": "Storm Bolt skills work one size larger",
+    }
+    code, text = game("choose", "branch", "wildfire")
+    assert code != 0 and "choose thunder or static" in text
+    code, text = game("choose", "branch", "thunder")
+    assert code == 0, text
+    state, _ = game.state()
+    assert state.branch == "thunder" and state.branch_offers == []
