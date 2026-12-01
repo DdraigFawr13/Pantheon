@@ -101,6 +101,16 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .due .left { font: .78rem var(--mono); color: var(--muted); }
 .due .reset { justify-self: start; font: 600 .75rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--brass); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
 .ledgerbox h2 { margin-bottom: 4px; }
+/* Once a choice is sent, the page shows it until the next turn arrives: the pressed row stays, marked; the rest fold away (owner, 2026-12-01). */
+.sent { border: 1px solid var(--brass); background: var(--brass-soft); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; box-shadow: 0 0 18px var(--glow); }
+.sent .slabel { font: 700 .74rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--brass); }
+.sent .swhat { font: 1rem/1.4 var(--prose); }
+.sent .swait { font: .78rem/1.45 var(--mono); color: var(--muted); }
+.choice.chosen { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
+.choice.chosen .label::before { content: "✓ "; color: var(--brass); font-weight: 700; }
+.locked .choice:not(.chosen), .due.locked .pick:not([aria-pressed="true"]), .due.locked .left, .due.locked .reset { display: none; }
+.due.locked .pick { cursor: default; }
+.choice.chosen button:disabled, .due.locked .pick:disabled, .due.locked .confirm:disabled { opacity: 1; }
 .choice.oath { border-color: var(--brass); }
 .detail { grid-column: 1 / -1; font: .78rem/1.45 var(--mono); color: var(--muted); border-top: 1px dashed var(--line); padding: 8px 12px; white-space: pre-line; }
 .preview { border: 1px solid var(--brass); background: var(--brass-soft); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
@@ -234,6 +244,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     <input id="ownText" maxlength="300" placeholder="What do you do?" aria-label="Your own action">
     <button type="submit" id="ownBtn">Do it</button>
   </form>
+  <section class="sent" id="sent" hidden aria-live="polite"></section>
   <section class="offer" id="naming" hidden></section>
   <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   </div>
@@ -353,7 +364,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       confirm.type = "button"; confirm.disabled = !ready;
       confirm.addEventListener("click", () => {
         const msg = groups.flatMap((g) => [].concat(picks[g.kind]).map((id) => `${g.kind} ${id}`)).join("; ");
-        send("Pantheon choose: " + msg, confirm);
+        const names = groups.flatMap((g) => [].concat(picks[g.kind]).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
+        send("Pantheon choose: " + msg, confirm, names.join(", "));
       });
       due.append(confirm);
     }
@@ -377,18 +389,19 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       const row = el("div", "prow");
       const go = el("button", "primary", "Go"); go.type = "button";
       const back = el("button", "back", "Back off"); back.type = "button";
-      go.addEventListener("click", () => send("Pantheon go", go));
-      back.addEventListener("click", () => send("Pantheon back off", back));
+      go.addEventListener("click", () => send("Pantheon go", go, "Go ahead"));
+      back.addEventListener("click", () => send("Pantheon back off", back, "Back off"));
       row.append(go, back); preview.append(row);
     }
     preview.hidden = !s.preview;
-    $("own").hidden = blocked || naming;
+    $("own").hidden = blocked || naming; delete $("own").dataset.sentHid;
     if (sentAt !== null && s.version !== sentAt && !s.in_progress) sentAt = null;
     status();
   }
 
   function choiceRow(o, message) {
     const row = el("div", "choice" + (o.oath ? " oath" : ""));
+    row.dataset.msg = message;
     const go = el("button", "go"); go.type = "button";
     // The choice first; its odds, rule and terms sit below it in smaller type (owner, D-080 (17)).
     const head = el("span", "label");
@@ -457,6 +470,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   function busy() { return sentAt !== null || (screen && screen.in_progress && !screen.preview); }
 
   function status(note) {
+    showSent();
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
@@ -469,9 +483,30 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     else st.textContent = "Sending from this page is not available here. Type your move in the Claude Code chat instead.";
   }
 
-  async function send(message, button) {
+  // What was last sent, so every redraw can keep showing it until the next turn (sentMsg is cleared with sentAt).
+  let sentMsg = null, sentLabel = "";
+  function showSent() {
+    if (sentAt === null) sentMsg = null;
+    const on = sentMsg !== null;
+    document.querySelectorAll(".choice[data-msg]").forEach((r) => r.classList.toggle("chosen", on && r.dataset.msg === sentMsg));
+    ["choices", "offer"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
+    const choosing = on && sentMsg.startsWith("Pantheon choose:") && !$("due").hidden;
+    $("due").classList.toggle("locked", choosing);
+    $("due").querySelectorAll("button").forEach((b) => { if (choosing) b.disabled = true; });
+    const confirm = $("due").querySelector(".confirm");
+    if (confirm && choosing) confirm.textContent = "Sent ✓";
+    const own = $("own");
+    if (on && !own.hidden) { own.hidden = true; own.dataset.sentHid = "1"; }
+    else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
+    const box = $("sent"); box.replaceChildren(); box.hidden = !on;
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", "The narrator has it. This page updates by itself when the next turn is ready."));
+  }
+
+  async function send(message, button, label) {
     if (!comments || busy()) return;
-    const mine = (sentAt = screen ? screen.version : 0); status("Sending…");
+    const mine = (sentAt = screen ? screen.version : 0);
+    sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
+    status("Sending…");
     setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, 600000); // Never stuck for good.
     try {
       let result;
@@ -489,6 +524,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       status();
     } catch (e) {
       sentAt = null;
+      if (screen) render(); // Unlock the choices so the player can try again.
       const why = { rate_limited: "Too fast; wait a moment and tap again.", claude_unavailable: "No Claude session could take it. Check the session is open, then try again.", consent_required: "Allow comments for this page, then tap again." }[e && e.code];
       status(why || `Not sent (${(e && e.code) || "error"}). Type the move in the chat instead.`);
       setTimeout(() => status(), 6000);
