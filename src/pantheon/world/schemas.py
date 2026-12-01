@@ -259,6 +259,23 @@ class Discovery(_Strict):
     needs: DiscoveryNeeds
 
 
+class Branch(_Strict):
+    """A sub-affinity picked at Tier 2 that strengthens one form of its affinity (magic S7, J9)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    affinity: str
+    favours: Form
+    modifier: Literal["size_up", "adds_condition"]
+    condition: str | None = None  # The condition an `adds_condition` branch's clean hits apply.
+
+    @model_validator(mode="after")
+    def _condition_matches_modifier(self) -> Branch:
+        if (self.modifier == "adds_condition") != (self.condition is not None):
+            raise ValueError(f"branch {self.id}: adds_condition needs a condition, and only it takes one")
+        return self
+
+
 class Title(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -649,6 +666,7 @@ class GameData(_Strict):
     skills: tuple[Skill, ...] = ()
     talents: Talents | None = None
     discoveries: tuple[Discovery, ...] = ()
+    branches: tuple[Branch, ...] = ()
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
     evolutions: tuple[Evolution, ...] = ()

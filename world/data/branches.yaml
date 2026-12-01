@@ -1,0 +1,17 @@
+# Branches (docs/specs/magic.md S7, starter batch A2, approved with the spec, D-058).
+# A branch is a sub-affinity picked once, at Tier 2 (level 11), from the character's main affinity (A9).
+# `favours` is a form of that affinity. `size_up`: its skills of that affinity and form read their size one
+# rarity row up (Divine stays Divine). `adds_condition`: its clean hits put `condition` on the target for the
+# size row's `condition_exchanges`. Offer order: most clean uses of the favoured form, ties by id.
+- {id: wildfire, name: Wildfire, affinity: flame, favours: bolt, modifier: size_up}
+- {id: brand, name: Brand, affinity: flame, favours: strike, modifier: size_up}
+- {id: rime, name: Rime, affinity: frost, favours: bolt, modifier: size_up}
+- {id: glacier, name: Glacier, affinity: frost, favours: ward, modifier: size_up}
+- {id: thunder, name: Thunder, affinity: storm, favours: bolt, modifier: size_up}
+- {id: static, name: Static, affinity: storm, favours: wall, modifier: size_up}
+- {id: quake, name: Quake, affinity: stone, favours: strike, modifier: adds_condition, condition: shaken}
+- {id: bulwark, name: Bulwark, affinity: stone, favours: ward, modifier: size_up}
+- {id: gale, name: Gale, affinity: wind, favours: move, modifier: size_up}
+- {id: squall, name: Squall, affinity: wind, favours: bolt, modifier: adds_condition, condition: blinded}
+- {id: undertow, name: Undertow, affinity: tide, favours: bolt, modifier: adds_condition, condition: held}
+- {id: current, name: Current, affinity: tide, favours: mend, modifier: size_up}

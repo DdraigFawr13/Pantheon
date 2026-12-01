@@ -25,6 +25,7 @@ from rich.text import Text
 
 from pantheon.config import Config, load_config
 from pantheon.engine import talents
+from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
@@ -705,6 +706,8 @@ class Session:
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
         if state.discovery_offer is not None:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
+        if state.branch_offers:
+            due.append("branch: " + ", ".join(state.branch_offers))
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         if state.talent_offers:
@@ -773,6 +776,13 @@ class Session:
                     (found.id, found.name, f"{found.rarity.capitalize()} {found.form or ''}".strip()),
                     (DECLINE, "Decline", "No other discovery this tier"),
                 ],
+            )
+        if state.branch_offers:
+            branch_list = [b for b in (branch_of(data, o) for o in state.branch_offers) if b is not None]
+            group(
+                "branch",
+                "Your affinity branches",
+                [(b.id, b.name, branch_rule(b)) for b in branch_list],
             )
         if state.talent_offers:
             group(
@@ -876,6 +886,7 @@ class Session:
             "point": allocate_point,
             "skill": pick_skill,
             "discovery": choose_discovery,
+            "branch": choose_branch,
             "evolution": choose_evolution,
             "talent": talents.choose_talent,
             "talent_name": talents.name_talent,
