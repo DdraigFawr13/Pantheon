@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import Bounty, GameData
 
 MONTHS = (
     "Firstthaw",
@@ -94,6 +94,41 @@ def _season_turns(sim: Simulation, season_end: int) -> None:
             )
 
 
+def close_bounty(sim: Simulation, bounty: Bounty, hook_id: int, outcome: str, reason: str) -> None:
+    """A bounty's beat (M2d): Standing with its poster, a rumour, and its clock held back or let loose."""
+    state, rewards = sim.state, sim.rules.data.rewards
+    sim.emit(
+        "beat_recorded",
+        {"beat": bounty.id, "name": bounty.name, "outcome": outcome, "hook_id": hook_id, "reason": reason},
+    )
+    done = outcome == "done"
+    delta = rewards.standing["notable"] if done else -rewards.standing["slight"]
+    change_standing(sim, bounty.poster, delta, f"{bounty.name}: {outcome}")
+    if outcome != "lapsed":
+        sim.standing_causes.add(bounty.poster)  # The poster's record witnessed the deed; a lapse is no deed.
+    sim.emit("rumour_recorded", {"text": bounty.rumour_done if done else bounty.rumour_failed})
+    if bounty.clock is None:
+        return
+    if not done:
+        sim.beat_causes.add(bounty.clock)
+        return
+    clock = next(c for c in sim.rules.data.clocks if c.id == bounty.clock)
+    today = counted_days(state.day)
+    if (
+        clock_value(state, sim.rules.data, clock.id) < clock.segments
+        and state.clocks_engaged.get(clock.id) != today
+    ):
+        sim.emit("clock_engaged", {"clock": clock.id, "counted_day": today, "reason": bounty.name})
+
+
+def _lapse_bounties(sim: Simulation) -> None:
+    """A taken bounty past its deadline counts as failed; the Tallyhouse notes it."""
+    for hook in sim.state.hooks:
+        if hook.bounty and not hook.resolved and sim.state.day > hook.deadline_day:
+            bounty = next(b for b in sim.rules.data.bounties if b.id == hook.bounty)
+            close_bounty(sim, bounty, hook.id, "lapsed", "past its deadline")
+
+
 def _lapse_petitions(sim: Simulation) -> None:
     """A petition past its deadline counts as ignored (world/pantheon.md, Petitions)."""
     state = sim.state
@@ -116,3 +151,4 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     for season in range(before // SEASON_DAYS + 1, after // SEASON_DAYS + 1):
         _season_turns(sim, season * SEASON_DAYS)
     _lapse_petitions(sim)
+    _lapse_bounties(sim)

@@ -18,7 +18,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
-from pantheon.world.schemas import Clock
+from pantheon.world.schemas import STANDING_ENTITIES, Clock
 from tests.conftest import WORLD as SHARED_WORLD
 
 WORLD_DIR = Path(__file__).resolve().parents[2] / "world"
@@ -110,6 +110,22 @@ def test_eng11_clock_table_agrees_with_canon() -> None:
     start = re.search(r"Start state: (.+)\.", text)
     assert start is not None
     assert start.group(1) == ", ".join(f"{c.name.removeprefix('The ')} {c.start}" for c in DATA.clocks)
+
+
+def test_clock_causes_are_tied_and_known() -> None:
+    """J8: every clock has a cause; each is a known god or faction's Standing, or a beat of its own clock."""
+    entities = {*STANDING_ENTITIES, *DATA.god_ids()}
+    for clock in DATA.clocks:
+        assert clock.causes
+        for cause in clock.causes:
+            kind, _, ref = cause.partition(":")
+            assert (kind == "standing" and ref in entities) or cause == f"beat:{clock.id}", cause
+
+
+@pytest.mark.parametrize("cause", ["beat:rift_tide", "standing", "check:x", "standing:"])
+def test_clock_cause_must_be_standing_or_its_own_beat(cause: str) -> None:
+    with pytest.raises(ValueError, match="cause"):
+        Clock(id="long", name="Long", segments=4, start=0, filled="x", causes=(cause,))
 
 
 def test_eng11_time_moves_only_through_events() -> None:
@@ -211,7 +227,7 @@ def test_eng11_engaging_needs_a_tested_deed_and_counts_once_a_day() -> None:
 
 def test_eng11_blank_days_do_not_bring_a_season_closer() -> None:
     """The fourth season ends after 360 counted days: day 365 of play, not day 360."""
-    long_clock = Clock(id="long", name="Long", segments=99, start=0, filled="x")
+    long_clock = Clock(id="long", name="Long", segments=99, start=0, filled="x", causes=("beat:long",))
     rules = Rules(DATA.model_copy(update={"clocks": (long_clock,)}), RULES.flag_setters)
     state = GameState()
     state.minutes = 299 * 1440

@@ -115,6 +115,11 @@ def due_material(state: GameState, world: World) -> str:
         lines += [
             f"- {p.name}, {p.region_name}: {p.description}" for p in state.locations[-_MAX_HOOKS_SHOWN:]
         ]
+    taken = {h.bounty for h in state.hooks if h.bounty}
+    board = [b for b in world.data.bounties if b.id not in taken and b.tier <= state.tier + 1]
+    if board and state.offer_resolved:
+        lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
+        lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
     for clock in world.data.clocks:
         value = clock_value(state, world.data, clock.id)
         if value >= clock.segments:

@@ -81,11 +81,11 @@ A clock has a fixed number of segments. The narrator may request `advance_clock`
 |---|---|---|
 | **The Seat Vote** | 6 | The council moves to a formal vote on an Heir. Each segment reflects shifting god positions. |
 | **The Rift Tide** | 8 | An **Overflow**: a major Rift breaks its seal and spills monsters into a settled region. |
-| **The Grain War** | 6 | Open war between the Ironmarch and the Hale Kingdoms. |
+| **The Toll War** | 6 | Open war between the Ironmarch and the Hale Kingdoms. |
 | **The Ember Fever** | 5 | A plague tied to a Rift source; the Ashen Convent quarantines a region. |
 | **The Lantern's Price** | 4 | A prophecy comes due; Ilvane collects. |
 
-Start state: Seat Vote 1, Rift Tide 2, Grain War 2, Ember Fever 0, Lantern's Price 0.
+Start state: Seat Vote 1, Rift Tide 2, Toll War 2, Ember Fever 0, Lantern's Price 0.
 
 ## Relationships (starting Standing between factions, -100 to +100)
 
