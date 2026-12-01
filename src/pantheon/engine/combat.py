@@ -12,7 +12,7 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
-from pantheon.engine.oaths import gifts_of
+from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.state import STATS, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
@@ -37,7 +37,7 @@ def intent_label(data: GameData, intent_id: str) -> str:
 
 
 def start_fight(
-    sim: Simulation, foes: Iterable[tuple[str, int, str]], ambush: bool = False
+    sim: Simulation, foes: Iterable[tuple[str, int, str]], ambush: bool = False, tracked: bool = False
 ) -> dict[str, Any]:
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
@@ -61,7 +61,10 @@ def start_fight(
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
-    sim.emit("fight_started", {"foes": drawn, **({"ambush": True} if ambush else {})})
+    sim.emit(
+        "fight_started",
+        {"foes": drawn, **({"ambush": True} if ambush else {}), **({"tracked": True} if tracked else {})},
+    )
     return {"foes": len(drawn)}
 
 
@@ -97,7 +100,8 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
         percent = max(0, percent - trait.curse_damage_percent)  # Malediction: the cursed foe's blows weaken.
     armour = sim.rules.data.item_of(sim.state.equipped.get("armour", ""))
     if armour is not None:
-        percent = max(0, percent - armour.block_percent)  # Armour takes the edge off every blow (D-047).
+        block = armour.block_percent + boon_growth(sim.state, sim.rules.data, armour.id)
+        percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
     return percent
 
 
@@ -117,23 +121,56 @@ def _regen(spent: int, maximum: int, percent: int) -> int:
     return min(spent, math.ceil(maximum * percent / 100))
 
 
-def _oath_regen(sim: Simulation) -> dict[str, int]:
-    """An Oath's `regen` gift at the exchange's end, above 0 HP, capped at the wounds (D-059)."""
-    state = sim.state
+def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False) -> dict[str, int]:
+    """An Oath's `regen` and `harvest` gifts at the exchange's end, above 0 HP, capped at what was spent
+    (D-059). Harvest counts each foe the player's attack brought to 0 hits this exchange; none on a flight."""
+    state, data = sim.state, sim.rules.data
     if state.hp <= 0:
         return {}
-    percent = sum(int(g.params["percent"]) for _, g in gifts_of(state, sim.rules.data) if g.kind == "regen")
-    hp = _regen(state.wounds, state.max_hp, percent) if percent else 0
-    return {"hp": hp, "mana": 0, "stamina": 0} if hp else {}
+    gifts = gifts_of(state, data)
+    percent = sum(int(g.params["percent"]) for _, g in gifts if g.kind == "regen")
+    pools = 0
+    if dropped and not fled:
+        harvest = strongest(state, data, "harvest", "percent")
+        percent += harvest * dropped
+        if any(g.kind == "harvest" and g.params.get("restores_pools") for _, g in gifts):
+            pools = harvest * dropped
+    gained = {
+        "hp": _regen(state.wounds, state.max_hp, percent) if percent else 0,
+        "mana": _regen(max(state.mana_spent, 0), state.max_mana, pools) if pools else 0,
+        "stamina": _regen(max(state.stamina_spent, 0), state.max_stamina, pools) if pools else 0,
+    }
+    return gained if any(gained.values()) else {}
 
 
-def _end_exchange(sim: Simulation, ended: str | None, momentum: int = 0, attacked: bool = False) -> None:
+def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
+    """A foe's next intent: the first foreseen one if Omens drew any, else a fresh draw (Intent sight)."""
+    if foe.intent_queue:
+        used.append(foe.id)
+        return foe.intent_queue[0]
+    return _draw_intent(sim)
+
+
+def _end_exchange(
+    sim: Simulation,
+    ended: str | None,
+    momentum: int = 0,
+    attacked: bool = False,
+    dropped: int = 0,
+    struck: bool = False,
+) -> None:
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
     result = ended or ("victory" if not state.fight.standing else None)
-    intents = {} if result else {f.id: _draw_intent(sim) for f in state.fight.standing}
-    oath_regen = _oath_regen(sim)
+    used: list[str] = []
+    intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
+    oath_regen = _oath_regen(sim, dropped, ended == "fled")
+    gifts = gifts_of(state, sim.rules.data) if oath_regen or struck else []
+    named = [g.name for _, g in gifts if g.kind == "regen"]
+    harvests = [g.name for _, g in gifts if g.kind == "harvest"]
+    if harvests and dropped and ended != "fled":
+        named.append(harvests[-1])  # The highest level's harvest is the one that ran.
     sim.emit(
         "exchange_ended",
         {
@@ -143,6 +180,13 @@ def _end_exchange(sim: Simulation, ended: str | None, momentum: int = 0, attacke
             "momentum": momentum,
             "attacked": attacked,
             **({"oath_regen": oath_regen} if oath_regen else {}),
+            **({"foreseen_used": used} if used else {}),
+            **({"oath_gifts": named} if oath_regen else {}),
+            **(
+                {"struck": True, "struck_by": next(o.name for o, g in gifts if g.kind == "first_strike")}
+                if struck
+                else {}
+            ),
         },
     )
     if result:
@@ -171,6 +215,7 @@ def resolve_exchange(
     words, hits, left = [], 0, 0
     block = 0
     ended = None
+    dropped, struck = 0, False
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         foe = foe_of(state.fight, target)
@@ -178,12 +223,17 @@ def resolve_exchange(
         trait = trait_of(state, sim.rules.data)
         if trait and state.fight.ambush and not state.fight.opened:
             hits *= trait.ambush_hit_multiplier  # Opening: the unseen first strike (D-045).
+        first = has_gift(state, sim.rules.data, "first_strike")
+        if first and state.fight.tracked and not state.fight.struck and outcome not in _LANDED:
+            hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
+            struck = True
         if next(i for i in table.intents if i.id == foe.intent).guards:
             hits = max(0, hits - 1)
         hits = min(hits, foe.hits_left)
         if hits:
             sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits})
         left = foe.hits_left
+        dropped = 1 if hits and not left else 0
         taken = "takes no hit" if not hits else f"takes {hits} hit{'s' if hits > 1 else ''}"
         words.append(f"{foe.name} {taken} and has {left} left." if left else f"{foe.name} is down.")
         if outcome not in _LANDED:
@@ -208,7 +258,7 @@ def resolve_exchange(
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
-    _end_exchange(sim, ended, momentum, move == "attack")
+    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck)
     if state.downed:
         words.append("The character falls Downed.")
     words.append(_next_intents(sim))
@@ -222,6 +272,25 @@ def resolve_exchange(
         "fight_over": state.fight is None,
         "summary": " ".join(words),
     }
+
+
+def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
+    """Omens: once a fight, draw a foe's next intents now on the `combat` stream (Intent sight)."""
+    state, data = sim.state, sim.rules.data
+    count = strongest(state, data, "intent_sight", "intents")
+    if not count:
+        raise Rejected("no Oath gift lets you foresee intents")
+    fight = state.fight
+    if fight is None:
+        raise Rejected("Omens work only in a fight")
+    if fight.foreseen:
+        raise Rejected("Omens are spent for this fight")
+    foe = next((f for f in fight.standing if f.id == foe_id), None)
+    if foe is None:
+        raise Rejected(f"foe must be one of {[f.id for f in fight.standing]}")
+    intents = [_draw_intent(sim) for _ in range(count)]
+    sim.emit("intents_foreseen", {"foe": foe.id, "name": foe.name, "intents": intents})
+    return {"foe": foe.id, "intents": intents}
 
 
 def injure(sim: Simulation, reason: str) -> None:

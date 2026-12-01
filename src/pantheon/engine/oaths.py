@@ -9,7 +9,7 @@ from pantheon.engine.checks import Outcome, resolve_check
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
-from pantheon.world.schemas import OATH_LEVELS, GameData, Gift, God, Oath
+from pantheon.world.schemas import OATH_LEVELS, GameData, Gift, God, Oath, OathLevel
 
 BOON_CHOICES = ("weapon", "shield")
 _BOON_SLOT = {"weapon": "weapon", "shield": "armour"}
@@ -195,9 +195,19 @@ def oath_view(state: GameState, data: GameData) -> list[dict[str, Any]]:
     return view
 
 
+def strongest(state: GameState, data: GameData, kind: str, param: str) -> int:
+    """The largest value of a gift parameter among the active gifts of a kind. A later level's gift
+    replaces the earlier one's number (twice a day, not three times), so values never add (D-059)."""
+    return max((int(g.params[param]) for _, g in gifts_of(state, data) if g.kind == kind), default=0)
+
+
+def has_gift(state: GameState, data: GameData, kind: str) -> Gift | None:
+    return next((g for _, g in gifts_of(state, data) if g.kind == kind), None)
+
+
 def rerolls_left(state: GameState, data: GameData) -> int:
-    """Fair Wager rerolls left today: the active `reroll` gifts' count less those used (D-059)."""
-    count = sum(int(g.params["count"]) for _, g in gifts_of(state, data) if g.kind == "reroll")
+    """Fair Wager rerolls left today: the active `reroll` gift's count less those used (D-059)."""
+    count = strongest(state, data, "reroll", "count")
     return max(0, count - state.rerolls_on.get(state.day, 0))
 
 
@@ -237,3 +247,94 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
         },
     )
     return {"check_id": check_id, "outcome": result.outcome.value, "complication": result.complication}
+
+
+def boon_growth(state: GameState, data: GameData, item_id: str) -> int:
+    """What Kaul's forged boon gains above its item data: each level's `step` past Sworn (D-059, S4).
+    The Sworn gift names the items; the later `item` gifts carry only a step."""
+    total = 0
+    for _, gift in gifts_of(state, data):
+        if gift.kind == "item" and "weapon" not in gift.params and item_id == _boon_item(state, data):
+            total += int(gift.params.get("step", 0))
+    return total
+
+
+def _boon_item(state: GameState, data: GameData) -> str | None:
+    for oath_id in state.oaths:
+        oath = oath_of(data, oath_id)
+        boon = next((g for g in oath.gifts.sworn if g.kind == "item"), None) if oath else None
+        if boon is not None and state.boon_choice in BOON_CHOICES:
+            return str(boon.params[state.boon_choice])
+    return None
+
+
+def next_level(state: GameState) -> OathLevel | None:
+    """The level the main Oath would rise to next, or None at Chosen or with no main Oath."""
+    if state.main_oath is None:
+        return None
+    index = OATH_LEVELS.index(state.oath_levels.get(state.main_oath, "sworn"))
+    return OATH_LEVELS[index + 1] if index + 1 < len(OATH_LEVELS) else None
+
+
+def check_rising(sim: Simulation, god_id: str) -> Oath:
+    """The god's main Oath can still rise now: held by that god, unbreached, below Chosen."""
+    state, data = sim.state, sim.rules.data
+    oath = oath_of(data, state.main_oath or "")
+    if oath is None or oath.god != god_id:
+        raise Rejected(f"only the main Oath rises, and {god_id} does not hold it")
+    if oath.id in state.breached:
+        raise Rejected(f"the {oath.name} is breached; atone first")
+    if next_level(state) is None:
+        raise Rejected(f"the {oath.name} is already Chosen")
+    return oath
+
+
+def check_request(sim: Simulation, god_id: str, request: str) -> Oath:
+    """Validate a favour or trial petition to a god (Build rules, Levels (S4)); return the main Oath."""
+    state, data = sim.state, sim.rules.data
+    terms = data.rewards.oath
+    oath = check_rising(sim, god_id)
+    wanted = "favoured" if request == "favour" else "chosen"
+    if next_level(state) != wanted:
+        level = state.oath_levels.get(oath.id, "sworn")
+        raise Rejected(f"a {request} petition raises a main Oath to {wanted}; the {oath.name} is {level}")
+    standing = state.standing.get(god_id, 0)
+    if request == "favour":
+        if standing < terms.favoured_standing:
+            raise Rejected(f"favour needs Standing {terms.favoured_standing} with {god_id} (now {standing})")
+        sworn = state.sworn_day.get(oath.id, state.day)
+        if state.day - sworn < terms.favour_min_days:
+            raise Rejected(
+                f"favour needs {terms.favour_min_days} days sworn (day {sworn + terms.favour_min_days})"
+            )
+        if god_id not in sim.witnessed_gains:
+            raise Rejected(f"favour needs a witnessed notable or grave deed for {god_id} this turn")
+    else:
+        if standing < terms.chosen_standing:
+            raise Rejected(f"a Trial needs Standing {terms.chosen_standing} with {god_id} (now {standing})")
+        if state.tier < terms.chosen_min_tier:
+            raise Rejected(f"a Trial needs Tier {terms.chosen_min_tier} (now Tier {state.tier})")
+        if state.trial_after is not None and state.day < state.trial_after:
+            raise Rejected(f"{god_id} hears another Trial from day {state.trial_after}")
+    if any(h.oath_request and h.petition_god == god_id and not h.resolved for h in state.hooks):
+        raise Rejected(f"a {request} petition to {god_id} is already open")
+    return oath
+
+
+def raise_level(sim: Simulation, oath_id: str) -> OathLevel:
+    """The god grants it: the main Oath rises one level, and that level's gifts are recorded."""
+    data = sim.rules.data
+    oath = oath_of(data, oath_id)
+    level = next_level(sim.state)
+    assert oath is not None and level is not None and oath_id == sim.state.main_oath
+    sim.emit("oath_level_raised", {"oath": oath.id, "oath_level": level, "god": oath.god})
+    for gift in oath.gifts.at(level):
+        payload: dict[str, Any] = {"oath": oath.id, "gift": gift.id}
+        boon = _boon_item(sim.state, data)
+        if gift.kind == "item" and boon is not None:  # The boon grows: the Ledger names it and its bonus.
+            item = data.item_of(boon)
+            assert item is not None
+            payload |= {"item": boon, "bonus": (item.attack_bonus or item.block_percent)}
+            payload["bonus"] += boon_growth(sim.state, data, boon)
+        sim.emit("gift_gained", payload)
+    return level

@@ -43,6 +43,8 @@ class Simulation:
         self.exempt_from_limits = False
         self.call_counts: Counter[str] = Counter()
         self.standing_causes: set[str] = set()  # Entities whose Standing a witnessed deed changed this turn.
+        self.witnessed_gains: set[str] = set()  # Gods with a direct witnessed notable or grave gain (A8).
+        self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
 
     def count_call(self, name: str, limit: int) -> None:
