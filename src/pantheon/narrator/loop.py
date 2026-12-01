@@ -332,9 +332,9 @@ def turn_tools(
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
     Before the prose, only the referee's `request_check`, or `fight_move` in a fight (D-039); nothing while
-    Downed in a fight, since the foes' exchange runs by itself. Until the player answers the Dual Offer the
-    scene is only talk, so there is nothing to roll; bracketed text is the game speaking. After the prose, the
-    scribe's tools. XP rewards a tested deed, so a turn with no check cannot grant it.
+    Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old save's Dual
+    Offer the scene is only talk, so there is nothing to roll; bracketed text is the game speaking. After the
+    prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot grant it.
     """
     if not narrated:
         talk = player_input.startswith("[")

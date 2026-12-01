@@ -13,7 +13,7 @@ from pantheon.narrator.assemble import assemble, prompt_lore_ids
 from pantheon.narrator.notices import check_notice
 from pantheon.storage.db import Database
 from pantheon.ui.cli import app as app_module
-from pantheon.ui.cli.app import _pick, create_timeline, inspect_option, main
+from pantheon.ui.cli.app import _pick, inspect_option, main
 from pantheon.ui.cli.session import Pending, Session, SessionError, import_db
 from pantheon.world.loader import load_world
 from tests.test_session import Game
@@ -52,15 +52,15 @@ def test_audit_f5_d036_the_notice_shows_the_clamped_chance() -> None:
     assert "60% chance" in check_notice({**base, "chance": 60})
 
 
-def test_audit_f6_ops03_opening_gods_are_written_with_the_timeline(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_audit_f6_ops03_a_timeline_and_its_first_events_are_written_in_one_transaction(
+    tmp_path: Path,
 ) -> None:
-    config = app_module.load_config(tmp_path / "none.toml")
-    monkeypatch.setattr(app_module, "draw_opening_gods", lambda *a, **k: ("a", {object()}))
+    """A failing first event leaves no timeline row behind (replaces the opening-gods draw, D-059)."""
     with Database.open(tmp_path / "g.db") as db:
         with pytest.raises(TypeError):
-            create_timeline(db, WORLD, config, 5, Console())
+            db.create_timeline(seed=5, rng_state={}, events=[("opening", {"bad": {object()}})])
         assert db.latest_timeline() is None
+        assert db.conn.execute("SELECT COUNT(*) FROM rng_checkpoint").fetchone()[0] == 0
 
 
 def test_audit_f13_game05_a_bad_dump_leaves_the_old_save_in_place(tmp_path: Path) -> None:

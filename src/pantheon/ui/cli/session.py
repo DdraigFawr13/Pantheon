@@ -712,6 +712,13 @@ class Session:
             self.next_step(pending, self.replay(pending))
             return
         if not last:
+            due = self.choices_due(self.db.load_state(tid))
+            if due:  # A new character chooses its class and profession before the opening (D-059).
+                self.console.print(
+                    "[bold]The player must choose first[/bold] (`session choose <kind> <id>`):"
+                )
+                for line in due:
+                    self.console.print(f"  {escape(line)}")
             self.console.print("The opening has not been played. Run `session begin` with no text.")
             return
         self.menu()

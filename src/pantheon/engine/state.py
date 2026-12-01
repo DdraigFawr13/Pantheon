@@ -122,6 +122,9 @@ class GameState(BaseModel):
     needs_evolution: bool = False
     trial_recovery: bool = False
     oaths: list[str] = Field(default_factory=list)
+    oath_levels: dict[str, str] = Field(default_factory=dict)  # Oath id to sworn, favoured or chosen (D-059).
+    main_oath: str | None = None  # The first Oath sworn; only it rises past Sworn.
+    awakened: bool = False  # The Ledger opened at creation (D-059); old saves opened it with the Dual Offer.
     standing: dict[str, int] = Field(default_factory=dict)
     coin: int = 0  # Whole silver.
     coin_cp: int = 0  # Copper beyond the silver, 0 to 11 (12 cp = 1 sp).
@@ -191,7 +194,8 @@ class GameState(BaseModel):
 
     @property
     def offer_resolved(self) -> bool:
-        return bool(self.flags.get("opening.dual_offer_resolved"))
+        """True once the Ledger is open: at creation now (D-059), or after an old save's Dual Offer."""
+        return self.awakened or bool(self.flags.get("opening.dual_offer_resolved"))
 
     @property
     def needs_class(self) -> bool:
@@ -220,12 +224,21 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinities = dict(payload["affinities"])
             state.skills = dict(payload["skills"])
             state.standing = dict(payload["standing"])
+        case "awakened":
+            state.awakened = True
+            state.level = max(state.level, payload["level"])
         case "oath_offered":
             state.offers.append(payload["oath"])
         case "oath_sworn":
-            state.oaths.append(payload["oath"])
-            state.affinities[payload["affinity"]] = payload["affinity_rank"]
-            state.level = max(state.level, payload["level"])
+            oath = payload["oath"]
+            state.oaths.append(oath)
+            state.oath_levels[oath] = payload.get("oath_level", "sworn")
+            if payload.get("main", state.main_oath is None):
+                state.main_oath = oath
+            if "affinity" in payload:  # Only an old save's Dual Offer Oath gives a rank and a level.
+                state.affinities[payload["affinity"]] = payload["affinity_rank"]
+            if "level" in payload:
+                state.level = max(state.level, payload["level"])
         case "class_chosen":
             state.class_id = payload["class_id"]
         case "profession_chosen":

@@ -187,7 +187,7 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 
 ## Oaths (D-059, D-060; after M2d, before magic; 5 sessions, estimate)
 
-Spec: `docs/specs/oaths.md` (approved 2026-12-01). It replaces M2c S2. One build session per slice, each with its own tests: S1 the new opening (Level 1, no god, no Dual Offer); S2 notice, offers, swearing, Burdens and Breaches; S3 Sworn gifts in play; S4 Favoured and Chosen; S5 Burden tests and priced breaking options. S2 and S4 start with a mock-up you approve. Old saves keep their Oath as a Sworn main Oath.
+Spec: `docs/specs/oaths.md` (approved 2026-12-01). It replaces M2c S2. One build session per slice, each with its own tests: S1 the new opening (Level 1, no god, no Dual Offer); S2 notice, offers, swearing, Burdens and Breaches; S3 Sworn gifts in play; S4 Favoured and Chosen; S5 Burden tests and priced breaking options. S2 and S4 start with a mock-up you approve. Old saves keep their Oath as a Sworn main Oath. **S1 built 2026-12-01** (D-062).
 
 **You test:** each slice's "Morgan tries" line in the spec; after S2, a scripted run from a new character to a sworn Oath.
 

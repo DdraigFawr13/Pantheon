@@ -18,13 +18,13 @@ def run(tmp_path: Path, *args: str) -> int:
     return main([*args, "--db", str(tmp_path / "game.db"), "--config", str(tmp_path / "none.toml")])
 
 
-def two_talking_turns(tmp_path: Path) -> str:
-    _, _, tid = play(tmp_path, [*NEW_GAME, "Who speaks?", "/quit"], [*talk(), *talk()])
+def two_turns(tmp_path: Path) -> str:
+    _, _, tid = play(tmp_path, [*NEW_GAME, "1", "1", "Who speaks?", "/quit"], [*talk(), *narration()])
     return tid
 
 
 def test_eng08_fork_command_branches_and_play_continues_the_branch(tmp_path: Path, capsys: Any) -> None:
-    parent = two_talking_turns(tmp_path)
+    parent = two_turns(tmp_path)
     assert run(tmp_path, "fork", "1") == 0
     assert "from turn 1" in capsys.readouterr().out
     _, _, tid = play(tmp_path, ["/quit"], [])
@@ -35,13 +35,13 @@ def test_eng08_fork_command_branches_and_play_continues_the_branch(tmp_path: Pat
 
 
 def test_eng08_play_can_return_to_the_original_timeline(tmp_path: Path) -> None:
-    parent = two_talking_turns(tmp_path)
+    parent = two_turns(tmp_path)
     assert run(tmp_path, "fork", "1") == 0
     state_path = str(tmp_path / "game.db")
     code = main(
         ["play", "--timeline", parent[:8], "--db", state_path, "--config", str(tmp_path / "none.toml")],
         ask=scripted(["Once more", "/quit"]),
-        client=MockClient(talk()),
+        client=MockClient(narration()),
     )
     assert code == 0
     with Database.open(tmp_path / "game.db") as db:
@@ -51,7 +51,7 @@ def test_eng08_play_can_return_to_the_original_timeline(tmp_path: Path) -> None:
 def test_eng08_fork_command_names_what_it_cannot_do(tmp_path: Path, capsys: Any) -> None:
     assert run(tmp_path, "fork", "1") == 1
     assert "no timeline" in capsys.readouterr().out
-    two_talking_turns(tmp_path)
+    two_turns(tmp_path)
     assert run(tmp_path, "fork", "99") == 1
     assert "no turn 99" in capsys.readouterr().out
     assert run(tmp_path, "fork", "1", "--timeline", "zzzz") == 1
@@ -67,7 +67,7 @@ def test_game05_a_bad_save_gives_a_message_and_stays_untouched(tmp_path: Path, c
 
 
 def test_resuming_asks_a_choice_left_open_when_the_game_closed(tmp_path: Path) -> None:
-    play(tmp_path, [*NEW_GAME, "1"], [*talk()])  # Input ends at the class prompt, right after swearing.
+    play(tmp_path, NEW_GAME, talk())  # Input ends at the class prompt, right after the opening.
     _, state, _ = play(tmp_path, ["1", "1", "/quit"], [])
     assert state.class_id is not None
     assert state.profession is not None
@@ -75,8 +75,8 @@ def test_resuming_asks_a_choice_left_open_when_the_game_closed(tmp_path: Path) -
 
 def test_eng11_narrator_moves_the_calendar_and_the_player_sees_it(tmp_path: Path, capsys: Any) -> None:
     walk = ToolCall("t", "advance_time", {"span": "days", "count": 3, "reason": "the road north"})
-    script = [*talk(), *narration()[1:], *narration(walk)]
-    _, state, _ = play(tmp_path, [*NEW_GAME, "1", "1", "1", "I walk north", "/quit"], script)
+    script = [*talk(), *narration(walk)]
+    _, state, _ = play(tmp_path, [*NEW_GAME, "1", "1", "I walk north", "/quit"], script)
     assert state.day == 3
     out = capsys.readouterr().out
     assert "Time passes (the road north)." in out

@@ -26,7 +26,7 @@ flags:
   - key: unwritten_path
     kind: bool
     set_by: engine
-    when: "the opening resolves with no oath_sworn event (world/protagonist_seed.md)"
+    when: "set by the engine only for a character created as Unwritten, or by an old save's refused Dual Offer"
   - key: opening.dual_offer_resolved
     kind: bool
     set_by: engine

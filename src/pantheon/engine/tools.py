@@ -1101,9 +1101,11 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
 
 
 def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
-    """Settle the opening's Dual Offer (world/protagonist_seed.md). A player command, not a narrator tool."""
+    """Settle an old save's Dual Offer (D-059: new characters have none). A player command, not a tool."""
     state = sim.state
     data = sim.rules.data
+    if not state.opening_gods:
+        raise Rejected("there is no Dual Offer")
     if state.offer_resolved:
         raise Rejected("the Dual Offer has already been resolved")
     choice = choice.strip().lower().replace("-", "_")

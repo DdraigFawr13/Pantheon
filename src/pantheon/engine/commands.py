@@ -74,6 +74,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "standing": dict(origin.standing),
         },
     )
+    if not sim.state.opening_gods:  # The Ledger opens at creation; Oaths are earned later (D-059).
+        sim.emit("awakened", {"level": 1})
     for description in (f"Debt: {choices.debt}", f"Complication: {origin.complication}"):
         sim.emit(
             "hook_registered",
@@ -86,7 +88,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             },
         )
     gods = {g.id: g for g in data.gods}
-    for god_id in sim.state.opening_gods:
+    for god_id in sim.state.opening_gods:  # Only a timeline made before D-059 drew opening gods.
         sim.emit("oath_offered", {"god": god_id, "oath": gods[god_id].first_oath})
 
 

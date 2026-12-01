@@ -84,17 +84,24 @@ NEW_GAME = ["Wren", "21", "4", "2", "a p v i r", "Cannot refuse a dare", "Forty 
 
 
 def test_new_game_creates_a_character_and_plays_the_opening(tmp_path: Path, capsys: Any) -> None:
-    code, state, _ = play(tmp_path, [*NEW_GAME, "/quit"], talk())
+    code, state, _ = play(tmp_path, [*started_game(), "/sheet", "/hooks", "/help", "/quit"], talk())
     assert code == 0
     assert state.name == "Wren" and state.people == "saltborn" and state.origin == "toll_ferry_orphan"
     assert state.stats["agility"] == 32 and state.stats["presence"] == 30
+    assert state.level == 1 and state.oaths == [] and state.offer_resolved and state.opening_gods == []
+    assert state.class_id == "sellsword"
+    assert state.profession == "herbalist"
     out = capsys.readouterr().out
     assert PROSE[:20] in out
-    assert "Refuse both gods" in out
-    assert "Swear the" in out
+    assert "Swear the" not in out and "Refuse both gods" not in out
+    assert "The Ledger" in out
+    assert "Commands:" in out
 
 
-def test_swearing_from_the_menu_then_choosing_class_and_profession(tmp_path: Path, capsys: Any) -> None:
+def test_swearing_from_the_menu_then_choosing_class_and_profession(
+    old_save: None, tmp_path: Path, capsys: Any
+) -> None:
+    """Old save (before D-059): the Dual Offer."""
     lines = [*NEW_GAME, "1", "1", "1", "/sheet", "/hooks", "/help", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1
@@ -105,7 +112,8 @@ def test_swearing_from_the_menu_then_choosing_class_and_profession(tmp_path: Pat
     assert "Commands:" in out
 
 
-def test_refusing_from_the_menu_stays_unwritten(tmp_path: Path) -> None:
+def test_refusing_from_the_menu_stays_unwritten(old_save: None, tmp_path: Path) -> None:
+    """Old save (before D-059): the Dual Offer."""
     _code, state, _ = play(tmp_path, [*NEW_GAME, "3", "/quit"], [*talk(), *narration()])
     assert state.level == 0 and state.flags["unwritten_path"] is True
 
@@ -132,8 +140,8 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
         ),
         ToolCall("k", "register_hook", {"description": "The stones remember", "due_condition": "later"}),
     )
-    lines = [*NEW_GAME, "1", "1", "1", "Ask what it wants", "/quit"]
-    _code, state, tid = play(tmp_path, lines, [*talk(), *narration(), *narration(*calls, check=check)])
+    lines = [*started_game(), "Ask what it wants", "/quit"]
+    _code, state, tid = play(tmp_path, lines, [*talk(), *narration(*calls, check=check)])
     with Database.open(tmp_path / "game.db") as db:
         assert db.recent_turns(tid, 1)[0][0] == "Ask what it wants"
     assert state.wounds > 0
@@ -142,7 +150,8 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
         assert expected in out
 
 
-def test_d033_the_oath_menu_states_its_terms_plainly(tmp_path: Path, capsys: Any) -> None:
+def test_d033_the_oath_menu_states_its_terms_plainly(old_save: None, tmp_path: Path, capsys: Any) -> None:
+    """Old save (before D-059): the Dual Offer."""
     code, state, _ = play(tmp_path, [*NEW_GAME, "/quit"], talk())
     assert code == 0
     out = " ".join(capsys.readouterr().out.split())
@@ -167,19 +176,20 @@ def tagged_turn(actions: list[dict[str, Any]]) -> list[LLMReply | None]:
     return [LLMReply(text=f"{PROSE} The stair shifts under you."), reply]
 
 
-def sworn_game(god: str = "1") -> list[str]:
-    return [*NEW_GAME, god, "1", "1"]
+def started_game() -> list[str]:
+    """Creation, then the class and profession the opening turn leads to (D-059: no Oath is sworn)."""
+    return [*NEW_GAME, "1", "1"]
 
 
 def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path, capsys: Any) -> None:
     closing = f"{PROSE} She could ask what it wants <<ODDS 1>>, or back away <<ODDS 3>>."
     suggest = LLMReply(tool_calls=(ToolCall("s", "suggest_actions", {"actions": PLAIN}),))
-    script = [*talk(), LLMReply(text=closing), suggest]
-    _code, _state, tid = play(tmp_path, [*sworn_game(), "1", "inspect 1", "/quit"], script)
+    script = [LLMReply(text=closing), suggest]
+    _code, _state, tid = play(tmp_path, [*started_game(), "1", "inspect 1", "/quit"], script)
     with Database.open(tmp_path / "game.db") as db:
         saved = db.recent_turns(tid, 1)[0][1]
-        assert db.last_turn(tid) == 2  # The bare number and inspect used no turn.
-    # An Oath means Tier 1: routine 60, (30 - 35) // 5 for Presence 30, and +20 against a Tier 0 obstacle.
+        assert db.last_turn(tid) == 1  # The bare number and inspect used no turn.
+    # Level 1 means Tier 1: routine 60, (30 - 35) // 5 for Presence 30, and +20 against a Tier 0 obstacle.
     assert "ask what it wants (Presence 79%), or back away (no roll)." in saved
     out = capsys.readouterr().out
     assert "1. Ask what it wants" not in out and "[PRESENCE" not in out  # No list outside a fight.
@@ -187,7 +197,8 @@ def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path,
     assert "inspect works on fight moves" in out and "it may remember" not in out
 
 
-def test_d050_play_numbers_the_dual_offer_from_one(tmp_path: Path, capsys: Any) -> None:
+def test_d050_play_numbers_the_dual_offer_from_one(old_save: None, tmp_path: Path, capsys: Any) -> None:
+    """Old save (before D-059): the Dual Offer."""
     play(tmp_path, [*NEW_GAME, "/quit"], talk())
     out = capsys.readouterr().out
     assert "  1. Swear the" in out and "  2. Swear the" in out and "  3. Refuse both gods" in out
@@ -207,31 +218,31 @@ def checks_in(tmp_path: Path, tid: str) -> list[dict[str, Any]]:
 
 
 def test_nar08_play_previews_a_hard_check_and_rolls_it_on_yes(tmp_path: Path, capsys: Any) -> None:
-    script = [*talk(), *narration(), referee(HARD), *narration()[1:]]
-    _code, _state, tid = play(tmp_path, [*sworn_game(), "I climb the wall", "y", "/quit"], script)
+    script = [*talk(), referee(HARD), *narration()[1:]]
+    _code, _state, tid = play(tmp_path, [*started_game(), "I climb the wall", "y", "/quit"], script)
     out = capsys.readouterr().out
     assert "Preview: Agility check, hard:" in out and "At stake: a fall" in out
     rolled = checks_in(tmp_path, tid)
     assert len(rolled) == 1 and rolled[0]["difficulty"] == "hard" and rolled[0]["stat"] == "agility"
     with Database.open(tmp_path / "game.db") as db:
-        assert db.recent_turns(tid, 1)[0][0] == "I climb the wall" and db.last_turn(tid) == 3
+        assert db.recent_turns(tid, 1)[0][0] == "I climb the wall" and db.last_turn(tid) == 2
 
 
 def test_nar08_play_backing_off_saves_nothing(tmp_path: Path, capsys: Any) -> None:
-    script = [*talk(), *narration(), referee(HARD)]
-    _code, _state, tid = play(tmp_path, [*sworn_game(), "I climb the wall", "n", "/quit"], script)
+    script = [*talk(), referee(HARD)]
+    _code, _state, tid = play(tmp_path, [*started_game(), "I climb the wall", "n", "/quit"], script)
     assert "You back off" in capsys.readouterr().out
     assert checks_in(tmp_path, tid) == []
     with Database.open(tmp_path / "game.db") as db:
-        assert db.last_turn(tid) == 2
+        assert db.last_turn(tid) == 1
 
 
 def test_nar08_play_rolls_a_routine_check_at_once(tmp_path: Path, capsys: Any) -> None:
     routine = {**HARD, "difficulty": "routine"}
     _code, _state, tid = play(
         tmp_path,
-        [*sworn_game(), "I climb the wall", "/quit"],
-        [*talk(), *narration(), *narration(check=ToolCall("c", "request_check", routine))],
+        [*started_game(), "I climb the wall", "/quit"],
+        [*talk(), *narration(check=ToolCall("c", "request_check", routine))],
     )
     out = capsys.readouterr().out
     assert "Go ahead?" not in out and "Agility check" in out
@@ -240,8 +251,8 @@ def test_nar08_play_rolls_a_routine_check_at_once(tmp_path: Path, capsys: Any) -
 
 def test_nar08_play_locks_a_stats_first_preview_for_the_turn(tmp_path: Path, capsys: Any) -> None:
     routine = {**HARD, "difficulty": "routine", "stakes": "a slip"}
-    script = [*talk(), *narration(), referee(HARD), referee(routine)]
-    lines = [*sworn_game(), "I climb the wall", "n", "I just hop up, it is easy", "n", "/quit"]
+    script = [*talk(), referee(HARD), referee(routine)]
+    lines = [*started_game(), "I climb the wall", "n", "I just hop up, it is easy", "n", "/quit"]
     _code, _state, tid = play(tmp_path, lines, script)
     out = capsys.readouterr().out
     assert out.count("Preview: Agility check, hard:") == 2  # The rewording kept the first terms.
@@ -251,31 +262,32 @@ def test_nar08_play_locks_a_stats_first_preview_for_the_turn(tmp_path: Path, cap
 def test_d036_a_check_shown_in_the_story_does_not_print_again(tmp_path: Path, capsys: Any) -> None:
     marked = f"{PROSE} She tried it.\n\n<<CHECK>>\n\nThe stair held under her, and the dust settled."
     reply = LLMReply(tool_calls=(ToolCall("s", "suggest_actions", {"actions": ACTIONS}),))
-    script = [*talk(), *tagged_turn(PLAIN), referee(ROLL), LLMReply(text=marked), reply]
-    play(tmp_path, [*sworn_game(), "I ask what it wants", "/quit"], script)
+    script = [*tagged_turn(PLAIN), referee(ROLL), LLMReply(text=marked), reply]
+    play(tmp_path, [*started_game(), "I ask what it wants", "/quit"], script)
     out = capsys.readouterr().out
     assert out.count("Presence check") == 1
     assert "<<CHECK>>" not in out
 
 
 def test_d035_commands_work_without_a_slash_and_are_on_screen(tmp_path: Path, capsys: Any) -> None:
-    code, state, _ = play(tmp_path, [*NEW_GAME, "sheet", "hooks", "help", "?", "QUIT"], talk())
+    code, state, _ = play(tmp_path, [*started_game(), "sheet", "hooks", "help", "?", "QUIT"], talk())
     assert code == 0 and state.name == "Wren"
     out = capsys.readouterr().out
-    assert "Unwritten" in out  # The sheet's title before an Oath.
+    assert "Unwritten" not in out and "The Ledger" in out  # A Level 1 sheet, with no Oath.
     assert "Debt:" in out  # A hook from character creation.
     assert "sheet" in out and "quit" in out
     assert out.count("Commands:") >= 2
 
 
 def test_d035_a_word_inside_a_sentence_is_still_an_action(tmp_path: Path) -> None:
-    lines = [*NEW_GAME, "1", "1", "1", "help the dying man", "/quit"]
-    _code, _state, tid = play(tmp_path, lines, [*talk(), *narration(), *narration()])
+    lines = [*started_game(), "help the dying man", "/quit"]
+    _code, _state, tid = play(tmp_path, lines, [*talk(), *narration()])
     with Database.open(tmp_path / "game.db") as db:
         assert db.recent_turns(tid, 1)[0][0] == "help the dying man"
 
 
-def test_d035_swear_with_no_god_lists_the_choices(tmp_path: Path, capsys: Any) -> None:
+def test_d035_swear_with_no_god_lists_the_choices(old_save: None, tmp_path: Path, capsys: Any) -> None:
+    """Old save (before D-059): the Dual Offer."""
     _code, state, _ = play(tmp_path, [*NEW_GAME, "/swear", "/quit"], talk())
     assert state.level == 0
     assert "Use the numbers" in capsys.readouterr().out
@@ -283,7 +295,7 @@ def test_d035_swear_with_no_god_lists_the_choices(tmp_path: Path, capsys: Any) -
 
 def ready_for_trial(tmp_path: Path) -> str:
     """A game at level 10 with full XP, committed to the save as the engine would."""
-    _code, _state, tid = play(tmp_path, [*sworn_game(), "/quit"], [*talk(), *narration()])
+    _code, _state, tid = play(tmp_path, [*started_game(), "/quit"], talk())
     events: list[EventRecord] = [
         ("level_up", {"level": 10, "xp_spent": 0, "gains": {}, "free_points": 0}),
         ("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "a long road"}),
@@ -313,7 +325,7 @@ def test_d037_closing_the_game_at_a_prompt_cannot_undo_a_trial(tmp_path: Path) -
 
 
 def test_d037_no_trial_is_available_early(tmp_path: Path, capsys: Any) -> None:
-    _code, state, _ = play(tmp_path, [*sworn_game(), "trial", "/quit"], [*talk(), *narration()])
+    _code, state, _ = play(tmp_path, [*started_game(), "trial", "/quit"], talk())
     assert "No Ascension Trial is due" in capsys.readouterr().out.replace("no Ascension", "No Ascension")
     assert state.checks_made == 0
 
@@ -381,15 +393,17 @@ def test_d037_skill_offers_and_evolutions_are_the_players_choice(capsys: Any) ->
     assert "Ember" in out and "Tide Walker" in out
 
 
-def test_typed_oath_asks_first_and_a_no_keeps_the_turn(tmp_path: Path) -> None:
+def test_typed_oath_asks_first_and_a_no_keeps_the_turn(old_save: None, tmp_path: Path) -> None:
+    """Old save (before D-059): the Dual Offer."""
     lines = [*NEW_GAME, "I swear to no one", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 0 and not state.offer_resolved
 
 
 def test_d033_swearing_and_levelling_show_the_full_sheet_and_prompt_for_the_free_point(
-    tmp_path: Path, capsys: Any
+    old_save: None, tmp_path: Path, capsys: Any
 ) -> None:
+    """Old save (before D-059): the Dual Offer."""
     grant = ToolCall("g", "grant_xp", {"kind": "major", "reason": "a great deed"})  # One level (D-047).
     lines = [*NEW_GAME, "1", "1", "1", "Do the deed", "2", "/quit"]
     check = ToolCall("c", "request_check", {"stat": "agility", "difficulty": "routine", "challenge_tier": 0})
@@ -402,7 +416,7 @@ def test_d033_swearing_and_levelling_show_the_full_sheet_and_prompt_for_the_free
 
 
 def test_resume_shows_the_last_turn_and_a_downed_character(tmp_path: Path, capsys: Any) -> None:
-    play(tmp_path, [*NEW_GAME, "/quit"], talk())
+    play(tmp_path, [*started_game(), "/quit"], talk())
     capsys.readouterr()
     code, state, _ = play(tmp_path, ["/quit"], [])
     assert code == 0 and state.name == "Wren"
@@ -424,8 +438,8 @@ def test_no_model_configured_says_what_to_do(tmp_path: Path, capsys: Any) -> Non
 
 
 def test_fresh_starts_a_new_timeline(tmp_path: Path) -> None:
-    _c, _s, first = play(tmp_path, [*NEW_GAME, "/quit"], talk())
-    _c, _s, second = play(tmp_path, [*NEW_GAME, "/quit"], talk(), "--fresh")
+    _c, _s, first = play(tmp_path, [*started_game(), "/quit"], talk())
+    _c, _s, second = play(tmp_path, [*started_game(), "/quit"], talk(), "--fresh")
     assert first != second
 
 
@@ -492,7 +506,8 @@ def opening_god_name(tmp_path: Path) -> tuple[str, str]:
     return god, next(g.name for g in WORLD.data.gods if g.id == god)
 
 
-def test_typed_oath_answered_yes_swears_it(tmp_path: Path) -> None:
+def test_typed_oath_answered_yes_swears_it(old_save: None, tmp_path: Path) -> None:
+    """Old save (before D-059): the Dual Offer."""
     _god, name = opening_god_name(tmp_path)
     lines = [*NEW_GAME, f"I swear to {name}", "y", "1", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
@@ -500,19 +515,22 @@ def test_typed_oath_answered_yes_swears_it(tmp_path: Path) -> None:
     assert state.flags.get("unwritten_path") is not True
 
 
-def test_refuse_command_leaves_the_character_unwritten(tmp_path: Path) -> None:
+def test_refuse_command_leaves_the_character_unwritten(old_save: None, tmp_path: Path) -> None:
+    """Old save (before D-059): the Dual Offer."""
     _code, state, _ = play(tmp_path, [*NEW_GAME, "/refuse", "/quit"], [*talk(), *narration()])
     assert state.level == 0 and state.offer_resolved and state.flags["unwritten_path"] is True
 
 
-def test_swear_command_with_a_god_swears_that_gods_oath(tmp_path: Path) -> None:
+def test_swear_command_with_a_god_swears_that_gods_oath(old_save: None, tmp_path: Path) -> None:
+    """Old save (before D-059): the Dual Offer."""
     god, _name = opening_god_name(tmp_path)
     lines = [*NEW_GAME, f"/swear {god}", "1", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1
 
 
-def test_a_rejected_offer_says_why_and_keeps_the_turn(tmp_path: Path, capsys: Any) -> None:
+def test_a_rejected_offer_says_why_and_keeps_the_turn(old_save: None, tmp_path: Path, capsys: Any) -> None:
+    """Old save (before D-059): the Dual Offer."""
     lines = [*NEW_GAME, "/swear nobody", "/quit"]
     _code, state, tid = play(tmp_path, lines, talk())
     assert "choice must be refuse or one of" in " ".join(capsys.readouterr().out.split())
@@ -522,8 +540,8 @@ def test_a_rejected_offer_says_why_and_keeps_the_turn(tmp_path: Path, capsys: An
 
 
 def test_a_blank_line_asks_again_and_spends_no_turn(tmp_path: Path) -> None:
-    _code, state, tid = play(tmp_path, [*NEW_GAME, "", "   ", "/quit"], talk())
-    assert state.level == 0
+    _code, state, tid = play(tmp_path, [*started_game(), "", "   ", "/quit"], talk())
+    assert state.level == 1
     with Database.open(tmp_path / "game.db") as db:
         assert db.last_turn(tid) == 1
 
@@ -562,7 +580,7 @@ def test_d037_the_ledger_marks_a_downed_character() -> None:
 
 def test_play_gear_commands_use_the_engine_and_need_no_turn_D_047(tmp_path: Path, capsys: Any) -> None:
     """`use`, `equip` and `unequip` on `pantheon play`, the same engine commands session play has."""
-    _code, _state, tid = play(tmp_path, [*NEW_GAME, "1", "1", "1", "/quit"], [*talk(), *narration()])
+    _code, _state, tid = play(tmp_path, [*started_game(), "/quit"], talk())
     db_path = tmp_path / "game.db"
     with Database.open(db_path) as db:
         db.commit_events(
@@ -585,4 +603,4 @@ def test_play_gear_commands_use_the_engine_and_need_no_turn_D_047(tmp_path: Path
     assert "sword" in out and "Equipped: sword" not in out  # Not owned: refused, nothing changes.
     with Database.open(db_path) as db:
         assert db.load_state(tid).equipped == {}
-        assert db.last_turn(tid) == 2  # Gear commands take no turn.
+        assert db.last_turn(tid) == 1  # Gear commands take no turn.

@@ -66,16 +66,28 @@ class Game:
         assert code == 0, out
         assert "Next: `session begin`" in out
 
-    def opening(self, *, create: bool = True, seed: int = SEED) -> None:
+    def choose_start(self) -> None:
+        """The class and profession a new character picks before the opening (D-059: no Oath first)."""
+        assert self("choose", "class", "wayfinder")[0] == 0
+        assert self("choose", "profession", "hunter")[0] == 0
+
+    def opening(self, *, create: bool = True, seed: int = SEED, old: bool = False) -> None:
         if create:
             self.create(seed)
+            if not old:
+                self.choose_start()
         assert self("begin")[0] == 0
-        assert self.narrate("The Stair gave way. Two voices spoke out of the dark at once.")[0] == 0
+        assert self.narrate("The Stair gave way. The dark took her.")[0] == 0
         assert self("tool", "suggest_actions", SUGGEST)[0] == 0
         assert self("commit")[0] == 0
 
-    def sworn(self, seed: int = SEED) -> None:
+    def started(self, seed: int = SEED) -> None:
+        """The opening, then the class and profession it leads to (D-059: no Oath is offered)."""
         self.opening(seed=seed)
+
+    def sworn(self, seed: int = SEED) -> None:
+        """An old save (before D-059; needs `old_save`): the Dual Offer, then class and profession."""
+        self.opening(seed=seed, old=True)
         state, _ = self.state()
         code, out = self("choose", "offer", state.opening_gods[0])
         assert code == 0, out
@@ -84,9 +96,9 @@ class Game:
         assert self("choose", "profession", "hunter")[0] == 0
 
     def aftermath(self) -> None:
-        """A talking turn after the Oath, whose options can carry checks."""
-        self.sworn()
-        assert self("begin", "[I swear. Narrate the aftermath.]")[0] == 0
+        """A talking turn after the opening, whose options can carry checks."""
+        self.started()
+        assert self("begin", "[Narrate the aftermath.]")[0] == 0
         assert (
             self.narrate("The Ledger opened in Wren's head. The stair was there to climb <<ODDS 3>>.")[0] == 0
         )
@@ -101,24 +113,44 @@ def game(tmp_path: Path, capsys: Any) -> Game:
 
 def test_session_plays_the_opening_and_saves_only_on_commit(game: Game) -> None:
     game.create()
+    game.choose_start()
     code, out = game("begin")
     assert code == 0
-    assert "Open with The Dual Offer" in out and "write the prose" in out.lower()
+    assert "Open with The Awakening" in out and "write the prose" in out.lower()
     assert game.state()[1] == 0  # Nothing is saved before commit (OPS-03).
-    assert game.narrate("The Stair fell. Two voices spoke out of the dark at once.")[0] == 0
+    assert game.narrate("The Stair fell, and the dark took her.")[0] == 0
     code, out = game("commit")
     assert code == 1 and "suggest_actions" in out  # The player always gets options (NAR-03).
     code, out = game("tool", "suggest_actions", SUGGEST)
     assert "Options recorded" in out
     code, out = game("commit")
     assert code == 0
-    assert "Swear the" in out and "session choose offer" in out and "Refuse both gods" in out
+    assert "Swear the" not in out and "session choose offer" not in out
     state, turn = game.state()
-    assert turn == 1 and len(state.suggested) == 3
+    assert turn == 1 and len(state.suggested) == 3 and state.level == 1 and state.oaths == []
+
+
+def test_session_old_save_plays_the_opening_and_offers_the_dual_offer(old_save: None, game: Game) -> None:
+    """Old save (before D-059): the commit prints the Dual Offer menu."""
+    game.create()
+    assert game("begin")[0] == 0
+    assert game.narrate("The Stair fell. Two voices spoke out of the dark at once.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0
+    assert "Swear the" in out and "session choose offer" in out and "Refuse both gods" in out
+
+
+def test_session_old_save_oath_then_class_and_profession(old_save: None, game: Game) -> None:
+    """Old save (before D-059): swearing opens the Ledger at Level 1."""
+    game.sworn()
+    state, _ = game.state()
+    assert state.level == 1 and len(state.oaths) == 1 and state.class_id == "wayfinder"
 
 
 def test_session_prose_with_an_invented_number_is_not_accepted_NAR_04(game: Game) -> None:
     game.create()
+    game.choose_start()
     game("begin")
     code, out = game.narrate("The Stair gave way with a sound like 99 bells.")
     assert "Not accepted: the number 99 did not come from the engine" in out
@@ -127,7 +159,7 @@ def test_session_prose_with_an_invented_number_is_not_accepted_NAR_04(game: Game
 
 
 def test_session_check_rolls_before_prose_and_replays_the_same_dice_ENG_04(game: Game) -> None:
-    game.sworn()
+    game.started()
     code, out = game("begin", "I climb the slick wall")
     assert "request_check" in out
     code, out = game("tool", "request_check", CLIMB)
@@ -169,6 +201,7 @@ def test_session_option_rolls_the_check_the_player_saw_D_036(game: Game) -> None
 
 def test_session_tool_rejections_change_nothing_NAR_06(game: Game) -> None:
     game.create()
+    game.choose_start()
     game("begin")
     game.narrate("The Stair gave way, and the dark answered with two voices.")
     code, out = game("tool", "suggest_actions", "{not json")
@@ -182,13 +215,10 @@ def test_session_tool_rejections_change_nothing_NAR_06(game: Game) -> None:
 
 
 def test_session_waits_for_the_players_own_choices(game: Game) -> None:
-    game.opening()
-    state, _ = game.state()
-    game("choose", "offer", state.opening_gods[0])
-    code, out = game("begin", "I look around")
+    game.create()
+    code, out = game("begin")
     assert code == 1 and "must choose first" in out
-    code, out = game("status")
-    assert "must choose first" in out and "class:" in out
+    assert "class:" in out and "profession:" in out
     assert game("choose", "class", "nonsense")[0] == 1
     assert game("choose", "colour", "red")[0] == 1
 
@@ -197,13 +227,16 @@ def test_session_status_sheet_hooks_inspect_prompt_tools_and_setup(game: Game) -
     assert "No character yet" in game("status")[1]
     assert "origin toll_ferry_orphan" in game("setup")[1]
     game.create()
+    due = game("status")[1]
+    assert "must choose first" in due and "class:" in due  # D-059: the class comes before the opening.
+    game.choose_start()
     assert "opening has not been played" in game("status")[1]
     game("begin")
     code, out = game("status")
     assert "Turn 1 is in progress" in out
     game("abandon")
     game.opening(create=False)
-    assert "Swear the" in game("status")[1]
+    assert "Swear the" not in game("status")[1]
     assert "Wren" in game("sheet")[1]
     assert "Debt" in game("hooks")[1]
     assert "Climb the broken stair" in game("inspect", "3")[1]
@@ -225,6 +258,7 @@ def test_session_create_validates_its_arguments(game: Game) -> None:
 
 def test_session_turn_is_dropped_when_the_save_moves_on(game: Game) -> None:
     game.create()
+    game.choose_start()
     game("begin")
     pending = game.db.with_name("game.turn.json")
     data = json.loads(pending.read_text(encoding="utf-8"))
@@ -260,9 +294,20 @@ def test_session_screen_is_plain_data_for_the_game_page(game: Game, tmp_path: Pa
     assert screen["turn"] == 1 and screen["name"] == "Wren"
     assert screen["prose"] and not screen["in_progress"]
     assert screen["options"] == []  # No option list outside a fight (D-050); the scene names the approaches.
-    assert [o["n"] for o in screen["offers"]] == [1, 2, 3]  # Numbered from 1 with no list (D-053).
+    assert screen["offers"] == []  # No Dual Offer for a new character (D-059).
     assert screen["preview"] is None
     assert all("[" not in line for line in screen["ledger"])  # No terminal markup reaches the page.
+
+
+def test_session_old_save_screen_numbers_the_dual_offer_from_one(
+    old_save: None, game: Game, tmp_path: Path
+) -> None:
+    """Old save (before D-059)."""
+    game.opening(old=True)
+    out = tmp_path / "screen.json"
+    assert game("screen", str(out))[0] == 0
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    assert [o["n"] for o in screen["offers"]] == [1, 2, 3]  # Numbered from 1 with no list (D-053).
 
 
 def test_session_screen_offers_creation_and_then_a_full_sheet(game: Game, tmp_path: Path) -> None:
@@ -272,18 +317,36 @@ def test_session_screen_offers_creation_and_then_a_full_sheet(game: Game, tmp_pa
     assert setup["created"] is False
     assert {p["id"] for p in setup["setup"]["peoples"]} >= {"saltborn", "humans"}
     assert setup["setup"]["stat_array"] and setup["setup"]["origins"]
-    game.sworn()
+    game.started()
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))
     assert screen["created"] is True and screen["origin_name"] == "Toll-ferry orphan"
-    assert screen["oath_list"][0]["burden"] and screen["skill_list"][0]["name"] == "Streetwise"
+    assert screen["oath_list"] == [] and screen["skill_list"][0]["name"] == "Streetwise"
     assert screen["class_stats"]
 
 
-def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) -> None:
-    game.opening()
+def test_session_old_save_screen_lists_the_sworn_oath(old_save: None, game: Game, tmp_path: Path) -> None:
+    """Old save (before D-059)."""
+    game.sworn()
+    out = tmp_path / "screen.json"
+    game("screen", str(out))
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    assert screen["oath_list"][0]["burden"]
+
+
+def test_session_old_save_screen_ledger_names_the_oath(old_save: None, game: Game, tmp_path: Path) -> None:
+    """Old save (before D-059)."""
+    game.opening(old=True)
     state, _ = game.state()
     game("choose", "offer", state.opening_gods[0])
+    out = tmp_path / "screen.json"
+    game("screen", str(out))
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    assert any("Oath sworn" in line for line in screen["ledger"])
+
+
+def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) -> None:
+    game.create()
     out = tmp_path / "screen.json"
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))
@@ -293,7 +356,6 @@ def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) ->
     assert all(o["blurb"] and o["trait"] for o in screen["choice_groups"][0]["options"])
     assert len(screen["class_catalogue"]) == len(screen["choice_groups"][0]["options"])
     assert not any("_" in line for line in screen["ledger"])
-    assert any("Oath sworn" in line for line in screen["ledger"])
 
 
 FIGHT_SUGGEST = json.dumps(
@@ -433,7 +495,7 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     codex = json.loads(page.read_text(encoding="utf-8"))["codex"]
     assert len(codex["classes"]) == 25 and sum(c["current"] for c in codex["classes"]) == 1
     assert {p["name"] for p in codex["peoples"]} >= {"Humans", "Saltborn"}
-    assert len(codex["gods"]) == 7 and sum(g["sworn"] for g in codex["gods"]) == 1
+    assert len(codex["gods"]) == 7 and sum(g["sworn"] for g in codex["gods"]) == 0
     assert all(g["oaths"] for g in codex["gods"])
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
@@ -443,7 +505,7 @@ TRIAL_SEED = 1  # A seed whose Trial roll ascends, so the free-point path runs.
 
 def ready_for_trial(game: Game) -> None:
     """Level 10 with full XP, committed to the save as the engine would (as in test_play)."""
-    game.sworn(TRIAL_SEED)
+    game.started(TRIAL_SEED)
     events: list[EventRecord] = [
         ("level_up", {"level": 10, "xp_spent": 0, "gains": {}, "free_points": 0}),
         ("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "a long road"}),
@@ -475,7 +537,7 @@ def test_d031_session_trial_is_saved_before_any_prose_and_then_the_point_is_plac
 
 
 def test_d031_session_trial_is_refused_when_none_is_due(game: Game) -> None:
-    game.sworn()
+    game.started()
     code, out = game("trial")
     assert code == 1 and "no Ascension Trial is due" in out
     assert game.state()[0].checks_made == 0
@@ -496,6 +558,7 @@ def _prep_bad_create(game: Game) -> None:
 
 def _prep_begun(game: Game) -> None:
     game.create()
+    game.choose_start()
     assert game("begin")[0] == 0
 
 
@@ -534,9 +597,9 @@ def test_wld02_playing_never_writes_to_world(game: Game) -> None:
         return {str(p): (p.stat().st_mtime_ns, p.read_bytes()) for p in public}
 
     before = fingerprint()
-    game.sworn()
+    game.started()
     state, _ = game.state()
-    assert state.oaths  # A real turn ran: an Oath was sworn and saved.
+    assert state.class_id  # A real turn ran and its choices were saved.
     assert fingerprint() == before
 
 
@@ -545,7 +608,7 @@ def test_wld02_playing_never_writes_to_world(game: Game) -> None:
 
 
 def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I climb the slick wall")
     code, out = game("tool", "request_check", CLIMB)
     assert code == 0
@@ -562,7 +625,7 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
 
 
 def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I climb the slick wall")
     _, first = game("tool", "request_check", CLIMB)
     assert game("abandon")[0] == 0
@@ -582,8 +645,8 @@ def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game)
 
 
 def test_d050_the_closing_thought_carries_the_odds_and_there_is_no_menu(game: Game) -> None:
-    game.sworn()
-    game("begin", "[I swear. Narrate the aftermath.]")
+    game.started()
+    game("begin", "[Narrate the aftermath.]")
     game.narrate("Wren could climb the broken stair <<ODDS 3>> or ask the voice what it wanted <<ODDS 1>>.")
     game("tool", "suggest_actions", SUGGEST)
     code, out = game("commit")
@@ -597,8 +660,8 @@ def test_d050_the_closing_thought_carries_the_odds_and_there_is_no_menu(game: Ga
 
 
 def test_d050_an_approach_whose_odds_were_not_shown_is_previewed_first(game: Game) -> None:
-    game.sworn()
-    game("begin", "[I swear. Narrate the aftermath.]")
+    game.started()
+    game("begin", "[Narrate the aftermath.]")
     game.narrate("The Ledger opened in Wren's head like a door left ajar.")  # It marks no approach.
     game("tool", "suggest_actions", SUGGEST)
     assert game("commit")[0] == 0
@@ -608,7 +671,7 @@ def test_d050_an_approach_whose_odds_were_not_shown_is_previewed_first(game: Gam
 
 
 def test_nar08_a_routine_typed_check_rolls_at_once_with_its_odds(game: Game) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I step over the low fence")
     easy = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a trip"})
     code, out = game("tool", "request_check", easy)
@@ -623,8 +686,8 @@ def test_nar08_a_routine_typed_check_rolls_at_once_with_its_odds(game: Game) -> 
 def test_nar08_a_routine_approach_whose_odds_were_not_shown_rolls_at_once(game: Game) -> None:
     routine = json.loads(SUGGEST)
     routine["actions"][2]["check"]["difficulty"] = "routine"
-    game.sworn()
-    game("begin", "[I swear. Narrate the aftermath.]")
+    game.started()
+    game("begin", "[Narrate the aftermath.]")
     game.narrate("The Ledger opened in Wren's head like a door left ajar.")  # It marks no approach.
     game("tool", "suggest_actions", json.dumps(routine))
     assert game("commit")[0] == 0
@@ -634,8 +697,8 @@ def test_nar08_a_routine_approach_whose_odds_were_not_shown_rolls_at_once(game: 
 
 
 def test_d050_a_marker_for_a_missing_approach_is_refused_at_commit(game: Game) -> None:
-    game.sworn()
-    game("begin", "[I swear. Narrate the aftermath.]")
+    game.started()
+    game("begin", "[Narrate the aftermath.]")
     game.narrate("Wren could climb <<ODDS 9>>.")
     game("tool", "suggest_actions", SUGGEST)
     code, out = game("commit")
@@ -645,7 +708,7 @@ def test_d050_a_marker_for_a_missing_approach_is_refused_at_commit(game: Game) -
 
 
 def test_d050_the_game_page_gets_the_preview(game: Game, tmp_path: Path) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I climb the slick wall")
     game("tool", "request_check", CLIMB)
     out = tmp_path / "screen.json"
@@ -657,8 +720,8 @@ def test_d050_the_game_page_gets_the_preview(game: Game, tmp_path: Path) -> None
 
 
 def _rolled_turn(game: Game) -> None:
-    """A sworn turn whose Hard climb has rolled, ready for prose."""
-    game.sworn()
+    """A turn whose Hard climb has rolled, ready for prose."""
+    game.started()
     assert game("begin", "I climb the slick wall")[0] == 0
     assert game("tool", "request_check", CLIMB)[0] == 0
     assert game("go")[0] == 0
@@ -740,7 +803,7 @@ def test_nar07_session_prose_accepted_after_three_refusals_still_commits_normall
 
 
 def test_nar08_session_a_refused_check_does_not_fix_its_stats_terms(game: Game) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I climb the slick wall")
     bad = json.loads(CLIMB) | {"challenge_tier": 99}
     assert "Rejected" in game("tool", "request_check", json.dumps(bad))[1]
@@ -750,7 +813,7 @@ def test_nar08_session_a_refused_check_does_not_fix_its_stats_terms(game: Game) 
 
 
 def test_nar08_session_commit_waits_for_an_unanswered_preview(game: Game) -> None:
-    game.sworn()
+    game.started()
     game("begin", "I climb the slick wall")
     for _ in range(3):
         game.narrate("Wren climbed 99 feet.")
