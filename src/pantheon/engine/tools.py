@@ -311,6 +311,10 @@ class FoeArg(_Args):
     name: str
     tier: int = Field(ge=0, le=8)
     threat: str = Field(description="minion, standard or elite.")
+    affinity: str | None = Field(
+        default=None,
+        description="The foe's element, an affinity id such as flame or frost; leave out if none.",
+    )
 
 
 class StartFight(_Args):
@@ -1214,7 +1218,13 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
-    return start_fight(sim, [(f.name, f.tier, f.threat) for f in args.foes], args.ambush, args.tracked)
+    return start_fight(
+        sim,
+        [(f.name, f.tier, f.threat) for f in args.foes],
+        args.ambush,
+        args.tracked,
+        [f.affinity for f in args.foes],
+    )
 
 
 def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:

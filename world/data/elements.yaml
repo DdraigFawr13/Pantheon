@@ -1,0 +1,24 @@
+# Foe elements (docs/specs/magic.md J5, S3; drafted for the owner's slice 3 form, D-078).
+# A foe may carry an affinity, named by the narrator in start_fight. A clean hit of an affinity the foe is
+# weak to does 1 more hit; one it resists does 1 fewer, never below 1. Every elemental foe resists its own
+# element. The rare affinities have no rows yet. Hit order and pairs: docs/specs/magic.md Build rules.
+affinities:
+  flame: {weak_to: [frost, tide], resists: [flame]}
+  frost: {weak_to: [flame, stone], resists: [frost]}
+  tide: {weak_to: [storm, growth], resists: [tide]}
+  storm: {weak_to: [stone], resists: [storm]}
+  wind: {weak_to: [storm], resists: [wind]}
+  stone: {weak_to: [tide, growth], resists: [stone]}
+  iron: {weak_to: [flame, storm], resists: [iron]}
+  growth: {weak_to: [flame, frost], resists: [growth]}
+  beast: {weak_to: [flame], resists: [beast]}
+  light: {weak_to: [shadow], resists: [light]}
+  shadow: {weak_to: [light], resists: [shadow]}
+  life: {weak_to: [death], resists: [life]}
+  death: {weak_to: [life, light], resists: [death]}
+  mind: {weak_to: [song], resists: [mind]}
+  song: {weak_to: [mind], resists: [song]}
+# A hit of `affinity` on a foe that has `condition` (before this hit's own condition) adds 1 hit.
+pairs:
+  - {id: shatter, condition: burning, affinity: frost, ends: true}
+  - {id: conduct, condition: held, affinity: storm}

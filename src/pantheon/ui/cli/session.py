@@ -59,7 +59,7 @@ from pantheon.engine.preview import (
 )
 from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, GameState, xp_to_next
+from pantheon.engine.state import STATS, Foe, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -130,6 +130,10 @@ def god_codex_lines(world: World) -> dict[str, str]:
         if match and match["name"] in ids:
             found[ids[match["name"]]] = match["line"]
     return found
+
+
+# The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-078).
+_CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end"}
 
 
 class SessionError(RuntimeError):
@@ -1295,10 +1299,43 @@ class Session:
                     "foreseen": [intent_label(self.world.data, i) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,
                     "conditions": dict(f.conditions),  # Magic S1; the panel shows them from S3 (mock-up).
+                    **self._foe_magic(f),
                 }
                 for f in fight.standing
             ],
         }
+
+    def _foe_magic(self, foe: Foe) -> dict[str, Any]:
+        """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
+        data = self.world.data
+        assert data is not None
+        shown: dict[str, Any] = {}
+        row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
+        if foe.affinity:
+            shown["element"] = {
+                "name": foe.affinity.capitalize(),
+                "weak_to": list(row.weak_to) if row else [],
+                "resists": list(row.resists) if row else [],
+            }
+        listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
+        shown["condition_list"] = [
+            {"name": k.name, "left": left, "does": _CONDITION_CHIP.get(k.effect, "")}
+            for k, left in listed
+            if k is not None
+        ]
+        effects = {k.effect: k.name for k, _ in listed if k is not None}
+        intent = next(i for i in data.combat.intents if i.id == foe.intent)
+        notes = []
+        if "no_blow" in effects:
+            guard = ", and its guard takes no hit off" if intent.guards else ""
+            notes.append(f"{effects['no_blow']}: no blow{guard}")
+        elif "no_guard" in effects and intent.guards:
+            notes.append(f"{effects['no_guard']}: its guard takes no hit off")
+        if "half_blow" in effects and intent.damage_percent and "no_blow" not in effects:
+            notes.append(f"{effects['half_blow']}: half damage")
+        if notes:
+            shown["intent_note"] = "; ".join(notes)
+        return shown
 
     def setup_data(self) -> dict[str, Any]:
         """The choices for a new character, for the game page's creation form."""

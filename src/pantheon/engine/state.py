@@ -98,6 +98,7 @@ class Foe(BaseModel):
     intent_queue: list[str] = Field(default_factory=list)  # Foreseen intents, drawn ahead (Omens, D-059).
     conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
     sense_bonus: int = 0  # A clean Sense on this foe: a bonus to every check against it for the fight.
+    affinity: str | None = None  # The foe's element, named in start_fight (magic S3).
 
 
 class Fight(BaseModel):

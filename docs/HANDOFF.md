@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-01 **Magic S3 merged as PR #52** (D-078, owner approved the form): conditions burning, blinded, shaken; `world/data/elements.yaml` (weak +1, resists -1 floor 1; pairs shatter, conduct); `Foe.affinity` from `start_fight`; a hit's held, blinded or shaken lasts 2 exchanges, burning 1 (`hit_exchanges`); 3 new Bolts (Rime Dart, Glare, Dread Word); fight panel element line, intent notes and condition chips. Playtest `docs/playtests/2026-12-01-magic-s3-fight.md`.
 - 2026-12-01 **Magic S7 merged as PR #51** (D-077 Assumed): branches. Canon `world/data/branches.yaml` (12, two per Attuned element) and power_tiers' sub-affinity line. `engine/branches.py`: `level_up` to level 11 records `branch_offered` (main affinity by A9, falls back to the next with branches); `session choose branch <id>` records `branch_chosen`; `size_up` moves `size_of`'s row up one, `adds_condition` puts its condition on clean hits (Quake and Squall wait for S3's `shaken` and `blinded`).
 - 2026-12-01 **Magic S2 merged as PR #50** (D-076, owner approved the mock-up): Talents. Canon `world/data/talents.yaml` (9 Talents, growth per kind); `engine/talents.py` offers three at the start of a turn, `session choose talent <id>` then `talent_name "<name>"`, a facet per tier from Tier 2. Table page: naming card and Talent card.
 - Magic S6 (PR #49), Magic S4 (PR #48), Magic S5 (PR #47), Magic S1 (PR #46), Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
@@ -19,7 +20,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Next
 
 0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
-1. **Next (D-060): magic S3 (`docs/specs/magic.md`), one fresh session per slice, before M3.5. S1 (D-072), S2 (D-076), S4 (D-074), S5 (D-073), S6 (D-075) and S7 (D-077) are built. S3 needs only S1 and starts with a mock-up.** Then **Talent kinds slice TK** (D-079, `docs/specs/talent-kinds.md`, owner approved 2026-12-01): 4 new kinds, 8 Talents, featured first pick, one swap offer; needs S3 merged.
+1. **Magic S1 to S7 are built (D-072 to D-078; `docs/specs/magic.md`).** Next: **Talent kinds slice TK** (D-079, `docs/specs/talent-kinds.md`, owner approved 2026-12-01): 4 new kinds, 8 Talents, featured first pick, one swap offer; S3 is now merged. Then the owner's recorded fight playtest (BUILD_PLAN, Magic), then M3.5.
 2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
 4. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
@@ -44,7 +45,6 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Oath S2 mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approval form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (approved, D-066)
 - Oath S4 mock-up https://claude.ai/artifact/Svo87pimxQJTfndiwBjT9w, approval form https://claude.ai/artifact/Nvmkw9Nxz8tqhLN13hyFxN (approved, D-068)
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
-
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
 - M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
 

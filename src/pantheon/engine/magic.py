@@ -1,7 +1,8 @@
 """Magic: skill forms and sizes in fights, and conditions on foes (docs/specs/magic.md; D-056, D-058).
 
-Magic S1 builds forms in fights and the `held` condition. Every amount comes from `world/data/sizes.yaml` and
-`conditions.yaml`; the narrator only names the skill, the move and the target (ENG-01, NAR-04, GAME-03).
+Magic S1 builds forms in fights and the `held` condition; S3 adds burning, blinded, shaken and foe elements.
+Every amount comes from `world/data/sizes.yaml`, `conditions.yaml` and `elements.yaml`; the narrator only
+names the skill, the move, the target and a foe's element (ENG-01, NAR-04, GAME-03).
 """
 
 from __future__ import annotations
@@ -116,6 +117,56 @@ def is_held(foe: Foe) -> bool:
     return foe.conditions.get(HELD, 0) > 0
 
 
+def has_effect(data: GameData, foe: Foe, *effects: str) -> bool:
+    """Whether a condition on the foe has one of these effects (`conditions.yaml`)."""
+    return any(
+        left > 0 and (known := data.condition_of(c)) is not None and known.effect in effects
+        for c, left in foe.conditions.items()
+    )
+
+
+def hit_length(data: GameData, condition: str) -> int:
+    """How many exchanges a clean hit's condition lasts (`hit_exchanges`, magic S3)."""
+    known = data.condition_of(condition)
+    return known.hit_exchanges if known else 1
+
+
+def hits_after_modifiers(
+    data: GameData, foe: Foe, skill: Skill | None, hits: int
+) -> tuple[int, str | None, str | None]:
+    """A hit's element and pair steps (Build rules, hit order), after guard and before the clamp.
+
+    Weak +1, or resists -1 but never below 1; then a listed pair +1, read from the foe's conditions
+    before this hit's own condition. Only hits of at least 1 from a skill with an affinity change.
+    Returns (hits, element, pair), where element is `weak`, `resists` or None.
+    """
+    if skill is None or skill.affinity is None or hits < 1 or data.elements is None:
+        return hits, None, None
+    element = None
+    row = data.elements.affinities.get(foe.affinity or "")
+    if row is not None and skill.affinity in row.weak_to:
+        hits, element = hits + 1, "weak"
+    elif row is not None and skill.affinity in row.resists:
+        hits, element = max(1, hits - 1), "resists"
+    pair = next(
+        (
+            p
+            for p in data.elements.pairs
+            if p.affinity == skill.affinity and foe.conditions.get(p.condition, 0) > 0
+        ),
+        None,
+    )
+    if pair is not None:
+        hits += 1
+    return hits, element, pair.id if pair else None
+
+
+def pair_ends(data: GameData, pair: str | None) -> str | None:
+    """The condition a pair takes off its foe (shatter ends burning), if any."""
+    found = next((p for p in data.elements.pairs if p.id == pair), None) if data.elements else None
+    return found.condition if found is not None and found.ends else None
+
+
 def apply_condition(sim: Simulation, foe: Foe, condition: str, exchanges: int) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
 
@@ -141,21 +192,29 @@ def hit_condition(data: GameData, skill: Skill) -> str | None:
     return next((c.id for c in data.conditions if skill.affinity in c.applied_by), None)
 
 
-def tick_conditions(sim: Simulation) -> dict[str, Any]:
-    """Count every condition down one foe action, at the exchange's end before the victory test.
+def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
+    """At the exchange's end, before the victory test: each burning foe loses 1 hit, then every condition
+    counts down one foe action (Build rules, Conditions).
 
-    Emits `condition_ended` for each that runs out and returns the `exchange_ended` payload keys: the counts
-    left per foe and the foes whose hold ended (empty when no foe had a condition, so older payloads hold).
+    Emits the burning `foe_hit`s and a `condition_ended` for each condition that runs out on a standing
+    foe; a foe that is down loses its conditions without a line. Returns the `exchange_ended` payload keys
+    (the counts left per foe and the foes whose hold ended; empty when no foe had a condition, so older
+    payloads hold) and how many foes the burning brought down.
     """
-    fight = sim.state.fight
+    fight, data = sim.state.fight, sim.rules.data
     assert fight is not None
+    burned = 0
+    for foe in fight.standing:
+        if has_effect(data, foe, "lose_hit"):
+            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": "burning"})
+            burned += 0 if foe.hits_left else 1
     counts: dict[str, dict[str, int]] = {}
     held_ended: list[str] = []
     for foe in fight.foes:
         if not foe.conditions:
             continue
-        left = {c: n - 1 for c, n in foe.conditions.items() if n > 1}
-        for condition in sorted(set(foe.conditions) - set(left)):
+        left = {c: n - 1 for c, n in foe.conditions.items() if n > 1} if foe.hits_left else {}
+        for condition in sorted(set(foe.conditions) - set(left)) if foe.hits_left else []:
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": condition})
             if condition == HELD:
                 held_ended.append(foe.id)
@@ -163,7 +222,7 @@ def tick_conditions(sim: Simulation) -> dict[str, Any]:
     return {
         **({"conditions": counts} if counts else {}),
         **({"held_ended": held_ended} if held_ended else {}),
-    }
+    }, burned
 
 
 def bolt_targets(fight: Fight, target: str, count: int) -> list[Foe]:
