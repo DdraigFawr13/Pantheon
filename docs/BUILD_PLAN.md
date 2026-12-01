@@ -162,7 +162,7 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 - A scripted 10-turn run on both paths: `MockClient` for `pantheon play`, a scripted command run for session play.
 
 **M2c Story tools** (ENG-02; 1 to 2 sessions)
-- `introduce_npc`, `introduce_location`, `offer_oath` (the player accepts by command, D-029), `test_burden`.
+- `introduce_npc`, `introduce_location`. `offer_oath` and `test_burden` (S2) moved to the Oath spec (D-060).
 - `advance_clock`, with each clock's allowed causes added to `world/data/clocks.yaml` as a `canon:` change for your approval.
 
 **M2d Bounty board** (NAR-05; 1 session, plus a canon round)
@@ -185,7 +185,13 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 
 **Acceptance:** roadmap M3 (60-turn run within budget; turn-3 fact recalled at turn 55). **You test:** one long session on your phone.
 
-## Magic (D-056 to D-058; after M2d, before M3.5; 7 sessions, estimate)
+## Oaths (D-059, D-060; after M2d, before magic; 5 sessions, estimate)
+
+Spec: `docs/specs/oaths.md` (approved 2026-12-01). It replaces M2c S2. One build session per slice, each with its own tests: S1 the new opening (Level 1, no god, no Dual Offer); S2 notice, offers, swearing, Burdens and Breaches; S3 Sworn gifts in play; S4 Favoured and Chosen; S5 Burden tests and priced breaking options. S2 and S4 start with a mock-up you approve. Old saves keep their Oath as a Sworn main Oath.
+
+**You test:** each slice's "Morgan tries" line in the spec; after S2, a scripted run from a new character to a sworn Oath.
+
+## Magic (D-056 to D-058; after the Oaths, before M3.5; 7 sessions, estimate)
 
 Spec: `docs/specs/magic.md` (approved 2026-11-30). One build session per slice, each with its own tests: S1 forms and sizes in fights, with `held`; S2 Talents; S3 conditions and foe elements; S4 backlash; S5 magic outside fights; S6 discoveries; S7 branches at Tier 2. S2 to S6 need only S1; S7 needs S1 and S6. S2 and S3 start with a mock-up you approve.
 

@@ -368,7 +368,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-057 M2c S2 (Oaths) waits for an Oath rethink; magic is built before M3.5
 
-- **Status:** Accepted (2026-11-30, the owner's review answers)
+- **Status:** Accepted (2026-11-30, the owner's review answers); the Oath rethink is D-059 (2026-12-01), and `docs/specs/oaths.md` replaces M2c S2
 - **Decision:** Build M2c S3 (clocks) and M2d (bounties) next; S2 (later Oaths, Burdens, Breaches) waits for an Oath design round, because the owner said Oaths give "the same kind of thing", Burdens "feel like rules, not story" and Oaths "come too early or too easily". The magic work (D-056) gets its own spec and is built after M2 and before M3.5.
 - **Why:** building S2 now would build rules the owner wants changed; S3 and M2d don't touch Oaths.
 
@@ -378,3 +378,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** Build the magic spec's seven slices S1 to S7 after M2d (D-057), with its assumptions A1 to A12, its build rules and its starter batch (11 skills, 9 Talents, 3 discoveries, 12 branches) as first guesses. The Elementalist's Attuned trait stays separate from Talents, and Elementalists are not offered elemental discount Talents. The owner wants a much wider variety of content later (M3.5 and after).
 - **Why:** the owner chose every recommended option; numbers are data, tuned by play (GAME-04, D-039).
 
+## D-059 Oaths are earned blessings with levels
+
+- **Status:** Accepted (2026-12-01, the owner's final Oath plan, https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR; rounds linked in `docs/specs/oaths.md`)
+- **Decision:** (1) A character starts at Level 1 with a Ledger and no Oath; the Stair falls and no god reaches them; the Dual Offer goes. (2) A god offers its Oath after it notices the character: Standing over a mark plus a deed for the god; factions are the road to their god. (3) An Oath has three levels, Sworn, Favoured and Chosen (a fourth for Tier 5 and up later); every Oath opens its god's skill line at Favoured and an evolved class option at Chosen. (4) Each Oath has its own ladder, so each level gives a different kind of reward (the owner: "some variety in what they receive"); Hurrow's beast companion comes at Chosen. (5) One main Oath grows; a second god's Oath stops at Sworn. (6) Burdens: the god schedules test scenes, and an option that breaks a Burden shows its price; a Breach suspends the gifts and costs 20 Standing until a story atonement. (7) The rival comes later, tied to a different god; the Unwritten are decided with M3.5's Unwritten content. Spec: `docs/specs/oaths.md`.
+- **Why:** the owner said Oaths gave the same thing every time, Burdens felt like rules, and Oaths came too early; they want them "like the primal hunter blessings": levelled, relatively rare, giving abilities or skill classes.
+
+## D-060 Oath spec: assumptions and build order
+
+- **Status:** Accepted (2026-12-01, the owner approved `docs/specs/oaths.md` on its spec form, https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH)
+- **Decision:** Build the Oath spec's five slices S1 to S5 with its assumptions A1 to A10, its Build, Second-pass and Final-pass rules, and its starter Burden tests, as first guesses. Order: M2c S3 (clocks), M2d (bounties), Oath S1 to S5, then magic S1 to S7 (D-058). M2c S2 is replaced by this spec. Skill-line, class-option and companion gifts are recorded and shown only until the magic and class content exists; `mend_boost` runs once magic S1 has merged.
+- **Why:** the owner chose every recommended option. The opening rewrite and magic's Talent offer both change the first minutes of play, so the new opening comes first. Numbers are data, tuned by play (GAME-04).
