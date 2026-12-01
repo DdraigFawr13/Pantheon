@@ -34,7 +34,7 @@ loot:
       - {weight: 25, item: healing_tonic}
       - {weight: 15, fragment: true}
   foe:standard:
-    rolls: 1
+    rolls: 2  # D-080 (9): a standard foe is searched twice; minions keep one roll.
     entries:
       - {weight: 45, coin_cp: [12, 48]}
       - {weight: 25, item: healing_tonic}
