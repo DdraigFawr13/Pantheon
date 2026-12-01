@@ -50,7 +50,7 @@ def test_sheet_and_log_read_a_save(capsys: Any, tmp_path: Path) -> None:
     code, out = run(capsys, "sheet", "--db", db, "--config", config)
     assert code == 0 and "Wren" in out and "Purse:" in out
     code, out = run(capsys, "log", "--db", db, "--config", config)
-    assert code == 0 and "opening_gods_drawn" in out and "character_created" in out
+    assert code == 0 and "character_created" in out and "awakened" in out and "opening_gods_drawn" not in out
     code, out = run(
         capsys, "log", "--db", db, "--config", config, "--type", "character_created", "--last", "1"
     )

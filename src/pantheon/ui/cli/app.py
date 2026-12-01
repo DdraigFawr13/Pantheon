@@ -31,7 +31,6 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
-from pantheon.engine.opening import draw_opening_gods
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
 from pantheon.engine.rng import RngStreams
@@ -50,10 +49,10 @@ from pantheon.world.loader import World, load_world
 type Ask = Callable[[str], str]
 
 OPENING_INPUT = (
-    "[The game begins. Open with The Dual Offer. Narrate the collapse of the Stair as it happens and the "
-    "fall into the dark. Then each of the two gods speaks to the character directly, with a big personality "
-    "in its own distinct voice, hinting at its Oath's gift and Burden without spelling them out; the game's "
-    "menu states the terms. End with both voices waiting for an answer.]"
+    "[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall "
+    "into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens "
+    "in the character's mind for the first time, at Level 1: a page in their own handwriting that they do "
+    "not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]"
 )
 _REFUSE_TERMS = "No class or level. You grow through shards, gear, allies and reputation."
 _BAR_WIDTH = 10
@@ -97,7 +96,7 @@ def _new(args: argparse.Namespace, console: Console) -> int:
     config = load_config(Path(args.config) if args.config else None)
     world = load_world(config.world_dir)
     if world.data is None:
-        console.print("[red]world/data/ is missing; cannot draw the opening gods.[/red]")
+        console.print("[red]world/data/ is missing; cannot start a game.[/red]")
         return 1
     with Database.open(Path(args.db) if args.db else config.db_path) as db:
         create_timeline(db, world, config, args.seed, console)
@@ -108,11 +107,7 @@ def create_timeline(db: Database, world: World, config: Config, seed_arg: int, c
     assert world.data is not None
     seed = seed_arg or config.seed or secrets.randbelow(2**62) + 1
     rng = RngStreams.from_seed(seed)
-    fixed = config.opening_gods
-    gods = draw_opening_gods(rng, world.data.god_ids(), fixed=(fixed[0], fixed[1]) if fixed else None)
-    tid = db.create_timeline(
-        seed=seed, rng_state=rng.state(), events=[("opening_gods_drawn", {"gods": list(gods)})]
-    )
+    tid = db.create_timeline(seed=seed, rng_state=rng.state())  # No opening gods are drawn (D-059).
     console.print(f"New timeline [bold]{tid[:8]}[/bold] · seed {seed}")
     return tid
 
@@ -242,7 +237,11 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append(
             "Shards: " + ", ".join(f"{s.target} {'fragment' if s.fragment else s.kind}" for s in state.shards)
         )
-    return Panel("\n".join(lines), title="The Ledger" if state.oaths else "Unwritten", border_style="yellow")
+    return Panel(
+        "\n".join(lines),
+        title="The Ledger" if state.level or state.oaths else "Unwritten",
+        border_style="yellow",
+    )
 
 
 def rules_for(world: World, permadeath: bool = False) -> Rules:

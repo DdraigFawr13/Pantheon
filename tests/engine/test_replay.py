@@ -162,3 +162,28 @@ def test_eng08_a_fork_replayed_with_the_same_calls_ends_the_same(
             db.commit_turn(fork, TurnRecord(number, "act", "prose"), sim.events, rng.state(), sim.state)
             state = sim.state
         assert db.load_state(fork).model_dump() == live.model_dump()
+
+
+def test_d059_old_opening_oath_is_a_sworn_main_oath() -> None:
+    """An old save's Dual Offer Oath folds as before and reads as the main Oath at Sworn (D-059, A5)."""
+    sim = opening()
+    state = replay(sim.events)
+    assert state == sim.state
+    assert state.oaths == ["fair_wager"] and state.level == 1
+    assert state.affinities["shadow"] == 1
+    assert state.oath_levels == {"fair_wager": "sworn"}
+    assert state.main_oath == "fair_wager"
+    assert state.offer_resolved and not state.awakened
+
+
+def test_d059_old_save_mid_offer_still_resolves() -> None:
+    """A save made before the Oath rework, stopped at the Dual Offer, still resolves it (D-059)."""
+    sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
+    sim.emit("opening_gods_drawn", {"gods": ["drovash", "veshra"]})
+    create_character(sim, CHOICES)
+    state = replay(sim.events)
+    assert sorted(state.offers) == ["fair_wager", "open_hand"]
+    assert state.level == 0 and not state.offer_resolved
+    later = Simulation(state, sim.rng, RULES, 1)
+    assert resolve_offer(later, "veshra")["sworn"] == "open_hand"
+    assert later.state.main_oath == "open_hand" and later.state.level == 1

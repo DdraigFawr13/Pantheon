@@ -31,11 +31,11 @@ def test_chronicle_markdown_matches_the_playtest_shape(game: Game, capsys: Any) 
     code, out = run(capsys, "chronicle", "--db", str(game.db), "--config", str(game.config))
     assert code == 0, out
     assert out.startswith("# The chronicle of Wren")
-    assert "Wayfinder" in out and "Hunter" in out and "sworn to" in out
+    assert "Wayfinder" in out and "Hunter" in out and "sworn to" not in out  # No Oath yet (D-059).
     assert "### Turn 1" in out and "### Turn 2" in out
-    assert "**Player:** [I swear. Narrate the aftermath.]" in out
+    assert "**Player:** [Narrate the aftermath.]" in out
     assert "The Ledger opened in Wren's head." in out
-    assert "`▸ Oath sworn:" in out  # The engine's events, as the Ledger shows them.
+    assert "Oath sworn" not in out  # A new character swears none; the Ledger shows only engine events.
     assert "## Threads" in out and "- Open: Complication:" in out
     assert "## The tally" in out and "- Turns: 2" in out and "- XP earned:" in out
     assert "## The Ledger now" in out and "Purse:" in out
@@ -87,7 +87,7 @@ def test_chronicle_html_is_a_page_written_to_a_file(game: Game, capsys: Any, tmp
     assert code == 0 and "1 turns of Wren" in out
     page = out_path.read_text(encoding="utf-8")
     assert page.startswith("<!doctype html>") and "<title>Wren Chronicle</title>" in page
-    assert 'id="t1"' in page and "Two voices spoke out of the dark at once." in page
+    assert 'id="t1"' in page and "The dark took her." in page
     assert "<script" not in page  # A reading page: nothing runs, nothing recomputes a rule (GAME-02).
 
 

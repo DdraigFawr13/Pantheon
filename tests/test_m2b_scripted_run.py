@@ -92,9 +92,10 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
     suggest = call("suggest_actions", actions=ACTIONS)
     marked = [*ACTIONS[:2], {"label": "Climb the rail", "cost": "a fall", "check": HARD}]
     script: list[LLMReply | None] = [
-        *talk(),  # 1: the opening and the Dual Offer.
+        *talk(),  # 1: the opening (D-059: no Dual Offer).
+        LLMReply(text="NONE"),  # 2: a quiet turn, with closing-thought odds.
         LLMReply(text=scene("She could climb the rail <<ODDS 3>>, or ask who is there <<ODDS 1>>.")),
-        reply(call("suggest_actions", actions=marked)),  # 2: the aftermath, with closing-thought odds.
+        reply(call("suggest_actions", actions=marked)),  # 2: the closing-thought odds.
         reply(call("request_check", **HARD)),  # 3a: previewed, then backed off.
         reply(call("request_check", **HARD)),  # 3b: previewed again, taken.
         LLMReply(text=scene("\n\n<<CHECK>>")),
@@ -130,9 +131,9 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
     ]
     lines = [
         *NEW_GAME,
-        "1",  # Swear to the first god.
-        "1",
-        "1",
+        "1",  # The class.
+        "1",  # The profession.
+        "I take stock of the rubble",
         "I climb the wall",
         "n",
         "I climb the wall, slowly this time",
@@ -156,7 +157,7 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
 
 def test_m2b_scripted_ten_turns_in_session_play(tmp_path: Path, capsys: Any) -> None:
     game = Game(tmp_path, capsys)
-    game.aftermath()  # 1 and 2: the opening, the Oath, and closing-thought odds.
+    game.aftermath()  # 1 and 2: the opening, then closing-thought odds.
 
     def step(*args: str) -> str:
         code, out = game(*args)

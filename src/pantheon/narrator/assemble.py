@@ -131,7 +131,8 @@ def due_material(state: GameState, world: World) -> str:
 
 def prompt_lore_ids(state: GameState) -> tuple[str, ...]:
     """The retrieved-lore entries this state puts in the prompt."""
-    return ((_OPENING_LORE,) if not state.offer_resolved else ()) + _LORE
+    opening = not state.offer_resolved or (state.awakened and not state.suggested)  # Until the first scene.
+    return ((_OPENING_LORE,) if opening else ()) + _LORE
 
 
 def _public_body(world: World, entry_id: str) -> str:

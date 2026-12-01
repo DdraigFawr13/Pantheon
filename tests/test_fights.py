@@ -10,7 +10,7 @@ from pantheon.storage.db import Database
 from pantheon.ui.cli.app import _bar, ledger_lines
 from tests.test_play import NEW_GAME, PROSE, WORLD, narration, play, talk
 
-SWORN = [*NEW_GAME, "1", "1", "1"]
+STARTED = [*NEW_GAME, "1", "1"]  # Creation, then the class and profession (D-059: no Oath).
 HOUND = {"name": "Ash Hound", "tier": 1, "threat": "minion"}
 START = ToolCall("f", "start_fight", {"foes": [HOUND], "reason": "it lunges"})
 FIGHT_ACTIONS = [
@@ -22,8 +22,8 @@ ATTACK = ToolCall("m", "fight_move", {"move": "attack", "target": "f1", "stat": 
 
 
 def opened(*script: list[LLMReply | None]) -> list[LLMReply | None]:
-    """The opening, then the turn after swearing, then the given turns."""
-    return [*talk(), *narration()[1:], *[reply for turn in script for reply in turn]]
+    """The opening, then the given turns."""
+    return [*talk(), *[reply for turn in script for reply in turn]]
 
 
 def fight_turn(*calls: ToolCall, check: ToolCall | None = None) -> list[LLMReply | None]:
@@ -34,7 +34,7 @@ def fight_turn(*calls: ToolCall, check: ToolCall | None = None) -> list[LLMReply
 
 def test_eng12_a_fight_shows_intents_and_an_attack_runs_one_exchange(tmp_path: Path, capsys: Any) -> None:
     script = opened(narration(START), fight_turn(check=ATTACK))
-    _, state, tid = play(tmp_path, [*SWORN, "I draw on it", "I strike", "/quit"], script)
+    _, state, tid = play(tmp_path, [*STARTED, "I draw on it", "I strike", "/quit"], script)
     out = capsys.readouterr().out
     assert "A fight begins" in out
     assert "Exchange 1" in out
@@ -48,7 +48,7 @@ def test_eng12_a_fight_shows_intents_and_an_attack_runs_one_exchange(tmp_path: P
 
 def test_eng12_talk_in_a_fight_runs_no_exchange(tmp_path: Path) -> None:
     script = opened(narration(START), fight_turn())
-    _, state, tid = play(tmp_path, [*SWORN, "I draw on it", "Who sent you?", "/quit"], script)
+    _, state, tid = play(tmp_path, [*STARTED, "I draw on it", "Who sent you?", "/quit"], script)
     assert state.fight is not None
     assert state.fight.exchange == 1
     with Database.open(tmp_path / "game.db") as db:
@@ -59,7 +59,7 @@ def test_eng12_picking_a_suggested_move_rolls_it_without_a_referee(tmp_path: Pat
     prose = LLMReply(text=f"{PROSE} The hound and the blade meet in the dust of the ford.")
     suggest = ToolCall("s", "suggest_actions", {"actions": FIGHT_ACTIONS})
     script = opened(fight_turn(START), [prose, LLMReply(tool_calls=(suggest,))])
-    _, state, tid = play(tmp_path, [*SWORN, "I draw on it", "2", "/quit"], script)
+    _, state, tid = play(tmp_path, [*STARTED, "I draw on it", "2", "/quit"], script)
     out = capsys.readouterr().out
     assert "[VIGOR" in out
     assert state.checks_made == 1
@@ -70,7 +70,7 @@ def test_eng12_picking_a_suggested_move_rolls_it_without_a_referee(tmp_path: Pat
 
 def downed_in_a_fight(tmp_path: Path) -> None:
     """Play into a fight, then put the blow that drops the character straight into the save."""
-    _, state, tid = play(tmp_path, [*SWORN, "I draw on it", "/quit"], opened(narration(START)))
+    _, state, tid = play(tmp_path, [*STARTED, "I draw on it", "/quit"], opened(narration(START)))
     with Database.open(tmp_path / "game.db") as db:
         blow = {"kind": "damage", "amount": state.hp, "source": "exchange", "reason": "a blow"}
         events = [("effect_applied", blow), ("downed", {"reason": "a blow"})]
