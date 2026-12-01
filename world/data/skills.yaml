@@ -1,7 +1,7 @@
 # Skills (world/power_tiers.md, Skills; docs/specs/magic.md starter batch A2, approved with the spec, D-058).
 # Every skill has a form (forms.yaml); its size comes from sizes.yaml by rarity. Common skills cost 5 and
 # Uncommon 8 in their pool; Mend and Bind cool down for 2 exchanges. M3.5's batches add the rest in this shape.
-# The discovery-only skills (cordon, tidal_step, searing_mark) arrive with magic S6.
+# The discovery-only skills (cordon, tidal_step, searing_mark) sit at the end; discoveries.yaml says what earns them.
 - {id: spark_bolt, name: Spark Bolt, affinity: storm, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade, wildblood]}
 - {id: chain_lightning, name: Chain Lightning, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, wildblood]}
 - {id: tideward, name: Tideward, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, arcanist, cantor]}
@@ -10,3 +10,7 @@
 - {id: iron_guard, name: Iron Guard, form: guard, rarity: common, pool: stamina, cost: 5, classes: [sellsword, warden, fistsworn, reaver]}
 - {id: quiet_word, name: Quiet Word, affinity: mind, form: sense, rarity: common, pool: mana, cost: 5, classes: [arcanist, cantor, seer, inquisitor]}
 - {id: binding_thread, name: Binding Thread, affinity: binding, form: bind, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [arcanist, hexer]}
+# Discovery only (discoveries.yaml, magic S6): no class offers them.
+- {id: cordon, name: Cordon, affinity: storm, form: wall, rarity: uncommon, pool: mana, cost: 8}
+- {id: tidal_step, name: Tidal Step, affinity: tide, form: move, rarity: uncommon, pool: mana, cost: 8}
+- {id: searing_mark, name: Searing Mark, affinity: flame, form: sense, rarity: uncommon, pool: mana, cost: 8}

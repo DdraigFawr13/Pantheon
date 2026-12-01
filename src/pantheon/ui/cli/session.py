@@ -36,6 +36,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
+from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -694,6 +695,8 @@ class Session:
         if state.skill_offers:
             names = {s.id: s for s in data.skills}
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
+        if state.discovery_offer is not None:
+            due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         return due
@@ -746,6 +749,16 @@ class Session:
                 "skill",
                 "Your class offers a skill",
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
+            )
+        if state.discovery_offer is not None:
+            found = next(k for k in data.skills if k.id == state.discovery_offer)
+            group(
+                "discovery",
+                "Your practice opens a new skill",
+                [
+                    (found.id, found.name, f"{found.rarity.capitalize()} {found.form or ''}".strip()),
+                    (DECLINE, "Decline", "No other discovery this tier"),
+                ],
             )
         if state.needs_evolution:
             group(
@@ -837,6 +850,7 @@ class Session:
             "profession": choose_profession,
             "point": allocate_point,
             "skill": pick_skill,
+            "discovery": choose_discovery,
             "evolution": choose_evolution,
         }
         try:

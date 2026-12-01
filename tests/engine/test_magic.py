@@ -70,16 +70,16 @@ HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
 WOLF = {"name": "Grey Wolf", "tier": 1, "threat": "standard"}
 
 
-def character(*skills: str) -> Simulation:
+def character(*skills: str, rules: Rules = RULES) -> Simulation:
     """A Warden (no fight trait, so no class bonus muddies the numbers) holding the fixture skills."""
-    sim = Simulation(GameState(), RngStreams.from_seed(3), RULES, 1)
+    sim = Simulation(GameState(), RngStreams.from_seed(3), rules, 1)
     sim.emit("opening_gods_drawn", {"gods": ["drovash", "veshra"]})
     create_character(sim, CHOICES)
     resolve_offer(sim, "drovash")
     choose_class(sim, "warden")
     choose_profession(sim, "merchant")
     for skill in skills:
-        rarity = next(s.rarity for s in FIXTURES if s.id == skill)
+        rarity = next(s.rarity for s in rules.data.skills if s.id == skill)
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": rarity})
     return sim
 
