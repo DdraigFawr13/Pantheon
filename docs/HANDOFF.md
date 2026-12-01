@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-01 **Magic S7 built (D-077 Assumed), PR open**: branches. Canon `world/data/branches.yaml` (12, two per Attuned element) and power_tiers' sub-affinity line. `engine/branches.py`: `level_up` to level 11 records `branch_offered` (main affinity by A9, falls back to the next with branches); `session choose branch <id>` records `branch_chosen`; `size_up` moves `size_of`'s row up one, `adds_condition` puts its condition on clean hits (Quake and Squall wait for S3's `shaken` and `blinded`).
+- 2026-12-01 **Magic S7 merged as PR #51** (D-077 Assumed): branches. Canon `world/data/branches.yaml` (12, two per Attuned element) and power_tiers' sub-affinity line. `engine/branches.py`: `level_up` to level 11 records `branch_offered` (main affinity by A9, falls back to the next with branches); `session choose branch <id>` records `branch_chosen`; `size_up` moves `size_of`'s row up one, `adds_condition` puts its condition on clean hits (Quake and Squall wait for S3's `shaken` and `blinded`).
 - 2026-12-01 **Magic S2 merged as PR #50** (D-076, owner approved the mock-up): Talents. Canon `world/data/talents.yaml` (9 Talents, growth per kind); `engine/talents.py` offers three at the start of a turn, `session choose talent <id>` then `talent_name "<name>"`, a facet per tier from Tier 2. Table page: naming card and Talent card.
 - Magic S6 (PR #49), Magic S4 (PR #48), Magic S5 (PR #47), Magic S1 (PR #46), Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
 
