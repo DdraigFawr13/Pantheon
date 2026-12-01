@@ -8,17 +8,18 @@ from rich.console import Console
 from pantheon.config import load_config
 from pantheon.engine.calendar import pass_time
 from pantheon.engine.commands import CharacterChoices, create_character
-from pantheon.engine.oaths import gifts_of, refuse, swear
+from pantheon.engine.oaths import apply_breaking_choice, breaking_price, gifts_of, refuse, swear
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Fight, GameState, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
-from pantheon.narrator.assemble import assemble, prompt_lore_ids, state_view
+from pantheon.narrator.assemble import assemble, due_material, prompt_lore_ids, state_view
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import (
     OPENING_INPUT,
     create_timeline,
     ledger_lines,
+    menu_price,
     oath_list,
     offer_choices,
     offer_terms,
@@ -375,3 +376,124 @@ def test_d059_offer_menu_terms_and_sheet() -> None:
     assert "Held Line (Kaul, Sworn, main): Kaul's Shield" in str(sheet(sim.state, WORLD).renderable)
     view = state_view(sim.state, WORLD.data)["oaths"]
     assert view[0]["oath"] == "Held Line" and view[0]["level"] == "sworn"
+
+
+# S5: Burden tests and breaking options (J5).
+
+_DAY = 1440
+_TEMPTED = {
+    "actions": [
+        {"label": "Hold the gate as ordered"},
+        {"label": "Ask the sergeant for news", "cost": "he may lie"},
+        {"label": "Leave the gate to find Tam", "cost": "the gate stands open", "breaks": "held_line"},
+    ]
+}
+
+
+def _held_line() -> GameState:
+    sim = _turn(_character({"kaul": 18}))
+    _deed(sim, "kaul")
+    swear(sim, "held_line", "weapon")
+    return sim.state
+
+
+def test_d059_burden_test_scheduled_and_price_shown() -> None:
+    state = _held_line()
+    assert state.day == 10
+    early = _turn(state, turn=6)
+    pass_time(early, 29 * _DAY, "days", "a quiet month")
+    assert not any(h.burden_test for h in early.state.hooks)  # Day 39: not yet due.
+    sim = _turn(state, turn=6)
+    pass_time(sim, 30 * _DAY, "days", "a month on the wall")
+    assert sim.state.day == 40
+    [hook] = [h for h in sim.state.hooks if h.burden_test]
+    held_line = next(o for o in WORLD.data.oaths if o.id == "held_line")
+    assert hook.description.startswith("Kaul tests your Held Line: ")
+    assert any(s in hook.description for s in held_line.tests)
+    assert hook.burden_test == "held_line" and hook.deadline_day == 40 + 30 and hook.oath_hook
+    due = due_material(sim.state, WORLD)
+    assert f"Hook {hook.id}" in due and "Kaul tests your Held Line" in due
+    assert replay(sim.events, state) == sim.state
+
+    # One open test at a time; the next comes 90 days after this one arrived.
+    later = _turn(sim.state, turn=7)
+    pass_time(later, 25 * _DAY, "days", "more weeks on the wall")
+    assert [h.id for h in later.state.hooks if h.burden_test] == [hook.id]
+    answered = _turn(later.state, turn=8)
+    kept = apply_tool(
+        answered,
+        "test_burden",
+        {"oath_id": "held_line", "situation": "held the gate while Tam called", "kept": True},
+    )
+    assert kept.accepted, kept.reason
+    assert _types(answered) == ["burden_tested", "hook_closed"]
+    assert answered.events[1][1] == {"hook_id": hook.id, "reason": "tested"}
+    assert next(h for h in answered.state.hooks if h.id == hook.id).resolved
+    quiet = _turn(answered.state, turn=9)
+    pass_time(quiet, 64 * _DAY, "days", "a season")  # Day 129: one day short of 40 + 90.
+    assert len([h for h in quiet.state.hooks if h.burden_test]) == 1
+    pass_time(quiet, _DAY, "days", "one more day")
+    assert len([h for h in quiet.state.hooks if h.burden_test]) == 2
+
+    # The breaking option shows its price.
+    tempted = _turn(sim.state, turn=7)
+    result = apply_tool(tempted, "suggest_actions", _TEMPTED)
+    assert result.accepted, result.reason
+    assert tempted.state.suggested[2].breaks == "held_line"
+    assert breaking_price(WORLD.data, "held_line") == (
+        "Breaks the Held Line: gifts suspended, Standing with Kaul -20"
+    )
+    assert "Breaks the Held Line" in menu_price(WORLD, tempted.state.suggested[2])  # The fight menu's line.
+    assert menu_price(WORLD, tempted.state.suggested[0]) == ""
+    lines = ledger_lines(tempted.events, WORLD.data)
+    assert (
+        "Option 3, Leave the gate to find Tam: Breaks the Held Line: gifts suspended, Standing with Kaul "
+        "-20" in lines
+    )
+
+
+def test_d059_an_unanswered_test_lapses_and_a_breached_oath_waits() -> None:
+    sim = _turn(_held_line(), turn=6)
+    pass_time(sim, 30 * _DAY, "days", "a month")
+    [hook] = [h for h in sim.state.hooks if h.burden_test]
+    standing = sim.state.standing["kaul"]
+    pass_time(sim, 31 * _DAY, "days", "another month")
+    assert sim.events[-1] == ("hook_closed", {"hook_id": hook.id, "reason": "left unanswered"})
+    assert sim.state.standing["kaul"] == standing  # No penalty.
+    broken = _turn(sim.state, turn=7)
+    apply_breaking_choice(broken, "held_line")
+    assert broken.state.breached == ["held_line"]
+    waiting = _turn(broken.state, turn=8)
+    pass_time(waiting, 200 * _DAY, "days", "a long road")
+    assert len([h for h in waiting.state.hooks if h.burden_test]) == 1  # No test while breached.
+
+
+@pytest.mark.parametrize(
+    ("breaks", "message"),
+    [
+        ("turning_tide", "not a sworn Oath"),
+        ("no_such_oath", "not a sworn Oath"),
+    ],
+)
+def test_d059_a_breaking_action_needs_a_sworn_oath(breaks: str, message: str) -> None:
+    sim = _turn(_held_line(), turn=6)
+    actions = [*_TEMPTED["actions"][:2], {**_TEMPTED["actions"][2], "breaks": breaks}]
+    result = apply_tool(sim, "suggest_actions", {"actions": actions})
+    assert not result.accepted and message in result.reason
+
+
+def test_d059_one_breaking_action_a_menu_and_none_for_a_breached_oath() -> None:
+    state = _held_line()
+    two = [*_TEMPTED["actions"], {"label": "Open the gate to the raiders", "breaks": "held_line"}]
+    result = apply_tool(_turn(state, turn=6), "suggest_actions", {"actions": two})
+    assert not result.accepted and "at most one action may break an Oath" in result.reason
+    broken = _turn(state, turn=6)
+    hook_id = apply_breaking_choice(broken, "held_line")
+    assert _types(broken) == ["oath_breached", "standing_changed", "hook_registered"]
+    assert broken.events[0][1] == {"oath": "held_line", "god": "kaul", "by": "choice"}
+    assert broken.events[1][1]["delta"] == -20
+    assert broken.state.hooks[-1].id == hook_id and broken.state.hooks[-1].atones == "held_line"
+    again = apply_tool(_turn(broken.state, turn=7), "suggest_actions", _TEMPTED)
+    assert not again.accepted and "already breached" in again.reason
+    with pytest.raises(Rejected, match="already breached"):
+        apply_breaking_choice(_turn(broken.state, turn=7), "held_line")

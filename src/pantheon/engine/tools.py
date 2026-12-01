@@ -41,8 +41,10 @@ from pantheon.engine.loot import foes_down_xp, format_cp, roll_loot, scaled
 from pantheon.engine.oaths import (
     after_standing_gain,
     breach,
+    breakable,
     check_request,
     check_rising,
+    close_test,
     oath_of,
     raise_level,
 )
@@ -381,6 +383,11 @@ class SuggestedAction(_Args):
         "exactly this when picked. Omit it for talking, asking and looking, which never roll.",
     )
     fight: FightMove | None = Field(default=None, description="During a fight: the move this action makes.")
+    breaks: str | None = Field(
+        default=None,
+        description="The id of a sworn Oath this action would break (at most one such action). The game "
+        "shows its price, and picking it is a Breach.",
+    )
 
 
 class SuggestActions(_Args):
@@ -788,6 +795,7 @@ def _test_burden(sim: Simulation, args: BurdenTest) -> dict[str, Any]:
     if not args.kept and oath.id in state.breached:
         raise Rejected(f"the {oath.name} is already breached; its atonement is open")
     sim.emit("burden_tested", {"oath": oath.id, "situation": args.situation, "kept": args.kept})
+    close_test(sim, oath.id)
     result: dict[str, Any] = {"oath": oath.id, "kept": args.kept}
     if not args.kept:
         result["atonement_hook"] = breach(sim, oath.id, "test", f"broke the {oath.name}: {args.situation}")
@@ -1432,7 +1440,12 @@ def _settled_action(
     if fight_check is not None:
         tag = fight_check["skill"] or fight_check["stat"]
         return Action(
-            label=action.label, violent=action.violent, cost=action.cost, tag=tag, check=fight_check
+            label=action.label,
+            violent=action.violent,
+            cost=action.cost,
+            tag=tag,
+            check=fight_check,
+            breaks=action.breaks,
         )
     tag = action.tag
     if tag is not None and tag.lower() not in tags:
@@ -1440,7 +1453,11 @@ def _settled_action(
     rolled = tag is not None and tag.lower() in _rolled_tags(state)
     if not state.offer_resolved:  # Nothing rolls before the Dual Offer is answered.
         return Action(
-            label=action.label, violent=action.violent, cost=action.cost, tag=None if rolled else tag
+            label=action.label,
+            violent=action.violent,
+            cost=action.cost,
+            tag=None if rolled else tag,
+            breaks=action.breaks,
         )
     if rolled and action.check is None:
         raise Rejected(f"the tag {tag!r} promises a roll, so give that action a check")
@@ -1459,6 +1476,11 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("offer 3 to 4 actions")
     if any(len(a.label.split()) > MAX_ACTION_WORDS for a in actions):
         raise Rejected(f"keep each action to {MAX_ACTION_WORDS} words")
+    breaking = [a.breaks for a in actions if a.breaks is not None]
+    if len(breaking) > 1:
+        raise Rejected("at most one action may break an Oath")
+    for oath_id in breaking:
+        breakable(sim.state, sim.rules.data, oath_id)
     tags = _character_tags(sim)
     settled = []
     for suggested in actions:

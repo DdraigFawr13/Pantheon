@@ -31,7 +31,15 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
-from pantheon.engine.oaths import BOON_CHOICES, boon_growth, oath_of, reached_gifts, refuse, swear
+from pantheon.engine.oaths import (
+    BOON_CHOICES,
+    boon_growth,
+    breaking_price,
+    oath_of,
+    reached_gifts,
+    refuse,
+    swear,
+)
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
 from pantheon.engine.rng import RngStreams
@@ -406,6 +414,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Restored:[/bold] the {p['oath']}. Its gifts return")
             case "hook_registered":
                 lines.append(f"[dim]Consequence noted: {p['description']}[/dim]")
+            case "actions_suggested" if data is not None:  # A breaking option's price, before it is picked.
+                lines += [
+                    f"Option {n}, {a['label']}: {breaking_price(data, a['breaks'])}"
+                    for n, a in enumerate(p["actions"], 1)
+                    if a.get("breaks")
+                ]
             case "skill_gained":
                 lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']})")
             case "affinity_raised":
@@ -554,7 +568,19 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     for number, action in enumerate(state.suggested, 1):
         odds = odds_text(state, world, action)
         tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
-        console.print(f"  {number}. {tag}{action.label}")
+        console.print(f"  {number}. {tag}{action.label}{menu_price(world, action)}")
+
+
+def breaking_option(state: GameState) -> int | None:
+    """The number of the suggested action that breaks an Oath, if any (at most one, Oath S5)."""
+    return next((n for n, a in enumerate(state.suggested, 1) if a.breaks), None)
+
+
+def menu_price(world: World, action: Action) -> str:
+    """A fight menu line's price for an action that breaks an Oath."""
+    if action.breaks is None or world.data is None:
+        return ""
+    return f" [red]({escape(breaking_price(world.data, action.breaks))})[/red]"
 
 
 def offer_start(state: GameState) -> int:
@@ -751,7 +777,12 @@ class Game:
         self._commit_commands(sim)
 
     def _take(
-        self, player_input: str, turn: int, chosen_check: dict[str, Any] | None, previewed: bool
+        self,
+        player_input: str,
+        turn: int,
+        chosen_check: dict[str, Any] | None,
+        previewed: bool,
+        breaks: str | None = None,
     ) -> TurnOutcome:
         with self.console.status("The world answers..."):
             return take_turn(
@@ -771,13 +802,27 @@ class Game:
                 locks=self.locks,
                 previewed=previewed,
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
+                breaks=breaks,
             )
 
-    def turn(self, player_input: str, chosen_check: dict[str, Any] | None = None) -> None:
+    def confirm_break(self, action: Action) -> bool:
+        """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
+        assert self.world.data is not None and action.breaks is not None
+        self.console.print(f"[red bold]{escape(breaking_price(self.world.data, action.breaks))}[/red bold]")
+        if action.check is not None:
+            self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, action.check))}")
+        if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
+            return True
+        self.console.print("You back off. Nothing was rolled or saved.")
+        return False
+
+    def turn(
+        self, player_input: str, chosen_check: dict[str, Any] | None = None, breaks: str | None = None
+    ) -> None:
         turn = self.db.last_turn(self.tid) + 1
         if self.locks_turn != turn:
             self.locks, self.locks_turn = {}, turn
-        outcome = self._take(player_input, turn, chosen_check, previewed=False)
+        outcome = self._take(player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks)
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
             assert self.world.data is not None
@@ -791,7 +836,7 @@ class Game:
                 self.console.print("You back off. Nothing was rolled or saved.")
                 return
             spent = (outcome.tokens_in, outcome.tokens_cached, outcome.tokens_out)
-            outcome = self._take(player_input, turn, outcome.preview, previewed=True)
+            outcome = self._take(player_input, turn, outcome.preview, previewed=True, breaks=breaks)
         record = TurnRecord(
             turn,
             player_input,
@@ -948,20 +993,22 @@ class Game:
             if line.lower() == "/quit":
                 self.console.print(_SAVED)
                 return
-            chosen_check = None
-            if line.isdecimal() and not fighting:
-                self.console.print(_NO_LIST)
+            chosen_check, breaks = None, None
+            if line.isdecimal() and not fighting and breaking_option(self.state) != int(line):
+                self.console.print(_NO_LIST)  # Only the option that breaks an Oath is picked by number.
                 continue
             if line.isdecimal() and 1 <= int(line) <= len(self.state.suggested):
                 action = self.state.suggested[int(line) - 1]
-                chosen_check = action.check
+                if action.breaks is not None and not self.confirm_break(action):
+                    continue
+                chosen_check, breaks = action.check, action.breaks
                 line = f"{action.label} ({action.tag})" if action.tag and not action.check else action.label
             elif line.startswith("/"):
                 text = self._command(line)
                 if text is None:
                     continue
                 line = text
-            self.turn(line, chosen_check)
+            self.turn(line, chosen_check, breaks)
 
 
 def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClient | None) -> int:

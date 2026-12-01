@@ -207,8 +207,8 @@ def test_d059_a_lapsed_trial_waits_thirty_days() -> None:
     asked = _turn(_trial_state(), turn=10)
     assert _ask(asked, "trial").accepted
     lapse = _turn(asked.state, turn=11)
-    pass_time(lapse, 31 * 1440, "days", "waited")
-    assert lapse.state.hooks[-1].resolved
+    pass_time(lapse, 31 * 1440, "days", "waited")  # A Burden test may arrive too (Oath S5).
+    assert next(h for h in lapse.state.hooks if h.oath_request == "trial").resolved
     assert lapse.state.trial_after == lapse.state.day + 30
 
 

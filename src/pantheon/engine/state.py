@@ -69,6 +69,7 @@ class Action(BaseModel):
     cost: str | None = None
     tag: str | None = None
     check: dict[str, Any] | None = None
+    breaks: str | None = None  # The sworn Oath this action breaks; picking it is a Breach (Oath S5).
 
 
 class Shard(BaseModel):
@@ -145,6 +146,7 @@ class GameState(BaseModel):
         default_factory=dict
     )  # God id to the day its offer was refused or lapsed.
     sworn_day: dict[str, int] = Field(default_factory=dict)  # Oath id to the day it was sworn.
+    tested_on: dict[str, int] = Field(default_factory=dict)  # Oath id to the day its last test hook came.
     breached: list[str] = Field(default_factory=list)  # Oaths whose gifts are suspended until atoned.
     boon_choice: str | None = None  # weapon or shield: Kaul's forged boon.
     rerolls_on: dict[int, int] = Field(default_factory=dict)  # Day to Fair Wager rerolls used that day.
@@ -448,6 +450,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.flags[payload["key"]] = payload["value"]
         case "hook_registered":
             state.hooks.append(Hook(**payload))
+            if payload.get("burden_test"):  # The next test is due test_every_days from here (Oath S5).
+                state.tested_on[payload["burden_test"]] = state.day
+        case "hook_closed":
+            next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
         case "petition_resolved":
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
             if "trial_after" in payload:  # A Chosen Trial closed ungranted or lapsed (D-059 Levels).
