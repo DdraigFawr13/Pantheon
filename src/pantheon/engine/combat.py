@@ -10,6 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
@@ -20,13 +21,16 @@ from pantheon.engine.magic import (
     bolt_targets,
     extra_count,
     has_effect,
-    hit_condition,
+    hit_conditions,
     hit_length,
     hits_after_modifiers,
     is_held,
     mend_heal,
     pair_ends,
+    rider_effect,
     size_of,
+    skill_affinities,
+    spend_lent,
     tick_conditions,
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
@@ -267,6 +271,30 @@ def _guarded(data: GameData, foe: Foe) -> bool:
     return bool(guards) and not has_effect(data, foe, "no_blow", "no_guard")
 
 
+def _element_named(data: GameData, foe: Foe, mine: list[str], element: str | None) -> str | None:
+    """Which of the skill's elements the foe was weak to, or resisted, for the summary and `foe_hit`."""
+    row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
+    if row is not None and element == "weak":
+        return next(a for a in mine if a in row.weak_to)
+    return mine[0] if mine else None
+
+
+def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None:
+    """Stolen Weave (`turncoat`): a damaging blow from a foe with an element lends that element to the next
+    skills; the first such foe by id lends, and a new lending replaces the old (D-079)."""
+    state, data = sim.state, sim.rules.data
+    if not damage or talents.kind(state, data) != "turncoat" or state.fight is None:
+        return None
+    lender = next(
+        (f for f in sorted(acting, key=lambda f: f.id) if f.affinity and _blow_percent(sim, f) > 0), None
+    )
+    if lender is None:
+        return None
+    skills = int(talents.params(state, data)["skills"])
+    sim.emit("element_lent", {"element": lender.affinity, "foe": lender.id, "skills": skills})
+    return f"{lender.name}'s {lender.affinity} lingers for the next spell."
+
+
 def _land(
     sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any]
 ) -> tuple[int, str]:
@@ -274,9 +302,10 @@ def _land(
 
     A shatter takes the burning off. Returns (hits, the reason in brackets for the summary, or "")."""
     data = sim.rules.data
-    hits, element, pair = hits_after_modifiers(data, foe, skill, hits)
+    mine = skill_affinities(sim.state, data, skill) if skill is not None else []
+    hits, element, pair = hits_after_modifiers(data, foe, skill, hits, mine)
     hits = min(hits, foe.hits_left)
-    affinity = skill.affinity if skill is not None else None
+    affinity = _element_named(data, foe, mine, element)
     why = [
         f"weak to {affinity}" if element == "weak" else f"resists {affinity}" if element else "",
         pair or "",
@@ -354,11 +383,11 @@ def _attack(
                 **({"extra": extra} if reaches else {}),
             },
         )
-        condition = hit_condition(data, skill)
-        if condition and foe.hits_left:
-            said_condition = apply_condition(sim, foe, condition, hit_length(data, condition))
-            if said_condition:
-                words.append(said_condition)
+        for condition in hit_conditions(state, data, skill):  # Two for a Two-Natured Talent (D-079).
+            if foe.hits_left:
+                said_condition = apply_condition(sim, foe, condition, hit_length(data, condition))
+                if said_condition:
+                    words.append(said_condition)
         added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
         if added and foe.hits_left:
             words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
@@ -447,12 +476,19 @@ def resolve_exchange(
             words.append(f"The guard stops {block} percent of what comes.")
         else:
             words.append("The escape fails.")
+    if skill is not None and outcome in CLEAN and ended is None and state.fight is not None:
+        before, block = block, rider_effect(sim, skill, target, block)  # Second Nature's added form (D-079).
+        if block != before:
+            words.append(f"The spell's edge wards {block} percent of what comes.")
+    spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
     if ended is None:
         words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
     damage = _hurt(sim, percent, "blows in the exchange")
     if damage:
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
+        if ended is None and not state.downed:
+            words.append(_lend_element(sim, acting, damage) or "")
     else:
         words.append("No blow lands.")
     momentum = next_momentum(

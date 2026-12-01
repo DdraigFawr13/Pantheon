@@ -8,6 +8,7 @@ This module holds no fight rules: `traits.skill_cost`, `magic.bonuses` and `comb
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from pantheon.engine.state import GameState
@@ -78,30 +79,44 @@ def _base_class(state: GameState, data: GameData) -> str | None:
     return cls.from_class if isinstance(cls, Evolution) else state.class_id
 
 
-def offer_talents(sim: Simulation) -> None:
+def offer_talents(sim: Simulation, swap: bool = False) -> None:
     """Three distinct Talents, drawn by weight (1 + shared tags) on the `world` stream, walking the weights
     in id order and removing each pick. A Talent that duplicates the class trait (`excludes_trait`) is left
-    out."""
+    out. The first pick comes from the featured kinds only (D-079); a swap offer draws all three from them
+    and leaves out the Talent already held."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
     mine, base = _tags(state, data), _base_class(state, data)
+    featured = set(data.talents.featured_kinds)
     pool = {
         t.id: 1 + len(mine & set(t.tags))
         for t in sorted(data.talents.talents, key=lambda t: t.id)
-        if t.excludes_trait is None or t.excludes_trait != base
+        if (t.excludes_trait is None or t.excludes_trait != base) and t.id != state.talent
     }
+    kinds = {t.id: t.kind for t in data.talents.talents}
     picks: list[str] = []
     while pool and len(picks) < OFFER_SIZE:
-        roll = sim.rng.roll("world", sum(pool.values()))
-        for talent_id, weight in pool.items():
+        only_featured = featured and (swap or not picks)
+        weights = {k: w for k, w in pool.items() if not only_featured or kinds[k] in featured} or pool
+        if swap and not any(kinds[k] in featured for k in weights):
+            break
+        roll = sim.rng.roll("world", sum(weights.values()))
+        for talent_id, weight in weights.items():
             roll -= weight
             if roll <= 0:
                 picks.append(talent_id)
                 del pool[talent_id]
                 break
     if picks:
-        sim.emit("talent_offered", {"options": picks})
+        sim.emit("talent_offered", {"options": picks, **({"swap": True} if swap else {})})
+
+
+def swap_due(state: GameState, data: GameData) -> bool:
+    """One swap offer for a Talent chosen before the rule kinds (D-079): named, unsettled, no open offer."""
+    if data.talents is None or not data.talents.featured_kinds or state.talent_swap_done:
+        return False
+    return state.talent is not None and state.talent_name is not None and not state.talent_offers
 
 
 def due(state: GameState) -> bool:
@@ -117,20 +132,39 @@ def needs_name(state: GameState) -> bool:
 
 
 def ensure_talent_offer(sim: Simulation) -> None:
-    """Runs at the start of each `session turn` and `pantheon play` turn; old saves get their offer here."""
+    """Runs at the start of each `session turn` and `pantheon play` turn; old saves get their offer here,
+    and a Talent chosen before D-079 gets its one swap offer."""
     if due(sim.state):
         offer_talents(sim)
+    elif swap_due(sim.state, sim.rules.data):
+        offer_talents(sim, swap=True)
+
+
+def swap_open(state: GameState) -> bool:
+    return state.talent is not None and bool(state.talent_offers)
 
 
 def choose_talent(sim: Simulation, talent_id: str) -> None:
+    """Pick from the open offer. With a Talent already held, the offer is the one swap: a pick swaps it and
+    asks for a new name (facets stay by tier), and `keep` declines (D-079)."""
     state = sim.state
-    if state.talent is not None:
+    if talent_id == "keep":
+        if not swap_open(state):
+            raise Rejected("there is no swap offer to decline")
+        sim.emit("talent_swap_declined", {"talent": state.talent})
+        return
+    if state.talent is not None and not swap_open(state):
         raise Rejected("the character already has a Talent")
     if talent_id not in state.talent_offers:
         raise Rejected(f"{talent_id} is not on offer")
     chosen = sim.rules.data.talent_of(talent_id)
     assert chosen is not None
-    sim.emit("talent_chosen", {"talent": talent_id, "name": chosen.name, "rarity": chosen.rarity})
+    if state.talent is not None:
+        sim.emit("talent_swapped", {"from": state.talent, "to": talent_id})
+        return
+    sim.emit(
+        "talent_chosen", {"talent": talent_id, "name": chosen.name, "rarity": chosen.rarity, "settled": True}
+    )
     gain_facets(sim, 1)  # A save already past Tier 1 gets the facets of the tiers it has reached (A10).
 
 
@@ -190,6 +224,31 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             )
         case "purpose_bonus":
             return f"+{p['bonus']} on spells cast to {p['purpose']}, outside fights."
+        case "second_element":
+            one, two = str(p["from"]).capitalize(), str(p["also"]).capitalize()
+            back = f" Your {two} skills count as {one} too." if p.get("both_ways") else ""
+            return (
+                f"Your {one} skills also count as {two}: both elements' conditions, the better weakness."
+                + back
+                + _plus(p, f"on {one} and {two} skills")
+            )
+        case "rider":
+            rides = [str(f) for f in p["forms"]]
+            which = "spell" if rides == ["spell"] else " or ".join(f.capitalize() for f in rides)
+            size = ("Common", "Uncommon", "Rare", "Epic", "Legendary")[min(int(p.get("size_step", 0)), 4)]
+            return f"Every clean {which} also does a {size} {str(p['adds']).capitalize()}." + _plus(
+                p, "on those checks"
+            )
+        case "innate":
+            n = int(p["uses"])
+            times = "Once a day" if n == 1 else f"{n} times a day"
+            return f"{times}, outside fights: {p['words']} ({p['purpose']}). No roll, no cost." + _plus(
+                p, f"on other spells cast to {p['purpose']}"
+            )
+        case "turncoat":
+            n = int(p["skills"])
+            nxt = "your next skill takes" if n == 1 else f"your next {n} skills take"
+            return f"When a foe with an element hurts you, {nxt} its element." + _plus(p, "on those skills")
     return ""
 
 
@@ -212,14 +271,26 @@ def growth_words(kind_: str, data: GameData) -> str:
     return "Grows: " + "; ".join(parts) + "."
 
 
-_STEP_WORDS = {
+_STEP_WORDS: dict[str, Callable[[int], str]] = {
     "percent": lambda n: f"{n} % more off",
     "bonus": lambda n: f"+{n} more",
     "count": lambda n: f"{n} more foe",
     "exchanges": lambda n: f"{n} more exchange",
     "casts": lambda n: "one more free skill" if n == 1 else f"{n} more free skills",
     "check_bonus": lambda n: f"+{n} on its checks",
+    "both_ways": lambda n: "works both ways",
+    "size_step": lambda n: "a size larger",
+    "uses": lambda n: "one more use a day",
+    "skills": lambda n: "one more skill",
 }
+
+
+def gift_left(state: GameState, data: GameData) -> int:
+    """Odd Gift uses left today (D-079); 0 without an `innate` Talent."""
+    if kind(state, data) != "innate":
+        return 0
+    used = state.gift_used if state.gift_day == state.day else 0
+    return max(0, int(params(state, data)["uses"]) - used)
 
 
 def _and(items: list[int]) -> str:

@@ -227,7 +227,18 @@ class Skill(_Strict):
     cooldown: int = Field(default=0, ge=0)
 
 
-TalentKind = Literal["discount", "extra_target", "lingering", "wounded_power", "first_cast_free", "purpose_bonus"]
+TalentKind = Literal[
+    "discount",
+    "extra_target",
+    "lingering",
+    "wounded_power",
+    "first_cast_free",
+    "purpose_bonus",
+    "second_element",
+    "rider",
+    "innate",
+    "turncoat",
+]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
     "extra_target": frozenset({"forms", "count"}),
@@ -235,7 +246,13 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "wounded_power": frozenset({"bonus"}),
     "first_cast_free": frozenset({"casts"}),
     "purpose_bonus": frozenset({"purpose", "bonus"}),
+    # Rule kinds (docs/specs/talent-kinds.md, D-079): each carries its growth keys at their base value.
+    "second_element": frozenset({"from", "also", "both_ways"}),
+    "rider": frozenset({"forms", "adds", "size_step"}),
+    "innate": frozenset({"purpose", "words", "uses"}),
+    "turncoat": frozenset({"skills"}),
 }
+RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).
 
 
 class Talent(_Strict):
@@ -264,6 +281,7 @@ class GrowthStep(_Strict):
 class Talents(_Strict):
     talents: tuple[Talent, ...]
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
+    featured_kinds: tuple[TalentKind, ...] = ()  # Every offer's first pick is one of these (D-079).
 
 
 class DiscoveryNeeds(_Strict):

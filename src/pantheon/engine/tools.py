@@ -385,7 +385,10 @@ class Cast(_Args):
     water, a height) or persuade (move one known person's mind a step). The engine sets every effect.
     """
 
-    skill: str = Field(description="The skill on the sheet that is used.")
+    skill: str = Field(
+        description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
+        "roll, no cost, its own purpose only, and only where its words fit)."
+    )
     purpose: str = Field(description="One of: open, mend, find, cross, persuade.")
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, else the thing."
@@ -477,6 +480,9 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
         request = _fight_terms(state, data, move)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return check_odds(_check_request(state, data, request, move.move, move.target, activating))
+    if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
+        _gift_terms(state, data, Cast.model_validate(check))
+        return CheckOdds(Outcome.SUCCESS, 0, False, None)  # An Odd Gift never rolls.
     if "purpose" in check:
         cast = Cast.model_validate(check)  # The purpose rides as the move, for a purpose_bonus Talent.
         request = _cast_terms(state, data, cast)[0]
@@ -1420,11 +1426,67 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     return request, skill, purpose
 
 
+GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
+
+
+def _gift_terms(state: GameState, data: GameData, args: Cast) -> Purpose:
+    """An Odd Gift (`innate` Talent): its own purpose, outside fights, within its uses today (D-079)."""
+    if state.fight is not None:
+        raise Rejected("an Odd Gift works outside a fight")
+    if talents.kind(state, data) != "innate":
+        raise Rejected("the character has no Odd Gift Talent")
+    p = talents.params(state, data)
+    purpose = data.purpose_of(args.purpose.lower())
+    if purpose is None or purpose.id != p["purpose"]:
+        raise Rejected(f"the Odd Gift serves {p['purpose']} only: {p['words']}")
+    if not talents.gift_left(state, data):
+        raise Rejected("the Odd Gift has been used today")
+    if purpose.id == "mend" and not state.wounds:
+        raise Rejected("HP is full; there is nothing to mend")
+    if purpose.id == "persuade":
+        npc = _known_npc(state, args.target)
+        if npc.disposition == DISPOSITIONS[-1]:
+            raise Rejected(f"{npc.name} is already friendly")
+        if state.persuaded_on.get(npc.id) == state.day:
+            raise Rejected(f"{npc.name} has been persuaded once today; each person once a day")
+    return purpose
+
+
+def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
+    """The Odd Gift works as a Success with no roll and no cost, and records what that purpose records."""
+    state, data = sim.state, sim.rules.data
+    purpose = _gift_terms(state, data, args)
+    npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    sim.emit(
+        "gift_used",
+        {
+            "purpose": purpose.id,
+            "target": args.target,
+            "talent": state.talent,
+            **({"npc": npc.id} if npc else {}),
+        },
+    )
+    result = {"outcome": Outcome.SUCCESS.value, "gift": True}
+    if npc is not None:
+        after = DISPOSITIONS[DISPOSITIONS.index(npc.disposition) + 1]
+        sim.emit("disposition_changed", {"npc": npc.name, "id": npc.id, "from": npc.disposition, "to": after})
+        return {**result, "summary": f"{npc.name} turns {after}."}
+    if purpose.id == "mend":
+        heal = math.ceil(state.max_hp * 10 / 100)  # As a Common Mend's Success (sizes.yaml common row).
+        sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "gift", "reason": "Odd Gift"})
+        return {**result, "healed": heal}
+    sim.emit("spell_worked", {"purpose": purpose.id, "target": args.target, "outcome": Outcome.SUCCESS.value})
+    return result
+
+
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     """A skill used outside a fight (magic S5, J7): spend, roll at the purpose's difficulty, then its effect.
 
     No cooldown is set; the daily limits replace it. A failed Mend or persuade still uses the day's attempt.
+    An Odd Gift (`skill: gift`) never rolls (D-079).
     """
+    if args.skill.lower() == GIFT:
+        return _gift(sim, args)
     state, data = sim.state, sim.rules.data
     request, skill, purpose = _cast_terms(state, data, args)
     npc = _known_npc(state, args.target) if purpose.id == "persuade" else None

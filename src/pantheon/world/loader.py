@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import FORMS, Flag, FlagRegistry, GameData
+from pantheon.world.schemas import FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -269,7 +269,19 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
             problems.append(f"talent {talent.id}: unknown target {target}")
         forms = talent.params.get("forms", [])
         if isinstance(forms, list):
-            problems += [f"talent {talent.id}: unknown form {f}" for f in forms if f not in FORMS]
+            problems += [
+                f"talent {talent.id}: unknown form {f}" for f in forms if f not in FORMS and f != "spell"
+            ]
+        for key in ("from", "also"):
+            value = talent.params.get(key)
+            if value is not None and value not in affinities:
+                problems.append(f"talent {talent.id}: unknown affinity {value}")
+        adds = talent.params.get("adds")
+        if adds is not None and adds not in RIDER_ADDS:
+            problems.append(f"talent {talent.id}: a rider adds one of {', '.join(RIDER_ADDS)}")
+        purpose = talent.params.get("purpose")
+        if purpose is not None and data.purpose_of(str(purpose)) is None:
+            problems.append(f"talent {talent.id}: unknown purpose {purpose}")
         if talent.kind not in data.talents.growth:
             problems.append(f"talent {talent.id}: no growth for {talent.kind}")
     for kind, steps in data.talents.growth.items():

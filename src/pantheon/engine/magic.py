@@ -101,6 +101,10 @@ def _talent_bonuses(
         "lingering": used.form == "bind",
         "first_cast_free": fight is not None
         and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
+        "second_element": used.affinity is not None and used.affinity in (p.get("from"), p.get("also")),
+        "rider": used.form in p.get("forms", []) or ("spell" in p.get("forms", []) and bool(used.affinity)),
+        "innate": fight is None and move == p.get("purpose"),
+        "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
     }.get(kind, False)
     return [(label, int(p["check_bonus"]))] if mine else []
 
@@ -132,28 +136,27 @@ def hit_length(data: GameData, condition: str) -> int:
 
 
 def hits_after_modifiers(
-    data: GameData, foe: Foe, skill: Skill | None, hits: int
+    data: GameData, foe: Foe, skill: Skill | None, hits: int, affinities: list[str] | None = None
 ) -> tuple[int, str | None, str | None]:
     """A hit's element and pair steps (Build rules, hit order), after guard and before the clamp.
 
     Weak +1, or resists -1 but never below 1; then a listed pair +1, read from the foe's conditions
-    before this hit's own condition. Only hits of at least 1 from a skill with an affinity change.
+    before this hit's own condition. Only hits of at least 1 from a skill with an element change.
+    `affinities` are the elements the skill counts as (D-079: a Two-Natured or a lent element); with
+    several, weak beats neutral beats resists, and at most one pair fires.
     Returns (hits, element, pair), where element is `weak`, `resists` or None.
     """
-    if skill is None or skill.affinity is None or hits < 1 or data.elements is None:
+    mine = affinities if affinities is not None else ([skill.affinity] if skill and skill.affinity else [])
+    if skill is None or not mine or hits < 1 or data.elements is None:
         return hits, None, None
     element = None
     row = data.elements.affinities.get(foe.affinity or "")
-    if row is not None and skill.affinity in row.weak_to:
+    if row is not None and any(a in row.weak_to for a in mine):
         hits, element = hits + 1, "weak"
-    elif row is not None and skill.affinity in row.resists:
+    elif row is not None and all(a in row.resists for a in mine):
         hits, element = max(1, hits - 1), "resists"
     pair = next(
-        (
-            p
-            for p in data.elements.pairs
-            if p.affinity == skill.affinity and foe.conditions.get(p.condition, 0) > 0
-        ),
+        (p for p in data.elements.pairs if p.affinity in mine and foe.conditions.get(p.condition, 0) > 0),
         None,
     )
     if pair is not None:
@@ -185,11 +188,60 @@ def apply_condition(sim: Simulation, foe: Foe, condition: str, exchanges: int) -
     return f"{foe.name} is {known.name if known else condition}."
 
 
-def hit_condition(data: GameData, skill: Skill) -> str | None:
-    """The condition a clean Bolt or Strike of this skill's affinity puts on its target, if any."""
-    if skill.affinity is None:
-        return None
-    return next((c.id for c in data.conditions if skill.affinity in c.applied_by), None)
+def skill_affinities(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The elements a skill counts as: its own, plus a `second_element` Talent's second; in a fight, a
+    lent element (`turncoat`) replaces them for a costed skill (D-079)."""
+    fight = state.fight
+    if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
+        return [fight.stolen_element]
+    own = [skill.affinity] if skill.affinity is not None else []
+    if talents.kind(state, data) != "second_element":
+        return own
+    p = talents.params(state, data)
+    pairs = [(p["from"], p["also"])] + ([(p["also"], p["from"])] if p.get("both_ways") else [])
+    return own + [str(also) for first, also in pairs if first in own and also not in own]
+
+
+def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The conditions a clean Bolt or Strike puts on its target: one per element it counts as, in the order
+    of `conditions.yaml`, each once."""
+    mine = skill_affinities(state, data, skill)
+    return [c.id for c in data.conditions if any(a in c.applied_by for a in mine)]
+
+
+def spend_lent(sim: Simulation, skill: Skill | None) -> None:
+    """A costed skill used while an element is lent uses up one of its skills (D-079)."""
+    fight = sim.state.fight
+    if fight is not None and fight.stolen_left and skill is not None and skill.pool is not None:
+        sim.emit("element_spent", {"element": fight.stolen_element, "skill": skill.id})
+
+
+def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) -> int:
+    """A `rider` Talent's added form after a clean use of one of its forms, in a fight (D-079): a Ward lifts
+    this exchange's block, a Sense marks the target. Returns the block."""
+    state, data = sim.state, sim.rules.data
+    if talents.kind(state, data) != "rider" or state.fight is None:
+        return block
+    p = talents.params(state, data)
+    forms = list(p["forms"])
+    if skill.form not in forms and not ("spell" in forms and skill.affinity is not None):
+        return block
+    assert data.sizes is not None
+    rows = list(data.sizes.rows)
+    row = rows[min(int(p.get("size_step", 0)), len(rows) - 1)]
+    step = data.sizes.tier_step * max(0, state.tier - 1)
+    size = data.sizes.rows[row].model_dump()
+    applied = {"form": p["adds"], "rider": True, "size": row}
+    if p["adds"] == "ward":
+        ward = min(100, size["ward_bonus"] + step)
+        block = max(block, ward) if skill.form in ("ward", "guard", "wall") else min(100, block + ward)
+        sim.emit("form_applied", {**applied, "block_percent": block})
+        return block
+    sense = min(size["sense_bonus"] + step, _CAPS["sense_bonus"])
+    foe = next((f for f in state.fight.standing if f.id == target), None)
+    if foe is not None:
+        sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": sense})
+    return block
 
 
 def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
