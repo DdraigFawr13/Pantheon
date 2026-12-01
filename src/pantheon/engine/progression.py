@@ -43,9 +43,43 @@ def _skill(data: GameData, skill_id: str) -> Skill:
 
 def offer_skills(sim: Simulation) -> None:
     """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll."""
-    state = sim.state
-    if state.level % 10 not in _OFFER_LEVELS or state.class_id is None:
+    if sim.state.level % 10 not in _OFFER_LEVELS or sim.state.class_id is None:
         return
+    _offer_class_skills(sim)
+
+
+def _class_ids(state: GameState, data: GameData) -> set[str]:
+    cls = data.class_of(state.class_id)
+    base = cls.from_class if isinstance(cls, Evolution) else None
+    return {c for c in (state.class_id, base) if c is not None}
+
+
+def missed_skill_offers(state: GameState, data: GameData) -> int:
+    """Class skill offers the character has reached but never had, such as an old save's Level 1 pick that
+    found no skill its affinities allowed (D-080 (13), GAME-05): offer levels reached, less the class's skills
+    held and the offers open."""
+    if state.class_id is None or state.level < 1:
+        return 0
+    reached = sum(1 for level in range(1, state.level + 1) if level % 10 in _OFFER_LEVELS)
+    mine = _class_ids(state, data)
+    held = sum(1 for s in data.skills if s.id in state.skills and mine & set(s.classes))
+    return max(0, reached - held - len(state.skill_offers))
+
+
+def offer_missed_picks(sim: Simulation) -> None:
+    """At a turn's start, outside fights: each class skill offer the character missed, while the class has
+    skills its affinities allow (D-080 (13))."""
+    if sim.state.fight is not None:
+        return
+    for _ in range(missed_skill_offers(sim.state, sim.rules.data)):
+        before = len(sim.state.skill_offers)
+        _offer_class_skills(sim)
+        if len(sim.state.skill_offers) == before:
+            return
+
+
+def _offer_class_skills(sim: Simulation) -> None:
+    state = sim.state
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -157,10 +191,20 @@ def choose_evolution(sim: Simulation, evolution_id: str) -> None:
     sim.emit("class_evolved", {"class_id": chosen.id, "stat": chosen.primary, "bonus": _EVOLUTION_BONUS})
 
 
-def gain_xp(sim: Simulation, amount: int, kind: str, reason: str) -> bool:
-    """Add XP and take every level it pays for, stopping at a tier's gate (D-037). True if a level came."""
+def gain_xp(sim: Simulation, amount: int, kind: str, reason: str, foe: str | None = None) -> bool:
+    """Add XP and take every level it pays for, stopping at a tier's gate (D-037). True if a level came.
+
+    In a fight the levels wait for its end (`settle_levels`), so no pick or point is asked mid-fight (D-080).
+    """
+    sim.emit("xp_gained", {"amount": amount, "kind": kind, "reason": reason, **({"foe": foe} if foe else {})})
+    return settle_levels(sim)
+
+
+def settle_levels(sim: Simulation) -> bool:
+    """Take every level the XP held pays for, outside a fight. True if a level came."""
     state = sim.state
-    sim.emit("xp_gained", {"amount": amount, "kind": kind, "reason": reason})
+    if state.fight is not None:
+        return False
     leveled = False
     while state.level % 10 != 0 and state.xp >= xp_to_next(state.level):
         level_up(sim)

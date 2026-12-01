@@ -47,9 +47,9 @@ def test_audit_f4_a_failed_fresh_create_makes_no_timeline(game: Game) -> None:
 
 def test_audit_f5_d036_the_notice_shows_the_clamped_chance() -> None:
     base = {"stat": "agility", "roll": 50, "outcome": "success", "complication": False, "automatic": False}
-    assert "100% chance" in check_notice({**base, "chance": 130})
-    assert "5% chance" in check_notice({**base, "chance": 2})
-    assert "60% chance" in check_notice({**base, "chance": 60})
+    assert ": certain, success" in check_notice({**base, "chance": 130})  # Bands since D-080 (18).
+    assert ": unlikely, success" in check_notice({**base, "chance": 2})
+    assert ": possible, success" in check_notice({**base, "chance": 60})
 
 
 def test_audit_f6_ops03_a_timeline_and_its_first_events_are_written_in_one_transaction(

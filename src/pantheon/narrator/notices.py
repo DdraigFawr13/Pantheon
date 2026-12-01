@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import shown_chance
+from pantheon.engine.checks import odds_band, shown_chance
 from pantheon.engine.state import EventRecord
 
 CHECK_MARKER = "<<CHECK>>"
@@ -18,18 +18,19 @@ def check_notice(payload: dict[str, Any]) -> str:
     )
     stat = str(payload["stat"]).capitalize()
     if payload.get("automatic"):
-        return f"***{stat} check: {outcome}, decided by the tier gap***"
-    chance = shown_chance(int(payload["chance"]))
+        band = "certain" if payload["outcome"] != "failure" else "no chance"
+        return f"***{stat} check: {band}, {outcome}, decided by the tier gap***"
+    band = odds_band(shown_chance(int(payload["chance"])))  # The band and outcome, not the roll (D-080).
     extra = "".join(f", {name} {amount:+d}" for name, amount in payload.get("bonuses", []))
-    return f"***{stat} check{extra}: {chance}% chance, rolled {payload['roll']}: {outcome}***"
+    return f"***{stat} check{extra}: {band}, {outcome}***"
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:
-    """A Fair Wager reroll (D-059): the second roll, whose outcome binds."""
+    """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080)."""
     outcome = str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
-    return f"***Rerolled {payload['roll']}: {outcome}***"
+    return f"***Rerolled: {outcome}***"
 
 
 def place_notices(text: str, events: list[EventRecord]) -> str:

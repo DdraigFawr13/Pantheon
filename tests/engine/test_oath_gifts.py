@@ -172,7 +172,7 @@ def test_d059_a_reroll_shows_where_the_check_did() -> None:
     reroll(sim, check_id)
     final = sim.checks[check_id].value
     text = place_notices(f"She bet.\n{CHECK_MARKER}\nThe dice fell.", sim.events)
-    assert "rolled" in text and f"Rerolled {sim.events[-1][1]['roll']}: {final.replace('_', ' ')}" in text
+    assert ", rolled" not in text and f"Rerolled: {final.replace('_', ' ')}" in text  # No roll shown (D-080).
     assert ledger_lines(sim.events)[-1].startswith("Rerolled")
     words = {"triumph": "a triumph", "success": "a success", "success_at_cost": "a success, at a cost"}
     assert f"the wager: {words.get(final, 'a failure')}." in render(sim)  # The fallback reads the reroll.

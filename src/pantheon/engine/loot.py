@@ -49,16 +49,20 @@ def foe_xp(state: GameState, data: GameData, foe: Foe) -> int:
     return amount
 
 
-def foes_down_xp(sim: Simulation) -> None:
-    """At a fight's end: XP for each foe brought down, outside the narrator's per-turn cap (D-047)."""
+def pay_kills(sim: Simulation) -> None:
+    """XP for each foe brought down, paid in the exchange it fell, one Ledger line each (D-080 (8)). Paid
+    outside the narrator's grants but counted in the turn's XP, so `grant_xp` cannot add a second payment for
+    the same fight (D-047, D-080 (7))."""
     state, data = sim.state, sim.rules.data
     if state.fight is None or state.level == 0:
         return
-    down = [f for f in state.fight.foes if f.hits_left <= 0]
-    amount = sum(foe_xp(state, data, f) for f in down)
-    if amount:
-        names = ", ".join(f.name for f in down)
-        gain_xp(sim, amount, "foes", f"brought down {names}")
+    for foe in state.fight.foes:
+        if foe.hits_left <= 0 and not foe.xp_paid:
+            amount = foe_xp(state, data, foe)
+            if not amount:
+                continue
+            sim.xp_this_turn += amount
+            gain_xp(sim, amount, "foes", f"brought down {foe.name}", foe=foe.id)
 
 
 def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | None = None) -> dict[str, Any]:

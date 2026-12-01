@@ -99,6 +99,7 @@ class Foe(BaseModel):
     conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
     sense_bonus: int = 0  # A clean Sense on this foe: a bonus to every check against it for the fight.
     affinity: str | None = None  # The foe's element, named in start_fight (magic S3).
+    xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
 
 
 class Fight(BaseModel):
@@ -550,6 +551,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.downed = True
         case "xp_gained":
             state.xp += payload["amount"]
+            if "foe" in payload and state.fight is not None:  # XP for one foe, paid as it fell (D-080).
+                next(f for f in state.fight.foes if f.id == payload["foe"]).xp_paid = True
         case "level_up":
             state.xp -= payload["xp_spent"]
             state.level = payload["level"]

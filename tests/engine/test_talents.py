@@ -120,11 +120,13 @@ def test_d056_talent_offer_pick_name_and_facet(force: Any) -> None:
 def test_d056_old_save_gets_one_talent_offer() -> None:
     """An old save (no Talent events) gets one offer at the next turn, and replay rebuilds it."""
     sim = character("warden")
+    sim.emit("talent_offered", {"options": []})  # A save from before creation offered the Talent (D-080).
     old = sim.state.model_copy(deep=True)
     assert old.talent is None and talents.due(old)
+    start = len(sim.events)
     talents.ensure_talent_offer(sim)
     talents.ensure_talent_offer(sim)
-    assert len(of(sim.events, "talent_offered")) == 1
+    assert len(of(sim.events[start:], "talent_offered")) == 1
     assert replay(sim.events) == sim.state
 
 
@@ -140,6 +142,7 @@ def test_d056_a_talent_chosen_past_tier_one_gets_the_facets_already_reached() ->
 def test_d056_offers_leave_out_a_talent_its_class_trait_duplicates() -> None:
     for seed in range(1, 13):
         sim = character("fistsworn", seed=seed)
+        sim.emit("talent_offered", {"options": []})  # An offer made once the class is known (an old save).
         talents.ensure_talent_offer(sim)
         assert "spare_motion" not in sim.state.talent_offers
 
