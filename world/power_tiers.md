@@ -74,7 +74,7 @@ Spells cost mana; martial skills cost stamina. Pools refill fully after a rest a
 
 ## Classes
 
-At awakening (the first Oath, which sets Level 1) the character takes a **base class**. A class gives stat gains per level, the skills it offers, and one **signature trait**.
+At awakening (Level 1, at creation) the character takes a **base class**. A class gives stat gains per level, the skills it offers, and one **signature trait**.
 
 | Base class | Primary / secondary | Signature trait |
 |---|---|---|

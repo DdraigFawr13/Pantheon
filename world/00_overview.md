@@ -17,7 +17,7 @@ The eighth Seat in the divine council stands empty. Whoever fills it, or whether
 
 ## The Ledger
 
-Anyone who swears an Oath gains the **Ledger**: a private, inward record visible to the mind on request. The Ledger shows Name, people, class, profession, Tier, Level, stats, affinities, skills, titles, Oaths, and Standing with gods and factions. Oathbearers describe it as *reading a page written in their own handwriting that they do not remember writing*. About 1 in 40 people is ever offered an Oath. The rest are the **Unwritten** (Tier 0).
+Every character who awakens has a **Ledger**: a private, inward record visible to the mind on request. Oaths, once sworn, are lines in it. The Ledger shows Name, people, class, profession, Tier, Level, stats, affinities, skills, titles, Oaths, and Standing with gods and factions. Oathbearers describe it as *reading a page written in their own handwriting that they do not remember writing*. About 1 in 40 people is ever offered an Oath. The rest are the **Unwritten** (Tier 0).
 
 Ledgers cannot be read by others. Rank is inferred from behavior, reputation, and the **Tallyhouse** registry, which certifies tiers for contracts and bounties.
 
