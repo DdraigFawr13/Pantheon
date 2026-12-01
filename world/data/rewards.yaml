@@ -6,6 +6,14 @@ standing: {slight: 2, notable: 5, grave: 15}
 damage_percent: {failure: 25, success_at_cost: 10, hazard: 15}
 heal_percent: {aid: 25}
 petition: {granted: 5, ignored: 2, days: 7}
+# Rest (world/power_tiers.md, Rest; G-15, D-064): a short rest recovers these shares of each maximum.
+short_rest: {hp_percent: 10, mana_percent: 25, stamina_percent: 25, per_full_rest: 2}
+# Training (G-27, D-063): a day's training is one point; the next rank costs points_per_rank x that rank.
+# The XP is one reward of this kind per training call. First guesses (D-065), tuned in playtests.
+training: {points_per_rank: 3, xp: minor, max_days: 30}
+# What the Tallyhouse buys (G-37, D-063): list prices from world/economy.md, in copper; it pays buy_percent.
+# Shards above Rare and fragments other than Common have no list price, so nobody buys them openly.
+shard_sale: {buy_percent: 50, shard_cp: {common: 1200, uncommon: 6000, rare: 28800}, fragment_cp: {common: 240}}
 # M1e, approved by the owner (D-047): XP scales with tier so each tier takes about tier_time_growth times
 # the last (D-014); foes give XP when brought down; loot tables pay coin, items and shard fragments.
 tier_time_growth: 1.5
