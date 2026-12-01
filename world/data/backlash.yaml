@@ -1,0 +1,31 @@
+# Backlash: what overspending a pool costs the body (docs/specs/magic.md J6, A8; D-009 amended by D-056).
+# The engine rolls one d100. At or below the Injury chance (combat.yaml: 2 per 1 % overspent) it is a permanent
+# Injury, exactly as D-009. The rows below cover the lesser band: the next `lesser_band` points, keyed by
+# roll - chance. Above the band nothing happens. Every row is physical. First guesses to tune in play.
+lesser_band: 40
+rows:
+  - {id: hp_loss, from: 1, to: 15, percent: 10}  # Loses 10 % of max HP, never below 1 HP.
+  - {id: strain, from: 16, to: 30, amount: 5, floor: -15}  # -5 to the move's stat until a full rest, at most -15.
+  - {id: exhausted, from: 31, to: 40}  # No pool regen in fight exchanges until a full rest.
+# The Ledger's words for the cost, by the skill's affinity. Martial skills and unlisted affinities use the default.
+default_flavour: "Muscles knot and the breath comes ragged."
+flavour:
+  flame: "Heat blisters the palms."
+  frost: "Fingers go white and numb."
+  tide: "Salt water rises in the throat."
+  storm: "A jolt locks the jaw."
+  wind: "The lungs empty and will not fill."
+  stone: "The joints grind like gravel."
+  iron: "A taste of rust floods the mouth."
+  growth: "Roots of ache creep along the bones."
+  beast: "Something tears that was not meant to stretch."
+  light: "The eyes burn white."
+  shadow: "Cold seeps under the skin."
+  life: "The heart stumbles."
+  death: "The fingertips grey."
+  mind: "A spike of pain behind the eyes."
+  song: "The voice cracks and the ears ring."
+  binding: "The wrists ache as if tied."
+  space: "The stomach lurches as the world tilts."
+  blood: "The nose bleeds freely."
+  spirit: "For a breath, the body feels far away."

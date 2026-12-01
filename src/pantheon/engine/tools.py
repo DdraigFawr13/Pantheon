@@ -449,7 +449,7 @@ def _check_request(
             n
             for _, n in [
                 *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
-                *magic.bonuses(state, data, args.skill, move, target),
+                *magic.bonuses(state, data, args.skill, move, target, args.stat),
             ]
         ),
     )
@@ -528,7 +528,7 @@ def _roll_check(
         *bonuses(
             state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
         ),
-        *magic.bonuses(state, sim.rules.data, args.skill, move, target),
+        *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
     ]
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
@@ -568,7 +568,13 @@ def _roll_check(
 
 def _rest_helps(state: GameState) -> bool:
     return bool(
-        state.wounds or state.trial_recovery or state.mana_spent or state.stamina_spent or state.cooldowns
+        state.wounds
+        or state.trial_recovery
+        or state.mana_spent
+        or state.stamina_spent
+        or state.cooldowns
+        or state.strains
+        or state.exhausted
     )
 
 
@@ -1298,7 +1304,8 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     return skill.pool, cost, percent
 
 
-def _spend_skill(sim: Simulation, args: FightMove) -> None:
+def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
+    """Pay a skill's cost; an overspent pool rolls backlash, whose row is returned for the move's result."""
     pool, cost, overspent = _skill_cost(sim.state, sim.rules.data, args)
     name = (args.skill or "").lower()
     skill = skill_data(sim.rules.data, name)
@@ -1308,12 +1315,12 @@ def _spend_skill(sim: Simulation, args: FightMove) -> None:
         sim.emit("effect_applied", {"kind": "damage", "amount": cost, "source": "surge", "reason": name})
         pool, cost = None, 0
     sim.emit("skill_spent", {"skill": name, "pool": pool, "cost": cost, "cooldown": cooldown})
-    if overspent:
-        chance = overspent * sim.rules.data.combat.injury_chance_per_percent
-        roll = sim.rng.roll("combat", 100)
-        sim.emit("overspend_rolled", {"skill": name, "percent": overspent, "chance": chance, "roll": roll})
-        if roll <= chance:
-            injure(sim, f"overspending {name}")
+    if not overspent:
+        return None
+    row = magic.roll_backlash(sim, name, pool, args.stat, overspent)
+    if row == "injury":
+        injure(sim, f"overspending {name}")
+    return row
 
 
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
@@ -1327,13 +1334,13 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         sim.emit(
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
-    if args.skill is not None:
-        _spend_skill(sim, args)
+    backlash = _spend_skill(sim, args) if args.skill is not None else None
     checked = _roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
     return {
         "check_id": checked["check_id"],
         "outcome": outcome.value,
+        **({"backlash": backlash} if backlash else {}),
         **resolve_exchange(sim, args.move, args.target, outcome, skill_data(sim.rules.data, args.skill)),
     }
 

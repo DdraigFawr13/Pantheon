@@ -74,7 +74,7 @@ Spells cost mana; martial skills cost stamina. Pools refill fully after a rest a
 
 **Shrines.** Every town has a shrine to the Hands; Greywater Shrine is the Ford Reaches' great shrine. A character returns at the last shrine where they rested or prayed; Cinder Ford's shrine counts from the start. The shrines are in Cinder Ford, Halewick, Kaulgard, Saltmere, Halcyr and Sorrowfield, and Greywater Shrine itself.
 
-**Overspending:** a character may spend up to 50 % of a pool's maximum below zero. Afterwards the engine rolls for a permanent **Injury**: the chance is 2 % for each 1 % of the pool overspent. An Injury is a lasting penalty (-10 to one stat, or -1 rank to one skill) curable by a Rare or better Life skill or high-grade alchemy, or by a shrine priest or a Tallyhouse physician for 5 gp and 3 days' rest.
+**Overspending:** a character may spend up to 50 % of a pool's maximum below zero. Afterwards the body pays: the engine rolls once for **backlash**, and a roll within the Injury chance gives a permanent **Injury**: the chance is 2 % for each 1 % of the pool overspent. A roll just above that chance costs something lighter, also physical: lost HP (never below 1), **strain** (-5 to the stat the move used, to at most -15) or **exhaustion** (no pool regeneration in fights); strain and exhaustion last until the next full rest. Above that band, nothing happens (the numbers are in `backlash.yaml`). An Injury is a lasting penalty (-10 to one stat, or -1 rank to one skill) curable by a Rare or better Life skill or high-grade alchemy, or by a shrine priest or a Tallyhouse physician for 5 gp and 3 days' rest.
 
 ## Classes
 

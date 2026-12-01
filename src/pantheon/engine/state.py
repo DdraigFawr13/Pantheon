@@ -198,6 +198,8 @@ class GameState(BaseModel):
     mends_on: dict[str, int] = Field(
         default_factory=dict
     )  # Skill id to the day it last mended outside fights.
+    strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
+    exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
 
     @property
     def purse_cp(self) -> int:
@@ -343,6 +345,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.trial_recovery = False
                     state.mana_spent = state.stamina_spent = 0
                     state.cooldowns = {}
+                    state.strains = {}
+                    state.exhausted = False
         case "skill_offered":
             state.skill_offers.append(list(payload["options"]))
         case "skill_offers_cleared":
@@ -413,7 +417,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             elif payload.get("purpose") == "mend":
                 state.mends_on[payload["skill"]] = state.day
         case "overspend_rolled" | "condition_resisted":
-            pass
+            pass  # `overspend_rolled` is from saves before backlash (magic S4); it never changed state.
+        case "backlash_rolled":
+            if payload["row"] == "strain":
+                state.strains[payload["stat"]] = payload["strain"]
+            elif payload["row"] == "exhausted":
+                state.exhausted = True
         case "form_applied":
             _fold_form(state, payload)
         case "condition_applied":

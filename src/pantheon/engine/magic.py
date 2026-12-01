@@ -50,10 +50,18 @@ def check_form(data: GameData, skill: Skill | None, name: str, move: str) -> Non
 
 
 def bonuses(
-    state: GameState, data: GameData, skill: str | None, move: str | None, target: str | None
+    state: GameState,
+    data: GameData,
+    skill: str | None,
+    move: str | None,
+    target: str | None,
+    stat: str | None = None,
 ) -> list[tuple[str, int]]:
-    """Magic's check bonuses, as (label, amount): Sense on the target foe, a Move skill on a flight."""
+    """Magic's check bonuses, as (label, amount): backlash strain on the check's stat, in or out of fights;
+    Sense on the target foe and a Move skill on a flight."""
     found: list[tuple[str, int]] = []
+    if stat is not None and state.strains.get(stat):
+        found.append(("Strain", state.strains[stat]))
     fight = state.fight
     if fight is None:
         return found
@@ -134,3 +142,44 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
     return min(math.ceil(state.max_hp * percent / 100) * boost, state.wounds)
+
+
+def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:
+    """Roll one d100 on the `combat` stream for an overspent skill and record its backlash row (D-056, A8).
+
+    At or below D-009's Injury chance the row is `injury`, and the caller runs `injure`; the next
+    `lesser_band` points read `backlash.yaml`'s rows by `roll - chance`; above them, `none`. Returns the row.
+    """
+    state, data = sim.state, sim.rules.data
+    table = data.backlash
+    assert table is not None
+    chance = percent * data.combat.injury_chance_per_percent
+    roll = sim.rng.roll("combat", 100)
+    found = table.row_at(roll - chance) if roll > chance else None
+    row = "injury" if roll <= chance else (found.id if found else "none")
+    amount = 0
+    extra: dict[str, int] = {}
+    if found is not None and found.id == "hp_loss":
+        amount = min(math.ceil(state.max_hp * found.percent / 100), max(state.hp - 1, 0))
+    elif found is not None and found.id == "strain":
+        extra["strain"] = max(state.strains.get(stat, 0) - found.amount, found.floor)
+    sim.emit(
+        "backlash_rolled",
+        {
+            "skill": skill,
+            "pool": pool,
+            "stat": stat,
+            "percent": percent,
+            "chance": chance,
+            "roll": roll,
+            "row": row,
+            "amount": amount,
+            **extra,
+        },
+    )
+    if amount:
+        sim.emit(
+            "effect_applied",
+            {"kind": "damage", "amount": amount, "source": "backlash", "reason": f"backlash from {skill}"},
+        )
+    return row

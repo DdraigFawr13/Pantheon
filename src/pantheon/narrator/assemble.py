@@ -66,6 +66,8 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "region": state.region,
         **({"place": state.place} if state.place else {}),
         **({"injuries": [i.model_dump() for i in state.injuries]} if state.injuries else {}),
+        **({"strains": state.strains} if state.strains else {}),  # Backlash, until a full rest (magic S4).
+        **({"exhausted": True} if state.exhausted else {}),
         **({"keepsakes": state.keepsakes} if state.keepsakes else {}),
         **({"training": state.skill_progress} if state.skill_progress else {}),
         "short_rests_taken": state.short_rests,

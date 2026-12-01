@@ -336,6 +336,7 @@ def test_d009_overspending_needs_consent_and_stops_at_half_the_pool() -> None:
 
 
 def test_d009_overspending_rolls_for_injury_at_two_percent_per_percent() -> None:
+    """D-056 made the roll backlash's; its injury band keeps D-009's odds."""
     injured = 0
     runs = 200
     for seed in range(runs):
@@ -347,9 +348,10 @@ def test_d009_overspending_rolls_for_injury_at_two_percent_per_percent() -> None
         sim.state.mana_spent = maximum + over - FIRE_BOLT.cost
         args = {"move": "guard", "stat": "intellect", "skill": "fire_bolt", "overspend": True}
         assert apply_tool(sim, "fight_move", args).accepted
-        rolls = [p for t, p in sim.events if t == "overspend_rolled"]
+        rolls = [p for t, p in sim.events if t == "backlash_rolled"]
         assert rolls[0]["chance"] == 2 * math.ceil(over * 100 / maximum)
         injured += any(t == "injury_gained" for t, _ in sim.events)
+        assert (rolls[0]["row"] == "injury") == (rolls[0]["roll"] <= rolls[0]["chance"])
     assert 90 <= injured <= 150  # About 58 % of 200, with room for the seeds used.
 
 
