@@ -157,6 +157,42 @@ class Condition(_Strict):
     applied_by: tuple[str, ...] = ()  # Affinities whose clean Bolt or Strike applies it; Bind applies `held`.
 
 
+class BacklashRow(_Strict):
+    """One row of the backlash table's lesser band, by `roll - chance` (docs/specs/magic.md J6, A8)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    id: Literal["hp_loss", "strain", "exhausted"]
+    low: int = Field(alias="from", ge=1)
+    high: int = Field(alias="to", ge=1)
+    percent: int = Field(default=0, ge=0)  # hp_loss: share of max HP lost.
+    amount: int = Field(default=0, ge=0)  # strain: taken off the move's stat.
+    floor: int = Field(default=0, le=0)  # strain: the lowest a stat's strain goes.
+
+
+class Backlash(_Strict):
+    """What overspending costs the body: an Injury at or below D-009's chance, then the lesser band's rows."""
+
+    lesser_band: int = Field(ge=0)
+    rows: tuple[BacklashRow, ...]
+    default_flavour: str
+    flavour: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _rows_cover_the_band(self) -> Backlash:
+        expected = 1
+        for row in self.rows:
+            if row.low != expected or row.high < row.low:
+                raise ValueError(f"backlash: row {row.id} must start at {expected}")
+            expected = row.high + 1
+        if expected != self.lesser_band + 1:
+            raise ValueError(f"backlash: rows must end at lesser_band {self.lesser_band}")
+        return self
+
+    def row_at(self, over: int) -> BacklashRow | None:
+        return next((r for r in self.rows if r.low <= over <= r.high), None)
+
+
 class Skill(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -567,6 +603,14 @@ class Combat(_Strict):
     traits: dict[str, Trait] = Field(default_factory=dict)
 
 
+class Purpose(_Strict):
+    """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
+
+    id: Literal["open", "mend", "find", "cross", "persuade"]
+    difficulty: CheckDifficulty
+    forms: tuple[Form, ...] = Field(min_length=1)
+
+
 class GameData(_Strict):
     gods: tuple[God, ...]
     affinities: Affinities
@@ -583,8 +627,10 @@ class GameData(_Strict):
     everyday_skills: tuple[EverydaySkill, ...]
     factions: tuple[Faction, ...]
     forms: tuple[FormRule, ...] = ()
+    purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     conditions: tuple[Condition, ...] = ()
+    backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
     talents: Talents | None = None
     items: tuple[Item, ...] = ()
@@ -606,6 +652,9 @@ class GameData(_Strict):
     def talent_of(self, talent_id: str | None) -> Talent | None:
         found = self.talents.talents if self.talents else ()
         return next((t for t in found if t.id == talent_id), None)
+
+    def purpose_of(self, purpose_id: str) -> Purpose | None:
+        return next((p for p in self.purposes if p.id == purpose_id), None)
 
     def condition_of(self, condition_id: str) -> Condition | None:
         return next((c for c in self.conditions if c.id == condition_id), None)

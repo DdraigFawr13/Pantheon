@@ -1,0 +1,9 @@
+# Out-of-fight purposes (docs/specs/magic.md A7, approved with the spec, D-058; magic S5).
+# A `cast` outside a fight names one; the purpose sets the check's difficulty and the forms that can serve it.
+# Mend heals the caster; persuade moves one NPC's disposition a step; open, find and cross only record the
+# spell for the narrator to describe. Daily limits: persuade once per NPC, Mend once per skill.
+- {id: open, difficulty: hard, forms: [shape, bolt, strike]}
+- {id: mend, difficulty: routine, forms: [mend]}
+- {id: find, difficulty: hard, forms: [sense]}
+- {id: cross, difficulty: hard, forms: [shape, move, wall]}
+- {id: persuade, difficulty: hard, forms: [sense, bind]}

@@ -1019,3 +1019,21 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     assert screen["talent"]["name"] == "Salt Luck" and screen["talent"]["next"].startswith("At Tier 2:")
     code, out = game("sheet")
     assert "Talent: Salt Luck" in out
+
+
+def test_d056_cast_outside_fights_is_a_referee_tool_in_session_play(game: Game) -> None:
+    """J7: `cast` is offered beside `request_check` before the prose, and goes through the same checks."""
+    game.started()
+    code, out = game("begin", "I talk the ferryman round")
+    assert code == 0 and "`session tool cast --file data/tool.json`" in out
+    persuade = json.dumps(
+        {
+            "skill": "quiet_word",
+            "purpose": "persuade",
+            "target": "Tam",
+            "stat": "presence",
+            "challenge_tier": 0,
+        }
+    )
+    code, out = game("tool", "cast", persuade)
+    assert "not available" not in out and "quiet_word is not on the sheet" in out

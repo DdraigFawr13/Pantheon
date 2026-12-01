@@ -154,7 +154,8 @@ def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False) -> dict[s
     if dropped and not fled:
         harvest = strongest(state, data, "harvest", "percent")
         percent += harvest * dropped
-        if any(g.kind == "harvest" and g.params.get("restores_pools") for _, g in gifts):
+        restores = any(g.kind == "harvest" and g.params.get("restores_pools") for _, g in gifts)
+        if restores and not state.exhausted:
             pools = harvest * dropped
     gained = {
         "hp": _regen(state.wounds, state.max_hp, percent) if percent else 0,
@@ -189,6 +190,7 @@ def _end_exchange(
     result = ended or ("victory" if not state.fight.standing else None)
     used: list[str] = []
     intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
+    regen = 0 if state.exhausted else table.pool_regen_percent  # Backlash's `exhausted` (magic S4).
     oath_regen = _oath_regen(sim, dropped, ended == "fled")
     gifts = gifts_of(state, sim.rules.data) if oath_regen or struck else []
     named = [g.name for _, g in gifts if g.kind == "regen"]
@@ -198,8 +200,8 @@ def _end_exchange(
     sim.emit(
         "exchange_ended",
         {
-            "mana_regen": _regen(state.mana_spent, state.max_mana, table.pool_regen_percent),
-            "stamina_regen": _regen(state.stamina_spent, state.max_stamina, table.pool_regen_percent),
+            "mana_regen": _regen(state.mana_spent, state.max_mana, regen),
+            "stamina_regen": _regen(state.stamina_spent, state.max_stamina, regen),
             "intents": intents,
             "momentum": momentum,
             "attacked": attacked,

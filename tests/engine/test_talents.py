@@ -247,3 +247,22 @@ def test_d056_talents_replay_to_the_same_state(force: Any) -> None:
     fight(sim, "strike", "strike", foes=(HOUND, WOLF))
     move(sim, move="attack", target="f1", skill="spark_bolt")
     assert replay(sim.events) == sim.state
+
+
+def test_d056_purpose_bonus_adds_to_a_cast_of_its_purpose_outside_fights() -> None:
+    sim = given(character("warden", "quiet_word"), "honest_tongue", "Plain Speech")
+    meet = {"name": "Tam", "role": "ferryman", "tier": 1, "disposition": "wary"}
+    assert apply_tool(sim, "introduce_npc", meet).accepted
+    persuade = {
+        "skill": "quiet_word",
+        "purpose": "persuade",
+        "target": "Tam",
+        "stat": "presence",
+        "challenge_tier": 1,
+    }
+    find = {**persuade, "purpose": "find", "target": "the hidden ledger"}
+    with_talent = check_preview(sim.state, sim.rules.data, persuade).chance
+    finding = check_preview(sim.state, sim.rules.data, find).chance
+    sim.state.talent = None
+    assert with_talent == check_preview(sim.state, sim.rules.data, persuade).chance + 10
+    assert finding == check_preview(sim.state, sim.rules.data, find).chance  # Another purpose gets nothing.

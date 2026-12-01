@@ -51,11 +51,19 @@ def check_form(data: GameData, skill: Skill | None, name: str, move: str) -> Non
 
 
 def bonuses(
-    state: GameState, data: GameData, skill: str | None, move: str | None, target: str | None
+    state: GameState,
+    data: GameData,
+    skill: str | None,
+    move: str | None,
+    target: str | None,
+    stat: str | None = None,
 ) -> list[tuple[str, int]]:
-    """Magic's check bonuses, as (label, amount): Sense on the target foe, a Move skill on a flight, and the
-    Talent's (magic S2)."""
-    found = _talent_bonuses(state, data, skill_data(data, skill))
+    """Magic's check bonuses, as (label, amount): backlash strain on the check's stat, in or out of fights;
+    the Talent's (magic S2); Sense on the target foe and a Move skill on a flight."""
+    found: list[tuple[str, int]] = []
+    if stat is not None and state.strains.get(stat):
+        found.append(("Strain", state.strains[stat]))
+    found += _talent_bonuses(state, data, skill_data(data, skill), move)
     fight = state.fight
     if fight is None:
         return found
@@ -68,8 +76,11 @@ def bonuses(
     return found
 
 
-def _talent_bonuses(state: GameState, data: GameData, used: Skill | None) -> list[tuple[str, int]]:
-    """`wounded_power` below half HP on any check that uses a skill; a facet's `check_bonus` on the kind's own
+def _talent_bonuses(
+    state: GameState, data: GameData, used: Skill | None, move: str | None
+) -> list[tuple[str, int]]:
+    """`wounded_power` below half HP on any check that uses a skill; `purpose_bonus` on a `cast` of its
+    purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
     checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`)."""
     kind = talents.kind(state, data)
     if kind is None or used is None or used.id not in state.skills:
@@ -77,6 +88,8 @@ def _talent_bonuses(state: GameState, data: GameData, used: Skill | None) -> lis
     p, label = talents.params(state, data), talents.label(state, data)
     if kind == "wounded_power":
         return [(label, int(p["bonus"]))] if state.hp * 2 < state.max_hp else []
+    if kind == "purpose_bonus":
+        return [(label, int(p["bonus"]))] if state.fight is None and move == p["purpose"] else []
     if not p.get("check_bonus"):
         return []
     fight = state.fight
@@ -87,14 +100,6 @@ def _talent_bonuses(state: GameState, data: GameData, used: Skill | None) -> lis
         and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
     }.get(kind, False)
     return [(label, int(p["check_bonus"]))] if mine else []
-
-
-def purpose_bonus(state: GameState, data: GameData, purpose: str) -> list[tuple[str, int]]:
-    """`purpose_bonus`: a bonus on `Cast` checks of that purpose, outside fights (magic S5 calls this)."""
-    if talents.kind(state, data) != "purpose_bonus":
-        return []
-    p = talents.params(state, data)
-    return [(talents.label(state, data), int(p["bonus"]))] if p["purpose"] == purpose else []
 
 
 def extra_count(state: GameState, data: GameData, skill: Skill) -> int:
@@ -175,3 +180,44 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
     return min(math.ceil(state.max_hp * percent / 100) * boost, state.wounds)
+
+
+def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:
+    """Roll one d100 on the `combat` stream for an overspent skill and record its backlash row (D-056, A8).
+
+    At or below D-009's Injury chance the row is `injury`, and the caller runs `injure`; the next
+    `lesser_band` points read `backlash.yaml`'s rows by `roll - chance`; above them, `none`. Returns the row.
+    """
+    state, data = sim.state, sim.rules.data
+    table = data.backlash
+    assert table is not None
+    chance = percent * data.combat.injury_chance_per_percent
+    roll = sim.rng.roll("combat", 100)
+    found = table.row_at(roll - chance) if roll > chance else None
+    row = "injury" if roll <= chance else (found.id if found else "none")
+    amount = 0
+    extra: dict[str, int] = {}
+    if found is not None and found.id == "hp_loss":
+        amount = min(math.ceil(state.max_hp * found.percent / 100), max(state.hp - 1, 0))
+    elif found is not None and found.id == "strain":
+        extra["strain"] = max(state.strains.get(stat, 0) - found.amount, found.floor)
+    sim.emit(
+        "backlash_rolled",
+        {
+            "skill": skill,
+            "pool": pool,
+            "stat": stat,
+            "percent": percent,
+            "chance": chance,
+            "roll": roll,
+            "row": row,
+            "amount": amount,
+            **extra,
+        },
+    )
+    if amount:
+        sim.emit(
+            "effect_applied",
+            {"kind": "damage", "amount": amount, "source": "backlash", "reason": f"backlash from {skill}"},
+        )
+    return row
