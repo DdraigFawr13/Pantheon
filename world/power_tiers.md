@@ -70,6 +70,10 @@ Five stats: **Vigor**, **Agility**, **Intellect**, **Resolve**, **Presence**. Ea
 
 Spells cost mana; martial skills cost stamina. Pools refill fully after a rest and by 5 % of their maximum each combat exchange.
 
+**Rest.** A **full rest** is about 6 hours somewhere safe (an inn bed, a guarded camp, a shrine). It refills HP, mana and stamina and clears cooldowns. Nobody rests inside a rift or on hostile ground. A **short rest** is about 1 hour anywhere not hostile: it recovers 25 % of maximum mana and stamina and 10 % of maximum HP, at most twice between full rests. Only a full rest counts as "a rest" for anything that lasts until the next rest or is counted between rests; a short rest ends none of them.
+
+**Shrines.** Every town has a shrine to the Hands; Greywater Shrine is the Ford Reaches' great shrine. A character returns at the last shrine where they rested or prayed; Cinder Ford's shrine counts from the start.
+
 **Overspending:** a character may spend up to 50 % of a pool's maximum below zero. Afterwards the engine rolls for a permanent **Injury**: the chance is 2 % for each 1 % of the pool overspent. An Injury is a lasting penalty (-10 to one stat, or -1 rank to one skill) curable only by a Rare or better Life skill or high-grade alchemy.
 
 ## Classes
@@ -122,6 +126,8 @@ Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its aff
 ## Skills
 
 Every skill has an affinity (or none, for mundane skills), a **rarity** and a **rank**.
+
+**Everyday skills** are the mundane skills, and the same ten names are the check categories that traits, gifts and perks refer to: **Athletics** (climb, swim, run, balance, sail), **Stealth** (hide and sneak, in town or wild), **Perception** (search and notice), **Survival** (wilds, tracking, foraging, weather), **Lore** (history, gods, law, the Ledger), **Streetwise** (cities, fences, rumours), **Ritual** (rites, shrines, wards, the dead), **Persuasion** (talk, bargain, deceive, command), **Craft** (make and mend) and **Medicine** (wounds, poison, sickness). "Wilds checks" are Survival; "crafting checks" are Craft; balance, swimming and sailing are Athletics.
 
 - **Rarity** sets the size of the effect: **Common, Uncommon, Rare, Epic, Legendary, Mythic** (Tier 6 and above), **Divine** (Tier 8 only). The same ladder grades items and shards.
 - **Rank** (0 to 5) adds 5 per rank to checks. Rank is capped by tier (Tier 1: 2, Tier 2: 3, Tier 3: 4, Tier 4 and above: 5) and by the skill's affinity rank.
