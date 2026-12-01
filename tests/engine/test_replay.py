@@ -187,3 +187,12 @@ def test_d059_old_save_mid_offer_still_resolves() -> None:
     later = Simulation(state, sim.rng, RULES, 1)
     assert resolve_offer(later, "veshra")["sworn"] == "open_hand"
     assert later.state.main_oath == "open_hand" and later.state.level == 1
+
+
+def test_d009_old_overspend_events_still_fold() -> None:
+    """A save from before backlash (magic S4) holds `overspend_rolled`; it still replays (D-056, GAME-05)."""
+    sim = opening()
+    sim.emit("overspend_rolled", {"skill": "bolt", "percent": 10, "chance": 20, "roll": 7})
+    state = replay(sim.events)
+    assert state == sim.state
+    assert state.strains == {} and not state.exhausted

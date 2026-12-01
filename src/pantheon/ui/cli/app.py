@@ -244,6 +244,10 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append("Titles: " + ", ".join(state.titles))
     if state.injuries:
         lines.append("Injuries: " + ", ".join(f"{i.stat} -{i.amount}" for i in state.injuries))
+    if state.strains or state.exhausted:
+        strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
+        strain += ["exhausted"] if state.exhausted else []
+        lines.append("Backlash until a full rest: " + ", ".join(strain))
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.inventory:
@@ -337,6 +341,31 @@ def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
         case "sense":
             return f"{name}: +{p['sense_bonus']} against {p['foe']} this fight"
     return None  # Mend, Bind and Strike show as their heal, condition and hit lines.
+
+
+_BACKLASH_COSTS = {
+    "injury": "",  # The Injury and HP lost show on their own lines.
+    "hp_loss": "",
+    "strain": "{stat} {strain} until a full rest.",
+    "exhausted": "No pool regen in fights until a full rest.",
+}
+
+
+def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
+    """Overspending's cost (magic S4): the roll, then the body's toll in the skill's affinity's words."""
+    skill = next((s for s in data.skills if s.id == p["skill"]), None) if data is not None else None
+    name = skill.name if skill is not None else p["skill"].replace("_", " ")
+    odds = f"{p['percent']}% over, {p['chance']}% Injury risk, rolled {p['roll']}"
+    head = f"[bold]Backlash[/bold] from {name} ({odds})"
+    if p["row"] == "none":
+        return f"{head}: no harm done"
+    table = data.backlash if data is not None else None
+    flavour = ""
+    if table is not None:
+        affinity = skill.affinity if skill is not None else None
+        flavour = table.flavour.get(affinity or "", table.default_flavour)
+    cost = _BACKLASH_COSTS[p["row"]].format(stat=p["stat"].capitalize(), strain=p.get("strain", 0))
+    return f"{head}: " + (" ".join(part for part in (flavour, cost) if part) or p["row"].replace("_", " "))
 
 
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
@@ -505,6 +534,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}")
             case "overspend_rolled":
                 lines.append(f"Overspent {p['skill']}: {p['chance']}% Injury risk, rolled {p['roll']}")
+            case "backlash_rolled":
+                lines.append(_backlash_line(p, data))
             case "form_applied" if _form_line(p, skills):
                 lines.append(_form_line(p, skills) or "")
             case "condition_applied":

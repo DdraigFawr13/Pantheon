@@ -183,6 +183,7 @@ _TABLES = (
     "forms",
     "sizes",
     "conditions",
+    "backlash",
     "skills",
 )
 _LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
@@ -214,6 +215,8 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [
             f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities
         ]
+    if data.backlash is not None:
+        problems += [f"backlash: unknown affinity {a}" for a in data.backlash.flavour if a not in affinities]
     if len({s.id for s in data.skills}) != len(data.skills):
         problems.append("skill ids must be unique")
     for skill in data.skills:
