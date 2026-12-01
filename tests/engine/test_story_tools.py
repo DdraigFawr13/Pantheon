@@ -94,8 +94,8 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     assert reason(sim, "introduce_npc", {**TAM, "name": "tam"}) == "Tam is already known"
     assert reason(sim, "introduce_npc", {**TAM, "name": "Tam the Rifter"}) == "Tam is already known"
     assert (
-        reason(sim, "introduce_npc", {**TAM, "name": "Dunmore"})
-        == "Hale Dunmore is already known (regions.yaml notables)"
+        reason(sim, "introduce_npc", {**TAM, "name": "Pell"})
+        == "Edric Pell is already known (regions.yaml notables)"
     )
     assert (
         reason(sim, "introduce_npc", {**TAM, "name": "Stranger", "tier": 4})
@@ -109,7 +109,7 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     assert MAX_NPCS_PER_TURN == 2
     assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Ilse"}).accepted
     assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Odo"}).accepted
-    assert reason(sim, "introduce_npc", {**TAM, "name": "Pell"}) == "at most 2 people a turn"
+    assert reason(sim, "introduce_npc", {**TAM, "name": "Garth"}) == "at most 2 people a turn"
     assert [n.name for n in sim.state.npcs] == ["Tam", "Ilse", "Odo"]
 
 

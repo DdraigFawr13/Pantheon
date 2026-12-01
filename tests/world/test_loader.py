@@ -75,4 +75,4 @@ def test_regions_match_geography(world: World) -> None:
             continue
         listed = world.data.regions.region_of(places[_names(name)].region)
         assert listed is not None and _names(listed.name) == _names(region)
-    assert [(n.name, n.tier) for n in world.data.regions.notables] == [("Hale Dunmore", 3)]
+    assert [(n.name, n.tier) for n in world.data.regions.notables] == [("Edric Pell", 3)]
