@@ -1,0 +1,133 @@
+"""Short player-facing lines the Table page shows under a choice (D-080 (5) and (17)).
+
+Each line is worded from the engine's data (combat.yaml, sizes.yaml, conditions.yaml, purposes.yaml), so
+it cannot drift from the rule it describes; nothing here decides an outcome (GAME-02).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pantheon.engine.magic import has_effect, hit_conditions, hit_length, size_of
+from pantheon.engine.state import GameState
+from pantheon.engine.traits import skill_data
+from pantheon.world.schemas import GameData, Skill
+
+# What each stat does, for free-point picks (D-080 (17)). The pool lines are the formulas in
+# world/power_tiers.md "Stats and pools"; the first words are assumed wording (D-082).
+STAT_WORDS = {
+    "vigor": "Strength and toughness. Each point adds 2 max HP.",
+    "agility": "Speed and deft hands. Each point adds 2 max stamina.",
+    "intellect": "Learning and spellcraft. Each point adds 2 max mana.",
+    "resolve": "Will and nerve: holding firm against fear, pain and pressure.",
+    "presence": "Bearing and voice: how others heed, trust or fear you.",
+}
+
+
+def _hits(n: int) -> str:
+    return f"{n} hit{'' if n == 1 else 's'}"
+
+
+def _exchanges(n: int) -> str:
+    return f"{n} exchange{'' if n == 1 else 's'}"
+
+
+def _guarding(data: GameData, foe: Any) -> bool:
+    """Mirrors combat's guard rule: a guard intent takes a hit off attacks unless held or shaken."""
+    intent = next(i for i in data.combat.intents if i.id == foe.intent)
+    return bool(intent.guards) and not has_effect(data, foe, "no_blow", "no_guard")
+
+
+def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) -> str:
+    """One short line on what a fight move does, for its target and skill (D-080 (5))."""
+    if not check or "move" not in check:
+        return ""
+    move, skill = str(check["move"]), skill_data(data, check.get("skill"))
+    table = data.combat
+    if move == "attack":
+        return _attack_rule(state, data, check, skill)
+    if move == "guard":
+        bonus = ""
+        if skill is not None and skill.form in ("ward", "guard", "wall"):
+            bonus = f" {skill.name} adds {size_of(state, data, skill.id)['ward_bonus']} % more."
+        cost = table.block_percent["success_at_cost"]
+        return f"Blocks every blow on a success, {cost} % at a cost.{bonus}"
+    if move == "flee":
+        return "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
+    if move == "cast" and skill is not None:
+        return _cast_rule(state, data, skill)
+    return ""
+
+
+def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill: Skill | None) -> str:
+    table, fight = data.combat, state.fight
+    foe = next((f for f in fight.standing if f.id == check.get("target")), None) if fight else None
+    form = skill.form if skill is not None else None
+    sized = size_of(state, data, skill.id) if skill is not None else {}
+    plus = 1 if form == "strike" and sized.get("rarity") != "common" else 0
+    guarded = foe is not None and form != "strike" and _guarding(data, foe)
+    minus = 1 if guarded else 0
+    clean = max(0, table.attack_hits["success"] + plus - minus)
+    top = max(0, table.attack_hits["triumph"] + plus - minus)
+    lead = "It is guarding: " if guarded else ""
+    text = (
+        f"{lead}a success takes {_hits(clean)} and stops its blow; "
+        f"a Triumph takes {_hits(top)}, any spare carrying to the next foe."
+    )
+    if skill is not None and form in ("bolt", "strike"):
+        named = [data.condition_of(c) for c in hit_conditions(state, data, skill)]
+        conds = [f"{c.name} for {_exchanges(hit_length(data, c.id))}" for c in named if c is not None]
+        if conds:
+            text += f" A clean hit leaves it {' and '.join(conds)}."
+        if form == "bolt" and sized.get("extra_targets"):
+            text += f" Also hits {sized['extra_targets']} more foe."
+    return text[0].upper() + text[1:]
+
+
+def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
+    size = size_of(state, data, skill.id)
+    tail = " Every foe still strikes."
+    if skill.form == "mend":
+        return f"Heals you {size['mend_percent']} % of max HP, half at a cost.{tail}"
+    if skill.form == "sense":
+        return f"On a success, +{size['sense_bonus']} on every check against that foe this fight.{tail}"
+    if skill.form == "bind":
+        held = _exchanges(size["condition_exchanges"])
+        return f"On a success, holds that foe for {held}: it cannot strike."
+    return ""
+
+
+def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
+    """A spell or skill as a pick shows it: form, element and cost, then what it does (D-080 (17))."""
+    skill = skill_data(data, skill_id)
+    if skill is None or skill.form is None:
+        return ""
+    size = size_of(state, data, skill.id)
+    head = [skill.form.capitalize(), *([skill.affinity.capitalize()] if skill.affinity else [])]
+    if skill.pool:
+        head.append(f"{skill.cost} {skill.pool}")
+    if skill.cooldown:
+        head.append(f"rests {_exchanges(skill.cooldown)} after use")
+    does = {
+        "bolt": "In a fight, an attack",
+        "strike": "In a fight, an attack that goes through a foe's guard"
+        + (", one hit more" if size["rarity"] != "common" else ""),
+        "ward": f"In a fight, a guard that blocks {size['ward_bonus']} % more",
+        "guard": f"In a fight, a guard that blocks {size['ward_bonus']} % more",
+        "wall": f"In a fight, a guard that blocks {size['ward_bonus']} % more and holds a second exchange",
+        "move": f"In a fight, +{size['move_bonus']} to get away",
+        "sense": f"In a fight, +{size['sense_bonus']} on every check against one foe",
+        "mend": f"Heals you {size['mend_percent']} % of max HP",
+        "bind": f"In a fight, holds a foe for {_exchanges(size['condition_exchanges'])}: it cannot strike",
+        "shape": "Works only outside fights",
+    }[skill.form]
+    if skill.form in ("bolt", "strike"):
+        named = [data.condition_of(c) for c in hit_conditions(state, data, skill)]
+        conds = [c.name for c in named if c is not None]
+        if conds:
+            does += f"; a clean hit leaves the foe {' and '.join(conds)}"
+        if skill.form == "bolt" and size["extra_targets"]:
+            does += f" and reaches {size['extra_targets']} more foe"
+    uses = [p.id for p in data.purposes if skill.form in p.forms]
+    outside = f" Outside fights: {', '.join(uses)}." if uses else ""
+    return f"{' · '.join(head)}. {does}.{outside}"

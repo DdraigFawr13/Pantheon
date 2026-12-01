@@ -362,10 +362,11 @@ def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) ->
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))
     kinds = [g["kind"] for g in screen["choice_groups"]]
-    assert kinds == ["class", "profession", "talent"]  # All asked at once; the Talent at creation (D-080).
-    assert screen["choice_groups"][0]["options"][0]["name"][0].isupper()
-    assert all(o["blurb"] and o["trait"] for o in screen["choice_groups"][0]["options"])
-    assert len(screen["class_catalogue"]) == len(screen["choice_groups"][0]["options"])
+    assert kinds == ["talent", "class", "profession"]  # All asked at once; the Talent first (D-080, D-082).
+    classes = screen["choice_groups"][1]
+    assert classes["options"][0]["name"][0].isupper()
+    assert all(o["blurb"] and o["trait"] for o in classes["options"])
+    assert len(screen["class_catalogue"]) == len(classes["options"])
     assert not any("_" in line for line in screen["ledger"])
 
 

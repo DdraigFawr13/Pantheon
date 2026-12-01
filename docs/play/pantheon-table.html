@@ -93,6 +93,14 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .choice .num { font: 600 .78rem var(--mono); color: var(--muted); }
 .tag { display: inline-block; font: 600 .72rem var(--mono); letter-spacing: .04em; color: var(--brass); border: 1px solid var(--brass); border-radius: 4px; padding: 0 6px; margin-right: 6px; }
 .choice .terms { font: .78rem/1.4 var(--mono); color: var(--muted); }
+.choice .label { font: 1rem/1.35 var(--prose); }
+.choice .odds { font: .74rem/1.4 var(--mono); color: var(--muted); }
+.choice .odds .tag { margin-right: 4px; }
+.choice .rule { font: .78rem/1.4 var(--mono); color: var(--muted); }
+.pick .pcount { font: 700 .74rem var(--mono); color: var(--brass); }
+.due .left { font: .78rem var(--mono); color: var(--muted); }
+.due .reset { justify-self: start; font: 600 .75rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--brass); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
+.ledgerbox h2 { margin-bottom: 4px; }
 .choice.oath { border-color: var(--brass); }
 .detail { grid-column: 1 / -1; font: .78rem/1.45 var(--mono); color: var(--muted); border-top: 1px dashed var(--line); padding: 8px 12px; white-space: pre-line; }
 .preview { border: 1px solid var(--brass); background: var(--brass-soft); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
@@ -215,11 +223,9 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   <div id="tab-story" class="panel" style="display:grid;gap:18px">
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
-  <ul class="ledger" id="ledger" hidden></ul>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
   <section class="offer" id="offer" hidden></section>
-  <section class="offer" id="naming" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -228,6 +234,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     <input id="ownText" maxlength="300" placeholder="What do you do?" aria-label="Your own action">
     <button type="submit" id="ownBtn">Do it</button>
   </form>
+  <section class="offer" id="naming" hidden></section>
+  <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   </div>
   <p class="state" id="state">Connecting…</p>
 </main>
@@ -296,32 +304,55 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
 
     const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
-    ledger.hidden = !(s.ledger || []).length;
+    $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
     const groups = s.choice_groups || [];
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
     groups.forEach((g) => {
+      // A group with a count above 1 (free points) takes that many taps, the same option more than once if
+      // wanted, and sends one pair per pick, so every point goes in one message (D-080).
+      const many = (g.count || 1) > 1;
+      if (many && !Array.isArray(picks[g.kind])) picks[g.kind] = [];
+      if (!many && Array.isArray(picks[g.kind])) delete picks[g.kind];
+      if (many && picks[g.kind].length > g.count) picks[g.kind] = [];
+      const chosen = many ? picks[g.kind] : null;
       due.append(el("h2", null, g.title));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb) ? " wide" : ""));
       g.options.forEach((o) => {
         const b = el("button", "pick"); b.type = "button";
-        b.setAttribute("aria-pressed", String(picks[g.kind] === o.id));
-        b.append(el("span", "pname", o.name));
+        const n = many ? chosen.filter((id) => id === o.id).length : 0;
+        b.setAttribute("aria-pressed", String(many ? n > 0 : picks[g.kind] === o.id));
+        const name = el("span", "pname", o.name);
+        if (n) name.append(el("span", "pcount", `  +${n}`));
+        b.append(name);
         if (o.detail) b.append(el("span", "pdetail", o.detail));
         if (o.blurb) b.append(el("span", "pblurb", o.blurb));
         if (o.trait) b.append(el("span", "ptrait", o.trait));
-        b.addEventListener("click", () => { picks[g.kind] = o.id; render(); });
+        b.addEventListener("click", () => {
+          if (!many) picks[g.kind] = o.id;
+          else if (chosen.length < g.count) chosen.push(o.id);
+          render();
+        });
         box.append(b);
       });
       due.append(box);
+      if (many) {
+        due.append(el("div", "left", `${g.count - chosen.length} of ${g.count} left to place. Tap a stat again to put more there.`));
+        if (chosen.length) {
+          const reset = el("button", "reset", "Start over"); reset.type = "button";
+          reset.addEventListener("click", () => { picks[g.kind] = []; render(); });
+          due.append(reset);
+        }
+      }
     });
     if (groups.length) {
-      const ready = groups.every((g) => picks[g.kind]);
+      const done = (g) => ((g.count || 1) > 1 ? (picks[g.kind] || []).length === g.count : !!picks[g.kind]);
+      const ready = groups.every(done);
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
       confirm.type = "button"; confirm.disabled = !ready;
       confirm.addEventListener("click", () => {
-        const msg = groups.map((g) => `${g.kind} ${picks[g.kind]}`).join("; ");
+        const msg = groups.flatMap((g) => [].concat(picks[g.kind]).map((id) => `${g.kind} ${id}`)).join("; ");
         send("Pantheon choose: " + msg, confirm);
       });
       due.append(confirm);
@@ -337,7 +368,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     }
     if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer, blocked);
-    const naming = renderNaming(s.talent_naming, blocked);
+    const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
     $("actions").hidden = blocked || naming || !choices.children.length;
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
@@ -359,11 +390,18 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   function choiceRow(o, message) {
     const row = el("div", "choice" + (o.oath ? " oath" : ""));
     const go = el("button", "go"); go.type = "button";
-    const head = el("span");
+    // The choice first; its odds, rule and terms sit below it in smaller type (owner, D-080 (17)).
+    const head = el("span", "label");
     if (o.n != null) head.append(el("span", "num", o.n + ". "));
-    if (o.tag) head.append(el("span", "tag", o.odds ? `${o.tag} ${o.odds}` : o.tag));
     head.append(document.createTextNode(o.label));
     go.append(head);
+    if (o.tag || o.odds) {
+      const odds = el("span", "odds");
+      if (o.tag) odds.append(el("span", "tag", o.tag));
+      if (o.odds) odds.append(document.createTextNode(o.odds));
+      go.append(odds);
+    }
+    if (o.rule) go.append(el("span", "rule", o.rule));
     if (o.terms) go.append(el("span", "terms", o.terms));
     go.addEventListener("click", () => send(message, go));
     row.append(go);
@@ -397,11 +435,12 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
-    box.append(el("h2", null, "Name your Talent"), el("div", "sub", `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`));
+    const sub = t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
+    box.append(el("h2", null, t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
     box.append(el("div", "talentrule", t.rule));
     const row = el("form", "namerow"); row.autocomplete = "off";
     const input = el("input"); input.value = t.name; input.maxLength = 40; input.setAttribute("aria-label", "Your Talent's name");
-    const go = el("button", "primary", "Name it"); go.type = "submit"; go.classList.add("go");
+    const go = el("button", "primary", t.optional ? "Rename" : "Name it"); go.type = "submit"; go.classList.add("go");
     const err = el("div", "err");
     row.addEventListener("submit", (ev) => {
       ev.preventDefault();
