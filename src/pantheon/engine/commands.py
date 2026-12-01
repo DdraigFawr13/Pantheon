@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from pantheon.engine.progression import offer_skills
+from pantheon.engine import talents
+from pantheon.engine.progression import offer_missed_picks, offer_skills
 from pantheon.engine.state import STATS
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, trait_of
@@ -96,6 +97,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     gods = {g.id: g for g in data.gods}
     for god_id in sim.state.opening_gods:  # Only a timeline made before D-059 drew opening gods.
         sim.emit("oath_offered", {"god": god_id, "oath": gods[god_id].first_oath})
+    if not sim.state.opening_gods:  # A timeline from before D-059 keeps its old order.
+        talents.ensure_talent_offer(sim)  # The Talent is the first pick, before class (D-080 (17)).
 
 
 def choose_class(sim: Simulation, class_id: str) -> None:
@@ -125,6 +128,7 @@ def choose_attunement(sim: Simulation, element: str) -> None:
     sim.emit("attuned", {"element": element})
     if not sim.state.affinities.get(element):  # Attuning opens the element's affinity (G-36, D-063).
         sim.emit("affinity_raised", {"affinity": element, "rank": 1})
+    offer_missed_picks(sim)  # The Level 1 spell its class could not offer before the element (D-080 (13)).
 
 
 def allocate_point(sim: Simulation, stat: str) -> None:

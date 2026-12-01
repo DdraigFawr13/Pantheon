@@ -57,7 +57,13 @@ from pantheon.engine.preview import (
     stamp_odds,
     strip_markers,
 )
-from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
+from pantheon.engine.progression import (
+    choose_evolution,
+    evolution_options,
+    missed_skill_offers,
+    offer_missed_picks,
+    pick_skill,
+)
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Foe, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
@@ -375,11 +381,13 @@ class Session:
         state = self.db.load_state(tid)
         if not state.created:
             raise SessionError("Create the character first with `session create`.")
-        if talents.due(state) or (
-            self.world.data and talents.swap_due(state, self.world.data)
-        ):  # A Talent offer or the one swap (S2, D-079).
+        data = self.world.data
+        if data and (
+            talents.due(state) or talents.swap_due(state, data) or missed_skill_offers(state, data)
+        ):  # A Talent offer, the one swap (S2, D-079), or a missed class skill pick (D-080 (13)).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
+            offer_missed_picks(sim)
             self.commit_commands(sim)
             state = sim.state
             for line in ledger_lines(sim.events, self.world.data):
@@ -718,11 +726,7 @@ class Session:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         if state.talent_offers:
             due.append("talent: " + ", ".join(_talent_option(data, o) for o in state.talent_offers))
-        if talents.needs_name(state):
-            known = talents.summary(state, data) or {}
-            base = known.get("base")
-            due.append(f'talent_name: a name for {base} (to keep it: `session choose talent_name "{base}"`)')
-        return due
+        return due  # A Talent's name is optional and never due (D-080 (11)).
 
     def choice_groups(self, state: GameState) -> list[dict[str, Any]]:
         """The same choices as `choices_due`, with display names, so the page can ask them all at once."""
@@ -1096,7 +1100,9 @@ class Session:
             "trait": trait.name if trait else "",
             "attunement": (state.attunement or "").capitalize(),
             "talent": talents.summary(state, data),
-            "talent_naming": talents.summary(state, data) if talents.needs_name(state) else None,
+            "talent_naming": (  # An optional rename, never a gate (D-080 (11)).
+                {**(talents.summary(state, data) or {}), "optional": True} if talents.unnamed(state) else None
+            ),
             "fight": self.fight_data(state),
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),

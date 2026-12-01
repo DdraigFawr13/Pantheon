@@ -13,7 +13,7 @@ from typing import Any
 from pantheon.engine import talents
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
-from pantheon.engine.loot import foes_down_xp, victory_loot
+from pantheon.engine.loot import pay_kills, victory_loot
 from pantheon.engine.magic import (
     CLEAN,
     HELD,
@@ -34,6 +34,7 @@ from pantheon.engine.magic import (
     tick_conditions,
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
+from pantheon.engine.progression import settle_levels
 from pantheon.engine.state import STATS, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
@@ -135,6 +136,7 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
         return 0
     gap = foe.tier - sim.state.tier
     percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
+    percent = percent * table.threats[foe.threat].damage_percent // 100  # Minions hit softer (D-080 (2)).
     trait = trait_of(sim.state, sim.rules.data)
     fight = sim.state.fight
     if trait and fight and fight.cursed == foe.id:
@@ -189,12 +191,18 @@ def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False) -> dict[s
     return gained if any(gained.values()) else {}
 
 
+def _then(data: GameData, intent_id: str) -> str | None:
+    """The intent that always follows this one: a guard shows a heavy blow next (D-080 (4))."""
+    return next(i.then for i in data.combat.intents if i.id == intent_id)
+
+
 def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
-    """A foe's next intent: the first foreseen one if Omens drew any, else a fresh draw (Intent sight)."""
+    """A foe's next intent: the first foreseen one if Omens drew any, else the one its intent leads to, else a
+    fresh draw (Intent sight)."""
     if foe.intent_queue:
         used.append(foe.id)
         return foe.intent_queue[0]
-    return _draw_intent(sim)
+    return _then(sim.rules.data, foe.intent) or _draw_intent(sim)
 
 
 def _end_exchange(
@@ -211,6 +219,7 @@ def _end_exchange(
     assert state.fight is not None
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
     dropped += burned
+    pay_kills(sim)  # Each foe's XP as it falls (D-080 (8)).
     wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or ("victory" if not state.fight.standing else None)
     used: list[str] = []
@@ -243,10 +252,10 @@ def _end_exchange(
         },
     )
     if result:
-        foes_down_xp(sim)
         if result == "victory":
             victory_loot(sim)
         sim.emit("fight_ended", {"result": result})
+        settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
 
 
 def _next_intents(sim: Simulation) -> str:
@@ -297,14 +306,15 @@ def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None
 
 def _land(
     sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any]
-) -> tuple[int, str]:
+) -> tuple[int, str, int]:
     """A hit after guard: its element and pair steps, the clamp, then `foe_hit` (Build rules, hit order).
 
-    A shatter takes the burning off. Returns (hits, the reason in brackets for the summary, or "")."""
+    A shatter takes the burning off. Returns (hits, the reason in brackets for the summary or "", the hits the
+    clamp left over)."""
     data = sim.rules.data
     mine = skill_affinities(sim.state, data, skill) if skill is not None else []
-    hits, element, pair = hits_after_modifiers(data, foe, skill, hits, mine)
-    hits = min(hits, foe.hits_left)
+    wanted, element, pair = hits_after_modifiers(data, foe, skill, hits, mine)
+    hits = min(wanted, foe.hits_left)
     affinity = _element_named(data, foe, mine, element)
     why = [
         f"weak to {affinity}" if element == "weak" else f"resists {affinity}" if element else "",
@@ -320,7 +330,7 @@ def _land(
     if hits and ended and foe.conditions.get(ended):
         sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
     said = ", ".join(w for w in why if w)
-    return hits, f" ({said})" if said else ""
+    return hits, f" ({said})" if said else "", wanted - hits
 
 
 def _bolt_extras(
@@ -335,10 +345,29 @@ def _bolt_extras(
     count = (size["extra_targets"] if skill.form == "bolt" else 0) + extra_count(state, sim.rules.data, skill)
     for other in bolt_targets(state.fight, target, count):
         ids.append(other.id)
-        hits, why = _land(sim, other, 0 if _guarded(sim.rules.data, other) else 1, skill, {"source": "bolt"})
+        hits, why, _ = _land(
+            sim, other, 0 if _guarded(sim.rules.data, other) else 1, skill, {"source": "bolt"}
+        )
         dropped += 1 if hits and not other.hits_left else 0
         words.append(_taken(other.name, hits, other.hits_left, f" from {skill.name}{why}"))
     return ids, words, dropped
+
+
+def _carry(sim: Simulation, felled: Foe, spare: int) -> tuple[int, str]:
+    """A Triumph's extra hit that its target did not need goes on to the next foe still standing, through
+    that foe's guard (D-080 (3)). Returns (foes it dropped, the summary words)."""
+    fight = sim.state.fight
+    assert fight is not None
+    other = next((f for f in fight.standing if f.id != felled.id), None)
+    if other is None or spare <= 0:
+        return 0, ""
+    hits = max(0, spare - (1 if _guarded(sim.rules.data, other) else 0))
+    hits, _, _ = _land(sim, other, hits, None, {"source": "carry"})
+    if not hits:
+        return 0, f"{other.name}'s guard turns the Triumph's carry."
+    if not other.hits_left:
+        return 1, f"{other.name} falls to the Triumph's carry."
+    return 0, _taken(other.name, hits, other.hits_left, " from the Triumph's carry")
 
 
 def _attack(
@@ -364,10 +393,16 @@ def _attack(
         hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
     if form != "strike" and _guarded(data, foe):
         hits = max(0, hits - 1)
-    hits, why = _land(sim, foe, hits, skill, {})
+    hits, why, spare = _land(sim, foe, hits, skill, {})
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
     words = [_taken(foe.name, hits, left, why)]
+    if outcome is Outcome.TRIUMPH and spare and not left:
+        carried, carry_words = _carry(
+            sim, foe, min(spare, table.attack_hits["triumph"] - table.attack_hits["success"])
+        )
+        dropped += carried
+        words.append(carry_words)
     if form in ("bolt", "strike") and skill is not None:
         reaches = form == "bolt" or extra_count(state, data, skill)
         extra, said, more = _bolt_extras(sim, foe.id, skill, size) if reaches else ([], [], 0)
@@ -497,7 +532,9 @@ def resolve_exchange(
     burning = (
         [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
     )
+    hp = state.hp
     _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled)
+    words.append(_mended(sim, hp))
     words += [
         f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
         for f in burning
@@ -517,6 +554,17 @@ def resolve_exchange(
     }
 
 
+def _mended(sim: Simulation, hp: int) -> str:
+    """HP an Oath's gift mended at the exchange's end, and the HP after it, so the prose never gives the HP
+    from before the mending (D-080 (14))."""
+    ended = next(p for t, p in reversed(sim.events) if t == "exchange_ended")
+    healed = ended.get("oath_regen", {}).get("hp", 0)
+    if not healed:
+        return ""
+    by = (ended.get("oath_gifts") or ["The Oath"])[0]
+    return f"{by} mends {healed} HP, to {hp + healed}."
+
+
 def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     """Omens: once a fight, draw a foe's next intents now on the `combat` stream (Intent sight)."""
     state, data = sim.state, sim.rules.data
@@ -531,7 +579,11 @@ def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     foe = next((f for f in fight.standing if f.id == foe_id), None)
     if foe is None:
         raise Rejected(f"foe must be one of {[f.id for f in fight.standing]}")
-    intents = [_draw_intent(sim) for _ in range(count)]
+    intents: list[str] = []
+    last = foe.intent
+    for _ in range(count):  # Foreseen intents follow the same `then` rule as play (D-080 (4)).
+        last = _then(data, last) or _draw_intent(sim)
+        intents.append(last)
     sim.emit("intents_foreseen", {"foe": foe.id, "name": foe.name, "intents": intents})
     return {"foe": foe.id, "intents": intents}
 

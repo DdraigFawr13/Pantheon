@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine.checks import odds_band, shown_chance
 from pantheon.engine.state import xp_to_next
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli.app import main
@@ -361,7 +362,7 @@ def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) ->
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))
     kinds = [g["kind"] for g in screen["choice_groups"]]
-    assert kinds == ["class", "profession"]  # Both asked at once.
+    assert kinds == ["class", "profession", "talent"]  # All asked at once; the Talent at creation (D-080).
     assert screen["choice_groups"][0]["options"][0]["name"][0].isupper()
     assert all(o["blurb"] and o["trait"] for o in screen["choice_groups"][0]["options"])
     assert len(screen["class_catalogue"]) == len(screen["choice_groups"][0]["options"])
@@ -628,8 +629,8 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     game("begin", "I climb the slick wall")
     code, out = game("tool", "request_check", CLIMB)
     assert code == 0
-    assert "Preview" in out and "Agility check, hard" in out and "%" in out
-    shown = int(out.split("Agility check, hard: ")[1].split("%")[0])
+    assert "Preview" in out and "Agility check, hard: " in out and "%" not in out  # Odds as words (D-080).
+    shown = out.split("Agility check, hard: ")[1].split("\n")[0]
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
         assert tid is not None
@@ -637,7 +638,7 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     code, out = game("go")
     assert code == 0
     engine = json.loads(out.split("Engine check: ")[1].split("\n")[0])
-    assert engine["chance"] == shown  # The roll uses exactly the previewed odds (D-036).
+    assert odds_band(shown_chance(engine["chance"])) == shown  # The roll uses the previewed odds (D-036).
 
 
 def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game) -> None:
@@ -1011,7 +1012,9 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     game("screen", str(out_file))
     screen = json.loads(out_file.read_text(encoding="utf-8"))
     assert screen["talent_naming"]["base"] == screen["talent"]["name"]
-    assert game("begin")[0] == 1  # Naming waits before play goes on.
+    assert screen["talent_naming"]["optional"] is True  # Naming is optional and never a gate (D-080 (11)).
+    assert game("begin")[0] == 0  # Play goes on without a name...
+    assert game("abandon")[0] == 0  # ...and the player may still name it later.
     assert game("choose", "talent_name", "Salt Luck")[0] == 0
     game("screen", str(out_file))
     screen = json.loads(out_file.read_text(encoding="utf-8"))

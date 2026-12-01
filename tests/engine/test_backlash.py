@@ -188,7 +188,7 @@ def test_d056_backlash_shows_on_the_ledger(monkeypatch: pytest.MonkeyPatch, forc
     lines = ledger_lines(done["events"], sim.rules.data)
     flavour = sim.rules.data.backlash.flavour["storm"]  # type: ignore[union-attr]
     assert (
-        f"[bold]Backlash[/bold] from Spark Bolt (20% over, 40% Injury risk, rolled 75): {flavour} "
+        f"[bold]Backlash[/bold] from Spark Bolt (20% over, Injury risk possible): {flavour} "
         "No pool regen in fights until a full rest."
     ) in lines
 

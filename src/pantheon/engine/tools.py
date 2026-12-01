@@ -38,7 +38,7 @@ from pantheon.engine.checks import (
 )
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
 from pantheon.engine.hooks import add_hook
-from pantheon.engine.loot import foes_down_xp, format_cp, roll_loot, scaled
+from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled
 from pantheon.engine.oaths import (
     after_standing_gain,
     breach,
@@ -49,7 +49,7 @@ from pantheon.engine.oaths import (
     oath_of,
     raise_level,
 )
-from pantheon.engine.progression import evolution_options, gain_xp, level_up, skill_rank_cap
+from pantheon.engine.progression import evolution_options, gain_xp, level_up, settle_levels, skill_rank_cap
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
@@ -634,6 +634,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
     table = sim.rules.data.rewards
     if state.level == 0:
         raise Rejected("the Unwritten have no level and gain no XP")
+    if any(t == "fight_ended" for t, _ in sim.events):
+        raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-047).
     if sim.xp_this_turn + amount > table.xp_per_turn_cap:
         raise Rejected("this turn has reached its XP limit")
@@ -1238,8 +1240,9 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
         raise Rejected("there is no fight to end")
     if sim.state.downed:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
-    foes_down_xp(sim)
+    pay_kills(sim)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
+    settle_levels(sim)
     return {"fight_over": True}
 
 

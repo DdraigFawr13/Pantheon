@@ -176,7 +176,7 @@ def test_eng12_ledger_shows_the_fight() -> None:
     assert lines == [
         "Hound takes 2 hits",
         "Hound takes 1 hit",
-        "Overspent bolt: 20% Injury risk, rolled 7",
+        "Overspent bolt: Injury risk unlikely",
         "[bold]The fight ends:[/bold] you got away",
         "[red]Level lost: now Level 2[/red]",
     ]

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, odds_band
 from pantheon.engine.state import GameState
 from pantheon.engine.tools import check_preview
 from pantheon.world.schemas import GameData
@@ -45,11 +45,11 @@ def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, An
 
 
 def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
-    """The odds as the player sees them, from the same calculation as the roll (D-036)."""
+    """The odds as the player sees them, a word from the same calculation as the roll (D-036, D-080 (18))."""
     odds = check_preview(state, data, check)
     if odds.shown is not None:
-        return f"{odds.shown}%"
-    return "sure" if odds.outcome is Outcome.SUCCESS else "no chance"
+        return odds_band(odds.shown)
+    return "certain" if odds.outcome is Outcome.SUCCESS else "no chance"
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
