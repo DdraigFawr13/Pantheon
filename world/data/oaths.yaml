@@ -1,8 +1,141 @@
-# world/power_tiers.md, Oaths.
-- {id: open_hand, name: Open Hand, god: veshra, affinity: mind, perk: "Sense a knowing falsehood in spoken words", burden: "Shall not knowingly lie or break a sworn word"}
-- {id: held_line, name: Held Line, god: kaul, affinity: iron, perk: "+10 on checks defending others; resist fear", burden: "Shall not abandon a charge or yield a held position unordered"}
-- {id: turning_tide, name: Turning Tide, god: ysmere, affinity: tide, perk: "Recover 5 % HP each exchange; sense coming weather", burden: "Shall not remain in one place longer than 30 days"}
-- {id: last_rest, name: Last Rest, god: maru_ghen, affinity: death, perk: "Speak to the recently dead", burden: "Shall not raise or bind the dead; shall see the dying properly buried"}
-- {id: kept_light, name: Kept Light, god: ilvane, affinity: light, perk: "One prophetic glimpse per level-up; see in darkness", burden: "Shall not conceal a danger one has foreseen"}
-- {id: fair_wager, name: Fair Wager, god: drovash, affinity: shadow, perk: "Reroll one failed check per day", burden: "Shall honor any wager accepted; shall not cheat the unaware"}
-- {id: long_hunt, name: Long Hunt, god: hurrow, affinity: beast, perk: "Track any quarry; +10 on Wilds checks", burden: "Shall not hunt for sport; shall not enclose the wild"}
+# world/power_tiers.md, Oaths. Gifts and tests: the Oath spec (docs/specs/oaths.md, D-059, D-060), wording
+# approved by the owner on the Oath S2 form (https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87). `perk` is kept
+# for old saves only and is no longer shown.
+- id: open_hand
+  name: Open Hand
+  god: veshra
+  affinity: mind
+  perk: "Sense a knowing falsehood in spoken words"
+  burden: "Shall not knowingly lie or break a sworn word"
+  gifts:
+    sworn:
+      - {id: lie_sense, name: "Lie sense", kind: story, text: "You know when a speaker knowingly lies"}
+    favoured:
+      - {id: open_hand_line, name: "Skill line", kind: skill_line, text: "A skill line of Veshra's"}
+      - {id: sworn_testimony, name: "Sworn testimony", kind: privilege, text: "Your sworn testimony counts as witnessed before an Assize"}
+    chosen:
+      - {id: truth_measure, name: "Truth's measure", kind: story, text: "You know how much of a statement is false"}
+      - {id: open_hand_class, name: "Evolved class", kind: class_option, text: "An evolved class of Veshra's opens"}
+  tests:
+    - "a lie would save an innocent"
+    - "an old promise binds you to an enemy"
+    - "a patron asks you to swear to something half true"
+- id: held_line
+  name: Held Line
+  god: kaul
+  affinity: iron
+  perk: "+10 on checks defending others; resist fear"
+  burden: "Shall not abandon a charge or yield a held position unordered"
+  gifts:
+    sworn:
+      - {id: forged_boon, name: "Forged boon", kind: item, params: {weapon: kauls_blade, shield: kauls_shield, step: 5}, text: "Kaul's forged boon: a blade (+5 on attacks) or a shield (blows 10 points softer), bound to your Oath"}
+    favoured:
+      - {id: held_line_line, name: "Skill line", kind: skill_line, text: "A skill line of Kaul's"}
+      - {id: tempered_boon, name: "Tempered boon", kind: item, params: {step: 5}, text: "The forged boon grows: +10 on attacks, or 15 points softer"}
+    chosen:
+      - {id: honed_boon, name: "Honed boon", kind: item, params: {step: 5}, text: "The forged boon grows again: +15 on attacks, or 20 points softer"}
+      - {id: ironmarch_officer, name: "Officer's standing", kind: privilege, text: "The Ironmarch treats you as an officer"}
+      - {id: held_line_class, name: "Evolved class", kind: class_option, text: "An evolved class of Kaul's opens"}
+  tests:
+    - "ordered to hold a gate while a friend is in danger elsewhere"
+    - "a superior abandons a post and orders you along"
+    - "a charge asks to be left behind"
+- id: turning_tide
+  name: Turning Tide
+  god: ysmere
+  affinity: tide
+  perk: "Recover 5 % HP each exchange; sense coming weather"
+  burden: "Shall not remain in one place longer than 30 days"
+  gifts:
+    sworn:
+      - {id: tide_mend, name: "Tide's mending", kind: regen, params: {percent: 5}, text: "At each exchange's end, above 0 HP, recover 5 % of max HP"}
+    favoured:
+      - {id: turning_tide_line, name: "Skill line", kind: skill_line, text: "A skill line of Ysmere's"}
+      - {id: league_passage, name: "League passage", kind: privilege, text: "Passage on any League ship"}
+    chosen:
+      - {id: tide_surge, name: "Tide's surge", kind: mend_boost, params: {multiplier: 2}, text: "Your mending heals twice as much"}
+      - {id: turning_tide_class, name: "Evolved class", kind: class_option, text: "An evolved class of Ysmere's opens"}
+  tests:
+    - "a sick friend needs nursing past your thirty days"
+    - "a good post asks you to stay a season"
+    - "a flood cuts the road out"
+- id: last_rest
+  name: Last Rest
+  god: maru_ghen
+  affinity: death
+  perk: "Speak to the recently dead"
+  burden: "Shall not raise or bind the dead; shall see the dying properly buried"
+  gifts:
+    sworn:
+      - {id: dead_speech, name: "Speech with the dead", kind: story, text: "You can speak with the recently dead"}
+    favoured:
+      - {id: last_rest_line, name: "Skill line", kind: skill_line, text: "A skill line of Maru-Ghen's"}
+      - {id: quiet_harvest, name: "Quiet harvest", kind: harvest, params: {percent: 5, restores_pools: false}, text: "When a foe you hit falls, recover 5 % of max HP"}
+    chosen:
+      - {id: grave_speech, name: "Grave speech", kind: story, text: "You can speak briefly with the dead at their graves"}
+      - {id: full_harvest, name: "Full harvest", kind: harvest, params: {percent: 5, restores_pools: true}, text: "A falling foe also restores 5 % of max mana and stamina"}
+      - {id: last_rest_class, name: "Evolved class", kind: class_option, text: "An evolved class of Maru-Ghen's opens"}
+  tests:
+    - "a dead friend's body is needed as proof far away"
+    - "a necromancer offers help against a worse threat"
+    - "a dying stranger in a place you must leave"
+- id: kept_light
+  name: Kept Light
+  god: ilvane
+  affinity: light
+  perk: "One prophetic glimpse per level-up; see in darkness"
+  burden: "Shall not conceal a danger one has foreseen"
+  gifts:
+    sworn:
+      - {id: lantern_search, name: "Lantern's search", kind: check_bonus, params: {amount: 10, flag: search}, text: "+10 on one search check a turn"}
+      - {id: dark_sight, name: "Dark sight", kind: story, text: "You see in darkness"}
+    favoured:
+      - {id: kept_light_line, name: "Skill line", kind: skill_line, text: "A skill line of Ilvane's"}
+      - {id: omens, name: "Omens", kind: intent_sight, params: {intents: 2}, text: "Once a fight, foresee a foe's next 2 intents"}
+    chosen:
+      - {id: true_sight, name: "True sight", kind: story, text: "You see through illusion"}
+      - {id: far_omens, name: "Far omens", kind: intent_sight, params: {intents: 3}, text: "Foresee 3 intents"}
+      - {id: kept_light_class, name: "Evolved class", kind: class_option, text: "An evolved class of Ilvane's opens"}
+  tests:
+    - "a vision of danger would panic a town"
+    - "a patron asks you to keep a foreseen death quiet"
+    - "telling a warning would reveal your source"
+- id: fair_wager
+  name: Fair Wager
+  god: drovash
+  affinity: shadow
+  perk: "Reroll one failed check per day"
+  burden: "Shall honor any wager accepted; shall not cheat the unaware"
+  gifts:
+    sworn:
+      - {id: second_throw, name: "Second throw", kind: reroll, params: {count: 1}, text: "Once a day, out of fights, reroll a failed check"}
+    favoured:
+      - {id: fair_wager_line, name: "Skill line", kind: skill_line, text: "A skill line of Drovash's"}
+      - {id: traders_favour, name: "Traders' favour", kind: privilege, text: "Traders offer you better prices and rare goods"}
+    chosen:
+      - {id: third_throw, name: "Third throw", kind: reroll, params: {count: 2}, text: "Reroll twice a day"}
+      - {id: fair_wager_class, name: "Evolved class", kind: class_option, text: "An evolved class of Drovash's opens"}
+  tests:
+    - "a wager made drunk comes due"
+    - "a mark who doesn't know the game asks to play"
+    - "a deal turns out worse than you thought"
+- id: long_hunt
+  name: Long Hunt
+  god: hurrow
+  affinity: beast
+  perk: "Track any quarry; +10 on Wilds checks"
+  burden: "Shall not hunt for sport; shall not enclose the wild"
+  gifts:
+    sworn:
+      - {id: wild_read, name: "Wild reading", kind: check_bonus, params: {amount: 10, flag: wilds}, text: "+10 on one wilds check a turn"}
+      - {id: tracker, name: "Tracker", kind: story, text: "You can track any quarry"}
+    favoured:
+      - {id: long_hunt_line, name: "Skill line", kind: skill_line, text: "A skill line of Hurrow's"}
+      - {id: first_strike, name: "First strike", kind: first_strike, params: {multiplier: 2}, text: "In a fight the story marks as tracked (once a day), your first clean hit counts double"}
+    chosen:
+      - {id: beast_companion, name: "Beast companion", kind: companion, text: "A beast companion of Hurrow's walks with you"}
+      - {id: long_hunt_class, name: "Evolved class", kind: class_option, text: "An evolved class of Hurrow's opens"}
+  tests:
+    - "a lord's hunt for sport needs a guide"
+    - "a village wants a wild wood fenced"
+    - "a trophy beast is easy to kill"
