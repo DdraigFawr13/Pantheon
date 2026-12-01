@@ -196,6 +196,8 @@ class Origin(_Strict):
     skill: str
     standing: dict[str, int]
     complication: str
+    kit: dict[str, int] = Field(default_factory=dict)  # Item id to count (G-25).
+    keepsakes: tuple[str, ...] = ()  # The kit's story items, which have no rules.
 
 
 class Origins(_Strict):
@@ -215,6 +217,31 @@ class PetitionTerms(_Strict):
     granted: int = Field(ge=0)
     ignored: int = Field(ge=0)
     days: int = Field(gt=0)
+
+
+class ShortRest(_Strict):
+    """A short rest's recovery, as shares of each maximum (world/power_tiers.md, Rest; G-15)."""
+
+    hp_percent: int = Field(ge=0, le=100)
+    mana_percent: int = Field(ge=0, le=100)
+    stamina_percent: int = Field(ge=0, le=100)
+    per_full_rest: int = Field(ge=0)
+
+
+class Training(_Strict):
+    """G-27: a day's training is one point toward the next rank; the next rank costs this x that rank."""
+
+    points_per_rank: int = Field(gt=0)
+    xp: str  # A key of Rewards.xp, given once per training call.
+    max_days: int = Field(gt=0)
+
+
+class ShardSale(_Strict):
+    """G-37: what the Tallyhouse pays for shards and fragments, as a share of the list price in copper."""
+
+    buy_percent: int = Field(ge=0, le=100)
+    shard_cp: dict[str, int]
+    fragment_cp: dict[str, int]
 
 
 class LootEntry(_Strict):
@@ -253,6 +280,15 @@ class Rewards(_Strict):
     heal_percent: dict[str, int]
     petition: PetitionTerms
     oath: OathTerms
+    short_rest: ShortRest
+    training: Training
+    shard_sale: ShardSale
+
+    @model_validator(mode="after")
+    def _training_xp_is_a_kind(self) -> Rewards:
+        if self.training.xp not in self.xp:
+            raise ValueError(f"training xp {self.training.xp} is not one of {sorted(self.xp)}")
+        return self
 
 
 class Item(_Strict):
@@ -272,8 +308,22 @@ class Item(_Strict):
         return self.kind in ("weapon", "armour")
 
 
-# Faction Standing keys as world/factions.md names them; god ids come from gods.yaml (m2c S3).
-STANDING_ENTITIES = ("hale", "tallyhouse", "convent", "lantern", "harbors", "underlanes", "ironmarch", "wilds")
+class EverydaySkill(_Strict):
+    """A mundane skill that is also a check category (world/power_tiers.md, Skills; G-13, G-14)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    covers: str
+
+
+class Faction(_Strict):
+    """One of the eight factions of world/factions.md, the Standing list (G-28)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    gods: tuple[str, ...]
+    region: str | None  # Its home region, or null for an order found in every city.
+    highest_tier: int = Field(ge=0, le=8)
 
 
 class Clock(_Strict):
@@ -391,6 +441,7 @@ class Trait(_Strict):
     form_bonus: int = Field(default=0, ge=0)
     form_stats: tuple[Stat, ...] = ()
     form_blocks_skills: bool = False
+    category_bonus: dict[str, int] = Field(default_factory=dict)  # Everyday skill id to a check bonus.
 
     @property
     def once_per_fight(self) -> str | None:
@@ -433,6 +484,8 @@ class GameData(_Strict):
     combat: Combat
     regions: Regions
     bounties: tuple[Bounty, ...]
+    everyday_skills: tuple[EverydaySkill, ...]
+    factions: tuple[Faction, ...]
     skills: tuple[Skill, ...] = ()
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
@@ -440,6 +493,12 @@ class GameData(_Strict):
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)
+
+    def faction_ids(self) -> tuple[str, ...]:
+        return tuple(f.id for f in self.factions)
+
+    def everyday_ids(self) -> tuple[str, ...]:
+        return tuple(s.id for s in self.everyday_skills)
 
     def item_of(self, item_id: str) -> Item | None:
         return next((i for i in self.items if i.id == item_id), None)

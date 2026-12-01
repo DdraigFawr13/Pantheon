@@ -196,6 +196,15 @@ def _bar(label: str, value: int, maximum: int) -> str:
     return f"{label:<8}{'█' * filled}{'░' * (_BAR_WIDTH - filled)} {value}/{maximum}"
 
 
+def _where(state: GameState, world: World) -> str:
+    """The known place and region the character is in (G-40)."""
+    assert world.data is not None
+    region = world.data.regions.region_of(state.region)
+    places = {p.id: p.name for p in world.data.regions.places} | {loc.id: loc.name for loc in state.locations}
+    here = region.name if region else state.region
+    return f"{places.get(state.place, state.place)}, {here}" if state.place else here
+
+
 def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
@@ -213,6 +222,7 @@ def sheet(state: GameState, world: World) -> Panel:
         "Skills: " + (", ".join(f"{s} {r}" for s, r in state.skills.items()) or "none"),
         "Oaths: " + ("; ".join(_oath_summary(o) for o in oath_list(state, world)) or "none"),
         "Standing: " + (", ".join(f"{e} {v:+d}" for e, v in state.standing.items()) or "none"),
+        "Where: " + _where(state, world),
     ]
     trait = trait_of(state, world.data) if world.data else None
     if trait is not None:
@@ -224,6 +234,8 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append("Titles: " + ", ".join(state.titles))
     if state.injuries:
         lines.append("Injuries: " + ", ".join(f"{i.stat} -{i.amount}" for i in state.injuries))
+    if state.keepsakes:
+        lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.inventory:
         names = {i.id: i.name for i in world.data.items}
         worn = set(state.equipped.values())
@@ -380,6 +392,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Class evolved:[/bold] {p['class_id']}, {p['stat']} +{p['bonus']}")
             case "time_advanced":
                 lines.append(f"[dim]Time passes ({p['reason']}).[/dim]")
+            case "short_rested":
+                lines.append(
+                    f"Short rest: +{p['hp']} HP, +{p['mana']} mana, +{p['stamina']} stamina ({p['reason']})"
+                )
+            case "arrived":
+                lines.append(f"[bold]Arrived:[/bold] {p['name']} ({p['region_name']})")
+            case "trained":
+                lines.append(f"Trained {p['skill']} for {p['days']} day{'s' if p['days'] > 1 else ''}")
+            case "injury_cured":
+                lines.append(f"[bold]Injury cured:[/bold] {p['stat']} +{p['amount']} ({p['skill']})")
             case "clock_advanced":
                 state = "[bold]has filled[/bold]" if p["filled"] else "moves"
                 lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}")

@@ -12,9 +12,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-01 **Oath S2 built on PR #38** (D-065 Assumed): a god notices a witnessed notable or grave deed at Standing 20+ and offers its Oath (one offer at a time; a refusal waits 30 days; an offer lapses after 30); `session swear <oath> [weapon|shield]`, `session refuse <oath>`; the Held Line's forged boon (Kaul's Blade or Shield, bound); rival hook on the first Oath; second Oath stays Sworn; `test_burden`, Breach (gifts suspended, Standing -20) and atonement petitions (90 days). Game page: offer box, Journal Oaths card, Codex shows Sworn only until reached (owner's answer). Canon (`canon:`): gifts and tests in `oaths.yaml`, god factions, boon items, Oath terms, `power_tiers.md` Oaths section. Mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (all approved). Next: Oath S3 (Sworn gifts work in play) in a fresh session.
+- 2026-12-01 **Oath S2 built on PR #38** (D-066 Assumed): a god notices a witnessed notable or grave deed at Standing 20+ and offers its Oath (one offer at a time; a refusal waits 30 days; an offer lapses after 30); `session swear <oath> [weapon|shield]`, `session refuse <oath>`; the Held Line's forged boon (Kaul's Blade or Shield, bound); rival hook on the first Oath; second Oath stays Sworn; `test_burden`, Breach (gifts suspended, Standing -20) and atonement petitions (90 days). Game page: offer box, Journal Oaths card, Codex shows Sworn only until reached (owner's answer). Canon (`canon:`): gifts and tests in `oaths.yaml`, god factions, boon items, Oath terms, `power_tiers.md` Oaths section. Mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (all approved). Next: Oath S3 (Sworn gifts work in play) in a fresh session.
+- 2026-12-01 **Canon engine slice built (D-065 Assumed)**: full rest 6 h and `short_rest`; everyday skills as check categories; Origin kits; `factions.yaml`; region and place as state with `travel_to`; tools `train`, `cure_injury`, `sell_shard`; Overcome for any approach; attuning grants rank 1; Codex god lines. `RULES_VERSION` 2026.12.1. New gaps G-44, G-45.
 - 2026-12-01 **Canon gaps answered (D-063) and the drafts approved (D-064)**: forms https://claude.ai/artifact/Aq1F7UgapWy5ndgA1s5oX4 and https://claude.ai/artifact/AXBH2fNTcGU6AF9xZtbk9V. Engine work waits for one build slice: D-063 (1) (G-18, G-24, G-27, G-36, G-37) and D-064 (3) (rest, skills, kits, factions.yaml, region state, Codex). M3.5 keeps G-17, G-29, G-33, G-34 and the Unwritten round.
-- Earlier entries (Oath S1 PR #36, master v5.3.0 PR #35, M2c S3 and M2d PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
+- Earlier entries (Oath S1, earlier canon-slice notes, PR #36, master v5.3.0 PR #35, M2c S3 and M2d PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
 
 ## Next
 
@@ -28,7 +29,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Pace: 9.9 h to Tier 2 against D-014's 7 h (estimate, D-047 (8)); the owner's fight playtest decides, with no preferred lever yet.
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)?
 - Do the D-038 clock rates hold in play?
-- Canon gaps answered and drafts approved (D-063, D-064); their engine slice is not scheduled yet.
+- D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages
 
@@ -39,7 +40,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 - Magic (D-056): round 1 https://claude.ai/artifact/XdSjaT6p9n6NaRSkGdQ989, round 2 https://claude.ai/artifact/AFzkN7dokoG6XfD67jsfx9, review https://claude.ai/artifact/WAczHUTtro8c2wJrFVD4V3, final (approved) https://claude.ai/artifact/Cqd5H3ujiTYAzgXRmwRL14, spec approval https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV (approved, D-058).
 - Oath S1 canon wording (approved, D-062): https://claude.ai/artifact/DuXJkPZL8sKy8VtaQ2Tqbu
-- Oath S2 mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approval form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (approved, D-065)
+- Oath S2 mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approval form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (approved, D-066)
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
 
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA

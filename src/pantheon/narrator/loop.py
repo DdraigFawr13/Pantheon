@@ -58,7 +58,10 @@ SCRIBE_PROMPT = (
     "a check_id or hazard:<name>). adjust_standing only if a named person or god who matters saw a deed. "
     "register_hook only for a new choice or person who should matter later. introduce_npc or "
     "introduce_location the first time an invented person or place matters, and reuse the known ones. "
-    "advance_time whenever the scene took real time, such as a journey or a sleep (rest also heals). "
+    "advance_time whenever the scene took real time, such as a journey or a sleep (rest is a full rest of "
+    "about six hours; short_rest is about an hour). travel_to when the character arrives at a known place. "
+    "train when the character spends days training a skill; cure_injury when their own healing skill cures "
+    "an Injury; sell_shard when they sell a shard at a Tallyhouse. "
     "send_petition if a sworn god asked a small thing; resolve_petition when one was done or refused. "
     "test_burden when a scene tested a sworn Oath's Burden: kept or broken (a broken Burden is a Breach). "
     "engage_clock if a tested deed touched a global clock's threads; advance_clock only for a witnessed "
@@ -92,6 +95,10 @@ SCRIBE_TOOLS = (
     "advance_clock",
     "take_bounty",
     "record_beat",
+    "travel_to",
+    "train",
+    "cure_injury",
+    "sell_shard",
     "grant_loot",
     "adjust_inventory",
     "adjust_currency",

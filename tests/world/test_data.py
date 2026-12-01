@@ -68,12 +68,16 @@ def _numbers(value: object) -> set[int]:
 
 
 def test_eng13_trait_text_numbers_match_combat_data() -> None:
-    classes = {c["id"]: c["trait"] for c in yaml.safe_load(_text("data/classes.yaml"))}
+    rows = {c["id"]: c for c in yaml.safe_load(_text("data/classes.yaml"))}
+    classes = {k: c["trait"] for k, c in rows.items()}
     traits = yaml.safe_load(_text("data/combat.yaml"))["traits"]
     mismatched = {}
     for class_id, entry in traits.items():
         assert classes[class_id].startswith(entry["name"] + ":"), class_id
         said = {int(n) for n in _TRAIT_NUMBER.findall(classes[class_id])}
+        fuse = rows[class_id].get("fragments_to_fuse")  # Kitcraft's fusing half lives in classes.yaml.
+        if fuse is not None:
+            said -= {fuse, 3}  # "from <fuse> fragments instead of 3", the default (power_tiers.md Shards).
         if not said <= _numbers(entry):
             mismatched[class_id] = sorted(said - _numbers(entry))
     assert mismatched == {}

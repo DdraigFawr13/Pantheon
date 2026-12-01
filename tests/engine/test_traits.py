@@ -89,8 +89,9 @@ def without_trait(sim: Simulation, check: dict[str, Any]) -> int:
     return chance(plain, check)
 
 
-def test_eng13_only_the_nine_solo_fight_traits_run() -> None:
+def test_eng13_only_the_nine_solo_fight_traits_and_kitcraft_run() -> None:
     assert set(DATA.combat.traits) == {
+        "hearthwright",  # Kitcraft's +10 on craft checks (G-14, D-065); it does nothing in a fight.
         "sellsword",
         "reaver",
         "fistsworn",
@@ -195,7 +196,7 @@ def test_eng13_attuned_spells_cost_less_and_land_surer_in_and_out_of_fights() ->
     spent = next(p for t, p in sim.events if t == "skill_spent")
     assert spent["cost"] == 16 and sim.state.mana >= mana - 16
     rolled = [p for t, p in sim.events if t == "check_resolved"][-1]
-    assert rolled["bonuses"] == [["Attuned", 5]]
+    assert rolled["bonuses"] == [["Dagger", 5], ["Attuned", 5]]  # The Origin kit's dagger is in hand (G-25).
 
 
 def test_eng13_surge_pays_mana_in_hp_but_never_to_zero() -> None:

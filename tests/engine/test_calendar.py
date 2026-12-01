@@ -18,7 +18,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
-from pantheon.world.schemas import STANDING_ENTITIES, Clock
+from pantheon.world.schemas import Clock
 from tests.conftest import WORLD as SHARED_WORLD
 
 WORLD_DIR = Path(__file__).resolve().parents[2] / "world"
@@ -114,7 +114,7 @@ def test_eng11_clock_table_agrees_with_canon() -> None:
 
 def test_clock_causes_are_tied_and_known() -> None:
     """J8: every clock has a cause; each is a known god or faction's Standing, or a beat of its own clock."""
-    entities = {*STANDING_ENTITIES, *DATA.god_ids()}
+    entities = {*DATA.faction_ids(), *DATA.god_ids()}
     for clock in DATA.clocks:
         assert clock.causes
         for cause in clock.causes:
@@ -161,7 +161,7 @@ def test_eng11_rest_takes_time_and_heals() -> None:
     assert sim.state.wounds > 0
     advance(sim, "rest")
     assert sim.state.wounds == 0
-    assert sim.state.minutes == 8 * 60
+    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
 
 
 def test_eng11_healing_by_rest_takes_the_same_time_and_cannot_repeat() -> None:
@@ -169,15 +169,15 @@ def test_eng11_healing_by_rest_takes_the_same_time_and_cannot_repeat() -> None:
     hurt = apply_tool(sim, "apply_effect", {"kind": "damage", "source": "hazard:fall", "reason": "x"})
     assert hurt.accepted
     assert apply_tool(sim, "apply_effect", {"kind": "heal", "source": "rest", "reason": "slept"}).accepted
-    assert sim.state.minutes == 8 * 60
+    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
     assert not apply_tool(sim, "advance_time", {"span": "rest", "reason": "again"}).accepted
-    assert sim.state.minutes == 8 * 60
+    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
 
 
 def test_eng11_rest_without_wounds_only_passes_time() -> None:
     sim = sworn()
     advance(sim, "rest")
-    assert sim.state.minutes == 8 * 60
+    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
     assert not any(type_ == "effect_applied" for type_, _ in sim.events)
 
 

@@ -599,7 +599,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.threat], [["sub", `Met ${b.met} · brought down ${b.down}`]])),
       classes: (c.classes || s.class_catalogue || []).map((k) => entry(k.name, [k.stats], [["pblurb", k.blurb], ["ptrait", k.trait]], k.current && "Yours")),
       peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),
-      gods: (c.gods || []).map((g) => entry(g.name, [g.affinities], [["sub", `Favours: ${g.favours}`],
+      gods: (c.gods || []).map((g) => entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Favours: ${g.favours}`],
         ...(g.oaths || []).flatMap((o) => [["ptrait", o.name], ...o.ladder.map(([k, v]) => ["sub", `${k}: ${v}`]), ["sub", `Burden: ${o.burden}`]])], g.sworn && g.sworn)),
     };
   }

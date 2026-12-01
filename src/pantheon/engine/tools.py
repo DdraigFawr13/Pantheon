@@ -17,6 +17,7 @@ from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
     SEASON_DAYS,
+    SHORT_REST_MINUTES,
     clock_value,
     close_bounty,
     counted_days,
@@ -38,7 +39,7 @@ from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_f
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import foes_down_xp, format_cp, roll_loot, scaled
 from pantheon.engine.oaths import after_standing_gain, breach, oath_of
-from pantheon.engine.progression import evolution_options, gain_xp, level_up
+from pantheon.engine.progression import RARITIES, evolution_options, gain_xp, level_up, skill_rank_cap
 from pantheon.engine.state import STATS, Action, GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
@@ -49,11 +50,12 @@ MAX_STANDING_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
 MAX_NPCS_PER_TURN = 2
 MAX_LOCATIONS_PER_TURN = 1
-HOME_REGION = "ford_reaches"  # Until the character's region is state (G-40), its Tier cap binds every call.
+HEALING_PROFESSIONS = ("physician",)  # Whose Rare Medicine cures an Injury (G-18; D-065 Assumed).
 _SPANS = {  # Minutes in one, and the most one call may ask for.
     "minutes": (1, 240),
     "hours": (60, 24),
     "rest": (REST_MINUTES, 1),
+    "short_rest": (SHORT_REST_MINUTES, 1),
     "day": (MINUTES_PER_DAY, 1),
     "days": (MINUTES_PER_DAY, 90),
 }
@@ -88,9 +90,13 @@ class RequestCheck(_Args):
     challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
     approach: Approach = Field(default=Approach.OTHER, description="force for direct force, else other.")
     skill: str | None = Field(default=None, description="A skill on the sheet that applies, if any.")
+    category: str | None = Field(
+        default=None,
+        description="The everyday skill this check falls under, if any; a skill that is one names itself.",
+    )
     stakes: str = Field(default="", description="What is at risk, in a few words.")
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
-        default=None, description="An Overcome Condition, for direct force far above the character's tier."
+        default=None, description="An Overcome Condition, for an action far above the character's tier."
     )
 
 
@@ -163,10 +169,44 @@ class RegisterHook(_Args):
 
 
 class AdvanceTime(_Args):
-    """Move the calendar when time really passes: a walk, a journey, a night's sleep. rest also heals."""
+    """Move the calendar when time really passes: a walk, a journey, a night's sleep.
 
-    span: Literal["minutes", "hours", "rest", "day", "days"]
-    count: int = Field(default=1, ge=1, description="How many of that span; rest and day are always 1.")
+    rest is a full rest, about six hours somewhere safe, and refills everything; short_rest is about an hour
+    anywhere not hostile and recovers a little. Nobody rests in a rift or on hostile ground.
+    """
+
+    span: Literal["minutes", "hours", "rest", "short_rest", "day", "days"]
+    count: int = Field(default=1, ge=1, description="How many of that span; rests and day are always 1.")
+    reason: str
+
+
+class TravelTo(_Args):
+    """The character arrives at a known place: a canon place or one introduced earlier. Time is separate."""
+
+    place: str = Field(description="A place id or name.")
+    reason: str
+
+
+class Train(_Args):
+    """The character spends whole days training one skill. The engine passes the time and sets the gain."""
+
+    skill: str = Field(description="A skill on the sheet, or an everyday skill to learn from nothing.")
+    days: int = Field(ge=1, description="Whole days spent training.")
+    reason: str
+
+
+class CureInjury(_Args):
+    """Cure a lasting Injury with the character's own Rare or better Life or healing profession skill."""
+
+    skill: str = Field(description="The skill on the sheet that heals.")
+    injury: int = Field(default=0, ge=0, description="Which Injury, counting from 0 in the sheet's order.")
+    reason: str
+
+
+class SellShard(_Args):
+    """At a Tallyhouse, sell one held shard or fragment. The engine sets the price: half the list price."""
+
+    index: int = Field(ge=0, description="Which shard, counting from 0 in the sheet's order.")
     reason: str
 
 
@@ -331,6 +371,7 @@ def _check_request(
     elif args.overcome == "divine_favor":
         best = max((state.standing.get(g, 0) for g in data.god_ids()), default=0)
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
+    category = _category(data, args)
     return CheckRequest(
         difficulty=args.difficulty,
         stat=state.stats[args.stat],
@@ -339,8 +380,21 @@ def _check_request(
         challenge_tier=args.challenge_tier,
         approach=args.approach,
         overcome=overcome,
-        bonus=sum(n for _, n in bonuses(state, data, args.stat, args.skill, move, target, activating)),
+        bonus=sum(
+            n for _, n in bonuses(state, data, args.stat, args.skill, move, target, activating, category)
+        ),
     )
+
+
+def _category(data: GameData, args: RequestCheck) -> str | None:
+    """The check's everyday skill (G-14): named, or the skill used when it is one, or none."""
+    everyday = data.everyday_ids()
+    if args.category is not None:
+        if args.category.lower() not in everyday:
+            raise Rejected(f"category must be an everyday skill: {', '.join(everyday)}")
+        return args.category.lower()
+    skill = (args.skill or "").lower()
+    return skill if skill in everyday else None
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
@@ -364,7 +418,8 @@ def _roll_check(
 ) -> dict[str, Any]:
     state = sim.state
     request = _check_request(state, sim.rules.data, args, move, target)
-    found = bonuses(state, sim.rules.data, args.stat, args.skill, move, target)
+    category = _category(sim.rules.data, args)
+    found = bonuses(state, sim.rules.data, args.stat, args.skill, move, target, category=category)
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
     check_id = f"c{state.checks_made + 1}"
@@ -387,6 +442,8 @@ def _roll_check(
         "automatic": result.automatic,
         "overcome_applied": result.overcome_applied,
     }
+    if category:
+        event["category"] = category
     if found:
         event["bonuses"] = [[name, amount] for name, amount in found]  # Shown on the Ledger line (D-045).
     sim.emit("check_resolved", event)
@@ -533,8 +590,24 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         raise Rejected(f"at most {most} {args.span} in one call")
     if args.span == "rest" and sim.rested:
         raise Rejected("the character has already rested this turn")
+    short = sim.rules.data.rewards.short_rest
+    if args.span == "short_rest" and state.short_rests >= short.per_full_rest:
+        raise Rejected(f"at most {short.per_full_rest} short rests between full rests; rest fully first")
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
-    if args.span == "rest" and _rest_helps(state):
+    if args.span == "short_rest":
+        pass_time(sim, SHORT_REST_MINUTES, args.span, args.reason)
+        sim.emit(
+            "short_rested",
+            {
+                "hp": min(state.wounds, math.ceil(state.max_hp * short.hp_percent / 100)),
+                "mana": min(max(state.mana_spent, 0), math.ceil(state.max_mana * short.mana_percent / 100)),
+                "stamina": min(
+                    max(state.stamina_spent, 0), math.ceil(state.max_stamina * short.stamina_percent / 100)
+                ),
+                "reason": args.reason,
+            },
+        )
+    elif args.span == "rest" and _rest_helps(state):
         _apply_effect(sim, ApplyEffect(kind="heal", source="rest", reason=args.reason))
     else:
         sim.rested = sim.rested or args.span == "rest"
@@ -740,10 +813,10 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     for notable in data.regions.notables:
         if _same_name(words, _words(notable.name)):
             raise Rejected(f"{notable.name} is already known (regions.yaml notables)")
-    home = data.regions.region_of(HOME_REGION)
-    cap = home.tier_cap if home else None
-    if cap is not None and args.tier > cap:
-        raise Rejected(f"nobody above Tier {cap} can be met yet (regions.yaml, home region cap)")
+    here = data.regions.region_of(state.region)
+    cap = here.tier_cap if here else None
+    if here is not None and cap is not None and args.tier > cap:
+        raise Rejected(f"nobody above Tier {cap} lives in {here.name} (regions.yaml cap)")
     _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
     payload = {
         "id": "_".join(words),
@@ -782,6 +855,127 @@ def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, A
     }
     sim.emit("location_introduced", payload)
     return payload
+
+
+def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
+    """Arrive at a known place (G-40): the region, and so the Tier cap, follow the character."""
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
+        raise Rejected("a fight must end before anyone travels")
+    wanted = args.place.strip().lower()
+    words = _words(args.place)
+    known = [(p.id, p.name, p.region) for p in data.regions.places]
+    known += [(loc.id, loc.name, loc.region) for loc in state.locations]
+    match = next((k for k in known if k[0] == wanted), None) or next(
+        (k for k in known if words and _words(k[1]) == words), None
+    )
+    if match is None:
+        raise Rejected(f"there is no known place {args.place}; introduce_location it first")
+    place, name, region_id = match
+    if place == state.place:
+        raise Rejected(f"the character is already at {name}")
+    region = data.regions.region_of(region_id)
+    _count(sim, "travel_to", 1, "at most 1 arrival a turn")
+    payload = {
+        "place": place,
+        "name": name,
+        "region": region_id,
+        "region_name": region.name if region else region_id,
+        "reason": args.reason,
+    }
+    sim.emit("arrived", payload)
+    return {"place": place, "region": region_id}
+
+
+def _train(sim: Simulation, args: Train) -> dict[str, Any]:
+    """G-27: whole days of training give progress toward one skill's next rank, and a little XP."""
+    state, data = sim.state, sim.rules.data
+    terms = data.rewards.training
+    if state.fight is not None:
+        raise Rejected("nobody trains in a fight")
+    if args.days > terms.max_days:
+        raise Rejected(f"at most {terms.max_days} days of training in one call")
+    skill = args.skill.strip().lower()
+    if skill not in state.skills and skill not in data.everyday_ids():
+        raise Rejected(f"{args.skill} is not on the sheet, and only everyday skills are learned from nothing")
+    rank = state.skills.get(skill, 0)
+    used = skill_data(data, skill)
+    cap = skill_rank_cap(state, used.affinity if used else None)
+    if rank >= cap:
+        raise Rejected(f"{skill} is at its cap of {cap} for now")
+    _count(sim, "train", 1, "training happens once a turn")
+    progress = state.skill_progress.get(skill, 0) + args.days
+    new_rank = rank
+    while new_rank < cap and progress >= terms.points_per_rank * (new_rank + 1):
+        progress -= terms.points_per_rank * (new_rank + 1)
+        new_rank += 1
+    pass_time(sim, args.days * MINUTES_PER_DAY, "training", args.reason)
+    sim.emit("trained", {"skill": skill, "days": args.days, "progress": progress, "reason": args.reason})
+    if new_rank > rank:
+        rarity = state.skill_rarity.get(skill, "common")
+        sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
+    xp = 0
+    if state.level > 0:
+        amount = scaled(data.rewards.xp[terms.xp], state, data)
+        if sim.xp_this_turn + amount <= data.rewards.xp_per_turn_cap:
+            sim.xp_this_turn += amount
+            gain_xp(sim, amount, terms.xp, f"training {skill}")
+            xp = amount
+    return {
+        "skill": skill,
+        "rank": new_rank,
+        "progress": progress,
+        "next_rank_at": terms.points_per_rank * (new_rank + 1),
+        "xp": xp,
+    }
+
+
+def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
+    """G-18: a Rare or better Life skill, or a Rare or better healing profession skill, cures an Injury."""
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
+        raise Rejected("an Injury is tended after the fight")
+    if args.injury >= len(state.injuries):
+        raise Rejected("the character has no Injury to cure there")
+    skill = args.skill.strip().lower()
+    if skill not in state.skills:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    rarity = state.skill_rarity.get(skill, "common")
+    if RARITIES.index(rarity) < RARITIES.index("rare"):
+        raise Rejected(f"curing an Injury needs a Rare or better skill; {skill} is {rarity}")
+    used = skill_data(data, skill)
+    life = used is not None and used.affinity == "life"
+    healer = skill == "medicine" and state.profession in HEALING_PROFESSIONS
+    if not (life or healer):
+        raise Rejected("only a Life skill, or Medicine in a healing profession, cures an Injury")
+    injury = state.injuries[args.injury]
+    payload = {
+        "index": args.injury,
+        "stat": injury.stat,
+        "amount": injury.amount,
+        "skill": skill,
+        "reason": args.reason,
+    }
+    sim.emit("injury_cured", payload)
+    return {"stat": injury.stat, "restored": injury.amount}
+
+
+def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
+    """G-37: the Tallyhouse buys shards and fragments at half the list price (world/economy.md)."""
+    state, sale = sim.state, sim.rules.data.rewards.shard_sale
+    if state.fight is not None:
+        raise Rejected("nobody trades in a fight")
+    if args.index >= len(state.shards):
+        raise Rejected("there is no such shard")
+    shard = state.shards[args.index]
+    prices = sale.fragment_cp if shard.fragment else sale.shard_cp
+    kind = "fragment" if shard.fragment else "shard"
+    if shard.rarity not in prices:
+        raise Rejected(f"a {shard.rarity} {kind} is not sold openly; no Tallyhouse buys it")
+    paid = prices[shard.rarity] * sale.buy_percent // 100
+    sim.emit("shard_used", {"index": args.index})
+    sim.emit("currency_changed", {"delta_cp": paid, "reason": f"sold a {shard.rarity} {shard.target} {kind}"})
+    return {"paid": format_cp(paid), "purse": format_cp(state.purse_cp)}
 
 
 def _count(sim: Simulation, name: str, limit: int, reason: str) -> None:
@@ -1200,6 +1394,10 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "advance_clock": (AdvanceClock, _advance_clock),
     "take_bounty": (TakeBounty, _take_bounty),
     "record_beat": (RecordBeat, _record_beat),
+    "travel_to": (TravelTo, _travel_to),
+    "train": (Train, _train),
+    "cure_injury": (CureInjury, _cure_injury),
+    "sell_shard": (SellShard, _sell_shard),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),
@@ -1240,13 +1438,16 @@ def _inline_refs(node: Any, defs: dict[str, Any]) -> Any:
 
 def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     """Argument notes read from canon data, so a description never copies canon (SRC-01)."""
-    home = data.regions.region_of(HOME_REGION)
-    cap = home.tier_cap if home else None
+    capped = [f"{r.name}, Tier {r.tier_cap}" for r in data.regions.regions if r.tier_cap is not None]
     hints = {
-        ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + "."
+        ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + ".",
+        ("request_check", "category"): "One of: " + ", ".join(data.everyday_ids()) + ".",
+        ("travel_to", "place"): "Canon places: " + ", ".join(p.id for p in data.regions.places) + ".",
     }
-    if cap is not None:
-        hints["introduce_npc", "tier"] = f"Nobody above Tier {cap} can be met yet."
+    if capped:
+        hints["introduce_npc", "tier"] = "Nobody above the Tier cap of the region the character is in: " + (
+            ", ".join(capped) + "."
+        )
     return hints
 
 

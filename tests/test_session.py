@@ -461,10 +461,12 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
         assert tid is not None
+        kit = db.load_state(tid).inventory  # Set the Origin kit aside, so the dagger below is the only gear.
+        bare = [("item_changed", {"item": i, "quantity": -n, "reason": "test"}) for i, n in kit.items()]
         db.commit_events(
             tid,
             db.last_turn(tid) + 1,
-            [("item_changed", {"item": "dagger", "quantity": 1, "reason": "found"})],
+            [*bare, ("item_changed", {"item": "dagger", "quantity": 1, "reason": "found"})],
             db.rng_state(tid),
         )
     code, out = game("equip", "dagger")
@@ -500,6 +502,7 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     assert all(g["oaths"] for g in codex["gods"])
     # Only the Sworn gifts show before an Oath reaches the later levels (owner, Oath S2 form).
     assert all([lv for lv, _ in o["ladder"]] == ["Sworn"] for g in codex["gods"] for o in g["oaths"])
+    assert all(g["line"] for g in codex["gods"])  # The public Codex lines (D-064).
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
 
@@ -882,7 +885,9 @@ def test_d059_session_offer_menu_swears_with_session_swear(game: Game) -> None:
     assert code == 0, out
     assert "Kaul has noticed you. Kaul offers the Held Line" in out
     assert "`session swear held_line shield`" in out and "`session refuse held_line`" in out
-    assert "choose offer" not in out and "goes to the pack" not in out  # Nothing is worn yet.
+    assert "choose offer" not in out
+    assert "equipped now; your Dagger goes to the pack" in out  # The Origin kit's dagger (D-065).
+    assert "worn now. Burden" in out  # No armour is worn, so nothing moves.
     code, out = game("swear", "held_line", "shield")
     assert code == 0, out
     assert "Sworn: the Held Line to Kaul, your main Oath" in out

@@ -592,7 +592,9 @@ def test_play_gear_commands_use_the_engine_and_need_no_turn_D_047(tmp_path: Path
     capsys.readouterr()
     code = main(
         ["play", "--db", str(db_path), "--config", str(tmp_path / "none.toml")],
-        ask=scripted(["equip dagger", "use dagger", "unequip weapon", "equip sword", "/quit"]),
+        ask=scripted(
+            ["unequip weapon", "equip dagger", "use dagger", "unequip weapon", "equip sword", "/quit"]
+        ),
         client=MockClient([]),
     )
     out = capsys.readouterr().out

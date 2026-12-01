@@ -63,6 +63,12 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "carried": state.inventory,
         "equipped": state.equipped,
         "standing": state.standing,
+        "region": state.region,
+        **({"place": state.place} if state.place else {}),
+        **({"injuries": [i.model_dump() for i in state.injuries]} if state.injuries else {}),
+        **({"keepsakes": state.keepsakes} if state.keepsakes else {}),
+        **({"training": state.skill_progress} if state.skill_progress else {}),
+        "short_rests_taken": state.short_rests,
         "story_flags": {k: v for k, v in state.flags.items() if k.startswith("story.")},
     }
 

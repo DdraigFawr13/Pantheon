@@ -1,10 +1,13 @@
 """WLD-01 and WLD-04: every canon file loads and validates; a malformed file fails."""
 
+import shutil
 from pathlib import Path
 
 import pytest
 
-from pantheon.world.loader import CanonError, World, load_world
+from pantheon.world.loader import CanonError, World, load_data, load_world
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "world" / "data"
 
 ROOT = Path(__file__).resolve().parents[2]
 WORLD = ROOT / "world"
@@ -76,3 +79,13 @@ def test_regions_match_geography(world: World) -> None:
         listed = world.data.regions.region_of(places[_names(name)].region)
         assert listed is not None and _names(listed.name) == _names(region)
     assert [(n.name, n.tier) for n in world.data.regions.notables] == [("Edric Pell", 3)]
+
+
+def test_d059_god_factions_must_match_factions_yaml(tmp_path: Path) -> None:
+    """A9: a god speaks for the factions that list it; gods.yaml and factions.yaml may not disagree."""
+    folder = tmp_path / "data"
+    shutil.copytree(DATA_DIR, folder)
+    gods = folder / "gods.yaml"
+    gods.write_text(gods.read_text(encoding="utf-8").replace("[harbors, underlanes]", "[harbors]"), encoding="utf-8")
+    with pytest.raises(CanonError, match=r"god drovash: factions \['harbors'\] but factions.yaml lists"):
+        load_data(folder)

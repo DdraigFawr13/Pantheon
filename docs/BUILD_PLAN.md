@@ -185,6 +185,12 @@ Already built in M1.5 to M1.7: the `llm/` layer with `MockClient` and the Anthro
 
 **Acceptance:** roadmap M3 (60-turn run within budget; turn-3 fact recalled at turn 55). **You test:** one long session on your phone.
 
+## Canon engine slice (D-063, D-064, D-065; built 2026-12-01)
+
+The engine side of the answered canon gaps and approved drafts: 6-hour full rest and a 1-hour short rest; the ten everyday skills as data and check categories (Kitcraft's +10 on craft checks); Origin kits at creation; `world/data/factions.yaml` as the Standing list; the character's region and place as state with `travel_to`; `train` (G-27), `cure_injury` (G-18), `sell_shard` (G-37); an Overcome Condition helps any approach (G-24); attuning opens the element's affinity (G-36); god lines in the Codex tab. Numbers are first guesses (D-065).
+
+**You test:** in your next session, take a short rest after a fight, travel to the Long Wall, and train a skill for a few days; check the Ledger lines.
+
 ## Oaths (D-059, D-060; after M2d, before magic; 5 sessions, estimate)
 
 Spec: `docs/specs/oaths.md` (approved 2026-12-01). It replaces M2c S2. One build session per slice, each with its own tests: S1 the new opening (Level 1, no god, no Dual Offer); S2 notice, offers, swearing, Burdens and Breaches; S3 Sworn gifts in play; S4 Favoured and Chosen; S5 Burden tests and priced breaking options. S2 and S4 start with a mock-up you approve. Old saves keep their Oath as a Sworn main Oath. **S1 built 2026-12-01** (D-062).

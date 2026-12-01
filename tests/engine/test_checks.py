@@ -268,7 +268,7 @@ def test_eng05_unsatisfied_overcome_still_fails_without_a_roll(claim: OvercomeCl
     "overrides",
     [
         {"challenge_tier": 3, "approach": Approach.FORCE},  # gap -2: no automatic failure to lift
-        {"challenge_tier": 5, "approach": Approach.OTHER},  # not direct force
+        {"challenge_tier": 3, "approach": Approach.OTHER},  # the same for any approach
     ],
 )
 def test_eng05_overcome_is_ignored_when_there_is_no_auto_fail(overrides: dict[str, object]) -> None:

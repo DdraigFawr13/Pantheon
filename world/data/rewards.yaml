@@ -8,6 +8,14 @@ heal_percent: {aid: 25}
 petition: {granted: 5, ignored: 2, days: 7}
 # Oaths (D-059, D-060 A1 to A9): first guesses, tuned in play. 20 is canon's Favored band (world/power_tiers.md).
 oath: {notice_standing: 20, favoured_standing: 60, chosen_standing: 80, chosen_min_tier: 2, breach_standing: 20, atonement_days: 90, offer_days: 30, trial_retry_days: 30, request_days: 30, favour_min_days: 14, test_first_days: 30, test_every_days: 90, test_days: 30, refusal_days: 30, max_oaths: 2}
+# Rest (world/power_tiers.md, Rest; G-15, D-064): a short rest recovers these shares of each maximum.
+short_rest: {hp_percent: 10, mana_percent: 25, stamina_percent: 25, per_full_rest: 2}
+# Training (G-27, D-063): a day's training is one point; the next rank costs points_per_rank x that rank.
+# The XP is one reward of this kind per training call. First guesses (D-065), tuned in playtests.
+training: {points_per_rank: 3, xp: minor, max_days: 30}
+# What the Tallyhouse buys (G-37, D-063): list prices from world/economy.md, in copper; it pays buy_percent.
+# Shards above Rare and fragments other than Common have no list price, so nobody buys them openly.
+shard_sale: {buy_percent: 50, shard_cp: {common: 1200, uncommon: 6000, rare: 28800}, fragment_cp: {common: 240}}
 # M1e, approved by the owner (D-047): XP scales with tier so each tier takes about tier_time_growth times
 # the last (D-014); foes give XP when brought down; loot tables pay coin, items and shard fragments.
 tier_time_growth: 1.5

@@ -99,7 +99,7 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     )
     assert (
         reason(sim, "introduce_npc", {**TAM, "name": "Stranger", "tier": 4})
-        == "nobody above Tier 3 can be met yet (regions.yaml, home region cap)"
+        == "nobody above Tier 3 lives in The Ford Reaches (regions.yaml cap)"
     )
     assert reason(sim, "introduce_npc", {**TAM, "name": "...", "role": "rifter"}) == "a name needs letters"
     assert "vessel:nobody" in reason(sim, "introduce_npc", {**TAM, "name": "Odd", "role": "vessel:nobody"})
