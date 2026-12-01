@@ -1,13 +1,13 @@
 # M2.5 Phone page
 
-- **Status:** Draft (2026-12-01). Written for the recommended path on the form; if Morgan picks another path, this file is rewritten before approval.
-- **Planned in:** M2.5 form (link in HANDOFF "Design forms"). **Decisions:** D-015, D-021, D-032, D-033, D-036, D-041, D-051; new ones are numbered at merge.
+- **Status:** Approved 2026-12-01 (form https://claude.ai/artifact/VPbDZofQJm1BGX6mDrvoe1, every recommendation).
+- **Planned in:** M2.5 form (link in HANDOFF "Design forms"). **Decisions:** D-068; background D-015, D-021, D-032, D-033, D-036, D-041, D-051.
 
 **Terms.** *Table page*: the claude.ai artifact https://claude.ai/artifact/WoBEwUTajnMQTrPV1NBJ3b, source `docs/play/pantheon-table.html` (D-041). *Screen doc*: the JSON `pantheon session screen` writes (`SessionRunner.screen`, `src/pantheon/ui/cli/session.py:812`), stored in the page's database as collection `game`, doc `screen`. *Roll moment*: the page's short reveal of a check's roll.
 
 ## Problem
 
-The roadmap's M2.5 (`docs/roadmap.md:49`) was written on 2026-10-30, before D-041: a FastAPI page on the Windows PC (D-021), narrated through the Anthropic API (D-032). Since D-041 the owner plays in Claude Code at no API cost, and the Table page already does most of M2.5 on a phone: the story, the Ledger lines, status bars, five tabs (Story, Character, Journal, Gear, Codex), move buttons in fights, a typed action box, the preview's Go and Back off, character creation and the Oath offer box (`docs/play/pantheon-table.html:182-221`). What the owner still lacks on the phone: the page shows only the latest turn (`session.py:820`, `recent_turns(tid, 1)`), the sheet graphic promised for M2.5 (D-033) and the roll moment promised for M2.5 (D-036) were never built. The owner's own words go here once the form's first question is answered.
+The roadmap's M2.5 (`docs/roadmap.md:49`) was written on 2026-10-30, before D-041: a FastAPI page on the Windows PC (D-021), narrated through the Anthropic API (D-032). Since D-041 the owner plays in Claude Code at no API cost, and the Table page already does most of M2.5 on a phone: the story, the Ledger lines, status bars, five tabs (Story, Character, Journal, Gear, Codex), move buttons in fights, a typed action box, the preview's Go and Back off, character creation and the Oath offer box (`docs/play/pantheon-table.html:182-221`). What the owner still lacks on the phone: the page shows only the latest turn (`session.py:820`, `recent_turns(tid, 1)`), the sheet graphic promised for M2.5 (D-033) and the roll moment promised for M2.5 (D-036) were never built. In the owner's words: "Honestly just a nicer and simpler and easier UI would be cool. As long as it still integrates my subscription of course and doesn't use API pricing".
 
 ## Goals
 
@@ -15,6 +15,7 @@ The roadmap's M2.5 (`docs/roadmap.md:49`) was written on 2026-10-30, before D-04
 - The page shows the last 3 turns before the current one (player words and prose), folded, with the Chronicle link for anything older.
 - A check at Hard or harder (the ones that stop at the preview, D-051) shows its chance, then reveals the roll and the result after about 1 s; reduced motion shows it at once.
 - On a level-up, a class choice or a sworn Oath, the page opens the Character tab once, with the stat and pool bars drawn (D-033's "real graphic").
+- A nicer, simpler page: the mock-up proposes what to fold, merge or drop (for example fewer visible sections on the Story tab) and Morgan approves it before code.
 - No new dependency and no API cost.
 
 ## Non-goals
@@ -54,9 +55,10 @@ Each check fails at the branch's starting commit `198cd7b`: the screen doc has n
 
 ## Decisions
 
-- M2.5 is met by the Table page, not a local server (new, from the form).
-- Earlier turns: 3; roll moment: Hard or harder only; sheet moments: level, class, Oath (new, from the form).
-- FastAPI, uvicorn, Jinja2 and HTMX move from "Approved" to "Not needed now" in BUILD_PLAN's dependency table, kept for a later local page.
+- M2.5 is met by the Table page, not a local server (D-068 (1)).
+- Earlier turns: 3; roll moment: Hard or harder only; sheet moments: level, class, Oath; mock-up first (D-068 (2)).
+- FastAPI, uvicorn, Jinja2 and HTMX are "Not needed now" in BUILD_PLAN's dependency table, kept for a later local page.
+- G-44 and G-45 (D-068 (3), (4)) are built in their own small engine slice, not in S1.
 
 ## Alternatives rejected
 
@@ -82,7 +84,7 @@ Each check fails at the branch's starting commit `198cd7b`: the screen doc has n
 - **Morgan tries:** play three turns on the phone, unfold "Earlier", preview a Hard check and tap Go, level up once.
 - **Starts with:** a `ui-mockups` mock-up of the three changes on the Table page, approved by Morgan (it changes the page's layout).
 - **Checks that fail now:** J1 to J3 tests.
-- **Files:** `src/pantheon/ui/cli/session.py`: the three keys. `tests/test_play.py`: J1 to J3. `docs/play/pantheon-table.html`: render them. `docs/roadmap.md`, `docs/BUILD_PLAN.md`: M2.5 rewritten, dependency rows. `.claude/skills/play/SKILL.md`: one line on the new keys if the narrator must know them (it should not need to).
+- **Files:** `src/pantheon/ui/cli/session.py`: the three keys. `tests/test_play.py`: J1 to J3. `docs/play/pantheon-table.html`: render them and the approved simplifications. (`docs/roadmap.md` and `docs/BUILD_PLAN.md` were rewritten with the spec.) `.claude/skills/play/SKILL.md`: one line on the new keys if the narrator must know them (it should not need to).
 - **Waits on:** nothing in the engine. Safe beside Oath S3 except `session.py`, which both may touch; merge main before pushing.
 
 ## Verification

@@ -18,7 +18,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M2.5 spec drafted (PR #42)**: waits on the owner's form above; then one build slice (mock-up first) after the fight playtest, and a small G-44/G-45 slice.
+0. **M2.5 spec approved (D-068, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. Any time: a small engine slice for G-44 (healer cure, 5 gp and 3 days) and G-45 (record the last shrine; places in `world/power_tiers.md` Shrines).
 1. **Next (D-060): Oath S4 and S5 (S1 to S3 built) (`docs/specs/oaths.md`, BUILD_PLAN "Oaths"); then magic S1 to S7 (`docs/specs/magic.md`); one fresh session per slice, before M3.5.**
 2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
@@ -38,7 +38,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Design forms (owner's answers live in each page's database)
 
-- M2.5 phone page (2026-12-01, collection `m25form`; path, Table page details, G-44, G-45, approval): https://claude.ai/artifact/VPbDZofQJm1BGX6mDrvoe1. Draft spec `docs/specs/phone-page.md` (PR #42) recommends the Table page as the phone page.
+- M2.5 phone page (approved, D-068; collection `m25form`): https://claude.ai/artifact/VPbDZofQJm1BGX6mDrvoe1.
 - Magic (D-056): round 1 https://claude.ai/artifact/XdSjaT6p9n6NaRSkGdQ989, round 2 https://claude.ai/artifact/AFzkN7dokoG6XfD67jsfx9, review https://claude.ai/artifact/WAczHUTtro8c2wJrFVD4V3, final (approved) https://claude.ai/artifact/Cqd5H3ujiTYAzgXRmwRL14, spec approval https://claude.ai/artifact/WrEmUa9VA62Kcv6RPieiPV (approved, D-058).
 - Oath S1 canon wording (approved, D-062): https://claude.ai/artifact/DuXJkPZL8sKy8VtaQ2Tqbu
 - Oath S2 mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approval form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (approved, D-066)
