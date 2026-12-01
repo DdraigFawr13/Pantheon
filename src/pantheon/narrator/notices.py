@@ -24,9 +24,21 @@ def check_notice(payload: dict[str, Any]) -> str:
     return f"***{stat} check{extra}: {chance}% chance, rolled {payload['roll']}: {outcome}***"
 
 
+def reroll_notice(payload: dict[str, Any]) -> str:
+    """A Fair Wager reroll (D-059): the second roll, whose outcome binds."""
+    outcome = str(payload["outcome"]).replace("_", " ") + (
+        " + complication" if payload.get("complication") else ""
+    )
+    return f"***Rerolled {payload['roll']}: {outcome}***"
+
+
 def place_notices(text: str, events: list[EventRecord]) -> str:
     """The engine prints the dice where the narrator marked them. The narrator never writes them itself."""
+    rerolls = {p["check_id"]: p for t, p in events if t == "check_rerolled"}
     for type_, payload in events:
         if type_ == "check_resolved" and CHECK_MARKER in text:
-            text = text.replace(CHECK_MARKER, check_notice(payload), 1)
+            notice = check_notice(payload)
+            if payload["check_id"] in rerolls:
+                notice += " " + reroll_notice(rerolls[payload["check_id"]])
+            text = text.replace(CHECK_MARKER, notice, 1)
     return _LEFTOVER.sub("", text).strip()

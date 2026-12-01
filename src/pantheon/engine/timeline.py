@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STANDING_MAX, STANDING_MIN, EventRecord, GameState, apply_event
 from pantheon.world.schemas import GameData
@@ -32,6 +32,10 @@ class Simulation:
         self.turn = turn
         self.events: list[EventRecord] = []
         self.checks: dict[str, Outcome] = {}
+        self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
+        self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
+        self.rerolled = False  # One reroll a turn (D-059 Fair Wager).
+        self.flagged_check = False  # One search or wilds check a turn (D-060 A10).
         self.damaged_by: set[str] = set()
         self.xp_this_turn = 0
         self.suggested = False

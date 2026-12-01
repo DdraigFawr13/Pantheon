@@ -576,3 +576,27 @@ def test_prompt_lists_known_people_and_places() -> None:
     assert "Known people:\n- Tam, rifter, Tier 1, wary (turn 3)" in latest
     assert "Known places:\n- The Drowned Cellar, The Ford Reaches: A flooded cellar." in latest
     assert "Reuse a known person or place" in _PROMPT.read_text(encoding="utf-8")
+
+
+def test_d059_play_asks_for_a_fair_wager_reroll_before_the_prose() -> None:
+    """`pantheon play`: a failed check asks the player before any prose; the reroll's outcome binds."""
+    long_shot = tools(
+        call("request_check", stat="presence", difficulty="heroic", challenge_tier=1, stakes="the purse")
+    )
+    asked: list[str] = []
+    for answer in (True, False):
+        asked.clear()
+        outcome, client = run(
+            [long_shot, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST],
+            reroll_ask=lambda text, answer=answer: asked.append(text) or answer,
+        )
+        types = [t for t, _ in outcome.events]
+        first = next(p for t, p in outcome.events if t == "check_resolved")
+        assert first["outcome"] == "failure" and asked == [
+            "The check failed. Reroll it with your Oath's gift (1 left today)?"
+        ]
+        assert ("check_rerolled" in types) is answer
+        prose_call = client.calls[1]  # The narrator hears the reroll's result before it writes.
+        assert ("its result replaces the first" in str(prose_call)) is answer
+        if answer:
+            assert "Rerolled" in outcome.narration and outcome.state.rerolls_on == {outcome.state.day: 1}

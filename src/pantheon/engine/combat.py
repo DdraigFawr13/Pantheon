@@ -12,6 +12,7 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import foes_down_xp, victory_loot
+from pantheon.engine.oaths import gifts_of
 from pantheon.engine.state import STATS, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
@@ -116,12 +117,23 @@ def _regen(spent: int, maximum: int, percent: int) -> int:
     return min(spent, math.ceil(maximum * percent / 100))
 
 
+def _oath_regen(sim: Simulation) -> dict[str, int]:
+    """An Oath's `regen` gift at the exchange's end, above 0 HP, capped at the wounds (D-059)."""
+    state = sim.state
+    if state.hp <= 0:
+        return {}
+    percent = sum(int(g.params["percent"]) for _, g in gifts_of(state, sim.rules.data) if g.kind == "regen")
+    hp = _regen(state.wounds, state.max_hp, percent) if percent else 0
+    return {"hp": hp, "mana": 0, "stamina": 0} if hp else {}
+
+
 def _end_exchange(sim: Simulation, ended: str | None, momentum: int = 0, attacked: bool = False) -> None:
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
     result = ended or ("victory" if not state.fight.standing else None)
     intents = {} if result else {f.id: _draw_intent(sim) for f in state.fight.standing}
+    oath_regen = _oath_regen(sim)
     sim.emit(
         "exchange_ended",
         {
@@ -130,6 +142,7 @@ def _end_exchange(sim: Simulation, ended: str | None, momentum: int = 0, attacke
             "intents": intents,
             "momentum": momentum,
             "attacked": attacked,
+            **({"oath_regen": oath_regen} if oath_regen else {}),
         },
     )
     if result:

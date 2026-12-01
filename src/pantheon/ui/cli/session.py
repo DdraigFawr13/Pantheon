@@ -36,6 +36,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
+from pantheon.engine.oaths import reroll, rerollable
 from pantheon.engine.preview import (
     ODDS_MARKER,
     chance,
@@ -135,6 +136,7 @@ class Pending:
     preview: dict[str, Any] | None = None  # A typed action's check, shown but not rolled (D-050).
     rejections: dict[str, int] = field(default_factory=dict)  # Per tool, and "prose" (NAR-06).
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
+    rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
 
     def dropped_names(self) -> set[str]:
         return {str(call["name"]) for call in self.dropped}
@@ -271,6 +273,7 @@ class Session:
                 allowed |= numbers_in(chosen.data)
                 outcomes.append(chosen.data["outcome"])
                 summaries += [chosen.data["summary"]] if "summary" in chosen.data else []
+                allowed |= self._replay_reroll(pending, sim, outcomes)
         results = []
         for call in pending.calls:
             result = apply_tool(sim, call["name"], call["args"])
@@ -280,7 +283,20 @@ class Session:
                 if "outcome" in result.data:
                     outcomes.append(result.data["outcome"])
                     summaries += [result.data["summary"]] if "summary" in result.data else []
+                    allowed |= self._replay_reroll(pending, sim, outcomes)
         return Replay(sim, results, allowed, outcomes, summaries, fighting, downed)
+
+    @staticmethod
+    def _replay_reroll(pending: Pending, sim: Simulation, outcomes: list[str]) -> set[int]:
+        """Run a recorded reroll right after the check it names; its outcome replaces that check's."""
+        if sim.last_check is None or sim.last_check not in pending.rerolled:
+            return set()
+        try:
+            data = reroll(sim, sim.last_check)
+        except Rejected:
+            return set()  # The turn no longer allows it; the first outcome stands.
+        outcomes[-1] = data["outcome"]
+        return numbers_in(data)
 
     def offered(self, pending: Pending, run: Replay) -> tuple[str, ...]:
         """The tools this step allows, by the same rules as the API loop (D-031)."""
@@ -384,8 +400,11 @@ class Session:
         out = self.console.print
         if pending.narration is None:
             for type_, payload in run.sim.events:
-                if type_ == "check_resolved":
-                    out(f"Engine check: {escape(json.dumps(payload))}")
+                if type_ in ("check_resolved", "check_rerolled"):
+                    word = "check" if type_ == "check_resolved" else "reroll"
+                    out(f"Engine {word}: {escape(json.dumps(payload))}")
+            if rerollable(run.sim) is not None:
+                out("The check failed and a reroll is left: ask the player; `session reroll` rolls it.")
             for summary in run.summaries:
                 out(f"Engine fight: {escape(summary)}")
             if run.downed:
@@ -576,6 +595,23 @@ class Session:
             "text": self.preview_text(state, pending.preview),
             "stakes": pending.preview.get("stakes", ""),
         }
+
+    def reroll(self) -> None:
+        """Fair Wager: roll the failed check again before any prose (D-059). The new outcome binds."""
+        pending = self.need_pending()
+        if pending.narration is not None:
+            raise SessionError("The prose is written; a reroll comes right after the failed check.")
+        run = self.replay(pending)
+        check_id = rerollable(run.sim)
+        try:
+            if check_id is None:
+                reroll(run.sim, run.sim.last_check or "")
+        except Rejected as exc:
+            raise SessionError(f"No reroll: {exc}.") from exc
+        assert check_id is not None
+        pending.rerolled.append(check_id)
+        self.save_pending(pending)
+        self.next_step(pending, self.replay(pending))
 
     def go(self) -> None:
         """The player saw the preview and goes ahead: roll exactly the previewed check."""
@@ -1326,6 +1362,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("commit", help="save the turn and show the options")
     steps.add_parser("abandon", help="drop the turn in progress")
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
+    steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, evolution"
     )
@@ -1417,6 +1454,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.abandon()
         case "go":
             session.go()
+        case "reroll":
+            session.reroll()
         case "choose":
             session.choose(args.kind, args.choice)
         case "swear":

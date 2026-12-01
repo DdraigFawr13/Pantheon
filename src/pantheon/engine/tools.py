@@ -98,6 +98,17 @@ class RequestCheck(_Args):
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
         default=None, description="An Overcome Condition, for an action far above the character's tier."
     )
+    search: bool = Field(
+        default=False, description="True when the check is a search for something hidden. One a turn."
+    )
+    wilds: bool = Field(
+        default=False,
+        description="True when the check is tracking, foraging or reading the wilds. One a turn.",
+    )
+
+    @property
+    def flags(self) -> frozenset[str]:
+        return frozenset(f for f in ("search", "wilds") if getattr(self, f))
 
 
 class ApplyEffect(_Args):
@@ -381,7 +392,10 @@ def _check_request(
         approach=args.approach,
         overcome=overcome,
         bonus=sum(
-            n for _, n in bonuses(state, data, args.stat, args.skill, move, target, activating, category)
+            n
+            for _, n in bonuses(
+                state, data, args.stat, args.skill, move, target, activating, category, args.flags
+            )
         ),
     )
 
@@ -410,7 +424,11 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
 def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if sim.state.fight is not None:
         raise Rejected("in a fight, the player's action is a fight_move")
-    return _roll_check(sim, args)
+    if args.flags and sim.flagged_check:
+        raise Rejected("one search or wilds check a turn")
+    result = _roll_check(sim, args)
+    sim.flagged_check = sim.flagged_check or bool(args.flags)
+    return result
 
 
 def _roll_check(
@@ -419,11 +437,14 @@ def _roll_check(
     state = sim.state
     request = _check_request(state, sim.rules.data, args, move, target)
     category = _category(sim.rules.data, args)
-    found = bonuses(state, sim.rules.data, args.stat, args.skill, move, target, category=category)
+    found = bonuses(
+        state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
+    )
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
     check_id = f"c{state.checks_made + 1}"
     sim.checks[check_id] = result.outcome
+    sim.check_requests[check_id] = request
     event = {
         "check_id": check_id,
         "stat": args.stat,
@@ -1421,9 +1442,11 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
         )
         return ToolResult(name, False, reason=details)
     try:
-        return ToolResult(name, True, handler(sim, parsed))
+        data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))
+    sim.last_check = data["check_id"] if name == "request_check" else None  # A reroll follows its check.
+    return ToolResult(name, True, data)
 
 
 def _inline_refs(node: Any, defs: dict[str, Any]) -> Any:

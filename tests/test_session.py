@@ -893,3 +893,43 @@ def test_d059_session_offer_menu_swears_with_session_swear(game: Game) -> None:
     assert "Sworn: the Held Line to Kaul, your main Oath" in out
     state, _ = game.state()
     assert state.oaths == ["held_line"] and state.equipped["armour"] == "kauls_shield"
+
+
+def test_d059_session_reroll_replaces_a_failed_check_before_the_prose(game: Game) -> None:
+    """Fair Wager (Oath S3): `session reroll` after a failed check; the new outcome binds and replays."""
+    game.started()
+    assert game("begin", "I win the dice game at the Saltgate for the harbour master.")[0] == 0
+    assert game.narrate("She won, and the harbour master paid in front of the whole hall.")[0] == 0
+    deed = {"entity": "drovash", "kind": "grave", "direction": "+", "witness": "npc:the harbour master"}
+    for night in ("the first night", "the second night"):
+        assert game("tool", "adjust_standing", json.dumps({**deed, "reason": f"won fair {night}"}))[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+    code, out = game("swear", "fair_wager")
+    assert code == 0, out
+    long_shot = {"stat": "presence", "difficulty": "heroic", "challenge_tier": 1, "stakes": "the purse"}
+    for attempt in range(20):  # Turns until one fails on the dice; each one is committed.
+        assert game("begin", f"I bet the purse on one throw, try {attempt}.")[0] == 0
+        assert game("tool", "request_check", json.dumps(long_shot))[0] == 0
+        code, out = game("go")  # A Heroic check waits for the player's yes (D-050).
+        assert code == 0, out
+        if '"outcome": "failure"' in out and '"automatic": false' in out:
+            break
+        code, out = game.narrate(f"Throw {attempt} went another way.\n<<CHECK>>\nShe pocketed it.")
+        assert code == 0, out
+        assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+        assert game("commit")[0] == 0
+    else:  # pragma: no cover
+        pytest.fail("no throw failed")
+    assert "`session reroll` rolls it" in out
+    code, out = game("reroll")
+    assert code == 0, out
+    assert "Engine reroll:" in out
+    assert game("reroll")[0] != 0  # One reroll a turn, and none left today.
+    assert game.narrate("She threw again.\n<<CHECK>>\nThe dice settled.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert "Rerolled" in out
+    state, _ = game.state()
+    assert state.rerolls_on == {state.day: 1}
