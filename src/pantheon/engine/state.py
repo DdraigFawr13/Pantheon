@@ -211,6 +211,9 @@ class GameState(BaseModel):
     talent_name: str | None = None  # The player's own name for it (A11).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
     talent_facets: list[int] = Field(default_factory=list)  # Tiers whose growth step it gained (A10).
+    talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
+    gift_day: int = 0  # The day an Odd Gift was last used (D-079).
+    gift_used: int = 0  # Its uses that day.
 
     @property
     def purse_cp(self) -> int:
@@ -435,6 +438,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_offers = list(payload["options"])
         case "talent_chosen":
             state.talent, state.talent_offers = payload["talent"], []
+            state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
+        case "talent_swapped":
+            state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
+            state.talent_swap_done = True
+        case "talent_swap_declined":
+            state.talent_offers, state.talent_swap_done = [], True
+        case "gift_used":
+            state.gift_used = state.gift_used + 1 if state.gift_day == state.day else 1
+            state.gift_day = state.day
         case "talent_named":
             state.talent_name = payload["name"]
         case "talent_facet_gained":

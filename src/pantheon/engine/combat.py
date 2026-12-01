@@ -19,9 +19,10 @@ from pantheon.engine.magic import (
     apply_condition,
     bolt_targets,
     extra_count,
-    hit_condition,
+    hit_conditions,
     is_held,
     mend_heal,
+    rider_effect,
     size_of,
     tick_conditions,
 )
@@ -310,11 +311,11 @@ def _attack(
                 **({"extra": extra} if reaches else {}),
             },
         )
-        condition = hit_condition(data, skill)
-        if condition and foe.hits_left:
-            said_condition = apply_condition(sim, foe, condition, 1)
-            if said_condition:
-                words.append(said_condition)
+        for condition in hit_conditions(state, data, skill):  # Two for a Two-Natured Talent (D-079).
+            if foe.hits_left:
+                said_condition = apply_condition(sim, foe, condition, 1)
+                if said_condition:
+                    words.append(said_condition)
         added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
         if added and foe.hits_left:
             words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
@@ -403,6 +404,10 @@ def resolve_exchange(
             words.append(f"The guard stops {block} percent of what comes.")
         else:
             words.append("The escape fails.")
+    if skill is not None and outcome in CLEAN and ended is None and state.fight is not None:
+        before, block = block, rider_effect(sim, skill, target, block)  # Second Nature's added form (D-079).
+        if block != before:
+            words.append(f"The spell's edge wards {block} percent of what comes.")
     if ended is None:
         words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100

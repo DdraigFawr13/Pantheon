@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -30,6 +31,17 @@ REMINDER = (
     "reuse an image or phrase from earlier turns. Weigh what could be done next and what each choice would "
     "cost, then end on a hook. No lists or headings. Never decide the player's next action.]"
 )
+
+
+def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
+    """The Talent's name and rule in words; an Odd Gift's uses left today (D-079)."""
+    found = talents.summary(state, data)
+    if found is None:
+        return {}
+    view = {"name": found["name"], "rule": found["rule"]}
+    if talents.kind(state, data) == "innate":
+        view["gift_uses_left_today"] = talents.gift_left(state, data)
+    return {"talent": view}
 
 
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
@@ -59,6 +71,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "skills": state.skills,
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
+        **(_talent_view(state, data) if data else {}),
         "purse_cp": state.purse_cp,
         "carried": state.inventory,
         "equipped": state.equipped,

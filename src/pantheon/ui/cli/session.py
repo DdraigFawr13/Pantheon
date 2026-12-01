@@ -371,7 +371,9 @@ class Session:
         state = self.db.load_state(tid)
         if not state.created:
             raise SessionError("Create the character first with `session create`.")
-        if talents.due(state):  # A Talent offer comes at the start of a turn, old saves included (magic S2).
+        if talents.due(state) or (
+            self.world.data and talents.swap_due(state, self.world.data)
+        ):  # A Talent offer or the one swap (S2, D-079).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
             self.commit_commands(sim)
@@ -785,14 +787,25 @@ class Session:
                 [(b.id, b.name, branch_rule(b)) for b in branch_list],
             )
         if state.talent_offers:
+            swap = talents.swap_open(state)
+            held = data.talent_of(state.talent) if swap else None
             group(
                 "talent",
-                "Your Talent: one of three, yours for good",
-                [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))],
+                "Swap your Talent for a new kind, once, or keep it"
+                if swap
+                else "Your Talent: one of three, yours for good",
+                [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))]
+                + (
+                    [("keep", f"Keep {state.talent_name or (held.name if held else 'it')}", "")]
+                    if swap
+                    else []
+                ),
             )
             for option in groups[-1]["options"]:
                 offered = data.talent_of(option["id"])
-                assert offered is not None
+                if offered is None:
+                    option["blurb"] = "Keep the Talent you have; this offer does not come again."
+                    continue
                 option["blurb"] = talents.rule(offered.kind, dict(offered.params))
                 option["trait"] = talents.growth_words(offered.kind, data)
         if state.needs_evolution:

@@ -1,0 +1,220 @@
+"""Talent kinds that change how you play (docs/specs/talent-kinds.md, D-079).
+
+Canon Talents from `world/data/talents.yaml` with the magic fixture skills; outcomes are forced where a move
+rolls, so each rule is tested, not the dice.
+"""
+
+from dataclasses import replace
+from typing import Any
+
+import pytest
+
+from pantheon.engine import talents
+from pantheon.engine.checks import Outcome
+from pantheon.engine.preview import chance
+from pantheon.engine.progression import level_up
+from pantheon.engine.state import GameState, replay
+from pantheon.engine.timeline import Rejected
+from pantheon.engine.tools import apply_tool
+from pantheon.world.schemas import Talents
+from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
+from tests.engine.test_talents import T_RULES, character, given
+
+_ = force  # The fixture, re-exported for pytest.
+
+BEAR = {"name": "Cave Bear", "tier": 1, "threat": "elite"}
+FEATURED = ("second_element", "rider", "innate", "turncoat")
+
+
+def _gift(sim: Any, **args: Any) -> Any:
+    return apply_tool(
+        sim, "cast", {"skill": "gift", "stat": "agility", "challenge_tier": 1, "target": "the wall", **args}
+    )
+
+
+# Two-Natured ------------------------------------------------------------------------------------------------
+
+
+def test_d079_second_element_puts_on_both_elements_conditions(force: Any) -> None:
+    """Cold Fire: flame also counts as frost, so a clean flame Bolt holds its target (frost holds)."""
+    sim = given(character("warden", "ember_bolt"), "cold_fire", "Cold Fire")
+    force(Outcome.SUCCESS)
+    fight(sim, "strike", "strike")
+    events = move(sim, move="attack", target="f1", skill="ember_bolt")["events"]
+    assert [(p["foe"], p["condition"]) for p in of(events, "condition_applied")] == [("f1", "held")]
+    plain = character("warden", "ember_bolt")
+    fight(plain, "strike", "strike")
+    assert not of(move(plain, move="attack", target="f1", skill="ember_bolt")["events"], "condition_applied")
+
+
+def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
+    """Thunderhead Tide: tide also counts as storm; from Tier 4 storm also counts as tide (both_ways)."""
+    sim = given(character("warden", "spark_bolt", "tideward"), "thunderhead_tide", "Stormwater")
+    data = sim.rules.data
+    from pantheon.engine.magic import skill_affinities
+    from pantheon.engine.traits import skill_data
+
+    spark, ward = skill_data(data, "spark_bolt"), skill_data(data, "tideward")
+    assert spark is not None and ward is not None
+    assert skill_affinities(sim.state, data, ward) == ["tide", "storm"]
+    assert skill_affinities(sim.state, data, spark) == ["storm"]
+    while sim.state.level < 31:
+        level_up(sim)
+    assert talents.params(sim.state, data)["both_ways"] == 1
+    assert skill_affinities(sim.state, data, spark) == ["storm", "tide"]
+    assert talents.rule("second_element", talents.params(sim.state, data)).startswith("Your Tide")
+
+
+# Second Nature ----------------------------------------------------------------------------------------------
+
+
+def test_d079_rider_ward_on_every_clean_spell(force: Any) -> None:
+    """Warding Hand: a clean Spark Bolt also wards this exchange, at the Common row; a miss does not."""
+    sim = given(character("warden", "spark_bolt"), "warding_hand", "Open Palm")
+    force(Outcome.SUCCESS, Outcome.FAILURE)
+    fight(sim, "heavy", foes=(HOUND,))
+    done = move(sim, move="attack", target="f1", skill="spark_bolt")
+    rider = [p for p in of(done["events"], "form_applied") if p.get("rider")]
+    assert rider == [{"form": "ward", "rider": True, "size": "common", "block_percent": 10}]
+    assert done["result"]["block_percent"] == 10
+    missed = move(sim, move="attack", target="f1", skill="spark_bolt")
+    assert not [p for p in of(missed["events"], "form_applied") if p.get("rider")]
+    assert missed["result"]["block_percent"] == 0
+
+
+def test_d079_rider_sense_on_a_clean_strike_and_size_steps_at_tier_two(force: Any) -> None:
+    """Hunter's Read: a clean Strike also senses its target (+5, Common); from Tier 2 a row larger."""
+    sim = given(character("warden", "iron_strike"), "hunters_read", "Hunter's Read")
+    force(Outcome.SUCCESS)
+    fight(sim, "strike", foes=(BEAR,))
+    move(sim, move="attack", target="f1", skill="iron_strike")
+    assert sim.state.fight is not None
+    assert next(f for f in sim.state.fight.foes if f.id == "f1").sense_bonus == 5
+    sim.state.fight = None
+    while sim.state.level < 11:
+        level_up(sim)
+    assert talents.params(sim.state, sim.rules.data)["size_step"] == 1
+    fight(sim, "strike", foes=(BEAR,))
+    move(sim, move="attack", target="f1", skill="iron_strike")
+    assert sim.state.fight is not None
+    # Uncommon row (10) plus one tier step (5): Tier 2.
+    assert next(f for f in sim.state.fight.foes if f.id == "f1").sense_bonus == 15
+
+
+# Odd Gift ---------------------------------------------------------------------------------------------------
+
+
+def test_d079_innate_gift_works_once_a_day_with_no_roll() -> None:
+    sim = given(character("warden"), "stonewalker", "Stonewalker")
+    start = len(sim.events)
+    result = _gift(sim, purpose="cross")
+    assert result.accepted, result.reason
+    events = sim.events[start:]
+    assert of(events, "gift_used") == [{"purpose": "cross", "target": "the wall", "talent": "stonewalker"}]
+    assert of(events, "spell_worked") == [{"purpose": "cross", "target": "the wall", "outcome": "success"}]
+    assert not of(events, "check_resolved") and not of(events, "skill_spent")
+    again = _gift(sim, purpose="cross")
+    assert not again.accepted and "today" in again.reason
+    assert not _gift(sim, purpose="open").accepted  # Not its purpose.
+    assert apply_tool(sim, "advance_time", {"span": "day", "reason": "a day passes"}).accepted
+    assert _gift(sim, purpose="cross").accepted
+    assert replay(sim.events) == sim.state
+    fight(sim, "strike", foes=(HOUND,))
+    assert "fight" in _gift(sim, purpose="cross").reason
+
+
+def test_d079_innate_gift_is_sure_in_the_preview_and_grows_a_use_at_tier_two() -> None:
+    sim = given(character("warden"), "drowned_voices", "Drowned Voices")
+    check = {
+        "skill": "gift",
+        "purpose": "find",
+        "target": "the pool",
+        "stat": "intellect",
+        "challenge_tier": 2,
+    }
+    assert chance(sim.state, sim.rules.data, {**check, "difficulty": "hard"}) == "sure"
+    while sim.state.level < 11:
+        level_up(sim)
+    assert _gift(sim, purpose="find").accepted and _gift(sim, purpose="find").accepted
+    assert not _gift(sim, purpose="find").accepted
+    no_gift = character("warden")
+    assert "no Odd Gift" in _gift(no_gift, purpose="cross").reason
+
+
+# Offers and the swap ----------------------------------------------------------------------------------------
+
+
+def test_d079_every_offer_holds_a_featured_talent() -> None:
+    data = T_RULES.data
+    assert data.talents is not None and set(data.talents.featured_kinds) == set(FEATURED)
+    for seed in range(1, 31):
+        sim = character("warden", seed=seed)
+        talents.ensure_talent_offer(sim)
+        kinds = [t.kind for o in sim.state.talent_offers if (t := data.talent_of(o))]
+        assert len(kinds) == 3 and any(k in FEATURED for k in kinds), (seed, kinds)
+    one, two = character("warden", seed=5), character("warden", seed=5)
+    talents.ensure_talent_offer(one)
+    talents.ensure_talent_offer(two)
+    assert one.state.talent_offers == two.state.talent_offers  # GAME-06: same seed, same offer.
+
+
+def _old_talent(seed: int = 3) -> Any:
+    """A character whose Talent was chosen before D-079: its talent_chosen event has no swap marker."""
+    sim = character("warden", seed=seed)
+    sim.emit("talent_offered", {"options": ["far_eye"]})
+    sim.emit("talent_chosen", {"talent": "far_eye", "name": "Far Eye", "rarity": "common"})
+    sim.emit("talent_named", {"name": "Long Sight"})
+    return sim
+
+
+def test_d079_an_old_talent_gets_one_swap_offer_and_swapping_asks_for_a_name() -> None:
+    sim = _old_talent()
+    assert talents.swap_due(sim.state, sim.rules.data)
+    talents.ensure_talent_offer(sim)
+    offered = of(sim.events, "talent_offered")[-1]
+    assert offered["swap"] is True and len(offered["options"]) == 3
+    assert all(sim.rules.data.talent_of(o).kind in FEATURED for o in offered["options"])  # type: ignore[union-attr]
+    talents.ensure_talent_offer(sim)
+    assert len(of(sim.events, "talent_offered")) == 2  # Not again while it is open.
+    pick = offered["options"][0]
+    talents.choose_talent(sim, pick)
+    assert of(sim.events, "talent_swapped") == [{"from": "far_eye", "to": pick}]
+    assert sim.state.talent == pick and talents.needs_name(sim.state)
+    talents.name_talent(sim, "New Weave")
+    assert not talents.swap_due(sim.state, sim.rules.data)
+    talents.ensure_talent_offer(sim)
+    assert len(of(sim.events, "talent_offered")) == 2
+    assert replay(sim.events) == sim.state
+
+
+def test_d079_keep_declines_the_swap_for_good() -> None:
+    sim = _old_talent()
+    talents.ensure_talent_offer(sim)
+    with pytest.raises(Rejected, match="no swap"):
+        talents.choose_talent(character("warden"), "keep")
+    talents.choose_talent(sim, "keep")
+    assert of(sim.events, "talent_swap_declined") == [{"talent": "far_eye"}]
+    assert sim.state.talent == "far_eye" and sim.state.talent_offers == []
+    assert not talents.swap_due(sim.state, sim.rules.data)
+    assert replay(sim.events) == sim.state
+
+
+def test_d079_a_talent_chosen_now_never_gets_a_swap_and_old_states_fold() -> None:
+    sim = given(character("warden"), "far_eye", "Far Eye")
+    assert not talents.swap_due(sim.state, sim.rules.data)
+    old = GameState.model_validate({"name": "Wren"})
+    assert old.talent_swap_done is False and old.gift_day == 0 and old.gift_used == 0
+
+
+def test_d079_no_featured_kinds_means_no_swap_and_a_plain_draw() -> None:
+    assert T_RULES.data.talents is not None
+    plain = Talents(talents=T_RULES.data.talents.talents, growth=T_RULES.data.talents.growth)
+    sim = _old_talent()
+    sim.rules = replace(T_RULES, data=T_RULES.data.model_copy(update={"talents": plain}))
+    assert not talents.swap_due(sim.state, sim.rules.data)
+
+
+def test_d079_rule_kinds_are_in_canon_two_each() -> None:
+    assert DATA.talents is not None
+    counts = {k: sum(t.kind == k for t in DATA.talents.talents) for k in FEATURED}
+    assert counts == {k: 2 for k in FEATURED}

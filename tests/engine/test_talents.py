@@ -18,7 +18,7 @@ from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.ui.cli.app import ledger_lines
-from pantheon.world.schemas import Talent, Talents
+from pantheon.world.schemas import Talent
 from tests.engine.test_magic import CHOICES, DATA, FIXTURES, HOUND, RULES, WOLF, fight, force, move, of
 
 _ = force  # The fixture, re-exported for pytest.
@@ -42,7 +42,7 @@ DEEP_THRIFT = Talent.model_validate(
     }
 )
 assert DATA.talents is not None
-TALENTS = Talents(talents=(*DATA.talents.talents, BOLT_THRIFT, DEEP_THRIFT), growth=DATA.talents.growth)
+TALENTS = DATA.talents.model_copy(update={"talents": (*DATA.talents.talents, BOLT_THRIFT, DEEP_THRIFT)})
 T_RULES = replace(RULES, data=RULES.data.model_copy(update={"talents": TALENTS}))
 
 

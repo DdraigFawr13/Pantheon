@@ -560,6 +560,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['skill']}: -{p['cost']} {p['pool']}")
             case "skill_spent" if p.get("free"):
                 lines.append(f"{p['skill']}: free (Talent)")
+            case "talent_offered" if p.get("swap"):
+                lines.append("[bold]New Talent kinds.[/bold] Swap yours for one, once, or keep it")
             case "talent_offered":
                 lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")
             case "talent_chosen" if data is not None:
@@ -568,6 +570,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Talent:[/bold] {p['name']} ({p['rarity'].capitalize()}): {rule}")
             case "talent_named":
                 lines.append(f"[bold]Talent named:[/bold] {p['name']}")
+            case "talent_swapped" if data is not None:
+                new = data.talent_of(p["to"])
+                lines.append(f"[bold]Talent swapped:[/bold] now {new.name if new else p['to']}; name it anew")
+            case "talent_swap_declined":
+                lines.append("[bold]Talent kept[/bold]: the swap offer is gone")
+            case "gift_used":
+                lines.append(f"[bold]Odd Gift:[/bold] {p['purpose']}, {p['target']} (no roll)")
             case "talent_facet_gained" if data is not None:
                 lines.append(_facet_line(p, data))
             case "foe_hit":
@@ -652,7 +661,12 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
             for o in offered
             if o is not None
         ]
-        talents.choose_talent(sim, _pick(ask, console, "The Ledger offers a Talent, yours for good", labels))
+        if talents.swap_open(sim.state):  # The one swap for a Talent chosen before the rule kinds (D-079).
+            labels.append(("keep", "Keep the Talent you have"))
+            title = "Swap your Talent for a new kind, once"
+        else:
+            title = "The Ledger offers a Talent, yours for good"
+        talents.choose_talent(sim, _pick(ask, console, title, labels))
     while talents.needs_name(sim.state):
         known = talents.summary(sim.state, data) or {}
         console.print(f"\n[bold]Name your Talent[/bold] (Enter keeps {escape(str(known.get('base')))})")
