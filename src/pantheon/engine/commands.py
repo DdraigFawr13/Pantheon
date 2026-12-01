@@ -72,10 +72,16 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "affinities": {innate: 1},
             "skills": {origin.skill: 1},
             "standing": dict(origin.standing),
+            "keepsakes": list(origin.keepsakes),
         },
     )
     if not sim.state.opening_gods:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
+    for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
+        sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
+        item = data.item_of(item_id)
+        if item is not None and item.equippable and item.kind not in sim.state.equipped:
+            sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
     for description in (f"Debt: {choices.debt}", f"Complication: {origin.complication}"):
         sim.emit(
             "hook_registered",
@@ -117,6 +123,8 @@ def choose_attunement(sim: Simulation, element: str) -> None:
     if element not in trait.attunements:
         raise Rejected(f"attune to one of: {', '.join(trait.attunements)}")
     sim.emit("attuned", {"element": element})
+    if not sim.state.affinities.get(element):  # Attuning opens the element's affinity (G-36, D-063).
+        sim.emit("affinity_raised", {"affinity": element, "rank": 1})
 
 
 def allocate_point(sim: Simulation, stat: str) -> None:

@@ -1,0 +1,13 @@
+# Everyday skills, transcribed from world/power_tiers.md (Skills, "Everyday skills"; G-13, G-14, D-064).
+# They are the mundane skills (no affinity) and also the closed list of check categories that traits,
+# gifts and perks refer to. A test checks that the names and order agree with power_tiers.md.
+- {id: athletics, name: Athletics, covers: "climb, swim, run, balance, sail"}
+- {id: stealth, name: Stealth, covers: "hide and sneak, in town or wild"}
+- {id: perception, name: Perception, covers: "search and notice"}
+- {id: survival, name: Survival, covers: "wilds, tracking, foraging, weather"}
+- {id: lore, name: Lore, covers: "history, gods, law, the Ledger"}
+- {id: streetwise, name: Streetwise, covers: "cities, fences, rumours"}
+- {id: ritual, name: Ritual, covers: "rites, shrines, wards, the dead"}
+- {id: persuasion, name: Persuasion, covers: "talk, bargain, deceive, command"}
+- {id: craft, name: Craft, covers: "make and mend"}
+- {id: medicine, name: Medicine, covers: "wounds, poison, sickness"}

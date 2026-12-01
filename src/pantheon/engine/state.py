@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
+START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
 
 type EventRecord = tuple[str, dict[str, Any]]
 
@@ -154,6 +155,11 @@ class GameState(BaseModel):
     attunement: str | None = None
     npcs: list[Npc] = Field(default_factory=list)
     locations: list[Location] = Field(default_factory=list)
+    short_rests: int = 0  # Short rests since the last full rest (G-15).
+    keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
+    region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
+    place: str | None = None  # The known place the character last travelled to.
+    skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
 
     @property
     def purse_cp(self) -> int:
@@ -224,6 +230,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinities = dict(payload["affinities"])
             state.skills = dict(payload["skills"])
             state.standing = dict(payload["standing"])
+            state.keepsakes = list(payload.get("keepsakes", []))
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])
@@ -377,6 +384,27 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
         case "time_advanced":
             state.minutes += payload["minutes"]
+            if payload.get("span") == "rest":
+                state.short_rests = 0
+        case "short_rested":
+            state.wounds -= payload["hp"]
+            state.mana_spent -= payload["mana"]
+            state.stamina_spent -= payload["stamina"]
+            state.short_rests += 1
+            if payload["hp"]:
+                state.downed = False
+                state.last_breath = 0
+        case "arrived":
+            state.region = payload["region"]
+            state.place = payload["place"]
+        case "trained":
+            if payload["progress"]:
+                state.skill_progress[payload["skill"]] = payload["progress"]
+            else:
+                state.skill_progress.pop(payload["skill"], None)
+        case "injury_cured":
+            del state.injuries[payload["index"]]
+            state.stats[payload["stat"]] += payload["amount"]
         case "clock_advanced":
             state.clocks[payload["clock"]] = payload["value"]
             if payload.get("story"):

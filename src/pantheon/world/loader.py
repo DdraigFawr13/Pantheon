@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import STANDING_ENTITIES, Flag, FlagRegistry, GameData
+from pantheon.world.schemas import Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -178,6 +178,8 @@ _TABLES = (
     "items",
     "regions",
     "bounties",
+    "everyday_skills",
+    "factions",
 )
 _LATER_TABLES = ("skills", "titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
 
@@ -227,7 +229,24 @@ def _check_references(data: GameData, folder: Path) -> None:
         if class_id not in classes:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
-    entities = {*STANDING_ENTITIES, *data.god_ids()}
+    everyday = set(data.everyday_ids())
+    regions = {r.id for r in data.regions.regions}
+    gods = set(data.god_ids())
+    for faction in data.factions:
+        problems += [f"faction {faction.id}: unknown god {g}" for g in faction.gods if g not in gods]
+        if faction.region is not None and faction.region not in regions:
+            problems.append(f"faction {faction.id}: unknown region {faction.region}")
+    entities = {*data.faction_ids(), *gods}
+    for origin in data.origins.origins:
+        if origin.skill not in everyday:
+            problems.append(f"origin {origin.id}: skill {origin.skill} is not an everyday skill")
+        problems += [f"origin {origin.id}: unknown kit item {i}" for i in origin.kit if i not in items]
+        problems += [f"origin {origin.id}: unknown Standing {e}" for e in origin.standing if e not in entities]
+    for trait in data.combat.traits.values():
+        problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
+    for title in data.titles:
+        if title.check_kind is not None and title.check_kind not in everyday:
+            problems.append(f"title {title.id}: unknown check category {title.check_kind}")
     for clock in data.clocks:
         problems += [
             f"clock {clock.id}: unknown Standing entity in {cause}"

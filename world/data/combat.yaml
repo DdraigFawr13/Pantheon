@@ -34,5 +34,6 @@ traits:
     attuned_discount_percent: 20
     attuned_bonus: 5
   wildblood: {name: Surge, hp_for_mana: true}
+  hearthwright: {name: Kitcraft, category_bonus: {craft: 10}}  # The fusing half is fragments_to_fuse.
   hexer: {name: Malediction, curse_attack_bonus: 10, curse_damage_percent: 5}
   skinchanger: {name: Beast Form, form_bonus: 10, form_stats: [vigor, agility], form_blocks_skills: true}

@@ -1,0 +1,12 @@
+# The eight factions of world/factions.md (Realms and orders), the Standing list (G-28, D-064 (2)).
+# region: the home region in regions.yaml, or null for an order found in every city.
+# highest_tier: the "Highest tier present" line; the Tallyhouse's Grand Registrar is Tier 5.
+# A test checks that the names and order agree with factions.md.
+- {id: hale, name: The Hale Kingdoms, gods: [veshra], region: hale_plains, highest_tier: 5}
+- {id: ironmarch, name: The Ironmarch, gods: [kaul], region: ironmarch_hills, highest_tier: 5}
+- {id: harbors, name: The League of Seven Harbors, gods: [ysmere, drovash], region: southern_coast, highest_tier: 4}
+- {id: wilds, name: The Antler Wilds, gods: [hurrow], region: antler_wilds, highest_tier: 5}
+- {id: convent, name: The Ashen Convent, gods: [maru_ghen], region: barrow_lands, highest_tier: 4}
+- {id: lantern, name: The Lantern Orders, gods: [ilvane], region: candle_peaks, highest_tier: 5}
+- {id: underlanes, name: The Underlanes, gods: [drovash], region: null, highest_tier: 4}
+- {id: tallyhouse, name: The Tallyhouse, gods: [], region: null, highest_tier: 5}
