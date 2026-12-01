@@ -120,6 +120,7 @@ class Fight(BaseModel):
     stolen_element: str | None = None  # An element a foe's blow lent (Stolen Weave, D-079).
     stolen_left: int = 0  # Costed skills left that use it.
     free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
+    stands_used: int = 0  # Unfallen saves spent this fight (D-084).
 
     @property
     def standing(self) -> list[Foe]:
@@ -456,6 +457,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.stolen_left = max(0, state.fight.stolen_left - 1)
             if not state.fight.stolen_left:
                 state.fight.stolen_element = None
+        case "last_stand":
+            assert state.fight is not None
+            state.fight.stands_used += 1
         case "gift_used":
             state.gift_used = state.gift_used + 1 if state.gift_day == state.day else 1
             state.gift_day = state.day

@@ -48,7 +48,7 @@ Retries (NAR-06, NAR-07): each tool and the prose get a first try and 2 retries 
 ## Fights (D-039, D-045)
 
 - A fight starts when the story makes one: in the scribe step, `start_fight` with 1 to 4 foes (`name`, `tier`, `threat` minion, standard or elite) and `ambush: true` if the character struck first, unseen. One exchange is one turn.
-- In a fight the referee tool is `fight_move` (`move` attack with `target` f1, guard or flee; `stat`; optional `skill`, `trait: true` for a once-per-fight trait, `pay_with_hp` for Surge). A picked fight option rolls its move before the prose, like a picked check. `begin` prints `Engine fight:` with what the exchange did: narrate exactly that, blow by blow, and put `<<CHECK>>` where the roll lands.
+- In a fight the referee tool is `fight_move` (`move` attack with `target` f1, guard or flee; `stat`; optional `skill`, `trait: true` for a once-per-fight trait, `pay_with_hp` for Surge, `pay_with_stamina` for an Iron Breath Talent). A picked fight option rolls its move before the prose, like a picked check. `begin` prints `Engine fight:` with what the exchange did: narrate exactly that, blow by blow, and put `<<CHECK>>` where the roll lands.
 - Downed: `begin` runs the foes' exchange on its own and adds a Last Breath; narrate it, and only aid (a heal) saves them. `end_fight` is for story endings (surrender, foes fleeing), never for the Downed.
 - Options in a fight carry `fight: {move, stat, target}` instead of a check. The menu shows each foe's intent; keep the prose consistent with it.
 - A won fight pays XP for each foe and searches the bodies by itself; show those Ledger lines. A tonic in a fight is `fight_move` with `move: item`, `item: healing_tonic`.
