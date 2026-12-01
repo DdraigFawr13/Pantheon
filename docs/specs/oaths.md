@@ -1,6 +1,6 @@
 # Oaths as earned blessings
 
-- **Status:** Approved (2026-12-01, spec form https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH). S1 built 2026-12-01 (D-062). S2 merged 2026-12-01 as PR #38 (D-066; mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approved on https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87). S3 merged as PR #41 (D-067). S4 built 2026-12-01 (D-068; mock-up https://claude.ai/artifact/Svo87pimxQJTfndiwBjT9w, approved on https://claude.ai/artifact/Nvmkw9Nxz8tqhLN13hyFxN).
+- **Status:** Approved (2026-12-01, spec form https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH). S1 built 2026-12-01 (D-062). S2 merged 2026-12-01 as PR #38 (D-066; mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approved on https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87). S3 merged as PR #41 (D-067). S4 merged 2026-12-01 as PR #43 (D-068; mock-up https://claude.ai/artifact/Svo87pimxQJTfndiwBjT9w, approved on https://claude.ai/artifact/Nvmkw9Nxz8tqhLN13hyFxN).
 - **Planned in:** Oath round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan (approved 2026-12-01) https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR. **Decisions:** D-057, D-059; assumptions D-060.
 - **Replaces:** M2c S2 (`docs/specs/m2c-story-tools.md` S2, never built). Its `offer_oath`, `swear`/`refuse`, `test_burden`, Breach and atonement design is reused below where it still fits; where they differ, this spec wins.
 
