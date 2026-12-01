@@ -13,6 +13,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
+from pantheon.engine import magic
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -48,11 +49,11 @@ from pantheon.engine.oaths import (
     oath_of,
     raise_level,
 )
-from pantheon.engine.progression import RARITIES, evolution_options, gain_xp, level_up, skill_rank_cap
+from pantheon.engine.progression import evolution_options, gain_xp, level_up, skill_rank_cap
 from pantheon.engine.state import START_SHRINE, STATS, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
-from pantheon.world.schemas import GameData, Item
+from pantheon.world.schemas import RARITIES, GameData, Item
 
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
@@ -330,11 +331,16 @@ class EndFight(_Args):
 
 
 class FightMove(_Args):
-    """The player's move in this exchange of a fight. The engine sets the difficulty and rolls."""
+    """The player's move in this exchange of a fight. The engine sets the difficulty and rolls.
 
-    move: Literal["attack", "guard", "flee", "item"]
+    A skill rides its form's move: Bolt and Strike attack; Ward, Guard and Wall guard; Move flees; Sense, Mend
+    and Bind cast (a cast spends the exchange while the foes strike). The engine sizes every effect."""
+
+    move: Literal["attack", "guard", "flee", "item", "cast"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
-    target: str | None = Field(default=None, description="For attack: the foe's id, such as f1.")
+    target: str | None = Field(
+        default=None, description="For attack, Sense and Bind: the foe's id, such as f1. Mend takes none."
+    )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")
@@ -425,9 +431,10 @@ def _check_request(
         overcome=overcome,
         bonus=sum(
             n
-            for _, n in bonuses(
-                state, data, args.stat, args.skill, move, target, activating, category, args.flags
-            )
+            for _, n in [
+                *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
+                *magic.bonuses(state, data, args.skill, move, target),
+            ]
         ),
     )
 
@@ -490,9 +497,12 @@ def _roll_check(
     state = sim.state
     request = _check_request(state, sim.rules.data, args, move, target)
     category = _category(sim.rules.data, args)
-    found = bonuses(
-        state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
-    )
+    found = [
+        *bonuses(
+            state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
+        ),
+        *magic.bonuses(state, sim.rules.data, args.skill, move, target),
+    ]
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
     check_id = f"c{state.checks_made + 1}"
@@ -1193,8 +1203,14 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("the Downed cannot act")
     if args.move == "item":
         raise Rejected("using an item does not roll")
-    difficulty, tier = move_terms(state, data, args.move, args.target)
+    used = skill_data(data, args.skill)
+    magic.check_form(data, used, (args.skill or "").lower(), args.move)
+    if used is not None and used.form == "mend" and not state.wounds:
+        raise Rejected("HP is full; there is nothing to mend")
+    difficulty, tier = move_terms(state, data, args.move, args.target, used.form if used else None)
     trait = trait_of(state, data)
+    if args.trait and args.move == "cast":
+        raise Rejected("a cast cannot call on the class's trait")
     if args.trait:
         kind = trait.once_per_fight if trait else None
         if kind is None:
@@ -1291,7 +1307,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     return {
         "check_id": checked["check_id"],
         "outcome": outcome.value,
-        **resolve_exchange(sim, args.move, args.target, outcome),
+        **resolve_exchange(sim, args.move, args.target, outcome, skill_data(sim.rules.data, args.skill)),
     }
 
 

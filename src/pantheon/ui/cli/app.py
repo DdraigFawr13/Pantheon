@@ -320,6 +320,25 @@ def rules_for(world: World, permadeath: bool = False) -> Rules:
     )
 
 
+def _exchanges(count: int) -> str:
+    return f"{count} exchange{'s' if count != 1 else ''}"
+
+
+def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
+    """A skill's form at work (magic S1), when no other Ledger line already shows it."""
+    name = skills.get(p["skill"], p["skill"].replace("_", " "))
+    extra = len(p.get("extra", []))
+    match p["form"]:
+        case "bolt" if extra:
+            return f"{name} arcs on to {extra} more foe{'s' if extra > 1 else ''}"
+        case "ward" | "guard" | "wall":
+            stands = f"; it stands {p['standing']}% next exchange" if p.get("standing") else ""
+            return f"{name} blocks {p['block_percent']}%{stands}"
+        case "sense":
+            return f"{name}: +{p['sense_bonus']} against {p['foe']} this fight"
+    return None  # Mend, Bind and Strike show as their heal, condition and hit lines.
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -328,6 +347,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         names["god"] = {g.id: g.name for g in data.gods}
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
+    skills = {s.id: s.name for s in data.skills} if data is not None else {}
     lines = []
     for type_, p in events:
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
@@ -485,6 +505,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}")
             case "overspend_rolled":
                 lines.append(f"Overspent {p['skill']}: {p['chance']}% Injury risk, rolled {p['roll']}")
+            case "form_applied" if _form_line(p, skills):
+                lines.append(_form_line(p, skills) or "")
+            case "condition_applied":
+                lines.append(f"{p['name']} is {p['condition']} ({_exchanges(p['exchanges'])})")
+            case "condition_ended":
+                lines.append(f"{p['name']} is no longer {p['condition']}")
+            case "condition_resisted":
+                lines.append(f"{p['name']} shakes off being {p['condition']}")
             case "fight_ended":
                 lines.append(f"[bold]The fight ends:[/bold] {_FIGHT_ENDS[p['result']]}")
             case "last_breath":

@@ -46,7 +46,7 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
 def defence_stat(state: GameState, data: GameData, stat: str, move: str) -> str:
     """Still Centre: guard and flee roll the best of the trait's stats when that beats the one named."""
     trait = trait_of(state, data)
-    if move == _ATTACK or trait is None or not trait.defence_stats or "armour" in state.equipped:
+    if move in (_ATTACK, "cast") or trait is None or not trait.defence_stats or "armour" in state.equipped:
         return stat  # Still Centre needs the character unarmoured.
     return max((stat, *trait.defence_stats), key=lambda s: state.stats[s])
 
@@ -87,8 +87,8 @@ def bonuses(
     if fight is None or move is None:
         return found
     attack = move == _ATTACK
-    if state.hp * 2 < state.max_hp:
-        amount = trait.low_hp_attack_bonus if attack else trait.low_hp_defence_bonus
+    if state.hp * 2 < state.max_hp:  # Blood Up treats a cast as an attack; nothing else does (magic S1).
+        amount = trait.low_hp_attack_bonus if attack or move == "cast" else trait.low_hp_defence_bonus
         if amount:
             found.append((trait.name, amount))
     if attack and trait.attack_bonus_per_success and fight.momentum:

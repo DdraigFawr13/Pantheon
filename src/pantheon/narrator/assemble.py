@@ -96,7 +96,10 @@ def due_material(state: GameState, world: World) -> str:
     if state.fight is not None:
         lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
         lines += [
-            f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, shows {intent_label(world.data, f.intent)}."
+            f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, shows {intent_label(world.data, f.intent)}"
+            + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
+            + ("; sensed" if f.sense_bonus else "")
+            + "."
             for f in state.fight.standing
         ]
         trait = trait_of(state, world.data)
