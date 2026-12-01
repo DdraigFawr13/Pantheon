@@ -38,9 +38,16 @@ from pantheon.engine.checks import (
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import foes_down_xp, format_cp, roll_loot, scaled
-from pantheon.engine.oaths import after_standing_gain, breach, oath_of
+from pantheon.engine.oaths import (
+    after_standing_gain,
+    breach,
+    check_request,
+    check_rising,
+    oath_of,
+    raise_level,
+)
 from pantheon.engine.progression import RARITIES, evolution_options, gain_xp, level_up, skill_rank_cap
-from pantheon.engine.state import STATS, Action, GameState
+from pantheon.engine.state import STATS, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.world.schemas import GameData, Item
@@ -104,6 +111,11 @@ class RequestCheck(_Args):
     wilds: bool = Field(
         default=False,
         description="True when the check is tracking, foraging or reading the wilds. One a turn.",
+    )
+    trial_hook: int | None = Field(
+        default=None,
+        description="An open Trial petition's hook id: this check is the god's Trial. Hard, challenge_tier "
+        "one above the character's, on the class's primary stat.",
     )
 
     @property
@@ -232,6 +244,11 @@ class SendPetition(_Args):
         description="Only after an atonement lapsed: the breached Oath's id, for a new task. "
         "A Breach opens the first.",
     )
+    oath_request: Literal["favour", "trial"] | None = Field(
+        default=None,
+        description="The player asks the god to raise their main Oath: favour (Sworn to Favoured, in a turn "
+        "with a witnessed deed for that god) or trial (Favoured to Chosen).",
+    )
 
 
 class BurdenTest(_Args):
@@ -294,6 +311,9 @@ class StartFight(_Args):
     foes: list[FoeArg]
     reason: str
     ambush: bool = Field(default=False, description="True if the character strikes first, unseen.")
+    tracked: bool = Field(
+        default=False, description="True if the character tracked this quarry down first. One a day."
+    )
 
 
 class EndFight(_Args):
@@ -426,9 +446,30 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("in a fight, the player's action is a fight_move")
     if args.flags and sim.flagged_check:
         raise Rejected("one search or wilds check a turn")
+    if args.trial_hook is not None:
+        _trial_terms(sim, args)
     result = _roll_check(sim, args)
+    if args.trial_hook is not None:
+        sim.trial_checks[args.trial_hook] = result["check_id"]
     sim.flagged_check = sim.flagged_check or bool(args.flags)
     return result
+
+
+def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
+    """A Trial check: an open trial hook from an earlier turn, Hard, one tier up, the class's primary stat."""
+    state, data = sim.state, sim.rules.data
+    hook = next((h for h in state.hooks if h.id == args.trial_hook and h.oath_request == "trial"), None)
+    if hook is None or hook.resolved:
+        raise Rejected(f"hook {args.trial_hook} is not an open Trial")
+    if hook.turn == sim.turn:
+        raise Rejected("a Trial is faced in a turn after it arrives")
+    if args.trial_hook in sim.trial_checks:
+        raise Rejected("the Trial has already been tested this turn")
+    cls = data.class_of(state.class_id)
+    if args.difficulty is not Difficulty.HARD or args.challenge_tier != state.tier + 1:
+        raise Rejected(f"a Trial check is hard at challenge_tier {state.tier + 1}")
+    if cls is not None and args.stat != cls.primary:
+        raise Rejected(f"a Trial check uses the class's primary stat, {cls.primary}")
 
 
 def _roll_check(
@@ -598,6 +639,12 @@ def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
     delta = sim.rules.data.rewards.standing[args.kind] * (1 if args.direction == "+" else -1)
     change_standing(sim, args.entity, delta, args.reason)
     sim.standing_causes.add(args.entity)
+    if (
+        args.kind in ("notable", "grave")
+        and args.direction == "+"
+        and args.entity in sim.rules.data.god_ids()
+    ):
+        sim.witnessed_gains.add(args.entity)
     after_standing_gain(sim, args.entity, args.kind, args.direction, args.witness)  # Notice (D-059).
     return {"entity": args.entity, "rumour": False}
 
@@ -644,13 +691,21 @@ def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
         raise Rejected(f"{args.god} has no Oath from this character, so it sends no petitions")
     open_hooks = [h for h in state.hooks if h.petition_god == args.god and not h.resolved]
     name = next(g.name for g in data.gods if g.id == args.god)
-    if args.atones is not None:  # An Oath hook: one open per Oath, and no Standing when closed (D-059).
+    if args.oath_request is not None:  # Favour or Trial: raise the main Oath (Build rules, Levels (S4)).
+        if args.atones is not None:
+            raise Rejected("a petition either atones or asks to rise, not both")
+        check_request(sim, args.god, args.oath_request)
+        extra: dict[str, Any] = {
+            "oath_request": args.oath_request,
+            "deadline_day": state.day + data.rewards.oath.request_days,
+        }
+    elif args.atones is not None:  # An Oath hook: one open per Oath, and no Standing when closed (D-059).
         oath = oath_of(data, args.atones)
         if oath is None or oath.god != args.god or oath.id not in state.breached:
             raise Rejected(f"{args.atones} is not a breached Oath sworn to {args.god}")
         if any(h.atones == oath.id for h in open_hooks):
             raise Rejected(f"an atonement for the {oath.name} is already open")
-        extra: dict[str, Any] = {
+        extra = {
             "atones": oath.id,
             "deadline_day": state.day + data.rewards.oath.atonement_days,
         }
@@ -679,6 +734,8 @@ def _resolve_petition(sim: Simulation, args: ResolvePetition) -> dict[str, Any]:
         raise Rejected(f"petition {args.hook_id} is already closed")
     if hook.turn == sim.turn:
         raise Rejected("a petition cannot be closed in the turn it arrives")
+    if hook.oath_request:
+        return _resolve_request(sim, hook, args)
     if hook.oath_hook:  # Oath hooks move no Standing and spend no Standing call (Second-pass rules).
         sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
         if args.granted and hook.atones and hook.atones in state.breached:
@@ -689,6 +746,29 @@ def _resolve_petition(sim: Simulation, args: ResolvePetition) -> dict[str, Any]:
     sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
     change_standing(sim, hook.petition_god, terms.granted if args.granted else -terms.ignored, args.reason)
     return {"hook_id": hook.id, "granted": args.granted}
+
+
+def _resolve_request(sim: Simulation, hook: Hook, args: ResolvePetition) -> dict[str, Any]:
+    """Close a favour or Trial petition. Granting raises the main Oath; a Trial is granted only after its
+    linked check passed this turn, and an ungranted Trial waits 30 days (Build rules, Levels (S4))."""
+    state, data = sim.state, sim.rules.data
+    payload: dict[str, Any] = {"hook_id": hook.id, "granted": args.granted, "reason": args.reason}
+    trial = hook.oath_request == "trial"
+    if args.granted:
+        assert hook.petition_god is not None
+        oath = check_rising(sim, hook.petition_god)
+        if trial:
+            check_id = sim.trial_checks.get(hook.id)
+            if check_id is None or sim.checks[check_id] not in (Outcome.SUCCESS, Outcome.TRIUMPH):
+                raise Rejected("a Trial is granted only after its linked check passed this turn")
+        sim.emit("petition_resolved", payload)
+        level = raise_level(sim, oath.id)
+        return {"hook_id": hook.id, "granted": True, "oath_level": level}
+    if trial:
+        payload["trial_after"] = state.day + data.rewards.oath.trial_retry_days
+        payload["god"] = hook.petition_god
+    sim.emit("petition_resolved", payload)
+    return {"hook_id": hook.id, "granted": False}
 
 
 def _test_burden(sim: Simulation, args: BurdenTest) -> dict[str, Any]:
@@ -1027,7 +1107,9 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
 
 
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
-    return start_fight(sim, [(f.name, f.tier, f.threat) for f in args.foes], args.ambush)
+    if args.tracked and sim.state.tracked_on == sim.state.day:
+        raise Rejected("one tracked fight a day")
+    return start_fight(sim, [(f.name, f.tier, f.threat) for f in args.foes], args.ambush, args.tracked)
 
 
 def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:

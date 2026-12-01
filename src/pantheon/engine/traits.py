@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine.oaths import gifts_of
+from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import Evolution, GameData, Skill, Trait
 
@@ -74,7 +74,7 @@ def bonuses(
                 found.append((oath.name, int(gift.params["amount"])))
     weapon = data.item_of(state.equipped.get("weapon", ""))
     if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
-        found.append((weapon.name, weapon.attack_bonus))
+        found.append((weapon.name, weapon.attack_bonus + boon_growth(state, data, weapon.id)))
     trait = trait_of(state, data)
     if trait is None:
         return found
