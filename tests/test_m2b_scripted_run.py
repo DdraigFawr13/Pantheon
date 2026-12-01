@@ -134,6 +134,8 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
         "1",  # The class.
         "1",  # The profession.
         "1",  # The class's offered skill (magic S1, D-072).
+        "1",  # The first Talent offered (magic S2).
+        "",  # Keep its own name.
         "I take stock of the rubble",
         "I climb the wall",
         "n",

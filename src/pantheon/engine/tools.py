@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import magic
+from pantheon.engine import magic, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -1248,6 +1248,8 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
+    if talents.free_cast(state, data, skill):
+        return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
     if args.pay_with_hp:
         trait = trait_of(state, data)
         if trait is None or not trait.hp_for_mana or skill.pool != "mana":
@@ -1280,7 +1282,11 @@ def _spend_skill(sim: Simulation, args: FightMove) -> None:
     if pool == "hp":
         sim.emit("effect_applied", {"kind": "damage", "amount": cost, "source": "surge", "reason": name})
         pool, cost = None, 0
-    sim.emit("skill_spent", {"skill": name, "pool": pool, "cost": cost, "cooldown": cooldown})
+    free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
+    sim.emit(
+        "skill_spent",
+        {"skill": name, "pool": pool, "cost": cost, "cooldown": cooldown, **({"free": True} if free else {})},
+    )
     if overspent:
         chance = overspent * sim.rules.data.combat.injury_chance_per_percent
         roll = sim.rng.roll("combat", 100)

@@ -24,6 +24,7 @@ from rich.markup import escape
 from rich.text import Text
 
 from pantheon.config import Config, load_config
+from pantheon.engine import talents
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
@@ -104,7 +105,7 @@ from pantheon.ui.cli.app import (
     status_line,
 )
 from pantheon.world.loader import World, load_world
-from pantheon.world.schemas import OATH_LEVELS
+from pantheon.world.schemas import OATH_LEVELS, GameData
 
 PLAYING = ".playing"
 _RECENT_SHOWN = 2
@@ -367,6 +368,13 @@ class Session:
         state = self.db.load_state(tid)
         if not state.created:
             raise SessionError("Create the character first with `session create`.")
+        if talents.due(state):  # A Talent offer comes at the start of a turn, old saves included (magic S2).
+            sim = self.command_sim()
+            talents.ensure_talent_offer(sim)
+            self.commit_commands(sim)
+            state = sim.state
+            for line in ledger_lines(sim.events, self.world.data):
+                self.console.print(f"  {line}")
         due = self.choices_due(state)
         if due:
             raise SessionError(
@@ -693,6 +701,12 @@ class Session:
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
+        if state.talent_offers:
+            due.append("talent: " + ", ".join(_talent_option(data, o) for o in state.talent_offers))
+        if talents.needs_name(state):
+            known = talents.summary(state, data) or {}
+            base = known.get("base")
+            due.append(f'talent_name: a name for {base} (to keep it: `session choose talent_name "{base}"`)')
         return due
 
     def choice_groups(self, state: GameState) -> list[dict[str, Any]]:
@@ -744,6 +758,17 @@ class Session:
                 "Your class offers a skill",
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
+        if state.talent_offers:
+            group(
+                "talent",
+                "Your Talent: one of three, yours for good",
+                [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))],
+            )
+            for option in groups[-1]["options"]:
+                offered = data.talent_of(option["id"])
+                assert offered is not None
+                option["blurb"] = talents.rule(offered.kind, dict(offered.params))
+                option["trait"] = talents.growth_words(offered.kind, data)
         if state.needs_evolution:
             group(
                 "evolution",
@@ -835,6 +860,8 @@ class Session:
             "point": allocate_point,
             "skill": pick_skill,
             "evolution": choose_evolution,
+            "talent": talents.choose_talent,
+            "talent_name": talents.name_talent,
         }
         try:
             if kind == "offer":
@@ -1023,6 +1050,8 @@ class Session:
             "stamina": state.stamina,
             "trait": trait.name if trait else "",
             "attunement": (state.attunement or "").capitalize(),
+            "talent": talents.summary(state, data),
+            "talent_naming": talents.summary(state, data) if talents.needs_name(state) else None,
             "fight": self.fight_data(state),
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
@@ -1570,6 +1599,13 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
+
+
+def _talent_option(data: GameData, talent_id: str) -> str:
+    offered = data.talent_of(talent_id)
+    assert offered is not None
+    rule = talents.rule(offered.kind, dict(offered.params))
+    return f"{talent_id} ({offered.name}, {offered.rarity.capitalize()}: {rule})"
 
 
 def _offer_command(state: GameState, choice_id: str) -> str:

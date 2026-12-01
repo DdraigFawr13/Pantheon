@@ -403,11 +403,11 @@ window.MOCK = {"offer": {"created": true, "people_name": "Stonekin", "origin_nam
     row.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const name = input.value.trim();
-      if (!/^\p{L}[\p{L}' -]{0,38}[\p{L}']$/u.test(name)) { err.textContent = "2 to 40 letters; spaces, apostrophes and hyphens are fine."; return; }
+      if (!/^[\p{L}' -]{2,40}$/u.test(name) || !/\p{L}/u.test(name)) { err.textContent = "Use 2 to 40 letters, spaces, apostrophes or hyphens."; return; }
       err.textContent = "";
-      send(`Pantheon choose: talent_name ${name}`, go);
+      send(`Pantheon choose: talent_name "${name}"`, go);
     });
-    row.append(input, go); box.append(row, err);
+    row.append(input, go); box.append(row, el("div", "sub", "2 to 40 letters; spaces, apostrophes and hyphens are fine."), err);
     return true;
   }
 

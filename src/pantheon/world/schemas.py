@@ -169,6 +169,45 @@ class Skill(_Strict):
     cooldown: int = Field(default=0, ge=0)
 
 
+TalentKind = Literal["discount", "extra_target", "lingering", "wounded_power", "first_cast_free", "purpose_bonus"]
+TALENT_PARAMS: dict[str, frozenset[str]] = {
+    "discount": frozenset({"target", "percent"}),
+    "extra_target": frozenset({"forms", "count"}),
+    "lingering": frozenset({"exchanges"}),
+    "wounded_power": frozenset({"bonus"}),
+    "first_cast_free": frozenset({"casts"}),
+    "purpose_bonus": frozenset({"purpose", "bonus"}),
+}
+
+
+class Talent(_Strict):
+    """One rule of a character's own that changes how their skills work (docs/specs/magic.md A3, A4; D-056)."""
+
+    id: str = Field(pattern=_ID)
+    name: str  # A suggestion: the player names their own (A11).
+    rarity: Rarity
+    kind: TalentKind
+    params: dict[str, str | int | list[str]]
+    tags: tuple[str, ...] = ()  # Affinities, peoples, classes and origins that make it likelier (A3).
+    excludes_trait: str | None = None  # A class id: not offered to that class (its trait already does this).
+
+    @model_validator(mode="after")
+    def _params_fit_kind(self) -> Talent:
+        if set(self.params) != TALENT_PARAMS[self.kind]:
+            raise ValueError(f"talent {self.id}: a {self.kind} takes {sorted(TALENT_PARAMS[self.kind])}")
+        return self
+
+
+class GrowthStep(_Strict):
+    tiers: tuple[int, ...]
+    add: dict[str, int]
+
+
+class Talents(_Strict):
+    talents: tuple[Talent, ...]
+    growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
+
+
 class Title(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -547,6 +586,7 @@ class GameData(_Strict):
     sizes: Sizes | None = None
     conditions: tuple[Condition, ...] = ()
     skills: tuple[Skill, ...] = ()
+    talents: Talents | None = None
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
     evolutions: tuple[Evolution, ...] = ()
@@ -562,6 +602,10 @@ class GameData(_Strict):
 
     def form_rule(self, form: str | None) -> FormRule | None:
         return next((f for f in self.forms if f.id == form), None)
+
+    def talent_of(self, talent_id: str | None) -> Talent | None:
+        found = self.talents.talents if self.talents else ()
+        return next((t for t in found if t.id == talent_id), None)
 
     def condition_of(self, condition_id: str) -> Condition | None:
         return next((c for c in self.conditions if c.id == condition_id), None)

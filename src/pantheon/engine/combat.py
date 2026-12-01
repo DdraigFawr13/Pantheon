@@ -17,6 +17,7 @@ from pantheon.engine.magic import (
     HELD,
     apply_condition,
     bolt_targets,
+    extra_count,
     hit_condition,
     is_held,
     mend_heal,
@@ -251,7 +252,8 @@ def _bolt_extras(
     state = sim.state
     assert state.fight is not None
     ids, words, dropped = [], [], 0
-    for other in bolt_targets(state.fight, target, size["extra_targets"]):
+    count = (size["extra_targets"] if skill.form == "bolt" else 0) + extra_count(state, sim.rules.data, skill)
+    for other in bolt_targets(state.fight, target, count):
         ids.append(other.id)
         hits = min(0 if _guarded(sim.rules.data.combat.intents, other) else 1, other.hits_left)
         if hits:
@@ -291,7 +293,8 @@ def _attack(
     dropped = 1 if hits and not left else 0
     words = [_taken(foe.name, hits, left)]
     if form in ("bolt", "strike") and skill is not None:
-        extra, said, more = _bolt_extras(sim, foe.id, skill, size) if form == "bolt" else ([], [], 0)
+        reaches = form == "bolt" or extra_count(state, data, skill)
+        extra, said, more = _bolt_extras(sim, foe.id, skill, size) if reaches else ([], [], 0)
         words += said
         dropped += more
         sim.emit(
@@ -301,7 +304,7 @@ def _attack(
                 "skill": skill.id,
                 "size": size["rarity"],
                 "foe": foe.id,
-                **({"extra": extra} if form == "bolt" else {}),
+                **({"extra": extra} if reaches else {}),
             },
         )
         condition = hit_condition(data, skill)
@@ -353,10 +356,13 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
     if skill.form == "sense":
         sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": size["sense_bonus"]})
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
+    extra = bolt_targets(state.fight, foe.id, extra_count(state, data, skill))  # An extra_target Talent.
     if foe.id in state.fight.held_last:
-        return [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
-    sim.emit("form_applied", {**applied, "foe": foe.id, "cancelled": [foe.id]})
-    return [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+        said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+    else:
+        sim.emit("form_applied", {**applied, "foe": foe.id, "cancelled": [foe.id]})
+        said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+    return said + [apply_condition(sim, other, HELD, size["condition_exchanges"]) or "" for other in extra]
 
 
 def resolve_exchange(
