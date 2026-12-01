@@ -97,3 +97,24 @@ def test_wld01_first_oath_must_belong_to_its_god(tmp_path: Path) -> None:
     _write(gods, gods.read_text(encoding="utf-8").replace("first_oath: open_hand", "first_oath: held_line"))
     with pytest.raises(CanonError, match="god veshra: first_oath held_line is not one of its Oaths"):
         load_data(root / "data")
+
+
+@pytest.mark.parametrize(
+    ("table", "old", "new", "message"),
+    [
+        ("clocks", "standing:kaul", "standing:nobody", "clock grain_war: unknown Standing entity"),
+        ("bounties", "poster: tallyhouse\n  tier: 0", "poster: nobody\n  tier: 0", "bounty grain_tally: unknown poster"),
+        ("bounties", "clock: grain_war", "clock: no_such_clock", "bounty grain_tally: unknown clock"),
+        ("bounties", "id: brannock_run", "id: stair_mouth", "bounty ids must be unique"),
+    ],
+)
+def test_wld01_clock_causes_and_bounties_name_known_things(
+    tmp_path: Path, table: str, old: str, new: str, message: str
+) -> None:
+    root = _data_copy(tmp_path)
+    path = root / "data" / f"{table}.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    _write(path, text.replace(old, new, 1))
+    with pytest.raises(CanonError, match=message):
+        load_data(root / "data")

@@ -38,6 +38,8 @@ class Simulation:
         self.rested = False
         self.exempt_from_limits = False
         self.call_counts: Counter[str] = Counter()
+        self.standing_causes: set[str] = set()  # Entities whose Standing a witnessed deed changed this turn.
+        self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
 
     def count_call(self, name: str, limit: int) -> None:
         """Refuse a narrator call past its per-turn limit (D-031)."""

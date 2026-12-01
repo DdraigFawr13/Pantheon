@@ -114,7 +114,7 @@ def test_narrator_is_told_of_moved_and_filled_clocks_and_only_open_hooks() -> No
     assert "The Lantern's Price has filled: A prophecy comes due" in due
     assert "Open debt" in due
     assert "Closed debt" not in due
-    assert "Grain War" not in due  # A clock at its canon start is only lore.
+    assert "Toll War" not in due  # A clock at its canon start is only lore.
 
 
 def test_nar04_prose_may_state_the_date_on_the_sheet() -> None:

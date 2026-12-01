@@ -1132,7 +1132,7 @@ class Session:
         pending = self.load_pending()
         names = self.offered(pending, self.replay(pending)) if pending else ("request_check", *SCRIBE_TOOLS)
         for name in names:
-            self.console.print(escape(json.dumps(tool_definition(name))), soft_wrap=True)
+            self.console.print(escape(json.dumps(tool_definition(name, self.world.data))), soft_wrap=True)
 
 
 def _item_detail(item: Item) -> str:

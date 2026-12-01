@@ -60,7 +60,10 @@ SCRIBE_PROMPT = (
     "introduce_location the first time an invented person or place matters, and reuse the known ones. "
     "advance_time whenever the scene took real time, such as a journey or a sleep (rest also heals). "
     "send_petition if a sworn god asked a small thing; resolve_petition when one was done or refused. "
-    "engage_clock if a tested deed touched a global clock's threads. start_fight when foes attack or the "
+    "engage_clock if a tested deed touched a global clock's threads; advance_clock only for a witnessed "
+    "Standing change this turn with a god or faction the clock turns on, or beat:<clock> after a bounty tied "
+    "to it failed. take_bounty when the character takes one from the Tallyhouse board; record_beat when a "
+    "taken bounty is done or failed. start_fight when foes attack or the "
     "player attacks them, and end_fight only if "
     "the story ends one early; the engine sets all fight damage, and searches won fights itself. grant_loot "
     "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). adjust_inventory "
@@ -84,6 +87,9 @@ SCRIBE_TOOLS = (
     "send_petition",
     "resolve_petition",
     "engage_clock",
+    "advance_clock",
+    "take_bounty",
+    "record_beat",
     "grant_loot",
     "adjust_inventory",
     "adjust_currency",
@@ -143,7 +149,7 @@ class _Turn:
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
         # The template renders tools before the history, so a changing list empties the model's cache (D-031).
-        self.tools = tool_definitions()
+        self.tools = tool_definitions(sim.rules.data)
 
     def call(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, *, fast: bool = False

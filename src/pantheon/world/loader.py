@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import Flag, FlagRegistry, GameData
+from pantheon.world.schemas import STANDING_ENTITIES, Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -177,6 +177,7 @@ _TABLES = (
     "combat",
     "items",
     "regions",
+    "bounties",
 )
 _LATER_TABLES = ("skills", "titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
 
@@ -226,5 +227,20 @@ def _check_references(data: GameData, folder: Path) -> None:
         if class_id not in classes:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
+    entities = {*STANDING_ENTITIES, *data.god_ids()}
+    for clock in data.clocks:
+        problems += [
+            f"clock {clock.id}: unknown Standing entity in {cause}"
+            for cause in clock.causes
+            if cause.startswith("standing:") and cause.removeprefix("standing:") not in entities
+        ]
+    clocks = {c.id for c in data.clocks}
+    for bounty in data.bounties:
+        if bounty.poster not in entities:
+            problems.append(f"bounty {bounty.id}: unknown poster {bounty.poster}")
+        if bounty.clock is not None and bounty.clock not in clocks:
+            problems.append(f"bounty {bounty.id}: unknown clock {bounty.clock}")
+    if len({b.id for b in data.bounties}) != len(data.bounties):
+        problems.append("bounty ids must be unique")
     if problems:
         raise CanonError(f"{folder}: " + "; ".join(problems))

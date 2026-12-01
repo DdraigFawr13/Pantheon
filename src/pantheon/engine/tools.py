@@ -16,7 +16,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
+    SEASON_DAYS,
     clock_value,
+    close_bounty,
     counted_days,
     date_of,
     pass_time,
@@ -139,7 +141,7 @@ class IntroduceNpc(_Args):
 
     name: Short
     role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
-    tier: int = Field(ge=0, le=8, description="Their Tier, 0 to 8; nobody above 3 can be met yet.")
+    tier: int = Field(ge=0, le=8, description="Their Tier, 0 to 8.")
     disposition: Literal["friendly", "neutral", "wary", "hostile"]
 
 
@@ -147,10 +149,7 @@ class IntroduceLocation(_Args):
     """Register a place the story invented, the first time it matters. Reuse a known place instead."""
 
     name: Name
-    region: str = Field(
-        description="A region id: hale_plains, ironmarch_hills, southern_coast, antler_wilds, barrow_lands, "
-        "candle_peaks or ford_reaches."
-    )
+    region: str = Field(description="A region id.")
     description: Describing
 
 
@@ -191,6 +190,31 @@ class EngageClock(_Args):
 
     clock_id: str = Field(description="seat_vote, rift_tide, grain_war, ember_fever or lanterns_price.")
     reason: str
+
+
+class AdvanceClock(_Args):
+    """Move a global clock one segment for a cause tied to it: a witnessed Standing change this turn."""
+
+    clock_id: str = Field(description="seat_vote, rift_tide, grain_war, ember_fever or lanterns_price.")
+    cause: str = Field(
+        description="standing:<god or faction id> whose Standing changed this turn, or beat:<clock id> "
+        "after a bounty tied to the clock failed this turn."
+    )
+    reason: str = Field(min_length=1, max_length=200)
+
+
+class TakeBounty(_Args):
+    """The character takes a bounty from the Tallyhouse board in the story."""
+
+    bounty_id: str = Field(description="An id from the Tallyhouse board in the due material.")
+
+
+class RecordBeat(_Args):
+    """Record how a taken bounty ended: done after a passed check or a won fight this turn, or failed."""
+
+    beat_id: str = Field(description="The bounty's id.")
+    outcome: Literal["done", "failed"]
+    reason: str = Field(min_length=1, max_length=200)
 
 
 class FoeArg(_Args):
@@ -481,6 +505,7 @@ def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
         }
     delta = sim.rules.data.rewards.standing[args.kind] * (1 if args.direction == "+" else -1)
     change_standing(sim, args.entity, delta, args.reason)
+    sim.standing_causes.add(args.entity)
     return {"entity": args.entity, "rumour": False}
 
 
@@ -555,6 +580,89 @@ def _engage_clock(sim: Simulation, args: EngageClock) -> dict[str, Any]:
     return {"clock": clock.id}
 
 
+def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
+    state = sim.state
+    bounty = next((b for b in sim.rules.data.bounties if b.id == args.bounty_id), None)
+    if bounty is None:
+        raise Rejected(f"there is no bounty {args.bounty_id} on the board")
+    if bounty.id in state.beats or any(h.bounty == bounty.id for h in state.hooks):
+        raise Rejected(f"{bounty.name} has already been taken")
+    if bounty.tier > state.tier + 1:
+        raise Rejected(f"the Tallyhouse will not give a Tier {state.tier} rifter a Tier {bounty.tier} bounty")
+    hook_id = _add_hook(
+        sim,
+        f"Bounty: {bounty.name}. {bounty.task}",
+        bounty.due,
+        "took a Tallyhouse bounty",
+        deadline_day=state.day + bounty.days,
+        bounty=bounty.id,
+    )
+    return {"hook_id": hook_id, "days": bounty.days}
+
+
+def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
+    state = sim.state
+    hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
+    if hook is None:
+        raise Rejected(f"{args.beat_id} is not a taken, open bounty")
+    if state.fight is not None:
+        raise Rejected("end the fight first")
+    won = ("fight_ended", {"result": "victory"}) in sim.events
+    if args.outcome == "done" and not won and not any(o is not Outcome.FAILURE for o in sim.checks.values()):
+        raise Rejected("a bounty is done only after a check that paid off or a won fight this turn")
+    sim.count_call("record_beat", 1)
+    bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)
+    close_bounty(sim, bounty, hook.id, args.outcome, args.reason)
+    return {"beat": bounty.id, "outcome": args.outcome, "standing": state.standing.get(bounty.poster, 0)}
+
+
+def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
+    """Only when the story supports it (world/factions.md): a cause tied to the clock, once a season."""
+    state, data = sim.state, sim.rules.data
+    clock = next((c for c in data.clocks if c.id == args.clock_id), None)
+    if clock is None:
+        raise Rejected(f"there is no clock {args.clock_id}")
+    value = clock_value(state, data, clock.id)
+    if value >= clock.segments:
+        raise Rejected(f"{clock.name} is already filled")
+    if args.cause not in clock.causes:
+        allowed = ", ".join(c for c in clock.causes if c.startswith("standing:"))
+        raise Rejected(f"{clock.name} does not turn on {args.cause}; its causes are {allowed}")
+    if args.cause.startswith("beat:"):
+        if clock.id not in sim.beat_causes:
+            raise Rejected(f"no bounty tied to {clock.name} failed or lapsed this turn")
+    elif (entity := args.cause.removeprefix("standing:")) not in sim.standing_causes:
+        raise Rejected(f"no witnessed deed changed Standing with {entity} this turn")
+    today = counted_days(state.day)
+    if state.clocks_engaged.get(clock.id) == today:
+        raise Rejected(f"{clock.name} has already been touched today")
+    last = state.clocks_story_advanced.get(clock.id)
+    if last is not None and today - last < SEASON_DAYS:
+        raise Rejected(f"{clock.name} has already moved in the story this season")
+    new_value = value + 1
+    sim.emit(
+        "clock_advanced",
+        {
+            "clock": clock.id,
+            "name": clock.name,
+            "value": new_value,
+            "segments": clock.segments,
+            "neglected": False,
+            "filled": new_value == clock.segments,
+            "story": True,
+            "reason": args.reason,
+            "counted_day": today,
+        },
+    )
+    sim.emit("clock_engaged", {"clock": clock.id, "counted_day": today, "reason": args.reason})
+    return {
+        "clock": clock.id,
+        "value": new_value,
+        "segments": clock.segments,
+        "filled": new_value == clock.segments,
+    }
+
+
 _ARTICLES = {"the", "a", "an"}
 
 
@@ -574,7 +682,8 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     words = _words(args.name)
     if not words:
         raise Rejected("a name needs letters")
-    if args.role.startswith("vessel:") and args.role[7:] not in data.god_ids():
+    kind, _, god = args.role.partition(":")
+    if kind.strip().lower() == "vessel" and god.strip().lower() not in data.god_ids():
         raise Rejected(f"{args.role} names no god")
     for npc in state.npcs:
         if _same_name(words, _words(npc.name)):
@@ -1055,6 +1164,9 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "send_petition": (SendPetition, _send_petition),
     "resolve_petition": (ResolvePetition, _resolve_petition),
     "engage_clock": (EngageClock, _engage_clock),
+    "advance_clock": (AdvanceClock, _advance_clock),
+    "take_bounty": (TakeBounty, _take_bounty),
+    "record_beat": (RecordBeat, _record_beat),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),
@@ -1093,9 +1205,26 @@ def _inline_refs(node: Any, defs: dict[str, Any]) -> Any:
     return node
 
 
-def tool_definition(name: str) -> dict[str, Any]:
+def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
+    """Argument notes read from canon data, so a description never copies canon (SRC-01)."""
+    home = data.regions.region_of(HOME_REGION)
+    cap = home.tier_cap if home else None
+    hints = {
+        ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + "."
+    }
+    if cap is not None:
+        hints["introduce_npc", "tier"] = f"Nobody above Tier {cap} can be met yet."
+    return hints
+
+
+def tool_definition(name: str, data: GameData | None = None) -> dict[str, Any]:
     schema = _TOOLS[name][0]
     raw = schema.model_json_schema()
+    if data is not None:
+        for (tool, arg), hint in _canon_hints(data).items():
+            if tool == name:
+                prop = raw["properties"][arg]
+                prop["description"] = f"{prop.get('description', '')} {hint}".strip()
     return {
         "name": name,
         "description": (schema.__doc__ or "").strip(),
@@ -1105,5 +1234,5 @@ def tool_definition(name: str) -> dict[str, Any]:
     }
 
 
-def tool_definitions() -> list[dict[str, Any]]:
-    return [tool_definition(name) for name in _TOOLS]
+def tool_definitions(data: GameData | None = None) -> list[dict[str, Any]]:
+    return [tool_definition(name, data) for name in _TOOLS]
