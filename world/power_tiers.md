@@ -36,7 +36,7 @@ A roll of 01 to 05 always succeeds and upgrades the outcome one step. A roll of 
 - `tier_gap >= 3`: the action succeeds without a roll.
 - `tier_gap <= -3` on a direct-force action: automatic failure, unless an **Overcome Condition** is met.
 
-**Overcome Conditions** (any one lifts the automatic failure; the roll proceeds with `tier_gap` raised to -2): **Oath** (a blessing that applies), **Artifact** (an item of the challenge's tier or higher), **Terrain** (a prepared battlefield or rift feature), **Ally** (a character of sufficient tier committed to the action), **Divine Favor** (Standing 60 or higher with a god whose affinities apply).
+**Overcome Conditions** (any one lifts the automatic failure; the roll proceeds with `tier_gap` raised to -2): **Oath** (a gift that applies), **Artifact** (an item of the challenge's tier or higher), **Terrain** (a prepared battlefield or rift feature), **Ally** (a character of sufficient tier committed to the action), **Divine Favor** (Standing 60 or higher with a god whose affinities apply).
 
 ## Levels and tiers
 
@@ -117,7 +117,7 @@ Twenty magic types: **15 basic** and **5 rare**.
 - **Basic:** Flame, Frost, Tide, Storm, Wind, Stone, Iron, Growth, Beast, Light, Shadow, Life, Death, Mind, Song.
 - **Rare:** Binding, Space, Blood, Spirit, and one rare affinity the Ledger does not name.
 
-Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions, Oath blessings and rare deeds. Sub-affinities (for example Flame into Ash) come later.
+Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions and rare deeds. Sub-affinities (for example Flame into Ash) come later.
 
 ## Skills
 
@@ -138,19 +138,19 @@ Every skill has an affinity (or none, for mundane skills), a **rarity** and a **
 
 ## Oaths
 
-An Oath binds a mortal to a god and grants a **blessing**: +1 rank in one of that god's affinities and one **perk**. Each Oath carries one **Burden**. Breaking it is a **Breach**: the blessing is suspended and Standing with the god drops 20 until the character atones (a task the god sets). A character gains one Oath at Tier 1, a second at Tier 2, a third at Tier 4 and a fourth at Tier 6. Any class can swear any Oath; if the class is one the god favours, checks using that god's affinities get +5.
+An Oath binds a mortal to a god and grants **gifts**. A god offers its Oath only once it has **noticed** the character: Standing 20 or more with the god, and a witnessed deed for the god or one of its factions. Only the character swears or refuses; an offer left unanswered lapses. An Oath has three levels, **Sworn**, **Favoured** and **Chosen**, and each level gives a different kind of gift: an item, a sense, a skill, a standing in the god's faction. The first Oath sworn is the **main Oath**, and only it rises: to Favoured by the god's favour at Standing 60, to Chosen by a Trial at Standing 80 and Tier 2 or more. A character may also swear to a second god, whose Oath stays Sworn. Each Oath carries one **Burden**, and the god tests it. Breaking it is a **Breach**: the gifts are suspended and Standing with the god drops 20 until the character atones (a task the god sets). Any class can swear any Oath; if the class is one the god favours, checks using that god's affinities get +5.
 
-| Oath | God | Affinity | Perk | Burden |
-|---|---|---|---|---|
-| Open Hand | Veshra | Mind | Sense a knowing falsehood in spoken words | Shall not knowingly lie or break a sworn word |
-| Held Line | Kaul | Iron | +10 on checks defending others; resist fear | Shall not abandon a charge or yield a held position unordered |
-| Turning Tide | Ysmere | Tide | Recover 5 % HP each exchange; sense coming weather | Shall not remain in one place longer than 30 days |
-| Last Rest | Maru-Ghen | Death | Speak to the recently dead | Shall not raise or bind the dead; shall see the dying properly buried |
-| Kept Light | Ilvane | Light | One prophetic glimpse per level-up; see in darkness | Shall not conceal a danger one has foreseen |
-| Fair Wager | Drovash | Shadow | Reroll one failed check per day | Shall honor any wager accepted; shall not cheat the unaware |
-| Long Hunt | Hurrow | Beast | Track any quarry; +10 on Wilds checks | Shall not hunt for sport; shall not enclose the wild |
+| Oath | God | Sworn gift | Burden |
+|---|---|---|---|
+| Open Hand | Veshra | You know when a speaker knowingly lies | Shall not knowingly lie or break a sworn word |
+| Held Line | Kaul | Kaul's forged boon: a blade (+5 on attacks) or a shield (blows 10 points softer), bound to your Oath | Shall not abandon a charge or yield a held position unordered |
+| Turning Tide | Ysmere | At each exchange's end, above 0 HP, recover 5 % of max HP | Shall not remain in one place longer than 30 days |
+| Last Rest | Maru-Ghen | You can speak with the recently dead | Shall not raise or bind the dead; shall see the dying properly buried |
+| Kept Light | Ilvane | +10 on one search check a turn; you see in darkness | Shall not conceal a danger one has foreseen |
+| Fair Wager | Drovash | Once a day, out of fights, reroll a failed check | Shall honor any wager accepted; shall not cheat the unaware |
+| Long Hunt | Hurrow | +10 on one wilds check a turn; you can track any quarry | Shall not hunt for sport; shall not enclose the wild |
 
-**Oath conflict:** when two Burdens cannot both be honoured in a situation, the narrator declares it and the player chooses which Oath to honour; the other is breached. Each god will offer two or three Oaths in time; the table holds the first.
+**Oath conflict:** when two Burdens cannot both be honoured in a situation, the narrator declares it and the player chooses which Oath to honour; the other is breached. Each god offers one Oath.
 
 ## Professions
 
@@ -186,7 +186,7 @@ Fights resolve in **exchanges** (usually 1 to 4). Each exchange the narrator sho
 
 ## The Unwritten
 
-The Unwritten have no class, no level and no blessing. They can still absorb shards: they grow through affinities, skills, gear, allies and reputation. Their skill rank cap is their highest affinity rank (minimum 1), and their affinity cap is 3.
+Characters created as Unwritten have no class, no level and no blessing. They can still absorb shards: they grow through affinities, skills, gear, allies and reputation. Their skill rank cap is their highest affinity rank (minimum 1), and their affinity cap is 3.
 
 ## Death
 
