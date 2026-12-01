@@ -1,0 +1,6 @@
+# Discoveries (docs/specs/magic.md S6, starter batch A2, approved with the spec, D-058).
+# A skill offered after the character's own clean uses of one affinity and form (`affinity:form`; martial
+# skills count as `martial`). At least 5 uses (A6); counts never reset; one offer per tier, declined or not.
+- {skill: cordon, needs: {affinity: storm, form: bolt, uses: 8}}
+- {skill: tidal_step, needs: {affinity: tide, form: ward, uses: 6}}
+- {skill: searing_mark, needs: {affinity: flame, form: strike, uses: 6}}
