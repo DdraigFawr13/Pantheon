@@ -109,6 +109,11 @@ INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',86,14,'skill_gaine
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',87,14,'check_resolved','{"approach": "other", "automatic": false, "challenge_tier": 1, "chance": 59, "check_id": "c11", "complication": false, "difficulty": "routine", "outcome": "triumph", "overcome_applied": false, "roll": 5, "skill": null, "skill_rank": 0, "stakes": "A slip on the climb out, hurt as he is, with Senna hauling the sack above him", "stat": "vigor", "stat_value": 32, "tier_gap": 0}');
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',88,14,'xp_gained','{"amount": 69, "kind": "minor", "reason": "climbed out of the Stair with the sack"}');
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',89,14,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": "You lose any say in what happens to it", "label": "Hand the sack to Dunmore for the Tallyhouse", "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "The priests will see what is inside", "label": "Carry it to Cinder Ford''s shrine and open it there", "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "stakes": "The knot, whatever is in the sack, and the Tallyhouse finding out", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "Tam said not to open it", "label": "Take a room and work the Tallyhouse knot loose yourself", "tag": "intellect", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Senna what her crew was carrying", "tag": null, "violent": false}]}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',90,15,'currency_changed','{"delta_cp": -12, "reason": "a room at the inn by the ford"}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',91,15,'standing_changed','{"delta": -2, "entity": "tallyhouse", "reason": "kept the Tallyhouse sack overnight against Dunmore''s wishes", "value": 5}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',92,15,'hook_registered','{"description": "Ddraig told Dunmore he will bring the sealed sack to the Tallyhouse in the morning; Dunmore wrote it down. Senna says the registry seal shows if it was untied", "due_condition": "next morning, or when the sack is opened", "id": 11, "source_choice": "", "turn": 15}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',93,15,'time_advanced','{"minutes": 120, "reason": "talk at the mill and the walk to the inn", "span": "hours"}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',94,15,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Study the knot by candlelight without touching it", "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "stakes": "The seal, whatever is inside, and the Tallyhouse finding out", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "The Tallyhouse will know, and Tam said not to", "label": "Work the registry knot open yourself", "tag": "intellect", "violent": false}, {"breaks": null, "check": null, "cost": "A night alone with the sack", "label": "Mend your wounds with the Tide and sleep first", "tag": "Elementalist", "violent": false}, {"breaks": null, "check": null, "cost": "You may never learn what it is", "label": "Keep your word and take it to the Tallyhouse unopened", "tag": null, "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','2');
 CREATE TABLE rng_checkpoint (
@@ -503,4 +508,21 @@ The sack hummed against the stone, quieter up here, as if it was listening.
 Ddraig thought about safe places. He could hand it to Dunmore and let the Tallyhouse lock it up, taking the credit and losing the say (no roll). He could carry it to Cinder Ford''s shrine and open it with the priests watching (no roll). He could take a room at an inn and work the Tallyhouse knot loose himself, alone (Intellect possible). Or he could ask Senna first what a Rifter crew had been carrying (no roll).
 
 Dunmore held out his hand.',0,0,0,0);
+INSERT INTO "turn" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',15,'Ask Senna what her crew was carrying, but the plan is to get a room at an inn and open it there','Ddraig did not take Dunmore''s hand. He turned to Senna instead.
+
+"What was your crew carrying?"
+
+Senna looked at Dunmore before she answered, which told him something already. "Tallyhouse work. We were paid to bring it up from the second floor, sealed, no questions. Tam carried it. Tam''s the one who asked questions." She nodded at the knot. "That''s a registry seal. You can untie it. But the Tallyhouse will know it was untied, and they''ll know who had it."
+
+"It''s Tallyhouse property," Dunmore said. "Recovered under a Tallyhouse contract."
+
+"Recovered by me," Ddraig said. "I''ll bring it to the Tallyhouse in the morning. Tonight it sleeps somewhere with a lock."
+
+Dunmore did not like that. He wrote something in his little book, slowly, so Ddraig could see him do it.
+
+The inn by the ford charged a silver for a room with a bolt on the door, a jug of water and a bed that had seen better centuries. Ddraig paid it, carried the sack up the stairs and put it on the table. Up close, under a candle, the hum had a rhythm to it. Not a kettle. More like breathing.
+
+He sat on the bed and did the sums. He was hurt, and Mending Tide could take the edge off that now. He could study the knot first without touching it (no roll), try to work it open himself (Intellect possible), mend himself and sleep, and open it fresh in the morning (no roll), or keep his word to Dunmore and never open it at all (no roll).
+
+Something in the sack shifted against the canvas.',0,0,0,0);
 COMMIT;
