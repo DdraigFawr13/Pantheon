@@ -309,13 +309,14 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
     ready_for_trial(tmp_path)
     capsys.readouterr()
     _code, state, _ = play(
-        tmp_path, ["trial", "1", "/quit"], narration()[1:]
-    )  # Seed 42 ascends: place a point.
+        tmp_path, ["trial", "1", "1", "/quit"], narration()[1:]
+    )  # Seed 42 ascends: place a point, then pick the first branch (magic S7).
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out
     assert "Ascension Trial: Ascend" in out
     assert out.count("The Ledger") == 1
     assert state.checks_made == 1 and state.level == 11 and state.free_points == 0
+    assert "Your affinity branches" in out and state.branch == "current"  # Tide; no uses, so by id.
 
 
 def test_d037_closing_the_game_at_a_prompt_cannot_undo_a_trial(tmp_path: Path) -> None:

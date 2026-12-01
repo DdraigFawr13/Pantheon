@@ -18,6 +18,7 @@ from rich.markup import escape
 from rich.panel import Panel
 
 from pantheon.config import Config, load_config
+from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check
 from pantheon.engine.combat import foresee, intent_label
@@ -369,6 +370,11 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     return f"{head}: " + (" ".join(part for part in (flavour, cost) if part) or p["row"].replace("_", " "))
 
 
+def _branch_name(data: GameData | None, branch_id: str) -> str:
+    found = branch_of(data, branch_id) if data is not None else None
+    return found.name if found else branch_id
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -481,6 +487,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {p['skill']}")
             case "discovery_declined":
                 lines.append(f"Discovery declined: {p['skill']}")
+            case "branch_offered":
+                named = [_branch_name(data, b) for b in p["options"]]
+                lines.append(
+                    f"[bold]Branch:[/bold] {p['affinity'].capitalize()} opens into {' or '.join(named)}"
+                )
+            case "branch_chosen":
+                chosen = _branch_name(data, p["branch"])
+                lines.append(f"[bold]Branch:[/bold] {chosen}, a branch of {p['affinity'].capitalize()}")
             case "affinity_raised":
                 lines.append(f"[bold]Affinity:[/bold] {p['affinity']} rank {p['rank']}")
             case "shard_gained":
@@ -598,6 +612,10 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         found = names[sim.state.discovery_offer]
         options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]
         choose_discovery(sim, _pick(ask, console, "Your practice opens a new skill", options))
+    if sim.state.branch_offers:
+        offered = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
+        picks = [(b.id, f"{b.name}: {branch_rule(b)}") for b in offered]
+        choose_branch(sim, _pick(ask, console, "Your affinity branches", picks))
     if sim.state.needs_evolution:
         evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))

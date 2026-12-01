@@ -187,6 +187,7 @@ _TABLES = (
     "backlash",
     "skills",
     "discoveries",
+    "branches",
 )
 _LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
 
@@ -231,7 +232,24 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [f"skill {skill.id}: unknown class {c}" for c in skill.classes if c not in classes]
         if (skill.pool is None) != (skill.cost == 0):
             problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
-    return problems + _discovery_problems(data, affinities)
+    return problems + _discovery_problems(data, affinities) + _branch_problems(data, affinities)
+
+
+def _branch_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Branch ids are unique, each names a known affinity, and each affinity with branches has 2 or 3 (S7).
+
+    An `adds_condition` condition is not checked against `conditions.yaml`: S3 adds `shaken` and `blinded`, and
+    until then those branches apply nothing (D-077)."""
+    problems = []
+    if len({b.id for b in data.branches}) != len(data.branches):
+        problems.append("branch ids must be unique")
+    counts: dict[str, int] = {}
+    for branch in data.branches:
+        if branch.affinity not in affinities:
+            problems.append(f"branch {branch.id}: unknown affinity {branch.affinity}")
+        counts[branch.affinity] = counts.get(branch.affinity, 0) + 1
+    problems += [f"branches of {a}: {n}, not 2 or 3" for a, n in sorted(counts.items()) if not 2 <= n <= 3]
+    return problems
 
 
 def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:

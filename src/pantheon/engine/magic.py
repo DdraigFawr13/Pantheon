@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import Fight, Foe, GameState
@@ -24,13 +25,14 @@ HELD = "held"
 
 
 def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
-    """A skill's size row: its rarity's row in `sizes.yaml`, plus `tier_step` per tier above 1, capped.
+    """A skill's size row: its rarity's row in `sizes.yaml` (one row up for a `size_up` branch's form, S7),
+    plus `tier_step` per tier above 1, capped.
 
     `rarity` names the row used, for `form_applied`'s `size`.
     """
     skill = skill_data(data, skill_id)
     assert skill is not None and data.sizes is not None
-    rarity = state.skill_rarity.get(skill.id, skill.rarity)
+    rarity = sized_rarity(state, data, skill, state.skill_rarity.get(skill.id, skill.rarity))
     row = data.sizes.rows[rarity].model_dump()  # type: ignore[index]
     step = data.sizes.tier_step * max(0, state.tier - 1)
     for key in _STEPPED:
