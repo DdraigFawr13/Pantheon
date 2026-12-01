@@ -6,11 +6,13 @@ an option before the player picks it.
 
 from __future__ import annotations
 
+from pantheon.engine import talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import Evolution, GameData, Skill, Trait
 
 _ATTACK = "attack"
+_DISCOUNT_CAP = 50  # Class and Talent discounts together (docs/specs/magic.md A5).
 
 
 def trait_of(state: GameState, data: GameData) -> Trait | None:
@@ -33,14 +35,21 @@ def skill_data(data: GameData, skill: str | None) -> Skill | None:
 
 
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
-    """A skill's cost after the class trait's discounts, rounded in the player's favour."""
-    trait = trait_of(state, data)
-    if trait is None or skill.pool is None:
+    """A skill's cost after the class trait's and the Talent's discounts, rounded in the player's favour.
+
+    Discounts add up, capped at 50 % (A5). A `first_cast_free` Talent makes the fight's first uses free.
+    """
+    if skill.pool is None:
         return skill.cost
-    percent = trait.pool_discount_percent.get(skill.pool, 0)
-    if skill.affinity is not None and skill.affinity == state.attunement and skill.pool == "mana":
-        percent += trait.attuned_discount_percent
-    return skill.cost - skill.cost * min(percent, 100) // 100
+    if talents.free_cast(state, data, skill):
+        return 0
+    percent = talents.discount_percent(state, data, skill)
+    trait = trait_of(state, data)
+    if trait is not None:
+        percent += trait.pool_discount_percent.get(skill.pool, 0)
+        if skill.affinity is not None and skill.affinity == state.attunement and skill.pool == "mana":
+            percent += trait.attuned_discount_percent
+    return skill.cost - skill.cost * min(percent, _DISCOUNT_CAP) // 100
 
 
 def defence_stat(state: GameState, data: GameData, stat: str, move: str) -> str:

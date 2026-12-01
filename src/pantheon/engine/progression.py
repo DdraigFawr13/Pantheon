@@ -5,6 +5,7 @@ Each command validates first, then emits events. A refusal changes nothing and u
 
 from __future__ import annotations
 
+from pantheon.engine import talents
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
@@ -169,6 +170,7 @@ def gain_xp(sim: Simulation, amount: int, kind: str, reason: str) -> bool:
 
 def level_up(sim: Simulation) -> None:
     state = sim.state
+    old_tier = state.tier
     table = sim.rules.data.rewards
     cls = sim.rules.data.class_of(state.class_id)
     gains = (
@@ -183,5 +185,6 @@ def level_up(sim: Simulation) -> None:
             "free_points": table.level_gains.free_points,
         },
     )
+    talents.gain_facets(sim, old_tier)
     offer_skills(sim)
     offer_branches(sim)

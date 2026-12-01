@@ -18,6 +18,7 @@ from rich.markup import escape
 from rich.panel import Panel
 
 from pantheon.config import Config, load_config
+from pantheon.engine import talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check
@@ -240,6 +241,9 @@ def sheet(state: GameState, world: World) -> Panel:
     if trait is not None:
         attuned = f" ({state.attunement.capitalize()})" if state.attunement else ""
         lines.insert(2, f"Trait: {trait.name}{attuned}")
+    known = talents.summary(state, world.data)
+    if known is not None:
+        lines.insert(3, f"Talent: {known['name']} ({known['rarity']}), from {known['base']}: {known['rule']}")
     if state.reckonings:
         lines.append(f"Reckonings: {state.reckonings}")
     if state.titles:
@@ -493,8 +497,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"[bold]Branch:[/bold] {p['affinity'].capitalize()} opens into {' or '.join(named)}"
                 )
             case "branch_chosen":
-                chosen = _branch_name(data, p["branch"])
-                lines.append(f"[bold]Branch:[/bold] {chosen}, a branch of {p['affinity'].capitalize()}")
+                picked = _branch_name(data, p["branch"])
+                lines.append(f"[bold]Branch:[/bold] {picked}, a branch of {p['affinity'].capitalize()}")
             case "affinity_raised":
                 lines.append(f"[bold]Affinity:[/bold] {p['affinity']} rank {p['rank']}")
             case "shard_gained":
@@ -554,6 +558,18 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "skill_spent" if p["cost"]:
                 lines.append(f"{p['skill']}: -{p['cost']} {p['pool']}")
+            case "skill_spent" if p.get("free"):
+                lines.append(f"{p['skill']}: free (Talent)")
+            case "talent_offered":
+                lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")
+            case "talent_chosen" if data is not None:
+                chosen = data.talent_of(p["talent"])
+                rule = talents.rule(chosen.kind, dict(chosen.params)).rstrip(".") if chosen else ""
+                lines.append(f"[bold]Talent:[/bold] {p['name']} ({p['rarity'].capitalize()}): {rule}")
+            case "talent_named":
+                lines.append(f"[bold]Talent named:[/bold] {p['name']}")
+            case "talent_facet_gained" if data is not None:
+                lines.append(_facet_line(p, data))
             case "foe_hit":
                 lines.append(f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}")
             case "overspend_rolled":
@@ -586,6 +602,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
     return lines
 
 
+def _facet_line(p: dict[str, Any], data: GameData) -> str:
+    """ "<name> grows (Tier 2): <rule>", the rule worded with the params after the step."""
+    found = data.talent_of(p.get("talent"))
+    if found is None:
+        return f"[bold]Talent grows[/bold] (Tier {p['tier']})"
+    rule = talents.rule(found.kind, {"check_bonus": 0, **found.params, **p["params"]}).rstrip(".")
+    return f"[bold]{p.get('name') or found.name} grows[/bold] (Tier {p['tier']}): {rule}"
+
+
 def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     """Choices that belong to the player, asked as soon as they are due."""
     data = sim.rules.data
@@ -613,12 +638,28 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]
         choose_discovery(sim, _pick(ask, console, "Your practice opens a new skill", options))
     if sim.state.branch_offers:
-        offered = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
-        picks = [(b.id, f"{b.name}: {branch_rule(b)}") for b in offered]
+        branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
+        picks = [(b.id, f"{b.name}: {branch_rule(b)}") for b in branch_list]
         choose_branch(sim, _pick(ask, console, "Your affinity branches", picks))
     if sim.state.needs_evolution:
         evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
+    talents.ensure_talent_offer(sim)  # Each turn starts here, so old saves get their offer too (magic S2).
+    if sim.state.talent_offers:
+        offered = [data.talent_of(o) for o in sim.state.talent_offers]
+        labels = [
+            (o.id, f"{o.name} ({o.rarity.capitalize()}): {talents.rule(o.kind, dict(o.params))}")
+            for o in offered
+            if o is not None
+        ]
+        talents.choose_talent(sim, _pick(ask, console, "The Ledger offers a Talent, yours for good", labels))
+    while talents.needs_name(sim.state):
+        known = talents.summary(sim.state, data) or {}
+        console.print(f"\n[bold]Name your Talent[/bold] (Enter keeps {escape(str(known.get('base')))})")
+        try:
+            talents.name_talent(sim, ask("> ").strip() or str(known.get("base")))
+        except Rejected as exc:
+            console.print(f"[red]{escape(str(exc))}[/red]")
 
 
 def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) -> None:

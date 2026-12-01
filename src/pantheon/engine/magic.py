@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -60,10 +61,11 @@ def bonuses(
     stat: str | None = None,
 ) -> list[tuple[str, int]]:
     """Magic's check bonuses, as (label, amount): backlash strain on the check's stat, in or out of fights;
-    Sense on the target foe and a Move skill on a flight."""
+    the Talent's (magic S2); Sense on the target foe and a Move skill on a flight."""
     found: list[tuple[str, int]] = []
     if stat is not None and state.strains.get(stat):
         found.append(("Strain", state.strains[stat]))
+    found += _talent_bonuses(state, data, skill_data(data, skill), move)
     fight = state.fight
     if fight is None:
         return found
@@ -74,6 +76,40 @@ def bonuses(
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
     return found
+
+
+def _talent_bonuses(
+    state: GameState, data: GameData, used: Skill | None, move: str | None
+) -> list[tuple[str, int]]:
+    """`wounded_power` below half HP on any check that uses a skill; `purpose_bonus` on a `cast` of its
+    purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
+    checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`)."""
+    kind = talents.kind(state, data)
+    if kind is None or used is None or used.id not in state.skills:
+        return []
+    p, label = talents.params(state, data), talents.label(state, data)
+    if kind == "wounded_power":
+        return [(label, int(p["bonus"]))] if state.hp * 2 < state.max_hp else []
+    if kind == "purpose_bonus":
+        return [(label, int(p["bonus"]))] if state.fight is None and move == p["purpose"] else []
+    if not p.get("check_bonus"):
+        return []
+    fight = state.fight
+    mine = {
+        "extra_target": used.form in p.get("forms", []),
+        "lingering": used.form == "bind",
+        "first_cast_free": fight is not None
+        and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
+    }.get(kind, False)
+    return [(label, int(p["check_bonus"]))] if mine else []
+
+
+def extra_count(state: GameState, data: GameData, skill: Skill) -> int:
+    """More foes a clean use of this form reaches: an `extra_target` Talent's count for its forms."""
+    if talents.kind(state, data) != "extra_target":
+        return 0
+    p = talents.params(state, data)
+    return int(p["count"]) if skill.form in p["forms"] else 0
 
 
 def is_held(foe: Foe) -> bool:
@@ -91,6 +127,8 @@ def apply_condition(sim: Simulation, foe: Foe, condition: str, exchanges: int) -
     if condition == HELD and foe.id in fight.held_last:
         sim.emit("condition_resisted", where)
         return f"{foe.name} shakes off the hold."
+    if talents.kind(sim.state, sim.rules.data) == "lingering":
+        exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
     sim.emit("condition_applied", {**where, "exchanges": exchanges})
     known = sim.rules.data.condition_of(condition)
     return f"{foe.name} is {known.name if known else condition}."

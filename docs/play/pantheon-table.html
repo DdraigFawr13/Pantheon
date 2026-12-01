@@ -164,6 +164,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .offer .sub { font: .78rem/1.45 var(--mono); color: var(--muted); }
 .offer .gl { font: .84rem/1.45 var(--mono); }
 .offer .gl b { color: var(--brass); font-weight: 600; }
+.offer .namerow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.offer .namerow input { font: 1rem var(--prose); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; min-height: 44px; }
+.offer .err { font: .78rem var(--mono); color: var(--blood); }
+.offer .err:empty { display: none; }
+.talentrule { font: .95rem/1.45 var(--prose); }
 .lvl { display: grid; grid-template-columns: 5.6em 1fr; gap: 2px 8px; font: .8rem/1.45 var(--mono); }
 .lvl dt { color: var(--muted); } .lvl dd { margin: 0; }
 .lvl dd.off { color: var(--muted); opacity: .75; }
@@ -208,6 +213,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
   <section class="offer" id="offer" hidden></section>
+  <section class="offer" id="naming" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -325,7 +331,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     }
     if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer, blocked);
-    $("actions").hidden = blocked || !choices.children.length;
+    const naming = renderNaming(s.talent_naming, blocked);
+    $("actions").hidden = blocked || naming || !choices.children.length;
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
       preview.append(el("div", "label", "Before you act"), el("div", "pwhat", s.preview.text));
@@ -338,7 +345,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       row.append(go, back); preview.append(row);
     }
     preview.hidden = !s.preview;
-    $("own").hidden = blocked;
+    $("own").hidden = blocked || naming;
     if (sentAt !== null && s.version !== sentAt && !s.in_progress) sentAt = null;
     status();
   }
@@ -375,6 +382,30 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const rows = el("div", "choices");
     o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: offer ${c.id}`)));
     box.append(rows);
+  }
+
+  // Naming a chosen Talent (magic S2, D-056): the field starts with the suggested name, so one tap keeps it.
+  // The engine checks the name (2 to 40 letters, spaces, apostrophes, hyphens); the page checks it first.
+  function renderNaming(t, blocked) {
+    const box = $("naming"); const show = !!t && !blocked;
+    if (!show) { box.replaceChildren(); box.hidden = true; return false; }
+    if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
+    box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
+    box.append(el("h2", null, "Name your Talent"), el("div", "sub", `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`));
+    box.append(el("div", "talentrule", t.rule));
+    const row = el("form", "namerow"); row.autocomplete = "off";
+    const input = el("input"); input.value = t.name; input.maxLength = 40; input.setAttribute("aria-label", "Your Talent's name");
+    const go = el("button", "primary", "Name it"); go.type = "submit"; go.classList.add("go");
+    const err = el("div", "err");
+    row.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const name = input.value.trim();
+      if (!/^[\p{L}' -]{2,40}$/u.test(name) || !/\p{L}/u.test(name)) { err.textContent = "Use 2 to 40 letters, spaces, apostrophes or hyphens."; return; }
+      err.textContent = "";
+      send(`Pantheon choose: talent_name "${name}"`, go);
+    });
+    row.append(input, go); box.append(row, el("div", "sub", "2 to 40 letters; spaces, apostrophes and hyphens are fine."), err);
+    return true;
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
@@ -508,7 +539,12 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     aff.append(list(words(s.affinities).map(([a, r]) => `${a[0].toUpperCase() + a.slice(1)} · rank ${r}`), "None yet."));
     const titles = card("Titles");
     titles.append(list(s.titles || [], "No titles yet."));
-    box.append(who, stats, skills, aff, titles);
+    const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
+    if (talent) {
+      talent.append(el("div", "talentrule", s.talent.rule));
+      if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
+    }
+    box.append(...[who, talent, stats, skills, aff, titles].filter(Boolean));
   }
 
   function renderJournal(s) {

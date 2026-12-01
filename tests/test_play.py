@@ -102,7 +102,7 @@ def test_swearing_from_the_menu_then_choosing_class_and_profession(
     old_save: None, tmp_path: Path, capsys: Any
 ) -> None:
     """Old save (before D-059): the Dual Offer."""
-    lines = [*NEW_GAME, "1", "1", "1", "1", "/sheet", "/hooks", "/help", "/quit"]
+    lines = [*NEW_GAME, "1", "1", "1", "1", "1", "", "/sheet", "/hooks", "/help", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1
     assert state.class_id == "sellsword"
@@ -178,7 +178,14 @@ def tagged_turn(actions: list[dict[str, Any]]) -> list[LLMReply | None]:
 
 def started_game() -> list[str]:
     """Creation, then the class and profession the opening turn leads to (D-059: no Oath is sworn)."""
-    return [*NEW_GAME, "1", "1", "1"]  # Class, profession, offered skill (D-072).
+    return [
+        *NEW_GAME,
+        "1",
+        "1",
+        "1",
+        "1",
+        "",
+    ]  # Class, profession, offered skill (D-072), Talent and its name.
 
 
 def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path, capsys: Any) -> None:
@@ -406,7 +413,7 @@ def test_d033_swearing_and_levelling_show_the_full_sheet_and_prompt_for_the_free
 ) -> None:
     """Old save (before D-059): the Dual Offer."""
     grant = ToolCall("g", "grant_xp", {"kind": "major", "reason": "a great deed"})  # One level (D-047).
-    lines = [*NEW_GAME, "1", "1", "1", "1", "Do the deed", "2", "/quit"]
+    lines = [*NEW_GAME, "1", "1", "1", "1", "1", "", "Do the deed", "2", "/quit"]
     check = ToolCall("c", "request_check", {"stat": "agility", "difficulty": "routine", "challenge_tier": 0})
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration(), *narration(grant, check=check)])
     assert state.level == 2 and state.free_points == 0
@@ -613,7 +620,9 @@ def test_d059_play_a_breaking_option_shows_its_price_and_breaches_on_yes(
     old_save: None, tmp_path: Path, capsys: Any
 ) -> None:
     """Oath S5 (J5): outside a fight only the breaking option is picked by number, after its price."""
-    _code, sworn, _ = play(tmp_path, [*NEW_GAME, "1", "1", "1", "1", "/quit"], [*talk(), *narration()])
+    _code, sworn, _ = play(
+        tmp_path, [*NEW_GAME, "1", "1", "1", "1", "1", "", "/quit"], [*talk(), *narration()]
+    )
     [oath_id] = sworn.oaths
     oath = next(o for o in WORLD.data.oaths if o.id == oath_id) if WORLD.data else None
     assert oath is not None

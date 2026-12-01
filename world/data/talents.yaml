@@ -1,0 +1,25 @@
+# Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
+# One per character, picked from three the engine offers (A3: weight 1 + tags shared with the character's
+# affinities, people, origin and class; the Unwritten: people and origin only). `name` is a suggestion: the
+# player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
+# Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
+# wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.
+# growth: one facet per tier reached, Tier 2 to 7 (A10), per kind; each step adds to the named params.
+# check_bonus is a bonus on the kind's own checks (its forms; Bind for lingering; free skills for first_cast_free).
+talents:
+  - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist}
+  - {id: tide_thrift, name: Tide Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
+  - {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn}
+  - {id: forked_path, name: Forked Path, rarity: uncommon, kind: extra_target, params: {forms: [bolt], count: 1}, tags: [storm, elementalist, ledger_clerk]}
+  - {id: long_hold, name: Long Hold, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [binding, frost, arcanist, hexer]}
+  - {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, tags: [beast, fenfolk, wildblood, reaver], excludes_trait: reaver}
+  - {id: opening_spark, name: Opening Spark, rarity: uncommon, kind: first_cast_free, params: {casts: 1}, tags: [cutpurse, spellblade, toll_ferry_orphan]}
+  - {id: honest_tongue, name: Honest Tongue, rarity: common, kind: purpose_bonus, params: {purpose: persuade, bonus: 10}, tags: [mind, cantor, humans, shrine_sweeper]}
+  - {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk]}
+growth:
+  discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
+  wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
+  purpose_bonus: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
+  extra_target: [{tiers: [2, 4], add: {count: 1}}, {tiers: [3, 5, 6, 7], add: {check_bonus: 5}}]
+  lingering: [{tiers: [2, 4, 6], add: {exchanges: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  first_cast_free: [{tiers: [2, 4, 6], add: {casts: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]

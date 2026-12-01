@@ -192,6 +192,8 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 
 ### S2 Talents
 
+- **Mock-up:** https://claude.ai/artifact/BK28ksyKR21KiwxHwYWo6R (approval form https://claude.ai/artifact/Ra5Rw6WwnPptHH9U8RvTnR). Built 2026-12-01 (D-076).
+
 - **Morgan tries:** a new character is offered three Talents, picks and names one; Ddraig's save gets an offer at the next turn.
 - **Checks that fail now:** J3.
 - **Files:** `world/data/talents.yaml` (starter 9, `canon:`); schema; `engine/magic.py` offers, choice, naming, facets, `talent_effects`; `engine/traits.py`: Talent effects in `bonuses` and `skill_cost`; `engine/progression.py`: facet in `level_up`; `engine/commands.py` and `engine/tools.py` `resolve_offer`: offer after class or Unwritten resolution; `ui/cli/session.py` and the `pantheon play` menu in `ui/cli/app.py`; screen JSON and the Character tab (mock-up first); tests.

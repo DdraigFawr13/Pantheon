@@ -10,7 +10,7 @@ from pantheon.storage.db import Database
 from pantheon.ui.cli.app import _bar, ledger_lines
 from tests.test_play import NEW_GAME, PROSE, WORLD, narration, play, talk
 
-STARTED = [*NEW_GAME, "1", "1", "1"]  # Creation, then the class, profession and offered skill (D-059, D-072).
+STARTED = [*NEW_GAME, "1", "1", "1", "1", ""]  # Then class, profession, skill (D-072), Talent and its name.
 HOUND = {"name": "Ash Hound", "tier": 1, "threat": "minion"}
 START = ToolCall("f", "start_fight", {"foes": [HOUND], "reason": "it lunges"})
 FIGHT_ACTIONS = [
