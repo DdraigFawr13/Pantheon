@@ -79,11 +79,31 @@ def _base_class(state: GameState, data: GameData) -> str | None:
     return cls.from_class if isinstance(cls, Evolution) else state.class_id
 
 
+FITTING = 2  # At least this many of an offer's three fit the character's affinities (D-080 (12)).
+
+
+def fits(state: GameState, data: GameData, talent_id: str) -> bool:
+    """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
+    second element's `from`, an affinity discount's `target`) needs it; one tagged with affinities needs one
+    of them; one with no affinity fits anyone."""
+    chosen = data.talent_of(talent_id)
+    if chosen is None:
+        return False
+    named = set(data.affinities.all_named())
+    mine = {a for a, rank in state.affinities.items() if rank >= 1}
+    needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
+    if needed:
+        return needed <= mine
+    tagged = set(chosen.tags) & named
+    return not tagged or bool(tagged & mine)
+
+
 def offer_talents(sim: Simulation, swap: bool = False) -> None:
     """Three distinct Talents, drawn by weight (1 + shared tags) on the `world` stream, walking the weights
     in id order and removing each pick. A Talent that duplicates the class trait (`excludes_trait`) is left
     out. The first pick comes from the featured kinds only (D-079); a swap offer draws all three from them
-    and leaves out the Talent already held."""
+    and leaves out the Talent already held. Once the slots left are only enough for the `FITTING` count, the
+    draw keeps to Talents that fit, while any are left (D-080 (12))."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
@@ -95,12 +115,15 @@ def offer_talents(sim: Simulation, swap: bool = False) -> None:
         if (t.excludes_trait is None or t.excludes_trait != base) and t.id != state.talent
     }
     kinds = {t.id: t.kind for t in data.talents.talents}
+    fitting = {k for k in pool if fits(state, data, k)}
     picks: list[str] = []
     while pool and len(picks) < OFFER_SIZE:
         only_featured = featured and (swap or not picks)
         weights = {k: w for k, w in pool.items() if not only_featured or kinds[k] in featured} or pool
         if swap and not any(kinds[k] in featured for k in weights):
             break
+        if FITTING - len(fitting & set(picks)) >= OFFER_SIZE - len(picks):
+            weights = {k: w for k, w in weights.items() if k in fitting} or weights
         roll = sim.rng.roll("world", sum(weights.values()))
         for talent_id, weight in weights.items():
             roll -= weight
@@ -120,14 +143,16 @@ def swap_due(state: GameState, data: GameData) -> bool:
 
 
 def due(state: GameState) -> bool:
-    """A Talent is offered once the character has a class or walks the Unwritten path, has none and has no
-    open offer (third-pass rules, "Talent offer timing")."""
-    started = state.class_id is not None or bool(state.flags.get("unwritten_path"))
+    """A Talent is the first thing a new character picks, before class (D-080 (17), amending D-076's timing):
+    offered once the character is created, has none and has no open offer. A timeline from before D-059
+    (opening gods drawn) keeps the old order: once it has a class or walks the Unwritten path."""
+    started = not state.opening_gods or state.class_id is not None or bool(state.flags.get("unwritten_path"))
     return state.created and started and state.talent is None and not state.talent_offers
 
 
-def needs_name(state: GameState) -> bool:
-    """A chosen Talent waits for its name before play goes on (owner's mock-up answer pending; spec J3)."""
+def unnamed(state: GameState) -> bool:
+    """A chosen Talent the player has not named. It keeps its base name, and naming it never blocks a turn
+    (D-080 (11))."""
     return state.talent is not None and state.talent_name is None
 
 

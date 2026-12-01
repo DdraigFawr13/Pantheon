@@ -214,7 +214,9 @@ def test_a_weapon_adds_to_attacks_and_armour_softens_blows() -> None:
     sim.state.fight.foes[0].intent = "strike"
     resolve_exchange(sim, "guard", None, Outcome.FAILURE)
     struck = events(sim, "effect_applied")[-1]["amount"]
-    assert struck == -(-sim.state.max_hp * 10 // 100)  # A plain strike is 15 %, the shirt takes 5 off.
+    assert struck == -(
+        -sim.state.max_hp * 2 // 100
+    )  # A minion's plain strike is 7 % (D-080), less the shirt's 5.
 
 
 def test_still_centre_needs_the_character_unarmoured() -> None:

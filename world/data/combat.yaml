@@ -1,13 +1,15 @@
 # Combat numbers (world/power_tiers.md, Combat, Stats and pools, Death). Regeneration, overspending, marks and the
 # final Reckoning are canon; everything else is a first guess for the owner's play to tune (D-039).
+# damage_percent: a foe's blow is this share of its intent's damage, so minions hit softer than their
+# leader (D-080 (2)). `then`: the intent a foe shows next after this one (a guard shows a heavy blow next, D-080 (4)).
 threats:
-  minion: {hits: 1, difficulty: routine}
-  standard: {hits: 2, difficulty: routine}
-  elite: {hits: 3, difficulty: hard}
+  minion: {hits: 1, difficulty: routine, damage_percent: 50}
+  standard: {hits: 2, difficulty: routine, damage_percent: 100}
+  elite: {hits: 3, difficulty: hard, damage_percent: 150}
 intents:
   - {id: strike, label: "a plain strike", weight: 5, damage_percent: 15}
   - {id: heavy, label: "a heavy blow, plain to see", weight: 2, damage_percent: 30}
-  - {id: guard, label: "a guarded stance", weight: 2, damage_percent: 0, guards: true}
+  - {id: guard, label: "a guarded stance", weight: 2, damage_percent: 0, guards: true, then: heavy}
 tier_gap_damage_percent: 5
 max_foes: 4
 max_tier_above: 2

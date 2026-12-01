@@ -135,6 +135,14 @@ def shown_chance(chance: int) -> int:
     return max(ALWAYS_SUCCEEDS, min(100, chance))
 
 
+ODDS_BANDS = ((95, "certain"), (65, "likely"), (35, "possible"), (0, "unlikely"))  # D-080 (18), Assumed.
+
+
+def odds_band(percent: int) -> str:
+    """The odds as a player reads them: a word, never a percentage (D-080 (18)). The engine rolls d100."""
+    return next(word for floor, word in ODDS_BANDS if percent >= floor)
+
+
 @dataclass(frozen=True, slots=True)
 class CheckOdds:
     """What a check will do before it rolls. `outcome` is set when the tier gap settles it (D-036)."""

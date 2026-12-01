@@ -21,7 +21,7 @@ from pantheon.config import Config, load_config
 from pantheon.engine import talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
-from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check
+from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
 from pantheon.engine.combat import foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -44,7 +44,7 @@ from pantheon.engine.oaths import (
     swear,
 )
 from pantheon.engine.preview import chance, preview_text
-from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
+from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Action, EventRecord, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -341,6 +341,7 @@ def _hit_reason(p: dict[str, Any]) -> str:
         element.format(p.get("affinity", "")) if element else "",
         p.get("pair", ""),
         *(["burning"] if p.get("source") == "burning" else []),
+        *(["the Triumph carries on"] if p.get("source") == "carry" else []),
     ]
     found = ", ".join(w for w in said if w)
     return f" ({found})" if found else ""
@@ -373,7 +374,7 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     """Overspending's cost (magic S4): the roll, then the body's toll in the skill's affinity's words."""
     skill = next((s for s in data.skills if s.id == p["skill"]), None) if data is not None else None
     name = skill.name if skill is not None else p["skill"].replace("_", " ")
-    odds = f"{p['percent']}% over, {p['chance']}% Injury risk, rolled {p['roll']}"
+    odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
     head = f"[bold]Backlash[/bold] from {name} ({odds})"
     if p["row"] == "none":
         return f"{head}: no harm done"
@@ -602,7 +603,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p)}"
                 )
             case "overspend_rolled":
-                lines.append(f"Overspent {p['skill']}: {p['chance']}% Injury risk, rolled {p['roll']}")
+                lines.append(f"Overspent {p['skill']}: Injury risk {odds_band(p['chance'])}")
             case "backlash_rolled":
                 lines.append(_backlash_line(p, data))
             case "form_applied" if _form_line(p, skills):
@@ -640,9 +641,30 @@ def _facet_line(p: dict[str, Any], data: GameData) -> str:
     return f"[bold]{p.get('name') or found.name} grows[/bold] (Tier {p['tier']}): {rule}"
 
 
+def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
+    """The Talent offer, a new character's first pick (D-080 (17)); its name is optional (D-080 (11))."""
+    data = sim.rules.data
+    talents.ensure_talent_offer(sim)  # Each turn starts here, so old saves get their offer too (magic S2).
+    if sim.state.talent_offers:
+        offered = [data.talent_of(o) for o in sim.state.talent_offers]
+        labels = [
+            (o.id, f"{o.name} ({o.rarity.capitalize()}): {talents.rule(o.kind, dict(o.params))}")
+            for o in offered
+            if o is not None
+        ]
+        if talents.swap_open(sim.state):  # The one swap for a Talent chosen before the rule kinds (D-079).
+            labels.append(("keep", "Keep the Talent you have"))
+            title = "Swap your Talent for a new kind, once"
+        else:
+            title = "The Ledger offers a Talent, yours for good"
+        talents.choose_talent(sim, _pick(ask, console, title, labels))
+
+
 def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     """Choices that belong to the player, asked as soon as they are due."""
     data = sim.rules.data
+    _talent_choice(sim, ask, console)
+    offer_missed_picks(sim)  # An old save's missed class skill pick (D-080 (13)).
     if sim.state.needs_class:
         console.print(
             Panel("The Ledger opens: a page in your own handwriting that you do not remember writing.")
@@ -673,27 +695,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     if sim.state.needs_evolution:
         evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
-    talents.ensure_talent_offer(sim)  # Each turn starts here, so old saves get their offer too (magic S2).
-    if sim.state.talent_offers:
-        offered = [data.talent_of(o) for o in sim.state.talent_offers]
-        labels = [
-            (o.id, f"{o.name} ({o.rarity.capitalize()}): {talents.rule(o.kind, dict(o.params))}")
-            for o in offered
-            if o is not None
-        ]
-        if talents.swap_open(sim.state):  # The one swap for a Talent chosen before the rule kinds (D-079).
-            labels.append(("keep", "Keep the Talent you have"))
-            title = "Swap your Talent for a new kind, once"
-        else:
-            title = "The Ledger offers a Talent, yours for good"
-        talents.choose_talent(sim, _pick(ask, console, title, labels))
-    while talents.needs_name(sim.state):
-        known = talents.summary(sim.state, data) or {}
-        console.print(f"\n[bold]Name your Talent[/bold] (Enter keeps {escape(str(known.get('base')))})")
-        try:
-            talents.name_talent(sim, ask("> ").strip() or str(known.get("base")))
-        except Rejected as exc:
-            console.print(f"[red]{escape(str(exc))}[/red]")
+    _talent_choice(sim, ask, console)  # An old timeline's offer comes once it has a class.
 
 
 def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) -> None:

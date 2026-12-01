@@ -197,7 +197,7 @@ def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path,
         saved = db.recent_turns(tid, 1)[0][1]
         assert db.last_turn(tid) == 1  # The bare number and inspect used no turn.
     # Level 1 means Tier 1: routine 60, (30 - 35) // 5 for Presence 30, and +20 against a Tier 0 obstacle.
-    assert "ask what it wants (Presence 79%), or back away (no roll)." in saved
+    assert "ask what it wants (Presence likely), or back away (no roll)." in saved
     out = capsys.readouterr().out
     assert "1. Ask what it wants" not in out and "[PRESENCE" not in out  # No list outside a fight.
     assert "Type what you do" in out and "There is no list outside a fight" in out
@@ -566,7 +566,7 @@ def odds_state(level: int) -> GameState:
 def test_d036_a_settled_check_shows_sure_and_an_impossible_one_shows_no_chance() -> None:
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "x"}
     sure = Action(label="Walk the plank", check=check)
-    assert odds_text(odds_state(31), WORLD, sure) == " sure"
+    assert odds_text(odds_state(31), WORLD, sure) == " certain"
     hopeless = Action(label="Lift the gate", check={**check, "challenge_tier": 5, "approach": "force"})
     assert odds_text(odds_state(1), WORLD, hopeless) == " no chance"
     plain = Action(label="Wait")
@@ -578,7 +578,7 @@ def test_d036_inspect_says_what_a_tag_rests_on_and_shows_sure_odds() -> None:
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "the plank"}
     state.suggested = [Action(label="Walk the plank", check=check, tag="Held Line", cost="a splinter")]
     text = inspect_option(state, WORLD, "1")
-    assert "Rests on: Held Line" in text and "sure" in text
+    assert "Rests on: Held Line" in text and "certain" in text
     assert "Cost or risk: a splinter" in text
 
 

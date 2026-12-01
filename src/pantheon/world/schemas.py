@@ -612,6 +612,7 @@ CheckDifficulty = Literal["routine", "hard", "severe", "heroic"]
 class Threat(_Strict):
     hits: int = Field(gt=0)
     difficulty: CheckDifficulty
+    damage_percent: int = Field(default=100, gt=0)  # The share of an intent's blow this threat deals (D-080).
 
 
 class Intent(_Strict):
@@ -620,6 +621,7 @@ class Intent(_Strict):
     weight: int = Field(gt=0)
     damage_percent: int = Field(ge=0)
     guards: bool = False
+    then: str | None = None  # The intent a foe always shows next after this one (D-080 (4)).
 
 
 class Trait(_Strict):
@@ -673,6 +675,14 @@ class Combat(_Strict):
     last_breath_marks: int = Field(gt=0)
     final_reckoning: int = Field(gt=0)
     traits: dict[str, Trait] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _then_names_an_intent(self) -> Combat:
+        ids = {i.id for i in self.intents}
+        for intent in self.intents:
+            if intent.then is not None and intent.then not in ids:
+                raise ValueError(f"intent {intent.id}: then names no intent ({intent.then})")
+        return self
 
 
 class Purpose(_Strict):

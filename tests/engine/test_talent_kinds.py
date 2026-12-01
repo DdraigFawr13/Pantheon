@@ -177,7 +177,7 @@ def test_d079_innate_gift_is_sure_in_the_preview_and_grows_a_use_at_tier_two() -
         "stat": "intellect",
         "challenge_tier": 2,
     }
-    assert chance(sim.state, sim.rules.data, {**check, "difficulty": "hard"}) == "sure"
+    assert chance(sim.state, sim.rules.data, {**check, "difficulty": "hard"}) == "certain"
     while sim.state.level < 11:
         level_up(sim)
     assert _gift(sim, purpose="find").accepted and _gift(sim, purpose="find").accepted
@@ -215,20 +215,21 @@ def _old_talent(seed: int = 3) -> Any:
 def test_d079_an_old_talent_gets_one_swap_offer_and_swapping_asks_for_a_name() -> None:
     sim = _old_talent()
     assert talents.swap_due(sim.state, sim.rules.data)
+    start = len(sim.events)
     talents.ensure_talent_offer(sim)
     offered = of(sim.events, "talent_offered")[-1]
     assert offered["swap"] is True and len(offered["options"]) == 3
     assert all(sim.rules.data.talent_of(o).kind in FEATURED for o in offered["options"])  # type: ignore[union-attr]
     talents.ensure_talent_offer(sim)
-    assert len(of(sim.events, "talent_offered")) == 2  # Not again while it is open.
+    assert len(of(sim.events[start:], "talent_offered")) == 1  # Not again while it is open.
     pick = offered["options"][0]
     talents.choose_talent(sim, pick)
     assert of(sim.events, "talent_swapped") == [{"from": "far_eye", "to": pick}]
-    assert sim.state.talent == pick and talents.needs_name(sim.state)
+    assert sim.state.talent == pick and talents.unnamed(sim.state)
     talents.name_talent(sim, "New Weave")
     assert not talents.swap_due(sim.state, sim.rules.data)
     talents.ensure_talent_offer(sim)
-    assert len(of(sim.events, "talent_offered")) == 2
+    assert len(of(sim.events[start:], "talent_offered")) == 1
     assert replay(sim.events) == sim.state
 
 

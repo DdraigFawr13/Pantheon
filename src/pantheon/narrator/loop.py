@@ -58,7 +58,8 @@ OUTCOME_MEANINGS = {
 }
 SCRIBE_PROMPT = (
     "[Scribe step, no more story. Record only what this scene really did; most turns need just one or two "
-    "calls. grant_xp if a check was passed or survived, if offered. apply_effect if the player was hurt (use "
+    "calls. grant_xp if a check was passed or survived, if offered, but never for a fight that ended this "
+    "turn: its foes already paid their XP. apply_effect if the player was hurt (use "
     "a check_id or hazard:<name>). adjust_standing only if a named person or god who matters saw a deed. "
     "register_hook only for a new choice or person who should matter later. introduce_npc or "
     "introduce_location the first time an invented person or place matters, and reuse the known ones. "
