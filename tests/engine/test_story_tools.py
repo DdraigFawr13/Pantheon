@@ -144,10 +144,12 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     state = sworn().state
     names = {"introduce_npc", "introduce_location"}
     assert names <= set(SCRIBE_TOOLS) and names <= {d["name"] for d in tool_definitions()}
-    assert not names & set(turn_tools(state, "I look around"))  # Before the prose.
-    assert names <= set(turn_tools(state, "I look around", narrated=True, checked=True))
+    assert turn_tools(state, "I look around") == ("request_check",)  # Before the prose: only the referee.
+    assert turn_tools(state, "I look around", checked=True) == ("request_check",)
+    after = turn_tools(state, "I look around", narrated=True, checked=True)
+    assert names <= set(after) and after == SCRIBE_TOOLS
     unanswered = GameState(offers=["fair_wager", "open_hand"], created=True)
-    assert not names & set(turn_tools(unanswered, "I listen", narrated=True))
+    assert turn_tools(unanswered, "I listen", narrated=True) == ("suggest_actions",)
     foe = Foe(id="f1", name="Ash Hound", tier=0, threat="standard", hits_left=2, intent="strike")
     downed = state.model_copy(update={"downed": True, "fight": Fight(foes=[foe])})
     assert turn_tools(downed, "I hold on") == ()
@@ -158,8 +160,14 @@ def test_d024_met_drovash_vessel_opens_after_the_vessel_is_introduced() -> None:
     assert "met_drovash_vessel" not in RULES.flag_setters
     key = {"key": "met_drovash_vessel", "value": True}
     assert reason(sim, "set_flag", key) == "needs a known person with role vessel:drovash"
+    assert reason(sim, "introduce_npc", {**TAM, "name": "Brother Ash", "role": "Vessel:nobody"}) == (
+        "Vessel:nobody names no god"
+    )
+    assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Brother Ash", "role": "vessel:veshra"}).accepted
+    assert reason(sim, "set_flag", key) == "needs a known person with role vessel:drovash"  # Another god's.
+    sim = next_turn(sim)
     assert apply_tool(
-        sim, "introduce_npc", {**TAM, "name": "Sister Ember", "role": "vessel:drovash"}
+        sim, "introduce_npc", {**TAM, "name": "Sister Ember", "role": "Vessel:Drovash"}
     ).accepted
     assert apply_tool(sim, "set_flag", key).accepted
     assert apply_tool(sim, "set_flag", {**key, "value": False}).accepted
@@ -167,6 +175,21 @@ def test_d024_met_drovash_vessel_opens_after_the_vessel_is_introduced() -> None:
     assert reason(sim, "set_flag", {"key": "prophecy_bought", "value": True}) == (
         "prophecy_bought cannot be set by the narrator in this build"
     )
+
+
+def test_src01_tool_descriptions_read_regions_and_tier_cap_from_canon() -> None:
+    plain = {d["name"]: d for d in tool_definitions()}
+    canon = {d["name"]: d for d in tool_definitions(DATA)}
+    region = canon["introduce_location"]["input_schema"]["properties"]["region"]["description"]
+    assert all(r.id in region for r in DATA.regions.regions)
+    assert (
+        "ford_reaches"
+        not in plain["introduce_location"]["input_schema"]["properties"]["region"]["description"]
+    )
+    cap = DATA.regions.region_of("ford_reaches")
+    assert cap is not None
+    tier = canon["introduce_npc"]["input_schema"]["properties"]["tier"]["description"]
+    assert f"Tier {cap.tier_cap}" in tier
 
 
 @pytest.mark.parametrize("bad", [{"disposition": "furious"}, {"tier": 9}, {"name": "A"}, {"role": ""}])
@@ -239,7 +262,7 @@ def test_eng02_advance_clock_moves_a_clock_for_a_witnessed_standing_cause() -> N
     [
         ("lanterns_price", "standing:hale", "does not turn on"),
         ("grain_war", "standing:hale", "no witnessed deed"),
-        ("grain_war", "beat:grain_war", "bounty board"),
+        ("grain_war", "beat:grain_war", "no bounty tied"),
         ("nonsense", "standing:ironmarch", "no clock"),
     ],
 )

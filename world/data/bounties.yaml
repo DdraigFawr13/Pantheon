@@ -1,0 +1,44 @@
+# Tallyhouse bounties (M2d, D-061 Assumed): the first board, posted at Cinder Ford. Canon for the owner's approval.
+# The id is also the beat id for record_beat. Done: Standing +notable with the poster and the clock engaged.
+# Failed or lapsed past `days`: Standing -slight, and beat:<clock> may advance the clock that turn.
+# Pay comes from grant_loot bounty:<id> (rewards.yaml, 5 to 30 sp at Tier 1, world/economy.md).
+- id: stair_mouth
+  name: Clear the Stair's mouth
+  poster: tallyhouse
+  tier: 1
+  days: 10
+  task: Things from the Sunken Stair's first floor have been nesting in the collapsed mill above it; clear them out.
+  due: when the mill above the Sunken Stair is clear
+  clock: rift_tide
+  rumour_done: The mill over the Sunken Stair is quiet again; someone cleared it for the Tallyhouse.
+  rumour_failed: Whatever nests in the mill over the Sunken Stair is still there, and bolder.
+- id: brannock_run
+  name: The Brannock run
+  poster: tallyhouse
+  tier: 1
+  days: 6
+  task: Carry wax-closed rift-loot tally-books from Cinder Ford to the Tallyhouse of Brannock, a day's road, and back with the receipts.
+  due: when the receipts are back in Cinder Ford
+  clock: null
+  rumour_done: The Brannock receipts came back on time, every seal whole.
+  rumour_failed: The Brannock tally-books went astray, and the Tallyhouse is asking who carried them.
+- id: grain_tally
+  name: Count the toll grain
+  poster: tallyhouse
+  tier: 0
+  days: 7
+  task: Hale's reeve and the Ironmarch caravan-masters each say the other skims the grain tolls; the Tallyhouse wants an honest count.
+  due: when the count is handed to the Tallyhouse
+  clock: grain_war
+  rumour_done: An honest grain count at Cinder Ford took the heat out of the toll quarrel, for now.
+  rumour_failed: The grain count never came, and Hale and Ironmarch men are trading blows over the tolls.
+- id: reed_bed_rift
+  name: Mark the reed-bed rift
+  poster: tallyhouse
+  tier: 1
+  days: 14
+  task: A small rift nobody has recorded is said to open in the reed beds below the ford; find it and mark it for the registry.
+  due: when the rift is found and marked
+  clock: rift_tide
+  rumour_done: The reed-bed rift is in the Tallyhouse registry now, with a marker on the bank.
+  rumour_failed: Nobody found the reed-bed rift, and fishers say it opens wider every week.

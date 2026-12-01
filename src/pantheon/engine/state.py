@@ -28,6 +28,7 @@ class Hook(BaseModel):
     petition_god: str | None = None
     deadline_day: int = 0
     resolved: bool = False
+    bounty: str | None = None  # A taken Tallyhouse bounty (M2d); its beat resolves the hook.
 
 
 class Npc(BaseModel):
@@ -139,6 +140,7 @@ class GameState(BaseModel):
     clocks: dict[str, int] = Field(default_factory=dict)
     clocks_engaged: dict[str, int] = Field(default_factory=dict)
     clocks_story_advanced: dict[str, int] = Field(default_factory=dict)  # Clock id to the counted day.
+    beats: dict[str, str] = Field(default_factory=dict)  # Beat id to its outcome (M2d).
     fight: Fight | None = None
     mana_spent: int = 0
     stamina_spent: int = 0
@@ -366,6 +368,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.clocks[payload["clock"]] = payload["value"]
             if payload.get("story"):
                 state.clocks_story_advanced[payload["clock"]] = payload["counted_day"]
+        case "beat_recorded":
+            state.beats[payload["beat"]] = payload["outcome"]
+            for hook in state.hooks:
+                if hook.id == payload["hook_id"]:
+                    hook.resolved = True
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
         case "npc_introduced":

@@ -233,6 +233,21 @@ class Clock(_Strict):
         return self
 
 
+class Bounty(_Strict):
+    """A Tallyhouse bounty (M2d). Its id is also its beat id for `record_beat`; M4 may add other beats."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    poster: str  # The Standing entity that posted it and pays Standing on the outcome.
+    tier: int = Field(ge=0, le=8)
+    days: int = Field(gt=0)  # From taking it to its deadline.
+    task: str
+    due: str
+    clock: str | None = None  # Done engages this clock; failed or lapsed lets `beat:<clock>` advance it.
+    rumour_done: str
+    rumour_failed: str
+
+
 class Region(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -353,6 +368,7 @@ class GameData(_Strict):
     clocks: tuple[Clock, ...]
     combat: Combat
     regions: Regions
+    bounties: tuple[Bounty, ...]
     skills: tuple[Skill, ...] = ()
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()

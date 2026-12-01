@@ -277,6 +277,8 @@ def ledger_lines(events: list[EventRecord]) -> list[str]:
                 lines.append(
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
                 )
+            case "beat_recorded":
+                lines.append(f"[bold]Bounty {p['outcome']}:[/bold] {p['name']}")
             case "rumour_recorded":
                 lines.append(f"Rumour: {p['text']}")
             case "npc_introduced":

@@ -128,7 +128,7 @@ All arguments are validated by Pydantic. Unknown tools are rejected. Where the n
 | `advance_time` | `span` (`minutes`/`hours`/`rest`/`day`/`days`), `count?`, `reason` | Advances the calendar; ticks time-driven clocks and lapses overdue petitions. `rest` also heals. Oath timers and daily Boons wait for canon rules (D-038) |
 | `set_flag` | `key`, `value`, `reason` | A registered key (section 7) only when its `set_by` is `narrator` and its `accept` rule holds; any other key only under `story.` and only `true` or `false` |
 | `register_hook` | `description`, `due_condition`, `source_choice` | Stores in consequence ledger (NAR-05) |
-| `advance_clock` | `clock_id`, `cause` (`standing:<id>` or `beat:<id>`), `reason` | One segment. Accepts only a cause the clock's data lists (`world/data/clocks.yaml` `causes`): a `standing:` cause needs a witnessed Standing change with that entity this turn; `beat:` causes wait for M2d's `record_beat`. At most once per clock per season by story, and not on a day the clock was already engaged. This is the computable form of "only when the story supports it" (`world/factions.md`; spec m2c S3) |
+| `advance_clock` | `clock_id`, `cause` (`standing:<id>` or `beat:<id>`), `reason` | One segment. Accepts only a cause the clock's data lists (`world/data/clocks.yaml` `causes`): a `standing:` cause needs a witnessed Standing change with that entity this turn; a `beat:<clock>` cause needs a bounty tied to that clock to have failed or lapsed this turn. At most once per clock per season by story, and not on a day the clock was already engaged. This is the computable form of "only when the story supports it" (`world/factions.md`; spec m2c S3) |
 | `introduce_npc` | `name`, `role`, `tier`, `disposition` | Rejects duplicates and tier above region cap |
 | `introduce_location` | `name`, `region`, `description` | Registers for retrieval |
 | `offer_oath` | `god`, `oath_id` | Checks prerequisites and oath conflicts |
@@ -136,7 +136,8 @@ All arguments are validated by Pydantic. Unknown tools are rejected. Where the n
 | `begin_trial` (cut: `session trial` is the player command, D-037, D-052) | `kind`, `description`, `witness`, `stakes` | Only legal at a tier threshold (level multiple of 10) |
 | `resolve_trial` (cut, as `begin_trial`) | `trial_id` | Outcome (Ascend, Setback, Breaking) from the trial's recorded checks, not from the narrator; Ascend unlocks the player's evolution choice |
 | `mark_hostile_exchange` (replaced: the engine adds a mark each turn in a fight while Downed, D-039) | `reason` | While Downed, adds a Last Breath mark; three marks is death or Reckoning per config |
-| `record_beat` | `beat_id`, `outcome` | Marks an arc beat consumed |
+| `take_bounty` | `bounty_id` | A Tallyhouse bounty from `world/data/bounties.yaml` at most one tier above the character, not taken before. Registers a hook with the bounty's deadline (M2d) |
+| `record_beat` | `beat_id`, `outcome` (`done`, `failed`), `reason` | Closes a taken bounty once (its id is the beat id; M4 adds other beats). `done` needs a check that paid off or a won fight this turn. Records `beat_recorded`, Standing with the poster (+notable or -slight), a rumour; done engages the bounty's clock, failed lets `beat:<clock>` advance it this turn. A bounty past its deadline lapses as failed in `pass_time` |
 | `suggest_actions` | `actions`: 3 to 4 of `{label, violent: bool, cost: str?, tag: str?}` | Rejects sets without a non-violent action and an action with a cost (NAR-03), and tags the character does not have (D-033); the UI renders them |
 
 ### Player commands (UI to engine, no narrator)
