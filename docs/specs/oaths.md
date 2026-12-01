@@ -14,7 +14,7 @@ Today `resolve_offer` (`src/pantheon/engine/tools.py:994`) swears the first Oath
 
 ## Goals
 
-- A new character starts with a Ledger at Level 1 and no Oath; no god appears at the opening.
+- A new character starts with a Ledger at Level 1 and no Oath, and is not Unwritten; no god appears at the opening.
 - A god offers its Oath only after the character earns notice: Standing with the god at 20 or more and a witnessed deed for that god in the same turn. Only the player swears or refuses.
 - One main Oath rises Sworn → Favoured → Chosen; each level gives a different kind of reward, per the ladders in Design. A second god's Oath stops at Sworn.
 - Every gift the engine can run has a rule and a test; gifts with no number are privileges or story permissions shown on the sheet and in the prompt.
@@ -24,7 +24,7 @@ Today `resolve_offer` (`src/pantheon/engine/tools.py:994`) swears the first Oath
 ## Non-goals
 
 - No fourth level (Tier 5 and up), no second or third Oath per god, no Oath conflicts (D-052 (6)).
-- No rival content beyond a hook, and no Unwritten rules: both wait for M3.5 (owner, round 2). New characters cannot refuse their way into the Unwritten path.
+- No rival content beyond a hook, and no Unwritten rules: both wait for M3.5 (owner, round 2). An Unwritten character is one created explicitly as Unwritten; its rules wait for M3.5.
 - No beast companion mechanics: Hurrow's Chosen companion is recorded and shown, and fights with it wait for allies (D-015).
 - No skill-line content and no evolved class content here: the slices add the data fields and engine hooks; the skills come with the magic slices' canon batches and the evolutions with M3.5.
 - No affinity ranks or stat bonuses from Oaths sworn under this spec. Old saves keep the rank their opening Oath already gave.
@@ -38,7 +38,7 @@ Each check is a new test named with D-059, in `tests/engine/test_oaths.py` unles
 
 - **Given** a new timeline
 - **When** the character is created (`pantheon new`, then character creation)
-- **Then** no `opening_gods_drawn` or `oath_offered` event is recorded; `awakened` `{level: 1}` is recorded at creation; `state.level == 1`, `state.oaths == []`; `choose class` is due at once; the narrator's opening instruction no longer mentions the Dual Offer; `resolve_offer` is rejected ("there is no Dual Offer"). **Check:** `test_d059_new_character_starts_level_one_without_an_oath`
+- **Then** no `opening_gods_drawn` or `oath_offered` event is recorded; `awakened` `{level: 1}` is recorded at creation; `state.level == 1`, `state.oaths == []`; `choose class` is due at once; the narrator's opening instruction no longer mentions the Dual Offer; `resolve_offer` is rejected ("there is no Dual Offer"); no path or flag marking the character as Unwritten is set, and `resolve_offer`'s refuse branch is no longer reached for new timelines. **Check:** `test_d059_new_character_starts_level_one_without_an_oath`
 - **Given** a save whose events include `opening_gods_drawn` and an `oath_sworn` from the Dual Offer
 - **When** it is loaded
 - **Then** it folds as before, and the opening Oath reads as the main Oath at Sworn. **Check:** `test_d059_old_opening_oath_is_a_sworn_main_oath` (`tests/engine/test_replay.py`)
@@ -46,24 +46,24 @@ Each check is a new test named with D-059, in `tests/engine/test_oaths.py` unles
 ### J2 Earning notice, the offer, and swearing (S2)
 
 - **Given** a Level 3 character with no Oath, Standing with Kaul 18
-- **When** in one turn the scribe calls `adjust_standing` for Kaul +5 with a witness, then `offer_oath` `{god: kaul}`
-- **Then** `god_noticed` `{god: kaul}` and `oath_offered` `{god: kaul, oath: held_line, day}` are recorded; the Ledger reads "Kaul has noticed you. Kaul offers the Held Line"; `session swear held_line` records `oath_sworn` `{oath: held_line, god: kaul, level: "sworn", main: true}` with no affinity change; then `gift_gained` for Held Line's Sworn gift. Rejected: `offer_oath` with Standing below 20 after the change; without a witnessed Standing gain for that god this turn; for a god already sworn; while another offer is open; in a fight. **Check:** `test_d059_notice_offer_and_swear`
+- **When** the scribe calls `adjust_standing` `{entity: kaul, kind: notable, direction: "+", witness: "npc:Captain Orrin"}` (+5, so 23)
+- **Then** the engine itself records `god_noticed` `{god: kaul, day}` and `oath_offered` `{god: kaul, oath: held_line, day}` right after `standing_changed`; the Ledger reads "Kaul has noticed you. Kaul offers the Held Line"; `session swear held_line weapon` records `oath_sworn` `{oath: held_line, god: kaul, oath_level: "sworn", main: true, choice: "weapon"}` with no `level` and no affinity change; then `gift_gained` for each Sworn gift. No notice when: the gain is `slight`; `witness` is `none`; Standing stays below 20; the god is already sworn or already noticed with an offer open; another offer is open (the notice waits for the next qualifying gain). A witnessed `notable` or `grave` gain with one of the god's factions (`gods.yaml` `factions`) counts the same when Standing with the god is already 20 or more. `swear held_line` without `weapon` or `shield` is rejected; swearing in a fight is rejected. **Check:** `test_d059_notice_offer_and_swear`
 - **Given** a character sworn to Kaul (main)
 - **When** the same steps happen for Ysmere
-- **Then** the Ysmere Oath is sworn with `main: false`; it never rises past Sworn; a third god's `offer_oath` is rejected ("two Oaths at most: one main Oath and one more"). **Check:** `test_d059_second_god_stops_at_sworn`
+- **Then** the Ysmere Oath is sworn with `main: false`; it never rises past Sworn; a third god is never noticed (no `god_noticed` while two Oaths are sworn). **Check:** `test_d059_second_god_stops_at_sworn`
 
 ### J3 Rising to Favoured and Chosen (S4)
 
 - **Given** a main Oath to Ilvane at Sworn, Standing 60
 - **When** the scribe calls `send_petition` `{god: ilvane, favour: true}` and a later turn calls `resolve_petition` with `granted: true`
-- **Then** `oath_level_raised` `{oath: kept_light, level: "favoured"}` and the Favoured gifts' `gift_gained` events are recorded. Rejected: a favour petition below Standing 60, for a second Oath, or while breached.
+- **Then** `oath_level_raised` `{oath: kept_light, level: "favoured"}` and the Favoured gifts' `gift_gained` events are recorded. Rejected: a favour petition below Standing 60, for a second Oath, or while breached. **Check:** `test_d059_favour_petition_raises_to_favoured`, `test_d059_favour_and_trial_rejections`
 - **Given** Favoured, Standing 80, Tier 2
 - **When** the scribe calls `send_petition` `{god: ilvane, trial: true}` and the player passes a check at `challenge_tier` = tier + 1 linked to that hook (`request_check.trial_hook`), then `resolve_petition` `granted: true`
-- **Then** `oath_level_raised` `{level: "chosen"}` and the Chosen gifts follow. A failed trial check closes the petition ungranted with the usual Standing loss, and the trial can be sent again after 30 days. **Check:** `test_d059_favoured_then_chosen`
+- **Then** `oath_level_raised` `{level: "chosen"}` and the Chosen gifts follow. A failed trial check closes the petition ungranted with no Standing loss, and the trial can be sent again after 30 days. **Check:** `test_d059_trial_raises_to_chosen`
 
 ### J4 Gifts the engine runs (S3 for Sworn, S4 for later levels)
 
-One test per gift with a number, in a fight or a check as the gift says; the table in Design lists each rule. Examples: Turning Tide Sworn heals 5 % max HP (rounded up) at each exchange's end while above 0 HP; Fair Wager Sworn lets `session reroll` re-roll a Failure out of fights once per `state.day`, recording `check_rerolled`; Kept Light Sworn adds +10 to checks with `search: true`; Long Hunt Favoured doubles the hits of the first clean attack on a foe in a fight started with `tracked: true`. **Check:** `test_d059_<oath>_<level>_gift` for each numbered gift (14 tests, listed in the Design table).
+One test per gift with a number, in a fight or a check as the gift says; the table in Design lists each rule. Examples: Turning Tide Sworn heals 5 % max HP (rounded up) at each exchange's end while above 0 HP; Fair Wager Sworn lets `session reroll` re-roll a Failure out of fights once per `state.day`, recording `check_rerolled`; Kept Light Sworn adds +10 to checks with `search: true`; Long Hunt Favoured doubles the hits of the first clean attack on a foe in a fight started with `tracked: true`. **Check:** the gift tests named in Build rules (S3 and S4).
 
 ### J5 Burdens: a scheduled test and a temptation with a price (S5)
 
@@ -72,9 +72,9 @@ One test per gift with a number, in a fight or a check as the gift says; the tab
 - **Then** a hook "Kaul tests your Held Line" is registered from `oaths.yaml` `tests` (the test is drawn on the `world` stream), with `burden_test: held_line`; the prompt shows it as due; the next is scheduled 90 days after the last.
 - **Given** a turn whose suggested actions include one with `breaks: held_line`
 - **When** the menu is shown, and the player picks that action
-- **Then** the option reads "Breaks the Held Line: gifts suspended, Standing with Kaul −20"; picking it records `oath_breached` `{oath, god, by: "choice"}` and `standing_changed` −20 at commit, without a `test_burden` call; the atonement petition follows as M2c S2 designed. Rejected: `breaks` naming an Oath not sworn or already breached. **Check:** `test_d059_burden_test_scheduled_and_price_shown` (`tests/engine/test_oaths.py`), `test_d059_breaking_option_breaches_on_pick` (`tests/ui/test_session.py`)
+- **Then** the option reads "Breaks the Held Line: gifts suspended, Standing with Kaul −20"; picking it records `oath_breached` `{oath, god, by: "choice"}` and `standing_changed` −20 at commit, without a `test_burden` call; the atonement petition follows as M2c S2 designed. Rejected: `breaks` naming an Oath not sworn or already breached. **Check:** `test_d059_burden_test_scheduled_and_price_shown` (`tests/engine/test_oaths.py`), `test_d059_breaking_option_breaches_on_go` (`tests/test_session.py`)
 
-### J6 A Breach suspends gifts, not the Burden (S2)
+### J6 A Breach suspends gifts, not the Burden (S2 for the Breach; the check lands in S3, which builds `regen`)
 
 - **Given** a Sworn Oath to Ysmere
 - **When** `test_burden` `kept: false` is recorded
@@ -125,14 +125,16 @@ One test per gift with a number, in a fight or a check as the gift says; the tab
 | Fair Wager (Drovash) | `reroll` once per day, out of fights | `skill_line`; `privilege` "Traders offer you better prices and rare goods" | `reroll` twice per day; `class_option` |
 | Long Hunt (Hurrow) | `check_bonus` +10 on checks with `wilds: true`; `story` "You can track any quarry" | `skill_line`; `first_strike` ×2 hits on the first clean attack on a foe in a fight started with `tracked: true` | `companion` (recorded and shown; no fight rules yet); `class_option` |
 
+A gift is a Ledger line; it can be suspended while its Burden binds, and no gift makes its user immune to, or overrides, another system's effects on Ledger lines.
+
 **Engine.**
 
 - `engine/oaths.py` (new): `can_notice`, `offer`, `swear`, `refuse`, `raise_level`, `gifts_of(state, data) -> list[Gift]` (active gifts: sworn Oaths, level reached, not breached), `schedule_tests`, `apply_breaking_choice`.
-- Events: `awakened {level}`, `god_noticed {god}`, `oath_offered {god, oath, day}` (existing name, new `day`), `oath_sworn {oath, god, level, main, choice}` (`choice`: `weapon`/`shield` for Held Line, else absent; old payloads with `affinity` still fold and set the rank as today), `oath_refused {oath, god, reason}`, `oath_level_raised {oath, level}`, `gift_gained {oath, gift}`, `burden_tested {oath, situation, kept}`, `oath_breached {oath, god, by}` (`by`: `test` or `choice`), `oath_restored {oath, god}`, `check_rerolled {check_id, outcome}`, `intents_foreseen {foe, intents}`.
-- `GameState` gains `oath_levels: dict[str, str]`, `main_oath: str | None`, `breached: list[str]`, `noticed: list[str]`, `offer_days: dict[str, int]`, `rerolls_on: dict[int, int]` (day → count), `boon_choice: str | None`, `test_due_day: dict[str, int]`. Old saves: an `oath_sworn` without `level` folds as `sworn` and, if it is the first, as the main Oath.
-- New characters: `character_created` is followed by `awakened {level: 1}`; `opening_gods` stays in the state model for old saves; `draw_opening_gods`, `_dual_offer_choices` and the Dual Offer branch in `narrator/assemble.py` are no longer reached for new timelines. `offer_resolved` returns true when `awakened` was recorded or the old flag is set, so the "nothing rolls before the Dual Offer" guards (`tools.py:951`, `:966`) open at once.
+- Events: `awakened {level}`, `god_noticed {god, day}`, `oath_offered {god, oath, day}` (existing name, new `day`), `oath_sworn {oath, god, oath_level, main, choice}` (`choice`: `weapon`/`shield` for Held Line, else absent; old payloads carry `level` (int) and `affinity` and still fold as today; the fold reads `level` and `affinity` only when present), `oath_refused {oath, god, reason}`, `oath_level_raised {oath, level}`, `gift_gained {oath, gift}`, `burden_tested {oath, situation, kept}`, `oath_breached {oath, god, by}` (`by`: `test` or `choice`), `oath_restored {oath, god}`, `check_rerolled {check_id, outcome}`, `intents_foreseen {foe, intents}`.
+- `GameState` gains `oath_levels: dict[str, str]`, `main_oath: str | None`, `breached: list[str]`, `noticed: list[str]`, `offer_days: dict[str, int]`, `rerolls_on: dict[int, int]` (day → count), `boon_choice: str | None`, `test_due_day: dict[str, int]`. Old saves: an `oath_sworn` without `oath_level` folds as `sworn` and, if it is the first, as the main Oath.
+- New characters: `character_created` is followed by `awakened {level: 1}`. The Ledger exists from creation; an Oath adds lines to it and never creates, replaces or gates it or the levels. `opening_gods` stays in the state model for old saves; `draw_opening_gods`, `_dual_offer_choices` and the Dual Offer branch in `narrator/assemble.py` are no longer reached for new timelines. `offer_resolved` returns true when `awakened` was recorded or the old flag is set, so the "nothing rolls before the Dual Offer" guards (`tools.py:951`, `:966`) open at once.
 - Rival: on the first `oath_sworn`, a hook "A rival who survived the fall has caught another god's eye" is registered, its god drawn on the `rival` stream from the gods other than the sworn one.
-- Narrator tools: `offer_oath {god}` (scribe step only; the Oath is the god's first in data). `test_burden {oath_id, situation, kept}` as M2c S2 J5. `send_petition` gains `favour: bool` and `trial: bool` (exclusive) and M2c S2's `atones`. `request_check` gains `search: bool`, `wilds: bool`, `trial_hook: int | None`. `start_fight` gains `tracked: bool`. `suggest_actions`' `SuggestedAction` gains `breaks: str | None`.
+- No `offer_oath` tool: the engine offers on notice (Build rules). `test_burden {oath_id, situation, kept}` as M2c S2 J5. `send_petition` gains `favour: bool` and `trial: bool` (exclusive) and M2c S2's `atones`. `request_check` gains `search: bool`, `wilds: bool`, `trial_hook: int | None`. `start_fight` gains `tracked: bool`. `suggest_actions`' `SuggestedAction` gains `breaks: str | None`.
 - Player commands (`ui/cli/session.py` `choose`, and the `pantheon play` menu): `swear <oath> [weapon|shield]`, `refuse <oath>`, `reroll`, `foresee <foe>` (in a fight, Kept Light Favoured+).
 - Gifts in play: `regen` and `harvest` in `engine/combat.py` `_end_exchange` (after burning, before the victory test, as D-058's order allows); `check_bonus` in `traits.bonuses` beside the magic bonuses; `first_strike` in the hit order right after the ambush multiplier; `item`: `forged_boon` is an `items.yaml` entry per choice whose bonus the engine reads from the Oath level, granted equipped; `reroll`: `session reroll` is accepted after a Failure in the check step and before the prose, out of fights, and replaces that check's outcome; `intent_sight` pre-draws the foe's next intents on the `combat` stream into `Foe.intent_queue`, which `_next_intents` uses first.
 - Breaking options: the session and `pantheon play` menus print the price line for an action with `breaks`; when the player picks it, the turn's commit emits `oath_breached` `{by: "choice"}`, `standing_changed` and the atonement petition.
@@ -166,14 +168,14 @@ One test per gift with a number, in a fight or a check as the gift says; the tab
 
 - **Morgan tries:** start a new character: the Stair falls, no god appears, the Ledger opens at Level 1 and the class choice comes first.
 - **Checks that fail now:** J1.
-- **Files:** `engine/commands.py` (no `oath_offered`; emit `awakened`); `engine/state.py` (`awakened`, `offer_resolved`); `engine/tools.py` (`resolve_offer` rejected for new timelines); `ui/cli/app.py` (`pantheon new` stops drawing gods; opening instruction and menu); `ui/cli/session.py`; `narrator/assemble.py`; `prompts/narrator.md`; `world/protagonist_seed.md` and `world/00_overview.md` opening lines (`canon:`); tests; a scripted opening in `docs/playtests/`.
+- **Files:** `engine/commands.py` (no `oath_offered`; emit `awakened`); `engine/state.py` (`awakened`, `offer_resolved`); `engine/tools.py` (`resolve_offer` rejected for new timelines); `ui/cli/app.py` (`pantheon new` stops drawing gods; opening instruction and menu); `ui/cli/session.py`; `narrator/assemble.py`; `prompts/narrator.md`; `canon:` edits: `world/00_overview.md` Ledger line becomes "Every character who awakens has a **Ledger**: a private, inward record visible to the mind on request. Oaths, once sworn, are lines in it." (the Unwritten sentence unchanged); `world/protagonist_seed.md`: the Level 0 line and the Dual Offer paragraph become "Level 1 at the Awakening; the Ledger opens then; the player picks a base class and profession. No god appears at the opening. Oaths are earned later.", and the sentence on refusing both is deleted with nothing in its place; tests; a scripted opening in `docs/playtests/`.
 - **Waits on:** M2d merged (D-057).
 
 ### S2 Notice, offers, swearing, Burdens and Breaches
 
 - **Morgan tries:** court Kaul through the Ironmarch until Kaul notices and offers; swear; break the Burden in a test and atone.
 - **Checks that fail now:** J2, J6.
-- **Files:** `world/schemas.py` (`Oath` fields, `Gift`); `world/data/oaths.yaml` (`gifts`, `tests`, `canon:`); `world/data/rewards.yaml` (`oath`); `engine/oaths.py`; `engine/tools.py` (`offer_oath`, `test_burden`, `send_petition atones`); `engine/state.py`; session and play commands `swear`, `refuse`; sheet (mock-up first); `world/power_tiers.md` Oaths section rewritten (`canon:`); `scripts/pacing_sim.py`; tests.
+- **Files:** `world/schemas.py` (`Oath` fields, `Gift`); `world/data/oaths.yaml` (`gifts`, `tests`, `canon:`); `world/data/rewards.yaml` (`oath`); `engine/oaths.py`; `engine/tools.py` (notice inside `_adjust_standing`, `test_burden`, `send_petition atones`); `world/data/gods.yaml` `factions` (`canon:`); `engine/state.py`; session and play commands `swear`, `refuse`; sheet (mock-up first); `world/power_tiers.md` (`canon:`): the Oaths section describes notice, the three levels and gifts only, and "The Unwritten" changes only to read "a character created as Unwritten"; `scripts/pacing_sim.py`; tests.
 - **Waits on:** S1.
 
 ### S3 Sworn gifts in play
@@ -205,3 +207,51 @@ One test per gift with a number, in a fight or a check as the gift says; the tab
 ## Open questions
 
 - Order against the magic slices: proposed M2c S3 → M2d → Oath S1 to S5 → magic S1 to S7, because magic S2's Talent offer and the opening both change the first minutes of play and are simpler to build on the new opening. The skill lines and `mend_boost` then fill in during the magic slices.
+
+## Build rules (settled after the checks)
+
+These settle the choices the checks listed. Where they differ from text above, these win. Nothing here depends on M2c S2's text: what this spec takes from it is written out below.
+
+**Opening (S1).**
+
+- `apply_command` for character creation emits `character_created`, then `awakened {level: 1}`, then the existing creation hooks. Fold: `state.level = max(state.level, payload["level"])`.
+- `pantheon new` no longer draws gods: no `opening_gods_drawn`, `opening_gods` stays empty. `Config.opening_gods` and the `[gameplay] opening_gods` key are removed; a config file that still has the key is ignored.
+- `offer_resolved` is true when `awakened` was recorded or the old flag is set. `resolve_offer` first rejects with "there is no Dual Offer" when `opening_gods` is empty, so the test asserts that exact text.
+- Old saves keep every Dual Offer path: a save with `opening_gods` and no resolution still resolves through `resolve_offer` as today (`test_d059_old_save_mid_offer_still_resolves`, `tests/engine/test_replay.py`), and an old Unwritten save keeps its flag.
+- The opening instruction (`ui/cli/app.py:53`) and `narrator/assemble.py:81` lose the Dual Offer text; the test asserts that "Dual Offer" is absent from the assembled opening prompt for a new timeline.
+- No rival hook is registered in S1; S2 registers it on the first `oath_sworn` (the gap between S1 and S2 is intended).
+
+**Notice and offers (S2).**
+
+- Notice runs inside `_adjust_standing` after `standing_changed`: when the entity is a god (or one of a god's factions, `gods.yaml` `factions`: veshra [hale], kaul [ironmarch], ysmere [harbors], maru_ghen [convent], ilvane [lantern], drovash [harbors, underlanes], hurrow [wilds]; a faction gain counts for each god listing it), `kind` is `notable` or `grave`, `direction` is `+`, `witness` is not `none`, the god's Standing is 20 or more after the change, the character has fewer than two Oaths, no offer is open, the god is not sworn, and the god's `refused_on` day is unset or 30 or more days ago. Then the engine emits `god_noticed {god, day}` (first time only) and `oath_offered {god, oath, day}`, where `oath` is the god's `first_oath`.
+- State: `offers: list[str]` (exists), `offer_days: dict[str, int]` (oath → day, from `oath_offered.day`), `noticed: list[str]`, `refused_on: dict[str, int]` (god → day). `swear` removes the offer; `refuse` emits `oath_refused {oath, god, reason: "refused"}` and sets `refused_on`. `calendar.pass_time` lapses an offer 30 days old with `oath_refused {reason: "left unanswered"}` beside `_lapse_petitions`.
+- The Ledger line for `god_noticed` and `oath_offered` together: "<God> has noticed you. <God> offers the <Oath>" (`ui/cli/app.py` `ledger_lines`).
+- On the first `oath_sworn` the engine registers the rival hook (description "A rival who survived the fall has caught <God>'s eye", due "when the player next deals with Rifters or that god's people"), the god drawn by `rng.roll("rival", n)` over the other gods in id order.
+
+**Burdens and Breaches (S2).**
+
+- `test_burden {oath_id, situation (10 to 300 chars), kept}`: a scribe-step tool. Rejected: Oath not sworn; the same Oath tested twice this turn; `kept: false` while breached. `kept: true` emits `burden_tested`. `kept: false` emits `burden_tested`, `oath_breached {oath, god, by: "test"}`, `standing_changed` (−`breach_standing`) and an atonement petition hook. A test hook for that Oath (S5) is resolved by either outcome.
+- `Hook` gains `atones: str | None`, `burden_test: str | None`, `oath_request: Literal["favour", "trial"] | None`. The atonement petition: `petition_god` the god, `atones` the Oath, deadline `day + atonement_days`, exempt from the one-open-petition rule. Granting it (`resolve_petition granted: true`) emits `oath_restored {oath, god}`; letting it lapse leaves the Breach, and `send_petition atones` can send it again.
+- `GameState.breached: list[str]`; `gifts_of` skips breached Oaths; the Overcome Condition `oath` counts only unbreached Oaths (`tools.py:288`).
+
+**Gifts (S3, S4).**
+
+- `forged_boon`: `items.yaml` gains `kauls_blade` (weapon, `attack_bonus: 5`) and `kauls_shield` (armour, `block_percent: 10`), `value_cp: 0`, `oath_item: true`. Swearing Held Line emits `item_changed {item, quantity: 1}` and `item_equipped {slot, item}`. The engine adds +5 per level above Sworn when it reads the item's bonus (`item_of` callers in `traits.bonuses` and `combat._blow_percent`). An `oath_item` cannot be sold or dropped.
+- `regen` and `harvest` are computed in `_end_exchange` and carried in `exchange_ended` as `oath_regen: {hp, mana, stamina}` (amounts, `ceil(max × percent / 100)`, HP capped at wounds); the fold applies them. `harvest` counts foes that reached 0 hits in this exchange from the player's attack. When magic S3 has merged, they run after burning; the victory test does not read them.
+- `check_bonus`: `traits.bonuses` adds the Oath's name and amount when `RequestCheck.search` or `.wilds` is true and the gift is active.
+- `reroll`: `session reroll` and the `pantheon play` menu offer it only while the turn is at its check step (after `check_resolved`, before prose is submitted), the check was a Failure, there is no fight, and `rerolls_on[state.day]` is below the gift's count. It rolls again on the `checks` stream and emits `check_rerolled {check_id, outcome, roll}`; the outcome replaces the first for the rest of the turn. One reroll per turn.
+- `intent_sight`: `session foresee <foe>` once per fight (`Fight.foreseen: bool`): draws the foe's next N intents on the `combat` stream now and emits `intents_foreseen {foe, intents}`; the fold sets `Foe.intent_queue: list[str]`; `_end_exchange`, where it draws intents (`combat.py:124`), pops the queue first. Saves fold events, so old fights replay unchanged.
+- `first_strike`: `StartFight.tracked: bool` sets `Fight.tracked`; the first clean attack on any foe in that fight doubles its hits right after the ambush multiplier (`Fight.struck: bool`).
+- `story`, `privilege`, `skill_line`, `class_option`, `companion`: recorded by `gift_gained` and shown; one test checks that each text reaches the sheet and the prompt (`test_d059_story_gifts_show_on_sheet_and_prompt`).
+- Gift tests: S3 `test_d059_forged_boon_weapon_and_shield`, `test_d059_turning_tide_regen`, `test_d059_fair_wager_reroll_once_a_day`, `test_d059_kept_light_search_bonus`, `test_d059_long_hunt_wilds_bonus`, `test_d059_breach_suspends_gifts` (J6); S4 `test_d059_forged_boon_grows`, `test_d059_quiet_harvest`, `test_d059_omens_foresee`, `test_d059_fair_wager_two_rerolls`, `test_d059_long_hunt_first_strike`.
+
+**Levels (S4).** `send_petition` gains `oath_request: favour | trial`. Favour: accepted only for the main Oath at Sworn, unbreached, Standing ≥ 60. Trial: main Oath at Favoured, unbreached, Standing ≥ 80, tier ≥ 2. `request_check.trial_hook: int` names an open trial hook; the check must be Hard at `challenge_tier = tier + 1` on the class's primary stat. `resolve_petition granted: true` on a favour hook, or on a trial hook whose linked check this turn was a Triumph or Success, emits `oath_level_raised {oath, oath_level}` and the level's `gift_gained` events. A trial hook resolved ungranted costs no Standing; another trial can be sent 30 days later.
+
+**Burden tests and breaking options (S5).**
+
+- `pass_time` registers a test hook when `state.day >= test_due_day[oath]` and no test hook for that Oath is open: the situation is drawn with `rng.roll("world", 3)` from the Oath's `tests`; `test_due_day` is set to that day + 90. A test hook lapses after 30 days unanswered with no penalty.
+- `SuggestedAction.breaks: str | None`: rejected for an Oath not sworn or breached, and more than one breaking action per menu. The menu line adds "Breaks the <Oath>: gifts suspended, Standing with <God> −20". Picking it always goes through the preview step (D-050's `session go` / back off), even with no check; on `go` the commit emits `oath_breached {by: "choice"}`, `standing_changed` and the atonement hook, in that order.
+
+**Other.** `scripts/pacing_sim.py` prints "days to first Oath" for the default run; the target is within Tier 1 (A1). Old-save Oaths show the new ladder's gifts, never `perk`.
+
+**Findings sorted (2026-12-01).** Paraphrase: accurate; missing terms added to Build rules. Critic (10): fixed 1, 2 (the engine offers on notice; no `offer_oath` tool), 4, 5, 6, 7 (one breaking option per menu, always previewed), 8 (no Standing loss on a failed trial; class primary stat), 9; contested 6's replay claim (saves are folded events, never re-rolled, `engine/state.py` `apply_event`); escalated 3 and 10: Favoured and Chosen show some text-only gifts until the skill-line and class content arrive. Zero-decision (14): all fixed above. Hidden-canon check: wording applied.
