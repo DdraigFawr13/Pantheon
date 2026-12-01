@@ -482,6 +482,7 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
             "count": 1,
             "in_use": True,
             "detail": "+5 on attacks, worth 3 sp",
+            "bound": False,
         }
     ]
     assert "Dagger (in use)" in game("sheet")[1]
@@ -495,8 +496,10 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     codex = json.loads(page.read_text(encoding="utf-8"))["codex"]
     assert len(codex["classes"]) == 25 and sum(c["current"] for c in codex["classes"]) == 1
     assert {p["name"] for p in codex["peoples"]} >= {"Humans", "Saltborn"}
-    assert len(codex["gods"]) == 7 and sum(g["sworn"] for g in codex["gods"]) == 0
+    assert len(codex["gods"]) == 7 and not any(g["sworn"] for g in codex["gods"])
     assert all(g["oaths"] for g in codex["gods"])
+    # Only the Sworn gifts show before an Oath reaches the later levels (owner, Oath S2 form).
+    assert all([lv for lv, _ in o["ladder"]] == ["Sworn"] for g in codex["gods"] for o in g["oaths"])
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
 

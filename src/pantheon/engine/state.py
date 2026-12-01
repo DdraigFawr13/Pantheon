@@ -29,6 +29,14 @@ class Hook(BaseModel):
     deadline_day: int = 0
     resolved: bool = False
     bounty: str | None = None  # A taken Tallyhouse bounty (M2d); its beat resolves the hook.
+    atones: str | None = None  # An atonement petition for this breached Oath (D-059).
+    burden_test: str | None = None  # A god's test of this Oath's Burden (S5).
+    oath_request: str | None = None  # favour or trial: a petition to raise the main Oath (S4).
+
+    @property
+    def oath_hook(self) -> bool:
+        """Oath hooks never move Standing when closed and skip the one-open-petition rule."""
+        return bool(self.atones or self.burden_test or self.oath_request)
 
 
 class Npc(BaseModel):
@@ -125,6 +133,14 @@ class GameState(BaseModel):
     oath_levels: dict[str, str] = Field(default_factory=dict)  # Oath id to sworn, favoured or chosen (D-059).
     main_oath: str | None = None  # The first Oath sworn; only it rises past Sworn.
     awakened: bool = False  # The Ledger opened at creation (D-059); old saves opened it with the Dual Offer.
+    noticed: list[str] = Field(default_factory=list)  # Gods that have noticed the character.
+    offered_on: dict[str, int] = Field(default_factory=dict)  # Open Oath offers: Oath id to the day made.
+    refused_on: dict[str, int] = Field(
+        default_factory=dict
+    )  # God id to the day its offer was refused or lapsed.
+    sworn_day: dict[str, int] = Field(default_factory=dict)  # Oath id to the day it was sworn.
+    breached: list[str] = Field(default_factory=list)  # Oaths whose gifts are suspended until atoned.
+    boon_choice: str | None = None  # weapon or shield: Kaul's forged boon.
     standing: dict[str, int] = Field(default_factory=dict)
     coin: int = 0  # Whole silver.
     coin_cp: int = 0  # Copper beyond the silver, 0 to 11 (12 cp = 1 sp).
@@ -228,17 +244,35 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.awakened = True
             state.level = max(state.level, payload["level"])
         case "oath_offered":
-            state.offers.append(payload["oath"])
+            if "day" in payload:  # Offered on notice (D-059); open until sworn, refused or lapsed.
+                state.offered_on[payload["oath"]] = payload["day"]
+            else:  # An old save's Dual Offer.
+                state.offers.append(payload["oath"])
+        case "god_noticed":
+            state.noticed.append(payload["god"])
+        case "oath_refused":
+            state.offered_on.pop(payload["oath"], None)
+            state.refused_on[payload["god"]] = state.day
         case "oath_sworn":
             oath = payload["oath"]
             state.oaths.append(oath)
             state.oath_levels[oath] = payload.get("oath_level", "sworn")
+            state.offered_on.pop(oath, None)
+            state.sworn_day[oath] = state.day
+            if "choice" in payload:
+                state.boon_choice = payload["choice"]
             if payload.get("main", state.main_oath is None):
                 state.main_oath = oath
             if "affinity" in payload:  # Only an old save's Dual Offer Oath gives a rank and a level.
                 state.affinities[payload["affinity"]] = payload["affinity_rank"]
             if "level" in payload:
                 state.level = max(state.level, payload["level"])
+        case "gift_gained" | "burden_tested":
+            pass  # Ledger lines; gifts are derived from the Oath's level (D-059).
+        case "oath_breached":
+            state.breached.append(payload["oath"])
+        case "oath_restored":
+            state.breached.remove(payload["oath"])
         case "class_chosen":
             state.class_id = payload["class_id"]
         case "profession_chosen":

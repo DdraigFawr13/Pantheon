@@ -210,9 +210,18 @@ def _check_references(data: GameData, folder: Path) -> None:
         oath = oaths.get(god.first_oath)
         if oath is None or oath.god != god.id:
             problems.append(f"god {god.id}: first_oath {god.first_oath} is not one of its Oaths")
+    for god in data.gods:
+        problems += [f"god {god.id}: unknown faction {f}" for f in god.factions if f not in STANDING_ENTITIES]
+    item_ids = {i.id for i in data.items}
     for oath in data.oaths:
         if oath.affinity not in affinities:
             problems.append(f"oath {oath.id}: unknown affinity {oath.affinity}")
+        for gift in oath.gifts.sworn:  # A forged boon names the items it grants (D-059).
+            problems += [
+                f"oath {oath.id}: gift {gift.id} names unknown item {gift.params[k]}"
+                for k in ("weapon", "shield")
+                if gift.kind == "item" and k in gift.params and gift.params[k] not in item_ids
+            ]
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [

@@ -60,6 +60,7 @@ SCRIBE_PROMPT = (
     "introduce_location the first time an invented person or place matters, and reuse the known ones. "
     "advance_time whenever the scene took real time, such as a journey or a sleep (rest also heals). "
     "send_petition if a sworn god asked a small thing; resolve_petition when one was done or refused. "
+    "test_burden when a scene tested a sworn Oath's Burden: kept or broken (a broken Burden is a Breach). "
     "engage_clock if a tested deed touched a global clock's threads; advance_clock only for a witnessed "
     "Standing change this turn with a god or faction the clock turns on, or beat:<clock> after a bounty tied "
     "to it failed. take_bounty when the character takes one from the Tallyhouse board; record_beat when a "
@@ -86,6 +87,7 @@ SCRIBE_TOOLS = (
     "advance_time",
     "send_petition",
     "resolve_petition",
+    "test_burden",
     "engage_clock",
     "advance_clock",
     "take_bounty",
@@ -375,7 +377,7 @@ def take_turn(
     run = _Turn(client, sim, max_retries, system)
     run.recent = [narration for _, narration in recent]
     run.locks = locks
-    run.allowed = numbers_in(state_view(state))  # Prose may quote the engine's own sheet (D-033).
+    run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
     narration: str | None = None
     try:
         rolled = False

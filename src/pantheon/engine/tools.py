@@ -35,7 +35,9 @@ from pantheon.engine.checks import (
     resolve_check,
 )
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
+from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import foes_down_xp, format_cp, roll_loot, scaled
+from pantheon.engine.oaths import after_standing_gain, breach, oath_of
 from pantheon.engine.progression import evolution_options, gain_xp, level_up
 from pantheon.engine.state import STATS, Action, GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
@@ -44,7 +46,6 @@ from pantheon.world.schemas import GameData, Item
 
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
-MAX_HOOKS_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
 MAX_NPCS_PER_TURN = 2
 MAX_LOCATIONS_PER_TURN = 1
@@ -175,6 +176,17 @@ class SendPetition(_Args):
     god: str = Field(description="Lower-case id of a god the character has sworn to.")
     ask: str = Field(description="The task, refusal or offering asked for, in a few words.")
     due_condition: str = Field(description="When it should be done, in plain words.")
+    atones: str | None = Field(
+        default=None, description="A breached Oath's id: the god sets the task that atones for it."
+    )
+
+
+class BurdenTest(_Args):
+    """A scene tested a sworn Oath's Burden: record whether the character kept it. Breaking it is a Breach."""
+
+    oath_id: str
+    situation: Annotated[str, StringConstraints(min_length=10, max_length=300)]
+    kept: bool
 
 
 class ResolvePetition(_Args):
@@ -309,8 +321,8 @@ def _check_request(
 ) -> CheckRequest:
     overcome = None
     if args.overcome == "oath":
-        if not state.oaths:
-            raise Rejected("no Oath is sworn, so an Oath cannot be the Overcome Condition")
+        if not set(state.oaths) - set(state.breached):
+            raise Rejected("no unbreached Oath is sworn, so an Oath cannot be the Overcome Condition")
         overcome = OvercomeClaim(OvercomeKind.OATH)
     elif args.overcome == "terrain":
         overcome = OvercomeClaim(OvercomeKind.TERRAIN)
@@ -506,6 +518,7 @@ def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
     delta = sim.rules.data.rewards.standing[args.kind] * (1 if args.direction == "+" else -1)
     change_standing(sim, args.entity, delta, args.reason)
     sim.standing_causes.add(args.entity)
+    after_standing_gain(sim, args.entity, args.kind, args.direction, args.witness)  # Notice (D-059).
     return {"entity": args.entity, "rumour": False}
 
 
@@ -533,17 +546,30 @@ def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
     gods = {o.god for o in data.oaths if o.id in state.oaths}
     if args.god not in gods:
         raise Rejected(f"{args.god} has no Oath from this character, so it sends no petitions")
-    if any(h.petition_god == args.god and not h.resolved for h in state.hooks):
-        raise Rejected(f"{args.god} already has an open petition")
+    open_hooks = [h for h in state.hooks if h.petition_god == args.god and not h.resolved]
     name = next(g.name for g in data.gods if g.id == args.god)
+    if args.atones is not None:  # An Oath hook: one open per Oath, and no Standing when closed (D-059).
+        oath = oath_of(data, args.atones)
+        if oath is None or oath.god != args.god or oath.id not in state.breached:
+            raise Rejected(f"{args.atones} is not a breached Oath sworn to {args.god}")
+        if any(h.atones == oath.id for h in open_hooks):
+            raise Rejected(f"an atonement for the {oath.name} is already open")
+        extra: dict[str, Any] = {
+            "atones": oath.id,
+            "deadline_day": state.day + data.rewards.oath.atonement_days,
+        }
+    else:
+        if any(not h.oath_hook for h in open_hooks):
+            raise Rejected(f"{args.god} already has an open petition")
+        extra = {"deadline_day": state.day + data.rewards.petition.days}
     return {
-        "hook_id": _add_hook(
+        "hook_id": add_hook(
             sim,
             f"{name} asks: {args.ask}",
             args.due_condition,
             f"petition from {name}",
             petition_god=args.god,
-            deadline_day=state.day + data.rewards.petition.days,
+            **extra,
         )
     }
 
@@ -557,11 +583,32 @@ def _resolve_petition(sim: Simulation, args: ResolvePetition) -> dict[str, Any]:
         raise Rejected(f"petition {args.hook_id} is already closed")
     if hook.turn == sim.turn:
         raise Rejected("a petition cannot be closed in the turn it arrives")
+    if hook.oath_hook:  # Oath hooks move no Standing and spend no Standing call (Second-pass rules).
+        sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
+        if args.granted and hook.atones and hook.atones in state.breached:
+            sim.emit("oath_restored", {"oath": hook.atones, "god": hook.petition_god})
+        return {"hook_id": hook.id, "granted": args.granted}
     sim.count_call("adjust_standing", MAX_STANDING_PER_TURN)
     terms = sim.rules.data.rewards.petition
     sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
     change_standing(sim, hook.petition_god, terms.granted if args.granted else -terms.ignored, args.reason)
     return {"hook_id": hook.id, "granted": args.granted}
+
+
+def _test_burden(sim: Simulation, args: BurdenTest) -> dict[str, Any]:
+    state, data = sim.state, sim.rules.data
+    oath = oath_of(data, args.oath_id)
+    if oath is None or oath.id not in state.oaths:
+        raise Rejected(f"{args.oath_id} is not a sworn Oath")
+    if any(t == "burden_tested" and p["oath"] == oath.id for t, p in sim.events):
+        raise Rejected(f"the {oath.name} was already tested this turn")
+    if not args.kept and oath.id in state.breached:
+        raise Rejected(f"the {oath.name} is already breached; its atonement is open")
+    sim.emit("burden_tested", {"oath": oath.id, "situation": args.situation, "kept": args.kept})
+    result: dict[str, Any] = {"oath": oath.id, "kept": args.kept}
+    if not args.kept:
+        result["atonement_hook"] = breach(sim, oath.id, "test", f"broke the {oath.name}: {args.situation}")
+    return result
 
 
 def _engage_clock(sim: Simulation, args: EngageClock) -> dict[str, Any]:
@@ -589,7 +636,7 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
         raise Rejected(f"{bounty.name} has already been taken")
     if bounty.tier > state.tier + 1:
         raise Rejected(f"the Tallyhouse will not give a Tier {state.tier} rifter a Tier {bounty.tier} bounty")
-    hook_id = _add_hook(
+    hook_id = add_hook(
         sim,
         f"Bounty: {bounty.name}. {bounty.task}",
         bounty.due,
@@ -759,28 +806,7 @@ def _set_flag(sim: Simulation, args: SetFlag) -> dict[str, Any]:
 
 
 def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
-    return {"hook_id": _add_hook(sim, args.description, args.due_condition, args.source_choice)}
-
-
-def _add_hook(
-    sim: Simulation, description: str, due_condition: str, source_choice: str, **petition: Any
-) -> int:
-    if any(h.description == description for h in sim.state.hooks):
-        raise Rejected("that hook is already registered")
-    sim.count_call("register_hook", MAX_HOOKS_PER_TURN)
-    hook_id = len(sim.state.hooks) + 1
-    sim.emit(
-        "hook_registered",
-        {
-            "id": hook_id,
-            "turn": sim.turn,
-            "description": description,
-            "due_condition": due_condition,
-            "source_choice": source_choice,
-            **petition,
-        },
-    )
-    return hook_id
+    return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice)}
 
 
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
@@ -994,6 +1020,8 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
         raise Rejected(f"unknown item {args.item}; use an id from the item list")
     if args.quantity == 0:
         raise Rejected("quantity must not be zero")
+    if item.oath_item:
+        raise Rejected(f"{item.name} is bound to your Oath")
     if args.quantity < 0 and state.inventory.get(item.id, 0) < -args.quantity:
         raise Rejected(f"the character does not carry {-args.quantity} {item.name}")
     if args.quantity > 0:
@@ -1165,6 +1193,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "advance_time": (AdvanceTime, _advance_time),
     "send_petition": (SendPetition, _send_petition),
     "resolve_petition": (ResolvePetition, _resolve_petition),
+    "test_burden": (BurdenTest, _test_burden),
     "engage_clock": (EngageClock, _engage_clock),
     "advance_clock": (AdvanceClock, _advance_clock),
     "take_bounty": (TakeBounty, _take_bounty),
