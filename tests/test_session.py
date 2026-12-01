@@ -70,6 +70,15 @@ class Game:
         """The class and profession a new character picks before the opening (D-059: no Oath first)."""
         assert self("choose", "class", "wayfinder")[0] == 0
         assert self("choose", "profession", "hunter")[0] == 0
+        self.settle_talent()
+
+    def settle_talent(self) -> None:
+        """The next turn offers a Talent (magic S2): begin is refused until one is picked and named."""
+        code, out = self("begin")
+        assert code == 1 and "talent:" in out, out
+        state, _ = self.state()
+        assert self("choose", "talent", state.talent_offers[0])[0] == 0
+        assert self("choose", "talent_name", "Salt Luck")[0] == 0
 
     def opening(self, *, create: bool = True, seed: int = SEED, old: bool = False) -> None:
         if create:
@@ -94,6 +103,7 @@ class Game:
         assert "Next: `session begin" in out
         assert self("choose", "class", "wayfinder")[0] == 0
         assert self("choose", "profession", "hunter")[0] == 0
+        self.settle_talent()
 
     def aftermath(self) -> None:
         """A talking turn after the opening, whose options can carry checks."""
@@ -979,6 +989,36 @@ def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
     assert state.hooks[-1].atones == "held_line"
     [breached] = _events(game, "oath_breached")
     assert breached == {"oath": "held_line", "god": "kaul", "by": "choice"}
+
+
+def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_path: Path) -> None:
+    """J3 on the session: the turn after class and profession offers three Talents, which the page shows as a
+    pick list; after the pick, a naming card; after the name, the Character tab's card and the sheet line."""
+    game.create()
+    assert game("choose", "class", "wayfinder")[0] == 0
+    assert game("choose", "profession", "hunter")[0] == 0
+    code, out = game("begin")
+    assert code == 1 and "talent:" in out
+    out_file = tmp_path / "screen.json"
+    game("screen", str(out_file))
+    screen = json.loads(out_file.read_text(encoding="utf-8"))
+    group = next(g for g in screen["choice_groups"] if g["kind"] == "talent")
+    assert len(group["options"]) == 3 and all(
+        o["blurb"] and o["trait"].startswith("Grows") for o in group["options"]
+    )
+    state, _ = game.state()
+    assert game("choose", "talent", state.talent_offers[0])[0] == 0
+    game("screen", str(out_file))
+    screen = json.loads(out_file.read_text(encoding="utf-8"))
+    assert screen["talent_naming"]["base"] == screen["talent"]["name"]
+    assert game("begin")[0] == 1  # Naming waits before play goes on.
+    assert game("choose", "talent_name", "Salt Luck")[0] == 0
+    game("screen", str(out_file))
+    screen = json.loads(out_file.read_text(encoding="utf-8"))
+    assert screen["talent_naming"] is None
+    assert screen["talent"]["name"] == "Salt Luck" and screen["talent"]["next"].startswith("At Tier 2:")
+    code, out = game("sheet")
+    assert "Talent: Salt Luck" in out
 
 
 def test_d056_cast_outside_fights_is_a_referee_tool_in_session_play(game: Game) -> None:

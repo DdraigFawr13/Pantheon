@@ -114,6 +114,8 @@ class Fight(BaseModel):
     foreseen: bool = False  # Omens were read this fight (once a fight).
     wall: int = 0  # A Wall still standing: every blow's percent is cut by this next exchange (magic S1).
     held_last: list[str] = Field(default_factory=list)  # Foes whose hold ended last exchange: no stun-lock.
+    free_used: int = 0  # Skill uses this fight that a `first_cast_free` Talent paid for (magic S2).
+    free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
 
     @property
     def standing(self) -> list[Foe]:
@@ -203,6 +205,10 @@ class GameState(BaseModel):
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
     discovered_tiers: list[int] = Field(default_factory=list)  # Tiers whose one discovery offer is made.
     discovery_offer: str | None = None  # The skill on offer, until taken or declined.
+    talent: str | None = None  # The Talent picked from the offer (magic S2, D-056).
+    talent_name: str | None = None  # The player's own name for it (A11).
+    talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
+    talent_facets: list[int] = Field(default_factory=list)  # Tiers whose growth step it gained (A10).
 
     @property
     def purse_cp(self) -> int:
@@ -419,7 +425,18 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "foe_hit":
             assert state.fight is not None
             next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left -= payload["hits"]
+        case "talent_offered":
+            state.talent_offers = list(payload["options"])
+        case "talent_chosen":
+            state.talent, state.talent_offers = payload["talent"], []
+        case "talent_named":
+            state.talent_name = payload["name"]
+        case "talent_facet_gained":
+            state.talent_facets.append(payload["tier"])
         case "skill_spent":
+            if payload.get("free") and state.fight is not None:
+                state.fight.free_used += 1
+                state.fight.free_exchange = state.fight.exchange
             if payload["pool"] == "mana":
                 state.mana_spent += payload["cost"]
             elif payload["pool"] == "stamina":

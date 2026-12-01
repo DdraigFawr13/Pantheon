@@ -186,6 +186,7 @@ _TABLES = (
     "conditions",
     "backlash",
     "skills",
+    "talents",
     "discoveries",
 )
 _LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
@@ -231,7 +232,31 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [f"skill {skill.id}: unknown class {c}" for c in skill.classes if c not in classes]
         if (skill.pool is None) != (skill.cost == 0):
             problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
-    return problems + _discovery_problems(data, affinities)
+    return problems + _talent_problems(data, affinities, classes) + _discovery_problems(data, affinities)
+
+
+def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
+    """Talent tags, targets and growth name things that exist (docs/specs/magic.md A3, A4, A10)."""
+    if data.talents is None:
+        return []
+    known = affinities | classes | {p.id for p in data.peoples} | {o.id for o in data.origins.origins}
+    talents = data.talents.talents
+    problems = ["talent ids must be unique"] if len({t.id for t in talents}) != len(talents) else []
+    for talent in talents:
+        problems += [f"talent {talent.id}: unknown tag {tag}" for tag in talent.tags if tag not in known]
+        if talent.excludes_trait is not None and talent.excludes_trait not in classes:
+            problems.append(f"talent {talent.id}: unknown class {talent.excludes_trait}")
+        target = talent.params.get("target")
+        if target is not None and target not in affinities and target not in FORMS:
+            problems.append(f"talent {talent.id}: unknown target {target}")
+        forms = talent.params.get("forms", [])
+        if isinstance(forms, list):
+            problems += [f"talent {talent.id}: unknown form {f}" for f in forms if f not in FORMS]
+        if talent.kind not in data.talents.growth:
+            problems.append(f"talent {talent.id}: no growth for {talent.kind}")
+    for kind, steps in data.talents.growth.items():
+        problems += [f"growth {kind}: tier {n} outside 2 to 7" for s in steps for n in s.tiers if not 2 <= n <= 7]
+    return problems
 
 
 def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:

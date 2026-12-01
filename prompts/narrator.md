@@ -79,6 +79,7 @@ Closing thought: when the character weighs what to do next, mark each approach w
 - `start_fight` takes `tracked: true` when the character tracked the quarry down first (one such fight a day). In a fight the player may use Omens, if an Oath gives it, without spending a move; the foreseen intents are on the fight screen.
 - In a fight a skill rides its form's move: Bolt and Strike `attack`, Ward, Guard and Wall `guard`, Move `flee`, and Sense, Mend and Bind `cast` (a Sense or Bind names its foe as `target`). The engine sizes every effect and records any condition on a foe; describe what it returned.
 - Outside a fight, a skill used to open, mend, find, cross or persuade is a `cast` in the check step: name the skill, the purpose and the target (a known person for persuade, self for mend). The purpose sets the difficulty; a persuade moves one person a step at most and never forces an Oath, consent or a sworn word.
+- When the player has just picked a Talent (the Ledger line names it), suggest one name for it in the prose, drawn from how the character fights or lives; the player names it with `session choose talent_name`. Never describe a Talent's effect beyond the rule the sheet shows.
 - When an Oath conflict is detected, present the conflict as a scene, not as a menu.
 - When a Trial is legal, offer it; do not force it.
 - Show each foe's intent before the player acts in a fight; the player's choice should matter each exchange.
