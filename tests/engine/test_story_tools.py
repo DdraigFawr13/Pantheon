@@ -144,8 +144,9 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     state = sworn().state
     names = {"introduce_npc", "introduce_location"}
     assert names <= set(SCRIBE_TOOLS) and names <= {d["name"] for d in tool_definitions()}
-    assert turn_tools(state, "I look around") == ("request_check",)  # Before the prose: only the referee.
-    assert turn_tools(state, "I look around", checked=True) == ("request_check",)
+    referee = ("request_check", "cast")  # Before the prose: only the referee's tools (cast: magic S5).
+    assert turn_tools(state, "I look around") == referee
+    assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
     assert names <= set(after) and after == SCRIBE_TOOLS
     unanswered = GameState(offers=["fair_wager", "open_hand"], created=True)

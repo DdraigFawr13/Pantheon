@@ -25,6 +25,12 @@ def needs_preview(check: dict[str, Any]) -> bool:
     return check.get("difficulty") != "routine"
 
 
+def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
+    """A cast's difficulty is its purpose's, whatever the call said (magic S5), so the preview shows it."""
+    purpose = data.purpose_of(str(check.get("purpose", "")).lower()) if "purpose" in check else None
+    return {**check, "difficulty": purpose.difficulty} if purpose is not None else check
+
+
 def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, Any]:
     """A stat's first preview this turn fixes its difficulty and tier, so rewording cannot reshop them.
 

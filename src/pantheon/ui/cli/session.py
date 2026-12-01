@@ -50,6 +50,7 @@ from pantheon.engine.preview import (
     lock,
     needs_preview,
     preview_text,
+    settle,
     stamp_odds,
     strip_markers,
 )
@@ -62,6 +63,7 @@ from pantheon.engine.tools import (
     apply_tool,
     attempt_trial,
     check_preview,
+    check_tool,
     equip_item,
     tool_definition,
     unequip_item,
@@ -289,8 +291,7 @@ class Session:
             allowed |= numbers_in(exchange)
             summaries.append(exchange["summary"])
         elif pending.chosen_check is not None:
-            name = "fight_move" if "move" in pending.chosen_check else "request_check"
-            chosen = apply_tool(sim, name, pending.chosen_check)
+            chosen = apply_tool(sim, check_tool(pending.chosen_check), pending.chosen_check)
             if chosen.accepted:
                 allowed |= numbers_in(chosen.data)
                 outcomes.append(chosen.data["outcome"])
@@ -448,7 +449,8 @@ class Session:
             referee = {"fight_move": FIGHT_REFEREE_PROMPT, "request_check": REFEREE_PROMPT}
             if names:
                 out(escape(referee[names[0]].replace("reply with the single word NONE", "write the prose")))
-                out(f"Step: `session tool {names[0]} --file data/tool.json` if it rolls, else the prose.")
+                tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
+                out(f"Step: {tools} if it rolls, else the prose.")
             out("Step: write the prose to data/narration.md, then `session narrate data/narration.md`.")
             return
         if run.sim.suggested or "suggest_actions" in pending.dropped_names():
@@ -482,7 +484,7 @@ class Session:
         if name not in names:
             raise SessionError(f"{name} is not available now. Tools now: {', '.join(names) or 'none'}.")
         if (
-            name == "request_check"
+            name in ("request_check", "cast")
             and not run.fighting
             and pending.chosen_check is None
             and not pending.calls
@@ -593,7 +595,8 @@ class Session:
     def _locked(self, pending: Pending, check: dict[str, Any]) -> dict[str, Any]:
         """A stat's first preview this turn fixes its terms, kept beside the save across `abandon`."""
         seen = self._side(self.previews_path, pending.timeline, pending.turn)
-        locked = lock(seen, check)
+        assert self.world.data is not None  # A cast's purpose fixes its difficulty either side of the lock.
+        locked = settle(self.world.data, lock(seen, settle(self.world.data, check)))
         self._write_side(self.previews_path, pending.timeline, pending.turn, seen)
         return locked
 

@@ -12,13 +12,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-01 **Magic S1 built** (D-072 Assumed): forms and sizes in fights, with `held`. New canon `world/data/forms.yaml`, `sizes.yaml`, `conditions.yaml` (held only) and `skills.yaml` (the 8 starter class skills; the 3 discovery skills wait for S6). `engine/magic.py` sizes a skill by rarity + 5 per tier above 1; `fight_move` gains `cast` (Sense, Mend, Bind; every foe strikes, no Momentum, no ambush spent). Clean Bolt reaches `extra_targets` more foes; Strike ignores guard and adds a hit from Uncommon; Ward/Guard/Wall add `ward_bonus` to the block on any outcome and a Wall stands one more exchange; Move adds to flight; Sense gives a lasting bonus on its foe; Mend heals (Oath `mend_boost` doubles it); Bind and clean Storm/Frost/Binding hits hold a foe (no blow, no guard; no stun-lock). Class skill offers now start at Level 1. Ledger lines; fight panel waits for S3's mock-up.
-- Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
+- 2026-12-01 **Magic S5 merged as PR #47** (D-073 Assumed): magic outside fights. New canon `world/data/purposes.yaml` (open, find, cross, persuade Hard; mend Routine; each with its forms). New check-step tool `cast` (`skill`, `purpose`, `target`, `stat`, `challenge_tier`) beside `request_check`: no overspend, no cooldown; persuade moves a known NPC one step up (`disposition_changed`) on a clean roll, once per NPC a day (`persuaded_on`); Mend heals the caster at own tier, once per skill a day (`mends_on`); open, find and cross record `spell_worked`. The D-051 preview shows the purpose's difficulty.
+- Magic S1 (PR #46), Oath S5 (PR #45) and Oath S4 (PR #43) entries, with earlier ones (Oath S3, Oath S2, the canon engine slice, the canon gaps and drafts, Oath S1, PR #36, PR #35, PR #34, the Oath rethink): `docs/archive/handoff-2026-12.md`.
 
 ## Next
 
 0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
-1. **Next (D-060): magic S2 to S7 (`docs/specs/magic.md`), one fresh session per slice, before M3.5. S1 is built (D-072). S2 to S6 need only S1 (S2 and S3 start with a mock-up); S7 needs S6.**
+1. **Next (D-060): magic S2 to S7 (`docs/specs/magic.md`), one fresh session per slice, before M3.5. S1 (D-072) and S5 (D-073) are built. S2, S3, S4 and S6 need only S1 (S2 and S3 start with a mock-up); S7 needs S6.**
 2. After M2d, the owner plays a session with a fight: `choose attunement storm` comes first (the story already says Storm). Watch foe XP (two levels from one early fight in the scripted check) and loot rates.
 3. Record the turn-5 sack hook (Tam says the humming sack brought the Stair down; do not open it) at the start of the next play turn.
 4. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
