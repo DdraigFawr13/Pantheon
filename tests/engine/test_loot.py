@@ -39,6 +39,8 @@ def sworn(class_id: str = "warden", seed: int = 5) -> Simulation:
     resolve_offer(sim, "drovash")
     choose_class(sim, class_id)
     choose_profession(sim, "merchant")
+    for item, count in dict(sim.state.inventory).items():  # Set the Origin kit aside: each test starts bare.
+        sim.emit("item_changed", {"item": item, "quantity": -count, "reason": "test"})
     return sim
 
 

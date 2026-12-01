@@ -58,8 +58,12 @@ def bonuses(
     move: str | None = None,
     target: str | None = None,
     activating: bool = False,
+    category: str | None = None,
 ) -> list[tuple[str, int]]:
-    """Each trait bonus on this check, as (trait name, amount). `activating`: the move uses the trait now."""
+    """Each trait bonus on this check, as (trait name, amount). `activating`: the move uses the trait now.
+
+    `category` is the check's everyday skill (G-14), for traits such as Kitcraft.
+    """
     found: list[tuple[str, int]] = []
     weapon = data.item_of(state.equipped.get("weapon", ""))
     if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
@@ -67,6 +71,8 @@ def bonuses(
     trait = trait_of(state, data)
     if trait is None:
         return found
+    if category and trait.category_bonus.get(category):
+        found.append((trait.name, trait.category_bonus[category]))
     used = skill_data(data, skill)
     if trait.attuned_bonus and used and used.affinity and used.affinity == state.attunement:
         found.append((trait.name, trait.attuned_bonus))

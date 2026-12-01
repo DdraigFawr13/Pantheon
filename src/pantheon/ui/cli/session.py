@@ -99,6 +99,23 @@ PLAYING = ".playing"
 _RECENT_SHOWN = 2
 
 
+_CODEX_LINE = re.compile(r"^- \*\*(?P<name>[^,*]+),[^*]*:\*\* (?P<line>.+)$")
+
+
+def god_codex_lines(world: World) -> dict[str, str]:
+    """Each god's public Codex line, read from `world/pantheon.md` "Codex lines" (D-064), by god id."""
+    assert world.data is not None
+    body = world.by_id("pantheon").body
+    section = body.split("## Codex lines", 1)[-1].split("\n## ", 1)[0]
+    ids = {g.name: g.id for g in world.data.gods}
+    found = {}
+    for text in section.splitlines():
+        match = _CODEX_LINE.match(text.strip())
+        if match and match["name"] in ids:
+            found[ids[match["name"]]] = match["line"]
+    return found
+
+
 class SessionError(RuntimeError):
     """A step the session cannot take now; the message says what to do instead."""
 
@@ -949,6 +966,7 @@ class Session:
         cap = str.capitalize
         oaths = {o.id: o for o in data.oaths}
         classes = {c.id: c.name for c in data.classes}
+        lines = god_codex_lines(self.world)
         bestiary: dict[str, dict[str, Any]] = {}
         hits: dict[str, list[Any]] = {}  # This fight's foe id to [name, hits left].
         for event in logged:
@@ -1003,6 +1021,7 @@ class Session:
                     "name": g.name,
                     "affinities": " and ".join(cap(a) for a in g.affinities),
                     "favours": ", ".join(classes.get(c, c) for c in g.favoured_classes),
+                    "line": lines.get(g.id, ""),
                     "oaths": [
                         {"name": o.name, "gift": o.perk, "burden": o.burden}
                         for o in data.oaths

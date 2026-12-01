@@ -461,10 +461,12 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
         assert tid is not None
+        kit = db.load_state(tid).inventory  # Set the Origin kit aside, so the dagger below is the only gear.
+        bare = [("item_changed", {"item": i, "quantity": -n, "reason": "test"}) for i, n in kit.items()]
         db.commit_events(
             tid,
             db.last_turn(tid) + 1,
-            [("item_changed", {"item": "dagger", "quantity": 1, "reason": "found"})],
+            [*bare, ("item_changed", {"item": "dagger", "quantity": 1, "reason": "found"})],
             db.rng_state(tid),
         )
     code, out = game("equip", "dagger")
@@ -497,6 +499,7 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     assert {p["name"] for p in codex["peoples"]} >= {"Humans", "Saltborn"}
     assert len(codex["gods"]) == 7 and sum(g["sworn"] for g in codex["gods"]) == 0
     assert all(g["oaths"] for g in codex["gods"])
+    assert all(g["line"] for g in codex["gods"])  # The public Codex lines (D-064).
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
 

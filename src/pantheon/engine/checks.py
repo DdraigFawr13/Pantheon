@@ -156,11 +156,13 @@ def check_odds(request: CheckRequest) -> CheckOdds:
 
     if tier_gap >= AUTO_SUCCESS_GAP:
         return CheckOdds(Outcome.SUCCESS, tier_gap, False, None)
-    if tier_gap <= AUTO_FAIL_GAP and request.approach is Approach.FORCE:
-        if request.overcome is None or not request.overcome.satisfied(request.challenge_tier):
+    if tier_gap <= AUTO_FAIL_GAP:
+        met = request.overcome is not None and request.overcome.satisfied(request.challenge_tier)
+        if met:  # Any approach, not only force (G-24, D-063).
+            tier_gap = OVERCOME_GAP
+            overcome_applied = True
+        elif request.approach is Approach.FORCE:
             return CheckOdds(Outcome.FAILURE, tier_gap, False, None)
-        tier_gap = OVERCOME_GAP
-        overcome_applied = True
 
     chance = base_chance(request.difficulty, request.stat, request.skill_rank, request.actor_tier, tier_gap)
     chance += request.bonus

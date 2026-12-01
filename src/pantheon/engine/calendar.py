@@ -32,7 +32,8 @@ START_YEAR = 1140
 START_DAY_OF_YEAR = MONTHS.index("Seedtide") * DAYS_PER_MONTH  # Play begins on 1 Seedtide.
 SEASON_DAYS = 90
 MINUTES_PER_DAY = 1440
-REST_MINUTES = 8 * 60
+REST_MINUTES = 6 * 60  # A full rest (world/power_tiers.md, Rest; G-15, D-064).
+SHORT_REST_MINUTES = 60
 
 
 @dataclass(frozen=True)
