@@ -454,7 +454,14 @@ def resolve_exchange(
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
+    burning = (
+        [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
+    )
     _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled)
+    words += [
+        f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
+        for f in burning
+    ]
     if state.downed:
         words.append("The character falls Downed.")
     words.append(_next_intents(sim))

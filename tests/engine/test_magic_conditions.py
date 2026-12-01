@@ -53,6 +53,8 @@ def test_d056_conditions_change_intents_a_clean_flame_hit_burns(force: Any) -> N
     assert hits == [(1, None), (1, "burning")]
     assert "f1" not in [f.id for f in sim.state.fight.standing]  # type: ignore[union-attr]
     assert not of(done["events"], "condition_ended")  # A foe that is down loses its conditions quietly.
+    assert "Ash Hound is burning. " in done["result"]["summary"]
+    assert "Ash Hound burns and is down." in done["result"]["summary"]  # The narrator learns how it fell.
 
 
 def test_d056_burning_kill_ends_the_fight(force: Any) -> None:
