@@ -1,0 +1,64 @@
+"""The Table page's feed after the owner's fight playtest (D-080 (5), (17); D-082)."""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from pantheon.ui.cli.session import Session
+from pantheon.ui.cli.words import STAT_WORDS, skill_words
+from pantheon.world.loader import World
+from tests.test_session import Game, _start_a_fight
+
+
+@pytest.fixture
+def game(tmp_path: Path, capsys: Any) -> Game:
+    return Game(tmp_path, capsys)
+
+
+def _groups(world: World, state: Any) -> list[dict[str, Any]]:
+    return Session.choice_groups(SimpleNamespace(world=world), state)  # type: ignore[arg-type]
+
+
+def test_d080_each_fight_move_shows_one_rule_line(game: Game, tmp_path: Path) -> None:
+    _start_a_fight(game, tmp_path)
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    attack, guard, shout = json.loads(page.read_text(encoding="utf-8"))["options"]
+    assert attack["rule"].startswith(("A success takes 1 hit and stops its blow", "It is guarding"))
+    assert "Triumph takes" in attack["rule"]
+    assert guard["rule"] == "Blocks every blow on a success, 50 % at a cost."
+    assert shout["rule"] == ""  # Not a fight move: no rule line.
+
+
+def test_d080_free_points_ask_for_every_point_with_what_each_stat_does(world: World, game: Game) -> None:
+    game.create()
+    state, _ = game.state()
+    state.free_points = 2
+    point = next(g for g in _groups(world, state) if g["kind"] == "point")
+    assert point["count"] == 2 and point["title"] == "Place your free points (2)"
+    assert [o["blurb"] for o in point["options"]] == [STAT_WORDS[o["id"]] for o in point["options"]]
+    assert "2 max HP" in STAT_WORDS["vigor"]
+
+
+def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
+    game.create()
+    state, _ = game.state()
+    state.skill_offers = [["spark_bolt", "mending_tide"]]
+    skill = next(g for g in _groups(world, state) if g["kind"] == "skill")
+    bolt, mend = (o["blurb"] for o in skill["options"])
+    assert bolt.startswith("Bolt · Storm · 5 mana. In a fight, an attack; a clean hit leaves the foe held")
+    assert mend.startswith("Mend · Tide · 5 mana · rests 2 exchanges after use. Heals you 10 % of max HP")
+    assert mend.endswith("Outside fights: mend.")
+    assert skill_words(state, world.data, "no_such_skill") == ""  # type: ignore[arg-type]
+
+
+def test_d080_the_talent_is_asked_before_class(world: World, game: Game) -> None:
+    game.create()
+    state, _ = game.state()
+    assert state.needs_class
+    state.talent_offers = [t.id for t in world.data.talents.talents[:3]]  # type: ignore[union-attr]
+    kinds = [g["kind"] for g in _groups(world, state)]
+    assert kinds[0] == "talent" and "class" in kinds

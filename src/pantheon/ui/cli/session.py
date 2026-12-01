@@ -108,6 +108,7 @@ from pantheon.ui.cli.app import (
     show_fight,
     status_line,
 )
+from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, GameData
 
@@ -762,10 +763,12 @@ class Session:
         if state.free_points > 0:
             group(
                 "point",
-                "Place your free point",
-                [(x, x.capitalize(), str(state.stats[x])) for x in STATS],
+                "Place your free point" + (f"s ({state.free_points})" if state.free_points > 1 else ""),
+                [(x, x.capitalize(), f"now {state.stats[x]}") for x in STATS],
                 state.free_points,
             )
+            for option in groups[-1]["options"]:
+                option["blurb"] = STAT_WORDS[option["id"]]
         if state.skill_offers:
             names = {k.id: k for k in data.skills}
             group(
@@ -773,6 +776,8 @@ class Session:
                 "Your class offers a skill",
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
+            for option in groups[-1]["options"]:
+                option["blurb"] = skill_words(state, data, option["id"])
         if state.discovery_offer is not None:
             found = next(k for k in data.skills if k.id == state.discovery_offer)
             group(
@@ -783,6 +788,7 @@ class Session:
                     (DECLINE, "Decline", "No other discovery this tier"),
                 ],
             )
+            groups[-1]["options"][0]["blurb"] = skill_words(state, data, found.id)
         if state.branch_offers:
             branch_list = [b for b in (branch_of(data, o) for o in state.branch_offers) if b is not None]
             group(
@@ -818,6 +824,7 @@ class Session:
                 "Choose your evolved class",
                 [(e.id, e.name, "") for e in evolution_options(state, data)],
             )
+        groups.sort(key=lambda g: g["kind"] != "talent")  # The Talent comes first, before class (D-080).
         return groups
 
     def pretty(self, text: str) -> str:
@@ -996,6 +1003,7 @@ class Session:
                     "tag": action.tag.upper() if action.tag else "",
                     "odds": odds,
                     "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
+                    "rule": move_rule(state, self.world.data, action.check),
                     "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
                 }
             )
