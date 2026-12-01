@@ -149,7 +149,7 @@ def test_d058_every_form_has_a_rule_and_conditions_name_known_affinities(tmp_pat
         load_data(tmp_path)
 
 
-def test_d077_elements_name_known_affinities_conditions_and_never_weak_and_resistant(tmp_path: Path) -> None:
+def test_d078_elements_name_known_affinities_conditions_and_never_weak_and_resistant(tmp_path: Path) -> None:
     for f in (WORLD / "data").glob("*.yaml"):
         (tmp_path / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     elements = tmp_path / "elements.yaml"

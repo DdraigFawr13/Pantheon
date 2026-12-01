@@ -205,7 +205,7 @@ Each check is a new test named with its decision id, in `tests/engine/test_magic
 - **Checks that fail now:** J4 (burning, blinded, shaken), J5.
 - **Files:** `conditions.yaml` (the other three), `elements.yaml`; `Foe.affinity`, `FoeArg.affinity`; `engine/magic.py` the full modifier order; `engine/combat.py` `_blow_percent`; fight panel (mock-up first); `scripts/pacing_sim.py`; tests.
 - **Waits on:** S1.
-- **Built 2026-12-01 (D-077):** mock-up https://claude.ai/artifact/EGuJ9cDuymXokq6hwczJHf, owner's form https://claude.ai/artifact/Mavg1523SJwtxXKsWikSKq. A clean hit's condition lasts `hit_exchanges` (`conditions.yaml`; 2 for held, blinded and shaken, 1 for burning), which replaces "for 1 exchange" in the third-pass rule "Conditions from hits". Shatter needs burning still on at the next move (Long Hold or later content). Tests: `tests/engine/test_magic_conditions.py`.
+- **Built 2026-12-01 (D-078):** mock-up https://claude.ai/artifact/EGuJ9cDuymXokq6hwczJHf, owner's form https://claude.ai/artifact/Mavg1523SJwtxXKsWikSKq. A clean hit's condition lasts `hit_exchanges` (`conditions.yaml`; 2 for held, blinded and shaken, 1 for burning), which replaces "for 1 exchange" in the third-pass rule "Conditions from hits". Shatter needs burning still on at the next move (Long Hold or later content). Tests: `tests/engine/test_magic_conditions.py`.
 
 ### S4 Backlash
 

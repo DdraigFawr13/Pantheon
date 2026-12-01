@@ -1,6 +1,6 @@
 # Magic S3: scripted fights with elements and conditions (2026-12-01)
 
-Engine only (no narrator): a new Saltborn Elementalist attuned to Frost, given Rime Dart, Ember Brand and Spark Bolt, fights a Salamander (Tier 1 elite, affinity flame) and an Ash Hound (Tier 1 standard). Every roll is the seeded dice, not forced; the moves follow one fixed plan (Rime Dart and Spark Bolt at the Salamander, Ember Brand at the Hound). Built on the recommended answers of the owner's slice 3 form (D-077): a hit's hold lasts 2 exchanges, burning 1.
+Engine only (no narrator): a new Saltborn Elementalist attuned to Frost, given Rime Dart, Ember Brand and Spark Bolt, fights a Salamander (Tier 1 elite, affinity flame) and an Ash Hound (Tier 1 standard). Every roll is the seeded dice, not forced; the moves follow one fixed plan (Rime Dart and Spark Bolt at the Salamander, Ember Brand at the Hound). Built on the recommended answers of the owner's slice 3 form (D-078): a hit's hold lasts 2 exchanges, burning 1.
 
 What it shows. Seed 13: a Triumph Rime Dart does 2 hits (weak to frost) and holds the Salamander, which cannot strike next exchange; Spark Bolt on the held Salamander conducts. Seed 12: Ember Brand on the Salamander is resisted (1 hit) and burns it for its last hit. Seed 11: Ember Brand burns the Hound down at the exchange's end, and the summary says so. Every replay gives the same state.
 

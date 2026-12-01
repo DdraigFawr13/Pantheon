@@ -105,7 +105,7 @@ def _loot(data: GameData, name: str, run: Run, rng: random.Random, turn: int) ->
 def _fight_length(data: GameData, foes: list[str], args: argparse.Namespace, rng: random.Random) -> int:
     """Exchanges until every foe has taken its hits, from the check odds and the guard intent (F9).
 
-    Magic S3 (D-077): a share of attacks use an elemental skill. A clean one may meet a weak (+1) or resistant
+    Magic S3 (D-078): a share of attacks use an elemental skill. A clean one may meet a weak (+1) or resistant
     (-1, never below 1) foe; a Flame one burns for 1 more hit at the exchange's end; a hold, blinding or
     shaking cancels the target's guard next exchange. Bolt extra targets and Talents are left out (estimate).
     """

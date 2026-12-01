@@ -14,7 +14,7 @@
 - {id: cordon, name: Cordon, affinity: storm, form: wall, rarity: uncommon, pool: mana, cost: 8}
 - {id: tidal_step, name: Tidal Step, affinity: tide, form: move, rarity: uncommon, pool: mana, cost: 8}
 - {id: searing_mark, name: Searing Mark, affinity: flame, form: sense, rarity: uncommon, pool: mana, cost: 8}
-# Magic S3 (D-077, the owner's slice 3 form): one Common Bolt each for Frost, Light and Mind, so every condition
+# Magic S3 (D-078, the owner's slice 3 form): one Common Bolt each for Frost, Light and Mind, so every condition
 # can be put on a foe in play (held, blinded, shaken) and a Frost hit exists for shatter.
 - {id: rime_dart, name: Rime Dart, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood]}
 - {id: glare, name: Glare, affinity: light, form: bolt, rarity: common, pool: mana, cost: 5, classes: [votary, inquisitor]}

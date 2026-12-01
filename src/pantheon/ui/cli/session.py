@@ -131,7 +131,7 @@ def god_codex_lines(world: World) -> dict[str, str]:
     return found
 
 
-# The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-077).
+# The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-078).
 _CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end"}
 
 
@@ -1295,7 +1295,7 @@ class Session:
         }
 
     def _foe_magic(self, foe: Foe) -> dict[str, Any]:
-        """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-077)."""
+        """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
         data = self.world.data
         assert data is not None
         shown: dict[str, Any] = {}

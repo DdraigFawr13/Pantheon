@@ -1,4 +1,4 @@
-"""Magic S3: burning, blinded and shaken, and foe elements (docs/specs/magic.md J4, J5; D-056, D-058, D-077).
+"""Magic S3: burning, blinded and shaken, and foe elements (docs/specs/magic.md J4, J5; D-056, D-058, D-078).
 
 Fixture skills stand in for canon (tests/engine/test_magic.py), and each check's outcome is forced, so these
 tests pin the rules, not the dice.
@@ -84,7 +84,7 @@ def test_d056_conditions_change_intents_shaken_foe_does_not_guard(force: Any) ->
     assert [h["hits"] for h in of(move(shaken, move="attack", target="f1")["events"], "foe_hit")] == [1]
 
 
-def test_d077_a_hit_condition_lasts_through_the_foes_next_action(force: Any) -> None:
+def test_d078_a_hit_condition_lasts_through_the_foes_next_action(force: Any) -> None:
     """Option A on the owner's slice 3 form: a clean hit's hold covers the target's next action."""
     sim = fight(character("frost_bolt"), "strike", foes=(HOUND,))
     force(Outcome.SUCCESS)
@@ -176,7 +176,7 @@ def test_d056_conditions_and_elements_replay_to_the_same_state(force: Any) -> No
 # The Ledger and the fight panel ---------------------------------------------------------------------------
 
 
-def test_d077_hits_show_their_reason_on_the_ledger(force: Any) -> None:
+def test_d078_hits_show_their_reason_on_the_ledger(force: Any) -> None:
     from pantheon.ui.cli.app import ledger_lines
 
     sim = character("frost_bolt", "ember_bolt")
@@ -192,7 +192,7 @@ def test_d077_hits_show_their_reason_on_the_ledger(force: Any) -> None:
     assert "Ash Hound is no longer burning" not in lines  # It is down.
 
 
-def test_d077_the_fight_panel_shows_element_conditions_and_intent_notes(game: Game, tmp_path: Path) -> None:
+def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Game, tmp_path: Path) -> None:
     game.aftermath()
     assert game("begin", "I step onto the ferry ramp")[0] == 0
     assert game.narrate("Something long and red slid out of the reeds.")[0] == 0
