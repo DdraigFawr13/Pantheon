@@ -228,6 +228,13 @@ class ShortRest(_Strict):
     per_full_rest: int = Field(ge=0)
 
 
+class HealerCure(_Strict):
+    """G-44: a shrine priest or a Tallyhouse physician cures one Injury for this price and these days' rest."""
+
+    cost_cp: int = Field(gt=0)
+    days: int = Field(gt=0)
+
+
 class Training(_Strict):
     """G-27: a day's training is one point toward the next rank; the next rank costs this x that rank."""
 
@@ -283,6 +290,7 @@ class Rewards(_Strict):
     short_rest: ShortRest
     training: Training
     shard_sale: ShardSale
+    healer_cure: HealerCure
 
     @model_validator(mode="after")
     def _training_xp_is_a_kind(self) -> Rewards:
@@ -372,6 +380,7 @@ class Place(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     region: str
+    shrine: bool = False  # A shrine to the Hands stands here (world/power_tiers.md, Shrines; G-45).
 
 
 class Notable(_Strict):
@@ -400,6 +409,9 @@ class Regions(_Strict):
 
     def region_of(self, region_id: str) -> Region | None:
         return next((r for r in self.regions if r.id == region_id), None)
+
+    def place_of(self, place_id: str) -> Place | None:
+        return next((p for p in self.places if p.id == place_id), None)
 
 
 CheckDifficulty = Literal["routine", "hard", "severe", "heroic"]
