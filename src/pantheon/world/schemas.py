@@ -528,6 +528,14 @@ class Combat(_Strict):
     traits: dict[str, Trait] = Field(default_factory=dict)
 
 
+class Purpose(_Strict):
+    """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
+
+    id: Literal["open", "mend", "find", "cross", "persuade"]
+    difficulty: CheckDifficulty
+    forms: tuple[Form, ...] = Field(min_length=1)
+
+
 class GameData(_Strict):
     gods: tuple[God, ...]
     affinities: Affinities
@@ -544,6 +552,7 @@ class GameData(_Strict):
     everyday_skills: tuple[EverydaySkill, ...]
     factions: tuple[Faction, ...]
     forms: tuple[FormRule, ...] = ()
+    purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     conditions: tuple[Condition, ...] = ()
     skills: tuple[Skill, ...] = ()
@@ -562,6 +571,9 @@ class GameData(_Strict):
 
     def form_rule(self, form: str | None) -> FormRule | None:
         return next((f for f in self.forms if f.id == form), None)
+
+    def purpose_of(self, purpose_id: str) -> Purpose | None:
+        return next((p for p in self.purposes if p.id == purpose_id), None)
 
     def condition_of(self, condition_id: str) -> Condition | None:
         return next((c for c in self.conditions if c.id == condition_id), None)

@@ -979,3 +979,21 @@ def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
     assert state.hooks[-1].atones == "held_line"
     [breached] = _events(game, "oath_breached")
     assert breached == {"oath": "held_line", "god": "kaul", "by": "choice"}
+
+
+def test_d056_cast_outside_fights_is_a_referee_tool_in_session_play(game: Game) -> None:
+    """J7: `cast` is offered beside `request_check` before the prose, and goes through the same checks."""
+    game.started()
+    code, out = game("begin", "I talk the ferryman round")
+    assert code == 0 and "`session tool cast --file data/tool.json`" in out
+    persuade = json.dumps(
+        {
+            "skill": "quiet_word",
+            "purpose": "persuade",
+            "target": "Tam",
+            "stat": "presence",
+            "challenge_tier": 0,
+        }
+    )
+    code, out = game("tool", "cast", persuade)
+    assert "not available" not in out and "quiet_word is not on the sheet" in out

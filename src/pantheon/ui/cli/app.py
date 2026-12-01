@@ -379,6 +379,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
             case "location_introduced":
                 lines.append(f"Found: {p['name']} ({p['region_name']})")
+            case "disposition_changed":
+                lines.append(f"{p['npc']}: {p['from']} to {p['to']}")
+            case "spell_worked":
+                lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
                 lines.append(
                     f"[bold]Oath sworn:[/bold] {p['oath']}. {p['affinity']} rank {p['affinity_rank']}."
