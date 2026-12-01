@@ -9,9 +9,11 @@ from typing import Any
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
+from pantheon.engine.oaths import oath_view
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.traits import trait_of
 from pantheon.world.loader import World
+from pantheon.world.schemas import GameData
 
 _CANON_CORE = ("overview", "power_tiers", "pantheon")
 _LORE = ("peoples", "geography", "factions", "economy")
@@ -30,7 +32,7 @@ REMINDER = (
 )
 
 
-def state_view(state: GameState) -> dict[str, Any]:
+def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
         "date": date_of(state.day).view(),
@@ -55,7 +57,7 @@ def state_view(state: GameState) -> dict[str, Any]:
         "downed": state.downed,
         "affinities": state.affinities,
         "skills": state.skills,
-        "oaths": state.oaths,
+        "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
         "purse_cp": state.purse_cp,
         "carried": state.inventory,
@@ -102,8 +104,20 @@ def due_material(state: GameState, world: World) -> str:
             spent = "spent" if state.fight.trait_used else "ready"
             once = f"; its once-per-fight use (trait: true) is {spent}" if trait.once_per_fight else ""
             lines.append(f"Class trait {trait.name} runs in the engine{once}. Never state its numbers.")
+    for oath_id in state.offered_on:
+        oath = next(o for o in world.data.oaths if o.id == oath_id)
+        god = next(g.name for g in world.data.gods if g.id == oath.god)
+        gives = "; ".join(g.text for g in oath.gifts.sworn)
+        lines.append(
+            f"{god} has noticed the character and offers the {oath.name} (Sworn gives: {gives}. Burden: "
+            f"{oath.burden}). The god speaks in its own voice and hints at what binding to it means. "
+            "The game gives the player the choice to swear or refuse, so never present it in prose or in "
+            "suggest_actions, and never swear for them."
+        )
     if state.offer_resolved and world.data.items:
-        listed = ", ".join(f"{i.id} ({i.name}, {format_cp(i.value_cp)})" for i in world.data.items)
+        listed = ", ".join(
+            f"{i.id} ({i.name}, {format_cp(i.value_cp)})" for i in world.data.items if not i.oath_item
+        )
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
     open_hooks = [h for h in state.hooks if not h.resolved]
     lines += [
@@ -177,7 +191,7 @@ def assemble(
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
     # Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
-    sheet = json.dumps(state_view(state), separators=(",", ":"))
+    sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
     latest = f"[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
     messages.append({"role": "user", "content": latest})

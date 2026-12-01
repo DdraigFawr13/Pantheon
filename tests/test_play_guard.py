@@ -105,6 +105,8 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session narrate data/narration.md",
         "uv run -q pantheon session screen data/screen.json",
         "uv run -q pantheon session choose offer veshra",
+        "uv run -q pantheon session swear held_line shield",
+        "uv run -q pantheon session refuse turning_tide",
         "uv run -q pantheon session go",
         "uv run -q pantheon session use tonic",
         "uv run -q pantheon session equip iron_sword",

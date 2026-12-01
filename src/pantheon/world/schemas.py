@@ -21,6 +21,7 @@ class God(_Strict):
     affinities: tuple[str, str]
     favoured_classes: tuple[str, ...]
     first_oath: str
+    factions: tuple[str, ...] = ()  # Factions whose witnessed deeds count toward this god's notice (D-059, A9).
 
 
 class Affinities(_Strict):
@@ -32,13 +33,74 @@ class Affinities(_Strict):
         return self.basic + self.rare
 
 
+GiftKind = Literal[
+    "regen",
+    "reroll",
+    "check_bonus",
+    "intent_sight",
+    "harvest",
+    "first_strike",
+    "item",
+    "mend_boost",
+    "story",
+    "privilege",
+    "skill_line",
+    "class_option",
+    "companion",
+]
+OathLevel = Literal["sworn", "favoured", "chosen"]
+OATH_LEVELS: tuple[OathLevel, ...] = ("sworn", "favoured", "chosen")
+
+
+class Gift(_Strict):
+    """One reward of an Oath at one level (D-059). `text` is the line the sheet and the prompt show."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    kind: GiftKind
+    params: dict[str, int | str | bool] = Field(default_factory=dict)
+    text: str
+
+
+class OathGifts(_Strict):
+    sworn: tuple[Gift, ...] = ()
+    favoured: tuple[Gift, ...] = ()
+    chosen: tuple[Gift, ...] = ()
+
+    def at(self, level: OathLevel) -> tuple[Gift, ...]:
+        return {"sworn": self.sworn, "favoured": self.favoured, "chosen": self.chosen}[level]
+
+
 class Oath(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     god: str
     affinity: str
-    perk: str
+    perk: str  # Old saves only; no longer shown (D-059).
     burden: str
+    gifts: OathGifts = OathGifts()
+    tests: tuple[str, ...] = ()  # Burden test situations (S5).
+    line: str | None = None  # The god's skill line, filled by the magic canon batches.
+
+
+class OathTerms(_Strict):
+    """Oath numbers (D-060 A1 to A9), first guesses tuned in play."""
+
+    notice_standing: int = Field(ge=0)
+    favoured_standing: int = Field(ge=0)
+    chosen_standing: int = Field(ge=0)
+    chosen_min_tier: int = Field(ge=1)
+    breach_standing: int = Field(ge=0)
+    atonement_days: int = Field(gt=0)
+    offer_days: int = Field(gt=0)
+    trial_retry_days: int = Field(gt=0)
+    request_days: int = Field(gt=0)
+    favour_min_days: int = Field(ge=0)
+    test_first_days: int = Field(gt=0)
+    test_every_days: int = Field(gt=0)
+    test_days: int = Field(gt=0)
+    refusal_days: int = Field(ge=0)
+    max_oaths: int = Field(default=2, ge=1)
 
 
 class BaseClass(_Strict):
@@ -217,6 +279,7 @@ class Rewards(_Strict):
     damage_percent: dict[str, int]
     heal_percent: dict[str, int]
     petition: PetitionTerms
+    oath: OathTerms
     short_rest: ShortRest
     training: Training
     shard_sale: ShardSale
@@ -238,6 +301,7 @@ class Item(_Strict):
     attack_bonus: int = Field(default=0, ge=0)  # Weapons: added to attack checks.
     block_percent: int = Field(default=0, ge=0, le=100)  # Armour: percentage points off each blow.
     heal_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum HP.
+    oath_item: bool = False  # Granted by an Oath; cannot be sold or dropped (D-059).
 
     @property
     def equippable(self) -> bool:

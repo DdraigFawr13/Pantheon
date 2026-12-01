@@ -156,6 +156,25 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .choice.oath { background: linear-gradient(90deg, var(--brass-soft), var(--page) 60%); }
 .card { box-shadow: 0 1px 0 var(--line); }
 .card h3::after { content: ""; display: block; height: 1px; margin-top: 6px; background: linear-gradient(90deg, var(--brass), transparent); opacity: .6; }
+
+.offer { border: 1px solid var(--brass); background: var(--brass-soft); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 0 18px var(--glow); }
+.offer h2 { margin: 0; color: var(--brass); font: 700 1.05rem var(--display); letter-spacing: .04em; }
+.offer .sub { font: .78rem/1.45 var(--mono); color: var(--muted); }
+.offer .gl { font: .84rem/1.45 var(--mono); }
+.offer .gl b { color: var(--brass); font-weight: 600; }
+.lvl { display: grid; grid-template-columns: 5.6em 1fr; gap: 2px 8px; font: .8rem/1.45 var(--mono); }
+.lvl dt { color: var(--muted); } .lvl dd { margin: 0; }
+.lvl dd.off { color: var(--muted); opacity: .75; }
+.oathrow { display: grid; gap: 6px; }
+.oathrow .gifts { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.oathrow .gifts li { border: 0; padding: 0 0 0 1em; text-indent: -1em; }
+.oathrow .gifts li::before { content: "✦ "; color: var(--brass); }
+.oathrow.breached .gifts li { color: var(--muted); }
+.oathrow.breached .gifts li::before { color: var(--muted); }
+.pill.lvlpill { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
+.pill.warn { color: var(--blood); border-color: var(--blood); }
+.oathrow .next { font: .76rem/1.45 var(--mono); color: var(--muted); }
+.oathrow .atone { font: .8rem/1.45 var(--mono); color: var(--blood); border-left: 3px solid var(--blood); padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .choice { transition: none; } .choice:hover { transform: none; } }
 
 </style>
@@ -186,6 +205,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   <ul class="ledger" id="ledger" hidden></ul>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
+  <section class="offer" id="offer" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -298,9 +318,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const blocked = groups.length > 0;
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
-      (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", tag: "TRIAL", odds: "", n: null }, "Pantheon trial"));
     }
+    if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
+    renderOffer(s.oath_offer, blocked);
     $("actions").hidden = blocked || !choices.children.length;
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
@@ -337,6 +358,20 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       row.append(info, detail);
     } else go.style.gridColumn = "1 / -1";
     return row;
+  }
+
+
+  // An Oath offer: what the god gives at Sworn, the Burden, and the date it lapses. Only the player swears (D-059).
+  function renderOffer(o, blocked) {
+    const box = $("offer"); box.replaceChildren(); box.hidden = !o || blocked;
+    if (!o || blocked) return;
+    box.append(el("h2", null, `${o.god} offers the ${o.oath}`), el("div", "sub", `Answer by ${o.lapses}, or the offer lapses. Play on meanwhile.`));
+    o.gives.forEach((g) => { const d = el("div", "gl"); d.append(el("b", null, "Sworn gives "), document.createTextNode(g)); box.append(d); });
+    const b = el("div", "gl"); b.append(el("b", null, "Burden "), document.createTextNode(o.burden)); box.append(b);
+    box.append(el("div", "sub", o.main ? "As your main Oath it can rise to Favoured and Chosen; their gifts show when you reach them." : "A second Oath stays Sworn."));
+    const rows = el("div", "choices");
+    o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: offer ${c.id}`)));
+    box.append(rows);
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
@@ -474,12 +509,20 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
-    const oaths = card("Oaths", "What you swore, and what it costs you.");
+    const oaths = card("Oaths", "What you swore, what it gives, and what it costs you.");
     oaths.append(list((s.oath_list || []).map((o) => {
-      const li = el("li");
-      li.append(el("strong", null, `${o.name} · ${o.god}`), el("div", null, `Gift: ${o.gift}`), el("div", null, `Burden: ${o.burden}`));
+      const li = el("li", "oathrow" + (o.suspended ? " breached" : ""));
+      const head = el("div");
+      head.append(el("strong", null, `${o.name} · ${o.god}`), el("span", "pill lvlpill", o.level));
+      if (o.main) head.append(el("span", "pill", "main Oath"));
+      if (o.suspended) head.append(el("span", "pill warn", "suspended"));
+      const gifts = el("ul", "gifts");
+      o.gifts.forEach((g) => gifts.append(el("li", null, g)));
+      li.append(head, gifts, el("div", null, `Burden: ${o.burden}`));
+      if (o.atone) li.append(el("div", "atone", o.atone));
+      if (o.next) li.append(el("div", "next", o.next));
       return li;
-    }), "No Oath sworn."));
+    }), s.oath_empty || "No Oath sworn."));
     const hooks = card("Threads", "Debts, promises and people who may come back.");
     hooks.append(list(s.hooks || [], "Nothing owed yet."));
     const people = card("People", "Everyone the story has introduced.");
@@ -528,6 +571,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       const head = el("div");
       head.append(el("strong", null, g.name + (g.count > 1 ? ` ×${g.count}` : "")));
       if (g.in_use) head.append(el("span", "pill", "in use"));
+      if (g.bound) head.append(el("span", "pill lvlpill", "bound to your Oath"));
       li.append(head, el("div", "sub", g.detail));
       const verb = g.kind === "consumable" ? "use" : (g.kind === "weapon" || g.kind === "armour") ? (g.in_use ? "unequip" : "equip") : null;
       if (verb && !(screen && screen.fight)) {
@@ -556,7 +600,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       classes: (c.classes || s.class_catalogue || []).map((k) => entry(k.name, [k.stats], [["pblurb", k.blurb], ["ptrait", k.trait]], k.current && "Yours")),
       peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),
       gods: (c.gods || []).map((g) => entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Favours: ${g.favours}`],
-        ...(g.oaths || []).flatMap((o) => [["ptrait", `${o.name}: ${o.gift}`], ["sub", `Burden: ${o.burden}`]])], g.sworn && "Sworn")),
+        ...(g.oaths || []).flatMap((o) => [["ptrait", o.name], ...o.ladder.map(([k, v]) => ["sub", `${k}: ${v}`]), ["sub", `Burden: ${o.burden}`]])], g.sworn && g.sworn)),
     };
   }
 

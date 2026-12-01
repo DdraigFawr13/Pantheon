@@ -1,0 +1,8 @@
+# Handoff archive, 2026-12
+
+Finished "Just done" entries moved out of `docs/HANDOFF.md`.
+
+- 2026-12-01 **Oath S1 (the new opening) merged as PR #36** (55fe645; D-062 Assumed): a new character is Level 1 at creation (`awakened` event), no god and no Dual Offer, class and profession first; `pantheon new` draws no gods; `RULES_VERSION` 2026.12.0; old saves keep the Dual Offer and read their Oath as a Sworn main Oath. Canon (`canon:`): `world/00_overview.md` Ledger line, `world/protagonist_seed.md` opening ("The Awakening"), `world/data/flags.yaml` `unwritten_path`, `world/power_tiers.md` awakening line (G-43); wording approved on https://claude.ai/artifact/DuXJkPZL8sKy8VtaQ2Tqbu. Playtest `docs/playtests/2026-12-01-oath-s1-opening.md`.
+- 2026-12-01 **Shared rules upgraded to AI-Master-Instructions v5.3.0, merged as PR #35**. New VER-10, VER-11, REP-05; design sessions run `node .claude/hooks/guards/design-session.mjs` (WS-02); questions with options go on a fillable form (WS-03); `test-design` and `refactor` skills. Not done: `docs/harness/drift/.gitkeep`.
+- 2026-12-01 **M2c S3 and M2d merged as PR #34**: `advance_clock` with clock causes (`world/data/clocks.yaml`), 4 Tallyhouse bounties (`world/data/bounties.yaml`), `take_bounty`, `record_beat` (D-061 Assumed). Owner approved on https://claude.ai/artifact/Vx9iGy6mPcWgnJFnRqw4F9; The Grain War is renamed The Toll War (id `grain_war` kept).
+- 2026-12-01 Oath rethink with the owner (four forms): D-059 (earned Oaths, three levels, a ladder per god) and D-060 (spec assumptions, build order). Spec `docs/specs/oaths.md` approved, merged as PR #33. It replaces M2c S2.

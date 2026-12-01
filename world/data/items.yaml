@@ -5,3 +5,6 @@
 - {id: sword, name: Sword, kind: weapon, value_cp: 180, attack_bonus: 10}
 - {id: chain_shirt, name: Chain shirt, kind: armour, value_cp: 720, block_percent: 5}
 - {id: rope, name: Rope (15 m), kind: gear, value_cp: 4}
+# Kaul's forged boon (Held Line, D-059): granted by swearing, bound to the Oath, never sold or dropped.
+- {id: kauls_blade, name: "Kaul's Blade", kind: weapon, value_cp: 0, attack_bonus: 5, oath_item: true}
+- {id: kauls_shield, name: "Kaul's Shield", kind: armour, value_cp: 0, block_percent: 10, oath_item: true}

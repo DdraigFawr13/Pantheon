@@ -484,6 +484,7 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
             "count": 1,
             "in_use": True,
             "detail": "+5 on attacks, worth 3 sp",
+            "bound": False,
         }
     ]
     assert "Dagger (in use)" in game("sheet")[1]
@@ -497,8 +498,10 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     codex = json.loads(page.read_text(encoding="utf-8"))["codex"]
     assert len(codex["classes"]) == 25 and sum(c["current"] for c in codex["classes"]) == 1
     assert {p["name"] for p in codex["peoples"]} >= {"Humans", "Saltborn"}
-    assert len(codex["gods"]) == 7 and sum(g["sworn"] for g in codex["gods"]) == 0
+    assert len(codex["gods"]) == 7 and not any(g["sworn"] for g in codex["gods"])
     assert all(g["oaths"] for g in codex["gods"])
+    # Only the Sworn gifts show before an Oath reaches the later levels (owner, Oath S2 form).
+    assert all([lv for lv, _ in o["ladder"]] == ["Sworn"] for g in codex["gods"] for o in g["oaths"])
     assert all(g["line"] for g in codex["gods"])  # The public Codex lines (D-064).
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
@@ -865,3 +868,28 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
         }
     ]
     assert any(line.startswith("Met: Tam") for line in screen["ledger"])
+
+
+def test_d059_session_offer_menu_swears_with_session_swear(game: Game) -> None:
+    """A witnessed deed at Standing 20+ prints the offer with the swear and refuse commands (Oath S2)."""
+    game.started()
+    assert game("begin", "I hold the mill gate all night as Captain Orrin ordered.")[0] == 0
+    assert game.narrate("She held the cracked post until dawn, and the captain saw it.")[0] == 0
+    deed = {"entity": "kaul", "kind": "grave", "direction": "+", "witness": "npc:Captain Orrin"}
+    for night in ("the first night", "the second night"):
+        assert (
+            game("tool", "adjust_standing", json.dumps({**deed, "reason": f"held the gate {night}"}))[0] == 0
+        )
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert "Kaul has noticed you. Kaul offers the Held Line" in out
+    assert "`session swear held_line shield`" in out and "`session refuse held_line`" in out
+    assert "choose offer" not in out
+    assert "equipped now; your Dagger goes to the pack" in out  # The Origin kit's dagger (D-065).
+    assert "worn now. Burden" in out  # No armour is worn, so nothing moves.
+    code, out = game("swear", "held_line", "shield")
+    assert code == 0, out
+    assert "Sworn: the Held Line to Kaul, your main Oath" in out
+    state, _ = game.state()
+    assert state.oaths == ["held_line"] and state.equipped["armour"] == "kauls_shield"

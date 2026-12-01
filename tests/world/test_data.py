@@ -101,6 +101,9 @@ def test_eng09_item_prices_and_tonic_heal_match_their_homes() -> None:
     items = yaml.safe_load(_text("data/items.yaml"))
     wrong = {}
     for item in items:
+        if item.get("oath_item"):  # Bound to an Oath, never sold, so it has no market price (D-059).
+            assert item["value_cp"] == 0, item["id"]
+            continue
         key = re.sub(r"[^a-z0-9]+", " ", item["name"].lower()).strip()
         if prices.get(key) != item["value_cp"]:
             wrong[item["id"]] = (item["value_cp"], prices.get(key))

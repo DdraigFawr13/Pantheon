@@ -31,6 +31,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.loot import format_cp
+from pantheon.engine.oaths import oath_of, reached_gifts, refuse, swear
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, pick_skill
 from pantheon.engine.rng import RngStreams
@@ -45,6 +46,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.world.loader import World, load_world
+from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
 type Ask = Callable[[str], str]
 
@@ -206,7 +208,6 @@ def _where(state: GameState, world: World) -> str:
 def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
-    oaths = {o.id: o.name for o in world.data.oaths}
     lines = [
         f"[bold]{state.name}[/bold], {state.age}, {state.people}",
         f"Class: {current.name if current else 'none'} · Profession: {state.profession or 'none'}",
@@ -219,7 +220,7 @@ def sheet(state: GameState, world: World) -> Panel:
         " · ".join(f"{s.capitalize()} {state.stats[s]}" for s in STATS),
         "Affinities: " + (", ".join(f"{a} {r}" for a, r in state.affinities.items()) or "none"),
         "Skills: " + (", ".join(f"{s} {r}" for s, r in state.skills.items()) or "none"),
-        "Oaths: " + (", ".join(oaths[o] for o in state.oaths) or "none"),
+        "Oaths: " + ("; ".join(_oath_summary(o) for o in oath_list(state, world)) or "none"),
         "Standing: " + (", ".join(f"{e} {v:+d}" for e, v in state.standing.items()) or "none"),
         "Where: " + _where(state, world),
     ]
@@ -256,6 +257,45 @@ def sheet(state: GameState, world: World) -> Panel:
     )
 
 
+def oath_list(state: GameState, world: World) -> list[dict[str, Any]]:
+    """Each sworn Oath as the sheet, the page and the prompt show it: its level, the gifts reached so far
+    and whether a Breach suspends them (D-059). Later levels' gifts stay hidden until reached."""
+    data = world.data
+    assert data is not None
+    gods = {g.id: g.name for g in data.gods}
+    out = []
+    for oath_id in state.oaths:
+        oath = oath_of(data, oath_id)
+        if oath is None:
+            continue
+        gifts = []
+        for gift in reached_gifts(state, data, oath):
+            item = None
+            if gift.kind == "item" and state.boon_choice in ("weapon", "shield"):
+                item = data.item_of(str(gift.params.get(state.boon_choice, "")))
+            gifts.append(f"{item.name}: {item_detail(item)}" if item else gift.text)
+        out.append(
+            {
+                "id": oath.id,
+                "name": oath.name,
+                "god": gods.get(oath.god, oath.god),
+                "level": state.oath_levels.get(oath.id, "sworn").capitalize(),
+                "main": oath.id == state.main_oath,
+                "suspended": oath.id in state.breached,
+                "gifts": gifts,
+                "burden": oath.burden,
+            }
+        )
+    return out
+
+
+def _oath_summary(o: dict[str, Any]) -> str:
+    tags = ", ".join(
+        [o["god"], o["level"], *(["main"] if o["main"] else []), *(["suspended"] if o["suspended"] else [])]
+    )
+    return f"{o['name']} ({tags}): " + "; ".join(o["gifts"])
+
+
 def rules_for(world: World, permadeath: bool = False) -> Rules:
     """The rules both CLIs run: flags the narrator may open with a known person are kept apart (D-024)."""
     assert world.data is not None
@@ -267,10 +307,18 @@ def rules_for(world: World, permadeath: bool = False) -> Rules:
     )
 
 
-def ledger_lines(events: list[EventRecord]) -> list[str]:
-    """What the engine decided this turn, shown beside the prose (GAME-04)."""
+def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
+    """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
+    name gods, Oaths and gifts as the player sees them; without it they show ids."""
+    names: dict[str, dict[str, str]] = {"god": {}, "oath": {}, "gift": {}}
+    if data is not None:
+        names["god"] = {g.id: g.name for g in data.gods}
+        names["oath"] = {o.id: o.name for o in data.oaths}
+        names["gift"] = {g.id: g.name for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     lines = []
     for type_, p in events:
+        if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
+            p = {k: names[k].get(v, v) if k in names else v for k, v in p.items()}
         match type_:
             case "check_resolved":
                 lines.append(check_notice(p).strip("*"))
@@ -296,10 +344,34 @@ def ledger_lines(events: list[EventRecord]) -> list[str]:
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
             case "location_introduced":
                 lines.append(f"Found: {p['name']} ({p['region_name']})")
-            case "oath_sworn":
+            case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
                 lines.append(
                     f"[bold]Oath sworn:[/bold] {p['oath']}. {p['affinity']} rank {p['affinity_rank']}."
                 )
+            case "oath_sworn":
+                which = "your main Oath" if p["main"] else "a second Oath, which stays Sworn"
+                lines.append(f"[bold]Sworn:[/bold] the {p['oath']} to {p['god']}, {which}")
+            case "god_noticed":
+                lines.append(f"[bold]{p['god']} has noticed you.[/bold]")
+            case "oath_offered" if "day" in p:
+                offer = f"{p['god']} offers the {p['oath']}"
+                if lines and lines[-1] == f"[bold]{p['god']} has noticed you.[/bold]":
+                    lines[-1] = f"[bold]{p['god']} has noticed you. {offer}[/bold]"
+                else:
+                    lines.append(f"[bold]{offer}[/bold]")
+            case "oath_refused":
+                lapsed = p["reason"] == "left unanswered"
+                lines.append(f"The {p['oath']} offer lapsed" if lapsed else f"Refused: the {p['oath']}")
+            case "gift_gained":
+                lines.append(f"Gift: {p['gift']}")
+            case "burden_tested" if p["kept"]:
+                lines.append(f"Burden kept: the {p['oath']}")
+            case "oath_breached":
+                lines.append(
+                    f"[red bold]Breach:[/red bold] you broke the {p['oath']}. Its gifts are suspended"
+                )
+            case "oath_restored":
+                lines.append(f"[bold]Restored:[/bold] the {p['oath']}. Its gifts return")
             case "hook_registered":
                 lines.append(f"[dim]Consequence noted: {p['description']}[/dim]")
             case "skill_gained":
@@ -402,9 +474,9 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
 
 
-def _show(outcome: TurnOutcome, console: Console) -> None:
+def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) -> None:
     console.print(Panel(Markdown(outcome.narration), border_style="red" if outcome.is_fallback else "blue"))
-    for line in ledger_lines(outcome.events):
+    for line in ledger_lines(outcome.events, data):
         if line not in outcome.narration:  # A check the narrator placed in the story is already on screen.
             console.print(f"  {line}")
 
@@ -479,28 +551,104 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
 
 
 def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
-    """The Dual Offer's choices, which only the player makes: (choice, label)."""
+    """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
+    offers gods make on notice (D-059). Ids carry no spaces: `<oath>`, `<oath>:<weapon|shield>`,
+    `refuse:<oath>`."""
     assert world.data is not None
-    if state.offer_resolved:
-        return []
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
-    choices = [
-        (g, f"Swear the {oaths[gods[g].first_oath].name} to {gods[g].name}") for g in state.opening_gods
-    ]
-    return [*choices, ("refuse", "Refuse both gods")]
+    choices: list[tuple[str, str]] = []
+    if not state.offer_resolved:
+        choices += [
+            (g, f"Swear the {oaths[gods[g].first_oath].name} to {gods[g].name}") for g in state.opening_gods
+        ]
+        choices.append(("refuse", "Refuse both gods"))
+    for oath_id in state.offered_on:
+        oath = oaths[oath_id]
+        swear = f"Swear the {oath.name} to {gods[oath.god].name}"
+        if any(g.kind == "item" for g in oath.gifts.sworn):
+            choices += [
+                (f"{oath_id}:weapon", f"{swear}, and take the blade"),
+                (f"{oath_id}:shield", f"{swear}, and take the shield"),
+            ]
+        else:
+            choices.append((oath_id, swear))
+        choices.append((f"refuse:{oath_id}", f"Refuse the {oath.name}"))
+    return choices
 
 
 def offer_terms(state: GameState, world: World) -> dict[str, str]:
-    """Each Dual Offer choice in plain words; the gods' voices stay oblique (D-033)."""
+    """Each Oath choice in plain words; the gods' voices stay oblique (D-033). Only Sworn gifts show
+    before they are reached (owner, Oath S2 form)."""
     assert world.data is not None
-    gods = {g.id: g for g in world.data.gods}
-    oaths = {o.id: o for o in world.data.oaths}
+    data = world.data
+    gods = {g.id: g for g in data.gods}
+    oaths = {o.id: o for o in data.oaths}
     terms = {"refuse": _REFUSE_TERMS}
     for god in state.opening_gods:
         oath = oaths[gods[god].first_oath]
         terms[god] = f"Gift: {oath.perk}. Burden: {oath.burden}."
+    refusal = data.rewards.oath.refusal_days
+    for oath_id in state.offered_on:
+        oath = oaths[oath_id]
+        burden = f"Burden: {oath.burden}."
+        terms[oath_id] = "Sworn gives: " + "; ".join(g.text for g in oath.gifts.sworn) + f". {burden}"
+        boon = next((g for g in oath.gifts.sworn if g.kind == "item"), None)
+        if boon is not None:
+            moved = {
+                slot: f"; your {getattr(data.item_of(held), 'name', held)} goes to the pack"
+                for slot, held in state.equipped.items()
+            }
+            for pick, slot in (
+                ("weapon", "equipped now" + moved.get("weapon", "")),
+                ("shield", "worn now" + moved.get("armour", "")),
+            ):
+                item = data.item_of(str(boon.params[pick]))
+                assert item is not None
+                terms[f"{oath_id}:{pick}"] = f"{item.name}: {item_detail(item)}, {slot}. {burden}"
+        terms[f"refuse:{oath_id}"] = (
+            f"No penalty. {gods[oath.god].name} may offer again after another witnessed deed, "
+            f"at most once in {refusal} days."
+        )
     return terms
+
+
+def item_detail(item: Item) -> str:
+    """An item's effect in words; worth is left out for an Oath's item, which is never sold."""
+    parts = [
+        f"+{item.attack_bonus} on attacks" if item.attack_bonus else "",
+        f"blows {item.block_percent} points softer" if item.block_percent else "",
+        f"heals {item.heal_percent}% of max HP" if item.heal_percent else "",
+        "bound to your Oath, never sold or dropped"
+        if item.oath_item
+        else f"worth {format_cp(item.value_cp)}",
+    ]
+    return ", ".join(p for p in parts if p)
+
+
+def settle_offer(sim: Simulation, choice: str) -> str:
+    """Make one Oath choice from `offer_choices` and return the line the narrator is told."""
+    data = sim.rules.data
+    if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
+        result = resolve_offer(sim, choice)
+        if result["sworn"]:
+            return (
+                f"[I swear the {result['sworn']} Oath to {choice}. The Ledger opens. Narrate the aftermath.]"
+            )
+        return "[I refuse both gods and stay Unwritten. Narrate the aftermath.]"
+    verb, _, oath_id = choice.partition(":")
+    if verb == "refuse":
+        refuse(sim, oath_id)
+        oath = oath_of(data, oath_id)
+        assert oath is not None
+        return f"[I refuse the {oath.name}. Narrate the moment, and how the god takes it.]"
+    oath_id, pick = verb, oath_id or None
+    swear(sim, oath_id, pick)
+    oath = oath_of(data, oath_id)
+    assert oath is not None
+    god = next(g.name for g in data.gods if g.id == oath.god)
+    taken = f", and take {god}'s {'blade' if pick == 'weapon' else 'shield'}" if pick else ""
+    return f"[I swear the {oath.name} to {god}{taken}. Narrate the swearing and what changes.]"
 
 
 def spoken_choice(line: str, state: GameState, world: World) -> str | None:
@@ -611,7 +759,7 @@ class Game:
         )
         self.db.commit_turn(self.tid, record, outcome.events, outcome.rng_state, outcome.state)
         self.state = outcome.state
-        _show(outcome, self.console)
+        _show(outcome, self.console, self.world.data)
         self.player_choices()
         if any(type_ == "level_up" for type_, _ in outcome.events):
             self.console.print(sheet(self.state, self.world))
@@ -626,26 +774,23 @@ class Game:
             self.console.print(f"[red]{escape(str(exc))}[/red]")
             return
         self._commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
     def _settle_offer(self, choice: str) -> str | None:
         sim = self._command_sim()
         try:
-            result = resolve_offer(sim, choice)
+            text = settle_offer(sim, choice)
         except Rejected as exc:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
         self._commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         self.player_choices()
-        if result["sworn"]:
+        if sim.state.oaths:
             self.console.print(sheet(self.state, self.world))
-            return (
-                f"[I swear the {result['sworn']} Oath to {choice}. The Ledger opens. Narrate the aftermath.]"
-            )
-        return "[I refuse both gods and stay Unwritten. Narrate the aftermath.]"
+        return text
 
     def _attempt_trial(self) -> str | None:
         sim = self._command_sim()
@@ -655,7 +800,7 @@ class Game:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
         self._commit_commands(sim)  # Saved before any prompt, so closing the game cannot undo the roll.
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         self.player_choices()
         if result["result"] == "ascend":
@@ -686,10 +831,10 @@ class Game:
                     )
             case "/swear":
                 if rest:
-                    return self._settle_offer(rest)
+                    return self._settle_offer(":".join(rest.split()))
                 self.console.print("Use the numbers on the list to swear an Oath.")
             case "/refuse":
-                return self._settle_offer("refuse")
+                return self._settle_offer(f"refuse:{rest.strip()}" if rest.strip() else "refuse")
             case "/use" | "/equip" | "/unequip":
                 self._gear(command[1:].lower(), rest.strip())
             case _:

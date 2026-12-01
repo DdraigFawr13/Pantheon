@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pantheon.engine.oaths import lapse_offers
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
 from pantheon.world.schemas import Bounty, GameData
@@ -136,6 +137,8 @@ def _lapse_petitions(sim: Simulation) -> None:
     for hook in state.hooks:
         if hook.petition_god and not hook.resolved and state.day > hook.deadline_day:
             sim.emit("petition_resolved", {"hook_id": hook.id, "granted": False, "reason": "left too long"})
+            if hook.oath_hook:  # A lapsed atonement leaves the Breach and costs nothing more (D-059).
+                continue
             change_standing(
                 sim,
                 hook.petition_god,
@@ -153,3 +156,4 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
         _season_turns(sim, season * SEASON_DAYS)
     _lapse_petitions(sim)
     _lapse_bounties(sim)
+    lapse_offers(sim)
