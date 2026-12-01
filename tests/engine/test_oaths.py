@@ -131,6 +131,10 @@ def test_d059_notice_offer_and_swear() -> None:
     assert sim.events[2][1] == {"god": "kaul", "oath": "held_line", "day": 10}
     assert sim.state.standing["kaul"] == 23 and sim.state.offered_on == {"held_line": 10}
     assert ledger_lines(sim.events)[-1] == "[bold]kaul has noticed you. kaul offers the held_line[/bold]"
+    assert (
+        ledger_lines(sim.events, WORLD.data)[-1]
+        == "[bold]Kaul has noticed you. Kaul offers the Held Line[/bold]"
+    )
     level, affinities = sim.state.level, dict(sim.state.affinities)
 
     swearing = _turn(sim.state, turn=6)
@@ -154,7 +158,7 @@ def test_d059_notice_offer_and_swear() -> None:
     assert state.oaths == ["held_line"] and state.main_oath == "held_line" and state.offered_on == {}
     assert state.equipped["weapon"] == "kauls_blade" and state.inventory["kauls_blade"] == 1
     rival = [h for h in state.hooks if h.description.startswith("A rival who survived the fall")]
-    assert len(rival) == 1 and rival[0].description.endswith(" (day 10)")
+    assert len(rival) == 1 and rival[0].description.endswith(" (11 Seedtide 1,140 AS)")
     assert [(g.id, o.id) for o, g in gifts_of(state, WORLD.data)] == [("forged_boon", "held_line")]
     assert replay([*setup.events, *sim.events, *swearing.events]) == state
 

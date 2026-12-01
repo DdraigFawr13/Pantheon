@@ -31,8 +31,14 @@ def add_hook(sim: Simulation, description: str, due_condition: str, source_choic
 
 def add_engine_hook(sim: Simulation, description: str, due_condition: str, source: str, **extra: Any) -> int:
     """A hook the engine registers itself: exempt from the narrator's limits, dated so it never repeats."""
+    from pantheon.engine.calendar import (  # Here: calendar imports oaths, which imports us.
+        date_of,
+        format_date,
+    )
+
     exempt, sim.exempt_from_limits = sim.exempt_from_limits, True
     try:
-        return add_hook(sim, f"{description} (day {sim.state.day})", due_condition, source, **extra)
+        dated = f"{description} ({format_date(date_of(sim.state.day))})"
+        return add_hook(sim, dated, due_condition, source, **extra)
     finally:
         sim.exempt_from_limits = exempt

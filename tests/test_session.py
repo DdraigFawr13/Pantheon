@@ -865,3 +865,26 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
         }
     ]
     assert any(line.startswith("Met: Tam") for line in screen["ledger"])
+
+
+def test_d059_session_offer_menu_swears_with_session_swear(game: Game) -> None:
+    """A witnessed deed at Standing 20+ prints the offer with the swear and refuse commands (Oath S2)."""
+    game.started()
+    assert game("begin", "I hold the mill gate all night as Captain Orrin ordered.")[0] == 0
+    assert game.narrate("She held the cracked post until dawn, and the captain saw it.")[0] == 0
+    deed = {"entity": "kaul", "kind": "grave", "direction": "+", "witness": "npc:Captain Orrin"}
+    for night in ("the first night", "the second night"):
+        assert (
+            game("tool", "adjust_standing", json.dumps({**deed, "reason": f"held the gate {night}"}))[0] == 0
+        )
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert "Kaul has noticed you. Kaul offers the Held Line" in out
+    assert "`session swear held_line shield`" in out and "`session refuse held_line`" in out
+    assert "choose offer" not in out and "goes to the pack" not in out  # Nothing is worn yet.
+    code, out = game("swear", "held_line", "shield")
+    assert code == 0, out
+    assert "Sworn: the Held Line to Kaul, your main Oath" in out
+    state, _ = game.state()
+    assert state.oaths == ["held_line"] and state.equipped["armour"] == "kauls_shield"

@@ -46,7 +46,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.world.loader import World, load_world
-from pantheon.world.schemas import Item
+from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
 type Ask = Callable[[str], str]
 
@@ -295,10 +295,18 @@ def rules_for(world: World, permadeath: bool = False) -> Rules:
     )
 
 
-def ledger_lines(events: list[EventRecord]) -> list[str]:
-    """What the engine decided this turn, shown beside the prose (GAME-04)."""
+def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
+    """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
+    name gods, Oaths and gifts as the player sees them; without it they show ids."""
+    names: dict[str, dict[str, str]] = {"god": {}, "oath": {}, "gift": {}}
+    if data is not None:
+        names["god"] = {g.id: g.name for g in data.gods}
+        names["oath"] = {o.id: o.name for o in data.oaths}
+        names["gift"] = {g.id: g.name for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     lines = []
     for type_, p in events:
+        if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
+            p = {k: names[k].get(v, v) if k in names else v for k, v in p.items()}
         match type_:
             case "check_resolved":
                 lines.append(check_notice(p).strip("*"))
@@ -444,9 +452,9 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
 
 
-def _show(outcome: TurnOutcome, console: Console) -> None:
+def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) -> None:
     console.print(Panel(Markdown(outcome.narration), border_style="red" if outcome.is_fallback else "blue"))
-    for line in ledger_lines(outcome.events):
+    for line in ledger_lines(outcome.events, data):
         if line not in outcome.narration:  # A check the narrator placed in the story is already on screen.
             console.print(f"  {line}")
 
@@ -565,9 +573,13 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
         terms[oath_id] = "Sworn gives: " + "; ".join(g.text for g in oath.gifts.sworn) + f". {burden}"
         boon = next((g for g in oath.gifts.sworn if g.kind == "item"), None)
         if boon is not None:
+            moved = {
+                slot: f"; your {getattr(data.item_of(held), 'name', held)} goes to the pack"
+                for slot, held in state.equipped.items()
+            }
             for pick, slot in (
-                ("weapon", "equipped now"),
-                ("shield", "worn now; your armour goes to the pack"),
+                ("weapon", "equipped now" + moved.get("weapon", "")),
+                ("shield", "worn now" + moved.get("armour", "")),
             ):
                 item = data.item_of(str(boon.params[pick]))
                 assert item is not None
@@ -725,7 +737,7 @@ class Game:
         )
         self.db.commit_turn(self.tid, record, outcome.events, outcome.rng_state, outcome.state)
         self.state = outcome.state
-        _show(outcome, self.console)
+        _show(outcome, self.console, self.world.data)
         self.player_choices()
         if any(type_ == "level_up" for type_, _ in outcome.events):
             self.console.print(sheet(self.state, self.world))
@@ -740,7 +752,7 @@ class Game:
             self.console.print(f"[red]{escape(str(exc))}[/red]")
             return
         self._commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
     def _settle_offer(self, choice: str) -> str | None:
@@ -751,7 +763,7 @@ class Game:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
         self._commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         self.player_choices()
         if sim.state.oaths:
@@ -766,7 +778,7 @@ class Game:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
         self._commit_commands(sim)  # Saved before any prompt, so closing the game cannot undo the roll.
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         self.player_choices()
         if result["result"] == "ascend":

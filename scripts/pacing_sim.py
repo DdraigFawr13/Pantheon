@@ -4,7 +4,11 @@ Reads the real tables (`world/data/rewards.yaml`, the canon XP curve) and plays 
 The play pattern is an estimate, not a measurement; every input is a flag, so the owner's playtests can
 replace it. It stops when XP fills at Level 10, so its hours run to the Tier 2 Trial and leave out
 Trial retries (a Setback loses the level's XP, D-037). Later tiers are not simulated; their 1.5x growth comes
-from the reward formula alone. Run: `uv run python scripts/pacing_sim.py`.
+from the reward formula alone. It also estimates when a god first offers its Oath (D-059,
+`docs/specs/oaths.md` A1): witnessed deeds for the god the player courts raise Standing
+until a deed at the notice line. Deeds use their own random stream, so the XP numbers match runs made
+before the Oath estimate.
+Run: `uv run python scripts/pacing_sim.py`.
 """
 
 from __future__ import annotations
@@ -34,10 +38,14 @@ class Run:
     fragments: Counter[str] = field(default_factory=Counter)
     fight_turns: list[int] = field(default_factory=list)
     first_shard_turn: int | None = None
+    first_oath_turn: int | None = None
 
 
-def play(data: GameData, args: argparse.Namespace, rng: random.Random) -> Run:
-    run, level, xp, turn = Run(), 1, 0, 0
+def play(
+    data: GameData, args: argparse.Namespace, rng: random.Random, deeds: random.Random | None = None
+) -> Run:
+    run, level, xp, turn, standing = Run(), 1, 0, 0, 0
+    deeds = deeds or random.Random(args.seed + 1)
     threats = ("minion", "standard", "elite")
     mix = (args.minion, args.standard, args.elite)
     while turn < 5000:
@@ -62,6 +70,10 @@ def play(data: GameData, args: argparse.Namespace, rng: random.Random) -> Run:
                 gained += data.rewards.xp["minor"]
             if rng.random() < args.cache:
                 _loot(data, "cache", run, rng, turn)
+            if run.first_oath_turn is None and deeds.random() < args.deed:
+                standing += data.rewards.standing["grave" if deeds.random() < args.grave else "notable"]
+                if standing >= data.rewards.oath.notice_standing:  # A witnessed deed at the line: notice.
+                    run.first_oath_turn = turn
         xp += gained
         while level < TIER_ONE_LEVELS and xp >= xp_to_next(level):
             xp -= xp_to_next(level)
@@ -107,7 +119,7 @@ def _fight_length(data: GameData, foes: list[str], args: argparse.Namespace, rng
     return exchanges
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=1)
@@ -127,7 +139,33 @@ def main() -> None:
     parser.add_argument("--major", type=float, default=0.15)
     parser.add_argument("--milestone", type=float, default=0.03)
     parser.add_argument("--cache", type=float, default=0.08, help="share of other turns that find a cache")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--deed",
+        type=float,
+        default=0.08,
+        help="estimate: other turns with a witnessed deed for the courted god",
+    )
+    parser.add_argument(
+        "--grave", type=float, default=0.15, help="estimate: share of those deeds that are grave"
+    )
+    parser.add_argument(
+        "--days-per-turn", type=float, default=0.5, help="estimate: in-world days a turn covers"
+    )
+    return parser.parse_args(argv)
+
+
+def oath_days(runs: list[Run], days_per_turn: float) -> tuple[float, float, float]:
+    """Median days to the first Oath offer (runs with none count as never), median days to the Tier 2 Trial,
+    and the share of runs offered an Oath before the Trial."""
+    gate = statistics.median(r.turns_to_gate for r in runs) * days_per_turn
+    firsts = sorted(r.first_oath_turn if r.first_oath_turn is not None else 10**9 for r in runs)
+    first = statistics.median(firsts) * days_per_turn
+    share = sum(r.first_oath_turn is not None for r in runs) / len(runs)
+    return first, gate, share
+
+
+def main() -> None:
+    args = parse_args()
 
     data = load_data(Path(__file__).resolve().parents[1] / "world" / "data")
     rng = random.Random(args.seed)
@@ -156,6 +194,10 @@ def main() -> None:
     if firsts:
         first = statistics.median(firsts) / per_session + 1
         print(f"First fusable shard (3 fragments of one affinity): median session {first:.1f}.")
+    oath, gate, share = oath_days(runs, args.days_per_turn)
+    print(f"Days to first Oath offer: median {oath:.0f}; days to Tier 2: median {gate:.0f}.")
+    pace = f"{args.days_per_turn:g} in-world days a turn"
+    print(f"  ({pace} is an estimate.) {share:.0%} of runs are offered an Oath in Tier 1.")
 
 
 def _share(values: list[int], above: int) -> float:

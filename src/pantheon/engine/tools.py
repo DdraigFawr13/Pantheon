@@ -177,7 +177,9 @@ class SendPetition(_Args):
     ask: str = Field(description="The task, refusal or offering asked for, in a few words.")
     due_condition: str = Field(description="When it should be done, in plain words.")
     atones: str | None = Field(
-        default=None, description="A breached Oath's id: the god sets the task that atones for it."
+        default=None,
+        description="Only after an atonement lapsed: the breached Oath's id, for a new task. "
+        "A Breach opens the first.",
     )
 
 

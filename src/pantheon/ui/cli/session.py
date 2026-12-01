@@ -447,7 +447,7 @@ class Session:
         pending.calls.append({"name": name, "args": args})
         self.save_pending(pending)
         self.console.print(escape(json.dumps(result.payload())))
-        for line in ledger_lines(run.sim.events[before:]):
+        for line in ledger_lines(run.sim.events[before:], self.world.data):
             self.console.print(f"  {line}")
         self.next_step(pending, self.replay(pending))
 
@@ -510,11 +510,11 @@ class Session:
         self.pending_path.unlink()
         self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
         self.console.print(escape(narration))
-        for line in ledger_lines(run.sim.events):
+        for line in ledger_lines(run.sim.events, self.world.data):
             if line not in narration:
                 self.console.print(f"  {line}")
         if any(type_ == "level_up" for type_, _ in run.sim.events):
-            self.console.print(sheet(run.sim.state, self.world))
+            self.console.print(sheet(run.sim.state, self.world), soft_wrap=False)
         self.menu()
 
     def abandon(self) -> None:
@@ -700,7 +700,7 @@ class Session:
             lapses = format_date(date_of(day + self.world.data.rewards.oath.offer_days))
             out(f"[bold]An Oath is offered.[/bold] Answer by {lapses}, or it lapses ({escape(oath_id)}).")
         for number, (choice_id, label) in enumerate(offers, offer_start(state)):
-            out(f"  {number}. [bold]{label}[/bold] (`session choose offer {choice_id}`)")
+            out(f"  {number}. [bold]{label}[/bold] ({_offer_command(state, choice_id)})")
             out(f"     [dim]{escape(terms[choice_id])}[/dim]")
         out("  [dim]Type what you do.[/dim]" if state.fight is None else "  [dim]Or type your own.[/dim]")
 
@@ -753,10 +753,10 @@ class Session:
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         if kind == "offer" and sim.state.oaths:
-            self.console.print(sheet(sim.state, self.world))
+            self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         for line in self.choices_due(sim.state):
             self.console.print(f"Still to choose: {escape(line)}")
         if text:
@@ -772,7 +772,7 @@ class Session:
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
     def trial(self) -> None:
@@ -783,10 +783,10 @@ class Session:
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)  # Saved before any prose, so the roll stands.
-        for line in ledger_lines(sim.events):
+        for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         if result["result"] == "ascend":
-            self.console.print(sheet(sim.state, self.world))
+            self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         text = (
             f"[I face the Ascension Trial and the result is {result['result']}. Narrate it and what follows.]"
         )
@@ -804,7 +804,7 @@ class Session:
         logged = self.db.events(tid)
         events = [(e["type"], e["payload"]) for e in logged if e["turn"] >= last]
         prose = recent[0][1] if recent else ""
-        plain = [Text.from_markup(line).plain for line in ledger_lines(events)]
+        plain = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
         oaths = {o.id: o.name for o in self.world.data.oaths}
         current = self.world.data.class_of(state.class_id)
         terms = offer_terms(state, self.world)
@@ -1185,7 +1185,7 @@ class Session:
         except (Rejected, ValueError, KeyError) as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         self.db.commit_events(tid, 0, sim.events, rng.state())
-        self.console.print(sheet(sim.state, self.world))
+        self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         self.console.print("Next: `session begin` with no text plays the opening.")
 
     # The canon prefix and tool fields, read once per session.
@@ -1409,7 +1409,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
         case "sheet":
-            session.console.print(sheet(session.state(), session.world))
+            session.console.print(sheet(session.state(), session.world), soft_wrap=False)
         case "hooks":
             for hook in (h for h in session.state().hooks if not h.resolved):
                 session.console.print(
@@ -1420,3 +1420,13 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
+
+
+def _offer_command(state: GameState, choice_id: str) -> str:
+    """The command for one Oath choice: an old save's Dual Offer is `session choose offer`; an earned
+    Oath is `session swear` or `session refuse` (D-059)."""
+    if choice_id == "refuse" or choice_id in state.opening_gods:
+        return f"`session choose offer {choice_id}`"
+    if choice_id.startswith("refuse:"):
+        return f"`session refuse {choice_id.removeprefix('refuse:')}`"
+    return f"`session swear {choice_id.replace(':', ' ')}`"
