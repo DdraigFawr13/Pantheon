@@ -1,7 +1,7 @@
 # M2.5 Phone page
 
 - **Status:** Approved 2026-12-01 (form https://claude.ai/artifact/VPbDZofQJm1BGX6mDrvoe1, every recommendation).
-- **Planned in:** M2.5 form (link in HANDOFF "Design forms"). **Decisions:** D-068; background D-015, D-021, D-032, D-033, D-036, D-041, D-051.
+- **Planned in:** M2.5 form (link in HANDOFF "Design forms"). **Decisions:** D-069; background D-015, D-021, D-032, D-033, D-036, D-041, D-051.
 
 **Terms.** *Table page*: the claude.ai artifact https://claude.ai/artifact/WoBEwUTajnMQTrPV1NBJ3b, source `docs/play/pantheon-table.html` (D-041). *Screen doc*: the JSON `pantheon session screen` writes (`SessionRunner.screen`, `src/pantheon/ui/cli/session.py:812`), stored in the page's database as collection `game`, doc `screen`. *Roll moment*: the page's short reveal of a check's roll.
 
@@ -55,10 +55,10 @@ Each check fails at the branch's starting commit `198cd7b`: the screen doc has n
 
 ## Decisions
 
-- M2.5 is met by the Table page, not a local server (D-068 (1)).
-- Earlier turns: 3; roll moment: Hard or harder only; sheet moments: level, class, Oath; mock-up first (D-068 (2)).
+- M2.5 is met by the Table page, not a local server (D-069 (1)).
+- Earlier turns: 3; roll moment: Hard or harder only; sheet moments: level, class, Oath; mock-up first (D-069 (2)).
 - FastAPI, uvicorn, Jinja2 and HTMX are "Not needed now" in BUILD_PLAN's dependency table, kept for a later local page.
-- G-44 and G-45 (D-068 (3), (4)) are built in their own small engine slice, not in S1.
+- G-44 and G-45 (D-069 (3), (4)) are built in their own small engine slice, not in S1.
 
 ## Alternatives rejected
 
