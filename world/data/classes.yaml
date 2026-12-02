@@ -1,5 +1,5 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
-# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090; the classes with skills so far).
+# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093; the classes with skills so far).
 # New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
@@ -38,12 +38,14 @@
   name: Fistsworn
   primary: agility
   secondary: resolve
+  affinity: wind
   trait: "Still Centre: unarmoured, defends with Agility and Resolve; stamina skills cost 20 % less"
   blurb: "Discipline instead of armour. Fast hands, a still mind, a body trained into a weapon."
 - id: spellblade
   name: Spellblade
   primary: vigor
   secondary: intellect
+  affinity: flame
   trait: "Edgecasting: casts a spell through a weapon strike in the same exchange"
   blurb: "Sword in one hand, spell in the other. Hits with both at once."
 - id: cutpurse
@@ -64,6 +66,7 @@
   name: Inquisitor
   primary: intellect
   secondary: presence
+  affinity: light
   trait: "Studied Mark: after one exchange or scene observing a target, +10 on all checks against it"
   blurb: "The investigator. Reads people and scenes, and turns what they learn into an edge."
 - id: riftwalker
@@ -89,6 +92,7 @@
   name: Wildblood
   primary: presence
   secondary: vigor
+  affinity: storm
   trait: "Surge: may spend HP instead of mana to cast"
   blurb: "Born with magic that will not sit still. Wild, unstable, any affinity in the blood, and paid for in HP."
 - id: cantor
@@ -102,6 +106,7 @@
   name: Seer
   primary: presence
   secondary: intellect
+  affinity: mind
   trait: "Glimpse: once per scene, before a check is rolled, learn whether it would succeed and choose whether to go on"
   blurb: "Sees a little ahead. Prophecy, omens and hidden things, at a price."
 - id: votary

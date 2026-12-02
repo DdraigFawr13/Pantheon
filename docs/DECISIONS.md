@@ -584,6 +584,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** run log `docs/playtests/2026-12-02-memory-s3-budget.md`. A 60-turn run with long scenes reaches 25,292 estimated tokens untrimmed (26 turns over); trimmed, its max is 19,341 and only recent turns went. The new tests add about 2.1 s (the long run) and under 1 s (the rest); the full pytest run took 43 s with coverage (1,065 tests).
 - **Why:** the spec's Builder notes settle the rest; these are the small forks the build met. (2) keeps one trimming function for both paths, so the brief shows exactly what the API path would send.
 
+## D-093 Tier 1 class skills, batch 3 (M3.5 item 1)
+
+- **Status:** Accepted (2026-12-02): the owner took every recommendation on form `skills3` (https://claude.ai/artifact/V5AqVRrmFkk1BWVeuArun6): the five affinities as drafted, the nine shared skills, all five lists as drafted, merge; next batch Oathknight, Marshal, Riftwalker, Gravewalker, Greenwarden. D-091 and D-092 are the M3 memory S2 and S3 slices.
+- **Decision:** (1) Batch 3 is Spellblade, Wildblood, Seer, Inquisitor and Fistsworn: 26 new skills in `world/data/skills.yaml`, shaped as in D-087 (affinity or martial, form, rarity, Common 5 and Uncommon 8, Mend and Bind cooling down 2, a blurb each). (2) Class affinities, opened at class choice as D-087 (2) set: Spellblade Flame, Wildblood Storm, Seer Mind, Inquisitor Light, Fistsworn Wind. Each matches the skills the class already had (Ember Brand; Spark Bolt and Chain Lightning; Quiet Word and Dread Word; Glare) and, for the Fistsworn, breath and speed over armour. (3) Earlier skills also list the new classes instead of near-copies: Cinder Shot and Flame Curtain the Spellblade, Feel the Charge and Thunderstep the Wildblood, False Self the Seer, Lantern Eye the Inquisitor, and Tailwind, Turning Wind and Hard Gust the Fistsworn. Each class then has 7 to 9 skills in its own affinity and martial ones. (4) No class skill is a Flame Sense, Storm Wall or Water Move (the discovery skills keep those, D-087 (1)). (5) The Fistsworn is the most martial (five stamina skills, which its Still Centre trait makes cheaper); the Seer has none.
+- **Why:** the owner chose these five as the next batch on form `skills2`; sharing earlier skills gives choice without near-copies, as D-090 (3) did.
+
 ## D-094 M3 Memory S4: secret release, how the spec was read
 
 - **Status:** Assumed (2026-12-02), building D-086's slice S4 (`docs/specs/memory.md`). D-093 is PR 70's skills batch 3.
