@@ -38,21 +38,21 @@
 - {id: case_the_mark, name: Case the Mark, affinity: shadow, form: sense, rarity: common, pool: mana, cost: 5, classes: [cutpurse], blurb: "See what someone carries, where they are weak and what they fear."}
 - {id: pick_the_dark, name: Pick the Dark, affinity: shadow, form: shape, rarity: common, pool: mana, cost: 5, classes: [cutpurse], blurb: "Shadow slides into a lock or under a latch and turns it from inside."}
 - {id: shadow_snare, name: Shadow Snare, affinity: shadow, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [cutpurse], blurb: "The foe's own shadow takes hold of its feet."}
-- {id: cinder_shot, name: Cinder Shot, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A spat coal that sticks and keeps burning."}
-- {id: flame_curtain, name: Flame Curtain, affinity: flame, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], blurb: "A sheet of fire drops between you and them, and stays."}
+- {id: cinder_shot, name: Cinder Shot, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade], blurb: "A spat coal that sticks and keeps burning."}
+- {id: flame_curtain, name: Flame Curtain, affinity: flame, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, spellblade], blurb: "A sheet of fire drops between you and them, and stays."}
 - {id: kindle, name: Kindle, affinity: flame, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Heat a thing until it gives: a hinge, a rope, a frozen door."}
 - {id: frost_shell, name: Frost Shell, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A crust of ice on the arm that a blade skids off."}
 - {id: hoarfrost_grip, name: Hoarfrost Grip, affinity: frost, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Frost climbs a foe's legs and freezes it in place."}
 - {id: ice_bridge, name: Ice Bridge, affinity: frost, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Freeze a span across water or a gap, good for a few crossings."}
-- {id: feel_the_charge, name: Feel the Charge, affinity: storm, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "The hair lifts; every moving thing nearby tingles on the skin."}
-- {id: thunderstep, name: Thunderstep, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Gone in a crack of light, a few strides away."}
+- {id: feel_the_charge, name: Feel the Charge, affinity: storm, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood], blurb: "The hair lifts; every moving thing nearby tingles on the skin."}
+- {id: thunderstep, name: Thunderstep, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood], blurb: "Gone in a crack of light, a few strides away."}
 - {id: rock_fist, name: Rock Fist, affinity: stone, form: strike, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Stone wraps the fist for one blow that guards cannot turn."}
 - {id: granite_hide, name: Granite Hide, affinity: stone, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, warden], blurb: "Grey stone flakes over the skin where the blow will land."}
 - {id: earthen_rampart, name: Earthen Rampart, affinity: stone, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, warden], blurb: "The ground heaves up into a chest-high bank and stays there."}
 - {id: masons_touch, name: "Mason's Touch", affinity: stone, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Stone softens like clay under the hand: a handhold, a gap, a sealed door."}
-- {id: hard_gust, name: Hard Gust, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "A shove of air that knocks a foe off its feet."}
-- {id: tailwind, name: Tailwind, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "The wind at the back carries every stride twice as far."}
-- {id: turning_wind, name: Turning Wind, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "A spinning wall of air that pushes blows and arrows wide."}
+- {id: hard_gust, name: Hard Gust, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder, fistsworn], blurb: "A shove of air that knocks a foe off its feet."}
+- {id: tailwind, name: Tailwind, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder, fistsworn], blurb: "The wind at the back carries every stride twice as far."}
+- {id: turning_wind, name: Turning Wind, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder, fistsworn], blurb: "A spinning wall of air that pushes blows and arrows wide."}
 - {id: read_the_air, name: Read the Air, affinity: wind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, wayfinder], blurb: "Every breath and footstep in the room arrives on the draught."}
 - {id: water_lash, name: Water Lash, affinity: tide, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A rope of water cracked like a whip."}
 - {id: drag_of_the_tide, name: Drag of the Deep, affinity: tide, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Water wraps a foe and pulls like a river in flood."}
@@ -63,7 +63,7 @@
 - {id: bid_stillness, name: Bid Stillness, affinity: life, form: bind, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [votary], blurb: "A word of peace that stays a raised hand."}
 - {id: second_breath, name: Second Breath, affinity: life, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [votary], blurb: "Breath fills the chest like the first morning after a fever."}
 - {id: sanctuary, name: Sanctuary, affinity: life, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [votary], blurb: "A ring of quiet ground that blows lose their strength crossing."}
-- {id: lantern_eye, name: Lantern Eye, affinity: light, form: sense, rarity: common, pool: mana, cost: 5, classes: [votary], blurb: "A small light behind the eyes that shows what hides and what lies."}
+- {id: lantern_eye, name: Lantern Eye, affinity: light, form: sense, rarity: common, pool: mana, cost: 5, classes: [votary, inquisitor], blurb: "A small light behind the eyes that shows what hides and what lies."}
 - {id: knotted_spite, name: Knotted Spite, affinity: binding, form: bolt, rarity: common, pool: mana, cost: 5, classes: [hexer], blurb: "A muttered knot of ill will that lands like a slap and grips."}
 - {id: evil_eye, name: Evil Eye, affinity: binding, form: sense, rarity: common, pool: mana, cost: 5, classes: [hexer], blurb: "Fix a foe with the eye until its luck starts to turn."}
 - {id: debt_ward, name: Debt Ward, affinity: binding, form: ward, rarity: common, pool: mana, cost: 5, classes: [hexer], blurb: "The blow is owed to someone else, and part of it goes there."}
@@ -108,4 +108,32 @@
 - {id: reach_through, name: Reach Through, affinity: space, form: shape, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "Move a latch or a key from the inside without touching the door."}
 - {id: pocket_prison, name: Pocket Prison, affinity: space, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [arcanist], blurb: "Fold a foe into a pocket of space where it can only struggle."}
 - {id: folded_wall, name: Folded Wall, affinity: space, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [arcanist], blurb: "The air folds back on itself, and blows that cross it come out spent."}
-- {id: false_self, name: False Self, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "A copy of you half a step to the left takes the blow."}
+- {id: false_self, name: False Self, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [arcanist, seer], blurb: "A copy of you half a step to the left takes the blow."}
+# M3.5 Tier 1 class skills, batch 3 (D-093): Spellblade, Wildblood, Seer, Inquisitor, Fistsworn. Earlier Flame,
+# Storm, Mind, Light and Wind skills above also list them.
+- {id: turn_the_blade, name: Turn the Blade, form: guard, rarity: common, pool: stamina, cost: 5, classes: [spellblade], blurb: "Catch the blow on the flat and send it past."}
+- {id: lunge, name: Lunge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [spellblade], blurb: "Front foot, long arm, and the point arrives first."}
+- {id: disengage, name: Disengage, form: move, rarity: common, pool: stamina, cost: 5, classes: [spellblade], blurb: "One cut to make them flinch, and you are out of reach."}
+- {id: ember_mantle, name: Ember Mantle, affinity: flame, form: ward, rarity: common, pool: mana, cost: 5, classes: [spellblade], blurb: "A cloak of sparks that scorches the hand that reaches through."}
+- {id: flashstep, name: Flashstep, affinity: flame, form: move, rarity: common, pool: mana, cost: 5, classes: [spellblade], blurb: "Fire bursts from the heels and throws you clear."}
+- {id: wild_swing, name: Wild Swing, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wildblood], blurb: "No form and no aim, just everything at once."}
+- {id: static_skin, name: Static Skin, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, classes: [wildblood], blurb: "Sparks crawl over the skin and bite whatever touches it."}
+- {id: jolt_awake, name: Jolt Awake, affinity: storm, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [wildblood], blurb: "A crack of lightning to the chest, and the heart pounds back to work."}
+- {id: call_the_spark, name: Call the Spark, affinity: storm, form: shape, rarity: common, pool: mana, cost: 5, classes: [wildblood], blurb: "Lightning finds the metal: a lock fuses, a chain snaps, a lamp lights."}
+- {id: seizing_arc, name: Seizing Arc, affinity: storm, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildblood], blurb: "An arc of lightning locks every muscle in a foe mid-stride."}
+- {id: foreseen_blow, name: Foreseen Blow, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [seer], blurb: "You saw this blow a breath ago, and you are not quite where it lands."}
+- {id: glimpsed_path, name: Glimpsed Path, affinity: mind, form: move, rarity: common, pool: mana, cost: 5, classes: [seer], blurb: "Take the one way out you already saw yourself take."}
+- {id: read_the_omens, name: Read the Omens, affinity: mind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [seer], blurb: "Birds, smoke, a dropped cup: what is coming, and roughly when."}
+- {id: waking_dream, name: Waking Dream, affinity: mind, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [seer], blurb: "The foe stands caught in a vision only it can see."}
+- {id: dread_threshold, name: Dread Threshold, affinity: mind, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [seer], blurb: "A line the foe sees its own death beyond, and hesitates to cross."}
+- {id: pommel_strike, name: Pommel Strike, form: strike, rarity: common, pool: stamina, cost: 5, classes: [inquisitor], blurb: "A short blow with the hilt, meant to stun and not to kill."}
+- {id: bright_ward, name: Bright Ward, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, classes: [inquisitor], blurb: "A hard white light that makes the foe's eye flinch from you."}
+- {id: flash_and_gone, name: Flash and Gone, affinity: light, form: move, rarity: common, pool: mana, cost: 5, classes: [inquisitor], blurb: "A flare fills the room, and when the eyes clear you are elsewhere."}
+- {id: searing_truth, name: Searing Truth, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], blurb: "A lance of light that finds the lie in a foe and burns there."}
+- {id: pinned_in_light, name: Pinned in Light, affinity: light, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [inquisitor], blurb: "A beam fixes the foe where it stands, as if nailed."}
+- {id: wall_of_noon, name: Wall of Noon, affinity: light, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], blurb: "A curtain of midday glare that hurts to walk through."}
+- {id: palm_strike, name: Palm Strike, form: strike, rarity: common, pool: stamina, cost: 5, classes: [fistsworn], blurb: "The heel of the hand, from the hip, to the breastbone."}
+- {id: flurry, name: Flurry, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], blurb: "Five blows before the first one lands."}
+- {id: rolling_fall, name: Rolling Fall, form: move, rarity: common, pool: stamina, cost: 5, classes: [fistsworn], blurb: "Go down with the blow, roll, and come up out of reach."}
+- {id: unmoving, name: Unmoving, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], blurb: "Breathe out and become a stone the blow breaks on."}
+- {id: empty_fist, name: Empty Fist, affinity: wind, form: strike, rarity: common, pool: mana, cost: 5, classes: [fistsworn], blurb: "The punch stops short, and the air behind it carries on."}

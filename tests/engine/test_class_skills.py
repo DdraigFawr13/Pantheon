@@ -17,6 +17,7 @@ from tests.world.test_data import WORLD
 
 BATCH = ("sellsword", "cutpurse", "elementalist", "votary", "hexer")
 BATCH_2 = ("warden", "reaver", "wayfinder", "cantor", "arcanist")  # D-090
+BATCH_3 = ("spellblade", "wildblood", "seer", "inquisitor", "fistsworn")  # D-093
 OPENS = {
     "sellsword": "iron",
     "cutpurse": "shadow",
@@ -27,6 +28,11 @@ OPENS = {
     "wayfinder": "wind",
     "cantor": "song",
     "arcanist": "space",
+    "spellblade": "flame",
+    "wildblood": "storm",
+    "seer": "mind",
+    "inquisitor": "light",
+    "fistsworn": "wind",
 }
 ELEMENTS = ("flame", "frost", "storm", "stone", "wind", "tide")
 PICKS_PER_TIER = 5  # Levels 1, 3, 5, 7 and 9 (world/power_tiers.md, Skill picks).
@@ -87,7 +93,7 @@ def test_d087_an_elementalist_has_four_skills_in_every_element_it_can_attune(ele
 
 def test_d087_every_batch_skill_has_a_blurb_and_the_pick_shows_it() -> None:
     batch = [s for s in RULES.data.skills if s.blurb]
-    assert len(batch) == 86  # Batch 1 (50, D-087) and batch 2 (36, D-090).
+    assert len(batch) == 112  # Batch 1 (50, D-087), batch 2 (36, D-090) and batch 3 (26, D-093).
     shown = skill_words(_new("cutpurse").state, RULES.data, "pick_the_dark")
     assert shown.endswith("Shadow slides into a lock or under a latch and turns it from inside.")
     assert "Outside fights: open, cross." in shown
@@ -120,4 +126,4 @@ def test_d087_the_loader_rejects_a_spell_form_without_an_affinity_and_an_unknown
 
 def test_d087_batch_classes_are_the_ones_with_skills_and_affinities() -> None:
     assert {c.id for c in RULES.data.classes if c.affinity} == set(OPENS)
-    assert all(any(c in s.classes for s in RULES.data.skills) for c in BATCH + BATCH_2)
+    assert all(any(c in s.classes for s in RULES.data.skills) for c in BATCH + BATCH_2 + BATCH_3)
