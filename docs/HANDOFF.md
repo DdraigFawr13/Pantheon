@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-02 **Skills rework S8 built, so the rework is fully built** (D-108, Assumed): `scripts/balance_sim.py` (per class and path, per scenario: win rate, exchanges, HP, mana, stamina; `--runs`, `--date`, seeds 1 to N), first report `docs/playtests/balance-2026-12-02.md`. No rule changed, no `RULES_VERSION` bump. Test `tests/test_balance_sim.py::test_j7_report_rows`.
 - 2026-12-02 **Skills rework S7 built** (D-107, Assumed): scribe tool `invent_skill` (engine checks form, affinity, 0 to 2 signatures of it, no `own_`, unique name, no offer open, no fight; sets rarity, pool, cost, cooldown), `skill_invented` into `state.invented`, offered through the discovery slot without spending the tier's discovery, declined ones in `invented_declined`; `skill_data(state, data, id)` everywhere; `pantheon session invented` lists them for a `canon:` PR. `RULES_VERSION` 2026.12.13. Tests `tests/test_skills_rework_s7.py`.
 - 2026-12-02 **Skills rework S6 built** (D-105, Assumed): `world/data/specialities.yaml` (the 48 approved, each under one of the 10 categories; the loader checks category and id), `GameState.specialities`, `request_check` takes `speciality` (must be in the check's category; +5 a rank; the check event records it), `train` accepts a speciality id (D-065 costs, nothing to rank 1, cap = the tier cap), the narrator sheet and prompt list them with their category, the CLI sheet and Table page group them under their category. `RULES_VERSION` 2026.12.12. Tests `tests/test_skills_rework_s6.py`.
 - 2026-12-02 **Skills rework S4b built** (D-106, owner form `s4bsig`): 25 new signatures, 58 own effects (`own_<skill>` rows in `effects.yaml`), Sanctuary and Revive on Sustain, conditions `poisoned` and `dismayed`, 17 story-only skills; `pending-4b.md` removed. `RULES_VERSION` 2026.12.11. Tests `tests/test_skills_rework_s4b.py`.
@@ -19,7 +20,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **Skills rework S8** (balance script, `scripts/balance_sim.py`, J7). Full pytest with coverage takes about 72 s here (35 s without): check `--durations=10` before adding more.
+0. **Owner reads the balance report** (`docs/playtests/balance-2026-12-02.md`); any numbers change goes to the owner on a form. Full pytest with coverage takes about 72 s here (35 s without): check `--durations=10` before adding more.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
