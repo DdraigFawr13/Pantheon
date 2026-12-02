@@ -1180,6 +1180,7 @@ class Session:
                     "rank": rank,
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
                     "affinity": skills[k].affinity or "" if k in skills else "",
+                    "fx": skills[k].fx if k in skills else "",
                 }
                 for k, rank in state.skills.items()
             ],

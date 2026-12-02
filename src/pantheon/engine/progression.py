@@ -91,10 +91,13 @@ def offer_missed_picks(sim: Simulation) -> None:
 
 def _offer_class_skills(sim: Simulation) -> None:
     state = sim.state
+    mine = _class_ids(state, sim.rules.data)  # An evolved character keeps its base class's skills (D-099).
     pool = [
         s.id
         for s in sim.rules.data.skills
-        if state.class_id in s.classes
+        if mine & set(s.classes)
+        and not s.cut  # Never offered, though held ones stay (D-099 (6)).
+        and s.path is None  # Path skills wait for S2's path filter (docs/specs/skills-rework.md, S2).
         and s.id not in state.skills
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
     ]
@@ -120,6 +123,8 @@ def _absorb_affinity(sim: Simulation, target: str) -> None:
 def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     state = sim.state
     skill = _skill(sim.rules.data, target)
+    if skill.cut and target not in state.skills:
+        raise Rejected(f"{skill.name} is no longer taught")
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
         raise Rejected(f"this needs rank 1 in the affinity {skill.affinity}")
     rank = state.skills.get(target)

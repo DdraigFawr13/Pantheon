@@ -119,7 +119,7 @@ def test_d087_every_batch_skill_has_a_blurb_and_the_pick_shows_it() -> None:
             "skills.yaml",
             "{id: heavy_cut, name: Heavy Cut, form: strike",
             "{id: heavy_cut, name: Heavy Cut, form: bolt",
-            "a martial skill is a strike, guard or move",
+            "a no-affinity bolt skill uses mana, not stamina",
         ),
         ("classes.yaml", "  affinity: shadow\n", "  affinity: smoke\n", "unknown affinity smoke"),
     ],

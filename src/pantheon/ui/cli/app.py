@@ -221,6 +221,21 @@ def _where(state: GameState, world: World) -> str:
     return f"{places.get(state.place, state.place)}, {here}" if state.place else here
 
 
+def _skill_lines(state: GameState, world: World) -> list[str]:
+    """The skills held, by name and rank, each with its approved effect text under it (D-098)."""
+    assert world.data is not None
+    if not state.skills:
+        return ["Skills: none"]
+    known = {s.id: s for s in world.data.skills}
+    lines = ["Skills:"]
+    for skill_id, rank in state.skills.items():
+        skill = known.get(skill_id)
+        lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}")
+        if skill is not None and skill.fx:
+            lines.append(f"    [dim]{escape(skill.fx)}[/dim]")
+    return lines
+
+
 def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
@@ -235,7 +250,7 @@ def sheet(state: GameState, world: World) -> Panel:
         f"Purse: {format_cp(state.purse_cp)}",
         " · ".join(f"{s.capitalize()} {state.stats[s]}" for s in STATS),
         "Affinities: " + (", ".join(f"{a} {r}" for a, r in state.affinities.items()) or "none"),
-        "Skills: " + (", ".join(f"{s} {r}" for s, r in state.skills.items()) or "none"),
+        *_skill_lines(state, world),
         "Oaths: " + ("; ".join(_oath_summary(o) for o in oath_list(state, world)) or "none"),
         "Standing: " + (", ".join(f"{e} {v:+d}" for e, v in state.standing.items()) or "none"),
         "Where: " + _where(state, world),

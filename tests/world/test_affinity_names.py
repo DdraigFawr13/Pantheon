@@ -31,7 +31,8 @@ def test_d088_skill_picks_branches_and_the_ledger_say_water() -> None:
 def test_d088_no_player_facing_name_says_tide() -> None:
     talents = DATA.talents.talents if DATA.talents else ()
     named = [s.name for s in DATA.skills] + [t.name for t in talents]
-    assert not [n for n in named if "Tide" in n or "Tidal" in n]
+    # Crimson Tide (D-098) is a Blood skill: the word is its own, not the Water affinity's old name.
+    assert not [n for n in named if ("Tide" in n or "Tidal" in n) and n != "Crimson Tide"]
 
 
 def test_d088_the_loader_rejects_a_name_for_an_unknown_affinity(tmp_path: Path) -> None:

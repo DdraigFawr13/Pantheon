@@ -754,6 +754,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       const li = el("li", null, `${k.name} · rank ${k.rank}`);
       if (k.rarity) li.append(el("span", "pill", k.rarity));
       if (k.affinity) li.append(el("span", "pill", k.affinity));
+      if (k.fx) li.append(el("div", "sub", k.fx));
       return li;
     }), "No skills yet."));
     const aff = card("Affinities");
