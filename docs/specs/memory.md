@@ -1,7 +1,7 @@
 # M3 Memory: the narrator remembers the story
 
-- **Status:** Draft (questions on form `mem1`: https://claude.ai/artifact/KFtadUJwGy8CnJBQdhvhF8)
-- **Planned in:** roadmap M3 and SPEC MEM-01 to MEM-04, NAR-02 (approved scope); the owner's choices come from form `mem1`. **Decisions:** D-086 (reserved).
+- **Status:** Approved 2026-12-02 (form `mem1`: https://claude.ai/artifact/KFtadUJwGy8CnJBQdhvhF8)
+- **Planned in:** roadmap M3 and SPEC MEM-01 to MEM-04, NAR-02 (approved scope); the owner's choices come from form `mem1`. **Decisions:** D-086.
 
 ## Problem
 
@@ -61,7 +61,7 @@ All test names are new; each must fail at the starting commit.
 - **Given** the owner's timeline (21 turns, no summaries)
 - **Then** it opens (schema upgrade 2 to 3) and the backfill picked on the form runs once: with "narrator", `session backfill` lists the spans by the boundary rule over stored events and takes one `summarize_scene` per span; with "engine", templates are stored on upgrade. **Check:** `test_mem_old_save_upgrades`, `test_mem_backfill_spans`.
 
-## Decisions (proposed until the form is answered)
+## Decisions (approved, D-086)
 
 - Summaries are written by the narrator in the next turn's scribe step, template as fallback (form `writer`). No extra model call (critic: a separate call costs a full re-read).
 - Scene boundary rule (form `boundary`): the turn has `arrived`, `fight_ended`, `short_rested`, a `time_advanced` with span `rest`, or `time_advanced` minutes summing to 240 or more; or 8 turns since the last boundary (from turn 0 at first), deferred while a fight is on.
