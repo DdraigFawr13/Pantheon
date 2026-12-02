@@ -61,3 +61,92 @@
 - {id: spirit_ancestor, affinity: spirit, name: Ancestor, kind: bonus, params: {stat: check, amount: 10, exchanges: scene}, grows: {amount: 5}}
 - {id: spirit_possess, affinity: spirit, name: Possess, kind: story, params: {}, grows: {}}
 - {id: spirit_banish, affinity: spirit, name: Banish, kind: extra_hit, params: {hits: 1, when: {foe_element: [death, shadow]}}, grows: {hits: 1}}
+
+# Step 4b (D-106; owner, form s4bsig, 2026-12-02): 25 more signatures, approved one by one. Each may resemble
+# another element's when its flavour and numbers differ (form storyonly2).
+- {id: beast_rend, affinity: beast, name: Rend, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {exchanges: 1}}
+- {id: beast_hide, affinity: beast, name: Hide, kind: bonus, params: {stat: defence, amount: 5, exchanges: 3}, grows: {amount: 5}}
+- {id: beast_pounce, affinity: beast, name: Pounce, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: binding_charm, affinity: binding, name: Charm, kind: bonus, params: {stat: check, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: blood_clot, affinity: blood, name: Clot, kind: regrow, params: {percent: 5, exchanges: 2}, grows: {percent: 2}}
+- {id: blood_rage, affinity: blood, name: Rage, kind: bonus, params: {stat: attack, amount: 5, exchanges: fight}, grows: {amount: 5}}
+- {id: death_dread, affinity: death, name: Dread, kind: condition, params: {condition: frightened, exchanges: 1}, grows: {exchanges: 1}}
+- {id: flame_forge, affinity: flame, name: Forge, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: iron_plate, affinity: iron, name: Plate, kind: bonus, params: {stat: defence, amount: 15, exchanges: 3}, grows: {amount: 5}}
+- {id: life_balm, affinity: life, name: Balm, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 2}}
+- {id: life_purify, affinity: life, name: Purify, kind: cleanse, params: {count: 2}, grows: {count: 1}}
+- {id: life_mercy, affinity: life, name: Mercy, kind: bonus, params: {stat: mend, amount: 5, exchanges: 3}, grows: {amount: 5}}
+- {id: light_dawn, affinity: light, name: Dawn, kind: bonus, params: {stat: check, amount: 5, exchanges: fight}, grows: {amount: 5}}
+- {id: light_judgement, affinity: light, name: Judgement, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {hits: 1}}
+- {id: light_aegis, affinity: light, name: Aegis, kind: bonus, params: {stat: defence, amount: 25, exchanges: 1}, grows: {amount: 5}}
+- {id: mind_dread, affinity: mind, name: Dread, kind: condition, params: {condition: shaken, exchanges: 2}, grows: {exchanges: 1}}
+- {id: mind_lapse, affinity: mind, name: Lapse, kind: condition, params: {condition: lulled, exchanges: 1}, grows: {exchanges: 1}}
+- {id: mind_glimpse, affinity: mind, name: Glimpse, kind: bonus, params: {stat: check, amount: 15, exchanges: 1}, grows: {amount: 5}}
+- {id: song_dirge, affinity: song, name: Dirge, kind: condition, params: {condition: dismayed, exchanges: 3}, grows: {exchanges: 1}}
+- {id: space_displace, affinity: space, name: Displace, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: space_warp, affinity: space, name: Warp, kind: condition, params: {condition: confused, exchanges: 2}, grows: {exchanges: 1}}
+- {id: stone_unmoved, affinity: stone, name: Unmoved, kind: bonus, params: {stat: defence, amount: 40, exchanges: 1}, grows: {amount: 10}}
+- {id: stone_shieldwall, affinity: stone, name: Shieldwall, kind: bonus, params: {stat: defence, amount: 10, exchanges: fight}, grows: {amount: 5}}
+- {id: storm_overcharge, affinity: storm, name: Overcharge, kind: extra_hit, params: {hits: 1, when: {}}, grows: {hits: 2}}
+- {id: wind_gust, affinity: wind, name: Gust, kind: extra_move, params: {}, grows: {}}
+
+# Own effects (D-106): one skill each, id `own_<skill id>`, named after the skill. Same kinds and sizing as a
+# signature; only that skill uses the row.
+- {id: own_viper_spit, affinity: beast, name: Viper Spit, kind: condition, params: {condition: poisoned, exchanges: 3}, grows: {exchanges: 1}}
+- {id: own_running_wolf, affinity: beast, name: Running Wolf, kind: sure_flee, params: {}, grows: {}}
+- {id: own_lick_the_wound, affinity: beast, name: Beast's Mending, kind: regrow, params: {percent: 5, exchanges: 2}, grows: {percent: 2}}
+- {id: own_pack_hold, affinity: beast, name: Pack Hold, kind: condition, params: {condition: held, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_circling_pack, affinity: beast, name: Circling Pack, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_skinchanger_howl, affinity: beast, name: Howl, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {}}
+- {id: own_x_skinchanger_peck_the_eyes, affinity: beast, name: Peck the Eyes, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}
+- {id: own_x_wildkin_guardian_beast, affinity: beast, name: Guardian Beast, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_y_snarl, affinity: beast, name: Snarl, kind: condition, params: {condition: frightened, exchanges: 1}, grows: {}}
+- {id: own_line_of_salt, affinity: binding, name: Line of Salt, kind: condition, params: {condition: held, exchanges: 1, when: {foe_element: [death]}}, grows: {exchanges: 1}}
+- {id: own_x_hexer_knot_of_return, affinity: binding, name: Return to Sender, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {hits: 1}}
+- {id: own_thick_blood, affinity: blood, name: Thick Blood, kind: bonus, params: {stat: defence, amount: 5, exchanges: 2}, grows: {amount: 5}}
+- {id: own_x_reaver_crimson_tide, affinity: blood, name: Crimson Tide, kind: extra_hit, params: {hits: 1, when: {target_has: bleeding}}, grows: {hits: 1}}
+- {id: own_grave_step, affinity: death, name: Grave Step, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_x_gravewalker_grave_bond, affinity: death, name: Grave Bond, kind: bonus, params: {stat: mend, amount: 15, exchanges: 1}, grows: {amount: 5}}
+- {id: own_x_gravewalker_bone_spears, affinity: death, name: Bone Spears, kind: chain, params: {foes: 1}, grows: {}}
+- {id: own_x_gravewalker_harvest, affinity: death, name: Harvest, kind: drain, params: {percent: 10}, grows: {percent: 5}}
+- {id: own_x_gravewalker_death_mark, affinity: death, name: Death Mark, kind: condition, params: {condition: sundered, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_x_hearthwright_hearthfire, affinity: flame, name: Hearthfire, kind: regrow, params: {percent: 4, exchanges: 2}, grows: {percent: 2}}
+- {id: own_x_spellblade_spell_shield, affinity: flame, name: Spell Shield, kind: bonus, params: {stat: defence, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: own_y_ice_skates, affinity: frost, name: Ice Skates, kind: extra_move, params: {}, grows: {}}
+- {id: own_thorn_spray, affinity: growth, name: Thorn Spray, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_x_greenwarden_living_wall, affinity: growth, name: Living Wall, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {amount: 5}}
+- {id: own_tempered_edge, affinity: iron, name: Tempered Edge, kind: extra_hit, params: {hits: 1, when: {target_has: sundered}}, grows: {hits: 1}}
+- {id: own_iron_bulwark, affinity: iron, name: Iron Bulwark, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_iron_hail, affinity: iron, name: Iron Hail, kind: chain, params: {foes: 2}, grows: {foes: 1}}
+- {id: own_x_runesmith_glyph_trap, affinity: iron, name: Glyph Trap, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_y_rust, affinity: iron, name: Rust, kind: condition, params: {condition: sundered, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_bid_stillness, affinity: life, name: Calm, kind: condition, params: {condition: lulled, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_votary_blessing, affinity: life, name: Blessing, kind: bonus, params: {stat: check, amount: 10, exchanges: 3}, grows: {amount: 5}}
+- {id: own_x_votary_divine_strike, affinity: life, name: Divine Strike, kind: drain, params: {percent: 8}, grows: {percent: 2}}
+- {id: own_x_inquisitor_silence, affinity: light, name: Silence, kind: condition, params: {condition: disarmed, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_oathknight_vow_of_vengeance, affinity: light, name: Vow of Vengeance, kind: condition, params: {condition: shaken, exchanges: fight}, grows: {}}
+- {id: own_pinch_of_night, affinity: shadow, name: Fistful of Dusk, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_shadow_snare, affinity: shadow, name: Shadow Snare, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_cracking_note, affinity: song, name: Shatter Note, kind: extra_hit, params: {hits: 1, when: {foe_element: [stone, iron]}}, grows: {hits: 1}}
+- {id: own_mending_hum, affinity: song, name: Lullaby, kind: regrow, params: {percent: 2, exchanges: 4}, grows: {percent: 1}}
+- {id: own_marching_song, affinity: song, name: Marching Song, kind: extra_move, params: {}, grows: {}}
+- {id: own_x_cantor_command_voice, affinity: song, name: Command Voice, kind: condition, params: {condition: disarmed, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_arcanist_swap, affinity: space, name: Swap, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: own_x_riftwalker_phase_strike, affinity: space, name: Phase Strike, kind: extra_hit, params: {hits: 1, when: {target_has: confused}}, grows: {hits: 1}}
+- {id: own_x_riftwalker_rift_bolt, affinity: space, name: Rift Bolt, kind: condition, params: {condition: prone, exchanges: 1}, grows: {}}
+- {id: own_x_gravewalker_ancestor_s_hand, affinity: spirit, name: Ancestor's Hand, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_y_spirit_ward, affinity: spirit, name: Spirit Ward, kind: condition, params: {condition: frightened, exchanges: 1, when: {foe_element: [death, shadow]}}, grows: {exchanges: 1}}
+- {id: own_y_lend_a_spirit, affinity: spirit, name: Spirit Guide, kind: bonus, params: {stat: check, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: own_stone_grip, affinity: stone, name: Stone Grip, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_elementalist_quake, affinity: stone, name: Quake, kind: condition, params: {condition: prone, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_x_warden_earthen_moat, affinity: stone, name: Trench, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_y_pebble_shot, affinity: stone, name: Pebble Shot, kind: condition, params: {condition: disarmed, exchanges: 1}, grows: {}}
+- {id: own_x_gearwright_clockwork_hound, affinity: storm, name: Clockwork Hound, kind: tether, params: {hits: 1}, grows: {}}
+- {id: own_x_wildblood_bloodspell, affinity: storm, name: Bloodspell, kind: blood_price, params: {hits: 0}, grows: {}}
+- {id: own_x_wildblood_steady_channel, affinity: storm, name: Steady Channel, kind: cleanse, params: {count: 3}, grows: {}}
+- {id: own_x_wildblood_thunderclap, affinity: storm, name: Thunderclap, kind: condition, params: {condition: prone, exchanges: 1}, grows: {}}
+- {id: own_y_bang, affinity: storm, name: Bang, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {}}
+- {id: own_y_douse, affinity: tide, name: Douse, kind: extra_hit, params: {hits: 1, when: {foe_element: [flame]}}, grows: {hits: 1}}
+- {id: own_x_fistsworn_hundred_blows, affinity: wind, name: Hundred Blows, kind: extra_hit, params: {hits: 1, when: {target_has: prone}}, grows: {hits: 1}}
+- {id: own_x_wayfinder_windborne, affinity: wind, name: Windborne, kind: sure_flee, params: {}, grows: {}}
+- {id: own_y_dust_devil, affinity: wind, name: Dust Devil, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}
