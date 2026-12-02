@@ -1,0 +1,153 @@
+# Element identities and signature effects (D-098), approved in the skills workshop. First-guess numbers.
+- id: flame
+  name: Flame
+  is: Destroys. Burns on, melts defences, spreads.
+  never: heal, block
+  signatures:
+  - 'Burn: 1 hit at each turn''s end, stacks to 3'
+  - 'Melt: the foe''s guard and armour count for nothing this turn'
+  - 'Spread: a burning foe sets the next foe alight'
+- id: frost
+  name: Frost
+  is: Slows, then stops. Makes things brittle.
+  never: heal, move fast
+  signatures:
+  - 'Chill: foe acts last and −10 on its attacks, 2 turns'
+  - 'Freeze: a chilled foe is held'
+  - 'Brittle: frozen foe takes +2 from the next blunt or Stone hit'
+- id: tide
+  name: Water
+  is: Flows. Washes away, slips past, pulls under.
+  never: hard walls
+  signatures:
+  - 'Cleanse: end one condition on you'
+  - 'Slip: the next blow slides off you'
+  - 'Undertow: pull a foe off its feet or to you'
+- id: storm
+  name: Storm
+  is: Speed and shock. Acts first, jumps between foes.
+  never: slow defence, healing
+  signatures:
+  - 'Shock: foe loses its next action'
+  - 'Arc: hits jump to every wet, held or iron-clad foe'
+  - 'Surge: act first this turn and take a second move'
+- id: wind
+  name: Wind
+  is: Moves things. Knocks down, turns arrows, carries sound.
+  never: damage over time, healing
+  signatures:
+  - 'Knockdown: foe is prone, its next attack −20'
+  - 'Deflect: arrows, bolts and thrown things miss'
+  - 'Carry: hear and speak across distance'
+- id: stone
+  name: Stone
+  is: Endures and crushes. Holds ground, shapes the field.
+  never: speed
+  signatures:
+  - 'Bulwark: take 1 less hit from every blow while you don''t move'
+  - 'Crush: ignores armour, +1 hit on a guarding foe'
+  - 'Earthwork: raise cover that lasts the fight'
+- id: iron
+  name: Iron
+  is: Weapons and armour. Sharpens, sunders, disarms.
+  never: healing, spells at range beyond metal
+  signatures:
+  - 'Temper: your weapon +1 hit for the fight'
+  - 'Sunder: foe''s armour is broken for the fight'
+  - 'Disarm: pull a metal weapon from a foe''s hand'
+- id: growth
+  name: Growth
+  is: Slow and patient. Entangles, regrows, bites back.
+  never: burst damage
+  signatures:
+  - 'Entangle: foe is held and −10 on escape'
+  - 'Regrow: heal a little at each turn''s end for 3 turns'
+  - 'Thorns: whoever hits you takes 1 hit'
+- id: beast
+  name: Beast
+  is: Body and instinct. Frenzy, senses, the pack.
+  never: spells at range, shapes outside the body
+  signatures:
+  - 'Frenzy: a second attack this turn, guard −10'
+  - 'Scent: nothing can hide from you or ambush you'
+  - 'Pack: a beast ally adds +1 hit to your attack'
+- id: light
+  name: Light
+  is: Reveals and judges. Blinds, purifies, smites.
+  never: stealth
+  signatures:
+  - 'Blind: foe''s blows are halved, 2 turns'
+  - 'Reveal: no hiding, invisibility or illusion near you'
+  - 'Smite: +1 hit against Shadow, Death and the lying'
+- id: shadow
+  name: Shadow
+  is: Hides and frightens. Vanishes, misleads, strikes unseen.
+  never: light, healing
+  signatures:
+  - 'Vanish: your next attack is an ambush'
+  - 'Fear: foe will not close on you, 2 turns'
+  - 'Murk: everyone near you is −10 to see or hit, except you'
+- id: life
+  name: Life
+  is: Heals and sustains. The best healing, and it can overflow.
+  never: walls of stone or force
+  signatures:
+  - 'Heal: the strongest heals in the game'
+  - 'Sustain: a blow that would Down you leaves 1 HP, once'
+  - 'Overflow: too much life burns the dead and the rotten'
+- id: death
+  name: Death
+  is: Takes. Drains, withers, commands the dead.
+  never: true healing
+  signatures:
+  - 'Drain: half the hits you deal come back as HP'
+  - 'Wither: foe cannot heal and −1 hit on its blows'
+  - 'Dead hands: the dead rise to hold or fight, 2 turns'
+- id: mind
+  name: Mind
+  is: Thought. Reads, confuses, deceives, foresees.
+  never: physical damage
+  signatures:
+  - 'Confuse: foe may strike its own side'
+  - 'Foresee: know the foe''s next move and counter it (+20)'
+  - 'Phantom: a false you draws the next blow'
+- id: song
+  name: Song
+  is: Rhythm and morale. Lifts allies, lulls foes, shatters.
+  never: silence
+  signatures:
+  - 'Inspire: +10 to you and allies while you keep singing'
+  - 'Lull: foe sleeps until hit'
+  - 'Shatter: breaks glass, stone and steady nerves'
+- id: binding
+  name: Binding
+  is: Ties and debts. Tethers, curses, makes harm come back.
+  never: raw damage
+  signatures:
+  - 'Tether: foe takes the same hits you take'
+  - 'Curse: foe −10 on everything for the fight'
+  - 'Debt: pay now, it returns with interest'
+- id: space
+  name: Space
+  is: Distance. Blinks, folds, goes around walls.
+  never: touch-only effects
+  signatures:
+  - 'Blink: move anywhere you can see, flee always works'
+  - 'Fold: attacks ignore guard, walls and cover'
+  - 'Pocket: put a thing or a foe out of the world for 1 turn'
+- id: blood
+  name: Blood
+  is: Pays in HP for power. Bleeds foes, feeds on wounds.
+  never: free spells
+  signatures:
+  - 'Bloodprice: pay HP instead of mana, +1 hit'
+  - 'Bleed: foe loses 1 hit a turn until bound'
+  - 'Feed: heal from the hits you deal to bleeding foes'
+- id: spirit
+  name: Spirit
+  is: Souls and ancestors. Speaks with, binds and calls on spirits.
+  never: physical walls
+  signatures:
+  - 'Ancestor: a spirit gives +10 on one check a scene'
+  - 'Possess: borrow a spirit''s skill for a turn'
+  - 'Banish: drive a spirit or ghost out'
