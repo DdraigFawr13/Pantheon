@@ -28,6 +28,7 @@ from typing import Any
 
 import yaml
 
+from pantheon.engine.combat import is_held
 from pantheon.engine.commands import (
     CharacterChoices,
     choose_attunement,
@@ -69,9 +70,17 @@ CONTROL_EFFECTS = ("no_blow", "half_blow", "slowed", "weakened")
 TOP_THIRD = 200 / 3  # A percentile at or above this is in the top third.
 FLOOR = 0.75  # D-110 (4): every class wins at least this share of the standard fights.
 PROPOSALS = ROOT / "docs" / "playtests" / "role-proposals.yaml"
-POLICIES = ("id-order", "path-first")  # Owner, 2026-12-02: a second round that favours path skills.
+POLICIES = (
+    "id-order",
+    "path-first",
+    "full-kit",
+)  # Owner, 2026-12-02: a second round that favours path skills.
 PATH_FIRST = (
     " **Path first** (round 2): in every rule, the path's skills come before the class's own, then id order."
+)
+FULL_KIT = (  # D-111: Binds count toward Control only if the policy ever casts one.
+    " **Full kit** (tuning round): path first, and in the standard fights, before attacking, cast a held Bind"
+    " on the target if it is not already held."
 )
 
 
@@ -160,7 +169,7 @@ def build(rules: Rules, loadout: Loadout, seed: int) -> Simulation:
 
 def _held(sim: Simulation, forms: tuple[str, ...], policy: str = "id-order") -> list[str]:
     held = [s for s in sim.rules.data.skills if s.id in sim.state.skills and s.form in forms]
-    if policy == "path-first":
+    if policy in ("path-first", "full-kit"):
         return [s.id for s in sorted(held, key=lambda s: (s.path is None, s.id))]
     return [s.id for s in sorted(held, key=lambda s: s.id)]
 
@@ -188,6 +197,10 @@ def choose_move(
         moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS, policy)]
     if mode == "defend":
         return [*moves, {**base, "move": "guard"}]
+    if policy == "full-kit" and mode == "fight" and not is_held(state.fight.standing[0]):
+        moves += [
+            {**base, "move": "cast", "target": target, "skill": s} for s in _held(sim, ("bind",), policy)
+        ]
     moves += [
         {**base, "move": "attack", "target": target, "skill": s} for s in _held(sim, ATTACK_FORMS, policy)
     ]
@@ -237,16 +250,22 @@ def _healed(fresh: list[tuple[str, Any]]) -> int:
     return total
 
 
-def exchange(sim: Simulation, moves: list[dict[str, Any]]) -> dict[str, Any]:
-    """Play the first move the engine accepts. Returns the exchange's hits removed, blows stopped or cut, and
-    HP healed, all read from the engine's events."""
-    before, mark = _blows(sim), len(sim.events)
+def _play(sim: Simulation, moves: list[dict[str, Any]]) -> Any:
     for move in moves:
         result = apply_tool(sim, "fight_move", move)
         if result.accepted:
-            break
-    else:  # pragma: no cover  (a plain move is always allowed)
-        raise AssertionError("no move was accepted")
+            return result
+    raise AssertionError("no move was accepted")  # pragma: no cover  (a plain move is always allowed)
+
+
+def exchange(sim: Simulation, moves: list[dict[str, Any]], again: Any = None) -> dict[str, Any]:
+    """Play the first move the engine accepts; after a Surge, `again()` gives the second move of the same
+    exchange (D-111). Returns the exchange's hits removed, blows stopped or cut, and HP healed, all read from
+    the engine's events."""
+    before, mark = _blows(sim), len(sim.events)
+    result = _play(sim, moves)
+    if again is not None and sim.state.fight is not None and sim.state.fight.extra_move:
+        result = _play(sim, again())
     fresh = sim.events[mark:]
     hits = sum(p["hits"] for t, p in fresh if t == "foe_hit")
     cut = _cut_blows(sim, before, fresh, str(result.data.get("summary", "")))
@@ -276,7 +295,7 @@ def fight_once(sim: Simulation, scenario: Scenario, stat: str, policy: str = "id
     _start(sim, _foes(sim, (), scenario))
     exchanges = cut = healed = 0
     while sim.state.fight is not None and not sim.state.downed and exchanges < EXCHANGE_CAP:
-        got = exchange(sim, choose_move(sim, stat, policy))
+        got = exchange(sim, choose_move(sim, stat, policy), lambda: choose_move(sim, stat, policy))
         cut, healed, exchanges = cut + got["cut"], healed + got["healed"], exchanges + 1
     ended = [p["result"] for t, p in sim.events if t == "fight_ended"]
     return {
@@ -301,19 +320,27 @@ def offense_fight(sim: Simulation, stat: str, policy: str) -> float:
         if sim.state.fight is None:
             _start(sim, _foes(sim, OFFENSE_FOES))
         sim.state.wounds = 0
-        hits += exchange(sim, choose_move(sim, stat, policy, "offense"))["hits"]
+        offense = lambda: choose_move(sim, stat, policy, "offense")  # noqa: E731
+        hits += exchange(sim, offense(), offense)["hits"]
     return hits / OFFENSE_EXCHANGES
 
 
 def defense_fight(sim: Simulation, stat: str, policy: str) -> dict[str, float]:
     """Defend against one standard foe two tiers up, who is never attacked, until Downed or DEFENSE_CAP
-    exchanges (D-110 (3)). Also the long fight Sustain reads: HP healed per exchange, and HP left after
-    SUSTAIN_AT exchanges (0 if Downed before)."""
-    _start(sim, _foes(sim, DEFENSE_FOES))
+    exchanges (D-110 (3)); a foe that falls anyway (Thorns) is replaced by a fresh one, and `xp` is set far
+    below zero as in the offense fight (D-111). Also the long fight Sustain reads: HP healed per exchange, and
+    HP left after SUSTAIN_AT exchanges (0 if Downed before)."""
+    sim.state.xp = -(10**9)
     exchanges = healed = 0
     left = 0
-    while sim.state.fight is not None and not sim.state.downed and exchanges < DEFENSE_CAP:
-        healed += exchange(sim, choose_move(sim, stat, policy, "defend"))["healed"]
+    while not sim.state.downed and exchanges < DEFENSE_CAP:
+        if sim.state.fight is None:  # D-111: a foe that falls to Thorns or the like is replaced.
+            ended = [p["result"] for t, p in sim.events if t == "fight_ended"]
+            if ended and ended[-1] != "victory":
+                break  # Fled: the measure ends.
+            _start(sim, _foes(sim, DEFENSE_FOES))
+        defend = lambda: choose_move(sim, stat, policy, "defend")  # noqa: E731
+        healed += exchange(sim, defend(), defend)["healed"]
         exchanges += 1
         if exchanges == SUSTAIN_AT:
             left = max(sim.state.hp, 0)
@@ -527,7 +554,7 @@ def render(
         "`scripts/balance_sim.py` and D-108. First-guess numbers, for the owner to read.",
         *([note] if note else []),
         "",
-        f"**Policy.** {POLICY}" + (PATH_FIRST if policy == "path-first" else ""),
+        f"**Policy.** {POLICY}" + {"path-first": PATH_FIRST, "full-kit": FULL_KIT}.get(policy, ""),
         "",
         "Columns: win rate, mean exchanges, mean HP, mana and stamina left at the fight's end "
         "(a loss counts as 0 HP).",

@@ -97,3 +97,52 @@ def test_percentile_ranks_ties_at_mid_rank() -> None:
     sim = _sim()
     assert sim.percentile(3, [1, 2, 3, 4]) == 62.5 and sim.percentile(0, [0, 0, 0, 0]) == 50.0
     assert sim.percentile(9, [1, 2, 9]) > 66.7 > sim.percentile(2, [1, 2, 9])
+
+
+def test_d111_defense_replaces_a_foe_that_falls() -> None:
+    """D-111: Thorns killed the defence fight's foe and ended the measure at 2 exchanges; a fallen foe is now
+    replaced, so the measure runs until Downed or the cap."""
+    sim = _sim()
+    rules = sim.load_rules()
+    loadout = next(lo for lo in sim.loadouts_for(rules.data, ["greenwarden"]) if lo.path == "thornguard")
+    built = sim.build(rules, loadout, 1)
+    got = sim.defense_fight(built, "resolve", "path-first")
+    fallen = [p for t, p in built.events if t == "fight_ended" and p["result"] == "victory"]
+    assert fallen and got["survived"] > 2  # A foe fell to Thorns, and the measure went on.
+    assert built.state.downed or got["survived"] == sim.DEFENSE_CAP
+
+
+def test_d111_full_kit_casts_a_held_bind() -> None:
+    """D-111: path-first never casts a Bind, so a Bind path scored no Control; full kit casts it first."""
+    sim = _sim()
+    rules = sim.load_rules()
+    loadout = next(lo for lo in sim.loadouts_for(rules.data, ["cantor"]) if lo.path == "dirgekeeper")
+    built = sim.build(rules, loadout, 1)
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
+    kit = sim.choose_move(built, "presence", "full-kit")
+    assert kit[0] == {"stat": "presence", "move": "cast", "target": "f1", "skill": "x_cantor_lament"}
+    assert all(m["move"] != "cast" for m in sim.choose_move(built, "presence", "path-first"))
+
+
+def test_d111_a_surge_plays_its_second_move_in_the_same_exchange(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """D-111: a Surge's second move belongs to the same exchange, so `exchange` plays it through `again`."""
+    sim = _sim()
+    rules = sim.load_rules()
+    loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
+    built = sim.build(rules, loadout, 1)
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
+    real = sim.apply_tool
+    played: list[str] = []
+
+    def surging(s, tool, args):  # type: ignore[no-untyped-def]
+        result = real(s, tool, args)
+        played.append(args["move"])
+        if len(played) == 1 and s.state.fight is not None:
+            s.state.fight.extra_move = True  # As a Surge leaves it.
+        return result
+
+    monkeypatch.setattr(sim, "apply_tool", surging)
+    sim.exchange(built, [{"stat": "vigor", "move": "guard"}], lambda: [{"stat": "vigor", "move": "flee"}])
+    assert played == ["guard", "flee"]  # The second move came in the same call.
