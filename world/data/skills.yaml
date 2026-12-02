@@ -2,12 +2,12 @@
 # Every skill has a form (forms.yaml); its size comes from sizes.yaml by rarity. Common skills cost 5 and
 # Uncommon 8 in their pool; Mend and Bind cool down for 2 exchanges. M3.5's batches add the rest in this shape.
 # The discovery-only skills (cordon, tidal_step, searing_mark) sit at the end; discoveries.yaml says what earns them.
-- {id: spark_bolt, name: Spark Bolt, affinity: storm, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade, wildblood]}
+- {id: spark_bolt, name: Spark Bolt, affinity: storm, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade, wildblood, gearwright]}
 - {id: chain_lightning, name: Chain Lightning, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, wildblood]}
 - {id: tideward, name: Wave Ward, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, arcanist, cantor]}
 - {id: mending_tide, name: Mending Water, affinity: tide, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [elementalist, wildblood, cantor]}
-- {id: ember_brand, name: Ember Brand, affinity: flame, form: strike, rarity: common, pool: mana, cost: 5, classes: [spellblade, elementalist]}
-- {id: iron_guard, name: Iron Guard, form: guard, rarity: common, pool: stamina, cost: 5, classes: [sellsword, warden, fistsworn, reaver, oathknight, marshal]}
+- {id: ember_brand, name: Ember Brand, affinity: flame, form: strike, rarity: common, pool: mana, cost: 5, classes: [spellblade, elementalist, hearthwright]}
+- {id: iron_guard, name: Iron Guard, form: guard, rarity: common, pool: stamina, cost: 5, classes: [sellsword, warden, fistsworn, reaver, oathknight, marshal, runesmith]}
 - {id: quiet_word, name: Quiet Word, affinity: mind, form: sense, rarity: common, pool: mana, cost: 5, classes: [arcanist, cantor, seer, inquisitor]}
 - {id: binding_thread, name: Binding Thread, affinity: binding, form: bind, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [arcanist, hexer]}
 # Discovery only (discoveries.yaml, magic S6): no class offers them.
@@ -21,14 +21,14 @@
 - {id: dread_word, name: Dread Word, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [cantor, hexer, seer]}
 # M3.5 Tier 1 class skills, batch 1 (D-087): Sellsword, Cutpurse, Elementalist, Votary, Hexer. Rules as the starter batch;
 # blurb is one line of flavour shown at the pick. Martial skills (no affinity) are Strike, Guard or Move.
-- {id: heavy_cut, name: Heavy Cut, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword], blurb: "A committed two-handed blow that goes straight through a raised guard."}
-- {id: sidestep, name: Sidestep, form: move, rarity: common, pool: stamina, cost: 5, classes: [sellsword, cutpurse, riftwalker], blurb: "Give ground at the right moment and slip out of reach."}
+- {id: heavy_cut, name: Heavy Cut, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword, runesmith], blurb: "A committed two-handed blow that goes straight through a raised guard."}
+- {id: sidestep, name: Sidestep, form: move, rarity: common, pool: stamina, cost: 5, classes: [sellsword, cutpurse, riftwalker, gearwright], blurb: "Give ground at the right moment and slip out of reach."}
 - {id: shoulder_in, name: Shoulder In, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], blurb: "Drive in behind the shoulder, knock the guard aside and cut twice."}
 - {id: hold_the_line, name: Hold the Line, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword, oathknight], blurb: "Plant the feet, set the blade, and give nothing."}
-- {id: tempered_edge, name: Tempered Edge, affinity: iron, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword, marshal], blurb: "The edge rings like a struck bell and bites through mail."}
-- {id: iron_skin, name: Iron Skin, affinity: iron, form: ward, rarity: common, pool: mana, cost: 5, classes: [sellsword, marshal], blurb: "For a breath the skin takes the grey and hardness of old iron."}
-- {id: read_the_steel, name: Read the Steel, affinity: iron, form: sense, rarity: common, pool: mana, cost: 5, classes: [sellsword, marshal], blurb: "Know a weapon by its ring: its weight, its flaws, the hand that holds it."}
-- {id: iron_bulwark, name: Iron Bulwark, affinity: iron, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [sellsword, marshal], blurb: "A wall of dark iron rises from the ground and stands a while."}
+- {id: tempered_edge, name: Tempered Edge, affinity: iron, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword, marshal, runesmith], blurb: "The edge rings like a struck bell and bites through mail."}
+- {id: iron_skin, name: Iron Skin, affinity: iron, form: ward, rarity: common, pool: mana, cost: 5, classes: [sellsword, marshal, runesmith], blurb: "For a breath the skin takes the grey and hardness of old iron."}
+- {id: read_the_steel, name: Read the Steel, affinity: iron, form: sense, rarity: common, pool: mana, cost: 5, classes: [sellsword, marshal, runesmith], blurb: "Know a weapon by its ring: its weight, its flaws, the hand that holds it."}
+- {id: iron_bulwark, name: Iron Bulwark, affinity: iron, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [sellsword, marshal, runesmith], blurb: "A wall of dark iron rises from the ground and stands a while."}
 - {id: quick_knife, name: Quick Knife, form: strike, rarity: common, pool: stamina, cost: 5, classes: [cutpurse, riftwalker], blurb: "A short blade where the armour isn't."}
 - {id: duck_and_weave, name: Duck and Weave, form: guard, rarity: common, pool: stamina, cost: 5, classes: [cutpurse], blurb: "Never where the blow lands."}
 - {id: hamstring, name: Hamstring, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], blurb: "Low and behind, where nobody guards."}
@@ -38,13 +38,13 @@
 - {id: case_the_mark, name: Case the Mark, affinity: shadow, form: sense, rarity: common, pool: mana, cost: 5, classes: [cutpurse], blurb: "See what someone carries, where they are weak and what they fear."}
 - {id: pick_the_dark, name: Pick the Dark, affinity: shadow, form: shape, rarity: common, pool: mana, cost: 5, classes: [cutpurse], blurb: "Shadow slides into a lock or under a latch and turns it from inside."}
 - {id: shadow_snare, name: Shadow Snare, affinity: shadow, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [cutpurse], blurb: "The foe's own shadow takes hold of its feet."}
-- {id: cinder_shot, name: Cinder Shot, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade], blurb: "A spat coal that sticks and keeps burning."}
-- {id: flame_curtain, name: Flame Curtain, affinity: flame, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, spellblade], blurb: "A sheet of fire drops between you and them, and stays."}
-- {id: kindle, name: Kindle, affinity: flame, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Heat a thing until it gives: a hinge, a rope, a frozen door."}
+- {id: cinder_shot, name: Cinder Shot, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade, hearthwright], blurb: "A spat coal that sticks and keeps burning."}
+- {id: flame_curtain, name: Flame Curtain, affinity: flame, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, spellblade, hearthwright], blurb: "A sheet of fire drops between you and them, and stays."}
+- {id: kindle, name: Kindle, affinity: flame, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist, hearthwright], blurb: "Heat a thing until it gives: a hinge, a rope, a frozen door."}
 - {id: frost_shell, name: Frost Shell, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A crust of ice on the arm that a blade skids off."}
 - {id: hoarfrost_grip, name: Hoarfrost Grip, affinity: frost, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Frost climbs a foe's legs and freezes it in place."}
 - {id: ice_bridge, name: Ice Bridge, affinity: frost, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Freeze a span across water or a gap, good for a few crossings."}
-- {id: feel_the_charge, name: Feel the Charge, affinity: storm, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood], blurb: "The hair lifts; every moving thing nearby tingles on the skin."}
+- {id: feel_the_charge, name: Feel the Charge, affinity: storm, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood, gearwright], blurb: "The hair lifts; every moving thing nearby tingles on the skin."}
 - {id: thunderstep, name: Thunderstep, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist, wildblood], blurb: "Gone in a crack of light, a few strides away."}
 - {id: rock_fist, name: Rock Fist, affinity: stone, form: strike, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Stone wraps the fist for one blow that guards cannot turn."}
 - {id: granite_hide, name: Granite Hide, affinity: stone, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, warden], blurb: "Grey stone flakes over the skin where the blow will land."}
@@ -82,7 +82,7 @@
 - {id: stone_grip, name: Stone Grip, affinity: stone, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [warden], blurb: "The ground closes over a foe's feet and holds."}
 - {id: cleave, name: Cleave, form: strike, rarity: common, pool: stamina, cost: 5, classes: [reaver], blurb: "A wide swing that does not care what is in the way."}
 - {id: hew, name: Hew, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], blurb: "Two hands, overhead, all the weight behind it."}
-- {id: headlong_rush, name: Headlong Rush, form: move, rarity: common, pool: stamina, cost: 5, classes: [reaver], blurb: "Charge straight through them and out the other side."}
+- {id: headlong_rush, name: Headlong Rush, form: move, rarity: common, pool: stamina, cost: 5, classes: [reaver, skinchanger], blurb: "Charge straight through them and out the other side."}
 - {id: red_mist, name: Red Mist, affinity: blood, form: sense, rarity: common, pool: mana, cost: 5, classes: [reaver], blurb: "The world narrows to the one foe that hurt you most."}
 - {id: blood_lash, name: Blood Lash, affinity: blood, form: bolt, rarity: common, pool: mana, cost: 5, classes: [reaver], blurb: "Flick blood from a wound and it flies like a thrown blade."}
 - {id: scab_over, name: Scab Over, affinity: blood, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [reaver], blurb: "The wound clots and closes by force of will."}
@@ -90,8 +90,8 @@
 - {id: bloodbind, name: Bloodbind, affinity: blood, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [reaver], blurb: "Grip the blood in a foe's veins until it stops moving."}
 - {id: aimed_shot, name: Aimed Shot, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], blurb: "Breathe out and loose between heartbeats."}
 - {id: twin_shafts, name: Twin Shafts, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [wayfinder], blurb: "Two arrows nocked as one, and both find the mark."}
-- {id: light_foot, name: Light Foot, form: move, rarity: common, pool: stamina, cost: 5, classes: [wayfinder, greenwarden], blurb: "Over roots and rubble without breaking stride."}
-- {id: take_cover, name: Take Cover, form: guard, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], blurb: "Put a tree, a rock or a wall between you and it."}
+- {id: light_foot, name: Light Foot, form: move, rarity: common, pool: stamina, cost: 5, classes: [wayfinder, greenwarden, wildkin], blurb: "Over roots and rubble without breaking stride."}
+- {id: take_cover, name: Take Cover, form: guard, rarity: common, pool: stamina, cost: 5, classes: [wayfinder, hearthwright, gearwright], blurb: "Put a tree, a rock or a wall between you and it."}
 - {id: wind_path, name: Wind Path, affinity: wind, form: shape, rarity: common, pool: mana, cost: 5, classes: [wayfinder], blurb: "The wind shows the way across: a gap leapt, a fog parted."}
 - {id: steady_note, name: Steady Note, affinity: song, form: ward, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "A held note that steadies the hands and turns a blow aside."}
 - {id: cracking_note, name: Cracking Note, affinity: song, form: bolt, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "One high note, sharp enough to crack bone."}
@@ -114,13 +114,13 @@
 - {id: turn_the_blade, name: Turn the Blade, form: guard, rarity: common, pool: stamina, cost: 5, classes: [spellblade], blurb: "Catch the blow on the flat and send it past."}
 - {id: lunge, name: Lunge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [spellblade], blurb: "Front foot, long arm, and the point arrives first."}
 - {id: disengage, name: Disengage, form: move, rarity: common, pool: stamina, cost: 5, classes: [spellblade], blurb: "One cut to make them flinch, and you are out of reach."}
-- {id: ember_mantle, name: Ember Mantle, affinity: flame, form: ward, rarity: common, pool: mana, cost: 5, classes: [spellblade], blurb: "A cloak of sparks that scorches the hand that reaches through."}
+- {id: ember_mantle, name: Ember Mantle, affinity: flame, form: ward, rarity: common, pool: mana, cost: 5, classes: [spellblade, hearthwright], blurb: "A cloak of sparks that scorches the hand that reaches through."}
 - {id: flashstep, name: Flashstep, affinity: flame, form: move, rarity: common, pool: mana, cost: 5, classes: [spellblade], blurb: "Fire bursts from the heels and throws you clear."}
 - {id: wild_swing, name: Wild Swing, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wildblood], blurb: "No form and no aim, just everything at once."}
-- {id: static_skin, name: Static Skin, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, classes: [wildblood], blurb: "Sparks crawl over the skin and bite whatever touches it."}
-- {id: jolt_awake, name: Jolt Awake, affinity: storm, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [wildblood], blurb: "A crack of lightning to the chest, and the heart pounds back to work."}
-- {id: call_the_spark, name: Call the Spark, affinity: storm, form: shape, rarity: common, pool: mana, cost: 5, classes: [wildblood], blurb: "Lightning finds the metal: a lock fuses, a chain snaps, a lamp lights."}
-- {id: seizing_arc, name: Seizing Arc, affinity: storm, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildblood], blurb: "An arc of lightning locks every muscle in a foe mid-stride."}
+- {id: static_skin, name: Static Skin, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, classes: [wildblood, gearwright], blurb: "Sparks crawl over the skin and bite whatever touches it."}
+- {id: jolt_awake, name: Jolt Awake, affinity: storm, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [wildblood, gearwright], blurb: "A crack of lightning to the chest, and the heart pounds back to work."}
+- {id: call_the_spark, name: Call the Spark, affinity: storm, form: shape, rarity: common, pool: mana, cost: 5, classes: [wildblood, gearwright], blurb: "Lightning finds the metal: a lock fuses, a chain snaps, a lamp lights."}
+- {id: seizing_arc, name: Seizing Arc, affinity: storm, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildblood, gearwright], blurb: "An arc of lightning locks every muscle in a foe mid-stride."}
 - {id: foreseen_blow, name: Foreseen Blow, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [seer], blurb: "You saw this blow a breath ago, and you are not quite where it lands."}
 - {id: glimpsed_path, name: Glimpsed Path, affinity: mind, form: move, rarity: common, pool: mana, cost: 5, classes: [seer], blurb: "Take the one way out you already saw yourself take."}
 - {id: read_the_omens, name: Read the Omens, affinity: mind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [seer], blurb: "Birds, smoke, a dropped cup: what is coming, and roughly when."}
@@ -144,8 +144,8 @@
 - {id: last_warning, name: Last Warning, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [oathknight], blurb: "One blow, slow and certain, after the foe was given its chance."}
 - {id: opening_blow, name: Opening Blow, form: strike, rarity: common, pool: stamina, cost: 5, classes: [marshal], blurb: "Strike first, and show the others where to hit."}
 - {id: take_the_high_ground, name: Take the High Ground, form: move, rarity: common, pool: stamina, cost: 5, classes: [marshal], blurb: "A few quick strides to the better ground, and the fight comes to you."}
-- {id: iron_hail, name: Iron Hail, affinity: iron, form: bolt, rarity: common, pool: mana, cost: 5, classes: [marshal], blurb: "Nails, buckles and broken blades lift from the ground and fly at a word."}
-- {id: bend_the_bar, name: Bend the Bar, affinity: iron, form: shape, rarity: common, pool: mana, cost: 5, classes: [marshal], blurb: "Iron gives under the hand: a bar parted, a chain opened, a gate forced."}
+- {id: iron_hail, name: Iron Hail, affinity: iron, form: bolt, rarity: common, pool: mana, cost: 5, classes: [marshal, runesmith], blurb: "Nails, buckles and broken blades lift from the ground and fly at a word."}
+- {id: bend_the_bar, name: Bend the Bar, affinity: iron, form: shape, rarity: common, pool: mana, cost: 5, classes: [marshal, runesmith], blurb: "Iron gives under the hand: a bar parted, a chain opened, a gate forced."}
 - {id: iron_fetters, name: Iron Fetters, affinity: iron, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [marshal], blurb: "Chains of dark iron rise from the ground and close on a foe."}
 - {id: edge_of_the_fold, name: Edge of the Fold, affinity: space, form: strike, rarity: common, pool: mana, cost: 5, classes: [riftwalker], blurb: "The knife arrives from a different side than the arm swung."}
 - {id: stitch_the_gap, name: Stitch the Gap, affinity: space, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [riftwalker], blurb: "Fold the edges of a wound together until there is no gap left."}
@@ -165,3 +165,26 @@
 - {id: overgrowth, name: Overgrowth, affinity: growth, form: shape, rarity: common, pool: mana, cost: 5, classes: [greenwarden], blurb: "Vines pull down a wall, root through a lock or climb into a ladder."}
 - {id: grasping_roots, name: Grasping Roots, affinity: growth, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [greenwarden], blurb: "Roots burst from the ground and wind up the foe's legs."}
 - {id: bramble_hedge, name: Bramble Hedge, affinity: growth, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [greenwarden], blurb: "A thicket of thorns grows waist-high in a breath."}
+# M3.5 Tier 1 class skills, batch 5 (D-097): Wildkin, Skinchanger, Hearthwright, Runesmith, Gearwright. Earlier Flame,
+# Iron and Storm skills above also list them; Beast gets its first skills here.
+- {id: rending_claws, name: Rending Claws, affinity: beast, form: strike, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "The nails thicken to claws for one raking blow."}
+- {id: viper_spit, name: Viper Spit, affinity: beast, form: bolt, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "Spit like a viper, and the venom stings where it lands."}
+- {id: thick_hide, name: Thick Hide, affinity: beast, form: ward, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "The skin toughens like an old boar's hide."}
+- {id: keen_nose, name: Keen Nose, affinity: beast, form: sense, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "Smell fear, blood and the way the quarry went."}
+- {id: running_wolf, name: Running Wolf, affinity: beast, form: move, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "Drop low and run like a wolf, faster than legs should allow."}
+- {id: lick_the_wound, name: Lick the Wound, affinity: beast, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [wildkin, skinchanger], blurb: "Tend a wound as an animal would, and it closes clean."}
+- {id: badgers_dig, name: "Badger's Dig", affinity: beast, form: shape, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], blurb: "Claws tear through earth, plaster or a rotten door."}
+- {id: pack_hold, name: Pack Hold, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildkin], blurb: "The beast at your side pins the foe by the throat."}
+- {id: circling_pack, name: Circling Pack, affinity: beast, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [wildkin], blurb: "Beasts answer the call and circle you, snarling, a living wall."}
+- {id: side_by_side, name: Side by Side, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wildkin], blurb: "You and the beast strike together, from two sides."}
+- {id: jaws_that_hold, name: Jaws That Hold, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [skinchanger], blurb: "Teeth close on a limb and do not let go."}
+- {id: maul, name: Maul, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [skinchanger], blurb: "Bear down on the foe with the whole weight of the body."}
+- {id: bound_away, name: Bound Away, form: move, rarity: common, pool: stamina, cost: 5, classes: [skinchanger], blurb: "A spring of the haunches, and suddenly you are far off."}
+- {id: warm_hearth, name: Warm Hearth, affinity: flame, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [hearthwright], blurb: "A hearth's warmth soaks into the bones and mends them."}
+- {id: read_the_embers, name: Read the Embers, affinity: flame, form: sense, rarity: common, pool: mana, cost: 5, classes: [hearthwright], blurb: "Ash and embers tell who sat here, and when they left."}
+- {id: firepot, name: Firepot, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [hearthwright], blurb: "A clay pot of oil and coals, lit and thrown."}
+- {id: nail_rune, name: Nail Rune, affinity: iron, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [runesmith], blurb: "A rune drawn in the air brands the foe and pins it like a nail."}
+- {id: rivet_the_wound, name: Rivet the Wound, affinity: iron, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [runesmith], blurb: "Iron stitches pull the wound shut, rough but sure."}
+- {id: hammer_blow, name: Hammer Blow, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [runesmith], blurb: "A smith's blow: short, square, and heavy enough to dent steel."}
+- {id: tripwire_arc, name: Tripwire Arc, affinity: storm, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], blurb: "A wire strung between two posts crackles, and nothing crosses it twice."}
+- {id: grapple_line, name: Grapple Line, form: move, rarity: common, pool: stamina, cost: 5, classes: [gearwright], blurb: "A hook, a line, a pull, and you are up and away."}

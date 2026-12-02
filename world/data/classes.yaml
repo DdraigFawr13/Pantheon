@@ -1,6 +1,6 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
-# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093, D-095; the classes with
-# skills so far).
+# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093, D-095, D-097;
+# every class but the Elementalist, which attunes elements instead).
 # New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
@@ -138,6 +138,7 @@
   name: Wildkin
   primary: presence
   secondary: agility
+  affinity: beast
   trait: "Bonded Beast: a beast companion that levels with the character"
   blurb: "The beast-bonded. Fights beside an animal companion that grows as they do."
 - id: greenwarden
@@ -151,12 +152,14 @@
   name: Skinchanger
   primary: vigor
   secondary: agility
+  affinity: beast
   trait: "Beast Form: once per fight, take a beast shape: +10 on physical checks, no spells or speech until it ends"
   blurb: "Takes a beast's shape when words run out. Teeth, claws, a nose that never lies."
 - id: hearthwright
   name: Hearthwright
   primary: intellect
   secondary: resolve
+  affinity: flame
   fragments_to_fuse: 2
   trait: "Kitcraft: +10 on crafting checks; fuses shards from 2 fragments instead of 3"
   blurb: "The maker. Brews, builds and mends, and turns shards and scraps into something useful."
@@ -164,11 +167,13 @@
   name: Runesmith
   primary: vigor
   secondary: intellect
+  affinity: iron
   trait: "Rune-Etch: once a day, inscribe a rune on an item: +5 on checks that use it until the next rest"
   blurb: "Forge and inscription. Makes weapons and armour, then writes power into them."
 - id: gearwright
   name: Gearwright
   primary: intellect
   secondary: agility
+  affinity: storm
   trait: "Contraption: prepare one device per rest (trap, flare, lockbreaker, grapple); a placed device counts as a Terrain Overcome Condition"
   blurb: "Traps, devices and clever machines. Wins by preparing the ground."
