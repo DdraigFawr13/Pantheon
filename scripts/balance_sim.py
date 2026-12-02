@@ -49,6 +49,10 @@ POLICY = (
     "(pool, cooldown) falls to the next rule. Target: the first standing foe. Stat: the class's primary. "
     f"A fight over {EXCHANGE_CAP} exchanges, or one that ends Downed or in flight, is not a win."
 )
+POLICIES = ("id-order", "path-first")  # Owner, 2026-12-02: a second round that favours path skills.
+PATH_FIRST = (
+    " **Path first** (round 2): in every rule, the path's skills come before the class's own, then id order."
+)
 
 
 @dataclass(frozen=True)
@@ -134,8 +138,10 @@ def build(rules: Rules, loadout: Loadout, seed: int) -> Simulation:
     return sim
 
 
-def _held(sim: Simulation, forms: tuple[str, ...]) -> list[str]:
+def _held(sim: Simulation, forms: tuple[str, ...], policy: str = "id-order") -> list[str]:
     held = [s for s in sim.rules.data.skills if s.id in sim.state.skills and s.form in forms]
+    if policy == "path-first":
+        return [s.id for s in sorted(held, key=lambda s: (s.path is None, s.id))]
     return [s.id for s in sorted(held, key=lambda s: s.id)]
 
 
@@ -143,7 +149,7 @@ def _form(sim: Simulation, skill_id: str) -> Skill:
     return next(s for s in sim.rules.data.skills if s.id == skill_id)
 
 
-def choose_move(sim: Simulation, stat: str) -> list[dict[str, Any]]:
+def choose_move(sim: Simulation, stat: str, policy: str = "id-order") -> list[dict[str, Any]]:
     """The policy's candidate moves, best first; the last is always a plain attack."""
     state = sim.state
     assert state.fight is not None
@@ -151,14 +157,16 @@ def choose_move(sim: Simulation, stat: str) -> list[dict[str, Any]]:
     base = {"stat": stat}
     moves: list[dict[str, Any]] = []
     if state.hp * 100 < MEND_BELOW_PERCENT * state.max_hp:
-        moves += [{**base, "move": "cast", "skill": s} for s in _held(sim, ("mend",))]
+        moves += [{**base, "move": "cast", "skill": s} for s in _held(sim, ("mend",), policy)]
     if any(f.intent == "heavy" for f in state.fight.standing):
-        moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS)]
-    moves += [{**base, "move": "attack", "target": target, "skill": s} for s in _held(sim, ATTACK_FORMS)]
+        moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS, policy)]
+    moves += [
+        {**base, "move": "attack", "target": target, "skill": s} for s in _held(sim, ATTACK_FORMS, policy)
+    ]
     return [*moves, {**base, "move": "attack", "target": target}]
 
 
-def fight_once(sim: Simulation, scenario: Scenario, stat: str) -> dict[str, Any]:
+def fight_once(sim: Simulation, scenario: Scenario, stat: str, policy: str = "id-order") -> dict[str, Any]:
     foes = [
         {"name": f"Foe {n}", "tier": 1, "threat": scenario.threat, "affinity": scenario.affinity}
         for n in range(1, scenario.count + 1)
@@ -167,7 +175,7 @@ def fight_once(sim: Simulation, scenario: Scenario, stat: str) -> dict[str, Any]
     assert started.accepted, started.reason
     exchanges = 0
     while sim.state.fight is not None and not sim.state.downed and exchanges < EXCHANGE_CAP:
-        for move in choose_move(sim, stat):
+        for move in choose_move(sim, stat, policy):
             if apply_tool(sim, "fight_move", move).accepted:
                 break
         else:  # pragma: no cover  (a plain attack is always allowed)
@@ -200,13 +208,16 @@ def simulate(
     runs: int,
     classes: Sequence[str] = (),
     scenario_ids: Sequence[str] = (),
+    policy: str = "id-order",
 ) -> list[Row]:
     scenarios = [s for s in scenarios_for(rules.data) if not scenario_ids or s.id in scenario_ids]
     rows = []
     for loadout in loadouts_for(rules.data, classes):
         stat = rules.data.class_of(loadout.class_id).primary  # type: ignore[union-attr]
         for scenario in scenarios:
-            results = [fight_once(build(rules, loadout, seed), scenario, stat) for seed in range(1, runs + 1)]
+            results = [
+                fight_once(build(rules, loadout, seed), scenario, stat, policy) for seed in range(1, runs + 1)
+            ]
 
             def mean(key: str, results: list[dict[str, Any]] = results) -> float:
                 return statistics.fmean(r[key] for r in results)
@@ -226,7 +237,9 @@ def simulate(
     return rows
 
 
-def render(rows: list[Row], rules: Rules, runs: int, date: str, note: str = "") -> str:
+def render(
+    rows: list[Row], rules: Rules, runs: int, date: str, note: str = "", policy: str = "id-order"
+) -> str:
     lines = [
         f"# Balance report {date}",
         "",
@@ -235,7 +248,7 @@ def render(rows: list[Row], rules: Rules, runs: int, date: str, note: str = "") 
         "`scripts/balance_sim.py` and D-108. First-guess numbers, for the owner to read.",
         *([note] if note else []),
         "",
-        f"**Policy.** {POLICY}",
+        f"**Policy.** {POLICY}" + (PATH_FIRST if policy == "path-first" else ""),
         "",
         "Columns: win rate, mean exchanges, mean HP, mana and stamina left at the fight's end "
         "(a loss counts as 0 HP).",
@@ -274,6 +287,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--classes", nargs="*", default=[], help="only these class ids")
     parser.add_argument("--scenarios", nargs="*", default=[], help="only these scenario ids")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "playtests", help="folder for the report")
+    parser.add_argument(
+        "--policy", choices=POLICIES, default="id-order", help="path-first favours path skills"
+    )
     parser.add_argument("--note", default="", help="a line for the report header, such as why the run count")
     return parser.parse_args(argv)
 
@@ -287,11 +303,12 @@ def load_rules() -> Rules:
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     rules = load_rules()
-    rows = simulate(rules, args.runs, args.classes, args.scenarios)
-    text = render(rows, rules, args.runs, args.date, args.note)
+    rows = simulate(rules, args.runs, args.classes, args.scenarios, args.policy)
+    text = render(rows, rules, args.runs, args.date, args.note, args.policy)
     sys.stdout.write(text)
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / f"balance-{args.date}.md").write_text(text, encoding="utf-8")
+    suffix = "" if args.policy == "id-order" else f"-{args.policy}"
+    (args.out / f"balance-{args.date}{suffix}.md").write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
