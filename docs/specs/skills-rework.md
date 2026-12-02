@@ -155,9 +155,9 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
 |---|---|---|
 | `condition` | puts `condition` on the target (or on the striking foe, from a Ward) for `exchanges`; skipped unless `when` holds | `condition`, `exchanges`, `when` |
 | `extra_hit` | +`hits` hits on a clean hit when `when` holds (`{}`: always), added in `hits_after_modifiers` after the element steps | `hits`, `when` |
-| `ignore_guard` | this attack ignores the foe's guard intent, as a Strike already does (`combat.py:68`) | none |
-| `slip` | the next `blows` blows at the character are blocked in full | `blows` |
-| `retaliate` | for `exchanges`, a foe whose blow lands on the character loses `hits` hits | `hits`, `exchanges` |
+| `ignore_guard` | this attack ignores the foe's guard intent, as a Strike already does (`combat.py:399`, `words.py:68`) | none |
+| `slip` | the blows of the next `blows` exchanges are blocked in full (the engine sums all foes' blows into one each exchange, `combat.py:525`) | `blows` |
+| `retaliate` | for `exchanges`, each foe whose blow percent was above 0 after every cut loses `hits` hits at the exchange's end | `hits`, `exchanges` |
 | `drain` | heal `percent` % of max HP for each hit dealt, when `when` holds | `percent`, `when` |
 | `regrow` | heal `percent` % of max HP at each exchange's end for `exchanges` | `percent`, `exchanges` |
 | `sustain` | once a fight, a blow that would Down the character leaves 1 HP | none |
@@ -166,18 +166,18 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
 | `extra_move` | the character takes a second move this exchange, before the foes' blows; it costs and rolls as a normal move | none |
 | `spread` | if the target has `condition`, `foes` more foes get it for the same length | `condition`, `foes` |
 | `chain` | the hit also lands on `foes` more foes that have any condition | `foes` |
-| `tether` | for the fight, each hit the character takes also costs the target `hits` hits, once per exchange | `hits` |
+| `tether` | for the fight, each exchange in which the character loses HP, the target loses `hits` hits | `hits` |
 | `blood_price` | the cost is paid in HP (the same number) instead of mana, rejected unless HP is above the cost; +`hits` hits on a clean hit | `hits` |
 | `sure_flee` | a Move with this signature flees without a check (in the flee move in `combat.py`) | none |
 | `story` | no fight rule | none |
 
-`spread` and `chain` pick standing foes in fight order, skipping the target. `when` tests: `target_has: <condition>`, `target_guarding: true`, `foe_element: [...]` (foe elements, D-078). Every effect writes one Ledger line and one fight-panel tag, such as "Burn (1) on the bandit" or "Slip: 2 blows".
+A `condition` from a Ward, Guard or Wall goes on every foe whose blow percent was above 0 that exchange. `extra_hit` acts on the primary target only, not Bolt extras or carried hits. The check bonus of `slowed` and `weakened` is computed from the foe's conditions when a check is made (not stored in `sense_bonus`), adds to it, shows as its own line, and ends with the condition. `extra_move`: after the first move resolves, `Fight.extra_move` is set and the exchange's blows wait; the next `fight_move` call is the second move, then blows resolve. `sure_flee`: the flee move skips its roll and resolves as a Triumph. `cleanse` ends exhaustion first, then the largest strain. `self_effects` tick down at each exchange's end; `scene` bonuses end at the next `_advance_time` (`tools.py:743`). `spread` and `chain` pick standing foes in fight order, skipping the target. `when` tests: `target_has: <condition>`, `target_guarding: true`, `foe_element: [...]` (foe elements, D-078). Every effect writes one Ledger line and one fight-panel tag, such as "Burn (1) on the bandit" or "Slip: 2 blows".
 
 ### Paths (`src/pantheon/engine/paths.py`, new; shaped like `engine/branches.py`)
 
 - `offer_paths(sim)`: runs when `level_up` sets level 5 (exactly 5, once in a life; called before `offer_skills`, `progression.py:244`), and from `offer_missed_picks` for saves at level 5 or higher. It acts only when `state.path is None`, no path offer is open, and the class has paths. It emits `path_offered {class, options}` with the 3 ids in `classes.yaml` order. If a skill offer comes at the same level, the path offer comes first, so the level-5 skill offer can already hold path skills.
 - `choose_path(sim, choice)`: the player command `session choose path <id>`. It emits `path_chosen {path}`. The choice is for life, with no decline (as D-077 (2)). The rejection text is `choose a or b or c`, as in `choose_branch`.
-- `progression._offer_class_skills` (`progression.py:92`): its class test (`state.class_id in s.classes`, `progression.py:97`) changes to `_class_ids(state, data) & set(s.classes)`, matching `missed_skill_offers` (`progression.py:64`), so an evolved character still gets their base class's and path's skills. A skill with a `path` is in the pool only when that path is `state.path`. A `cut` skill never is. S1 adds the `cut` filter and a "no path skill until S2" filter, so J1 holds before paths exist.
+- `progression._offer_class_skills` (`progression.py:92`): its class test (`state.class_id in s.classes`, `progression.py:97`) changes to `_class_ids(state, data) & set(s.classes)`, matching `missed_skill_offers` (`progression.py:65`), so an evolved character still gets their base class's and path's skills. A skill with a `path` is in the pool only when that path is `state.path`. A `cut` skill never is. S1 adds the `cut` filter and a "no path skill until S2" filter, so J1 holds before paths exist.
 - `GameState` gains `path: str | None = None` and `path_offers: list[str]`. The fold sets `path_offers` on `path_offered` and clears it on `path_chosen`. Old saves load with no path and get the offer through `offer_missed_picks`.
 
 ### Insight (`engine/magic.py` `count_use`, `engine/state.py`)
@@ -191,7 +191,7 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
 ### Specialities (`engine/tools.py` `_check_request` and `_train`)
 
 - `GameState` gains `specialities: dict[str, int]` (id to rank). Specialities are not `Skill` rows and never appear in class offers.
-- `request_check` gains an optional field `speciality` (the same key in the check event). It must belong to the check's `category`, or the check is rejected. The chance adds 5 × the speciality's rank on top of the category's own rank: the owner chose "adds +5 a rank on checks it fits". The check event records the speciality.
+- `request_check` gains an optional field `speciality` (the same key in the check event). It must belong to the check's `category`, or the check is rejected; it may be named when the category's own rank is 0. The chance adds 5 × the speciality's rank on top of the category's own rank: the owner chose "adds +5 a rank on checks it fits". The check event records the speciality.
 - The rank cap is the tier cap for skills (`progression.skill_rank_cap` with no affinity). `_train` (`tools.py:1085`) gets a third branch after held skills and everyday categories (`tools.py:1094`): it accepts a speciality id with D-065 (8) costs unchanged. It goes from nothing to rank 1 like an everyday skill.
 - The narrator prompt lists the character's specialities with their category. The sheet groups them under their category.
 
@@ -203,9 +203,9 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
   - there are 1 or 2 effects, all of that affinity;
   - the name and the derived id (snake case of the name) are unique against `data.skills` and `state.invented`;
   - no other invented or discovery offer is open.
-  The engine sets the rarity: Common at Tier 1, Uncommon from Tier 2 until higher-tier lists set their own cap. Its `classes` is empty. It also sets the pool (stamina for Strike, Guard and Move; else mana), the cost (Common 5, Uncommon 8) and the cooldown (2 for Mend and Bind), from the rules in the `skills.yaml` header.
-- When the tool is accepted, the engine emits `skill_invented {skill: <full Skill fields>}`. The fold stores it in `state.invented: dict[str, Skill]`, so the save carries the whole definition (GAME-05). The engine then emits `discovery_offered` for it (it uses the discovery slot, `state.discovery_offer`, but does not count as a discovery), and the player takes or declines it with `session choose discovery`. A declined invented skill stays in `state.invented`, marked `declined`, and is never offered again.
-- One lookup, `skill_data` (`engine/traits.py:32`), resolves an id from `data.skills`, then from `state.invented`. Every place that reads a held skill's data goes through it: cost, `size_of`, effects, offers, the sheet and the prompt. When a later `canon:` PR adds an invented skill to `skills.yaml` under the same id, the data row wins on load, and the invented entry is ignored.
+  The engine sets the rarity: Common at Tier 1, Uncommon from Tier 2 on, until higher-tier lists set their own cap. Its `classes` is empty. It also sets the pool (stamina for Strike, Guard and Move; else mana), the cost (Common 5, Uncommon 8) and the cooldown (2 for Mend and Bind), from the rules in the `skills.yaml` header.
+- When the tool is accepted, the engine emits `skill_invented {skill: <full Skill fields>}`. The fold stores it in `state.invented: dict[str, Skill]`, so the save carries the whole definition (GAME-05). The engine then emits `discovery_offered` for it (it uses the discovery slot, `state.discovery_offer`, but does not count as a discovery), and the player takes or declines it with `session choose discovery`. A declined invented skill stays in `state.invented`, listed in `state.invented_declined`, and is never offered again. The discovery offer, `skill_gained` and `_train` resolve it through the same lookup.
+- One lookup, `skill_data` (`engine/traits.py:32`), gains a `state` argument and resolves an id from `data.skills`, then from `state.invented`. Every place that reads a held skill's data goes through it: cost, `size_of`, effects, offers, the sheet and the prompt. When a later `canon:` PR adds an invented skill to `skills.yaml` under the same id, the data row wins on load, and the invented entry is ignored.
 - `pantheon session invented` prints each invented skill as one `skills.yaml` line, with the turn it was invented in, for the `canon:` PR.
 
 ### Balance script (`scripts/balance_sim.py`, new)
@@ -321,6 +321,7 @@ Every slice that changes rules or state bumps `RULES_VERSION` (`engine/version.p
   - `engine/tools.py`: `invent_skill`;
   - `engine/magic.py`: the lookup and the offer;
   - `engine/progression.py`: lookups;
+  - `engine/traits.py`: `skill_data` gains `state`; every caller (`magic.py`, `tools.py`, `traits.py`, `ui/cli/words.py`) passes it;
   - `engine/state.py`;
   - `engine/version.py`;
   - `ui/cli/session.py`: `invented`;
