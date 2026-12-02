@@ -1,7 +1,7 @@
 # Skills rework: the workshop list, element effects, paths, insight, everyday skills, invented skills
 
-- **Status:** Draft
-- **Planned in:** the skills workshop (https://claude.ai/artifact/NLfTThXo6mH5kQncMaPzK3, collection `skillws1`, three rounds, approved 2026-12-02 15:46Z) and the build form `skillspec1` (https://claude.ai/artifact/XcUdsheGnCEQUziV4yNkXu, answered 2026-12-02 15:58Z: every recommendation taken, paths tried first). **Decisions:** D-098; this spec's choices go into D-099 on approval.
+- **Status:** Approved 2026-12-02 (form `skillspecok`, https://claude.ai/artifact/4yGiUsU5GaTZsXEuMwKyPw: "Approved, start building"; the owner agreed with all three calls: insight may pass rarity numbers under the engine's safety caps, a path survives evolution, up to 30 fight skills may stay story-only)
+- **Planned in:** the skills workshop (https://claude.ai/artifact/NLfTThXo6mH5kQncMaPzK3, collection `skillws1`, three rounds, approved 2026-12-02 15:46Z) and the build form `skillspec1` (https://claude.ai/artifact/XcUdsheGnCEQUziV4yNkXu, answered 2026-12-02 15:58Z: every recommendation taken, paths tried first). **Decisions:** D-098; D-099.
 
 **Terms.** Words this spec takes from the magic spec (`docs/specs/magic.md`, Terms) keep their meaning there: *form*, *size*, *clean outcome*, *condition*, *exchange*, *player command*, *check step* and *scribe step*. New ones:
 - *Signature*: one of an element's three effects in `docs/specs/skills-rework/elements.yaml` (Burn, Chill, Slip...).
