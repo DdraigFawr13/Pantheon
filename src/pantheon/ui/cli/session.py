@@ -80,9 +80,9 @@ from pantheon.engine.tools import (
     use_item,
 )
 from pantheon.engine.traits import needs_attunement, trait_of
-from pantheon.memory import scenes
+from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
-from pantheon.narrator.assemble import REMINDER, assemble, due_material, state_view
+from pantheon.narrator.assemble import REMINDER, assemble, due_material, latest_rest, state_view
 from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
@@ -455,19 +455,33 @@ class Session:
         state = self.db.load_state(pending.timeline)
         out = self.console.print
         out(f"[bold]Turn {pending.turn}[/bold] · timeline {pending.timeline[:8]}")
-        recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
-        for said, narration in recent:
+        fitted = self.fit(pending, state)
+        for said, narration in fitted.recent:
             out(f"\n[dim]Earlier, the player: {escape(said)}[/dim]\n{escape(narration)}")
-        remembered = memory.context(state, self.world, self.db, pending.timeline, pending.player_input)
-        if remembered:
-            out(f"\n{escape(remembered)}")
+        if fitted.memory:
+            out(f"\n{escape(fitted.memory)}")
         backlog = len(scenes.owed_spans(self.db, pending.timeline))
         if backlog > 1:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world))}]")
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(REMINDER)}")
+        out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
+        if fitted.over:
+            cap = self.config.max_input_tokens_per_turn
+            out(escape(f"[over_budget: still over the {cap}-token cap after trimming; sent as it is.]"))
         self.next_step(pending, run)
+
+    def fit(self, pending: Pending, state: GameState) -> budget.Fit:
+        """This turn's input below the cached prefix, trimmed to the budget (M3 S3, D-086).
+
+        The brief prints it and `commit` stores its estimate as the turn's `tokens_in` (session play has
+        no provider count). Both read the same save, so they agree.
+        """
+        recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
+        layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
+        rest = latest_rest(state, self.world, pending.player_input)
+        return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def next_step(self, pending: Pending, run: Replay) -> None:
         out = self.console.print
@@ -624,7 +638,8 @@ class Session:
             narration = strip_markers(pending.narration)
         else:
             narration, shown = self.stamp_odds(pending.narration, run.sim.state)
-        record = TurnRecord(pending.turn, pending.player_input, narration, fallback, 0, 0, 0)
+        tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
+        record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored

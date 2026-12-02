@@ -234,22 +234,37 @@ class LoreIndex:
 
         `skip` is text already sent this turn (the Story so far): a chapter found in it is not sent twice.
         """
+        digests, found = self.retrieve_parts(state, summaries, player_input, last_scene, skip=skip, cap=cap)
+        return "\n\n".join([*digests, *found])
+
+    def retrieve_parts(
+        self,
+        state: GameState,
+        summaries: list[Summary],
+        player_input: str,
+        last_scene: str = "",
+        *,
+        skip: str = "",
+        cap: int = LORE_CAP,
+    ) -> tuple[list[str], list[str]]:
+        """`retrieve` in two parts: the core digests, then the matches, best rank first (S3 trims the end)."""
         self.conn.execute("DELETE FROM lore WHERE kind != ?", (_STATIC,))
         self.conn.executemany(
             "INSERT INTO lore (kind, ref, heading, body, tags) VALUES (?, ?, ?, ?, ?)",
             self._dynamic_rows(state, summaries, skip),
         )
-        parts = list(self.digests)
-        used = sum(estimate(p) + 1 for p in parts)
+        digests = list(self.digests)
+        used = sum(estimate(p) + 1 for p in digests)
+        found: list[str] = []
         terms = self.terms(state, player_input, last_scene)
         for kind, ref, heading, body in self._search(terms):
             text = self._render(kind, ref, heading, body)
             cost = estimate(text) + 1
             if used + cost > cap:
                 continue
-            parts.append(text)
+            found.append(text)
             used += cost
-        return "\n\n".join(parts)
+        return digests, found
 
     def _search(self, terms: Iterable[str]) -> list[tuple[str, str, str, str]]:
         query = " OR ".join(_quote(t) for t in terms)

@@ -981,7 +981,8 @@ class Game:
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
                 breaks=breaks,
                 owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
-                memory=memory.context(self.state, self.world, self.db, self.tid, player_input),
+                memory=memory.layers(self.state, self.world, self.db, self.tid, player_input),
+                max_input=self.config.max_input_tokens_per_turn,
             )
 
     def confirm_break(self, action: Action) -> bool:

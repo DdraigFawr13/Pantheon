@@ -342,10 +342,14 @@ class Database:
     def turns(self, timeline_id: str) -> list[TurnRecord]:
         """Every committed turn in order, for the chronicle and playtest write-ups."""
         rows = self.conn.execute(
-            "SELECT turn, player_input, narration, is_fallback FROM turn WHERE timeline_id = ? ORDER BY turn",
+            "SELECT turn, player_input, narration, is_fallback, tokens_in, tokens_cached, tokens_out"
+            " FROM turn WHERE timeline_id = ? ORDER BY turn",
             (timeline_id,),
         ).fetchall()
-        return [TurnRecord(int(r[0]), r[1], r[2], bool(r[3])) for r in rows]
+        return [
+            TurnRecord(int(r[0]), r[1], r[2], bool(r[3]), int(r[4] or 0), int(r[5] or 0), int(r[6] or 0))
+            for r in rows
+        ]
 
     def recent_turn_rows(self, timeline_id: str, count: int) -> list[tuple[int, str, str]]:
         """The last `count` turns as (turn, player_input, narration), oldest first (the phone page, D-069)."""

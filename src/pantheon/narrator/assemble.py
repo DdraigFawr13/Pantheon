@@ -16,6 +16,7 @@ from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.traits import trait_of
+from pantheon.memory import budget
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
@@ -198,9 +199,9 @@ def assemble(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
 
-    `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn
-    (`pantheon.memory.context`). They change from turn to turn, so they go in the latest message, after the
-    recent turns, and the system blocks stay cached (D-086).
+    `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn, already
+    trimmed to the budget with `recent` (`pantheon.memory.budget.fit`). They change from turn to turn, so
+    they go in the latest message, after the recent turns, and the system blocks stay cached (D-086).
     """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
     template = template.replace("`config.gameplay.violence`", f'the "{violence}" setting')
@@ -216,10 +217,17 @@ def assemble(
     messages: list[dict[str, Any]] = []
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
-    # Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
+    messages.append(
+        {"role": "user", "content": budget.latest(memory, latest_rest(state, world, player_input))}
+    )
+    return system, messages
+
+
+def latest_rest(state: GameState, world: World, player_input: str) -> str:
+    """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
+
+    Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
+    """
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
-    story = f"{memory}\n" if memory else ""
-    latest = f"{story}[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
-    messages.append({"role": "user", "content": latest})
-    return system, messages
+    return f"[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"

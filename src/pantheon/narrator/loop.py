@@ -21,9 +21,11 @@ from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
+from pantheon.memory import budget
+from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
 from pantheon.narrator import fallback
-from pantheon.narrator.assemble import assemble, state_view
+from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Summary
@@ -428,7 +430,8 @@ def take_turn(
     reroll_ask: Callable[[str], bool] | None = None,
     breaks: str | None = None,
     owed: Owed | None = None,
-    memory: str = "",
+    memory: Memory | None = None,
+    max_input: int = budget.MAX_INPUT,
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -439,12 +442,19 @@ def take_turn(
     With `breaks`, the player picked an action that breaks that Oath after seeing its price: the Breach is
     recorded first, whatever the action then rolls (Oath S5).
     With `owed` (`memory.scenes.owed`), the scribe step also asks for that summary; refused three times, the
-    engine's template is kept instead (M3, D-086). `memory` is layers 4 and 5 (`pantheon.memory.context`).
+    engine's template is kept instead (M3, D-086). `memory` is layers 4 and 5 (`pantheon.memory.layers`);
+    with `recent` it is trimmed to `max_input` estimated tokens before the first call, and a turn still over
+    is sent anyway and logs `over_budget` (S3).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
-    system, messages = assemble(state, world, recent, player_input, violence, memory=memory)
+    fitted = budget.fit(recent, memory or Memory(), latest_rest(state, world, player_input), max_input)
+    recent = fitted.recent
+    system, messages = assemble(state, world, recent, player_input, violence, memory=fitted.memory)
     run = _Turn(client, sim, max_retries, system)
+    run.log += fitted.trimmed
+    if fitted.over:
+        run.log.append(f"over_budget: input estimate {fitted.estimate} tokens, cap {max_input}")
     run.recent = [narration for _, narration in recent]
     run.locks = locks
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
