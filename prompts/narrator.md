@@ -99,8 +99,7 @@ The cached prefix ends after Canon core: add no per-turn content above that poin
 ### Canon core
 {{canon_core}}
 
-### Relevant lore and dossiers
-{{retrieved_lore}}
+{{opening_lore}}
 
-The story so far (scene and chapter summaries, M3), the character sheet and due material come with the player's latest message, and they are authoritative.
+The story so far (scene and chapter summaries), the lore and dossiers that matter this turn, the character sheet and due material come with the player's latest message, and they are authoritative.
 

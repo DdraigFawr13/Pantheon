@@ -1,6 +1,6 @@
-"""Build the prompt in fixed layers (NAR-01). The chronicle rides in the latest message (M3, D-086).
+"""Build the prompt in fixed layers (NAR-01). Memory rides in the latest message (M3, D-086).
 
-Public lore only (NAR-02).
+Public lore only (NAR-02). Lore beyond the canon core is retrieved per turn (`pantheon.memory`, slice S2).
 """
 
 from __future__ import annotations
@@ -20,8 +20,7 @@ from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
 _CANON_CORE = ("overview", "power_tiers", "pantheon")
-_LORE = ("peoples", "geography", "factions", "economy")
-_OPENING_LORE = "protagonist_seed"
+_OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is retrieved (M3 S2).
 _PROMPT = Path(__file__).resolve().parents[3] / "prompts" / "narrator.md"
 _MAX_HOOKS_SHOWN = 12
 SCENE_LENGTH = "150 to 250 words"  # The one home of the scene length (D-033 as amended by D-052).
@@ -172,9 +171,9 @@ def due_material(state: GameState, world: World) -> str:
 
 
 def prompt_lore_ids(state: GameState) -> tuple[str, ...]:
-    """The retrieved-lore entries this state puts in the prompt."""
-    opening = not state.offer_resolved or (state.awakened and not state.suggested)  # Until the first scene.
-    return ((_OPENING_LORE,) if opening else ()) + _LORE
+    """The lore entries this state puts in the system block: the opening's, until the first scene."""
+    opening = not state.offer_resolved or (state.awakened and not state.suggested)
+    return _OPENING_LORE if opening else ()
 
 
 def _public_body(world: World, entry_id: str) -> str:
@@ -195,12 +194,13 @@ def assemble(
     player_input: str,
     violence: str = "moderate",
     *,
-    chronicle: str = "",
+    memory: str = "",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
 
-    `chronicle` is the Story so far (`memory.budget.chronicle`). It changes when a scene is summarised, so
-    it goes in the latest message, after the recent turns, and the system blocks stay cached (D-086).
+    `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn
+    (`pantheon.memory.context`). They change from turn to turn, so they go in the latest message, after the
+    recent turns, and the system blocks stay cached (D-086).
     """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
     template = template.replace("`config.gameplay.violence`", f'the "{violence}" setting')
@@ -208,7 +208,7 @@ def assemble(
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
-    rest = rest.replace("{{retrieved_lore}}", lore)
+    rest = rest.replace("{{opening_lore}}", lore)
     system: list[dict[str, Any]] = [
         {"type": "text", "text": prefix + canon, "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": rest.strip()},
@@ -219,7 +219,7 @@ def assemble(
     # Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
-    story = f"[Story so far:\n{chronicle}]\n" if chronicle else ""
+    story = f"{memory}\n" if memory else ""
     latest = f"{story}[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
     messages.append({"role": "user", "content": latest})
     return system, messages
