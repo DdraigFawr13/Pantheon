@@ -25,7 +25,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import talents
+from pantheon.engine import effects, talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
@@ -121,7 +121,7 @@ from pantheon.ui.cli.app import (
 )
 from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
 from pantheon.world.loader import World, load_world
-from pantheon.world.schemas import OATH_LEVELS, GameData
+from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
 
 PLAYING = ".playing"
 _RECENT_SHOWN = 2
@@ -145,7 +145,14 @@ def god_codex_lines(world: World) -> dict[str, str]:
 
 
 # The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-078).
-_CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end"}
+_CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end", "strays": "its blow is lost 1 time in 2"}
+
+
+def _condition_chip(known: Condition) -> str:
+    """The fight panel's words for what a condition does, from its data (magic S3; D-102)."""
+    if known.blow_cut or known.check_bonus:
+        return f"its blows -{known.blow_cut}, checks against it +{known.check_bonus}"
+    return _CONDITION_CHIP.get(known.effect, "")
 
 
 class SessionError(RuntimeError):
@@ -1456,6 +1463,7 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
+            "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0],
             "foes": [
                 {
                     "id": f.id,
@@ -1487,20 +1495,18 @@ class Session:
             }
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
         shown["condition_list"] = [
-            {"name": k.name, "left": left, "does": _CONDITION_CHIP.get(k.effect, "")}
-            for k, left in listed
-            if k is not None
+            {"name": k.name, "left": left, "does": _condition_chip(k)} for k, left in listed if k is not None
         ]
-        effects = {k.effect: k.name for k, _ in listed if k is not None}
+        by_effect = {k.effect: k.name for k, _ in listed if k is not None}
         intent = next(i for i in data.combat.intents if i.id == foe.intent)
         notes = []
-        if "no_blow" in effects:
+        if "no_blow" in by_effect:
             guard = ", and its guard takes no hit off" if intent.guards else ""
-            notes.append(f"{effects['no_blow']}: no blow{guard}")
-        elif "no_guard" in effects and intent.guards:
-            notes.append(f"{effects['no_guard']}: its guard takes no hit off")
-        if "half_blow" in effects and intent.damage_percent and "no_blow" not in effects:
-            notes.append(f"{effects['half_blow']}: half damage")
+            notes.append(f"{by_effect['no_blow']}: no blow{guard}")
+        elif "no_guard" in by_effect and intent.guards:
+            notes.append(f"{by_effect['no_guard']}: its guard takes no hit off")
+        if "half_blow" in by_effect and intent.damage_percent and "no_blow" not in by_effect:
+            notes.append(f"{by_effect['half_blow']}: half damage")
         if notes:
             shown["intent_note"] = "; ".join(notes)
         return shown

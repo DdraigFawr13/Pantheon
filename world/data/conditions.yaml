@@ -3,7 +3,20 @@
 # before the victory test); half_blow (its blow percent is halved, rounded down); no_guard (its guard takes
 # no hit off attacks). A clean Bolt or Strike of an affinity in applied_by puts the condition on its target
 # for hit_exchanges; Bind holds whatever its affinity, for its size row's condition_exchanges.
+# Skills rework S3 (D-102): slowed and weakened cut the foe's blow by blow_cut points and add check_bonus to checks
+# against it; strays loses its blow 1 in 2 (the `world` stream); ends_on_hit ends the condition when the foe
+# takes a hit. The rows below `shaken` have no applied_by: only a signature (effects.yaml) puts them on a foe.
 - {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2}
 - {id: burning, name: burning, effect: lose_hit, applied_by: [flame], hit_exchanges: 1}
 - {id: blinded, name: blinded, effect: half_blow, applied_by: [light], hit_exchanges: 2}
 - {id: shaken, name: shaken, effect: no_guard, applied_by: [mind], hit_exchanges: 2}
+- {id: chilled, name: chilled, effect: slowed, blow_cut: 5, check_bonus: 10}
+- {id: prone, name: prone, effect: half_blow}
+- {id: bleeding, name: bleeding, effect: lose_hit}
+- {id: frightened, name: frightened, effect: no_blow}
+- {id: confused, name: confused, effect: strays}
+- {id: cursed, name: cursed, effect: weakened, blow_cut: 5, check_bonus: 5}
+- {id: withered, name: withered, effect: weakened, blow_cut: 5, check_bonus: 5}
+- {id: lulled, name: lulled, effect: no_blow, ends_on_hit: true}
+- {id: sundered, name: sundered, effect: no_guard}
+- {id: disarmed, name: disarmed, effect: half_blow}

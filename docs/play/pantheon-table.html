@@ -706,6 +706,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const extra = [f.momentum ? `Momentum +${f.momentum}` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
     if (extra) head.append(el("span", null, extra));
     box.append(head);
+    // Skills rework S3: signatures up on the character (Slip, Bulwark...), one chip each, with what is left.
+    if ((f.effects || []).length) {
+      const mine = el("div", "foe"); mine.append(el("span", "fname", "You"));
+      const c = el("span", "conds"); f.effects.forEach((t) => c.append(el("span", "cond", t))); mine.append(c); box.append(mine);
+    }
     (f.foes || []).forEach((foe) => {
       const row = el("div", "foe");
       row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "pips", "●".repeat(foe.hits_left)));

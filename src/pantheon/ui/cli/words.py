@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine.magic import has_effect, hit_conditions, hit_length, size_of
+from pantheon.engine import effects
+from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData, Skill
@@ -34,8 +35,7 @@ def _exchanges(n: int) -> str:
 
 def _guarding(data: GameData, foe: Any) -> bool:
     """Mirrors combat's guard rule: a guard intent takes a hit off attacks unless held or shaken."""
-    intent = next(i for i in data.combat.intents if i.id == foe.intent)
-    return bool(intent.guards) and not has_effect(data, foe, "no_blow", "no_guard")
+    return guarding(data, foe)
 
 
 def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) -> str:
@@ -51,9 +51,10 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         if skill is not None and skill.form in ("ward", "guard", "wall"):
             bonus = f" {skill.name} adds {size_of(state, data, skill.id)['ward_bonus']} % more."
         cost = table.block_percent["success_at_cost"]
-        return f"Blocks every blow on a success, {cost} % at a cost.{bonus}"
+        return f"Blocks every blow on a success, {cost} % at a cost.{bonus}{_signatures(state, data, skill)}"
     if move == "flee":
-        return "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
+        got = "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
+        return got + _signatures(state, data, skill)
     if move == "cast" and skill is not None:
         return _cast_rule(state, data, skill)
     return ""
@@ -65,7 +66,8 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     form = skill.form if skill is not None else None
     sized = size_of(state, data, skill.id) if skill is not None else {}
     plus = 1 if form == "strike" and sized.get("rarity") != "common" else 0
-    guarded = foe is not None and form != "strike" and _guarding(data, foe)
+    melts = effects.ignores_guard(effects.active(state, data, skill)) if form in effects.HIT_FORMS else False
+    guarded = foe is not None and form != "strike" and not melts and _guarding(data, foe)
     minus = 1 if guarded else 0
     clean = max(0, table.attack_hits["success"] + plus - minus)
     top = max(0, table.attack_hits["triumph"] + plus - minus)
@@ -81,6 +83,7 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
             text += f" A clean hit leaves it {' and '.join(conds)}."
         if form == "bolt" and sized.get("extra_targets"):
             text += f" Also hits {sized['extra_targets']} more foe."
+        text += _signatures(state, data, skill)
     return text[0].upper() + text[1:]
 
 
@@ -93,8 +96,15 @@ def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
         return f"On a success, +{size['sense_bonus']} on every check against that foe this fight.{tail}"
     if skill.form == "bind":
         held = _exchanges(size["condition_exchanges"])
-        return f"On a success, holds that foe for {held}: it cannot strike."
+        return f"On a success, holds that foe for {held}: it cannot strike.{_signatures(state, data, skill)}"
     return ""
+
+
+def _signatures(state: GameState, data: GameData, skill: Skill | None) -> str:
+    """The skill's element signatures, worded by `effects.preview`, which the commit's Ledger tags match
+    (GAME-02)."""
+    line = effects.preview_line(state, data, skill)
+    return f" Signature: {line}." if line else ""
 
 
 def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
@@ -128,6 +138,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
             does += f"; a clean hit leaves the foe {' and '.join(conds)}"
         if skill.form == "bolt" and size["extra_targets"]:
             does += f" and reaches {size['extra_targets']} more foe"
+    does += _signatures(state, data, skill).rstrip(".").replace(" Signature:", "; signature:")
     uses = [p.id for p in data.purposes if skill.form in p.forms]
     outside = f" Outside fights: {', '.join(uses)}." if uses else ""
     flavour = f" {skill.blurb}" if skill.blurb else ""

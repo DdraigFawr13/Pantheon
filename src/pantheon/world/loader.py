@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData
+from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData
 
 
 class CanonError(ValueError):
@@ -194,6 +194,7 @@ _TABLES = (
     "purposes",
     "sizes",
     "conditions",
+    "effects",
     "elements",
     "backlash",
     "skills",
@@ -267,13 +268,47 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         for c in data.classes
         if c.affinity is not None and c.affinity not in affinities
     ]
-    problems += _path_problems(data)
+    problems += _path_problems(data) + _effect_problems(data, affinities)
     return (
         problems
         + _talent_problems(data, affinities, classes)
         + _discovery_problems(data, affinities)
         + _branch_problems(data, affinities)
     )
+
+
+def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Signatures and the skills that use them agree (docs/specs/skills-rework.md, Data; D-102)."""
+    problems = ["effect ids must be unique"] if len({e.id for e in data.effects}) != len(data.effects) else []
+    conditions = {c.id for c in data.conditions}
+    for effect in data.effects:
+        if effect.affinity not in affinities:
+            problems.append(f"effect {effect.id}: unknown affinity {effect.affinity}")
+        named = effect.params.get("condition")
+        if named is not None and named not in conditions:
+            problems.append(f"effect {effect.id}: unknown condition {named}")
+        when = effect.params.get("when", {})
+        problems += [
+            f"effect {effect.id}: unknown test {k} in when"
+            for k in (when if isinstance(when, dict) else ())
+            if k not in EFFECT_WHEN
+        ]
+        problems += [
+            f"effect {effect.id}: grows {k}, which is not a number in params"
+            for k in effect.grows
+            if not isinstance(effect.params.get(k), int)
+        ]
+    known = {e.id: e for e in data.effects}
+    for skill in data.skills:
+        if len(skill.effects) > 2 or len(set(skill.effects)) != len(skill.effects):
+            problems.append(f"skill {skill.id}: effects are 0 to 2 different signatures")
+        for effect_id in skill.effects:
+            found = known.get(effect_id)
+            if found is None:
+                problems.append(f"skill {skill.id}: unknown effect {effect_id}")
+            elif found.affinity != skill.affinity:
+                problems.append(f"skill {skill.id}: effect {effect_id} is {found.affinity}, not its affinity")
+    return problems
 
 
 def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:

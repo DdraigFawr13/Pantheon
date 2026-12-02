@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import effects, talents
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import pay_kills, victory_loot
@@ -18,8 +18,10 @@ from pantheon.engine.magic import (
     CLEAN,
     HELD,
     apply_condition,
+    blow_cut,
     bolt_targets,
     extra_count,
+    guarding,
     has_effect,
     hit_conditions,
     hit_length,
@@ -147,6 +149,9 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
         percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
     if fight and fight.wall:
         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
+    if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
+        percent = max(0, percent - sum(n for _, n in effects.bonus_of(fight, "defence")))
+    percent = max(0, percent - blow_cut(sim.rules.data, foe))
     if has_effect(sim.rules.data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
     return percent
@@ -217,11 +222,14 @@ def _end_exchange(
     dropped: int = 0,
     struck: bool = False,
     walled: bool = False,
+    hitters: Sequence[Foe] = (),
 ) -> None:
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
+    dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
     pay_kills(sim)  # Each foe's XP as it falls (D-080 (8)).
     wall = {"wall": 0} if state.fight.wall and not walled else {}
@@ -280,8 +288,7 @@ def _taken(name: str, hits: int, left: int, how: str = "") -> str:
 
 def _guarded(data: GameData, foe: Foe) -> bool:
     """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
-    guards = next(i for i in data.combat.intents if i.id == foe.intent).guards
-    return bool(guards) and not has_effect(data, foe, "no_blow", "no_guard")
+    return guarding(data, foe)
 
 
 def _element_named(data: GameData, foe: Foe, mine: list[str], element: str | None) -> str | None:
@@ -309,7 +316,7 @@ def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None
 
 
 def _land(
-    sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any]
+    sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any], plus: int = 0
 ) -> tuple[int, str, int]:
     """A hit after guard: its element and pair steps, the clamp, then `foe_hit` (Build rules, hit order).
 
@@ -317,7 +324,7 @@ def _land(
     clamp left over)."""
     data = sim.rules.data
     mine = skill_affinities(sim.state, data, skill) if skill is not None else []
-    wanted, element, pair = hits_after_modifiers(data, foe, skill, hits, mine)
+    wanted, element, pair = hits_after_modifiers(data, foe, skill, hits, mine, plus)
     hits = min(wanted, foe.hits_left)
     affinity = _element_named(data, foe, mine, element)
     why = [
@@ -333,6 +340,10 @@ def _land(
     ended = pair_ends(data, pair)
     if hits and ended and foe.conditions.get(ended):
         sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
+    for name in sorted(foe.conditions):  # A lulled foe wakes when it is hit (`ends_on_hit`, D-102).
+        known = data.condition_of(name)
+        if hits and known is not None and known.ends_on_hit and foe.conditions[name] > 0:
+            sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": name})
     said = ", ".join(w for w in why if w)
     return hits, f" ({said})" if said else "", wanted - hits
 
@@ -384,6 +395,9 @@ def _attack(
     foe = foe_of(state.fight, target)
     form = skill.form if skill is not None and outcome in CLEAN else None
     size = size_of(state, data, skill.id) if skill is not None and form else {}
+    acts = effects.active(state, data, skill) if form in effects.HIT_FORMS else []
+    seen = effects.facts(data, foe)  # What the signatures' `when` read, before this hit changes the foe.
+    plus = effects.extra_hits(acts, seen)
     hits = table.attack_hits[outcome.value]
     trait = trait_of(state, data)
     if trait and state.fight.ambush and not state.fight.opened:
@@ -395,12 +409,18 @@ def _attack(
         struck = True
     if form == "strike" and size["rarity"] != "common":
         hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
-    if form != "strike" and _guarded(data, foe):
+    melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
+    if form != "strike" and _guarded(data, foe) and not effects.ignores_guard(acts):
         hits = max(0, hits - 1)
-    hits, why, spare = _land(sim, foe, hits, skill, {})
+    plus_tag = (
+        {"tag": next(a.tag for a in acts if a.kind == "extra_hit" and effects.holds(a.params, seen))}
+        if plus
+        else {}
+    )
+    hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
-    words = [_taken(foe.name, hits, left, why)]
+    words = [*melted, _taken(foe.name, hits, left, why)]
     if outcome is Outcome.TRIUMPH and spare and not left:
         carried, carry_words = _carry(
             sim, foe, min(spare, table.attack_hits["triumph"] - table.attack_hits["success"])
@@ -430,6 +450,14 @@ def _attack(
         added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
         if added and foe.hits_left:
             words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
+        words += effects.on_hit(sim, foe, skill, acts, seen)  # A clean hit's signatures (D-102).
+        for other, a in effects.chain_targets(state.fight, foe, acts):
+            got, why_chain, _ = _land(
+                sim, other, 0 if _guarded(data, other) else 1, skill, {"source": "chain", "tag": a.tag}
+            )
+            dropped += 1 if got and not other.hits_left else 0
+            words.append(_taken(other.name, got, other.hits_left, f" from {a.effect.name}{why_chain}"))
+        effects.story_line(sim, skill, acts)
     return words, hits, left, dropped, struck
 
 
@@ -475,11 +503,14 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
         sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": size["sense_bonus"]})
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
     extra = bolt_targets(state.fight, foe.id, extra_count(state, data, skill))  # An extra_target Talent.
+    seen = effects.facts(data, foe)
     if foe.id in state.fight.held_last:
         said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
     else:
         sim.emit("form_applied", {**applied, "foe": foe.id, "cancelled": [foe.id]})
         said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
+    if foe.conditions.get(HELD, 0) > 0:  # Its signatures go on a foe that is held (D-102).
+        said += effects.on_bind(sim, foe, effects.active(state, data, skill), seen)
     return said + [apply_condition(sim, other, HELD, size["condition_exchanges"]) or "" for other in extra]
 
 
@@ -521,7 +552,22 @@ def resolve_exchange(
             words.append(f"The spell's edge wards {block} percent of what comes.")
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
     if ended is None:
+        strayed = effects.stray(sim, [f for f in acting if _blow_percent(sim, f) > 0])
+        words += [f"{f.name}'s blow strays." for f in strayed]
+        acting = [f for f in acting if f not in strayed]
         words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
+    hitters = [f for f in acting if _blow_percent(sim, f) > 0] if ended is None else []
+    if skill is not None and skill.form in effects.SELF_FORMS and ended is None:
+        said, second = effects.on_cast(
+            sim, skill, outcome, effects.active(state, sim.rules.data, skill), hitters, state.fight.extra_move
+        )
+        words += said
+        if second:  # A Surge: the second move comes before the foes' blows (D-102).
+            return _first_of_two(sim, words, hits, left)
+    slip = effects.slipping(state.fight)
+    if slip and hitters:
+        block = 100
+        words.append(f"{slip}: the blows slide off.")
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
     stands = state.fight.stands_used
     damage = _hurt(sim, percent, "blows in the exchange")
@@ -541,7 +587,7 @@ def resolve_exchange(
         [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
     )
     hp = state.hp
-    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled)
+    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled, hitters)
     words.append(_mended(sim, hp))
     words += [
         f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
@@ -558,6 +604,23 @@ def resolve_exchange(
         "hp": state.hp,
         "max_hp": state.max_hp,
         "fight_over": state.fight is None,
+        "summary": " ".join(w for w in words if w),
+    }
+
+
+def _first_of_two(sim: Simulation, words: list[str], hits: int, left: int) -> dict[str, Any]:
+    """A Surge's first move is done: the exchange's blows wait for the second move (D-102)."""
+    state = sim.state
+    words.append("The character takes a second move before the foes strike.")
+    return {
+        "hits": hits,
+        "foe_hits_left": left,
+        "block_percent": 0,
+        "damage": 0,
+        "hp": state.hp,
+        "max_hp": state.max_hp,
+        "fight_over": False,
+        "second_move": True,
         "summary": " ".join(w for w in words if w),
     }
 
