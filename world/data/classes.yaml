@@ -1,5 +1,6 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
-# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093; the classes with skills so far).
+# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093, D-095; the classes with
+# skills so far).
 # New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
@@ -26,12 +27,14 @@
   name: Oathknight
   primary: vigor
   secondary: presence
+  affinity: light
   trait: "Sworn Edge: +10 on checks that honour an Oath's Burden; may spend mana to heal an ally by touch"
   blurb: "The holy warrior. Fights for a god's Oath and draws strength from keeping it."
 - id: marshal
   name: Marshal
   primary: presence
   secondary: vigor
+  affinity: iron
   trait: "Rally: allies who can hear get +5 on checks; once per fight, one ally acts again"
   blurb: "The captain. Makes everyone around them braver, sharper and better placed."
 - id: fistsworn
@@ -73,6 +76,7 @@
   name: Riftwalker
   primary: agility
   secondary: presence
+  affinity: space
   trait: "Fold Step: once per fight, step through space to any point in sight; senses a rift's core within a floor"
   blurb: "Reads rift currents and steps through the folds in space they leave behind."
 - id: arcanist
@@ -127,6 +131,7 @@
   name: Gravewalker
   primary: resolve
   secondary: intellect
+  affinity: death
   trait: "Ancestral Voice: may question the spirits of the dead; Death and Spirit skills cost 20 % less"
   blurb: "The speaker for the dead. Talks with spirits and works death and ancestor magic."
 - id: wildkin
@@ -139,6 +144,7 @@
   name: Greenwarden
   primary: resolve
   secondary: agility
+  affinity: growth
   trait: "Old Growth: +10 on checks in the wild; Growth and Life skills cost 20 % less"
   blurb: "The druid. Plants, weather and healing, strongest far from walls."
 - id: skinchanger
