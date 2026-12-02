@@ -69,6 +69,16 @@ class World:
     def by_id(self, entry_id: str) -> LoreEntry:
         return next(e for e in self.lore if e.id == entry_id)
 
+    def secret_gates(self) -> tuple[tuple[str, Node], ...]:
+        """The `world/secret/` entries and their parsed gates, by id; sealed canon is never here (NAR-02)."""
+        return tuple(
+            sorted(
+                (e.id, e.gate)
+                for e in self.lore
+                if e.visibility == "secret" and e.type != "sealed-lore" and e.gate is not None
+            )
+        )
+
 
 def _split(text: str, path: Path) -> tuple[dict[str, object], str]:
     if not text.startswith("---\n"):

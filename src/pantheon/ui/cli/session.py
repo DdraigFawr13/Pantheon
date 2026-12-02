@@ -65,6 +65,7 @@ from pantheon.engine.progression import (
     offer_missed_picks,
     pick_skill,
 )
+from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Foe, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
@@ -277,6 +278,7 @@ class Session:
         return Simulation(self.db.load_state(tid), rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
+        release(sim)
         if sim.events:
             self.db.commit_events(self.timeline(), sim.turn, sim.events, sim.rng.state())
 
@@ -641,6 +643,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )

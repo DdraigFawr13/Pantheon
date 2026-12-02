@@ -17,13 +17,21 @@ __all__ = ["Memory", "context", "layers"]
 
 
 def layers(state: GameState, world: World, db: Database, tid: str, player_input: str) -> Memory:
-    """Layers 4 and 5 in parts: the Story so far, the core digests, then lore and dossiers by FTS5 rank."""
+    """Layers 4 and 5 in parts: the Story so far, the core digests, then lore and dossiers by FTS5 rank.
+
+    A secret released in the open scene (after the last scene summary) leads the retrieved part (D-094)."""
     summaries = db.summaries(tid)
     story = budget.chronicle_kept(summaries)
     last = db.recent_turns(tid, 1)
     last_scene = last[-1][1] if last else ""
+    scenes_done = max((s.span_end for s in summaries if s.level == "scene"), default=0)
+    fresh = [
+        str(e["payload"]["id"])
+        for e in db.events(tid)
+        if e["type"] == "secret_released" and int(e["turn"]) > scenes_done
+    ]
     digests, found = lore.index_for(world).retrieve_parts(
-        state, summaries, player_input, last_scene, skip=budget.story_text(story)
+        state, summaries, player_input, last_scene, skip=budget.story_text(story), fresh=fresh
     )
     return Memory(story, digests, found)
 

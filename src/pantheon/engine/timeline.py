@@ -10,6 +10,7 @@ from typing import Any
 from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STANDING_MAX, STANDING_MIN, EventRecord, GameState, apply_event
+from pantheon.world.gates import Node
 from pantheon.world.schemas import GameData
 
 
@@ -23,6 +24,7 @@ class Rules:
     flag_setters: dict[str, str]
     permadeath: bool = False
     flag_roles: dict[str, str] = field(default_factory=dict)  # Flag key to the NPC role that opens it.
+    secret_gates: tuple[tuple[str, Node], ...] = ()  # `world/secret/` ids and gates, by id (M3 S4).
 
 
 @dataclass(frozen=True)
