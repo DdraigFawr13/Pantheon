@@ -94,7 +94,7 @@ At awakening (Level 1, at creation) the character takes a **base class**. A clas
 | Inquisitor | Intellect / Presence | **Studied Mark:** after one exchange or scene observing a target, +10 on all checks against it |
 | Riftwalker | Agility / Presence | **Fold Step:** once per fight, step through space to any point in sight; senses a rift's core within a floor |
 | Arcanist | Intellect / Resolve | **Spellbook:** one extra skill offered at each skill pick |
-| Elementalist | Intellect / Vigor | **Attuned:** choose Flame, Frost, Storm, Stone, Wind or Tide at awakening; spells of that element cost 20 % less mana and get +5 |
+| Elementalist | Intellect / Vigor | **Attuned:** choose Flame, Frost, Storm, Stone, Wind or Water at awakening; spells of that element cost 20 % less mana and get +5 |
 | Wildblood | Presence / Vigor | **Surge:** may spend HP instead of mana to cast |
 | Cantor | Presence / Intellect | **Carrying Voice:** Song skills cost 20 % less mana and reach everyone who can hear |
 | Seer | Presence / Intellect | **Glimpse:** once per scene, before a check is rolled, learn whether it would succeed and choose whether to go on |
@@ -118,7 +118,7 @@ At awakening (Level 1, at creation) the character takes a **base class**. A clas
 
 Twenty magic types: **15 basic** and **5 rare**.
 
-- **Basic:** Flame, Frost, Tide, Storm, Wind, Stone, Iron, Growth, Beast, Light, Shadow, Life, Death, Mind, Song.
+- **Basic:** Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth, Beast, Light, Shadow, Life, Death, Mind, Song.
 - **Rare:** Binding, Space, Blood, Spirit, and one rare affinity the Ledger does not name.
 
 Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions and rare deeds. At Tier 2 a character picks a **branch**, a sub-affinity of their main affinity (for example Storm into Thunder) that strengthens one form of its skills (`world/data/branches.yaml`). The Unwritten have no Tier 2 and no branch.

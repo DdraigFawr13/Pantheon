@@ -388,6 +388,11 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     return f"{head}: " + (" ".join(part for part in (flavour, cost) if part) or p["row"].replace("_", " "))
 
 
+def _element(data: GameData | None, affinity: str) -> str:
+    """An affinity as the player reads it (D-088); without game data, the id capitalised."""
+    return data.affinities.label(affinity) if data is not None else affinity.capitalize()
+
+
 def _branch_name(data: GameData | None, branch_id: str) -> str:
     found = branch_of(data, branch_id) if data is not None else None
     return found.name if found else branch_id
@@ -508,13 +513,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "branch_offered":
                 named = [_branch_name(data, b) for b in p["options"]]
                 lines.append(
-                    f"[bold]Branch:[/bold] {p['affinity'].capitalize()} opens into {' or '.join(named)}"
+                    f"[bold]Branch:[/bold] {_element(data, p['affinity'])} opens into {' or '.join(named)}"
                 )
             case "branch_chosen":
                 picked = _branch_name(data, p["branch"])
-                lines.append(f"[bold]Branch:[/bold] {picked}, a branch of {p['affinity'].capitalize()}")
+                lines.append(f"[bold]Branch:[/bold] {picked}, a branch of {_element(data, p['affinity'])}")
             case "affinity_raised":
-                lines.append(f"[bold]Affinity:[/bold] {p['affinity']} rank {p['rank']}")
+                lines.append(
+                    f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
+                )
             case "shard_gained":
                 lines.append(f"Shard: {p['target']} ({p['rarity']})")
             case "title_earned":
@@ -553,7 +560,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Petition {'granted' if p['granted'] else 'not granted'} ({p['reason']})")
             case "fight_started":
                 foes = ", ".join(
-                    f["name"] + (f" ({f['affinity'].capitalize()})" if f.get("affinity") else "")
+                    f["name"] + (f" ({_element(data, f['affinity'])})" if f.get("affinity") else "")
                     for f in p["foes"]
                 )
                 lines.append(f"[bold]A fight begins:[/bold] {foes}")
@@ -570,7 +577,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "item_unequipped":
                 lines.append(f"Took off the {p['slot']}")
             case "attuned":
-                lines.append(f"[bold]Attuned:[/bold] {p['element'].capitalize()}")
+                lines.append(f"[bold]Attuned:[/bold] {_element(data, p['element'])}")
             case "trait_used":
                 target = f" on {p['foe']}" if p.get("foe") else ""
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
@@ -674,7 +681,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_class(sim, _pick(ask, console, "Choose your class", classes))
     trait = trait_of(sim.state, data)
     if trait is not None and needs_attunement(sim.state, data):
-        elements = [(e, e.capitalize()) for e in trait.attunements]
+        elements = [(e, data.affinities.label(e)) for e in trait.attunements]
         choose_attunement(sim, _pick(ask, console, f"{trait.name}: choose your element", elements))
     if sim.state.needs_profession:
         professions = [(p, p) for p in data.professions.all()]
@@ -691,7 +698,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_discovery(sim, _pick(ask, console, "Your practice opens a new skill", options))
     if sim.state.branch_offers:
         branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
-        picks = [(b.id, f"{b.name}: {branch_rule(b)}") for b in branch_list]
+        picks = [(b.id, f"{b.name}: {branch_rule(b, data)}") for b in branch_list]
         choose_branch(sim, _pick(ask, console, "Your affinity branches", picks))
     if sim.state.needs_evolution:
         evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
