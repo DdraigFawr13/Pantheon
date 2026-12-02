@@ -1,0 +1,155 @@
+# Proposed roles for the role grading (D-110). A PROPOSAL from Claude, drawn from each class's blurb and each path's
+# style text (world/data/classes.yaml); the owner approves or changes them later on a form. Not canon, so it lives
+# here and not in world/. Per class: `class: [primary, secondary]` and `paths: {path id: [primary, secondary]}`.
+# Roles: offense, defense, control, sustain, utility. Support (helping allies) is graded through sustain and control
+# until fights have allies (D-110 (1)).
+sellsword:
+  class: [offense, defense]
+  paths:
+    duelist: [offense, defense]
+    bladestorm: [offense, control]
+    bodyguard: [defense, sustain]
+reaver:
+  class: [offense, defense]
+  paths:
+    bloodrager: [offense, sustain]
+    headtaker: [offense, control]
+    ironhide: [defense, sustain]
+warden:
+  class: [defense, control]
+  paths:
+    stoneshield: [defense, sustain]
+    guardian: [defense, sustain]
+    bastion: [control, defense]
+oathknight:
+  class: [offense, sustain]
+  paths:
+    shield_of_the_faith: [defense, sustain]
+    avenger: [offense, control]
+    pilgrim: [sustain, defense]
+marshal:
+  class: [control, sustain]
+  paths:
+    vanguard: [offense, defense]
+    tactician: [control, utility]
+    quartermaster: [sustain, defense]
+fistsworn:
+  class: [offense, defense]
+  paths:
+    open_hand: [defense, control]
+    storm_fist: [offense, control]
+    still_mountain: [defense, control]
+spellblade:
+  class: [offense, control]
+  paths:
+    flamedancer: [offense, control]
+    runeblade: [offense, utility]
+    arcane_knight: [defense, offense]
+cutpurse:
+  class: [offense, utility]
+  paths:
+    knife: [offense, utility]
+    grifter: [utility, control]
+    roofrunner: [utility, defense]
+wayfinder:
+  class: [offense, utility]
+  paths:
+    sharpshooter: [offense, utility]
+    windrunner: [defense, offense]
+    scout: [utility, offense]
+inquisitor:
+  class: [offense, utility]
+  paths:
+    witchhunter: [offense, control]
+    investigator: [utility, offense]
+    zealot: [offense, control]
+riftwalker:
+  class: [control, utility]
+  paths:
+    phase_blade: [offense, defense]
+    riftcaller: [control, offense]
+    pathmaker: [utility, defense]
+arcanist:
+  class: [control, defense]
+  paths:
+    wardwright: [defense, control]
+    illusionist: [control, utility]
+    foldwright: [control, offense]
+elementalist:
+  class: [offense, control]
+  paths:
+    pyre: [offense, control]
+    tidecaller: [control, sustain]
+    earthshaper: [control, defense]
+wildblood:
+  class: [offense, control]
+  paths:
+    stormborn: [offense, control]
+    chaos_heart: [offense, utility]
+    tamed_blood: [offense, defense]
+cantor:
+  class: [control, sustain]
+  paths:
+    warsinger: [sustain, offense]
+    dirgekeeper: [control, sustain]
+    silvertongue: [utility, control]
+seer:
+  class: [utility, control]
+  paths:
+    oracle: [utility, control]
+    dreamwalker: [utility, control]
+    truthseer: [utility, control]
+votary:
+  class: [sustain, defense]
+  paths:
+    healer: [sustain, defense]
+    warpriest: [offense, defense]
+    exorcist: [offense, control]
+hexer:
+  class: [control, offense]
+  paths:
+    malefic: [control, offense]
+    pactkeeper: [offense, utility]
+    threadbinder: [control, defense]
+gravewalker:
+  class: [control, utility]
+  paths:
+    ancestor_speaker: [defense, sustain]
+    bonecaller: [offense, control]
+    reaper: [offense, sustain]
+wildkin:
+  class: [offense, defense]
+  paths:
+    packmaster: [offense, control]
+    beastheart: [defense, offense]
+    wildheart: [offense, sustain]
+greenwarden:
+  class: [sustain, control]
+  paths:
+    thornguard: [defense, control]
+    weathercaller: [control, offense]
+    lifebloom: [sustain, defense]
+skinchanger:
+  class: [offense, defense]
+  paths:
+    wolfskin: [offense, utility]
+    bearskin: [defense, offense]
+    ravenskin: [utility, offense]
+hearthwright:
+  class: [utility, sustain]
+  paths:
+    brewer: [utility, offense]
+    smith: [utility, defense]
+    hearthkeeper: [sustain, utility]
+runesmith:
+  class: [utility, defense]
+  paths:
+    battlesmith: [offense, defense]
+    runecarver: [utility, offense]
+    armourer: [defense, utility]
+gearwright:
+  class: [control, utility]
+  paths:
+    trapper: [control, offense]
+    artificer: [utility, defense]
+    sparkwright: [offense, control]
