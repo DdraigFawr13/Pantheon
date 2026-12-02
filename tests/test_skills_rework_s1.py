@@ -1,0 +1,172 @@
+"""Skills rework S1 (D-098, D-099; docs/specs/skills-rework.md): the approved list and paths in canon."""
+
+import dataclasses
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from rich.console import Console
+
+from pantheon.engine.commands import choose_class, create_character
+from pantheon.engine.progression import _absorb_skill, _offer_class_skills, offer_skills
+from pantheon.engine.rng import RngStreams
+from pantheon.engine.state import GameState
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.ui.cli.app import sheet
+from pantheon.world.loader import CanonError, World, load_data
+from pantheon.world.schemas import Evolution
+from tests.engine.test_combat import RULES
+from tests.engine.test_magic import CHOICES
+
+SPEC = Path(__file__).resolve().parents[1] / "docs" / "specs" / "skills-rework"
+EXPORT: list[dict[str, Any]] = yaml.safe_load((SPEC / "skills.yaml").read_text(encoding="utf-8"))
+PATHS: list[dict[str, Any]] = yaml.safe_load((SPEC / "paths.yaml").read_text(encoding="utf-8"))
+DATA = RULES.data
+
+
+def _new(class_id: str, seed: int = 3) -> Simulation:
+    sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 1)
+    create_character(sim, CHOICES)
+    choose_class(sim, class_id)
+    return sim
+
+
+def _text(state: GameState, world: World) -> str:
+    console = Console(width=200, record=True, force_terminal=False)
+    console.print(sheet(state, world))
+    return console.export_text()
+
+
+def _world_data(tmp_path: Path) -> Path:
+    src = Path(__file__).resolve().parents[1] / "world" / "data"
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    for f in src.glob("*.yaml"):
+        (tmp_path / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    return tmp_path
+
+
+def test_j1_renamed_and_cut(world: World) -> None:
+    state = _new("cantor").state
+    state.skills = {"tideward": 1, "chorus_wall": 1}
+    shown = _text(state, world)
+    assert "Ebb" in shown and "Chorus Wall" in shown
+    ebb = next(s for s in DATA.skills if s.id == "tideward")
+    assert ebb.name == "Ebb" and ebb.fx and ebb.fx in shown.replace("\n", " ")
+    assert next(s for s in DATA.skills if s.id == "chorus_wall").cut is True
+    for seed in range(40):  # Cantors hold the cut skill in canon: it must never be offered.
+        sim = _new("cantor", seed)
+        for _ in range(12):
+            _offer_class_skills(sim)
+            for options in sim.state.skill_offers:
+                assert "chorus_wall" not in options
+            sim.state.skill_offers.clear()
+
+
+def test_s1_every_workshop_skill_loaded() -> None:
+    assert len(EXPORT) == 466
+    loaded = {s.id: s for s in DATA.skills}
+    for row in EXPORT:
+        skill = loaded[row["id"]]
+        assert (skill.name, skill.form, skill.rarity, skill.affinity) == (
+            row["name"],
+            row["form"],
+            row["rarity"],
+            row["affinity"],
+        )
+        assert set(skill.classes) == set(row["classes"]), row["id"]
+        assert (skill.path, skill.cut, skill.fx) == (row.get("path"), bool(row.get("cut")), row["fx"])
+    assert len(loaded) == 466
+
+
+def test_s1_paths_three_per_class_two_skills_each() -> None:
+    assert len(PATHS) == 25
+    by_class = {c.id: c for c in DATA.classes}
+    for entry in PATHS:
+        paths = by_class[entry["class"]].paths
+        assert [(p.id, p.name, p.style) for p in paths] == [
+            (p["id"], p["name"], p["style"]) for p in entry["paths"]
+        ]
+        assert len(paths) == 3
+        for p in paths:
+            owned = [s for s in DATA.skills if s.path == p.id]
+            assert len(owned) == 2 and all(s.classes == (entry["class"],) for s in owned)
+
+
+def test_s1_no_path_skill_offered_before_paths() -> None:
+    path_ids = {s.id for s in DATA.skills if s.path}
+    assert len(path_ids) == 150
+    for class_id in ("sellsword", "cantor", "elementalist"):
+        for seed in range(20):
+            sim = _new(class_id, seed)
+            for _ in range(10):
+                _offer_class_skills(sim)
+                for options in sim.state.skill_offers:
+                    assert not path_ids & set(options)
+                sim.state.skill_offers.clear()
+
+
+def test_s1_an_evolved_character_is_offered_its_base_class_skills() -> None:
+    blademaster = Evolution(
+        id="blademaster", name="Blademaster", from_class="sellsword", primary="vigor", secondary="agility"
+    )
+    rules = dataclasses.replace(
+        RULES, data=DATA.model_copy(update={"evolutions": (*DATA.evolutions, blademaster)})
+    )
+    sim = Simulation(GameState(), RngStreams.from_seed(3), rules, 1)
+    create_character(sim, CHOICES)
+    choose_class(sim, "sellsword")
+    sim.state.class_id = "blademaster"
+    sim.state.skill_offers.clear()
+    sim.state.level = 3
+    offer_skills(sim)
+    assert sim.state.skill_offers, "the base class's skills must still be offered after evolving"
+    sellsword = {s.id for s in DATA.skills if "sellsword" in s.classes}
+    assert set(sim.state.skill_offers[0]) <= sellsword
+
+
+def test_s1_a_shard_does_not_teach_a_cut_skill() -> None:
+    sim = _new("cantor")
+    sim.state.affinities["song"] = 1
+    with pytest.raises(Rejected, match="no longer taught"):
+        _absorb_skill(sim, "chorus_wall", "uncommon")
+
+
+def _reload(tmp_path: Path, file: str, old: str, new: str) -> str:
+    folder = _world_data(tmp_path)
+    target = folder / file
+    text = target.read_text(encoding="utf-8")
+    assert old in text
+    target.write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(CanonError) as err:
+        load_data(folder)
+    return str(err.value)
+
+
+def test_s1_the_loader_rejects_a_bad_path_and_a_cut_skill_in_discoveries(tmp_path: Path) -> None:
+    skill = next(s for s in DATA.skills if s.path)
+    assert f"id: {skill.id}," in (Path(__file__).resolve().parents[1] / "world/data/skills.yaml").read_text(
+        encoding="utf-8"
+    )
+    message = _reload(tmp_path / "a", "skills.yaml", f"path: {skill.path}", "path: no_such_path")
+    assert "unknown path no_such_path" in message
+    other = next(s for s in DATA.skills if s.path and s.path != skill.path and s.classes != skill.classes)
+    message = _reload(tmp_path / "b", "skills.yaml", f"path: {skill.path}", f"path: {other.path}")
+    assert "its classes must be exactly" in message
+    discovery = DATA.discoveries[0].skill
+    message = _reload(
+        tmp_path / "c", "skills.yaml", f"{{id: {discovery}, ", f"{{id: {discovery}, cut: true, "
+    )
+    assert "a cut skill cannot be discovered" in message
+
+
+def test_s1_a_class_with_skills_needs_three_paths_of_two(tmp_path: Path) -> None:
+    sellsword = next(e for e in PATHS if e["class"] == "sellsword")
+    gone = sellsword["paths"][2]["id"]
+    folder = _world_data(tmp_path)
+    text = (folder / "classes.yaml").read_text(encoding="utf-8")
+    assert f"id: {gone}" in text
+    # Rename a path id in classes.yaml only: its two skills now point at an unknown path.
+    (folder / "classes.yaml").write_text(text.replace(f"id: {gone}", "id: zz_gone", 1), encoding="utf-8")
+    with pytest.raises(CanonError, match=f"unknown path {gone}"):
+        load_data(folder)

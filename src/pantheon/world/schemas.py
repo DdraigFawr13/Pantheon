@@ -109,6 +109,14 @@ class OathTerms(_Strict):
     max_oaths: int = Field(default=2, ge=1)
 
 
+class ClassPath(_Strict):
+    """One of a base class's three sub-paths, picked at level 5 (D-099 (2); docs/specs/skills-rework.md)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    style: str  # One line on how the path plays.
+
+
 class BaseClass(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -118,6 +126,7 @@ class BaseClass(_Strict):
     trait: str = ""  # The signature trait, as worded in world/power_tiers.md.
     blurb: str = ""  # One line on how the class feels to play, for the character page.
     affinity: str | None = None  # Opened at rank 1 when the class is chosen (D-087); Attuned opens its own.
+    paths: tuple[ClassPath, ...] = ()  # Exactly 3 once the class has skills (D-099); the loader checks.
 
 
 Form = Literal["bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike", "guard", "move"]
@@ -232,6 +241,9 @@ class Skill(_Strict):
     cost: int = Field(default=0, ge=0)
     cooldown: int = Field(default=0, ge=0)
     blurb: str = ""  # One line of flavour, shown at the pick (D-087).
+    fx: str = ""  # The approved effect text, shown on the sheet (D-098; docs/specs/skills-rework.md).
+    path: str | None = None  # A class path id: offered only to a character on that path (D-099 (2)).
+    cut: bool = False  # Never offered or taught by a shard or discovery; kept if held (D-099 (6)).
 
 
 TalentKind = Literal[

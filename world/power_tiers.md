@@ -133,6 +133,7 @@ Every skill has an affinity (or none, for mundane skills), a **rarity** and a **
 - **Rank** (0 to 5) adds 5 per rank to checks. Rank is capped by tier (Tier 1: 2, Tier 2: 3, Tier 3: 4, Tier 4 and above: 5) and by the skill's affinity rank.
 - Skills come from class picks, skill shards, and hidden deeds.
 - A rank-5 skill plus a matching skill shard can **evolve** to the next rarity.
+- At level 5 a character picks one of their class's three **paths**, for life; each path adds two skills to the class's offers, and a path survives evolution. A skill grows with use: its **insight** rises with clean uses and may pass its rarity's numbers, under the engine's safety caps. Each everyday category has **specialities** (48 in all) that add to its checks. New skills may also be invented in play from existing forms and effects, checked by the engine (D-099; D-098).
 
 ## Shards and rifts
 

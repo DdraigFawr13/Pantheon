@@ -259,12 +259,15 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         if (skill.pool is None) != (skill.cost == 0):
             problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
         if skill.affinity is None and skill.form is not None and skill.form not in _MARTIAL_FORMS:
-            problems.append(f"skill {skill.id}: a martial skill is a strike, guard or move")
+            # A no-affinity spell form (the workshop's class tricks, D-098) draws on mana, never stamina.
+            if skill.pool == "stamina":
+                problems.append(f"skill {skill.id}: a no-affinity {skill.form} skill uses mana, not stamina")
     problems += [
         f"class {c.id}: unknown affinity {c.affinity}"
         for c in data.classes
         if c.affinity is not None and c.affinity not in affinities
     ]
+    problems += _path_problems(data)
     return (
         problems
         + _talent_problems(data, affinities, classes)
@@ -329,6 +332,32 @@ def _branch_problems(data: GameData, affinities: set[str]) -> list[str]:
     return problems
 
 
+def _path_problems(data: GameData) -> list[str]:
+    """Paths and path skills agree (D-099 (2); docs/specs/skills-rework.md, Data)."""
+    owner = {p.id: c.id for c in data.classes for p in c.paths}
+    problems = [f"path {p}: used by more than one class" for p in {p for p in owner if _path_ids(data).count(p) > 1}]
+    for skill in data.skills:
+        if skill.path is None:
+            continue
+        if skill.path not in owner:
+            problems.append(f"skill {skill.id}: unknown path {skill.path}")
+        elif skill.classes != (owner[skill.path],):
+            problems.append(f"skill {skill.id}: its classes must be exactly [{owner[skill.path]}] for path {skill.path}")
+    for path, class_id in sorted(owner.items()):
+        count = sum(1 for s in data.skills if s.path == path)
+        if count != 2:
+            problems.append(f"path {path} of {class_id}: {count} skills, not 2")
+    for c in data.classes:
+        has_skills = any(c.id in s.classes for s in data.skills)
+        if has_skills and len(c.paths) != 3:
+            problems.append(f"class {c.id}: {len(c.paths)} paths, not 3")
+    return problems
+
+
+def _path_ids(data: GameData) -> list[str]:
+    return [p.id for c in data.classes for p in c.paths]
+
+
 def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:
     """Each discovery names a known skill that costs something, earned in that skill's own affinity (S6)."""
     skills = {s.id: s for s in data.skills}
@@ -346,6 +375,8 @@ def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"discovery {found.skill}: needs {found.needs.affinity} uses but is {skill.affinity}")
         if skill.classes:
             problems.append(f"discovery {found.skill}: a discovered skill is no class's offer")
+        if skill.cut:
+            problems.append(f"discovery {found.skill}: a cut skill cannot be discovered")
     return problems
 
 

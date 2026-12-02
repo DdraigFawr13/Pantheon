@@ -1,6 +1,7 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
 # character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090, D-093, D-095, D-097;
-# every class but the Elementalist, which attunes elements instead).
+# every class but the Elementalist, which attunes elements instead). `paths` (D-099): the class's three sub-paths,
+# picked at level 5; each owns two skills in skills.yaml (`path`).
 # New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
@@ -9,6 +10,10 @@
   affinity: iron
   trait: "Momentum: each successful exchange in a fight adds +5 to the next attack, up to +15"
   blurb: "The trained fighter. Good with any weapon, best with one, and steadier the longer a fight runs."
+  paths:
+    - {id: duelist, name: Duelist, style: "One foe, one blade, perfect timing."}
+    - {id: bladestorm, name: Bladestorm, style: "Many foes. Wide swings, never stops moving."}
+    - {id: bodyguard, name: Bodyguard, style: "Keeps a client alive at any cost."}
 - id: reaver
   name: Reaver
   primary: vigor
@@ -16,6 +21,10 @@
   affinity: blood
   trait: "Blood Up: below half HP, +10 on attacks and -10 on defence until the fight ends"
   blurb: "Rage in armour. Gets more dangerous the more they bleed."
+  paths:
+    - {id: bloodrager, name: Bloodrager, style: "Feeds on wounds. Gets stronger the more it bleeds."}
+    - {id: headtaker, name: Headtaker, style: "Big weapon, big blows, foes that don't get up."}
+    - {id: ironhide, name: Ironhide, style: "Armour and endurance. Shrugs off what would kill others."}
 - id: warden
   name: Warden
   primary: resolve
@@ -23,6 +32,10 @@
   affinity: stone
   trait: "Bulwark: may take a blow aimed at an ally within reach"
   blurb: "The shield-bearer. Stands in front of others and takes the hit so they don't have to."
+  paths:
+    - {id: stoneshield, name: Stoneshield, style: "Unbreakable. Stands in front, never falls."}
+    - {id: guardian, name: Guardian, style: "Protects one person above all."}
+    - {id: bastion, name: Bastion, style: "Holds ground. Controls where foes can go."}
 - id: oathknight
   name: Oathknight
   primary: vigor
@@ -30,6 +43,10 @@
   affinity: light
   trait: "Sworn Edge: +10 on checks that honour an Oath's Burden; may spend mana to heal an ally by touch"
   blurb: "The holy warrior. Fights for a god's Oath and draws strength from keeping it."
+  paths:
+    - {id: shield_of_the_faith, name: Shield of the Faith, style: "Protects the weak. Stands between harm and others."}
+    - {id: avenger, name: Avenger, style: "Hunts oathbreakers and the wicked."}
+    - {id: pilgrim, name: Pilgrim, style: "Wanders for the god. Endures, heals, speaks for them."}
 - id: marshal
   name: Marshal
   primary: presence
@@ -37,6 +54,10 @@
   affinity: iron
   trait: "Rally: allies who can hear get +5 on checks; once per fight, one ally acts again"
   blurb: "The captain. Makes everyone around them braver, sharper and better placed."
+  paths:
+    - {id: vanguard, name: Vanguard, style: "Leads from the front."}
+    - {id: tactician, name: Tactician, style: "Reads the field and moves people to the right place."}
+    - {id: quartermaster, name: Quartermaster, style: "Supplies, armour and endurance."}
 - id: fistsworn
   name: Fistsworn
   primary: agility
@@ -44,6 +65,10 @@
   affinity: wind
   trait: "Still Centre: unarmoured, defends with Agility and Resolve; stamina skills cost 20 % less"
   blurb: "Discipline instead of armour. Fast hands, a still mind, a body trained into a weapon."
+  paths:
+    - {id: open_hand, name: Open Hand, style: "Defence that turns the foe's force back on it."}
+    - {id: storm_fist, name: Storm Fist, style: "Wind in every blow. Speed above all."}
+    - {id: still_mountain, name: Still Mountain, style: "Unmoving. Lets the foe tire itself out."}
 - id: spellblade
   name: Spellblade
   primary: vigor
@@ -51,6 +76,10 @@
   affinity: flame
   trait: "Edgecasting: casts a spell through a weapon strike in the same exchange"
   blurb: "Sword in one hand, spell in the other. Hits with both at once."
+  paths:
+    - {id: flamedancer, name: Flamedancer, style: "Fire on the blade, fast and bright."}
+    - {id: runeblade, name: Runeblade, style: "Writes spells into the steel before the fight."}
+    - {id: arcane_knight, name: Arcane Knight, style: "Armour and magic together. Holds the line."}
 - id: cutpurse
   name: Cutpurse
   primary: agility
@@ -58,6 +87,10 @@
   affinity: shadow
   trait: "Opening: +10 and double damage on the first strike against an unaware foe"
   blurb: "The thief and knife. Locks, pockets, rooftops and the first strike nobody saw coming."
+  paths:
+    - {id: knife, name: Knife, style: "The quiet killer. One blow from the dark."}
+    - {id: grifter, name: Grifter, style: "Lies, disguises and other people's names."}
+    - {id: roofrunner, name: Roofrunner, style: "Rooftops, walls and the chase."}
 - id: wayfinder
   name: Wayfinder
   primary: agility
@@ -65,6 +98,10 @@
   affinity: wind
   trait: "Pathsense: never lost; acts before enemy intents resolve in the first exchange"
   blurb: "The scout and archer. Never lost, first to move, and deadly at range. Travels without an animal."
+  paths:
+    - {id: sharpshooter, name: Sharpshooter, style: "One arrow, one foe, from very far."}
+    - {id: windrunner, name: Windrunner, style: "Fast, always moving, never caught."}
+    - {id: scout, name: Scout, style: "Sees first, maps the land, warns the party."}
 - id: inquisitor
   name: Inquisitor
   primary: intellect
@@ -72,6 +109,10 @@
   affinity: light
   trait: "Studied Mark: after one exchange or scene observing a target, +10 on all checks against it"
   blurb: "The investigator. Reads people and scenes, and turns what they learn into an edge."
+  paths:
+    - {id: witchhunter, name: Witchhunter, style: "Hunts magic users and the cursed."}
+    - {id: investigator, name: Investigator, style: "Reads scenes and people. Wins before the fight starts."}
+    - {id: zealot, name: Zealot, style: "Faith as a weapon. Fear and fire."}
 - id: riftwalker
   name: Riftwalker
   primary: agility
@@ -79,6 +120,10 @@
   affinity: space
   trait: "Fold Step: once per fight, step through space to any point in sight; senses a rift's core within a floor"
   blurb: "Reads rift currents and steps through the folds in space they leave behind."
+  paths:
+    - {id: phase_blade, name: Phase Blade, style: "Steps in, cuts, steps out."}
+    - {id: riftcaller, name: Riftcaller, style: "Pulls things through the rifts."}
+    - {id: pathmaker, name: Pathmaker, style: "Folds roads. Gets people where they need to be."}
 - id: arcanist
   name: Arcanist
   primary: intellect
@@ -86,12 +131,20 @@
   affinity: space
   trait: "Spellbook: one extra skill offered at each skill pick"
   blurb: "The scholar of the strange schools: wards, bindings, illusion, mind and space. Never the one throwing fire."
+  paths:
+    - {id: wardwright, name: Wardwright, style: "Defence through geometry. Circles, seals, safe rooms."}
+    - {id: illusionist, name: Illusionist, style: "Makes people see what isn't there."}
+    - {id: foldwright, name: Foldwright, style: "Space as a weapon. Cuts, pulls, rearranges the room."}
 - id: elementalist
   name: Elementalist
   primary: intellect
   secondary: vigor
   trait: "Attuned: choose Flame, Frost, Storm, Stone, Wind or Water at awakening; spells of that element cost 20 % less mana and get +5"
   blurb: "Fire, frost, lightning, stone, wind or water, thrown hard. The classic battle-mage."
+  paths:
+    - {id: pyre, name: Pyre, style: "Flame and Storm. All offence, nothing held back."}
+    - {id: tidecaller, name: Tidecaller, style: "Water and Frost. Control the field, freeze it, wash it clean."}
+    - {id: earthshaper, name: Earthshaper, style: "Stone and Wind. Moves the ground and the sky."}
 - id: wildblood
   name: Wildblood
   primary: presence
@@ -99,6 +152,10 @@
   affinity: storm
   trait: "Surge: may spend HP instead of mana to cast"
   blurb: "Born with magic that will not sit still. Wild, unstable, any affinity in the blood, and paid for in HP."
+  paths:
+    - {id: stormborn, name: Stormborn, style: "Lightning in the blood."}
+    - {id: chaos_heart, name: Chaos Heart, style: "Every element at once, never the same twice."}
+    - {id: tamed_blood, name: Tamed Blood, style: "Learns control. Less wild, more sure."}
 - id: cantor
   name: Cantor
   primary: presence
@@ -106,6 +163,10 @@
   affinity: song
   trait: "Carrying Voice: Song skills cost 20 % less mana and reach everyone who can hear"
   blurb: "The voice. Song and speech that steady friends, rattle enemies and talk a room round."
+  paths:
+    - {id: warsinger, name: Warsinger, style: "Battle hymns. Allies hit harder while the song lasts."}
+    - {id: dirgekeeper, name: Dirgekeeper, style: "Songs of sleep, grief and the dead."}
+    - {id: silvertongue, name: Silvertongue, style: "Talks the room round. Fights are a last resort."}
 - id: seer
   name: Seer
   primary: presence
@@ -113,6 +174,10 @@
   affinity: mind
   trait: "Glimpse: once per scene, before a check is rolled, learn whether it would succeed and choose whether to go on"
   blurb: "Sees a little ahead. Prophecy, omens and hidden things, at a price."
+  paths:
+    - {id: oracle, name: Oracle, style: "Prophecy. Knows what comes."}
+    - {id: dreamwalker, name: Dreamwalker, style: "Enters dreams and sleeping minds."}
+    - {id: truthseer, name: Truthseer, style: "Sees through lies, disguises and hidden things."}
 - id: votary
   name: Votary
   primary: resolve
@@ -120,6 +185,10 @@
   affinity: life
   trait: "Channel: healing and warding skills cost 20 % less; Divine Favor opens at Standing 50, not 60"
   blurb: "A god's priest. Heals, wards and calls on a sworn god's favour."
+  paths:
+    - {id: healer, name: Healer, style: "Keeps everyone alive."}
+    - {id: warpriest, name: Warpriest, style: "The god's fist. Fights in the front line."}
+    - {id: exorcist, name: Exorcist, style: "Drives out the dead, the cursed and spirits."}
 - id: hexer
   name: Hexer
   primary: presence
@@ -127,6 +196,10 @@
   affinity: binding
   trait: "Malediction: once per fight, curse one foe: -10 on all its checks"
   blurb: "Curses, bargains and quiet spite. Makes enemies weaker instead of themselves stronger."
+  paths:
+    - {id: malefic, name: Malefic, style: "Curses that grow and spread."}
+    - {id: pactkeeper, name: Pactkeeper, style: "Deals with spirits. Power now, a price later."}
+    - {id: threadbinder, name: Threadbinder, style: "Cords, knots and dolls. Holds and redirects."}
 - id: gravewalker
   name: Gravewalker
   primary: resolve
@@ -134,6 +207,10 @@
   affinity: death
   trait: "Ancestral Voice: may question the spirits of the dead; Death and Spirit skills cost 20 % less"
   blurb: "The speaker for the dead. Talks with spirits and works death and ancestor magic."
+  paths:
+    - {id: ancestor_speaker, name: Ancestor Speaker, style: "Calls on the spirits of the line. Wisdom and protection."}
+    - {id: bonecaller, name: Bonecaller, style: "Raises the dead to fight."}
+    - {id: reaper, name: Reaper, style: "Ends things. Drain, wither, the last blow."}
 - id: wildkin
   name: Wildkin
   primary: presence
@@ -141,6 +218,10 @@
   affinity: beast
   trait: "Bonded Beast: a beast companion that levels with the character"
   blurb: "The beast-bonded. Fights beside an animal companion that grows as they do."
+  paths:
+    - {id: packmaster, name: Packmaster, style: "More beasts, working together."}
+    - {id: beastheart, name: Beastheart, style: "One bond, very deep. The companion grows strong."}
+    - {id: wildheart, name: Wildheart, style: "Becomes more beast-like alongside the companion."}
 - id: greenwarden
   name: Greenwarden
   primary: resolve
@@ -148,6 +229,10 @@
   affinity: growth
   trait: "Old Growth: +10 on checks in the wild; Growth and Life skills cost 20 % less"
   blurb: "The druid. Plants, weather and healing, strongest far from walls."
+  paths:
+    - {id: thornguard, name: Thornguard, style: "Defends the wild. Thorns, briars, walls of wood."}
+    - {id: weathercaller, name: Weathercaller, style: "The sky as well as the earth. Rain, storm, fog."}
+    - {id: lifebloom, name: Lifebloom, style: "Healing from roots and sap."}
 - id: skinchanger
   name: Skinchanger
   primary: vigor
@@ -155,6 +240,10 @@
   affinity: beast
   trait: "Beast Form: once per fight, take a beast shape: +10 on physical checks, no spells or speech until it ends"
   blurb: "Takes a beast's shape when words run out. Teeth, claws, a nose that never lies."
+  paths:
+    - {id: wolfskin, name: Wolfskin, style: "Speed and the hunt. Runs prey down."}
+    - {id: bearskin, name: Bearskin, style: "Strength and hide. Takes a beating, hands one out."}
+    - {id: ravenskin, name: Ravenskin, style: "Wings and eyes. Scouts, flies, steals."}
 - id: hearthwright
   name: Hearthwright
   primary: intellect
@@ -163,6 +252,10 @@
   fragments_to_fuse: 2
   trait: "Kitcraft: +10 on crafting checks; fuses shards from 2 fragments instead of 3"
   blurb: "The maker. Brews, builds and mends, and turns shards and scraps into something useful."
+  paths:
+    - {id: brewer, name: Brewer, style: "Potions and poisons, thrown or drunk."}
+    - {id: smith, name: Smith, style: "Builds and repairs gear, in and out of a fight."}
+    - {id: hearthkeeper, name: Hearthkeeper, style: "The camp, the fire, the people around it."}
 - id: runesmith
   name: Runesmith
   primary: vigor
@@ -170,6 +263,10 @@
   affinity: iron
   trait: "Rune-Etch: once a day, inscribe a rune on an item: +5 on checks that use it until the next rest"
   blurb: "Forge and inscription. Makes weapons and armour, then writes power into them."
+  paths:
+    - {id: battlesmith, name: Battlesmith, style: "Fights with what they forged."}
+    - {id: runecarver, name: Runecarver, style: "Words of power in stone and steel."}
+    - {id: armourer, name: Armourer, style: "Keeps a whole party in good steel."}
 - id: gearwright
   name: Gearwright
   primary: intellect
@@ -177,3 +274,7 @@
   affinity: storm
   trait: "Contraption: prepare one device per rest (trap, flare, lockbreaker, grapple); a placed device counts as a Terrain Overcome Condition"
   blurb: "Traps, devices and clever machines. Wins by preparing the ground."
+  paths:
+    - {id: trapper, name: Trapper, style: "Prepares the ground. Snares, pits, tripwires."}
+    - {id: artificer, name: Artificer, style: "Clockwork helpers and mechanical limbs."}
+    - {id: sparkwright, name: Sparkwright, style: "Stored lightning. Coils, jars and arcs."}
