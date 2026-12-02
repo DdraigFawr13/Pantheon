@@ -1,5 +1,5 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
-# character page. `affinity` opens at rank 1 when the class is chosen (D-087; the batch 1 classes so far).
+# character page. `affinity` opens at rank 1 when the class is chosen (D-087, D-090; the classes with skills so far).
 # New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
@@ -12,12 +12,14 @@
   name: Reaver
   primary: vigor
   secondary: resolve
+  affinity: blood
   trait: "Blood Up: below half HP, +10 on attacks and -10 on defence until the fight ends"
   blurb: "Rage in armour. Gets more dangerous the more they bleed."
 - id: warden
   name: Warden
   primary: resolve
   secondary: vigor
+  affinity: stone
   trait: "Bulwark: may take a blow aimed at an ally within reach"
   blurb: "The shield-bearer. Stands in front of others and takes the hit so they don't have to."
 - id: oathknight
@@ -55,6 +57,7 @@
   name: Wayfinder
   primary: agility
   secondary: vigor
+  affinity: wind
   trait: "Pathsense: never lost; acts before enemy intents resolve in the first exchange"
   blurb: "The scout and archer. Never lost, first to move, and deadly at range. Travels without an animal."
 - id: inquisitor
@@ -73,6 +76,7 @@
   name: Arcanist
   primary: intellect
   secondary: resolve
+  affinity: space
   trait: "Spellbook: one extra skill offered at each skill pick"
   blurb: "The scholar of the strange schools: wards, bindings, illusion, mind and space. Never the one throwing fire."
 - id: elementalist
@@ -91,6 +95,7 @@
   name: Cantor
   primary: presence
   secondary: intellect
+  affinity: song
   trait: "Carrying Voice: Song skills cost 20 % less mana and reach everyone who can hear"
   blurb: "The voice. Song and speech that steady friends, rattle enemies and talk a room round."
 - id: seer

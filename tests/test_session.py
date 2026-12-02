@@ -71,8 +71,15 @@ class Game:
     def choose_start(self) -> None:
         """The class and profession a new character picks before the opening (D-059: no Oath first)."""
         assert self("choose", "class", "wayfinder")[0] == 0
+        self.pick_class_skill()
         assert self("choose", "profession", "hunter")[0] == 0
         self.settle_talent()
+
+    def pick_class_skill(self) -> None:
+        """The Wayfinder's Level 1 skill pick (D-090 gave it skills): the first one offered."""
+        state, _ = self.state()
+        if state.skill_offers:
+            assert self("choose", "skill", state.skill_offers[0][0])[0] == 0
 
     def settle_talent(self) -> None:
         """The next turn offers a Talent (magic S2): begin is refused until one is picked and named."""
@@ -104,6 +111,7 @@ class Game:
         assert code == 0, out
         assert "Next: `session begin" in out
         assert self("choose", "class", "wayfinder")[0] == 0
+        self.pick_class_skill()
         assert self("choose", "profession", "hunter")[0] == 0
         self.settle_talent()
 
@@ -999,6 +1007,7 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     pick list; after the pick, a naming card; after the name, the Character tab's card and the sheet line."""
     game.create()
     assert game("choose", "class", "wayfinder")[0] == 0
+    game.pick_class_skill()
     assert game("choose", "profession", "hunter")[0] == 0
     code, out = game("begin")
     assert code == 1 and "talent:" in out
