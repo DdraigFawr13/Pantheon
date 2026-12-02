@@ -1,7 +1,7 @@
 {
-  "version": "v5.3.0",
-  "commit": "1c19ed8a627d8bb69a986aa6057c9f707be2e265",
-  "manifest": "980a19aeb93adfb26f2626669407690659eaea48eed8035d0327c7d64b4f3935",
+  "version": "v5.4.0",
+  "commit": "c8b47736e4f4738fe2b69b2b3bd13412fa5fde63",
+  "manifest": "a4743073dc35e7f2c313e10a696c7025985e73e69b4fda2974b9ee6827d15a62",
   "budget": {
     "lines": 200,
     "bytes": 24576
@@ -36,7 +36,7 @@
     ".claude/hooks/guards/pre-tool-use.mjs": "01601a586de20da7206a611be58b370421175d63e6b45026d551c1fa7c510f86",
     ".claude/hooks/guards/stop.mjs": "2dbefa7a08c2e1698f8066e4d90d2cdf5c22c58e3628f1db4c6466f4b43fa488",
     ".claude/hooks/session-start.sh": "aa2ec0740032c732917ef500bc16cd7a4afb7b15d78f9bfcaaf5cb40279d690f",
-    ".claude/master/RULES.md": "61f7fe9b94a11ad81edd7d24462cc65021659cfaac24ae70a148d96cef0f78a4",
+    ".claude/master/RULES.md": "bf85474d5d1a4c775951027e4907937e860f2e863e451ae304bd9aa45561ad1d",
     ".claude/master/sync.mjs": "acb49ec0bf70165a66e6cecc152cf4523e85b4101f8457c365036208134a2838",
     ".claude/skills/audit/assets/report.md": "2a19661a5343fcf354e0f720435214f398a4f57d31d2e960d0869a98d6620e41",
     ".claude/skills/audit/references/design.md": "745fec1d297a493cc688e831d705972ca350749d719983b4c2a34807ed8e8c20",
