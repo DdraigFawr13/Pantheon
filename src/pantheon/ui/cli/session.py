@@ -81,7 +81,7 @@ from pantheon.engine.tools import (
     unequip_item,
     use_item,
 )
-from pantheon.engine.traits import needs_attunement, trait_of
+from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
 from pantheon.narrator.assemble import REMINDER, assemble, due_material, latest_rest, state_view
@@ -847,7 +847,7 @@ class Session:
         if state.free_points > 0:
             due.append(f"point ({state.free_points} free): " + ", ".join(STATS))
         if state.skill_offers:
-            names = {s.id: s for s in data.skills}
+            names = known_skills(state, data)
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
         if state.discovery_offer is not None:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
@@ -909,7 +909,7 @@ class Session:
             for option in groups[-1]["options"]:
                 option["blurb"] = STAT_WORDS[option["id"]]
         if state.skill_offers:
-            names = {k.id: k for k in data.skills}
+            names = known_skills(state, data)
             group(
                 "skill",
                 "Your class offers a skill",
@@ -918,7 +918,7 @@ class Session:
             for option in groups[-1]["options"]:
                 option["blurb"] = skill_words(state, data, option["id"])
         if state.discovery_offer is not None:
-            found = next(k for k in data.skills if k.id == state.discovery_offer)
+            found = known_skills(state, data)[state.discovery_offer]
             group(
                 "discovery",
                 "Your practice opens a new skill",
@@ -1160,7 +1160,7 @@ class Session:
         ]
         data = self.world.data
         trait = trait_of(state, data)
-        skills = {k.id: k for k in data.skills}
+        skills = known_skills(state, data)
         origin = next((o for o in data.origins.origins if o.id == state.origin), None)
         people = next((p for p in data.peoples if p.id == state.people), None)
         clocks = []
@@ -1756,6 +1756,7 @@ def add_parser(sub: Any) -> None:
         gear = steps.add_parser(verb, help=about)
         gear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour)")
     steps.add_parser("sheet", help="the character sheet")
+    steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
     screen = steps.add_parser("screen", help="write the game page's data as JSON")
     screen.add_argument("file")
@@ -1846,6 +1847,9 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.gear(args.step, args.what)
         case "sheet":
             session.console.print(sheet(session.state(), session.world), soft_wrap=False)
+        case "invented":
+            for line in invented_lines(session.state()):
+                session.console.print(line, soft_wrap=False, markup=False, highlight=False)
         case "hooks":
             for hook in (h for h in session.state().hooks if not h.resolved):
                 session.console.print(
@@ -1856,6 +1860,25 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
+
+
+def invented_lines(state: GameState) -> list[str]:
+    """Each invented skill as one `skills.yaml` line, with the turn it was invented in (S7, D-107)."""
+    lines = []
+    bare = ("id", "affinity", "rarity", "form", "pool", "cost", "cooldown")
+    for skill_id, skill in state.invented.items():
+        row = skill.model_dump(mode="json", exclude_defaults=True)
+        fields = {"id": skill.id, "name": skill.name, **row}
+        parts = []
+        for key, value in fields.items():
+            if key in bare:
+                parts.append(f"{key}: {value}")
+            elif isinstance(value, list):
+                parts.append(f"{key}: [{', '.join(str(v) for v in value)}]")
+            else:
+                parts.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
+        lines.append(f"- {{{', '.join(parts)}}}  # invented turn {state.invented_turns.get(skill_id, 0)}")
+    return lines or ["No skills invented."]
 
 
 def _talent_option(data: GameData, talent_id: str) -> str:

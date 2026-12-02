@@ -52,7 +52,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Action, EventRecord, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
-from pantheon.engine.traits import needs_attunement, trait_of
+from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.llm.anthropic_adapter import AnthropicClient
 from pantheon.llm.client import LLMClient
 from pantheon.memory import scenes
@@ -227,7 +227,7 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     assert world.data is not None
     if not state.skills:
         return ["Skills: none", *_speciality_lines(state, world.data)]
-    known = {s.id: s for s in world.data.skills}
+    known = known_skills(state, world.data)
     lines = ["Skills:"]
     for skill_id, rank in state.skills.items():
         skill = known.get(skill_id)
@@ -451,6 +451,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     skills = {s.id: s.name for s in data.skills} if data is not None else {}
+    skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
     lines = []
     for type_, p in events:
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
@@ -555,6 +556,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "insight_gained":
                 lines.append(
                     f"[bold]Insight:[/bold] {skills.get(p['skill'], p['skill'])} reached insight {p['level']}"
+                )
+            case "skill_invented":
+                made = p["skill"]
+                lines.append(f"[bold]Invented:[/bold] {made['name']} ({made['rarity']} {made['form']})")
+            case "discovery_offered" if "tier" not in p:
+                lines.append(
+                    f"[bold]Offered:[/bold] your own new skill, {skills.get(p['skill'], p['skill'])}"
                 )
             case "discovery_offered":
                 lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {p['skill']}")
@@ -758,7 +766,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     if sim.state.path_offers:  # Before the skills: the held-back skill offers come with the pick.
         paths = [(o, f"{path_name(data, o)}: {path_style(data, o)}") for o in sim.state.path_offers]
         choose_path(sim, _pick(ask, console, "Your path: one of three, yours for good", paths))
-    names = {s.id: s for s in data.skills}
+    names = known_skills(sim.state, data)
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
         pick_skill(sim, _pick(ask, console, "Your class offers a skill", options))

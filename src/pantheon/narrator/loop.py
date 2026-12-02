@@ -71,7 +71,8 @@ SCRIBE_PROMPT = (
     "advance_time whenever the scene took real time, such as a journey or a sleep (rest is a full rest of "
     "about six hours; short_rest is about an hour). travel_to when the character arrives at a known place. "
     "train when the character spends days training a skill; cure_injury when their own healing skill cures "
-    "an Injury; sell_shard when they sell a shard at a Tallyhouse. "
+    "an Injury; sell_shard when they sell a shard at a Tallyhouse; "
+    "invent_skill only when the story needs a skill none covers. "
     "send_petition if a sworn god asked a small thing, or with oath_request when the player asks their god's "
     "favour or a Trial; resolve_petition when one was done or refused (a Trial: after its trial_hook check). "
     "test_burden when a scene tested a sworn Oath's Burden: kept or broken (a broken Burden is a Breach). "
@@ -110,6 +111,7 @@ SCRIBE_TOOLS = (
     "train",
     "cure_injury",
     "sell_shard",
+    "invent_skill",
     "grant_loot",
     "adjust_inventory",
     "adjust_currency",
