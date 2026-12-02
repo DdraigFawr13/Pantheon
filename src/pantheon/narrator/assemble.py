@@ -48,6 +48,15 @@ def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
     return {"talent": view}
 
 
+def _speciality_view(state: GameState, data: GameData | None) -> dict[str, Any]:
+    """Each speciality with its rank and the category a check naming it must be in (S6, D-105)."""
+    found = {s.id: s for s in data.specialities} if data else {}
+    return {
+        k: {"rank": rank, **({"category": found[k].category} if k in found else {})}
+        for k, rank in state.specialities.items()
+    }
+
+
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
@@ -73,6 +82,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "downed": state.downed,
         "affinities": state.affinities,
         "skills": state.skills,
+        **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
         **(_talent_view(state, data) if data else {}),

@@ -226,7 +226,7 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     """The skills held, by name and rank, each with its approved effect text under it (D-098)."""
     assert world.data is not None
     if not state.skills:
-        return ["Skills: none"]
+        return ["Skills: none", *_speciality_lines(state, world.data)]
     known = {s.id: s for s in world.data.skills}
     lines = ["Skills:"]
     for skill_id, rank in state.skills.items():
@@ -235,7 +235,23 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
         if skill is not None and skill.fx:
             lines.append(f"    [dim]{escape(skill.fx)}[/dim]")
+    lines += _speciality_lines(state, world.data)
     return lines
+
+
+def _speciality_lines(state: GameState, data: GameData) -> list[str]:
+    """Specialities grouped under their category, in the category list's order (S6, D-105)."""
+    found = {s.id: s for s in data.specialities}
+    lines: list[str] = []
+    for category in data.everyday_skills:
+        held = [
+            (found[k], r)
+            for k, r in state.specialities.items()
+            if k in found and found[k].category == category.id
+        ]
+        if held:
+            lines.append(f"  {category.name}: " + ", ".join(f"{s.name} {r}" for s, r in held))
+    return (["Specialities:", *lines]) if lines else []
 
 
 def _path_text(state: GameState, data: GameData) -> str:
@@ -534,6 +550,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_gained":
                 found = ", your own discovery" if p.get("from_discovery") else ""
                 lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
+            case "speciality_gained":
+                lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained":
                 lines.append(
                     f"[bold]Insight:[/bold] {skills.get(p['skill'], p['skill'])} reached insight {p['level']}"

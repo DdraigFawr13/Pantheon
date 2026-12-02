@@ -223,6 +223,9 @@ class GameState(BaseModel):
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
     skill_clean_uses: dict[str, int] = Field(default_factory=dict)  # Skill id to its own clean uses (S5).
     insight: dict[str, int] = Field(default_factory=dict)  # Skill id to its insight level (S5, D-104).
+    specialities: dict[str, int] = Field(
+        default_factory=dict
+    )  # Everyday speciality id to its rank (S6, D-105).
     discovered_tiers: list[int] = Field(default_factory=list)  # Tiers whose one discovery offer is made.
     discovery_offer: str | None = None  # The skill on offer, until taken or declined.
     branch: str | None = None  # The Tier 2 sub-affinity picked (magic S7).
@@ -402,6 +405,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 skill = payload.get("skill")
                 if skill:
                     state.skill_clean_uses[skill] = state.skill_clean_uses.get(skill, 0) + 1
+        case "speciality_gained":
+            state.specialities[payload["speciality"]] = payload["rank"]
         case "insight_gained":
             state.insight[payload["skill"]] = payload["level"]
         case "discovery_offered":
