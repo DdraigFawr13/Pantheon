@@ -300,6 +300,11 @@ def test_d035_swear_with_no_god_lists_the_choices(old_save: None, tmp_path: Path
     assert "Use the numbers" in capsys.readouterr().out
 
 
+# The Sellsword's Iron opens at class choice (D-087), so a Level 10 save is first offered the class skill
+# picks it missed on the way (D-080 (13)): four with seed 42.
+MISSED_PICKS = ["1", "1", "1", "1"]
+
+
 def ready_for_trial(tmp_path: Path) -> str:
     """A game at level 10 with full XP, committed to the save as the engine would."""
     _code, _state, tid = play(tmp_path, [*started_game(), "/quit"], talk())
@@ -316,8 +321,8 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
     ready_for_trial(tmp_path)
     capsys.readouterr()
     _code, state, _ = play(
-        tmp_path, ["trial", "1", "1", "/quit"], narration()[1:]
-    )  # Seed 42 ascends: place a point, then pick the first branch (magic S7).
+        tmp_path, [*MISSED_PICKS, "trial", "1", "1", "1", "1", "/quit"], narration()[1:]
+    )  # Seed 42 ascends: a point, the two class skill offers, then the first branch (magic S7).
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out
     assert "Ascension Trial: Ascend" in out
@@ -328,7 +333,7 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
 
 def test_d037_closing_the_game_at_a_prompt_cannot_undo_a_trial(tmp_path: Path) -> None:
     ready_for_trial(tmp_path)
-    _code, state, _ = play(tmp_path, ["trial"], [])  # The input ends at the free-point prompt.
+    _code, state, _ = play(tmp_path, [*MISSED_PICKS, "trial"], [])  # The input ends at the free-point prompt.
     assert state.checks_made == 1 and state.level == 11
 
 

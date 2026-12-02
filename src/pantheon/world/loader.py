@@ -211,6 +211,9 @@ def load_data(folder: Path) -> GameData:
     return data
 
 
+_MARTIAL_FORMS = ("strike", "guard", "move")  # D-056 (1): skills with no affinity.
+
+
 def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
     """Forms, sizes, conditions and skills agree with each other (docs/specs/magic.md, S1)."""
     problems = [f"forms: no rule for {f}" for f in FORMS if data.form_rule(f) is None]
@@ -245,6 +248,13 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems += [f"skill {skill.id}: unknown class {c}" for c in skill.classes if c not in classes]
         if (skill.pool is None) != (skill.cost == 0):
             problems.append(f"skill {skill.id}: a pool needs a cost and a cost needs a pool")
+        if skill.affinity is None and skill.form is not None and skill.form not in _MARTIAL_FORMS:
+            problems.append(f"skill {skill.id}: a martial skill is a strike, guard or move")
+    problems += [
+        f"class {c.id}: unknown affinity {c.affinity}"
+        for c in data.classes
+        if c.affinity is not None and c.affinity not in affinities
+    ]
     return (
         problems
         + _talent_problems(data, affinities, classes)

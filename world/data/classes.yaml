@@ -1,9 +1,11 @@
 # world/power_tiers.md, Classes: the base classes (D-042). Each has one signature trait and a one-line blurb for the
-# character page. New classes follow the class-design skill (.claude/skills/class-design/).
+# character page. `affinity` opens at rank 1 when the class is chosen (D-087; the batch 1 classes so far).
+# New classes follow the class-design skill (.claude/skills/class-design/).
 - id: sellsword
   name: Sellsword
   primary: vigor
   secondary: agility
+  affinity: iron
   trait: "Momentum: each successful exchange in a fight adds +5 to the next attack, up to +15"
   blurb: "The trained fighter. Good with any weapon, best with one, and steadier the longer a fight runs."
 - id: reaver
@@ -46,6 +48,7 @@
   name: Cutpurse
   primary: agility
   secondary: intellect
+  affinity: shadow
   trait: "Opening: +10 and double damage on the first strike against an unaware foe"
   blurb: "The thief and knife. Locks, pockets, rooftops and the first strike nobody saw coming."
 - id: wayfinder
@@ -100,12 +103,14 @@
   name: Votary
   primary: resolve
   secondary: presence
+  affinity: life
   trait: "Channel: healing and warding skills cost 20 % less; Divine Favor opens at Standing 50, not 60"
   blurb: "A god's priest. Heals, wards and calls on a sworn god's favour."
 - id: hexer
   name: Hexer
   primary: presence
   secondary: resolve
+  affinity: binding
   trait: "Malediction: once per fight, curse one foe: -10 on all its checks"
   blurb: "Curses, bargains and quiet spite. Makes enemies weaker instead of themselves stronger."
 - id: gravewalker

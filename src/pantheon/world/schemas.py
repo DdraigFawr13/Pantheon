@@ -112,6 +112,7 @@ class BaseClass(_Strict):
     fragments_to_fuse: int = Field(default=3, ge=1)
     trait: str = ""  # The signature trait, as worded in world/power_tiers.md.
     blurb: str = ""  # One line on how the class feels to play, for the character page.
+    affinity: str | None = None  # Opened at rank 1 when the class is chosen (D-087); Attuned opens its own.
 
 
 Form = Literal["bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike", "guard", "move"]
@@ -225,6 +226,7 @@ class Skill(_Strict):
     pool: Literal["mana", "stamina"] | None = None
     cost: int = Field(default=0, ge=0)
     cooldown: int = Field(default=0, ge=0)
+    blurb: str = ""  # One line of flavour, shown at the pick (D-087).
 
 
 TalentKind = Literal[
