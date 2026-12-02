@@ -47,13 +47,13 @@
 - {id: feel_the_charge, name: Feel the Charge, affinity: storm, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "The hair lifts; every moving thing nearby tingles on the skin."}
 - {id: thunderstep, name: Thunderstep, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Gone in a crack of light, a few strides away."}
 - {id: rock_fist, name: Rock Fist, affinity: stone, form: strike, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Stone wraps the fist for one blow that guards cannot turn."}
-- {id: granite_hide, name: Granite Hide, affinity: stone, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Grey stone flakes over the skin where the blow will land."}
-- {id: earthen_rampart, name: Earthen Rampart, affinity: stone, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], blurb: "The ground heaves up into a chest-high bank and stays there."}
+- {id: granite_hide, name: Granite Hide, affinity: stone, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, warden], blurb: "Grey stone flakes over the skin where the blow will land."}
+- {id: earthen_rampart, name: Earthen Rampart, affinity: stone, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, warden], blurb: "The ground heaves up into a chest-high bank and stays there."}
 - {id: masons_touch, name: "Mason's Touch", affinity: stone, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "Stone softens like clay under the hand: a handhold, a gap, a sealed door."}
-- {id: hard_gust, name: Hard Gust, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A shove of air that knocks a foe off its feet."}
-- {id: tailwind, name: Tailwind, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "The wind at the back carries every stride twice as far."}
-- {id: turning_wind, name: Turning Wind, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A spinning wall of air that pushes blows and arrows wide."}
-- {id: read_the_air, name: Read the Air, affinity: wind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], blurb: "Every breath and footstep in the room arrives on the draught."}
+- {id: hard_gust, name: Hard Gust, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "A shove of air that knocks a foe off its feet."}
+- {id: tailwind, name: Tailwind, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "The wind at the back carries every stride twice as far."}
+- {id: turning_wind, name: Turning Wind, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, wayfinder], blurb: "A spinning wall of air that pushes blows and arrows wide."}
+- {id: read_the_air, name: Read the Air, affinity: wind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, wayfinder], blurb: "Every breath and footstep in the room arrives on the draught."}
 - {id: water_lash, name: Water Lash, affinity: tide, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A rope of water cracked like a whip."}
 - {id: drag_of_the_tide, name: Drag of the Deep, affinity: tide, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Water wraps a foe and pulls like a river in flood."}
 - {id: laying_on, name: Laying On, affinity: life, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [votary], blurb: "A hand on the wound and a god's name; the flesh remembers being whole."}
@@ -71,3 +71,41 @@
 - {id: cats_cradle, name: "Cat's Cradle", affinity: binding, form: shape, rarity: common, pool: mana, cost: 5, classes: [hexer], blurb: "Threads of will tie a door shut, a rope across a gap, a lid down."}
 - {id: witchs_knot, name: "Witch's Knot", affinity: binding, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [hexer], blurb: "A knot tied in the air ties the foe as tightly."}
 - {id: line_of_salt, name: Line of Salt, affinity: binding, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [hexer], blurb: "A line drawn on the ground that nothing hostile crosses gladly."}
+# M3.5 Tier 1 class skills, batch 2 (D-090): Warden, Reaver, Wayfinder, Cantor, Arcanist. Batch 1's Stone and Wind
+# skills above also list the Warden and Wayfinder.
+- {id: shield_bash, name: Shield Bash, form: strike, rarity: common, pool: stamina, cost: 5, classes: [warden], blurb: "The rim of the shield, hard, in the face."}
+- {id: brace, name: Brace, form: guard, rarity: common, pool: stamina, cost: 5, classes: [warden], blurb: "Shield up, shoulder in, feet set."}
+- {id: give_ground, name: Give Ground, form: move, rarity: common, pool: stamina, cost: 5, classes: [warden], blurb: "Back away step by step, the shield never lowering."}
+- {id: shieldwall, name: Shieldwall, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [warden], blurb: "Lock the shield in place and become a door nothing opens."}
+- {id: rooted, name: Rooted, affinity: stone, form: ward, rarity: common, pool: mana, cost: 5, classes: [warden], blurb: "The feet sink an inch into the earth, and the blow finds a boulder."}
+- {id: feel_the_footfall, name: Feel the Footfall, affinity: stone, form: sense, rarity: common, pool: mana, cost: 5, classes: [warden], blurb: "Every step on the ground carries up through the boots."}
+- {id: stone_grip, name: Stone Grip, affinity: stone, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [warden], blurb: "The ground closes over a foe's feet and holds."}
+- {id: cleave, name: Cleave, form: strike, rarity: common, pool: stamina, cost: 5, classes: [reaver], blurb: "A wide swing that does not care what is in the way."}
+- {id: hew, name: Hew, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], blurb: "Two hands, overhead, all the weight behind it."}
+- {id: headlong_rush, name: Headlong Rush, form: move, rarity: common, pool: stamina, cost: 5, classes: [reaver], blurb: "Charge straight through them and out the other side."}
+- {id: red_mist, name: Red Mist, affinity: blood, form: sense, rarity: common, pool: mana, cost: 5, classes: [reaver], blurb: "The world narrows to the one foe that hurt you most."}
+- {id: blood_lash, name: Blood Lash, affinity: blood, form: bolt, rarity: common, pool: mana, cost: 5, classes: [reaver], blurb: "Flick blood from a wound and it flies like a thrown blade."}
+- {id: scab_over, name: Scab Over, affinity: blood, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [reaver], blurb: "The wound clots and closes by force of will."}
+- {id: thick_blood, name: Thick Blood, affinity: blood, form: ward, rarity: common, pool: mana, cost: 5, classes: [reaver], blurb: "Blood thickens under the skin, and blows land dull."}
+- {id: bloodbind, name: Bloodbind, affinity: blood, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [reaver], blurb: "Grip the blood in a foe's veins until it stops moving."}
+- {id: aimed_shot, name: Aimed Shot, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], blurb: "Breathe out and loose between heartbeats."}
+- {id: twin_shafts, name: Twin Shafts, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [wayfinder], blurb: "Two arrows nocked as one, and both find the mark."}
+- {id: light_foot, name: Light Foot, form: move, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], blurb: "Over roots and rubble without breaking stride."}
+- {id: take_cover, name: Take Cover, form: guard, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], blurb: "Put a tree, a rock or a wall between you and it."}
+- {id: wind_path, name: Wind Path, affinity: wind, form: shape, rarity: common, pool: mana, cost: 5, classes: [wayfinder], blurb: "The wind shows the way across: a gap leapt, a fog parted."}
+- {id: steady_note, name: Steady Note, affinity: song, form: ward, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "A held note that steadies the hands and turns a blow aside."}
+- {id: cracking_note, name: Cracking Note, affinity: song, form: bolt, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "One high note, sharp enough to crack bone."}
+- {id: mending_hum, name: Mending Hum, affinity: song, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [cantor], blurb: "A low hum the body remembers and heals to."}
+- {id: hear_the_lie, name: Hear the Lie, affinity: song, form: sense, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "Every voice has a false note. Hear theirs."}
+- {id: marching_song, name: Marching Song, affinity: song, form: move, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "The feet find a rhythm and carry you clear."}
+- {id: resonance, name: Resonance, affinity: song, form: shape, rarity: common, pool: mana, cost: 5, classes: [cantor], blurb: "Sing to a thing until it rattles loose: a lock, a beam, a pane."}
+- {id: stilling_dirge, name: Stilling Dirge, affinity: song, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [cantor], blurb: "A slow dirge that makes a foe forget to move."}
+- {id: chorus_wall, name: Chorus Wall, affinity: song, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [cantor], blurb: "A chord held so long it stands in the air like a wall."}
+- {id: short_fold, name: Short Fold, affinity: space, form: move, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "Step through a crease in the air to a spot a few strides off."}
+- {id: bent_path, name: Bent Path, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "The blow travels a longer road than it should and arrives weak."}
+- {id: rend, name: Rend, affinity: space, form: bolt, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "Tear a finger's width of space, and whatever is in it bleeds."}
+- {id: measured_space, name: Measured Space, affinity: space, form: sense, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "Know every distance in the room at once, and where the foe will be."}
+- {id: reach_through, name: Reach Through, affinity: space, form: shape, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "Move a latch or a key from the inside without touching the door."}
+- {id: pocket_prison, name: Pocket Prison, affinity: space, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [arcanist], blurb: "Fold a foe into a pocket of space where it can only struggle."}
+- {id: folded_wall, name: Folded Wall, affinity: space, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [arcanist], blurb: "The air folds back on itself, and blows that cross it come out spent."}
+- {id: false_self, name: False Self, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [arcanist], blurb: "A copy of you half a step to the left takes the blow."}
