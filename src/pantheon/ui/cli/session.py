@@ -1199,6 +1199,7 @@ class Session:
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
+                    "insight": state.insight.get(k, 0),
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     "fx": skills[k].fx if k in skills else "",
                 }

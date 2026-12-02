@@ -77,8 +77,8 @@ class Facts:
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
-    """A skill's insight (S5 adds `GameState.insight`); 0 until then. Sizing already adds it per level."""
-    return 0
+    """A skill's insight level (S5); Sizing adds `grows` once per level."""
+    return state.insight.get(skill_id, 0)
 
 
 def _span(left: Any) -> str:

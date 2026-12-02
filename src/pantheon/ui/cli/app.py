@@ -231,7 +231,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     lines = ["Skills:"]
     for skill_id, rank in state.skills.items():
         skill = known.get(skill_id)
-        lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}")
+        level = f" · Insight {state.insight[skill_id]}" if state.insight.get(skill_id) else ""
+        lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
         if skill is not None and skill.fx:
             lines.append(f"    [dim]{escape(skill.fx)}[/dim]")
     return lines
@@ -533,6 +534,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_gained":
                 found = ", your own discovery" if p.get("from_discovery") else ""
                 lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
+            case "insight_gained":
+                lines.append(
+                    f"[bold]Insight:[/bold] {skills.get(p['skill'], p['skill'])} reached insight {p['level']}"
+                )
             case "discovery_offered":
                 lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {p['skill']}")
             case "discovery_declined":

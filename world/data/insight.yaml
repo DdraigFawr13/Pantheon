@@ -1,0 +1,6 @@
+# Insight (docs/specs/skills-rework.md Insight, D-104): a skill's level from its own clean uses.
+# Level n needs n * first + step * n * (n - 1) / 2 clean uses in all: 10, 30, 60, 100. The highest level is
+# tier + cap_per_tier (Tier 1: 3, Tier 2: 4). First guesses, tuned by the S8 balance report and play.
+first: 10
+step: 10
+cap_per_tier: 2
