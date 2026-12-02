@@ -17,6 +17,7 @@ from rich.markdown import Markdown
 from rich.markup import escape
 from rich.panel import Panel
 
+from pantheon import memory
 from pantheon.config import Config, load_config
 from pantheon.engine import talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
@@ -52,7 +53,7 @@ from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, uneq
 from pantheon.engine.traits import needs_attunement, trait_of
 from pantheon.llm.anthropic_adapter import AnthropicClient
 from pantheon.llm.client import LLMClient
-from pantheon.memory import budget, scenes
+from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice
@@ -980,7 +981,7 @@ class Game:
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
                 breaks=breaks,
                 owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
-                chronicle=budget.chronicle(self.db.summaries(self.tid)),
+                memory=memory.context(self.state, self.world, self.db, self.tid, player_input),
             )
 
     def confirm_break(self, action: Action) -> bool:

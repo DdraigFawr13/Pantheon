@@ -220,7 +220,7 @@ def test_mem02_chapter_after_ten_scenes(tmp_path: Path) -> None:
 def test_mem_chronicle_rides_in_the_latest_message_and_keeps_its_cap() -> None:
     state, _ = sworn_state()
     system, messages = assemble(
-        state, WORLD, [("a", "b")], "I look.", chronicle="- Turns 1 to 2: Wren met Marrow."
+        state, WORLD, [("a", "b")], "I look.", memory="[Story so far:\n- Turns 1 to 2: Wren met Marrow.]"
     )
     assert "Wren met Marrow" not in str(system) and "{{chronicle}}" not in str(system)
     assert messages[-1]["content"].startswith("[Story so far:\n- Turns 1 to 2: Wren met Marrow.]")

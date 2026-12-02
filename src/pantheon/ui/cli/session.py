@@ -23,6 +23,7 @@ from rich.console import Console
 from rich.markup import escape
 from rich.text import Text
 
+from pantheon import memory
 from pantheon.config import Config, load_config
 from pantheon.engine import talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
@@ -79,7 +80,7 @@ from pantheon.engine.tools import (
     use_item,
 )
 from pantheon.engine.traits import needs_attunement, trait_of
-from pantheon.memory import budget, scenes
+from pantheon.memory import scenes
 from pantheon.memory.scenes import Owed
 from pantheon.narrator.assemble import REMINDER, assemble, due_material, state_view
 from pantheon.narrator.fallback import render as render_fallback
@@ -457,9 +458,9 @@ class Session:
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         for said, narration in recent:
             out(f"\n[dim]Earlier, the player: {escape(said)}[/dim]\n{escape(narration)}")
-        story = budget.chronicle(self.db.summaries(pending.timeline))
-        if story:
-            out(f"\n[Story so far:\n{escape(story)}]")
+        remembered = memory.context(state, self.world, self.db, pending.timeline, pending.player_input)
+        if remembered:
+            out(f"\n{escape(remembered)}")
         backlog = len(scenes.owed_spans(self.db, pending.timeline))
         if backlog > 1:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")

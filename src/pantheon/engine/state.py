@@ -219,6 +219,7 @@ class GameState(BaseModel):
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     gift_day: int = 0  # The day an Odd Gift was last used (D-079).
     gift_used: int = 0  # Its uses that day.
+    released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
 
     @property
     def purse_cp(self) -> int:
