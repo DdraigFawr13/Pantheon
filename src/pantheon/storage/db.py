@@ -326,6 +326,14 @@ class Database:
         ).fetchall()
         return [TurnRecord(int(r[0]), r[1], r[2], bool(r[3])) for r in rows]
 
+    def recent_turn_rows(self, timeline_id: str, count: int) -> list[tuple[int, str, str]]:
+        """The last `count` turns as (turn, player_input, narration), oldest first (the phone page, D-069)."""
+        rows = self.conn.execute(
+            "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",
+            (timeline_id, count),
+        ).fetchall()
+        return [(int(r[0]), r[1], r[2]) for r in reversed(rows)]
+
     def recent_turns(self, timeline_id: str, count: int) -> list[tuple[str, str]]:
         rows = self.conn.execute(
             "SELECT player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",

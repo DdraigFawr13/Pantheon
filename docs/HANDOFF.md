@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-02 **Phone page S1 merged** (PR #62, D-085): screen doc `earlier`, `roll`, `moment` (`src/pantheon/ui/cli/phone.py`, tests `test_m25_*` in `tests/test_session.py`); the Table page folds the last 3 turns, reveals a Hard check (outside fights) before the prose, opens the Character tab once on level, class or Oath, and drops the Sheet button, moves Gear to Character, one header line, quiet status line. Owner approved every part (form `phone1`, mock-up https://claude.ai/artifact/4w6nvEyzsjHSFtjYWqd9nQ). Table page republished. J4 (the opening on Morgan's phone) waits for the owner's play.
 - 2026-12-01 **Unfallen and Iron Breath Talents** (D-084, owner approved 2026-12-02 on form `soon1`; PR #61): kinds `last_stand` (Stubborn Heart, Spite: a fight blow that would Down leaves 1 HP, once a fight) and `pool_swap` (Iron Breath: `pay_with_stamina` on `fight_move` and `cast`), both featured. Tests: `tests/engine/test_talent_soon_kinds.py`. Later: Blood Price (HP), with its own growth.
 - 2026-12-01 **Narrator voice: straightforward storyteller** (D-083): the owner found the prose "a bit too literary" with too much inner monologue; `prompts/narrator.md` Tone, its example, the per-turn REMINDER in `narrator/assemble.py` and the play skill now ask for concrete description, actions carrying the story, and no italic thoughts.
 - 2026-12-01 **Table page after the fight playtest** (D-082; engine side D-081): a rule line under each fight move (`ui/cli/words.py`), spell and stat descriptions at picks, every free point placed in one message, the Talent asked first, an optional Talent rename that never blocks. Then: a sent choice stays marked until the next turn, and Go on a preview is no longer blocked (D-082 (8), (9)). Tests: `tests/test_table_page.py`. Republish the Table page (https://claude.ai/artifact/WoBEwUTajnMQTrPV1NBJ3b) after any change to `docs/play/pantheon-table.html`.
@@ -20,7 +21,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M2.5 spec approved (D-069, PR #42)**: the Table page is the phone page. After the fight playtest: S1 of `docs/specs/phone-page.md` in a fresh session, mock-up first. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
+0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
 2. Magic S1 to S7 and Talent kinds are built (D-072 to D-079).
 3. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
@@ -47,7 +48,6 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
 - M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
-
 - Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ
 - Review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
 - Round 3 (the System): https://claude.ai/artifact/BwmhqfG5VXYAoR2hd4QwfC
