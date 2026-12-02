@@ -1,0 +1,4922 @@
+{
+ "classes": [
+  {
+   "balanced": false,
+   "class": "sellsword",
+   "measured_best": "offense",
+   "primary_percentile": 66.0,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.5,
+    "offense": 1.0844444444444443,
+    "sustain": 0.05388888888888888,
+    "utility": 1.6666666666666667
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8882407407407408,
+   "worst_scenario": [
+    0.8816666666666667,
+    "elite"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "reaver",
+   "measured_best": "offense",
+   "primary_percentile": 60.22222222222223,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.996666666666666,
+    "offense": 1.185,
+    "sustain": 0.02361111111111111,
+    "utility": 1.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9096296296296297,
+   "worst_scenario": [
+    0.8416666666666667,
+    "minions"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "warden",
+   "measured_best": "defense",
+   "primary_percentile": 80.66666666666667,
+   "proposed": {
+    "primary": "defense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.12674586952818942,
+    "defense": 20.521666666666665,
+    "offense": 0.9791666666666666,
+    "sustain": 5.48,
+    "utility": 1.3333333333333333
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9568518518518517,
+   "worst_scenario": [
+    0.9516666666666667,
+    "elite"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "oathknight",
+   "measured_best": "utility",
+   "primary_percentile": 25.333333333333332,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.18277499637599814,
+    "defense": 11.593333333333334,
+    "offense": 0.8588888888888889,
+    "sustain": 2.650138888888889,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.865462962962963,
+   "worst_scenario": [
+    0.7966666666666667,
+    "elite-light"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "marshal",
+   "measured_best": "utility",
+   "primary_percentile": 30.666666666666668,
+   "proposed": {
+    "primary": "control",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 11.123333333333335,
+    "offense": 0.9369444444444444,
+    "sustain": 1.264027777777778,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.912962962962963,
+   "worst_scenario": [
+    0.8783333333333333,
+    "elite-iron"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "fistsworn",
+   "measured_best": "offense",
+   "primary_percentile": 74.66666666666667,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 13.173333333333334,
+    "offense": 1.1791666666666667,
+    "sustain": 2.7533333333333334,
+    "utility": 1.3333333333333333
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9259259259259259,
+   "worst_scenario": [
+    0.89,
+    "elite-wind"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "spellblade",
+   "measured_best": "offense",
+   "primary_percentile": 71.77777777777779,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 7.539999999999999,
+    "offense": 1.2919444444444446,
+    "sustain": 0.4926388888888889,
+    "utility": 1.6666666666666667
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9372222222222222,
+   "worst_scenario": [
+    0.9049999999999999,
+    "elite-flame"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "cutpurse",
+   "measured_best": "utility",
+   "primary_percentile": 58.666666666666664,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.0580555555555555,
+    "sustain": 0.005833333333333334,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8962962962962964,
+   "worst_scenario": [
+    0.8833333333333333,
+    "elite"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "wayfinder",
+   "measured_best": "utility",
+   "primary_percentile": 32.88888888888889,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.16372506815898982,
+    "defense": 5.0,
+    "offense": 0.8763888888888888,
+    "sustain": 0.007916666666666667,
+    "utility": 3.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8453703703703704,
+   "worst_scenario": [
+    0.7949999999999999,
+    "elite-wind"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "inquisitor",
+   "measured_best": "offense",
+   "primary_percentile": 84.66666666666667,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.14674406865219586,
+    "defense": 5.933333333333334,
+    "offense": 1.2880555555555555,
+    "sustain": 0.06986111111111111,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.962037037037037,
+   "worst_scenario": [
+    0.9383333333333334,
+    "elite-light"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "riftwalker",
+   "measured_best": "control",
+   "primary_percentile": 63.111111111111114,
+   "proposed": {
+    "primary": "control",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.2607926056133282,
+    "defense": 13.333333333333334,
+    "offense": 1.0155555555555555,
+    "sustain": 2.726111111111111,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8887962962962964,
+   "worst_scenario": [
+    0.875,
+    "elite"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "arcanist",
+   "measured_best": "defense",
+   "primary_percentile": 73.11111111111111,
+   "proposed": {
+    "primary": "control",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.2562836259027281,
+    "defense": 17.615,
+    "offense": 0.7908333333333334,
+    "sustain": 3.3976388888888884,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8959259259259259,
+   "worst_scenario": [
+    0.8849999999999999,
+    "elite"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "elementalist",
+   "measured_best": "defense",
+   "primary_percentile": 69.1111111111111,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.39120230216781054,
+    "defense": 17.099999999999998,
+    "offense": 1.2466666666666668,
+    "sustain": 4.040416666666666,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.981574074074074,
+   "worst_scenario": [
+    0.9766666666666666,
+    "elite-stone"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "wildblood",
+   "measured_best": "offense",
+   "primary_percentile": 76.0,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.07793398533007335,
+    "defense": 5.585,
+    "offense": 1.4144444444444446,
+    "sustain": 0.02666666666666667,
+    "utility": 1.6666666666666667
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9001851851851853,
+   "worst_scenario": [
+    0.8683333333333333,
+    "elite-storm"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "cantor",
+   "measured_best": "utility",
+   "primary_percentile": 30.666666666666668,
+   "proposed": {
+    "primary": "control",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.441666666666666,
+    "offense": 0.84,
+    "sustain": 0.043333333333333335,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8573148148148148,
+   "worst_scenario": [
+    0.7616666666666667,
+    "elite-song"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "seer",
+   "measured_best": "defense",
+   "primary_percentile": 70.8888888888889,
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.4906295892574544,
+    "defense": 30.0,
+    "offense": 0.8622222222222223,
+    "sustain": 8.166666666666666,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9550925925925925,
+   "worst_scenario": [
+    0.92,
+    "elite-mind"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "votary",
+   "measured_best": "sustain",
+   "primary_percentile": 86.44444444444444,
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 10.345,
+    "offense": 0.9380555555555556,
+    "sustain": 7.609730828105487,
+    "utility": 2.0
+   },
+   "win_floor_ok": false,
+   "win_rate": 0.7389814814814816,
+   "worst_scenario": [
+    0.6766666666666666,
+    "elite-light"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "hexer",
+   "measured_best": "control",
+   "primary_percentile": 88.22222222222221,
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.5011916824185751,
+    "defense": 4.315,
+    "offense": 0.8797222222222222,
+    "sustain": 0.020833333333333332,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8925000000000001,
+   "worst_scenario": [
+    0.8816666666666667,
+    "elite"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "gravewalker",
+   "measured_best": "control",
+   "primary_percentile": 86.88888888888887,
+   "proposed": {
+    "primary": "control",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.49118073004092855,
+    "defense": 14.121666666666668,
+    "offense": 0.9736111111111111,
+    "sustain": 2.741111111111111,
+    "utility": 2.3333333333333335
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8609259259259258,
+   "worst_scenario": [
+    0.79,
+    "elite-death"
+   ]
+  },
+  {
+   "balanced": true,
+   "class": "wildkin",
+   "measured_best": "offense",
+   "primary_percentile": 88.66666666666667,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.14406889406889406,
+    "defense": 11.565,
+    "offense": 1.4894444444444446,
+    "sustain": 2.726111111111111,
+    "utility": 2.6666666666666665
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9628703703703704,
+   "worst_scenario": [
+    0.9566666666666667,
+    "elite-beast"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "greenwarden",
+   "measured_best": "sustain",
+   "primary_percentile": 55.55555555555555,
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.1439570651040185,
+    "defense": 12.913333333333334,
+    "offense": 1.085,
+    "sustain": 4.537724044899876,
+    "utility": 2.3333333333333335
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9369444444444445,
+   "worst_scenario": [
+    0.9133333333333334,
+    "elite-growth"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "skinchanger",
+   "measured_best": "utility",
+   "primary_percentile": 41.111111111111114,
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.07992596331818946,
+    "defense": 6.544999999999999,
+    "offense": 1.0708333333333335,
+    "sustain": 0.1741666666666667,
+    "utility": 2.3333333333333335
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.8525925925925927,
+   "worst_scenario": [
+    0.7999999999999999,
+    "elite-beast"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "hearthwright",
+   "measured_best": "offense",
+   "primary_percentile": 47.333333333333336,
+   "proposed": {
+    "primary": "utility",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 8.886666666666667,
+    "offense": 1.1913888888888888,
+    "sustain": 3.243132648558697,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9460185185185185,
+   "worst_scenario": [
+    0.9266666666666667,
+    "elite-flame"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "runesmith",
+   "measured_best": "defense",
+   "primary_percentile": 46.88888888888889,
+   "proposed": {
+    "primary": "utility",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.13020811015411862,
+    "defense": 13.969999999999999,
+    "offense": 1.0077777777777779,
+    "sustain": 3.100956561897419,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9283333333333333,
+   "worst_scenario": [
+    0.9083333333333333,
+    "elite-iron"
+   ]
+  },
+  {
+   "balanced": false,
+   "class": "gearwright",
+   "measured_best": "control",
+   "primary_percentile": 62.666666666666664,
+   "proposed": {
+    "primary": "control",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.21855603561624803,
+    "defense": 12.678333333333335,
+    "offense": 1.0741666666666667,
+    "sustain": 1.5215277777777778,
+    "utility": 2.0
+   },
+   "win_floor_ok": true,
+   "win_rate": 0.9259259259259259,
+   "worst_scenario": [
+    0.8933333333333332,
+    "elite-storm"
+   ]
+  }
+ ],
+ "flags": [
+  "votary: win rate 74 % is under the 75 % floor (worst: elite-light at 68 %).",
+  "sellsword/bodyguard: proposed defense is only p51 (measured best: utility).",
+  "reaver/headtaker: proposed offense is only p61 (measured best: offense).",
+  "reaver/ironhide: proposed defense is only p37 (measured best: defense).",
+  "oathknight/avenger: proposed offense is only p61 (measured best: offense).",
+  "oathknight/pilgrim: proposed sustain is only p42 (measured best: utility).",
+  "marshal/tactician: proposed control is only p31 (measured best: utility).",
+  "fistsworn/open_hand: proposed defense is only p57 (measured best: offense).",
+  "spellblade/runeblade: proposed offense is only p61 (measured best: offense).",
+  "cutpurse/roofrunner: proposed utility is only p47 (measured best: offense).",
+  "wayfinder/windrunner: proposed defense is only p21 (measured best: control).",
+  "riftwalker/pathmaker: proposed utility is only p47 (measured best: utility).",
+  "arcanist/foldwright: proposed control is only p62 (measured best: defense).",
+  "wildblood/stormborn: proposed offense is only p39 (measured best: control).",
+  "cantor/warsinger: proposed sustain is only p50 (measured best: defense).",
+  "cantor/dirgekeeper: proposed control is only p31 (measured best: utility).",
+  "seer/dreamwalker: proposed utility is only p47 (measured best: control).",
+  "votary/warpriest: proposed offense is only p61 (measured best: sustain).",
+  "votary/exorcist: proposed offense is only p34 (measured best: sustain).",
+  "hexer/pactkeeper: proposed offense is only p20 (measured best: control).",
+  "gravewalker/bonecaller: proposed offense is only p34 (measured best: control).",
+  "gravewalker/reaper: proposed offense is only p61 (measured best: control).",
+  "greenwarden/thornguard: proposed defense is only p2 (measured best: offense).",
+  "skinchanger/wolfskin: proposed offense is only p34 (measured best: utility).",
+  "skinchanger/ravenskin: proposed utility is only p47 (measured best: control).",
+  "hearthwright/brewer: proposed utility is only p47 (measured best: offense).",
+  "hearthwright/smith: proposed utility is only p47 (measured best: defense).",
+  "runesmith/runecarver: proposed utility is only p47 (measured best: defense).",
+  "gearwright/trapper: proposed control is only p63 (measured best: defense).",
+  "gearwright/artificer: proposed utility is only p47 (measured best: offense).",
+  "gearwright/sparkwright: proposed offense is only p54 (measured best: control).",
+  "offense leader: wildkin.",
+  "defense leader: seer.",
+  "control leader: hexer.",
+  "sustain leader: seer.",
+  "utility leader: wayfinder."
+ ],
+ "leaders": {
+  "control": "hexer",
+  "defense": "seer",
+  "offense": "wildkin",
+  "sustain": "seer",
+  "utility": "wayfinder"
+ },
+ "loadouts": [
+  {
+   "balanced": true,
+   "class": "sellsword",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.745
+   },
+   "path": "duelist",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 51.333333333333336,
+    "offense": 84.0,
+    "sustain": 54.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.64,
+    "offense": 1.2008333333333332,
+    "sustain": 0.06208333333333333,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.915,
+    "elite-beast": 0.915,
+    "elite-death": 0.915,
+    "elite-flame": 0.915,
+    "elite-frost": 0.915,
+    "elite-growth": 0.915,
+    "elite-iron": 0.915,
+    "elite-life": 0.915,
+    "elite-light": 0.915,
+    "elite-mind": 0.915,
+    "elite-shadow": 0.915,
+    "elite-song": 0.915,
+    "elite-stone": 0.915,
+    "elite-storm": 0.915,
+    "elite-tide": 0.915,
+    "elite-wind": 0.915,
+    "minions": 0.89,
+    "standard": 1.0
+   },
+   "win_rate": 0.9183333333333334
+  },
+  {
+   "balanced": true,
+   "class": "sellsword",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.45
+   },
+   "path": "bladestorm",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 39.333333333333336,
+    "offense": 84.0,
+    "sustain": 42.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.22,
+    "offense": 1.2008333333333332,
+    "sustain": 0.0375,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.885,
+    "elite-beast": 0.885,
+    "elite-death": 0.885,
+    "elite-flame": 0.885,
+    "elite-frost": 0.885,
+    "elite-growth": 0.885,
+    "elite-iron": 0.885,
+    "elite-life": 0.885,
+    "elite-light": 0.885,
+    "elite-mind": 0.885,
+    "elite-shadow": 0.885,
+    "elite-song": 0.885,
+    "elite-stone": 0.885,
+    "elite-storm": 0.885,
+    "elite-tide": 0.885,
+    "elite-wind": 0.885,
+    "minions": 0.87,
+    "standard": 1.0
+   },
+   "win_rate": 0.8905555555555557
+  },
+  {
+   "balanced": false,
+   "class": "sellsword",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.745
+   },
+   "path": "bodyguard",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 51.333333333333336,
+    "offense": 30.0,
+    "sustain": 54.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.64,
+    "offense": 0.8516666666666667,
+    "sustain": 0.06208333333333333,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.845,
+    "elite-beast": 0.845,
+    "elite-death": 0.845,
+    "elite-flame": 0.845,
+    "elite-frost": 0.845,
+    "elite-growth": 0.845,
+    "elite-iron": 0.845,
+    "elite-life": 0.845,
+    "elite-light": 0.845,
+    "elite-mind": 0.845,
+    "elite-shadow": 0.845,
+    "elite-song": 0.845,
+    "elite-stone": 0.845,
+    "elite-storm": 0.845,
+    "elite-tide": 0.845,
+    "elite-wind": 0.845,
+    "minions": 0.89,
+    "standard": 0.995
+   },
+   "win_rate": 0.8558333333333333
+  },
+  {
+   "balanced": true,
+   "class": "reaver",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.225
+   },
+   "path": "bloodrager",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 32.0,
+    "offense": 96.66666666666667,
+    "sustain": 30.666666666666668,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.895,
+    "offense": 1.6,
+    "sustain": 0.01875,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.915,
+    "elite-beast": 0.915,
+    "elite-death": 0.915,
+    "elite-flame": 0.915,
+    "elite-frost": 0.915,
+    "elite-growth": 0.915,
+    "elite-iron": 0.915,
+    "elite-life": 0.915,
+    "elite-light": 0.915,
+    "elite-mind": 0.915,
+    "elite-shadow": 0.915,
+    "elite-song": 0.915,
+    "elite-stone": 0.915,
+    "elite-storm": 0.915,
+    "elite-tide": 0.915,
+    "elite-wind": 0.915,
+    "minions": 0.79,
+    "standard": 0.995
+   },
+   "win_rate": 0.9125000000000001
+  },
+  {
+   "balanced": false,
+   "class": "reaver",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.225
+   },
+   "path": "headtaker",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 32.0,
+    "offense": 61.333333333333336,
+    "sustain": 30.666666666666668,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.895,
+    "offense": 1.1533333333333333,
+    "sustain": 0.01875,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.9,
+    "elite-beast": 0.9,
+    "elite-death": 0.9,
+    "elite-flame": 0.9,
+    "elite-frost": 0.9,
+    "elite-growth": 0.9,
+    "elite-iron": 0.9,
+    "elite-life": 0.9,
+    "elite-light": 0.9,
+    "elite-mind": 0.9,
+    "elite-shadow": 0.9,
+    "elite-song": 0.9,
+    "elite-stone": 0.9,
+    "elite-storm": 0.9,
+    "elite-tide": 0.9,
+    "elite-wind": 0.9,
+    "minions": 0.84,
+    "standard": 1.0
+   },
+   "win_rate": 0.9022222222222224
+  },
+  {
+   "balanced": false,
+   "class": "reaver",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.4
+   },
+   "path": "ironhide",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 36.666666666666664,
+    "offense": 22.666666666666668,
+    "sustain": 35.333333333333336,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.2,
+    "offense": 0.8016666666666667,
+    "sustain": 0.03333333333333333,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.91,
+    "elite-beast": 0.91,
+    "elite-death": 0.91,
+    "elite-flame": 0.91,
+    "elite-frost": 0.91,
+    "elite-growth": 0.91,
+    "elite-iron": 0.91,
+    "elite-life": 0.91,
+    "elite-light": 0.91,
+    "elite-mind": 0.91,
+    "elite-shadow": 0.91,
+    "elite-song": 0.91,
+    "elite-stone": 0.91,
+    "elite-storm": 0.91,
+    "elite-tide": 0.91,
+    "elite-wind": 0.91,
+    "minions": 0.895,
+    "standard": 1.0
+   },
+   "win_rate": 0.9141666666666668
+  },
+  {
+   "balanced": true,
+   "class": "warden",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 112.0
+   },
+   "path": "stoneshield",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 87.33333333333333,
+    "offense": 2.6666666666666665,
+    "sustain": 97.33333333333333,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 26.04,
+    "offense": 0.6308333333333334,
+    "sustain": 9.333333333333334,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "cross"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.88,
+    "elite-beast": 0.88,
+    "elite-death": 0.88,
+    "elite-flame": 0.88,
+    "elite-frost": 0.88,
+    "elite-growth": 0.88,
+    "elite-iron": 0.88,
+    "elite-life": 0.88,
+    "elite-light": 0.88,
+    "elite-mind": 0.88,
+    "elite-shadow": 0.88,
+    "elite-song": 0.88,
+    "elite-stone": 0.88,
+    "elite-storm": 0.88,
+    "elite-tide": 0.88,
+    "elite-wind": 0.88,
+    "minions": 0.99,
+    "standard": 1.0
+   },
+   "win_rate": 0.8927777777777778
+  },
+  {
+   "balanced": true,
+   "class": "warden",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 17.31
+   },
+   "path": "guardian",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 74.0,
+    "offense": 61.333333333333336,
+    "sustain": 64.66666666666667,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 13.25,
+    "offense": 1.1533333333333333,
+    "sustain": 1.4425,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.985,
+    "elite-beast": 0.985,
+    "elite-death": 0.985,
+    "elite-flame": 0.985,
+    "elite-frost": 0.985,
+    "elite-growth": 0.985,
+    "elite-iron": 0.985,
+    "elite-life": 0.985,
+    "elite-light": 0.985,
+    "elite-mind": 0.985,
+    "elite-shadow": 0.985,
+    "elite-song": 0.985,
+    "elite-stone": 0.985,
+    "elite-storm": 0.985,
+    "elite-tide": 0.985,
+    "elite-wind": 0.985,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9866666666666666
+  },
+  {
+   "balanced": true,
+   "class": "warden",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 67.97
+   },
+   "path": "bastion",
+   "percentiles": {
+    "control": 76.66666666666667,
+    "defense": 80.66666666666667,
+    "offense": 61.333333333333336,
+    "sustain": 78.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.38023760858456823,
+    "defense": 22.275,
+    "offense": 1.1533333333333333,
+    "sustain": 5.664166666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.99,
+    "elite-beast": 0.99,
+    "elite-death": 0.99,
+    "elite-flame": 0.99,
+    "elite-frost": 0.99,
+    "elite-growth": 0.99,
+    "elite-iron": 0.99,
+    "elite-life": 0.99,
+    "elite-light": 0.99,
+    "elite-mind": 0.99,
+    "elite-shadow": 0.99,
+    "elite-song": 0.99,
+    "elite-stone": 0.99,
+    "elite-storm": 0.99,
+    "elite-tide": 0.99,
+    "elite-wind": 0.99,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.991111111111111
+  },
+  {
+   "balanced": true,
+   "class": "oathknight",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 94.505
+   },
+   "path": "shield_of_the_faith",
+   "percentiles": {
+    "control": 72.66666666666667,
+    "defense": 83.33333333333333,
+    "offense": 7.333333333333333,
+    "sustain": 82.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.267812428864102,
+    "defense": 22.34,
+    "offense": 0.7116666666666667,
+    "sustain": 7.875416666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.905,
+    "elite-beast": 0.905,
+    "elite-death": 0.945,
+    "elite-flame": 0.905,
+    "elite-frost": 0.905,
+    "elite-growth": 0.905,
+    "elite-iron": 0.905,
+    "elite-life": 0.905,
+    "elite-light": 0.875,
+    "elite-mind": 0.905,
+    "elite-shadow": 0.945,
+    "elite-song": 0.905,
+    "elite-stone": 0.905,
+    "elite-storm": 0.905,
+    "elite-tide": 0.905,
+    "elite-wind": 0.905,
+    "minions": 0.985,
+    "standard": 1.0
+   },
+   "win_rate": 0.9175
+  },
+  {
+   "balanced": false,
+   "class": "oathknight",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.45
+   },
+   "path": "avenger",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 39.333333333333336,
+    "offense": 61.333333333333336,
+    "sustain": 42.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.22,
+    "offense": 1.1533333333333333,
+    "sustain": 0.0375,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "open",
+     "persuade"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.875,
+    "elite-beast": 0.875,
+    "elite-death": 0.96,
+    "elite-flame": 0.875,
+    "elite-frost": 0.875,
+    "elite-growth": 0.875,
+    "elite-iron": 0.875,
+    "elite-life": 0.875,
+    "elite-light": 0.795,
+    "elite-mind": 0.875,
+    "elite-shadow": 0.96,
+    "elite-song": 0.875,
+    "elite-stone": 0.875,
+    "elite-storm": 0.875,
+    "elite-tide": 0.875,
+    "elite-wind": 0.875,
+    "minions": 0.86,
+    "standard": 1.0
+   },
+   "win_rate": 0.8861111111111111
+  },
+  {
+   "balanced": false,
+   "class": "oathknight",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.45
+   },
+   "path": "pilgrim",
+   "percentiles": {
+    "control": 74.0,
+    "defense": 39.333333333333336,
+    "offense": 7.333333333333333,
+    "sustain": 42.0,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.28051256026389243,
+    "defense": 6.22,
+    "offense": 0.7116666666666667,
+    "sustain": 0.0375,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.77,
+    "elite-beast": 0.77,
+    "elite-death": 0.87,
+    "elite-flame": 0.77,
+    "elite-frost": 0.77,
+    "elite-growth": 0.77,
+    "elite-iron": 0.77,
+    "elite-life": 0.77,
+    "elite-light": 0.72,
+    "elite-mind": 0.77,
+    "elite-shadow": 0.87,
+    "elite-song": 0.77,
+    "elite-stone": 0.77,
+    "elite-storm": 0.77,
+    "elite-tide": 0.77,
+    "elite-wind": 0.77,
+    "minions": 0.805,
+    "standard": 0.995
+   },
+   "win_rate": 0.7927777777777778
+  },
+  {
+   "balanced": true,
+   "class": "marshal",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 7.095
+   },
+   "path": "vanguard",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 66.0,
+    "offense": 74.66666666666667,
+    "sustain": 63.333333333333336,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 9.235,
+    "offense": 1.1791666666666667,
+    "sustain": 0.5912499999999999,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.955,
+    "elite-beast": 0.955,
+    "elite-death": 0.955,
+    "elite-flame": 0.955,
+    "elite-frost": 0.955,
+    "elite-growth": 0.955,
+    "elite-iron": 0.955,
+    "elite-life": 0.955,
+    "elite-light": 0.955,
+    "elite-mind": 0.955,
+    "elite-shadow": 0.955,
+    "elite-song": 0.955,
+    "elite-stone": 0.955,
+    "elite-storm": 0.955,
+    "elite-tide": 0.955,
+    "elite-wind": 0.955,
+    "minions": 0.985,
+    "standard": 1.0
+   },
+   "win_rate": 0.9591666666666667
+  },
+  {
+   "balanced": false,
+   "class": "marshal",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.515
+   },
+   "path": "tactician",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 47.333333333333336,
+    "offense": 26.666666666666668,
+    "sustain": 44.666666666666664,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.32,
+    "offense": 0.8158333333333333,
+    "sustain": 0.042916666666666665,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.79,
+    "elite-beast": 0.79,
+    "elite-death": 0.79,
+    "elite-flame": 0.79,
+    "elite-frost": 0.79,
+    "elite-growth": 0.79,
+    "elite-iron": 0.72,
+    "elite-life": 0.79,
+    "elite-light": 0.79,
+    "elite-mind": 0.79,
+    "elite-shadow": 0.79,
+    "elite-song": 0.79,
+    "elite-stone": 0.79,
+    "elite-storm": 0.79,
+    "elite-tide": 0.79,
+    "elite-wind": 0.79,
+    "minions": 0.88,
+    "standard": 1.0
+   },
+   "win_rate": 0.8027777777777778
+  },
+  {
+   "balanced": true,
+   "class": "marshal",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 37.895
+   },
+   "path": "quartermaster",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 79.33333333333333,
+    "offense": 26.666666666666668,
+    "sustain": 72.66666666666667,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 17.815,
+    "offense": 0.8158333333333333,
+    "sustain": 3.157916666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.975,
+    "elite-beast": 0.975,
+    "elite-death": 0.975,
+    "elite-flame": 0.975,
+    "elite-frost": 0.975,
+    "elite-growth": 0.975,
+    "elite-iron": 0.96,
+    "elite-life": 0.975,
+    "elite-light": 0.975,
+    "elite-mind": 0.975,
+    "elite-shadow": 0.975,
+    "elite-song": 0.975,
+    "elite-stone": 0.975,
+    "elite-storm": 0.975,
+    "elite-tide": 0.975,
+    "elite-wind": 0.975,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9769444444444445
+  },
+  {
+   "balanced": false,
+   "class": "fistsworn",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.68
+   },
+   "path": "open_hand",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 57.333333333333336,
+    "offense": 74.66666666666667,
+    "sustain": 50.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.755,
+    "offense": 1.1791666666666667,
+    "sustain": 0.05666666666666667,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.905,
+    "elite-beast": 0.905,
+    "elite-death": 0.905,
+    "elite-flame": 0.905,
+    "elite-frost": 0.905,
+    "elite-growth": 0.905,
+    "elite-iron": 0.905,
+    "elite-life": 0.905,
+    "elite-light": 0.905,
+    "elite-mind": 0.905,
+    "elite-shadow": 0.905,
+    "elite-song": 0.905,
+    "elite-stone": 0.905,
+    "elite-storm": 0.905,
+    "elite-tide": 0.905,
+    "elite-wind": 0.905,
+    "minions": 0.9,
+    "standard": 1.0
+   },
+   "win_rate": 0.9099999999999999
+  },
+  {
+   "balanced": true,
+   "class": "fistsworn",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.44
+   },
+   "path": "storm_fist",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 43.333333333333336,
+    "offense": 74.66666666666667,
+    "sustain": 38.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.285,
+    "offense": 1.1791666666666667,
+    "sustain": 0.03666666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.89,
+    "elite-beast": 0.89,
+    "elite-death": 0.89,
+    "elite-flame": 0.89,
+    "elite-frost": 0.89,
+    "elite-growth": 0.89,
+    "elite-iron": 0.89,
+    "elite-life": 0.89,
+    "elite-light": 0.89,
+    "elite-mind": 0.89,
+    "elite-shadow": 0.89,
+    "elite-song": 0.89,
+    "elite-stone": 0.89,
+    "elite-storm": 0.89,
+    "elite-tide": 0.89,
+    "elite-wind": 0.79,
+    "minions": 0.88,
+    "standard": 1.0
+   },
+   "win_rate": 0.89
+  },
+  {
+   "balanced": true,
+   "class": "fistsworn",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "still_mountain",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 88.66666666666667,
+    "offense": 74.66666666666667,
+    "sustain": 90.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 26.48,
+    "offense": 1.1791666666666667,
+    "sustain": 8.166666666666666,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.975,
+    "elite-beast": 0.975,
+    "elite-death": 0.975,
+    "elite-flame": 0.975,
+    "elite-frost": 0.975,
+    "elite-growth": 0.975,
+    "elite-iron": 0.975,
+    "elite-life": 0.975,
+    "elite-light": 0.975,
+    "elite-mind": 0.975,
+    "elite-shadow": 0.975,
+    "elite-song": 0.975,
+    "elite-stone": 0.975,
+    "elite-storm": 0.975,
+    "elite-tide": 0.975,
+    "elite-wind": 0.975,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9777777777777779
+  },
+  {
+   "balanced": true,
+   "class": "spellblade",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "flamedancer",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 92.66666666666667,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.5691666666666666,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.94,
+    "elite-beast": 0.945,
+    "elite-death": 0.94,
+    "elite-flame": 0.94,
+    "elite-frost": 0.945,
+    "elite-growth": 0.945,
+    "elite-iron": 0.945,
+    "elite-life": 0.94,
+    "elite-light": 0.94,
+    "elite-mind": 0.94,
+    "elite-shadow": 0.94,
+    "elite-song": 0.94,
+    "elite-stone": 0.94,
+    "elite-storm": 0.94,
+    "elite-tide": 0.94,
+    "elite-wind": 0.94,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9477777777777777
+  },
+  {
+   "balanced": false,
+   "class": "spellblade",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "runeblade",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 61.333333333333336,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.1533333333333333,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.895,
+    "elite-beast": 0.895,
+    "elite-death": 0.895,
+    "elite-flame": 0.895,
+    "elite-frost": 0.895,
+    "elite-growth": 0.895,
+    "elite-iron": 0.895,
+    "elite-life": 0.895,
+    "elite-light": 0.895,
+    "elite-mind": 0.895,
+    "elite-shadow": 0.895,
+    "elite-song": 0.895,
+    "elite-stone": 0.895,
+    "elite-storm": 0.895,
+    "elite-tide": 0.895,
+    "elite-wind": 0.895,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9066666666666667
+  },
+  {
+   "balanced": true,
+   "class": "spellblade",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 17.545
+   },
+   "path": "arcane_knight",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 71.33333333333333,
+    "offense": 61.333333333333336,
+    "sustain": 66.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 12.76,
+    "offense": 1.1533333333333333,
+    "sustain": 1.4620833333333334,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.975,
+    "elite-death": 0.95,
+    "elite-flame": 0.88,
+    "elite-frost": 0.975,
+    "elite-growth": 0.975,
+    "elite-iron": 0.975,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.95,
+    "elite-shadow": 0.95,
+    "elite-song": 0.95,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9572222222222222
+  },
+  {
+   "balanced": true,
+   "class": "cutpurse",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "knife",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 74.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.1791666666666667,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.905,
+    "elite-beast": 0.905,
+    "elite-death": 0.905,
+    "elite-flame": 0.905,
+    "elite-frost": 0.905,
+    "elite-growth": 0.905,
+    "elite-iron": 0.905,
+    "elite-life": 0.905,
+    "elite-light": 0.905,
+    "elite-mind": 0.905,
+    "elite-shadow": 0.905,
+    "elite-song": 0.905,
+    "elite-stone": 0.905,
+    "elite-storm": 0.905,
+    "elite-tide": 0.905,
+    "elite-wind": 0.905,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9155555555555556
+  },
+  {
+   "balanced": true,
+   "class": "cutpurse",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "grifter",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 26.666666666666668,
+    "sustain": 9.333333333333334,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 0.8158333333333333,
+    "sustain": 0.005833333333333334,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.84,
+    "elite-beast": 0.84,
+    "elite-death": 0.84,
+    "elite-flame": 0.84,
+    "elite-frost": 0.84,
+    "elite-growth": 0.84,
+    "elite-iron": 0.84,
+    "elite-life": 0.84,
+    "elite-light": 0.84,
+    "elite-mind": 0.84,
+    "elite-shadow": 0.84,
+    "elite-song": 0.84,
+    "elite-stone": 0.84,
+    "elite-storm": 0.84,
+    "elite-tide": 0.84,
+    "elite-wind": 0.84,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.8577777777777778
+  },
+  {
+   "balanced": false,
+   "class": "cutpurse",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "roofrunner",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 74.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.1791666666666667,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.905,
+    "elite-beast": 0.905,
+    "elite-death": 0.905,
+    "elite-flame": 0.905,
+    "elite-frost": 0.905,
+    "elite-growth": 0.905,
+    "elite-iron": 0.905,
+    "elite-life": 0.905,
+    "elite-light": 0.905,
+    "elite-mind": 0.905,
+    "elite-shadow": 0.905,
+    "elite-song": 0.905,
+    "elite-stone": 0.905,
+    "elite-storm": 0.905,
+    "elite-tide": 0.905,
+    "elite-wind": 0.905,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9155555555555556
+  },
+  {
+   "balanced": true,
+   "class": "wayfinder",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "sharpshooter",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 74.66666666666667,
+    "sustain": 22.666666666666668,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.1791666666666667,
+    "sustain": 0.007916666666666667,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.905,
+    "elite-beast": 0.905,
+    "elite-death": 0.905,
+    "elite-flame": 0.905,
+    "elite-frost": 0.905,
+    "elite-growth": 0.905,
+    "elite-iron": 0.905,
+    "elite-life": 0.905,
+    "elite-light": 0.905,
+    "elite-mind": 0.905,
+    "elite-shadow": 0.905,
+    "elite-song": 0.905,
+    "elite-stone": 0.905,
+    "elite-storm": 0.905,
+    "elite-tide": 0.905,
+    "elite-wind": 0.905,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9155555555555556
+  },
+  {
+   "balanced": false,
+   "class": "wayfinder",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "windrunner",
+   "percentiles": {
+    "control": 70.66666666666667,
+    "defense": 20.666666666666668,
+    "offense": 12.0,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.24558760223848472,
+    "defense": 5.0,
+    "offense": 0.725,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.79,
+    "elite-beast": 0.79,
+    "elite-death": 0.79,
+    "elite-flame": 0.79,
+    "elite-frost": 0.79,
+    "elite-growth": 0.79,
+    "elite-iron": 0.79,
+    "elite-life": 0.79,
+    "elite-light": 0.79,
+    "elite-mind": 0.79,
+    "elite-shadow": 0.79,
+    "elite-song": 0.79,
+    "elite-stone": 0.79,
+    "elite-storm": 0.79,
+    "elite-tide": 0.79,
+    "elite-wind": 0.74,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.8102777777777779
+  },
+  {
+   "balanced": true,
+   "class": "wayfinder",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "scout",
+   "percentiles": {
+    "control": 70.66666666666667,
+    "defense": 20.666666666666668,
+    "offense": 12.0,
+    "sustain": 22.666666666666668,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.24558760223848472,
+    "defense": 5.0,
+    "offense": 0.725,
+    "sustain": 0.007916666666666667,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.79,
+    "elite-beast": 0.79,
+    "elite-death": 0.79,
+    "elite-flame": 0.79,
+    "elite-frost": 0.79,
+    "elite-growth": 0.79,
+    "elite-iron": 0.79,
+    "elite-life": 0.79,
+    "elite-light": 0.79,
+    "elite-mind": 0.79,
+    "elite-shadow": 0.79,
+    "elite-song": 0.79,
+    "elite-stone": 0.79,
+    "elite-storm": 0.79,
+    "elite-tide": 0.79,
+    "elite-wind": 0.74,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.8102777777777779
+  },
+  {
+   "balanced": true,
+   "class": "inquisitor",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "witchhunter",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 86.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.3341666666666665,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "open",
+     "persuade"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.96,
+    "elite-death": 0.97,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.96,
+    "elite-life": 0.96,
+    "elite-light": 0.905,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.97,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.96,
+    "elite-tide": 0.96,
+    "elite-wind": 0.96,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9624999999999999
+  },
+  {
+   "balanced": true,
+   "class": "inquisitor",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "investigator",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 86.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.3341666666666665,
+    "sustain": 0.005833333333333334,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.96,
+    "elite-death": 0.96,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.96,
+    "elite-life": 0.96,
+    "elite-light": 0.96,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.96,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.96,
+    "elite-tide": 0.96,
+    "elite-wind": 0.96,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9644444444444444
+  },
+  {
+   "balanced": true,
+   "class": "inquisitor",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 2.375
+   },
+   "path": "zealot",
+   "percentiles": {
+    "control": 87.33333333333333,
+    "defense": 62.0,
+    "offense": 80.66666666666667,
+    "sustain": 58.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.4402322059565876,
+    "defense": 7.94,
+    "offense": 1.1958333333333333,
+    "sustain": 0.19791666666666666,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.955,
+    "elite-beast": 0.955,
+    "elite-death": 0.965,
+    "elite-flame": 0.955,
+    "elite-frost": 0.955,
+    "elite-growth": 0.955,
+    "elite-iron": 0.955,
+    "elite-life": 0.955,
+    "elite-light": 0.95,
+    "elite-mind": 0.955,
+    "elite-shadow": 0.965,
+    "elite-song": 0.955,
+    "elite-stone": 0.955,
+    "elite-storm": 0.955,
+    "elite-tide": 0.955,
+    "elite-wind": 0.955,
+    "minions": 0.97,
+    "standard": 1.0
+   },
+   "win_rate": 0.9591666666666667
+  },
+  {
+   "balanced": true,
+   "class": "riftwalker",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "phase_blade",
+   "percentiles": {
+    "control": 90.0,
+    "defense": 95.33333333333333,
+    "offense": 74.66666666666667,
+    "sustain": 90.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.5368345698294937,
+    "defense": 30.0,
+    "offense": 1.1791666666666667,
+    "sustain": 8.166666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.995,
+    "elite-beast": 0.995,
+    "elite-death": 0.995,
+    "elite-flame": 0.995,
+    "elite-frost": 0.995,
+    "elite-growth": 0.995,
+    "elite-iron": 0.995,
+    "elite-life": 0.995,
+    "elite-light": 0.995,
+    "elite-mind": 0.995,
+    "elite-shadow": 0.995,
+    "elite-song": 0.995,
+    "elite-stone": 0.995,
+    "elite-storm": 0.995,
+    "elite-tide": 0.995,
+    "elite-wind": 0.995,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9955555555555556
+  },
+  {
+   "balanced": true,
+   "class": "riftwalker",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "riftcaller",
+   "percentiles": {
+    "control": 68.66666666666667,
+    "defense": 20.666666666666668,
+    "offense": 38.666666666666664,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.2455432470104908,
+    "defense": 5.0,
+    "offense": 1.0516666666666667,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.79,
+    "elite-beast": 0.79,
+    "elite-death": 0.79,
+    "elite-flame": 0.79,
+    "elite-frost": 0.79,
+    "elite-growth": 0.79,
+    "elite-iron": 0.79,
+    "elite-life": 0.79,
+    "elite-light": 0.79,
+    "elite-mind": 0.79,
+    "elite-shadow": 0.79,
+    "elite-song": 0.79,
+    "elite-stone": 0.79,
+    "elite-storm": 0.79,
+    "elite-tide": 0.79,
+    "elite-wind": 0.79,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.8130555555555555
+  },
+  {
+   "balanced": false,
+   "class": "riftwalker",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "pathmaker",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 26.666666666666668,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 0.8158333333333333,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.84,
+    "elite-beast": 0.84,
+    "elite-death": 0.84,
+    "elite-flame": 0.84,
+    "elite-frost": 0.84,
+    "elite-growth": 0.84,
+    "elite-iron": 0.84,
+    "elite-life": 0.84,
+    "elite-light": 0.84,
+    "elite-mind": 0.84,
+    "elite-shadow": 0.84,
+    "elite-song": 0.84,
+    "elite-stone": 0.84,
+    "elite-storm": 0.84,
+    "elite-tide": 0.84,
+    "elite-wind": 0.84,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.8577777777777778
+  },
+  {
+   "balanced": true,
+   "class": "arcanist",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 21.175
+   },
+   "path": "wardwright",
+   "percentiles": {
+    "control": 64.66666666666667,
+    "defense": 75.33333333333333,
+    "offense": 2.6666666666666665,
+    "sustain": 67.33333333333333,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.13219119410656158,
+    "defense": 14.395,
+    "offense": 0.6308333333333334,
+    "sustain": 1.7645833333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.835,
+    "elite-beast": 0.835,
+    "elite-death": 0.835,
+    "elite-flame": 0.835,
+    "elite-frost": 0.835,
+    "elite-growth": 0.835,
+    "elite-iron": 0.835,
+    "elite-life": 0.835,
+    "elite-light": 0.835,
+    "elite-mind": 0.835,
+    "elite-shadow": 0.835,
+    "elite-song": 0.835,
+    "elite-stone": 0.835,
+    "elite-storm": 0.835,
+    "elite-tide": 0.835,
+    "elite-wind": 0.835,
+    "minions": 0.97,
+    "standard": 1.0
+   },
+   "win_rate": 0.8516666666666667
+  },
+  {
+   "balanced": true,
+   "class": "arcanist",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "illusionist",
+   "percentiles": {
+    "control": 92.66666666666667,
+    "defense": 95.33333333333333,
+    "offense": 2.6666666666666665,
+    "sustain": 90.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.5470263871148634,
+    "defense": 30.0,
+    "offense": 0.6308333333333334,
+    "sustain": 8.166666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.965,
+    "elite-beast": 0.965,
+    "elite-death": 0.965,
+    "elite-flame": 0.965,
+    "elite-frost": 0.965,
+    "elite-growth": 0.965,
+    "elite-iron": 0.965,
+    "elite-life": 0.965,
+    "elite-light": 0.965,
+    "elite-mind": 0.965,
+    "elite-shadow": 0.965,
+    "elite-song": 0.965,
+    "elite-stone": 0.965,
+    "elite-storm": 0.965,
+    "elite-tide": 0.965,
+    "elite-wind": 0.965,
+    "minions": 0.99,
+    "standard": 1.0
+   },
+   "win_rate": 0.9683333333333333
+  },
+  {
+   "balanced": false,
+   "class": "arcanist",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 3.14
+   },
+   "path": "foldwright",
+   "percentiles": {
+    "control": 62.0,
+    "defense": 63.333333333333336,
+    "offense": 52.0,
+    "sustain": 59.333333333333336,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.08963329648675926,
+    "defense": 8.45,
+    "offense": 1.1108333333333333,
+    "sustain": 0.26166666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.855,
+    "elite-beast": 0.855,
+    "elite-death": 0.855,
+    "elite-flame": 0.855,
+    "elite-frost": 0.855,
+    "elite-growth": 0.855,
+    "elite-iron": 0.855,
+    "elite-life": 0.855,
+    "elite-light": 0.855,
+    "elite-mind": 0.855,
+    "elite-shadow": 0.855,
+    "elite-song": 0.855,
+    "elite-stone": 0.855,
+    "elite-storm": 0.855,
+    "elite-tide": 0.855,
+    "elite-wind": 0.855,
+    "minions": 0.945,
+    "standard": 0.995
+   },
+   "win_rate": 0.8677777777777778
+  },
+  {
+   "balanced": true,
+   "class": "elementalist",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "pyre",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 91.33333333333333,
+    "sustain": 22.666666666666668,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.5108333333333335,
+    "sustain": 0.007916666666666667,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.96,
+    "elite-death": 0.96,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.96,
+    "elite-life": 0.96,
+    "elite-light": 0.96,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.96,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.96,
+    "elite-tide": 0.96,
+    "elite-wind": 0.96,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9644444444444444
+  },
+  {
+   "balanced": true,
+   "class": "elementalist",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 33.36
+   },
+   "path": "tidecaller",
+   "percentiles": {
+    "control": 88.66666666666667,
+    "defense": 78.0,
+    "offense": 82.0,
+    "sustain": 70.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.5206370272063703,
+    "defense": 16.37,
+    "offense": 1.1991666666666667,
+    "sustain": 2.78,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.98,
+    "elite-beast": 0.99,
+    "elite-death": 0.98,
+    "elite-flame": 0.98,
+    "elite-frost": 0.99,
+    "elite-growth": 0.99,
+    "elite-iron": 0.99,
+    "elite-life": 0.98,
+    "elite-light": 0.98,
+    "elite-mind": 0.98,
+    "elite-shadow": 0.98,
+    "elite-song": 0.98,
+    "elite-stone": 0.98,
+    "elite-storm": 0.98,
+    "elite-tide": 0.98,
+    "elite-wind": 0.98,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9844444444444443
+  },
+  {
+   "balanced": true,
+   "class": "elementalist",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 112.0
+   },
+   "path": "earthshaper",
+   "percentiles": {
+    "control": 99.33333333333333,
+    "defense": 95.33333333333333,
+    "offense": 34.0,
+    "sustain": 97.33333333333333,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.6529698792970613,
+    "defense": 30.0,
+    "offense": 1.03,
+    "sustain": 9.333333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.995,
+    "elite-beast": 0.995,
+    "elite-death": 0.995,
+    "elite-flame": 0.995,
+    "elite-frost": 1.0,
+    "elite-growth": 0.995,
+    "elite-iron": 0.995,
+    "elite-life": 0.995,
+    "elite-light": 0.995,
+    "elite-mind": 0.995,
+    "elite-shadow": 0.995,
+    "elite-song": 0.995,
+    "elite-stone": 0.99,
+    "elite-storm": 1.0,
+    "elite-tide": 0.995,
+    "elite-wind": 0.995,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9958333333333333
+  },
+  {
+   "balanced": false,
+   "class": "wildblood",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "stormborn",
+   "percentiles": {
+    "control": 66.0,
+    "defense": 20.666666666666668,
+    "offense": 38.666666666666664,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.23380195599022005,
+    "defense": 5.0,
+    "offense": 1.0516666666666667,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.79,
+    "elite-beast": 0.79,
+    "elite-death": 0.79,
+    "elite-flame": 0.79,
+    "elite-frost": 0.79,
+    "elite-growth": 0.79,
+    "elite-iron": 0.875,
+    "elite-life": 0.79,
+    "elite-light": 0.79,
+    "elite-mind": 0.79,
+    "elite-shadow": 0.79,
+    "elite-song": 0.79,
+    "elite-stone": 0.79,
+    "elite-storm": 0.74,
+    "elite-tide": 0.875,
+    "elite-wind": 0.875,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.8244444444444444
+  },
+  {
+   "balanced": true,
+   "class": "wildblood",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "chaos_heart",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 94.66666666666667,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.5958333333333334,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.925,
+    "elite-beast": 0.925,
+    "elite-death": 0.925,
+    "elite-flame": 0.925,
+    "elite-frost": 0.925,
+    "elite-growth": 0.925,
+    "elite-iron": 0.935,
+    "elite-life": 0.925,
+    "elite-light": 0.925,
+    "elite-mind": 0.925,
+    "elite-shadow": 0.925,
+    "elite-song": 0.925,
+    "elite-stone": 0.925,
+    "elite-storm": 0.925,
+    "elite-tide": 0.935,
+    "elite-wind": 0.935,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.9347222222222222
+  },
+  {
+   "balanced": true,
+   "class": "wildblood",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.77
+   },
+   "path": "tamed_blood",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 57.333333333333336,
+    "offense": 94.66666666666667,
+    "sustain": 56.666666666666664,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.755,
+    "offense": 1.5958333333333334,
+    "sustain": 0.06416666666666666,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.94,
+    "elite-beast": 0.94,
+    "elite-death": 0.94,
+    "elite-flame": 0.94,
+    "elite-frost": 0.94,
+    "elite-growth": 0.94,
+    "elite-iron": 0.945,
+    "elite-life": 0.94,
+    "elite-light": 0.94,
+    "elite-mind": 0.94,
+    "elite-shadow": 0.94,
+    "elite-song": 0.94,
+    "elite-stone": 0.94,
+    "elite-storm": 0.94,
+    "elite-tide": 0.945,
+    "elite-wind": 0.945,
+    "minions": 0.89,
+    "standard": 1.0
+   },
+   "win_rate": 0.9413888888888889
+  },
+  {
+   "balanced": false,
+   "class": "cantor",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.68
+   },
+   "path": "warsinger",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 57.333333333333336,
+    "offense": 42.666666666666664,
+    "sustain": 50.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.755,
+    "offense": 1.07,
+    "sustain": 0.05666666666666667,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.875,
+    "elite-beast": 0.875,
+    "elite-death": 0.875,
+    "elite-flame": 0.875,
+    "elite-frost": 0.875,
+    "elite-growth": 0.875,
+    "elite-iron": 0.875,
+    "elite-life": 0.875,
+    "elite-light": 0.875,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.875,
+    "elite-song": 0.795,
+    "elite-stone": 0.875,
+    "elite-storm": 0.875,
+    "elite-tide": 0.875,
+    "elite-wind": 0.875,
+    "minions": 0.91,
+    "standard": 1.0
+   },
+   "win_rate": 0.8819444444444444
+  },
+  {
+   "balanced": false,
+   "class": "cantor",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.44
+   },
+   "path": "dirgekeeper",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 43.333333333333336,
+    "offense": 12.0,
+    "sustain": 38.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.285,
+    "offense": 0.725,
+    "sustain": 0.03666666666666667,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.825,
+    "elite-beast": 0.825,
+    "elite-death": 0.825,
+    "elite-flame": 0.825,
+    "elite-frost": 0.825,
+    "elite-growth": 0.825,
+    "elite-iron": 0.895,
+    "elite-life": 0.825,
+    "elite-light": 0.825,
+    "elite-mind": 0.895,
+    "elite-shadow": 0.825,
+    "elite-song": 0.745,
+    "elite-stone": 0.895,
+    "elite-storm": 0.825,
+    "elite-tide": 0.825,
+    "elite-wind": 0.825,
+    "minions": 0.88,
+    "standard": 1.0
+   },
+   "win_rate": 0.845
+  },
+  {
+   "balanced": true,
+   "class": "cantor",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.44
+   },
+   "path": "silvertongue",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 43.333333333333336,
+    "offense": 12.0,
+    "sustain": 38.0,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.285,
+    "offense": 0.725,
+    "sustain": 0.03666666666666667,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.825,
+    "elite-beast": 0.825,
+    "elite-death": 0.825,
+    "elite-flame": 0.825,
+    "elite-frost": 0.825,
+    "elite-growth": 0.825,
+    "elite-iron": 0.895,
+    "elite-life": 0.825,
+    "elite-light": 0.825,
+    "elite-mind": 0.895,
+    "elite-shadow": 0.825,
+    "elite-song": 0.745,
+    "elite-stone": 0.895,
+    "elite-storm": 0.825,
+    "elite-tide": 0.825,
+    "elite-wind": 0.825,
+    "minions": 0.88,
+    "standard": 1.0
+   },
+   "win_rate": 0.845
+  },
+  {
+   "balanced": true,
+   "class": "seer",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "oracle",
+   "percentiles": {
+    "control": 81.33333333333333,
+    "defense": 95.33333333333333,
+    "offense": 17.333333333333332,
+    "sustain": 90.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.43151430348258707,
+    "defense": 30.0,
+    "offense": 0.7583333333333333,
+    "sustain": 8.166666666666666,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.95,
+    "elite-death": 0.95,
+    "elite-flame": 0.95,
+    "elite-frost": 0.95,
+    "elite-growth": 0.95,
+    "elite-iron": 0.95,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.95,
+    "elite-song": 0.975,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.9549999999999998
+  },
+  {
+   "balanced": false,
+   "class": "seer",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "dreamwalker",
+   "percentiles": {
+    "control": 96.66666666666667,
+    "defense": 95.33333333333333,
+    "offense": 42.666666666666664,
+    "sustain": 90.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.6088601608071891,
+    "defense": 30.0,
+    "offense": 1.07,
+    "sustain": 8.166666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.95,
+    "elite-death": 0.95,
+    "elite-flame": 0.95,
+    "elite-frost": 0.95,
+    "elite-growth": 0.95,
+    "elite-iron": 0.95,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.95,
+    "elite-song": 0.975,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9552777777777778
+  },
+  {
+   "balanced": true,
+   "class": "seer",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "truthseer",
+   "percentiles": {
+    "control": 81.33333333333333,
+    "defense": 95.33333333333333,
+    "offense": 17.333333333333332,
+    "sustain": 90.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.43151430348258707,
+    "defense": 30.0,
+    "offense": 0.7583333333333333,
+    "sustain": 8.166666666666666,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.95,
+    "elite-death": 0.95,
+    "elite-flame": 0.95,
+    "elite-frost": 0.95,
+    "elite-growth": 0.95,
+    "elite-iron": 0.95,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.95,
+    "elite-song": 0.975,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.9549999999999998
+  },
+  {
+   "balanced": true,
+   "class": "votary",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 8.630906314149511,
+    "hp_left": 8.58
+   },
+   "path": "healer",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 70.0,
+    "offense": 2.6666666666666665,
+    "sustain": 99.33333333333333,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 10.75,
+    "offense": 0.6308333333333334,
+    "sustain": 9.345906314149511,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "mend"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.565,
+    "elite-beast": 0.565,
+    "elite-death": 0.565,
+    "elite-flame": 0.565,
+    "elite-frost": 0.565,
+    "elite-growth": 0.565,
+    "elite-iron": 0.565,
+    "elite-life": 0.565,
+    "elite-light": 0.565,
+    "elite-mind": 0.565,
+    "elite-shadow": 0.565,
+    "elite-song": 0.565,
+    "elite-stone": 0.565,
+    "elite-storm": 0.565,
+    "elite-tide": 0.565,
+    "elite-wind": 0.565,
+    "minions": 0.825,
+    "standard": 1.0
+   },
+   "win_rate": 0.603611111111111
+  },
+  {
+   "balanced": false,
+   "class": "votary",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 5.688070494030223,
+    "hp_left": 26.785
+   },
+   "path": "warpriest",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 72.66666666666667,
+    "offense": 61.333333333333336,
+    "sustain": 83.33333333333333,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 12.78,
+    "offense": 1.1533333333333333,
+    "sustain": 7.920153827363556,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "mend",
+     "open"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.945,
+    "elite-beast": 0.945,
+    "elite-death": 0.965,
+    "elite-flame": 0.945,
+    "elite-frost": 0.945,
+    "elite-growth": 0.945,
+    "elite-iron": 0.945,
+    "elite-life": 0.91,
+    "elite-light": 0.945,
+    "elite-mind": 0.945,
+    "elite-shadow": 0.945,
+    "elite-song": 0.945,
+    "elite-stone": 0.945,
+    "elite-storm": 0.945,
+    "elite-tide": 0.945,
+    "elite-wind": 0.945,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9502777777777778
+  },
+  {
+   "balanced": false,
+   "class": "votary",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 5.383965676136729,
+    "hp_left": 2.15
+   },
+   "path": "exorcist",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 60.666666666666664,
+    "offense": 34.0,
+    "sustain": 76.66666666666667,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 7.505,
+    "offense": 1.03,
+    "sustain": 5.563132342803395,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "mend",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.605,
+    "elite-beast": 0.605,
+    "elite-death": 0.86,
+    "elite-flame": 0.605,
+    "elite-frost": 0.605,
+    "elite-growth": 0.605,
+    "elite-iron": 0.605,
+    "elite-life": 0.605,
+    "elite-light": 0.52,
+    "elite-mind": 0.605,
+    "elite-shadow": 0.86,
+    "elite-song": 0.605,
+    "elite-stone": 0.605,
+    "elite-storm": 0.605,
+    "elite-tide": 0.605,
+    "elite-wind": 0.605,
+    "minions": 0.83,
+    "standard": 1.0
+   },
+   "win_rate": 0.6630555555555556
+  },
+  {
+   "balanced": true,
+   "class": "hexer",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "malefic",
+   "percentiles": {
+    "control": 98.0,
+    "defense": 20.666666666666668,
+    "offense": 52.0,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.6106494079576377,
+    "defense": 5.0,
+    "offense": 1.1108333333333333,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "open",
+     "persuade"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.855,
+    "elite-beast": 0.855,
+    "elite-death": 0.855,
+    "elite-flame": 0.855,
+    "elite-frost": 0.855,
+    "elite-growth": 0.855,
+    "elite-iron": 0.855,
+    "elite-life": 0.855,
+    "elite-light": 0.855,
+    "elite-mind": 0.855,
+    "elite-shadow": 0.855,
+    "elite-song": 0.855,
+    "elite-stone": 0.855,
+    "elite-storm": 0.855,
+    "elite-tide": 0.855,
+    "elite-wind": 0.855,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.8711111111111111
+  },
+  {
+   "balanced": false,
+   "class": "hexer",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.68
+   },
+   "path": "pactkeeper",
+   "percentiles": {
+    "control": 91.33333333333333,
+    "defense": 57.333333333333336,
+    "offense": 20.0,
+    "sustain": 50.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.5390454585114737,
+    "defense": 6.755,
+    "offense": 0.7641666666666667,
+    "sustain": 0.05666666666666667,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.795,
+    "elite-beast": 0.795,
+    "elite-death": 0.795,
+    "elite-flame": 0.795,
+    "elite-frost": 0.795,
+    "elite-growth": 0.795,
+    "elite-iron": 0.795,
+    "elite-life": 0.795,
+    "elite-light": 0.795,
+    "elite-mind": 0.795,
+    "elite-shadow": 0.795,
+    "elite-song": 0.795,
+    "elite-stone": 0.795,
+    "elite-storm": 0.795,
+    "elite-tide": 0.795,
+    "elite-wind": 0.795,
+    "minions": 0.875,
+    "standard": 1.0
+   },
+   "win_rate": 0.8108333333333334
+  },
+  {
+   "balanced": true,
+   "class": "hexer",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.0
+   },
+   "path": "threadbinder",
+   "percentiles": {
+    "control": 75.33333333333333,
+    "defense": 0.6666666666666666,
+    "offense": 20.0,
+    "sustain": 1.3333333333333333,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.3538801807866141,
+    "defense": 1.19,
+    "offense": 0.7641666666666667,
+    "sustain": 0.0,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.995,
+    "elite-beast": 0.995,
+    "elite-death": 0.995,
+    "elite-flame": 0.995,
+    "elite-frost": 0.995,
+    "elite-growth": 0.995,
+    "elite-iron": 0.995,
+    "elite-life": 0.995,
+    "elite-light": 0.995,
+    "elite-mind": 0.995,
+    "elite-shadow": 0.995,
+    "elite-song": 0.995,
+    "elite-stone": 0.995,
+    "elite-storm": 0.995,
+    "elite-tide": 0.995,
+    "elite-wind": 0.995,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9955555555555556
+  },
+  {
+   "balanced": true,
+   "class": "gravewalker",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "ancestor_speaker",
+   "percentiles": {
+    "control": 95.33333333333333,
+    "defense": 90.0,
+    "offense": 15.333333333333334,
+    "sustain": 90.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.6066487104748551,
+    "defense": 29.985,
+    "offense": 0.7375,
+    "sustain": 8.166666666666666,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.94,
+    "elite-beast": 0.94,
+    "elite-death": 0.905,
+    "elite-flame": 0.94,
+    "elite-frost": 0.94,
+    "elite-growth": 0.94,
+    "elite-iron": 0.94,
+    "elite-life": 0.975,
+    "elite-light": 0.94,
+    "elite-mind": 0.94,
+    "elite-shadow": 0.94,
+    "elite-song": 0.94,
+    "elite-stone": 0.94,
+    "elite-storm": 0.94,
+    "elite-tide": 0.94,
+    "elite-wind": 0.94,
+    "minions": 0.99,
+    "standard": 1.0
+   },
+   "win_rate": 0.946111111111111
+  },
+  {
+   "balanced": false,
+   "class": "gravewalker",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.34
+   },
+   "path": "bonecaller",
+   "percentiles": {
+    "control": 79.33333333333333,
+    "defense": 34.666666666666664,
+    "offense": 34.0,
+    "sustain": 33.333333333333336,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.42871007587788956,
+    "defense": 6.19,
+    "offense": 1.03,
+    "sustain": 0.028333333333333335,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.715,
+    "elite-beast": 0.715,
+    "elite-death": 0.635,
+    "elite-flame": 0.715,
+    "elite-frost": 0.715,
+    "elite-growth": 0.715,
+    "elite-iron": 0.715,
+    "elite-life": 0.805,
+    "elite-light": 0.715,
+    "elite-mind": 0.715,
+    "elite-shadow": 0.715,
+    "elite-song": 0.715,
+    "elite-stone": 0.715,
+    "elite-storm": 0.715,
+    "elite-tide": 0.715,
+    "elite-wind": 0.715,
+    "minions": 0.865,
+    "standard": 0.995
+   },
+   "win_rate": 0.7394444444444443
+  },
+  {
+   "balanced": false,
+   "class": "gravewalker",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.34
+   },
+   "path": "reaper",
+   "percentiles": {
+    "control": 86.0,
+    "defense": 34.666666666666664,
+    "offense": 61.333333333333336,
+    "sustain": 33.333333333333336,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.43818340377004095,
+    "defense": 6.19,
+    "offense": 1.1533333333333333,
+    "sustain": 0.028333333333333335,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "open",
+     "persuade"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.89,
+    "elite-beast": 0.89,
+    "elite-death": 0.83,
+    "elite-flame": 0.89,
+    "elite-frost": 0.89,
+    "elite-growth": 0.89,
+    "elite-iron": 0.89,
+    "elite-life": 0.955,
+    "elite-light": 0.89,
+    "elite-mind": 0.89,
+    "elite-shadow": 0.89,
+    "elite-song": 0.89,
+    "elite-stone": 0.89,
+    "elite-storm": 0.89,
+    "elite-tide": 0.89,
+    "elite-wind": 0.89,
+    "minions": 0.905,
+    "standard": 1.0
+   },
+   "win_rate": 0.8972222222222221
+  },
+  {
+   "balanced": true,
+   "class": "wildkin",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "packmaster",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 98.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.645,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.95,
+    "elite-death": 0.95,
+    "elite-flame": 0.95,
+    "elite-frost": 0.95,
+    "elite-growth": 0.95,
+    "elite-iron": 0.95,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.95,
+    "elite-shadow": 0.95,
+    "elite-song": 0.95,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9555555555555555
+  },
+  {
+   "balanced": true,
+   "class": "wildkin",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "beastheart",
+   "percentiles": {
+    "control": 84.66666666666667,
+    "defense": 84.66666666666667,
+    "offense": 68.66666666666667,
+    "sustain": 90.0,
+    "utility": 96.0
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.4322066822066822,
+    "defense": 24.695,
+    "offense": 1.1783333333333332,
+    "sustain": 8.166666666666666,
+    "utility": 4.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "find",
+     "open",
+     "persuade"
+    ],
+    "score": 4,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.975,
+    "elite-beast": 0.97,
+    "elite-death": 0.975,
+    "elite-flame": 0.975,
+    "elite-frost": 0.975,
+    "elite-growth": 0.975,
+    "elite-iron": 0.975,
+    "elite-life": 0.975,
+    "elite-light": 0.975,
+    "elite-mind": 0.975,
+    "elite-shadow": 0.975,
+    "elite-song": 0.975,
+    "elite-stone": 0.975,
+    "elite-storm": 0.975,
+    "elite-tide": 0.975,
+    "elite-wind": 0.975,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9774999999999999
+  },
+  {
+   "balanced": true,
+   "class": "wildkin",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.07
+   },
+   "path": "wildheart",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 20.666666666666668,
+    "offense": 98.66666666666667,
+    "sustain": 9.333333333333334,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "sustain"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.0,
+    "offense": 1.645,
+    "sustain": 0.005833333333333334,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.95,
+    "elite-beast": 0.95,
+    "elite-death": 0.95,
+    "elite-flame": 0.95,
+    "elite-frost": 0.95,
+    "elite-growth": 0.95,
+    "elite-iron": 0.95,
+    "elite-life": 0.95,
+    "elite-light": 0.95,
+    "elite-mind": 0.95,
+    "elite-shadow": 0.95,
+    "elite-song": 0.95,
+    "elite-stone": 0.95,
+    "elite-storm": 0.95,
+    "elite-tide": 0.95,
+    "elite-wind": 0.95,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9555555555555555
+  },
+  {
+   "balanced": false,
+   "class": "greenwarden",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.0
+   },
+   "path": "thornguard",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 2.0,
+    "offense": 47.333333333333336,
+    "sustain": 1.3333333333333333,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 2.435,
+    "offense": 1.085,
+    "sustain": 0.0,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.985,
+    "elite-beast": 0.985,
+    "elite-death": 0.985,
+    "elite-flame": 0.985,
+    "elite-frost": 0.985,
+    "elite-growth": 0.985,
+    "elite-iron": 0.985,
+    "elite-life": 0.985,
+    "elite-light": 0.985,
+    "elite-mind": 0.985,
+    "elite-shadow": 0.985,
+    "elite-song": 0.985,
+    "elite-stone": 0.99,
+    "elite-storm": 0.985,
+    "elite-tide": 0.99,
+    "elite-wind": 0.985,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9872222222222222
+  },
+  {
+   "balanced": true,
+   "class": "greenwarden",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 98.0
+   },
+   "path": "weathercaller",
+   "percentiles": {
+    "control": 83.33333333333333,
+    "defense": 95.33333333333333,
+    "offense": 47.333333333333336,
+    "sustain": 90.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.43187119531205553,
+    "defense": 30.0,
+    "offense": 1.085,
+    "sustain": 8.166666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.995,
+    "elite-beast": 0.995,
+    "elite-death": 0.995,
+    "elite-flame": 0.995,
+    "elite-frost": 0.995,
+    "elite-growth": 0.995,
+    "elite-iron": 0.995,
+    "elite-life": 0.995,
+    "elite-light": 0.995,
+    "elite-mind": 0.995,
+    "elite-shadow": 0.995,
+    "elite-song": 0.995,
+    "elite-stone": 1.0,
+    "elite-storm": 0.995,
+    "elite-tide": 1.0,
+    "elite-wind": 0.995,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9961111111111111
+  },
+  {
+   "balanced": true,
+   "class": "greenwarden",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 5.194422134699628,
+    "hp_left": 3.025
+   },
+   "path": "lifebloom",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 46.0,
+    "offense": 47.333333333333336,
+    "sustain": 75.33333333333333,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.305,
+    "offense": 1.085,
+    "sustain": 5.446505468032961,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "mend",
+     "open"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.8,
+    "elite-beast": 0.8,
+    "elite-death": 0.8,
+    "elite-flame": 0.8,
+    "elite-frost": 0.8,
+    "elite-growth": 0.76,
+    "elite-iron": 0.8,
+    "elite-life": 0.8,
+    "elite-light": 0.8,
+    "elite-mind": 0.8,
+    "elite-shadow": 0.8,
+    "elite-song": 0.8,
+    "elite-stone": 0.875,
+    "elite-storm": 0.8,
+    "elite-tide": 0.875,
+    "elite-wind": 0.8,
+    "minions": 0.985,
+    "standard": 1.0
+   },
+   "win_rate": 0.8275000000000001
+  },
+  {
+   "balanced": false,
+   "class": "skinchanger",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "wolfskin",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 7.333333333333333,
+    "offense": 34.0,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 4.93,
+    "offense": 1.03,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.775,
+    "elite-beast": 0.73,
+    "elite-death": 0.775,
+    "elite-flame": 0.775,
+    "elite-frost": 0.775,
+    "elite-growth": 0.775,
+    "elite-iron": 0.775,
+    "elite-life": 0.775,
+    "elite-light": 0.775,
+    "elite-mind": 0.775,
+    "elite-shadow": 0.775,
+    "elite-song": 0.775,
+    "elite-stone": 0.775,
+    "elite-storm": 0.775,
+    "elite-tide": 0.775,
+    "elite-wind": 0.775,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.7972222222222222
+  },
+  {
+   "balanced": true,
+   "class": "skinchanger",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 6.08
+   },
+   "path": "bearskin",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 68.66666666666667,
+    "offense": 55.333333333333336,
+    "sustain": 62.0,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 9.775,
+    "offense": 1.1525,
+    "sustain": 0.5066666666666667,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open",
+     "persuade"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.94,
+    "elite-death": 0.96,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.96,
+    "elite-life": 0.96,
+    "elite-light": 0.96,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.96,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.96,
+    "elite-tide": 0.96,
+    "elite-wind": 0.96,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9633333333333334
+  },
+  {
+   "balanced": false,
+   "class": "skinchanger",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.095
+   },
+   "path": "ravenskin",
+   "percentiles": {
+    "control": 67.33333333333333,
+    "defense": 7.333333333333333,
+    "offense": 34.0,
+    "sustain": 22.666666666666668,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.2397778899545684,
+    "defense": 4.93,
+    "offense": 1.03,
+    "sustain": 0.007916666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.775,
+    "elite-beast": 0.73,
+    "elite-death": 0.775,
+    "elite-flame": 0.775,
+    "elite-frost": 0.775,
+    "elite-growth": 0.775,
+    "elite-iron": 0.775,
+    "elite-life": 0.775,
+    "elite-light": 0.775,
+    "elite-mind": 0.775,
+    "elite-shadow": 0.775,
+    "elite-song": 0.775,
+    "elite-stone": 0.775,
+    "elite-storm": 0.775,
+    "elite-tide": 0.775,
+    "elite-wind": 0.775,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.7972222222222222
+  },
+  {
+   "balanced": false,
+   "class": "hearthwright",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 1.9895274170274169,
+    "hp_left": 0.065
+   },
+   "path": "brewer",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 30.0,
+    "offense": 90.0,
+    "sustain": 68.66666666666667,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 5.13,
+    "offense": 1.4041666666666666,
+    "sustain": 1.9949440836940835,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "mend",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.92,
+    "elite-beast": 0.925,
+    "elite-death": 0.92,
+    "elite-flame": 0.92,
+    "elite-frost": 0.925,
+    "elite-growth": 0.925,
+    "elite-iron": 0.925,
+    "elite-life": 0.92,
+    "elite-light": 0.92,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.92,
+    "elite-song": 0.92,
+    "elite-stone": 0.92,
+    "elite-storm": 0.92,
+    "elite-tide": 0.92,
+    "elite-wind": 0.92,
+    "minions": 0.995,
+    "standard": 1.0
+   },
+   "win_rate": 0.9297222222222222
+  },
+  {
+   "balanced": false,
+   "class": "hearthwright",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.56
+   },
+   "path": "smith",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 51.333333333333336,
+    "offense": 47.333333333333336,
+    "sustain": 46.666666666666664,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.64,
+    "offense": 1.085,
+    "sustain": 0.04666666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.92,
+    "elite-beast": 0.975,
+    "elite-death": 0.92,
+    "elite-flame": 0.91,
+    "elite-frost": 0.975,
+    "elite-growth": 0.975,
+    "elite-iron": 0.975,
+    "elite-life": 0.92,
+    "elite-light": 0.92,
+    "elite-mind": 0.92,
+    "elite-shadow": 0.92,
+    "elite-song": 0.92,
+    "elite-stone": 0.92,
+    "elite-storm": 0.92,
+    "elite-tide": 0.92,
+    "elite-wind": 0.92,
+    "minions": 0.915,
+    "standard": 1.0
+   },
+   "win_rate": 0.9358333333333333
+  },
+  {
+   "balanced": true,
+   "class": "hearthwright",
+   "measured_best": "sustain",
+   "parts": {
+    "healed_per_exchange": 5.027787195315341,
+    "hp_left": 31.92
+   },
+   "path": "hearthkeeper",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 76.66666666666667,
+    "offense": 47.333333333333336,
+    "sustain": 80.66666666666667,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "sustain",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 14.89,
+    "offense": 1.085,
+    "sustain": 7.687787195315341,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.965,
+    "elite-beast": 0.985,
+    "elite-death": 0.965,
+    "elite-flame": 0.95,
+    "elite-frost": 0.985,
+    "elite-growth": 0.985,
+    "elite-iron": 0.985,
+    "elite-life": 0.965,
+    "elite-light": 0.965,
+    "elite-mind": 0.965,
+    "elite-shadow": 0.965,
+    "elite-song": 0.965,
+    "elite-stone": 0.965,
+    "elite-storm": 0.965,
+    "elite-tide": 0.965,
+    "elite-wind": 0.965,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9724999999999999
+  },
+  {
+   "balanced": true,
+   "class": "runesmith",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.745
+   },
+   "path": "battlesmith",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 51.333333333333336,
+    "offense": 67.33333333333333,
+    "sustain": 54.0,
+    "utility": 10.666666666666666
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.64,
+    "offense": 1.1608333333333334,
+    "sustain": 0.06208333333333333,
+    "utility": 1.0
+   },
+   "utility": {
+    "purposes": [
+     "open"
+    ],
+    "score": 1,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.96,
+    "elite-death": 0.96,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.925,
+    "elite-life": 0.96,
+    "elite-light": 0.96,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.96,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.96,
+    "elite-tide": 0.96,
+    "elite-wind": 0.96,
+    "minions": 0.925,
+    "standard": 1.0
+   },
+   "win_rate": 0.9583333333333334
+  },
+  {
+   "balanced": false,
+   "class": "runesmith",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 76.685
+   },
+   "path": "runecarver",
+   "percentiles": {
+    "control": 78.0,
+    "defense": 86.0,
+    "offense": 40.666666666666664,
+    "sustain": 79.33333333333333,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.3906243304623559,
+    "defense": 25.63,
+    "offense": 1.0608333333333333,
+    "sustain": 6.390416666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.98,
+    "elite-beast": 0.98,
+    "elite-death": 0.98,
+    "elite-flame": 0.98,
+    "elite-frost": 0.98,
+    "elite-growth": 0.98,
+    "elite-iron": 0.97,
+    "elite-life": 0.98,
+    "elite-light": 0.98,
+    "elite-mind": 0.98,
+    "elite-shadow": 0.98,
+    "elite-song": 0.98,
+    "elite-stone": 0.98,
+    "elite-storm": 0.98,
+    "elite-tide": 0.98,
+    "elite-wind": 0.98,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9816666666666666
+  },
+  {
+   "balanced": true,
+   "class": "runesmith",
+   "measured_best": "utility",
+   "parts": {
+    "healed_per_exchange": 2.252869685692256,
+    "hp_left": 7.17
+   },
+   "path": "armourer",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 67.33333333333333,
+    "offense": 22.666666666666668,
+    "sustain": 71.33333333333333,
+    "utility": 82.66666666666667
+   },
+   "proposed": {
+    "primary": "defense",
+    "secondary": "utility"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 9.64,
+    "offense": 0.8016666666666667,
+    "sustain": 2.850369685692256,
+    "utility": 3.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "mend",
+     "open"
+    ],
+    "score": 3,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.83,
+    "elite-beast": 0.83,
+    "elite-death": 0.83,
+    "elite-flame": 0.83,
+    "elite-frost": 0.83,
+    "elite-growth": 0.83,
+    "elite-iron": 0.83,
+    "elite-life": 0.83,
+    "elite-light": 0.83,
+    "elite-mind": 0.83,
+    "elite-shadow": 0.83,
+    "elite-song": 0.83,
+    "elite-stone": 0.83,
+    "elite-storm": 0.83,
+    "elite-tide": 0.83,
+    "elite-wind": 0.83,
+    "minions": 0.93,
+    "standard": 1.0
+   },
+   "win_rate": 0.845
+  },
+  {
+   "balanced": false,
+   "class": "gearwright",
+   "measured_best": "defense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 5.825
+   },
+   "path": "trapper",
+   "percentiles": {
+    "control": 63.333333333333336,
+    "defense": 64.66666666666667,
+    "offense": 7.333333333333333,
+    "sustain": 60.666666666666664,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "control",
+    "secondary": "offense"
+   },
+   "scores": {
+    "control": 0.10655871769708865,
+    "defense": 9.1,
+    "offense": 0.7116666666666667,
+    "sustain": 0.48541666666666666,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.815,
+    "elite-beast": 0.815,
+    "elite-death": 0.815,
+    "elite-flame": 0.815,
+    "elite-frost": 0.815,
+    "elite-growth": 0.815,
+    "elite-iron": 0.9,
+    "elite-life": 0.815,
+    "elite-light": 0.815,
+    "elite-mind": 0.815,
+    "elite-shadow": 0.815,
+    "elite-song": 0.815,
+    "elite-stone": 0.815,
+    "elite-storm": 0.775,
+    "elite-tide": 0.9,
+    "elite-wind": 0.9,
+    "minions": 0.96,
+    "standard": 1.0
+   },
+   "win_rate": 0.8452777777777778
+  },
+  {
+   "balanced": false,
+   "class": "gearwright",
+   "measured_best": "offense",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 0.56
+   },
+   "path": "artificer",
+   "percentiles": {
+    "control": 30.666666666666668,
+    "defense": 51.333333333333336,
+    "offense": 88.66666666666667,
+    "sustain": 46.666666666666664,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "utility",
+    "secondary": "defense"
+   },
+   "scores": {
+    "control": 0.0,
+    "defense": 6.64,
+    "offense": 1.3941666666666666,
+    "sustain": 0.04666666666666667,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.96,
+    "elite-beast": 0.96,
+    "elite-death": 0.96,
+    "elite-flame": 0.96,
+    "elite-frost": 0.96,
+    "elite-growth": 0.96,
+    "elite-iron": 0.965,
+    "elite-life": 0.96,
+    "elite-light": 0.96,
+    "elite-mind": 0.96,
+    "elite-shadow": 0.96,
+    "elite-song": 0.96,
+    "elite-stone": 0.96,
+    "elite-storm": 0.94,
+    "elite-tide": 0.965,
+    "elite-wind": 0.965,
+    "minions": 0.885,
+    "standard": 1.0
+   },
+   "win_rate": 0.9577777777777777
+  },
+  {
+   "balanced": false,
+   "class": "gearwright",
+   "measured_best": "control",
+   "parts": {
+    "healed_per_exchange": 0.0,
+    "hp_left": 48.39
+   },
+   "path": "sparkwright",
+   "percentiles": {
+    "control": 94.0,
+    "defense": 82.0,
+    "offense": 54.0,
+    "sustain": 74.0,
+    "utility": 47.333333333333336
+   },
+   "proposed": {
+    "primary": "offense",
+    "secondary": "control"
+   },
+   "scores": {
+    "control": 0.5491093891516554,
+    "defense": 22.295,
+    "offense": 1.1166666666666667,
+    "sustain": 4.0325,
+    "utility": 2.0
+   },
+   "utility": {
+    "purposes": [
+     "cross",
+     "open"
+    ],
+    "score": 2,
+    "story": []
+   },
+   "win_by_scenario": {
+    "elite": 0.97,
+    "elite-beast": 0.97,
+    "elite-death": 0.97,
+    "elite-flame": 0.97,
+    "elite-frost": 0.97,
+    "elite-growth": 0.97,
+    "elite-iron": 0.98,
+    "elite-life": 0.97,
+    "elite-light": 0.97,
+    "elite-mind": 0.97,
+    "elite-shadow": 0.97,
+    "elite-song": 0.97,
+    "elite-stone": 0.97,
+    "elite-storm": 0.965,
+    "elite-tide": 0.98,
+    "elite-wind": 0.98,
+    "minions": 1.0,
+    "standard": 1.0
+   },
+   "win_rate": 0.9747222222222222
+  }
+ ],
+ "policy": "path-first",
+ "roles": [
+  "offense",
+  "defense",
+  "control",
+  "sustain",
+  "utility"
+ ],
+ "rules_version": "2026.12.13",
+ "runs": 200,
+ "sweep": []
+}
