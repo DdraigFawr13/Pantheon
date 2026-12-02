@@ -1,4 +1,6 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.6"  # D-099 S2: a path is offered at level 5 and gates path skills (D-101)
+RULES_VERSION = (
+    "2026.12.7"  # D-102 S3: element signatures (effects.yaml) replace applied_by on skills that have them
+)
 SCHEMA_VERSION = 3

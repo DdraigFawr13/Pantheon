@@ -367,7 +367,8 @@ def _hit_reason(p: dict[str, Any]) -> str:
     said = [
         element.format(p.get("affinity", "")) if element else "",
         p.get("pair", ""),
-        *(["burning"] if p.get("source") == "burning" else []),
+        *([p["source"]] if p.get("source") in ("burning", "bleeding") else []),
+        *([p["tag"]] if p.get("tag") else []),
         *(["the Triumph carries on"] if p.get("source") == "carry" else []),
     ]
     found = ", ".join(w for w in said if w)
@@ -647,8 +648,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_backlash_line(p, data))
             case "form_applied" if _form_line(p, skills):
                 lines.append(_form_line(p, skills) or "")
+            case "condition_applied" if p.get(
+                "tag"
+            ):  # A signature's words (D-102): "Burn (1) on the bandit".
+                lines.append(f"{p['tag']} on {p['name']}")
             case "condition_applied":
                 lines.append(f"{p['name']} is {p['condition']} ({_exchanges(p['exchanges'])})")
+            case "self_effect_applied" | "extra_move_granted" | "effect_fired":
+                lines.append(f"[bold]{p['tag']}[/bold]")
+            case "blow_strayed":
+                lines.append(f"{p['name']} is {p['condition']}: its blow strays")
             case "condition_ended":
                 lines.append(f"{p['name']} is no longer {p['condition']}")
             case "condition_resisted":

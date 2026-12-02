@@ -168,9 +168,47 @@ class Condition(_Strict):
 
     id: str = Field(pattern=_ID)
     name: str
-    effect: Literal["no_blow", "lose_hit", "half_blow", "no_guard"]
+    effect: Literal["no_blow", "lose_hit", "half_blow", "no_guard", "slowed", "strays", "weakened"]
     applied_by: tuple[str, ...] = ()  # Affinities whose clean Bolt or Strike applies it; Bind applies `held`.
     hit_exchanges: int = Field(default=1, ge=1)  # How long a clean hit's condition lasts (magic S3).
+    blow_cut: int = Field(default=0, ge=0)  # Percent points off the foe's blow (`slowed`, `weakened`; D-102).
+    check_bonus: int = Field(default=0, ge=0)  # Added to checks against the foe while it lasts (D-102).
+    ends_on_hit: bool = False  # Ends when the foe takes a hit (`lulled`; D-102).
+
+
+EffectKind = Literal[
+    "condition",
+    "extra_hit",
+    "ignore_guard",
+    "slip",
+    "retaliate",
+    "drain",
+    "regrow",
+    "sustain",
+    "cleanse",
+    "bonus",
+    "extra_move",
+    "spread",
+    "chain",
+    "tether",
+    "blood_price",
+    "sure_flee",
+    "story",
+]
+EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
+
+
+class Effect(_Strict):
+    """One element signature: an effect kind with numbers for a Common skill (docs/specs/skills-rework.md).
+
+    Each rarity row above Common and each insight level adds `grows` once (Sizing)."""
+
+    id: str = Field(pattern=_ID)
+    affinity: str
+    name: str
+    kind: EffectKind
+    params: dict[str, str | int | dict[str, str | bool | list[str]]] = Field(default_factory=dict)
+    grows: dict[str, int] = Field(default_factory=dict)
 
 
 class ElementRow(_Strict):
@@ -244,6 +282,7 @@ class Skill(_Strict):
     fx: str = ""  # The approved effect text, shown on the sheet (D-098; docs/specs/skills-rework.md).
     path: str | None = None  # A class path id: offered only to a character on that path (D-099 (2)).
     cut: bool = False  # Never offered or taught by a shard or discovery; kept if held (D-099 (6)).
+    effects: tuple[str, ...] = ()  # 0 to 2 signature ids of the skill's own affinity (`effects.yaml`; D-102).
 
 
 TalentKind = Literal[
@@ -736,6 +775,7 @@ class GameData(_Strict):
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     conditions: tuple[Condition, ...] = ()
+    effects: tuple[Effect, ...] = ()
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
@@ -767,6 +807,9 @@ class GameData(_Strict):
 
     def condition_of(self, condition_id: str) -> Condition | None:
         return next((c for c in self.conditions if c.id == condition_id), None)
+
+    def effect_of(self, effect_id: str) -> Effect | None:
+        return next((e for e in self.effects if e.id == effect_id), None)
 
     def item_of(self, item_id: str) -> Item | None:
         return next((i for i in self.items if i.id == item_id), None)

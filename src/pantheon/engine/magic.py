@@ -73,6 +73,18 @@ def bonuses(
     foe = next((f for f in fight.standing if f.id == target), None)
     if foe is not None and foe.sense_bonus:
         found.append(("Sensed", foe.sense_bonus))
+    if foe is not None:  # Chilled and cursed foes are easier to act against, while the condition lasts (S3).
+        found += [
+            (known.name.capitalize(), known.check_bonus)
+            for c, left in sorted(foe.conditions.items())
+            if left > 0 and (known := data.condition_of(c)) is not None and known.check_bonus
+        ]
+    if move == "attack":  # A `bonus` signature on the character: Temper and its kin (effects.yaml).
+        found += [
+            (e.name, int(e.params["amount"]))
+            for e in fight.self_effects
+            if e.kind == "bonus" and e.params.get("stat") == "attack" and e.left > 0
+        ]
     used = skill_data(data, skill)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
@@ -133,6 +145,21 @@ def has_effect(data: GameData, foe: Foe, *effects: str) -> bool:
     )
 
 
+def guarding(data: GameData, foe: Foe) -> bool:
+    """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
+    guards = next(i for i in data.combat.intents if i.id == foe.intent).guards
+    return bool(guards) and not has_effect(data, foe, "no_blow", "no_guard")
+
+
+def blow_cut(data: GameData, foe: Foe) -> int:
+    """Percent points off the foe's blow from its conditions (`slowed`, `weakened`; each condition once)."""
+    return sum(
+        known.blow_cut
+        for c, left in foe.conditions.items()
+        if left > 0 and (known := data.condition_of(c)) is not None
+    )
+
+
 def hit_length(data: GameData, condition: str) -> int:
     """How many exchanges a clean hit's condition lasts (`hit_exchanges`, magic S3)."""
     known = data.condition_of(condition)
@@ -140,14 +167,20 @@ def hit_length(data: GameData, condition: str) -> int:
 
 
 def hits_after_modifiers(
-    data: GameData, foe: Foe, skill: Skill | None, hits: int, affinities: list[str] | None = None
+    data: GameData,
+    foe: Foe,
+    skill: Skill | None,
+    hits: int,
+    affinities: list[str] | None = None,
+    plus: int = 0,
 ) -> tuple[int, str | None, str | None]:
     """A hit's element and pair steps (Build rules, hit order), after guard and before the clamp.
 
     Weak +1, or resists -1 but never below 1; then a listed pair +1, read from the foe's conditions
     before this hit's own condition. Only hits of at least 1 from a skill with an element change.
     `affinities` are the elements the skill counts as (D-079: a Two-Natured or a lent element); with
-    several, weak beats neutral beats resists, and at most one pair fires.
+    several, weak beats neutral beats resists, and at most one pair fires. `plus` is the hits a skill's
+    `extra_hit` signatures add after both steps (S3).
     Returns (hits, element, pair), where element is `weak`, `resists` or None.
     """
     mine = affinities if affinities is not None else ([skill.affinity] if skill and skill.affinity else [])
@@ -165,7 +198,7 @@ def hits_after_modifiers(
     )
     if pair is not None:
         hits += 1
-    return hits, element, pair.id if pair else None
+    return hits + plus, element, pair.id if pair else None
 
 
 def pair_ends(data: GameData, pair: str | None) -> str | None:
@@ -174,8 +207,12 @@ def pair_ends(data: GameData, pair: str | None) -> str | None:
     return found.condition if found is not None and found.ends else None
 
 
-def apply_condition(sim: Simulation, foe: Foe, condition: str, exchanges: int) -> str | None:
+def apply_condition(
+    sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str | None = None
+) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
+
+    `tag` is a signature's short words (`engine/effects.py`); the Ledger shows it instead of the plain line.
 
     A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules).
     """
@@ -187,7 +224,7 @@ def apply_condition(sim: Simulation, foe: Foe, condition: str, exchanges: int) -
         return f"{foe.name} shakes off the hold."
     if talents.kind(sim.state, sim.rules.data) == "lingering":
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
-    sim.emit("condition_applied", {**where, "exchanges": exchanges})
+    sim.emit("condition_applied", {**where, "exchanges": exchanges, **({"tag": tag} if tag else {})})
     known = sim.rules.data.condition_of(condition)
     return f"{foe.name} is {known.name if known else condition}."
 
@@ -210,6 +247,8 @@ def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """The conditions a clean Bolt or Strike puts on its target: one per element it counts as, in the order
     of `conditions.yaml`, each once."""
     mine = skill_affinities(state, data, skill)
+    if skill.effects:  # Its signatures replace its own element's condition; a borrowed element still counts.
+        mine = [a for a in mine if a != skill.affinity]
     return [c.id for c in data.conditions if any(a in c.applied_by for a in mine)]
 
 
@@ -248,6 +287,16 @@ def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) 
     return block
 
 
+def _lose_hit_source(data: GameData, foe: Foe) -> str:
+    """The condition that costs the foe a hit, by id (`burning` first, so older Ledgers read the same)."""
+    named = [
+        c
+        for c, left in sorted(foe.conditions.items())
+        if left > 0 and (known := data.condition_of(c)) is not None and known.effect == "lose_hit"
+    ]
+    return "burning" if "burning" in named else named[0]
+
+
 def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     """At the exchange's end, before the victory test: each burning foe loses 1 hit, then every condition
     counts down one foe action (Build rules, Conditions).
@@ -262,7 +311,9 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     burned = 0
     for foe in fight.standing:
         if has_effect(data, foe, "lose_hit"):
-            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": "burning"})
+            sim.emit(
+                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": _lose_hit_source(data, foe)}
+            )
             burned += 0 if foe.hits_left else 1
     counts: dict[str, dict[str, int]] = {}
     held_ended: list[str] = []

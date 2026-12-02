@@ -102,6 +102,16 @@ class Foe(BaseModel):
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
 
 
+class SelfEffect(BaseModel):
+    """A timed signature on the character; `left` counts exchanges (blows for a slip)."""
+
+    effect: str
+    name: str
+    kind: str
+    left: int
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     exchange: int = 1
@@ -121,6 +131,9 @@ class Fight(BaseModel):
     stolen_left: int = 0  # Costed skills left that use it.
     free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
     stands_used: int = 0  # Unfallen saves spent this fight (D-084).
+    self_effects: list[SelfEffect] = Field(default_factory=list)  # Signatures up on the character (D-102).
+    sustain_used: bool = False  # S4's Sustain, once a fight, tried after an Unfallen save; field only in S3.
+    extra_move: bool = False  # A Surge gave a second move: the exchange's blows wait for it (D-102).
 
     @property
     def standing(self) -> list[Foe]:
@@ -509,6 +522,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             next(f for f in state.fight.foes if f.id == payload["foe"]).conditions.pop(
                 payload["condition"], None
             )
+        case "self_effect_applied":
+            assert state.fight is not None
+            fresh = SelfEffect(**{k: payload[k] for k in ("effect", "name", "kind", "left", "params")})
+            state.fight.self_effects = [e for e in state.fight.self_effects if e.effect != fresh.effect] + [
+                fresh
+            ]
+        case "extra_move_granted":
+            assert state.fight is not None
+            state.fight.extra_move = True
+        case "effect_fired" | "blow_strayed":
+            pass  # Ledger lines only (D-102).
         case "exchange_ended":
             state.mana_spent -= payload["mana_regen"]
             state.stamina_spent -= payload["stamina_regen"]
@@ -525,6 +549,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 if "wall" in payload:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
+                state.fight.extra_move = False
+                if "self_left" in payload:
+                    state.fight.self_effects = [
+                        e.model_copy(update={"left": payload["self_left"][e.effect]})
+                        for e in state.fight.self_effects
+                        if e.effect in payload["self_left"]
+                    ]
                 for foe in state.fight.foes:
                     if foe.id in payload.get("foreseen_used", []):
                         foe.intent_queue.pop(0)
