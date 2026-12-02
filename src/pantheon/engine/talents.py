@@ -274,6 +274,19 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             n = int(p["skills"])
             nxt = "your next skill takes" if n == 1 else f"your next {n} skills take"
             return f"When a foe with an element hurts you, {nxt} its element." + _plus(p, "on those skills")
+        case "last_stand":
+            n = int(p["saves"])
+            times = "Once a fight" if n == 1 else ("Twice a fight" if n == 2 else f"{n} times a fight")
+            return f"{times}, a blow that would Down you leaves you at 1 HP." + _plus(
+                p, "on guard and flee checks"
+            )
+        case "pool_swap":
+            safe = " Overspending it never brings backlash." if p.get("no_backlash") else ""
+            return (
+                f"You may pay any mana cost from {p['pays_from']} instead, one for one, chosen each use."
+                + safe
+                + _plus(p, "on mana skills")
+            )
     return ""
 
 
@@ -307,7 +320,23 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "size_step": lambda n: "a size larger",
     "uses": lambda n: "one more use a day",
     "skills": lambda n: "one more skill",
+    "saves": lambda n: "one more save a fight",
+    "no_backlash": lambda n: "no backlash from overspending it",
 }
+
+
+def stands_left(state: GameState, data: GameData) -> int:
+    """Unfallen saves left in this fight (D-084); 0 without a `last_stand` Talent or outside a fight."""
+    if kind(state, data) != "last_stand" or state.fight is None:
+        return 0
+    return max(0, int(params(state, data)["saves"]) - state.fight.stands_used)
+
+
+def pays_from(state: GameState, data: GameData) -> str | None:
+    """The pool an Iron Breath Talent may pay a mana cost from (D-084), else None."""
+    if kind(state, data) != "pool_swap":
+        return None
+    return str(params(state, data)["pays_from"])
 
 
 def gift_left(state: GameState, data: GameData) -> int:

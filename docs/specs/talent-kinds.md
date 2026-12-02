@@ -7,7 +7,7 @@
 
 Build now, in one slice (call it **TK**): four new kinds, two Talents each (8 new, 17 in all), an offer rule that always shows one of them, rule-based growth, and one swap offer for characters who already have a Talent.
 
-Later (owner marked Soon): `last_stand` (Unfallen: once a fight a blow that would Down you leaves 1 HP) and `pool_swap` (Iron Breath: pay a mana cost from stamina). Not in TK.
+Later (owner marked Soon): `last_stand` (Unfallen: once a fight a blow that would Down you leaves 1 HP) and `pool_swap` (Iron Breath: pay a mana cost from stamina). Not in TK; built afterwards as D-084 (Stubborn Heart and Spite, `last_stand {saves}`; Iron Breath, `pool_swap {pays_from, no_backlash}`; both featured).
 
 Unchanged: the nine existing Talents and their growth, naming (A11), facets per tier (A10), the A5 discount cap.
 

@@ -86,6 +86,9 @@ def _talent_bonuses(
     purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
     checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`)."""
     kind = talents.kind(state, data)
+    if kind == "last_stand" and state.fight is not None and move in ("guard", "flee"):
+        bonus = int(talents.params(state, data).get("check_bonus", 0))  # Unfallen: guard and flee (D-084).
+        return [(talents.label(state, data), bonus)] if bonus else []
     if kind is None or used is None or used.id not in state.skills:
         return []
     p, label = talents.params(state, data), talents.label(state, data)
@@ -105,6 +108,7 @@ def _talent_bonuses(
         "rider": used.form in p.get("forms", []) or ("spell" in p.get("forms", []) and bool(used.affinity)),
         "innate": fight is None and move == p.get("purpose"),
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
+        "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
     }.get(kind, False)
     return [(label, int(p["check_bonus"]))] if mine else []
 

@@ -9,7 +9,9 @@
 # Rule kinds (docs/specs/talent-kinds.md, D-079): second_element {from, also, both_ways}, rider {forms, adds,
 # size_step} (forms may be `spell`: any skill with an affinity), innate {purpose, words, uses},
 # turncoat {skills}. Every offer's first pick is one of featured_kinds.
-featured_kinds: [second_element, rider, innate, turncoat]
+# Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
+# fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
+featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
 talents:
   - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist}
   - {id: tide_thrift, name: Tide Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
@@ -28,6 +30,9 @@ talents:
   - {id: drowned_voices, name: Drowned Voices, rarity: rare, kind: innate, params: {purpose: find, words: ask still water or the dead what they saw, uses: 1}, tags: [tide, death, fenfolk, seer]}
   - {id: thief_of_weather, name: Thief of Weather, rarity: rare, kind: turncoat, params: {skills: 1}, tags: [storm, wind, hexer, cutpurse]}
   - {id: borrowed_skin, name: Borrowed Skin, rarity: rare, kind: turncoat, params: {skills: 1}, tags: [beast, wildblood, toll_ferry_orphan, inquisitor]}
+  - {id: stubborn_heart, name: Stubborn Heart, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [stonekin, warden, sellsword, humans]}
+  - {id: spite, name: Spite, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [reaver, wildblood, hexer, toll_ferry_orphan]}
+  - {id: iron_breath, name: Iron Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}, tags: [spellblade, fistsworn, sellsword, stonekin]}
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
@@ -39,3 +44,5 @@ growth:
   rider: [{tiers: [2, 4], add: {size_step: 1}}, {tiers: [3, 5, 6, 7], add: {check_bonus: 5}}]
   innate: [{tiers: [2, 4, 6], add: {uses: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
   turncoat: [{tiers: [2, 4, 6], add: {skills: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  last_stand: [{tiers: [4], add: {saves: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
+  pool_swap: [{tiers: [3], add: {no_backlash: 1}}, {tiers: [2, 4, 5, 6, 7], add: {check_bonus: 5}}]

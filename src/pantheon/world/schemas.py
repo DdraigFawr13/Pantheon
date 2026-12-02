@@ -238,6 +238,8 @@ TalentKind = Literal[
     "rider",
     "innate",
     "turncoat",
+    "last_stand",
+    "pool_swap",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -251,6 +253,9 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "rider": frozenset({"forms", "adds", "size_step"}),
     "innate": frozenset({"purpose", "words", "uses"}),
     "turncoat": frozenset({"skills"}),
+    # The Soon kinds (D-084): Unfallen and Iron Breath.
+    "last_stand": frozenset({"saves"}),
+    "pool_swap": frozenset({"pays_from", "no_backlash"}),
 }
 RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).
 

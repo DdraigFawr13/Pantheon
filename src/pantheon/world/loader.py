@@ -279,6 +279,9 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
         adds = talent.params.get("adds")
         if adds is not None and adds not in RIDER_ADDS:
             problems.append(f"talent {talent.id}: a rider adds one of {', '.join(RIDER_ADDS)}")
+        pays_from = talent.params.get("pays_from")
+        if pays_from is not None and pays_from != "stamina":
+            problems.append(f"talent {talent.id}: Iron Breath pays from stamina (D-084)")
         purpose = talent.params.get("purpose")
         if purpose is not None and data.purpose_of(str(purpose)) is None:
             problems.append(f"talent {talent.id}: unknown purpose {purpose}")
