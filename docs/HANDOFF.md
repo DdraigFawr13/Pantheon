@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-02 **Tier 1 skills, batch 4 drafted** (draft PR, D-095 Proposed; waits on the owner's form `skills4`): 26 skills for Oathknight, Marshal, Riftwalker, Gravewalker, Greenwarden; class affinities Light, Iron, Space, Death, Growth (first Death and Growth skills); 21 earlier skills also list them.
+- 2026-12-02 **Tier 1 skills, batch 4 merged** (PR #72, D-095; owner approved as recommended): 26 skills for Oathknight, Marshal, Riftwalker, Gravewalker, Greenwarden; class affinities Light, Iron, Space, Death, Growth (first Death and Growth skills); 21 earlier skills also list them. Next: batch 5 (pre-approved), then the skills workshop.
 - 2026-12-02 **Owner's fight playtest approved** (Morgan, 06:44Z; D-080, write-up docs/playtests/2026-12-01-fight-playtest.md): M2's playtest is done.
 - 2026-12-02 **M3 memory S4 merged** (PR #71, D-094; owner approved): `engine/reveal.py` `release` runs last in every commit and emits `secret_released` once a `world/secret/` gate holds (sealed never); `state.released` folds it, so forks and replays keep it. Quiet: no Ledger line. A secret released in the open scene leads the lore layer until its scene is summarised; summaries may then quote it. Tests `tests/test_memory_s4.py`, `test_nar02_sixty_turns_no_unreleased_text` (shares J4's 60-turn run). Full pytest 62.6 s on a slow container (main was 65.6 s there).
 - 2026-12-02 **Tier 1 skills, batch 3 merged** (PR #70, D-093; owner took every recommendation on form `skills3`): 26 skills for Spellblade, Wildblood, Seer, Inquisitor, Fistsworn; class affinities Flame, Storm, Mind, Light, Wind; nine earlier skills also list them. Next batch: Oathknight, Marshal, Riftwalker, Gravewalker, Greenwarden.
@@ -21,7 +21,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M3 memory S5** (Story so far card on the Journal) in a fresh session, mock-up first (`ui-mockups`), from `docs/specs/memory.md` (D-086). S1 (D-089), S2 (D-091), S3 (D-092) and S4 (D-094) merged. Pytest is near or over 60 s on slower containers: check `--durations=10` first. One manual Windows CI run checks FTS5 on Windows (spec Risks). M3.5 skills batches 1 to 3 are merged (D-087, D-090, D-093); batch 4 waits on form `skills4` (D-095).
+0. **M3 memory S5** (Story so far card on the Journal) in a fresh session, mock-up first (`ui-mockups`), from `docs/specs/memory.md` (D-086). S1 (D-089), S2 (D-091), S3 (D-092) and S4 (D-094) merged. Pytest is near or over 60 s on slower containers: check `--durations=10` first. One manual Windows CI run checks FTS5 on Windows (spec Risks). M3.5 skills batches 1 to 3 are merged (D-087, D-090, D-093); batch 4 merged (D-095); batch 5 is pre-approved, then a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
 2. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
