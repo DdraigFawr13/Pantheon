@@ -19,6 +19,7 @@ BATCH = ("sellsword", "cutpurse", "elementalist", "votary", "hexer")
 BATCH_2 = ("warden", "reaver", "wayfinder", "cantor", "arcanist")  # D-090
 BATCH_3 = ("spellblade", "wildblood", "seer", "inquisitor", "fistsworn")  # D-093
 BATCH_4 = ("oathknight", "marshal", "riftwalker", "gravewalker", "greenwarden")  # D-095
+BATCH_5 = ("wildkin", "skinchanger", "hearthwright", "runesmith", "gearwright")  # D-097
 OPENS = {
     "sellsword": "iron",
     "cutpurse": "shadow",
@@ -39,6 +40,11 @@ OPENS = {
     "riftwalker": "space",
     "gravewalker": "death",
     "greenwarden": "growth",
+    "wildkin": "beast",
+    "skinchanger": "beast",
+    "hearthwright": "flame",
+    "runesmith": "iron",
+    "gearwright": "storm",
 }
 ELEMENTS = ("flame", "frost", "storm", "stone", "wind", "tide")
 PICKS_PER_TIER = 5  # Levels 1, 3, 5, 7 and 9 (world/power_tiers.md, Skill picks).
@@ -81,7 +87,7 @@ def test_d087_a_class_without_an_affinity_opens_none() -> None:
     sim = Simulation(GameState(), RngStreams.from_seed(3), RULES, 1)
     create_character(sim, CHOICES)
     before = dict(sim.state.affinities)
-    choose_class(sim, "skinchanger")
+    choose_class(sim, "elementalist")  # It attunes elements instead (D-097).
     assert sim.state.affinities == before
 
 
@@ -99,7 +105,8 @@ def test_d087_an_elementalist_has_four_skills_in_every_element_it_can_attune(ele
 
 def test_d087_every_batch_skill_has_a_blurb_and_the_pick_shows_it() -> None:
     batch = [s for s in RULES.data.skills if s.blurb]
-    assert len(batch) == 138  # Batches 1 (50, D-087), 2 (36, D-090), 3 (26, D-093) and 4 (26, D-095).
+    # Batches 1 (50, D-087), 2 (36, D-090), 3 (26, D-093), 4 (26, D-095) and 5 (21, D-097).
+    assert len(batch) == 159
     shown = skill_words(_new("cutpurse").state, RULES.data, "pick_the_dark")
     assert shown.endswith("Shadow slides into a lock or under a latch and turns it from inside.")
     assert "Outside fights: open, cross." in shown
@@ -132,4 +139,5 @@ def test_d087_the_loader_rejects_a_spell_form_without_an_affinity_and_an_unknown
 
 def test_d087_batch_classes_are_the_ones_with_skills_and_affinities() -> None:
     assert {c.id for c in RULES.data.classes if c.affinity} == set(OPENS)
-    assert all(any(c in s.classes for s in RULES.data.skills) for c in BATCH + BATCH_2 + BATCH_3 + BATCH_4)
+    batches = BATCH + BATCH_2 + BATCH_3 + BATCH_4 + BATCH_5
+    assert all(any(c in s.classes for s in RULES.data.skills) for c in batches)

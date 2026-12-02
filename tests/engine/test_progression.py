@@ -159,10 +159,11 @@ def test_eng07_skill_offers_come_at_odd_levels_of_a_tier(level: int, offered: bo
 
 
 def test_d037_no_content_means_no_offer_and_no_randomness() -> None:
-    sim = Simulation(GameState(), RngStreams.from_seed(1), Rules(WORLD.data, {}), 0)  # type: ignore[arg-type]
+    empty = WORLD.data.model_copy(update={"skills": []})  # Every class has skills since D-097.
+    sim = Simulation(GameState(), RngStreams.from_seed(1), Rules(empty, {}), 0)  # type: ignore[arg-type]
     before = sim.rng.state()
     sim.emit("level_up", {"level": 1, "xp_spent": 0, "gains": {}, "free_points": 0})
-    sim.emit("class_chosen", {"class_id": "skinchanger"})  # A class with no skills yet.
+    sim.emit("class_chosen", {"class_id": "skinchanger"})  # With no skills in the content.
     offer_skills(sim)
     assert sim.state.skill_offers == [] and sim.rng.state() == before
 
