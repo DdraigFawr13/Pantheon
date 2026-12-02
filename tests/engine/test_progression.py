@@ -162,7 +162,7 @@ def test_d037_no_content_means_no_offer_and_no_randomness() -> None:
     sim = Simulation(GameState(), RngStreams.from_seed(1), Rules(WORLD.data, {}), 0)  # type: ignore[arg-type]
     before = sim.rng.state()
     sim.emit("level_up", {"level": 1, "xp_spent": 0, "gains": {}, "free_points": 0})
-    sim.emit("class_chosen", {"class_id": "oathknight"})  # A class with no skills yet.
+    sim.emit("class_chosen", {"class_id": "skinchanger"})  # A class with no skills yet.
     offer_skills(sim)
     assert sim.state.skill_offers == [] and sim.rng.state() == before
 
