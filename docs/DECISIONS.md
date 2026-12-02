@@ -566,7 +566,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-090 Tier 1 class skills, batch 2 (M3.5 item 1)
 
-- **Status:** Proposed (2026-12-02): waits on the owner's form `skills2`. D-089 is the M3 memory S1 slice.
+- **Status:** Accepted (2026-12-02): the owner took every recommendation on form `skills2` (https://claude.ai/artifact/MuCXZ3DeLEu7g5BLdBAYCG): Reaver Blood and Arcanist Space, shared Stone and Wind skills, all five lists as drafted, merge; next batch Spellblade, Wildblood, Seer, Inquisitor, Fistsworn. D-089 is the M3 memory S1 slice.
 - **Decision:** (1) Batch 2 is Warden, Reaver, Wayfinder, Cantor and Arcanist: 36 new skills in `world/data/skills.yaml`, shaped as in D-087 (affinity or martial, form, rarity, Common 5 and Uncommon 8, Mend and Bind cooling down 2, a blurb each). (2) Class affinities, opened at class choice as D-087 (2) set: Warden Stone, Reaver Blood, Wayfinder Wind, Cantor Song, Arcanist Space. Blood and Space are rare affinities that no people grants, like the Hexer's Binding. (3) Batch 1's Stone skills (Granite Hide, Earthen Rampart) also list the Warden, and its Wind skills (Tailwind, Read the Air, Turning Wind, Hard Gust) the Wayfinder, so each class fills all five picks from its own affinity and martial skills with three to choose from. (4) The Arcanist's False Self is a Mind Ward, offered only to an Arcanist whose people gave Mind.
 - **Why:** the owner chose these five as the next batch on form `skills1`; sharing batch 1's Stone and Wind skills gives the Warden and Wayfinder enough choice without near-copies.
 
