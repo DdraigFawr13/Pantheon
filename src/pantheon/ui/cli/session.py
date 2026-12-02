@@ -1205,6 +1205,18 @@ class Session:
                 }
                 for k, rank in state.skills.items()
             ],
+            "speciality_list": [
+                {
+                    "category": c.name,
+                    "items": [
+                        {"name": sp.name, "rank": state.specialities[sp.id], "covers": sp.covers}
+                        for sp in data.specialities
+                        if sp.category == c.id and sp.id in state.specialities
+                    ],
+                }
+                for c in data.everyday_skills
+                if any(sp.category == c.id and sp.id in state.specialities for sp in data.specialities)
+            ],
             "oath_list": [
                 {**o, "next": self.rise_step(state, o), "atone": atone_line(state, o)}
                 for o in oath_list(state, self.world)

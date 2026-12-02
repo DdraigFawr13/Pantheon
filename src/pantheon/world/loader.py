@@ -189,6 +189,7 @@ _TABLES = (
     "regions",
     "bounties",
     "everyday_skills",
+    "specialities",
     "factions",
     "forms",
     "purposes",
@@ -221,6 +222,19 @@ def load_data(folder: Path) -> GameData:
         raise CanonError(f"{folder}: {exc}") from exc
     _check_references(data, folder)
     return data
+
+
+def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
+    """Every speciality sits under a real category and has an id of its own (skills rework S6)."""
+    ids = [s.id for s in data.specialities]
+    problems = [f"speciality {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    held = {s.id for s in data.skills} | everyday
+    for s in data.specialities:
+        if s.category not in everyday:
+            problems.append(f"speciality {s.id}: unknown category {s.category}")
+        if s.id in held:
+            problems.append(f"speciality {s.id}: id is also a skill or category")
+    return problems
 
 
 _MARTIAL_FORMS = ("strike", "guard", "move")  # D-056 (1): skills with no affinity.
@@ -469,6 +483,7 @@ def _check_references(data: GameData, folder: Path) -> None:
             problems.append(f"origin {origin.id}: skill {origin.skill} is not an everyday skill")
         problems += [f"origin {origin.id}: unknown kit item {i}" for i in origin.kit if i not in items]
         problems += [f"origin {origin.id}: unknown Standing {e}" for e in origin.standing if e not in entities]
+    problems += _speciality_problems(data, everyday)
     for trait in data.combat.traits.values():
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
     for title in data.titles:

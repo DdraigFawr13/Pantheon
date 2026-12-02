@@ -594,6 +594,16 @@ class EverydaySkill(_Strict):
     covers: str
 
 
+class Speciality(_Strict):
+    """A named everyday skill under one of the 10 categories (skills rework S6, D-105)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    group: str
+    category: str
+    covers: str
+
+
 class Faction(_Strict):
     """One of the eight factions of world/factions.md, the Standing list (G-28)."""
 
@@ -785,6 +795,7 @@ class GameData(_Strict):
     regions: Regions
     bounties: tuple[Bounty, ...]
     everyday_skills: tuple[EverydaySkill, ...]
+    specialities: tuple[Speciality, ...] = ()
     factions: tuple[Faction, ...]
     forms: tuple[FormRule, ...] = ()
     purposes: tuple[Purpose, ...] = ()
@@ -810,6 +821,9 @@ class GameData(_Strict):
 
     def everyday_ids(self) -> tuple[str, ...]:
         return tuple(s.id for s in self.everyday_skills)
+
+    def speciality_of(self, speciality: str) -> Speciality | None:
+        return next((s for s in self.specialities if s.id == speciality), None)
 
     def form_rule(self, form: str | None) -> FormRule | None:
         return next((f for f in self.forms if f.id == form), None)

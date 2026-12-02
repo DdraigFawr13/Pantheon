@@ -762,6 +762,14 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       if (k.fx) li.append(el("div", "sub", k.fx));
       return li;
     }), "No skills yet."));
+    (s.speciality_list || []).forEach((g) => {
+      skills.append(el("div", "sub", g.category));
+      skills.append(list(g.items.map((k) => {
+        const li = el("li", null, `${k.name} · rank ${k.rank}`);
+        li.title = k.covers;
+        return li;
+      }), ""));
+    });
     const aff = card("Affinities");
     aff.append(list(words(s.affinities).map(([a, r]) => `${a[0].toUpperCase() + a.slice(1)} · rank ${r}`), "None yet."));
     const titles = card("Titles");

@@ -55,6 +55,7 @@ from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.world.schemas import RARITIES, GameData, Item, Purpose, Skill
 
+SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
@@ -103,6 +104,11 @@ class RequestCheck(_Args):
     category: str | None = Field(
         default=None,
         description="The everyday skill this check falls under, if any; a skill that is one names itself.",
+    )
+    speciality: str | None = Field(
+        default=None,
+        description="An everyday speciality that fits this check's category, such as fishing for survival; "
+        "it adds 5 for each of its ranks.",
     )
     stakes: str = Field(default="", description="What is at risk, in a few words.")
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
@@ -216,7 +222,9 @@ class TravelTo(_Args):
 class Train(_Args):
     """The character spends whole days training one skill. The engine passes the time and sets the gain."""
 
-    skill: str = Field(description="A skill on the sheet, or an everyday skill to learn from nothing.")
+    skill: str = Field(
+        description="A skill on the sheet, or an everyday skill or speciality to learn from nothing."
+    )
     days: int = Field(ge=1, description="Whole days spent training.")
     reason: str
 
@@ -481,9 +489,25 @@ def _check_request(
             for _, n in [
                 *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
                 *magic.bonuses(state, data, args.skill, move, target, args.stat),
+                *_speciality_bonus(state, data, args, category),
             ]
         ),
     )
+
+
+def _speciality_bonus(
+    state: GameState, data: GameData, args: RequestCheck, category: str | None
+) -> list[tuple[str, int]]:
+    """A named speciality of the check's category adds 5 a rank on top of the category's own (S6, D-105)."""
+    if args.speciality is None:
+        return []
+    found = data.speciality_of(args.speciality.strip().lower())
+    if found is None:
+        raise Rejected(f"unknown speciality: {args.speciality}")
+    if found.category != category:
+        raise Rejected(f"{found.name} belongs to the {found.category} category, not {category or 'none'}")
+    rank = state.specialities.get(found.id, 0)
+    return [(found.name, SPECIALITY_BONUS * rank)] if rank else []
 
 
 def _category(data: GameData, args: RequestCheck) -> str | None:
@@ -563,6 +587,7 @@ def _roll_check(
             state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
         ),
         *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
+        *_speciality_bonus(state, sim.rules.data, args, category),
     ]
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
@@ -589,6 +614,8 @@ def _roll_check(
     }
     if category:
         event["category"] = category
+    if args.speciality:
+        event["speciality"] = args.speciality.strip().lower()
     if found:
         event["bonuses"] = [[name, amount] for name, amount in found]  # Shown on the Ledger line (D-045).
     sim.emit("check_resolved", event)
@@ -1091,9 +1118,16 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     if args.days > terms.max_days:
         raise Rejected(f"at most {terms.max_days} days of training in one call")
     skill = args.skill.strip().lower()
-    if skill not in state.skills and skill not in data.everyday_ids():
-        raise Rejected(f"{args.skill} is not on the sheet, and only everyday skills are learned from nothing")
-    rank = state.skills.get(skill, 0)
+    is_speciality = (
+        data.speciality_of(skill) is not None
+    )  # No Skill row: its rank lives in state.specialities.
+    held = state.specialities if is_speciality else state.skills
+    if skill not in held and skill not in data.everyday_ids() and not is_speciality:
+        raise Rejected(
+            f"{args.skill} is not on the sheet, and only everyday skills and specialities "
+            "are learned from nothing"
+        )
+    rank = held.get(skill, 0)
     used = skill_data(data, skill)
     cap = skill_rank_cap(state, used.affinity if used else None)
     if rank >= cap:
@@ -1106,7 +1140,9 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         new_rank += 1
     pass_time(sim, args.days * MINUTES_PER_DAY, "training", args.reason)
     sim.emit("trained", {"skill": skill, "days": args.days, "progress": progress, "reason": args.reason})
-    if new_rank > rank:
+    if new_rank > rank and is_speciality:
+        sim.emit("speciality_gained", {"speciality": skill, "rank": new_rank})
+    elif new_rank > rank:
         rarity = state.skill_rarity.get(skill, "common")
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
     xp = 0
@@ -1968,6 +2004,12 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     hints = {
         ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + ".",
         ("request_check", "category"): "One of: " + ", ".join(data.everyday_ids()) + ".",
+        ("request_check", "speciality"): "One of: "
+        + "; ".join(
+            f"{c}: " + ", ".join(s.id for s in data.specialities if s.category == c)
+            for c in data.everyday_ids()
+        )
+        + ".",
         ("cast", "purpose"): "Each with its forms: "
         + "; ".join(f"{p.id} ({', '.join(p.forms)})" for p in data.purposes)
         + ".",

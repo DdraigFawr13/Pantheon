@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.9"  # D-104 S5: insight, a level per skill from its clean uses
+RULES_VERSION = "2026.12.10"  # D-105 S6: everyday specialities, +5 a rank on a check of their category
 SCHEMA_VERSION = 3
