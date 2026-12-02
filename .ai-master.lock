@@ -1,7 +1,7 @@
 {
-  "version": "v5.4.0",
-  "commit": "c8b47736e4f4738fe2b69b2b3bd13412fa5fde63",
-  "manifest": "a4743073dc35e7f2c313e10a696c7025985e73e69b4fda2974b9ee6827d15a62",
+  "version": "v5.6.0",
+  "commit": "97b3c45691fd3706ee36b5159f90cffbc8bc35de",
+  "manifest": "b3efc26530915e6500293fb6ab8b315c18e142a61d5e42a54cca81e0a2435032",
   "budget": {
     "lines": 200,
     "bytes": 24576
@@ -36,7 +36,7 @@
     ".claude/hooks/guards/pre-tool-use.mjs": "01601a586de20da7206a611be58b370421175d63e6b45026d551c1fa7c510f86",
     ".claude/hooks/guards/stop.mjs": "2dbefa7a08c2e1698f8066e4d90d2cdf5c22c58e3628f1db4c6466f4b43fa488",
     ".claude/hooks/session-start.sh": "aa2ec0740032c732917ef500bc16cd7a4afb7b15d78f9bfcaaf5cb40279d690f",
-    ".claude/master/RULES.md": "bf85474d5d1a4c775951027e4907937e860f2e863e451ae304bd9aa45561ad1d",
+    ".claude/master/RULES.md": "3769a38d7c37b2bc5aac90e5491318e3b8d070fdd14e0853b5afab2fb291d505",
     ".claude/master/sync.mjs": "acb49ec0bf70165a66e6cecc152cf4523e85b4101f8457c365036208134a2838",
     ".claude/skills/audit/assets/report.md": "2a19661a5343fcf354e0f720435214f398a4f57d31d2e960d0869a98d6620e41",
     ".claude/skills/audit/references/design.md": "745fec1d297a493cc688e831d705972ca350749d719983b4c2a34807ed8e8c20",
@@ -54,6 +54,8 @@
     ".claude/skills/efficient-github-actions/scripts/actions-baseline.py": "0195d3ca65d7a822cf95e3eeba783b7beeb39631e3b154ad985a380d9aa4bd3f",
     ".claude/skills/efficient-github-actions/scripts/ci-scope.template.sh": "de79d6f9ef4dd62a1a8b9465e3168eb0b2bc0cbbeb1aff2d4110d6ee02137fac",
     ".claude/skills/efficient-github-actions/SKILL.md": "6ab75516774045bdeb89e35d19e306f1d54d5273a189deb35787bcf50ff0ae3d",
+    ".claude/skills/ledger/assets/ledger.html": "b3f202ecb9873ba0f994927ad7e1a98b8668f80fdd03308684962084a39b0198",
+    ".claude/skills/ledger/SKILL.md": "196b5cc9e7bab5f527affcd902aed46468431da7f8901ea3e1926ab9ba67dc0c",
     ".claude/skills/planning-interview/assets/form.html": "0c71044d9031a494513eaa5b21bfc1abcb278528ff5059a63770fe286ceacdd5",
     ".claude/skills/planning-interview/SKILL.md": "6871dd953e183b03182a4225145b57bcb756a8b2c371feb179c437bc7f3c4435",
     ".claude/skills/refactor/scripts/hotspots.mjs": "92ca0454da1345b7b8b5be29442ba0913c01358dfc5aea0033490a0ad93f54a3",

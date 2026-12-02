@@ -1,0 +1,135 @@
+<title>%%PROJECT%% Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<!-- Ledger page: layout from the `ledger` skill (SKILL.md beside this file). Replace every %%...%% and the example rows. -->
+<style>
+:root{--bg:#f2ede3;--paper:#fbf8f2;--ink:#2a2420;--muted:#6d6257;--line:#ddd2c1;
+--ember:#b8501a;--ember-soft:#f6dfcd;--live:#4f6b34;--live-soft:#e1e8d3;--ochre:#8a6416;--ochre-soft:#f1e5c6;--later:#9c9184;
+--display:"Alegreya",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1815;--paper:#25201b;--ink:#ece4d6;--muted:#a89c8b;--line:#3b342c;
+--ember:#f08a4b;--ember-soft:#3d2618;--live:#a5c47f;--live-soft:#26301c;--ochre:#e0b65a;--ochre-soft:#352b15;--later:#7d7366;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1815;--paper:#25201b;--ink:#ece4d6;--muted:#a89c8b;--line:#3b342c;
+--ember:#f08a4b;--ember-soft:#3d2618;--live:#a5c47f;--live-soft:#26301c;--ochre:#e0b65a;--ochre-soft:#352b15;--later:#7d7366;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:70ch;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:4px 48px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:4px;flex-wrap:wrap;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+.tabs a{font:600 13px var(--body);color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:999px;border:1px solid var(--line);min-height:42px;box-sizing:border-box;display:inline-flex;align-items:center}
+.tabs a:hover{border-color:var(--ember);color:var(--ember)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+section{scroll-margin-top:72px;padding-block:8px}
+a{color:var(--ember);overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2}
+h1{font-size:2.1rem;margin:.1em 0 .5em}
+h2{font-size:1.45rem;margin:1.5em 0 .5em}
+h3{font-size:1.2rem;margin:1.2em 0 .3em}
+.eyebrow{margin:18px 0 0;font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sub,.legend{color:var(--muted);margin-top:-.2em}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.livebox{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.livehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:700 1.15rem var(--display)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--live)}
+.ver{font:13px var(--mono);color:var(--muted)}
+.play{margin-left:auto;font:600 15px var(--body);background:var(--ember);color:var(--paper);text-decoration:none;border-radius:8px;padding:10px 18px;min-height:42px;box-sizing:border-box;display:inline-flex;align-items:center}
+.livebox p{margin:.5em 0}
+.ask{background:var(--ember-soft);border-radius:12px;padding:2px 16px 10px;margin-top:14px}
+.ask h2{margin:.6em 0 .2em;font-size:1.2rem;color:var(--ember)}
+.ask p{margin:.4em 0}
+.track{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}
+.track header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.track h3{margin:0}
+.tag{font:600 12px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.bar{display:flex;gap:3px;margin:10px 0 4px}
+.seg{flex:1;height:8px;border-radius:2px;background:var(--line)}
+.seg.live,.seg.merged{background:var(--live)}
+.seg.building{background:var(--ember)}
+.seg.spec,.seg.form{background:var(--ochre)}
+.count{margin:0 0 6px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:5.6rem 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+.row .what{min-width:0}
+.row .prs{grid-column:2;font-size:14px;color:var(--muted)}
+.row .prs:empty{display:none}
+.row.later .what,.row.next .what{color:var(--muted)}
+.row.building .what{font-weight:600}
+.detail{display:block;font-size:14px;color:var(--muted);font-weight:400}
+.chip{display:inline-block;font:600 12px var(--body);letter-spacing:.03em;padding:2px 8px;border-radius:999px;text-align:center;white-space:nowrap;border:1px solid transparent}
+.chip.live,.chip.merged{background:var(--live-soft);color:var(--live)}
+.chip.building{background:var(--ember);color:var(--paper)}
+.chip.spec,.chip.form{background:var(--ochre-soft);color:var(--ochre)}
+.chip.next{border-color:var(--ink);color:var(--ink)}
+.chip.later{border-color:var(--later);color:var(--later)}
+.pr{font:13px var(--mono);margin-right:4px}
+.next{padding-left:1.3em;display:grid;gap:6px}
+.future{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.fut{display:grid;grid-template-columns:3rem 1fr;gap:10px;align-items:start}
+.fut div{min-width:0}
+.fut p{margin:.15em 0 0}
+.fid{font:700 1.1rem var(--display);color:var(--ember);border:1px solid var(--line);border-radius:8px;text-align:center;padding:4px 0}
+.links{display:flex;flex-wrap:wrap;gap:6px 16px;padding-left:1.1em}
+details.doc{border-top:1px solid var(--line)}
+details.doc summary{cursor:pointer;font:600 1.05rem var(--display);padding:12px 0;min-height:42px;box-sizing:border-box}
+details.doc[open] summary{color:var(--ember)}
+code{font:13px var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+</style>
+
+<main class="wrap">
+<nav class="tabs" aria-label="Sections"><a href="#now">Now</a><a href="#building">Building</a><a href="#next">Next</a><a href="#later">Later</a><a href="#done">Done</a><a href="#pages">Pages</a></nav>
+
+<section id="now">
+  <p class="eyebrow">%%PROJECT%% · updated %%YYYY-MM-DD HH:MM%% UTC · main %%SHA%% · last merge #%%PR%%</p>
+  <h1>%%PROJECT%% progress</h1>
+  <div class="livebox">
+    <div class="livehead"><span class="dot"></span><span>Live now</span><span class="ver">%%VERSION%%</span>
+    <a class="play" href="%%PLAY_URL%%">Play</a></div>
+    <p>%%Two or three sentences: what just landed, what is building now.%%</p>
+  </div>
+  <div class="ask"><h2>Waiting on you</h2>
+    <p>%%One line per thing only the owner can do, each with one bold link.%%</p>
+  </div>
+</section>
+
+<section id="building">
+  <h2>Building now</h2>
+  <p class="legend"><span class="chip building">Building</span><span class="chip spec">Into spec</span><span class="chip form">Form out or yours</span><span class="chip next">Next</span><span class="chip later">Later</span></p>
+
+  <article class="track" id="t-example"><header><h3>%%Track name%%</h3><span class="tag">Building</span></header>
+    <div class="bar" role="img" aria-label="0 of 3 done"><span class="seg building"></span><span class="seg next"></span><span class="seg later"></span></div>
+    <p class="count">3 to go · 2 done earlier, hidden · spec <a class="pr" href="%%PR_URL%%">#%%PR%%</a></p>
+    <ul class="rows">
+      <li class="row building"><span class="chip building">Building</span><span class="what">S1 %%Step%%<span class="detail">%%One short line%%</span></span><span class="prs"><a class="pr" href="%%PR_URL%%">#%%PR%%</a></span></li>
+      <li class="row next"><span class="chip next">Next</span><span class="what">S2 %%Step%%<span class="detail">%%One short line%%</span></span><span class="prs"></span></li>
+      <li class="row later"><span class="chip later">Later</span><span class="what">S3 %%Step%%<span class="detail">%%One short line%%</span></span><span class="prs"></span></li>
+    </ul></article>
+</section>
+
+<section id="next"><h2>What comes next</h2>
+  <ol class="next"><li>%%The ordered plan, one line each.%%</li></ol>
+  <h3>How work runs</h3>
+  <ul><li>%%The owner's standing rules for this project, one line each.%%</li></ul>
+</section>
+
+<section id="later"><h2>Settled for later</h2>
+  <p class="sub">From the approved plan. Each gets its own spec when its turn comes.</p>
+  <ul class="future">
+    <li class="fut"><span class="fid">%%ID%%</span><div><strong>%%Milestone%%</strong><p>%%One line.%%</p></div></li>
+  </ul>
+</section>
+
+<section id="done"><h2>Done</h2>
+  <p class="sub">%%N%% merged, newest first.</p>
+  <ul class="rows">
+    <li class="row merged"><span class="chip merged">%%MM-DD%%</span><span class="what">%%What merged, about 8 words%%</span><span class="prs"><a class="pr" href="%%PR_URL%%">#%%PR%%</a> · %%D-NNN%%</span></li>
+  </ul>
+  <details class="doc"><summary>Earlier (%%N%%)</summary><ul class="rows">
+  </ul></details>
+</section>
+
+<section id="pages"><h2>Pages</h2>
+  <h3>%%Group%%</h3><ul class="links"><li><a href="%%URL%%">%%Page%%</a></li></ul>
+</section>
+
+<footer>Kept current by every thread. <code>docs/HANDOFF.md</code> wins if they disagree.</footer>
+</main>
