@@ -24,6 +24,7 @@ _STEPPED = ("ward_bonus", "move_bonus", "mend_percent", "sense_bonus")
 _CAPS = {"mend_percent": 50, "move_bonus": 30, "sense_bonus": 30}
 _CAST_FORMS = ("sense", "mend", "bind")
 HELD = "held"
+INSIGHT_CAST = 5  # Check bonus per insight level for a skill with no fight effect (S5).
 
 
 def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
@@ -69,7 +70,7 @@ def bonuses(
     found += _talent_bonuses(state, data, skill_data(data, skill), move)
     fight = state.fight
     if fight is None:
-        return found
+        return found + _insight_cast(state, data, skill, move)
     foe = next((f for f in fight.standing if f.id == target), None)
     if foe is not None and foe.sense_bonus:
         found.append(("Sensed", foe.sense_bonus))
@@ -94,6 +95,21 @@ def bonuses(
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
     return found
+
+
+def _insight_cast(
+    state: GameState, data: GameData, skill: str | None, move: str | None
+) -> list[tuple[str, int]]:
+    """+5 per insight level on a cast outside fights, for a skill with no fight effect: a Sense or Shape skill
+    or one with `effects: []` (S5, D-104). A skill with a fight effect grows through its numbers instead."""
+    used = skill_data(data, skill)
+    level = state.insight.get(used.id, 0) if used is not None else 0
+    purpose = data.purpose_of(move) if move else None
+    if used is None or not level or purpose is None or used.form not in purpose.forms:
+        return []
+    if used.effects and used.form not in ("sense", "shape"):
+        return []
+    return [("Insight", INSIGHT_CAST * level)]
 
 
 def _talent_bonuses(
@@ -427,7 +443,24 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
             "clean": outcome in CLEAN,
         },
     )
+    if outcome in CLEAN:
+        grant_insight(sim, skill)
     maybe_offer_discovery(sim)
+
+
+def grant_insight(sim: Simulation, skill: Skill) -> None:
+    """Emit `insight_gained` for each level the skill's clean uses have reached, up to the tier's cap.
+
+    Clean uses keep counting at the cap, so the first clean use after a tier rise grants every level
+    already reached (S5, D-104).
+    """
+    state, table = sim.state, sim.rules.data.insight
+    if table is None:
+        return
+    uses, level = state.skill_clean_uses.get(skill.id, 0), state.insight.get(skill.id, 0)
+    while level < table.cap(state.tier) and uses >= table.uses_for(level + 1):
+        level += 1
+        sim.emit("insight_gained", {"skill": skill.id, "level": level})
 
 
 def maybe_offer_discovery(sim: Simulation) -> None:

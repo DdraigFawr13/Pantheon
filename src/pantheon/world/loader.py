@@ -193,6 +193,7 @@ _TABLES = (
     "forms",
     "purposes",
     "sizes",
+    "insight",
     "conditions",
     "effects",
     "elements",

@@ -163,6 +163,21 @@ class Sizes(_Strict):
         return self
 
 
+class Insight(_Strict):
+    """Clean uses a skill needs for each insight level, and the highest level a tier allows (skills rework S5)."""
+
+    first: int = Field(ge=1)
+    step: int = Field(ge=0)
+    cap_per_tier: int = Field(ge=0)
+
+    def uses_for(self, level: int) -> int:
+        """Total clean uses that reach `level`."""
+        return level * self.first + self.step * level * (level - 1) // 2
+
+    def cap(self, tier: int) -> int:
+        return tier + self.cap_per_tier
+
+
 class Condition(_Strict):
     """A state on a foe that changes what its shown intent does (magic S1: `held`; S3 the rest)."""
 
@@ -774,6 +789,7 @@ class GameData(_Strict):
     forms: tuple[FormRule, ...] = ()
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
+    insight: Insight | None = None
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
     elements: Elements | None = None

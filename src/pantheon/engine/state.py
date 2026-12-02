@@ -221,6 +221,8 @@ class GameState(BaseModel):
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
+    skill_clean_uses: dict[str, int] = Field(default_factory=dict)  # Skill id to its own clean uses (S5).
+    insight: dict[str, int] = Field(default_factory=dict)  # Skill id to its insight level (S5, D-104).
     discovered_tiers: list[int] = Field(default_factory=list)  # Tiers whose one discovery offer is made.
     discovery_offer: str | None = None  # The skill on offer, until taken or declined.
     branch: str | None = None  # The Tier 2 sub-affinity picked (magic S7).
@@ -397,6 +399,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload["clean"]:  # Only clean uses count toward a discovery (A6).
                 key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
                 state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
+                skill = payload.get("skill")
+                if skill:
+                    state.skill_clean_uses[skill] = state.skill_clean_uses.get(skill, 0) + 1
+        case "insight_gained":
+            state.insight[payload["skill"]] = payload["level"]
         case "discovery_offered":
             state.discovery_offer = payload["skill"]
             state.discovered_tiers.append(payload["tier"])

@@ -756,7 +756,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Injuries: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "Ranks from the Ledger. Spells are skills tied to an affinity.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li", null, `${k.name} · rank ${k.rank}`);
+      const li = el("li", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
       if (k.rarity) li.append(el("span", "pill", k.rarity));
       if (k.affinity) li.append(el("span", "pill", k.affinity));
       if (k.fx) li.append(el("div", "sub", k.fx));
