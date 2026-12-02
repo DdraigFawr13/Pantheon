@@ -16,7 +16,6 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 FIGHT_FORMS = ("bolt", "strike", "ward", "guard", "wall", "move", "mend", "bind")
 STORY_ONLY = Path(__file__).resolve().parents[1] / "docs" / "specs" / "skills-rework" / "story-only.md"
-PENDING = STORY_ONLY.with_name("pending-4b.md")  # Owner, form storyonly2 (D-103): sorted in step 4b.
 CAP = 30  # D-099 (7): at most 30 fight-form skills may stay story-only.
 
 
@@ -26,7 +25,7 @@ def _ids(path: Path) -> list[str]:
 
 
 def _listed() -> list[str]:
-    return _ids(STORY_ONLY) + _ids(PENDING)
+    return _ids(STORY_ONLY)  # Step 4b (D-106) sorted and removed pending-4b.md.
 
 
 def test_s4_every_fight_form_skill_has_effects_or_is_listed() -> None:
@@ -39,8 +38,7 @@ def test_s4_every_fight_form_skill_has_effects_or_is_listed() -> None:
     assert not mapped, f"{mapped} have effects but are still listed"
     unknown = [i for i in listed if i not in {s.id for s in wanted}]
     assert not unknown, f"{unknown} are not non-cut element skills of a fight form"
-    story_only = _ids(STORY_ONLY)
-    assert len(story_only) <= CAP, f"{len(story_only)} skills are story-only; the cap is {CAP}"
+    assert len(listed) <= CAP, f"{len(listed)} skills are story-only; the cap is {CAP}"
 
 
 def test_s4_every_effect_on_a_skill_acts_in_its_form() -> None:
