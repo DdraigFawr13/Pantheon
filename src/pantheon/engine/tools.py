@@ -53,7 +53,7 @@ from pantheon.engine.progression import evolution_options, gain_xp, level_up, se
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
-from pantheon.world.schemas import RARITIES, GameData, Item, Purpose, Skill
+from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
@@ -240,6 +240,21 @@ class CureInjury(_Args):
     )
     injury: int = Field(default=0, ge=0, description="Which Injury, counting from 0 in the sheet's order.")
     reason: str
+
+
+class InventSkill(_Args):
+    """Invent a new skill when the story needs one no existing skill covers, or a gap shows. Never to win a
+    fight in progress. Build it only from the character's own affinity and its signatures; the engine checks
+    it, sets rarity, pool, cost and cooldown, and offers it to the player like a discovery."""
+
+    name: str = Field(description="The skill's name, new to every skill and every invented skill.")
+    affinity: str = Field(description="An affinity the character has at rank 1 or more.")
+    form: Form
+    effects: list[str] = Field(
+        default_factory=list, description="0 to 2 signature ids of that affinity (never an `own_` one)."
+    )
+    fx: str = Field(description="One line of what it does, in the words of its signatures and form.")
+    blurb: str = Field(default="", description="One line of flavour.")
 
 
 class SellShard(_Args):
@@ -1128,7 +1143,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
             "are learned from nothing"
         )
     rank = held.get(skill, 0)
-    used = skill_data(data, skill)
+    used = skill_data(state, data, skill)
     cap = skill_rank_cap(state, used.affinity if used else None)
     if rank >= cap:
         raise Rejected(f"{skill} is at its cap of {cap} for now")
@@ -1178,7 +1193,7 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
     rarity = state.skill_rarity.get(skill, "common")
     if RARITIES.index(rarity) < RARITIES.index("rare"):
         raise Rejected(f"curing an Injury needs a Rare or better skill; {skill} is {rarity}")
-    used = skill_data(data, skill)
+    used = skill_data(state, data, skill)
     life = used is not None and used.affinity == "life"
     healer = skill == "medicine" and state.profession in HEALING_PROFESSIONS
     if not (life or healer):
@@ -1315,7 +1330,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("the Downed cannot act")
     if args.move == "item":
         raise Rejected("using an item does not roll")
-    used = skill_data(data, args.skill)
+    used = skill_data(state, data, args.skill)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
     if used is not None and used.form == "mend" and not state.wounds:
         raise Rejected("HP is full; there is nothing to mend")
@@ -1356,7 +1371,7 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
         raise Rejected(f"{args.skill} is not on the sheet")
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
-    skill = skill_data(data, name)
+    skill = skill_data(state, data, name)
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
@@ -1410,7 +1425,7 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
     """Pay a skill's cost; an overspent pool rolls backlash, whose row is returned for the move's result."""
     pool, cost, overspent = _skill_cost(sim.state, sim.rules.data, args)
     name = (args.skill or "").lower()
-    skill = skill_data(sim.rules.data, name)
+    skill = skill_data(sim.state, sim.rules.data, name)
     # A cooldown of N shuts out the next N exchanges, and this exchange's own end also ticks it.
     cooldown = skill.cooldown + 1 if skill and skill.cooldown else 0
     if pool == "hp":
@@ -1460,7 +1475,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
     backlash = _spend_skill(sim, args) if args.skill is not None else None
-    used = skill_data(sim.rules.data, args.skill)
+    used = skill_data(sim.state, sim.rules.data, args.skill)
     blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
     if blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
         sim.emit(
@@ -1499,7 +1514,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     name = args.skill.lower()
     if name not in state.skills:
         raise Rejected(f"{args.skill} is not on the sheet")
-    skill = skill_data(data, name)
+    skill = skill_data(state, data, name)
     if skill is None or skill.form not in purpose.forms:
         raise Rejected(
             f"{args.skill} cannot serve {purpose.id}; that needs a {' or '.join(purpose.forms)} skill"
@@ -1934,6 +1949,58 @@ def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
     return result
 
 
+_STAMINA_FORMS = ("strike", "guard", "move")
+_INVENT_COST = {"common": 5, "uncommon": 8}
+
+
+def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
+    """S7 (D-107): build a skill from existing forms and signatures; the engine checks it, sets its rarity,
+    pool, cost and cooldown (the `skills.yaml` header rules), and offers it through the discovery slot."""
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
+        raise Rejected("nobody invents a skill in a fight")
+    if state.discovery_offer is not None:
+        raise Rejected("a skill offer is already open")
+    name = " ".join(args.name.split())
+    skill_id = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    if not name or not re.match(r"^[a-z][a-z0-9_]*$", skill_id):
+        raise Rejected("the name must start with a letter")
+    used_ids = {*(s.id for s in data.skills), *state.invented, *data.everyday_ids()}
+    used_ids |= {sp.id for sp in data.specialities}
+    used_names = {s.name.lower() for s in (*data.skills, *state.invented.values())}
+    if skill_id in used_ids or name.lower() in used_names:
+        raise Rejected(f"{name} clashes with an existing skill; choose a new name")
+    affinity = args.affinity.strip().lower()
+    if state.affinities.get(affinity, 0) < 1:
+        raise Rejected(f"the character has no {affinity} affinity")
+    ids = [e.strip().lower() for e in args.effects]
+    if not 1 <= len(ids) <= 2 or len(set(ids)) != len(ids):  # Spec: 1 or 2 effects, all of the affinity.
+        raise Rejected("an invented skill has 1 or 2 different effects")
+    for effect_id in ids:
+        effect = None if effect_id.startswith("own_") else data.effect_of(effect_id)
+        if effect is None:
+            raise Rejected(f"{effect_id} is not an element signature (own effects belong to one skill)")
+        if effect.affinity != affinity:
+            raise Rejected(f"{effect_id} is a {effect.affinity} signature, not {affinity}")
+    rarity: Rarity = "common" if state.tier == 1 else "uncommon"
+    skill = Skill(
+        id=skill_id,
+        name=name,
+        affinity=affinity,
+        rarity=rarity,
+        form=args.form,
+        pool="stamina" if args.form in _STAMINA_FORMS else "mana",
+        cost=_INVENT_COST[rarity],
+        cooldown=2 if args.form in ("mend", "bind") else 0,
+        fx=args.fx.strip(),
+        blurb=args.blurb.strip(),
+        effects=tuple(ids),
+    )
+    sim.emit("skill_invented", {"skill": skill.model_dump(mode="json"), "turn": sim.turn})
+    sim.emit("discovery_offered", {"skill": skill.id, "invented": True})
+    return {"skill": skill.id, "name": name, "rarity": rarity, "offered": True}
+
+
 _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]]] = {
     "request_check": (RequestCheck, _request_check),
     "apply_effect": (ApplyEffect, _apply_effect),
@@ -1954,6 +2021,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "travel_to": (TravelTo, _travel_to),
     "train": (Train, _train),
     "cure_injury": (CureInjury, _cure_injury),
+    "invent_skill": (InventSkill, _invent_skill),
     "sell_shard": (SellShard, _sell_shard),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),

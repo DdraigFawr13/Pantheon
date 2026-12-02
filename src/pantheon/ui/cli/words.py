@@ -42,7 +42,7 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
     """One short line on what a fight move does, for its target and skill (D-080 (5))."""
     if not check or "move" not in check:
         return ""
-    move, skill = str(check["move"]), skill_data(data, check.get("skill"))
+    move, skill = str(check["move"]), skill_data(state, data, check.get("skill"))
     table = data.combat
     if move == "attack":
         return _attack_rule(state, data, check, skill)
@@ -111,7 +111,7 @@ def _signatures(state: GameState, data: GameData, skill: Skill | None) -> str:
 
 def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     """A spell or skill as a pick shows it: form, element and cost, then what it does (D-080 (17))."""
-    skill = skill_data(data, skill_id)
+    skill = skill_data(state, data, skill_id)
     if skill is None or skill.form is None:
         return ""
     size = size_of(state, data, skill.id)

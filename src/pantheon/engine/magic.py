@@ -33,7 +33,7 @@ def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
 
     `rarity` names the row used, for `form_applied`'s `size`.
     """
-    skill = skill_data(data, skill_id)
+    skill = skill_data(state, data, skill_id)
     assert skill is not None and data.sizes is not None
     rarity = sized_rarity(state, data, skill, state.skill_rarity.get(skill.id, skill.rarity))
     row = data.sizes.rows[rarity].model_dump()  # type: ignore[index]
@@ -67,7 +67,7 @@ def bonuses(
     found: list[tuple[str, int]] = []
     if stat is not None and state.strains.get(stat):
         found.append(("Strain", state.strains[stat]))
-    found += _talent_bonuses(state, data, skill_data(data, skill), move)
+    found += _talent_bonuses(state, data, skill_data(state, data, skill), move)
     fight = state.fight
     if fight is None:
         return found + _insight_cast(state, data, skill, move)
@@ -91,7 +91,7 @@ def bonuses(
         for e in fight.self_effects
         if e.kind == "bonus" and e.params.get("stat") == "check" and e.left > 0
     ]
-    used = skill_data(data, skill)
+    used = skill_data(state, data, skill)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
     return found
@@ -102,7 +102,7 @@ def _insight_cast(
 ) -> list[tuple[str, int]]:
     """+5 per insight level on a cast outside fights, for a skill with no fight effect: a Sense or Shape skill
     or one with `effects: []` (S5, D-104). A skill with a fight effect grows through its numbers instead."""
-    used = skill_data(data, skill)
+    used = skill_data(state, data, skill)
     level = state.insight.get(used.id, 0) if used is not None else 0
     purpose = data.purpose_of(move) if move else None
     if used is None or not level or purpose is None or used.form not in purpose.forms:
@@ -495,7 +495,7 @@ def choose_discovery(sim: Simulation, choice: str) -> None:
         return
     if choice != offered:
         raise Rejected(f"choose {offered} or {DECLINE}")
-    skill = skill_data(sim.rules.data, offered)
+    skill = skill_data(sim.state, sim.rules.data, offered)
     assert skill is not None
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
         raise Rejected(f"{skill.name} needs rank 1 in {skill.affinity}")

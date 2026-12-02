@@ -29,9 +29,15 @@ def needs_attunement(state: GameState, data: GameData) -> bool:
     return bool(trait and trait.attunements) and state.attunement is None
 
 
-def skill_data(data: GameData, skill: str | None) -> Skill | None:
+def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | None:
+    """A skill's row: `data.skills` first (a canon row wins), then the skills invented in play (S7, D-107)."""
     name = (skill or "").lower()
-    return next((s for s in data.skills if s.id == name), None)
+    return next((s for s in data.skills if s.id == name), None) or state.invented.get(name)
+
+
+def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:
+    """Every skill row by id, invented ones too; a canon row wins over an invented one with its id."""
+    return {**state.invented, **{s.id: s for s in data.skills}}
 
 
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
@@ -89,7 +95,7 @@ def bonuses(
         return found
     if category and trait.category_bonus.get(category):
         found.append((trait.name, trait.category_bonus[category]))
-    used = skill_data(data, skill)
+    used = skill_data(state, data, skill)
     if trait.attuned_bonus and used and used.affinity and used.affinity == state.attunement:
         found.append((trait.name, trait.attuned_bonus))
     fight = state.fight

@@ -10,6 +10,7 @@ from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
@@ -35,8 +36,8 @@ def skill_rank_cap(state: GameState, affinity: str | None) -> int:
     return cap if affinity is None else min(cap, state.affinities.get(affinity, 0))
 
 
-def _skill(data: GameData, skill_id: str) -> Skill:
-    skill = next((s for s in data.skills if s.id == skill_id), None)
+def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
+    skill = skill_data(state, data, skill_id)
     if skill is None:
         raise Rejected(f"unknown skill: {skill_id}")
     return skill
@@ -113,7 +114,7 @@ def _offer_class_skills(sim: Simulation) -> None:
 def pick_skill(sim: Simulation, skill_id: str) -> None:
     if not sim.state.skill_offers or skill_id not in sim.state.skill_offers[0]:
         raise Rejected(f"{skill_id} is not on offer")
-    skill = _skill(sim.rules.data, skill_id)
+    skill = _skill(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_offer": True})
 
 
@@ -126,7 +127,7 @@ def _absorb_affinity(sim: Simulation, target: str) -> None:
 
 def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     state = sim.state
-    skill = _skill(sim.rules.data, target)
+    skill = _skill(sim.state, sim.rules.data, target)
     if skill.cut and target not in state.skills:
         raise Rejected(f"{skill.name} is no longer taught")
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:

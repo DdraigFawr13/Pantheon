@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from pantheon.world.schemas import Skill
+
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
 START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
@@ -228,6 +230,9 @@ class GameState(BaseModel):
     )  # Everyday speciality id to its rank (S6, D-105).
     discovered_tiers: list[int] = Field(default_factory=list)  # Tiers whose one discovery offer is made.
     discovery_offer: str | None = None  # The skill on offer, until taken or declined.
+    invented: dict[str, Skill] = Field(default_factory=dict)  # Skills made in play, whole (S7, D-107).
+    invented_turns: dict[str, int] = Field(default_factory=dict)  # Skill id to the turn it was invented in.
+    invented_declined: list[str] = Field(default_factory=list)  # Invented skills the player declined.
     branch: str | None = None  # The Tier 2 sub-affinity picked (magic S7).
     branch_offers: list[str] = Field(default_factory=list)  # An open offer, in A9's order.
     path: str | None = None  # The class path picked at level 5, for life (skills rework S2, D-099).
@@ -409,10 +414,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.specialities[payload["speciality"]] = payload["rank"]
         case "insight_gained":
             state.insight[payload["skill"]] = payload["level"]
+        case "skill_invented":
+            made = Skill(**payload["skill"])
+            state.invented[made.id] = made
+            state.invented_turns[made.id] = payload["turn"]
         case "discovery_offered":
             state.discovery_offer = payload["skill"]
-            state.discovered_tiers.append(payload["tier"])
+            if "tier" in payload:  # An invented skill's offer uses the slot but is not a discovery (S7).
+                state.discovered_tiers.append(payload["tier"])
         case "discovery_declined":
+            if payload["skill"] in state.invented:
+                state.invented_declined.append(payload["skill"])
             state.discovery_offer = None
         case "branch_offered":
             state.branch_offers = list(payload["options"])

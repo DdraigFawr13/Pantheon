@@ -79,7 +79,7 @@ def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
     from pantheon.engine.magic import skill_affinities
     from pantheon.engine.traits import skill_data
 
-    spark, ward = skill_data(data, "spark_bolt"), skill_data(data, "tideward")
+    spark, ward = skill_data(sim.state, data, "spark_bolt"), skill_data(sim.state, data, "tideward")
     assert spark is not None and ward is not None
     assert skill_affinities(sim.state, data, ward) == ["tide", "storm"]
     assert skill_affinities(sim.state, data, spark) == ["storm"]
