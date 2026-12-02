@@ -103,13 +103,15 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     assert len(DATA.effects) == 57 and {e.affinity for e in DATA.effects} <= AFFINITIES
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {a: [s.id for s in DATA.skills if s.effects and s.affinity == a] for a in DATA.affinities.basic}
-    assert {a: len(v) for a, v in mapped.items() if v} == {
+    six = ("flame", "frost", "tide", "storm", "wind", "stone")
+    # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers.
+    assert {a: len(mapped[a]) for a in six} == {
         "flame": 11,
         "frost": 5,
-        "tide": 4,
+        "tide": 6,
         "storm": 10,
-        "wind": 4,
-        "stone": 3,
+        "wind": 6,
+        "stone": 4,
     }
     ember = next(s for s in DATA.skills if s.id == "ember_brand")
 

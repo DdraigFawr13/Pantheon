@@ -54,6 +54,8 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         return f"Blocks every blow on a success, {cost} % at a cost.{bonus}{_signatures(state, data, skill)}"
     if move == "flee":
         got = "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
+        if effects.sure_flee(state, data, skill):
+            got = "Gets you out of the fight with no roll."
         return got + _signatures(state, data, skill)
     if move == "cast" and skill is not None:
         return _cast_rule(state, data, skill)
@@ -115,7 +117,8 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     size = size_of(state, data, skill.id)
     head = [skill.form.capitalize(), *([data.affinities.label(skill.affinity)] if skill.affinity else [])]
     if skill.pool:
-        head.append(f"{skill.cost} {skill.pool}")
+        paid = "HP" if effects.blood_price(state, data, skill) else skill.pool  # Bloodprice pays in HP.
+        head.append(f"{skill.cost} {paid}")
     if skill.cooldown:
         head.append(f"rests {_exchanges(skill.cooldown)} after use")
     does = {
