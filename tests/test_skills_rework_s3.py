@@ -100,18 +100,21 @@ def test_s3_preview_matches_commit(force: Any) -> None:
 
 
 def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
-    assert len(DATA.effects) == 57 and {e.affinity for e in DATA.effects} <= AFFINITIES
+    own = [e for e in DATA.effects if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
+    assert len(DATA.effects) - len(own) == 82 and len(own) == 58  # 57 signatures, then 25 more in step 4b.
+    assert {e.affinity for e in DATA.effects} <= AFFINITIES
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {a: [s.id for s in DATA.skills if s.effects and s.affinity == a] for a in DATA.affinities.basic}
     six = ("flame", "frost", "tide", "storm", "wind", "stone")
-    # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers.
+    # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers;
+    # step 4b (D-106) mapped the pending skills of these six elements.
     assert {a: len(mapped[a]) for a in six} == {
-        "flame": 11,
-        "frost": 5,
-        "tide": 6,
-        "storm": 10,
-        "wind": 6,
-        "stone": 4,
+        "flame": 15,
+        "frost": 6,
+        "tide": 7,
+        "storm": 19,
+        "wind": 12,
+        "stone": 13,
     }
     ember = next(s for s in DATA.skills if s.id == "ember_brand")
 

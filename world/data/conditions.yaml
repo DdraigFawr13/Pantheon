@@ -20,3 +20,6 @@
 - {id: lulled, name: lulled, effect: no_blow, ends_on_hit: true}
 - {id: sundered, name: sundered, effect: no_guard}
 - {id: disarmed, name: disarmed, effect: half_blow}
+# Step 4b (D-106; owner, form s4bsig: keep both, same numbers, different story): Poison and a Song's Dirge.
+- {id: poisoned, name: poisoned, effect: weakened, blow_cut: 10, check_bonus: 10}
+- {id: dismayed, name: dismayed, effect: weakened, blow_cut: 10, check_bonus: 10}
