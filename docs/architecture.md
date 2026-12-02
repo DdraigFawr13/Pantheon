@@ -76,13 +76,13 @@ In words: the referee step may only roll (`request_check`, or `fight_move` in a 
 | 1 | Narrator rules | `prompts/narrator.md` | Yes | system | 2,500 tokens |
 | 2 | Canon core | `world/00_overview.md`, `power_tiers.md`, `pantheon.md` | Yes | system | 9,000 tokens |
 | 3 | Character state | Engine snapshot (JSON), sent in the latest message (D-031) | No | messages | 1,500 tokens |
-| 4 | Chronicle | Chapter summaries, then scene summaries | No | system | 3,000 tokens |
-| 5 | Retrieved lore and NPC dossiers | FTS5 by location, tags, names; released secrets | No | system | 4,000 tokens |
+| 4 | Chronicle | Story so far: the newest chapter summary and the open chapter's scenes (`memory.budget.chronicle`, D-086) | No | messages | 3,000 tokens |
+| 5 | Retrieved lore and NPC dossiers | Each public lore file's core digest, then FTS5 matches by place, region, names in play and open hooks: `##` sections, people and place dossiers, older chapters, released secrets (`memory/lore.py`, D-091) | No | messages | 4,000 tokens |
 | 6 | Due material | Beats, hooks, clock states, sent in the latest message (D-031) | No | messages | 1,000 tokens |
 | 7 | Recent turns | N to 2N-1 turns verbatim, then back to N (N = `recent_turns_verbatim`, 6), so the cache survives most turns (D-031) | No | messages | 6,000 tokens |
 | 8 | Player input | Current turn | No | messages | 500 tokens |
 
-The latest message holds layers 3, 6 and 8 together with the step's instructions, after the recent turns, so every call in a turn reuses the cache up to the steps (D-031; M3 revisits this when lore becomes dynamic). Layers 1 and 2 form the cache prefix; the cache breakpoint sits at the end of layer 2, so every instruction (including the output format) is above it. Layers 3 to 8 total approximately 16,000 tokens, within the MEM-04 target of 20,000. Measured 2026-10-30: the layer 1 and 2 files are 23,946 bytes on disk (estimate at 4 characters per token: about 6,000 tokens, under the 11,500-token ceiling); check it against the provider's minimum cacheable prefix when the adapter is built.
+The latest message holds layers 4, 5, 3, 6 and 8, in that order, together with the step's instructions, after the recent turns, so every call in a turn reuses the cache up to the steps (D-031, D-086). Both play paths build layers 4 and 5 with one function, `pantheon.memory.context`. The system block's only per-state lore is `protagonist_seed`, until the first scene. Layers 1 and 2 form the cache prefix; the cache breakpoint sits at the end of layer 2, so every instruction (including the output format) is above it. Layers 3 to 8 total approximately 16,000 tokens, within the MEM-04 target of 20,000. Measured 2026-10-30: the layer 1 and 2 files are 23,946 bytes on disk (estimate at 4 characters per token: about 6,000 tokens, under the 11,500-token ceiling); check it against the provider's minimum cacheable prefix when the adapter is built.
 
 ## 5. Data model (SQLite)
 
@@ -95,7 +95,7 @@ The latest message holds layers 3, 6 and 8 together with the step's instructions
 | `turn` | `timeline_id`, `turn`, `player_input`, `narration`, `is_fallback`, `tokens_in`, `tokens_cached`, `tokens_out` |
 | `summary` | `timeline_id`, `level` (`scene` or `chapter`), `span_start`, `span_end`, `text` |
 | `rng_checkpoint` | `timeline_id`, `turn`, `stream`, `state` (each RNG stream that moved in a turn, for forks; D-038) |
-| `lore` | `id`, `type`, `visibility`, `tags`, `reveal_gate`, `body` (FTS5; rebuilt from `world/` on start, never written by play) |
+| (not a save table) | `lore` is an in-memory FTS5 table rebuilt from `world/` once per process (D-086; about 2 ms, D-091), never stored in the save |
 
 **Source and projections.** `event` is the only source of game state (ENG-06). Hooks, NPCs, locations, clocks, flags, inventory, released secrets and the calendar are projections: rebuilt by folding events, cached in snapshots, never written directly. `turn` and `summary` are not game state but are non-reproducible text, so forks copy them (ENG-08). `created_at` is metadata only and never read by rules (ENG-11).
 

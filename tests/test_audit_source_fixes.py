@@ -131,15 +131,15 @@ def test_audit_f14_a_unreadable_pending_file_points_to_abandon(tmp_path: Path) -
 def test_audit_f16_nar02_every_assembled_lore_id_is_public() -> None:
     for resolved in (False, True):
         state = GameState(offer_resolved=resolved)
-        ids = prompt_lore_ids(state)
-        assert ids
+        ids = prompt_lore_ids(state)  # The opening's lore; the rest is retrieved per turn (M3 S2).
+        assert ids or resolved
         assert all(WORLD.by_id(i).visibility == "public" for i in ids)
         assemble(state, WORLD, [], "hello")
 
 
 def test_audit_f16_nar02_a_non_public_id_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     hidden = next(e.id for e in WORLD.lore if e.visibility != "public" and e.type != "sealed-lore")
-    monkeypatch.setattr(assemble_module, "_LORE", (hidden,))
+    monkeypatch.setattr(assemble_module, "_OPENING_LORE", (hidden,))
     with pytest.raises(AssertionError):
         assemble(GameState(), WORLD, [], "hello")
 

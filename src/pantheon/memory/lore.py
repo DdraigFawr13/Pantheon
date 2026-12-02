@@ -1,0 +1,283 @@
+"""Lore and dossiers retrieved by FTS5 (M3 slice S2, MEM-03, D-086): what matters this turn, not everything.
+
+The index lives in memory and is rebuilt from `world/` once per process (D-086 changes architecture section 5,
+which listed `lore` as a save table that play never wrote). Static rows are the `##` sections of the public
+lore files; each turn adds the known people and places (engine fields plus every summary that names them),
+the chapter summaries and any released secret, then asks for the terms this turn puts in play.
+
+Each public lore file's opening, the text before its first `##` heading, is always sent (the core digest).
+Nothing secret or sealed is indexed unless the engine has released it (NAR-02).
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from pantheon.engine.state import GameState
+from pantheon.memory.budget import estimate
+from pantheon.storage.db import Summary
+from pantheon.world.loader import World
+
+LORE_CAP = 4_000  # Estimated tokens for the whole layer, the core digest included (D-086 Builder notes).
+# Sent whole in the cached system block (layer 2) or at the opening, so never indexed again here.
+_NOT_INDEXED = ("overview", "power_tiers", "pantheon", "protagonist_seed")
+_STATIC = "section"
+_HOOK_WORD = re.compile(r"[A-Za-z][A-Za-z'-]{3,}")
+# Common words a hook's description uses that would match half the canon and say nothing about it.
+_STOP = frozenset(
+    {
+        "about",
+        "after",
+        "again",
+        "also",
+        "back",
+        "been",
+        "before",
+        "being",
+        "came",
+        "come",
+        "could",
+        "does",
+        "done",
+        "down",
+        "each",
+        "even",
+        "from",
+        "have",
+        "here",
+        "into",
+        "just",
+        "like",
+        "made",
+        "make",
+        "more",
+        "most",
+        "much",
+        "must",
+        "near",
+        "never",
+        "next",
+        "only",
+        "other",
+        "over",
+        "said",
+        "same",
+        "says",
+        "should",
+        "some",
+        "still",
+        "such",
+        "than",
+        "that",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "through",
+        "until",
+        "upon",
+        "very",
+        "wants",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "while",
+        "will",
+        "with",
+        "within",
+        "would",
+        "your",
+    }
+)
+
+
+@dataclass(frozen=True)
+class Section:
+    entry: str  # The lore file's id.
+    heading: str
+    body: str
+
+
+def _sections(world: World) -> tuple[list[str], list[Section]]:
+    """Every indexed file's core digest, and its `##` sections (a `###` stays inside its `##`)."""
+    digests: list[str] = []
+    sections: list[Section] = []
+    for entry in world.lore:
+        if entry.visibility != "public" or entry.id in _NOT_INDEXED:
+            continue
+        parts = re.split(r"(?m)^## ", entry.body)
+        digests.append(parts[0].strip())
+        for part in parts[1:]:
+            heading, _, body = part.partition("\n")
+            sections.append(Section(entry.id, heading.strip(), body.strip()))
+    return digests, sections
+
+
+def _quote(term: str) -> str:
+    return '"' + term.replace('"', '""') + '"'
+
+
+def _contains(text: str, name: str) -> bool:
+    return re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) is not None
+
+
+def _short(name: str) -> str:
+    """A name as people say it: "The Tallyhouse of Brannock" is also "Tallyhouse of Brannock"."""
+    return name[4:] if name.lower().startswith("the ") else name
+
+
+class LoreIndex:
+    """The in-memory FTS5 index over public lore, rebuilt from `world/` once per process."""
+
+    def __init__(self, world: World) -> None:
+        self.world = world
+        self.digests, self.sections = _sections(world)
+        self.conn = sqlite3.connect(":memory:")
+        self.conn.execute(
+            "CREATE VIRTUAL TABLE lore USING fts5(kind UNINDEXED, ref UNINDEXED, heading, body, tags, "
+            "tokenize = 'unicode61')"
+        )
+        tags = {e.id: " ".join(e.tags) for e in world.lore}
+        self.conn.executemany(
+            "INSERT INTO lore (kind, ref, heading, body, tags) VALUES (?, ?, ?, ?, ?)",
+            [(_STATIC, str(n), s.heading, s.body, tags[s.entry]) for n, s in enumerate(self.sections)],
+        )
+        self.names = self._canon_names()
+
+    def _canon_names(self) -> tuple[str, ...]:
+        """Names the canon data gives: places, regions, factions, gods and peoples."""
+        data = self.world.data
+        if data is None:
+            return ()
+        found = [p.name for p in data.regions.places] + [r.name for r in data.regions.regions]
+        found += [f.name for f in data.factions] + [g.name for g in data.gods]
+        found += [p.name for p in data.peoples]
+        return tuple(found)
+
+    def known_names(self, state: GameState) -> list[str]:
+        """Every name the game knows now: canon's, and the people and places met in play."""
+        names = [*self.names, *(n.name for n in state.npcs), *(p.name for p in state.locations)]
+        out: list[str] = []
+        for name in names:
+            for form in {name, _short(name)}:
+                if form and form not in out:
+                    out.append(form)
+        return out
+
+    def where(self, state: GameState) -> list[str]:
+        """The character's place and region names."""
+        data = self.world.data
+        out = []
+        if data is not None:
+            out += [p.name for p in data.regions.places if p.id == state.place]
+            out += [r.name for r in data.regions.regions if r.id == state.region]
+        out += [p.name for p in state.locations if p.id == state.place]
+        return [_short(n) for n in out]
+
+    def terms(self, state: GameState, player_input: str, last_scene: str) -> list[str]:
+        """The query's terms: where the character is, known names in play, and open hooks' words."""
+        said = f"{player_input}\n{last_scene}"
+        terms = self.where(state)
+        terms += [n for n in self.known_names(state) if _contains(said, n)]
+        for hook in state.hooks:
+            if not hook.resolved:
+                terms += [w for w in _HOOK_WORD.findall(hook.description) if w.lower() not in _STOP]
+        out: list[str] = []
+        for term in terms:
+            if term.lower() not in (t.lower() for t in out):
+                out.append(term)
+        return out
+
+    def _dynamic_rows(
+        self, state: GameState, summaries: list[Summary], skip: str
+    ) -> list[tuple[str, str, str, str, str]]:
+        scenes = [s.text for s in summaries]
+        rows = []
+        for npc in state.npcs:
+            told = [t for t in scenes if _contains(t, npc.name)]
+            head = f"{npc.name}, {npc.role}, Tier {npc.tier}, {npc.disposition} (met turn {npc.turn})."
+            rows.append(("person", npc.id, npc.name, "\n".join([head, *told]), "person dossier"))
+        for place in state.locations:
+            told = [t for t in scenes if _contains(t, place.name)]
+            head = f"{place.name}, {place.region_name}: {place.description}"
+            rows.append(("place", place.id, place.name, "\n".join([head, *told]), "place dossier"))
+        for chapter in summaries:
+            if chapter.level == "chapter" and chapter.text not in skip:
+                heading = f"Chapter, turns {chapter.span_start} to {chapter.span_end}"
+                rows.append(("chapter", heading, heading, chapter.text, "chapter story"))
+        for secret_id in state.released:
+            entry = self.world.by_id(secret_id)
+            if entry.visibility == "secret" and entry.type != "sealed-lore":  # Sealed never (NAR-02).
+                rows.append(("secret", entry.id, entry.id, entry.body, " ".join(entry.tags)))
+        return rows
+
+    def retrieve(
+        self,
+        state: GameState,
+        summaries: list[Summary],
+        player_input: str,
+        last_scene: str = "",
+        *,
+        skip: str = "",
+        cap: int = LORE_CAP,
+    ) -> str:
+        """The lore layer: every core digest, then matches by `bm25` rank while they fit under `cap`.
+
+        `skip` is text already sent this turn (the Story so far): a chapter found in it is not sent twice.
+        """
+        self.conn.execute("DELETE FROM lore WHERE kind != ?", (_STATIC,))
+        self.conn.executemany(
+            "INSERT INTO lore (kind, ref, heading, body, tags) VALUES (?, ?, ?, ?, ?)",
+            self._dynamic_rows(state, summaries, skip),
+        )
+        parts = list(self.digests)
+        used = sum(estimate(p) + 1 for p in parts)
+        terms = self.terms(state, player_input, last_scene)
+        for kind, ref, heading, body in self._search(terms):
+            text = self._render(kind, ref, heading, body)
+            cost = estimate(text) + 1
+            if used + cost > cap:
+                continue
+            parts.append(text)
+            used += cost
+        return "\n\n".join(parts)
+
+    def _search(self, terms: Iterable[str]) -> list[tuple[str, str, str, str]]:
+        query = " OR ".join(_quote(t) for t in terms)
+        if not query:
+            return []
+        rows = self.conn.execute(
+            "SELECT kind, ref, heading, body FROM lore WHERE lore MATCH ? ORDER BY bm25(lore)", (query,)
+        ).fetchall()
+        return [(str(r[0]), str(r[1]), str(r[2]), str(r[3])) for r in rows]
+
+    def _render(self, kind: str, ref: str, heading: str, body: str) -> str:
+        if kind == _STATIC:
+            entry = self.sections[int(ref)].entry
+            return f"## {heading} ({entry})\n{body}"
+        if kind in ("person", "place"):
+            return f"Dossier: {body}"
+        if kind == "chapter":
+            return f"{heading}: {body}"
+        return f"Released secret:\n{body}"
+
+
+_INDEXES: dict[int, tuple[World, LoreIndex]] = {}
+
+
+def index_for(world: World) -> LoreIndex:
+    """The process's index for this world, built on first use (D-086: rebuilt per process)."""
+    held = _INDEXES.get(id(world))
+    if held is None or held[0] is not world:
+        held = (world, LoreIndex(world))
+        _INDEXES[id(world)] = held
+    return held[1]

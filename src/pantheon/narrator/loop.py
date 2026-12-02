@@ -428,7 +428,7 @@ def take_turn(
     reroll_ask: Callable[[str], bool] | None = None,
     breaks: str | None = None,
     owed: Owed | None = None,
-    chronicle: str = "",
+    memory: str = "",
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -439,11 +439,11 @@ def take_turn(
     With `breaks`, the player picked an action that breaks that Oath after seeing its price: the Breach is
     recorded first, whatever the action then rolls (Oath S5).
     With `owed` (`memory.scenes.owed`), the scribe step also asks for that summary; refused three times, the
-    engine's template is kept instead (M3, D-086). `chronicle` is the Story so far for the latest message.
+    engine's template is kept instead (M3, D-086). `memory` is layers 4 and 5 (`pantheon.memory.context`).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
-    system, messages = assemble(state, world, recent, player_input, violence, chronicle=chronicle)
+    system, messages = assemble(state, world, recent, player_input, violence, memory=memory)
     run = _Turn(client, sim, max_retries, system)
     run.recent = [narration for _, narration in recent]
     run.locks = locks
