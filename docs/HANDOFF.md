@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-01. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-02. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-02 **M3 memory spec drafted** (`docs/specs/memory.md`, D-086 reserved, draft PR): summaries written by the narrator in the next scribe step, FTS5 lore and dossiers in the latest message, a 20,000-token budget with a trim order, secret release in the engine; 5 slices. Three fresh checks run and applied. Questions on form `mem1` https://claude.ai/artifact/KFtadUJwGy8CnJBQdhvhF8 (owner says "memory form done").
 - 2026-12-02 **Phone page S1 merged** (PR #62, D-085): screen doc `earlier`, `roll`, `moment` (`src/pantheon/ui/cli/phone.py`, tests `test_m25_*` in `tests/test_session.py`); the Table page folds the last 3 turns, reveals a Hard check (outside fights) before the prose, opens the Character tab once on level, class or Oath, and drops the Sheet button, moves Gear to Character, one header line, quiet status line. Owner approved every part (form `phone1`, mock-up https://claude.ai/artifact/4w6nvEyzsjHSFtjYWqd9nQ). Table page republished. J4 (the opening on Morgan's phone) waits for the owner's play.
 - 2026-12-01 **Unfallen and Iron Breath Talents** (D-084, owner approved 2026-12-02 on form `soon1`; PR #61): kinds `last_stand` (Stubborn Heart, Spite: a fight blow that would Down leaves 1 HP, once a fight) and `pool_swap` (Iron Breath: `pay_with_stamina` on `fight_move` and `cast`), both featured. Tests: `tests/engine/test_talent_soon_kinds.py`. Later: Blood Price (HP), with its own growth.
 - 2026-12-01 **Narrator voice: straightforward storyteller** (D-083): the owner found the prose "a bit too literary" with too much inner monologue; `prompts/narrator.md` Tone, its example, the per-turn REMINDER in `narrator/assemble.py` and the play skill now ask for concrete description, actions carrying the story, and no italic thoughts.
@@ -21,6 +22,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
+0. **M3 memory:** read form `mem1`, settle the spec (D-086), then build S1 in a fresh session. M3.5 canon batch 1 (Tier 1 skills for 5 classes, `class-design` skill) can run beside it.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
 2. Magic S1 to S7 and Talent kinds are built (D-072 to D-079).
