@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,25 @@ class Rules:
     flag_setters: dict[str, str]
     permadeath: bool = False
     flag_roles: dict[str, str] = field(default_factory=dict)  # Flag key to the NPC role that opens it.
+
+
+@dataclass(frozen=True)
+class SummaryDue:
+    """A scene or chapter summary the save owes this turn (M3, D-086), as the scribe tools check it.
+
+    `problems` holds the checks the engine cannot make itself (numbers from the span, hidden canon); the
+    memory package builds it, since the engine reads no save and no world text.
+    """
+
+    level: str  # "scene" or "chapter"
+    span_start: int
+    span_end: int
+    max_words: int
+    problems: Callable[[str], list[str]]
+
+    @property
+    def tool(self) -> str:
+        return f"summarize_{self.level}"
 
 
 class Simulation:
@@ -46,6 +66,8 @@ class Simulation:
         self.witnessed_gains: set[str] = set()  # Gods with a direct witnessed notable or grave gain (A8).
         self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
+        self.summary_due: SummaryDue | None = None  # The summary this turn's scribe step owes (M3).
+        self.summaries: list[dict[str, Any]] = []  # Accepted ones; the commit stores them, never as events.
 
     def count_call(self, name: str, limit: int) -> None:
         """Refuse a narrator call past its per-turn limit (D-031)."""

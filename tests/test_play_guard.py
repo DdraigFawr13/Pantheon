@@ -112,6 +112,8 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session equip iron_sword",
         "uv run -q pantheon session unequip weapon",
         "uv run -q pantheon session tool request_check --file data/tool.json",
+        "uv run -q pantheon session backfill",  # M3 (D-086 (4)).
+        "uv run -q pantheon session backfill --file data/summary.json",
         "scripts/saves.sh pull",
         "scripts/saves.sh push",
     ],
@@ -138,6 +140,7 @@ def test_nar02_bash_runs_the_session_steps(guard: Guard, command: str) -> None:
         "uv run pantheon session export data/x.sql",
         "uv run pantheon session tool request_check --file world/secret/a.md",
         "uv run pantheon session tool request_check --file data/../world/x.md",
+        "uv run pantheon session backfill --file world/secret/a.md",
         "uv run pantheon session import data/x.sql",
         "uv run pantheon play",
         "cat world/pantheon.md",

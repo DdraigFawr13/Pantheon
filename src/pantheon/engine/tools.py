@@ -425,6 +425,24 @@ class SuggestedAction(_Args):
     )
 
 
+class SummarizeScene(_Args):
+    """Summarise the scene the save owes, in the scribe step: 2 to 4 plain sentences, at most 80 words, of
+    what happened and what was said or promised. Numbers only from that scene."""
+
+    span_start: int = Field(description="The owed scene's first turn, as the step gives it.")
+    span_end: int = Field(description="The owed scene's last turn.")
+    text: str
+
+
+class SummarizeChapter(_Args):
+    """Summarise the chapter the save owes from its scene summaries, in the scribe step: at most 150 words,
+    the threads that still matter first."""
+
+    span_start: int = Field(description="The owed chapter's first turn, as the step gives it.")
+    span_end: int = Field(description="The owed chapter's last turn.")
+    text: str
+
+
 class SuggestActions(_Args):
     """Offer 3 to 4 next actions, differing in kind: one non-violent, and one with a visible cost or risk."""
 
@@ -1772,6 +1790,38 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     return {"count": len(actions)}
 
 
+def _summarize(sim: Simulation, level: str, args: SummarizeScene | SummarizeChapter) -> dict[str, Any]:
+    """Keep the owed summary on the simulation; the commit stores it with the turn (M3, D-086)."""
+    due = sim.summary_due
+    if due is None or due.level != level:
+        raise Rejected(f"no {level} summary is owed now")
+    if any(s["level"] == level for s in sim.summaries):
+        raise Rejected(f"this {level} summary is already recorded")
+    if (args.span_start, args.span_end) != (due.span_start, due.span_end):
+        raise Rejected(f"the owed {level} is turns {due.span_start} to {due.span_end}")
+    text = " ".join(args.text.split())
+    if not text:
+        raise Rejected("the summary is empty")
+    words = len(text.split())
+    if words > due.max_words:
+        raise Rejected(f"keep it to {due.max_words} words; this has {words}")
+    problems = due.problems(text)
+    if problems:
+        raise Rejected("; ".join(problems))
+    sim.summaries.append(
+        {"level": level, "span_start": due.span_start, "span_end": due.span_end, "text": text}
+    )
+    return {"stored": level}
+
+
+def _summarize_scene(sim: Simulation, args: SummarizeScene) -> dict[str, Any]:
+    return _summarize(sim, "scene", args)
+
+
+def _summarize_chapter(sim: Simulation, args: SummarizeChapter) -> dict[str, Any]:
+    return _summarize(sim, "chapter", args)
+
+
 def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
     """Settle an old save's Dual Offer (D-059: new characters have none). A player command, not a tool."""
     state = sim.state
@@ -1854,6 +1904,8 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
     "suggest_actions": (SuggestActions, _suggest_actions),
+    "summarize_scene": (SummarizeScene, _summarize_scene),
+    "summarize_chapter": (SummarizeChapter, _summarize_chapter),
 }
 
 

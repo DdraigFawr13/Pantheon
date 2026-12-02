@@ -21,10 +21,12 @@ from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
+from pantheon.memory.scenes import Owed
 from pantheon.narrator import fallback
 from pantheon.narrator.assemble import assemble, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
+from pantheon.storage.db import Summary
 from pantheon.world.loader import World
 
 REFEREE_PROMPT = (
@@ -121,6 +123,18 @@ SUGGEST_PROMPT = (
     "no more prose.]"
 )
 
+SUMMARY_TOOLS = ("summarize_scene", "summarize_chapter")
+
+
+def scribe_prompt(names: tuple[str, ...], owed: Owed | None = None, shown_from: int | None = None) -> str:
+    """The scribe step's words: the full list when the scribe tools are offered, else only options, and
+    the owed summary's instruction with the span's text (M3)."""
+    full = any(n not in ("suggest_actions", *SUMMARY_TOOLS) for n in names)
+    prompt = SCRIBE_PROMPT if full else SUGGEST_PROMPT
+    if owed is not None and owed.tool in names:
+        prompt = f"{owed.step(shown_from)}\n\n{prompt}"
+    return prompt
+
 
 @dataclass
 class TurnOutcome:
@@ -134,6 +148,7 @@ class TurnOutcome:
     tokens_out: int = 0
     log: list[str] = field(default_factory=list)
     preview: dict[str, Any] | None = None  # A Hard check waiting for the player; nothing ran (NAR-08).
+    summaries: list[Summary] = field(default_factory=list)  # Stored with the turn (M3).
 
 
 def numbers_in(value: Any) -> set[int]:
@@ -338,12 +353,17 @@ class _Turn:
         return None
 
     def scribe(
-        self, messages: list[dict[str, Any]], narration: str, names: tuple[str, ...], rounds: int
+        self,
+        messages: list[dict[str, Any]],
+        narration: str,
+        names: tuple[str, ...],
+        rounds: int,
+        prompt: str | None = None,
     ) -> None:
         """Record consequences after the prose. If this fails, the prose still stands."""
         messages += [
             {"role": "assistant", "content": [{"type": "text", "text": narration}]},
-            {"role": "user", "content": SCRIBE_PROMPT if len(names) > 1 else SUGGEST_PROMPT},
+            {"role": "user", "content": prompt or scribe_prompt(names)},
         ]
         for _ in range(rounds):
             reply = self.call(messages, self.tools, fast=True)
@@ -353,9 +373,9 @@ class _Turn:
                 {"role": "assistant", "content": reply.blocks()},
                 {"role": "user", "content": self.run_tools(reply, set(names))},
             ]
-            if self.sim.suggested:
+            if self.sim.suggested:  # Memory adds no model call (D-086): an unwritten summary waits a turn.
                 return
-        if not self.sim.suggested and len(names) > 1:
+        if not self.sim.suggested and any(n != "suggest_actions" for n in names):
             messages.append({"role": "user", "content": SUGGEST_PROMPT})
             reply = self.call(messages, self.tools, fast=True)
             self.run_tools(reply, {"suggest_actions"})
@@ -368,6 +388,7 @@ def turn_tools(
     rolled: bool = False,
     narrated: bool = False,
     checked: bool = False,
+    owed: Owed | None = None,
 ) -> tuple[str, ...]:
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
@@ -375,15 +396,16 @@ def turn_tools(
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
-    grant it.
+    grant it. A summary the save owes (M3) is offered in the scribe step.
     """
     if not narrated:
         talk = player_input.startswith("[")
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
         return ("fight_move",) if state.fight is not None else ("request_check", "cast")
-    names = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
-    return names if checked else tuple(n for n in names if n != "grant_xp")
+    names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
+    names = names if checked else tuple(n for n in names if n != "grant_xp")
+    return (*names, owed.tool) if owed is not None else names
 
 
 def take_turn(
@@ -405,6 +427,8 @@ def take_turn(
     previewed: bool = False,
     reroll_ask: Callable[[str], bool] | None = None,
     breaks: str | None = None,
+    owed: Owed | None = None,
+    chronicle: str = "",
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -414,14 +438,17 @@ def take_turn(
     With `reroll_ask`, a failed check the player can reroll (Fair Wager, D-059) asks before the prose.
     With `breaks`, the player picked an action that breaks that Oath after seeing its price: the Breach is
     recorded first, whatever the action then rolls (Oath S5).
+    With `owed` (`memory.scenes.owed`), the scribe step also asks for that summary; refused three times, the
+    engine's template is kept instead (M3, D-086). `chronicle` is the Story so far for the latest message.
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
-    system, messages = assemble(state, world, recent, player_input, violence)
+    system, messages = assemble(state, world, recent, player_input, violence, chronicle=chronicle)
     run = _Turn(client, sim, max_retries, system)
     run.recent = [narration for _, narration in recent]
     run.locks = locks
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
+    sim.summary_due = owed.due(run.allowed) if owed is not None else None
     narration: str | None = None
     if breaks is not None:
         apply_breaking_choice(sim, breaks)
@@ -444,13 +471,17 @@ def take_turn(
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)
-            names = turn_tools(state, player_input, narrated=True, checked=bool(sim.checks))
+            names = turn_tools(state, player_input, narrated=True, checked=bool(sim.checks), owed=owed)
             if any(type_ == "reckoning" for type_, _ in sim.events):  # The dead earn nothing for dying.
                 names = ("suggest_actions",)
             if not sim.state.dead:
-                run.scribe(messages, narration, names, max_rounds)
+                prompt = scribe_prompt(names, owed, turn - len(recent))
+                run.scribe(messages, narration, names, max_rounds, prompt)
     except LLMUnavailable as exc:
         run.log.append(f"model unavailable: {exc}")
+    if owed is not None and not sim.summaries and run.rejections[owed.tool] > max_retries:
+        sim.summaries.append({"level": owed.level, "text": owed.template})  # Refused three times (GAME-03).
+        run.log.append(f"stored the template {owed.level} summary")
     if narration is not None and not sim.suggested:
         sim.emit("actions_suggested", {"actions": []})  # Old actions would no longer fit this scene.
     if narration is not None:
@@ -467,4 +498,5 @@ def take_turn(
         tokens_cached=run.tokens[1],
         tokens_out=run.tokens[2],
         log=run.log,
+        summaries=[owed.summary(s["text"]) for s in sim.summaries] if owed is not None else [],
     )

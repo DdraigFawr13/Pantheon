@@ -102,8 +102,5 @@ The cached prefix ends after Canon core: add no per-turn content above that poin
 ### Relevant lore and dossiers
 {{retrieved_lore}}
 
-### Chronicle so far
-{{chronicle}}
-
-The character sheet and due material come with the player's latest message, and they are authoritative.
+The story so far (scene and chapter summaries, M3), the character sheet and due material come with the player's latest message, and they are authoritative.
 

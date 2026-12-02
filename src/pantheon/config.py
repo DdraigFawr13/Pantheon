@@ -22,6 +22,8 @@ class Config:
     recent_turns: int = 6
     max_tool_rounds: int = 6
     max_tool_retries: int = 2
+    scenes_per_chapter: int = 10  # M3 (D-086): a chapter summary every this many scenes.
+    max_input_tokens_per_turn: int = 20_000  # MEM-04; S3 trims to it.
     violence: str = "moderate"
     permadeath: bool = False
     raw: dict[str, Any] = field(default_factory=dict)
@@ -63,6 +65,8 @@ def load_config(path: Path | None = None) -> Config:
         recent_turns=int(budget.get("recent_turns_verbatim", 6)),
         max_tool_rounds=int(budget.get("max_tool_rounds", 6)),
         max_tool_retries=int(budget.get("max_tool_retries", 2)),
+        scenes_per_chapter=int(budget.get("scenes_per_chapter", 10)),
+        max_input_tokens_per_turn=int(budget.get("max_input_tokens_per_turn", 20_000)),
         violence=str(gameplay.get("violence", "moderate")),
         permadeath=bool(gameplay.get("permadeath", False)),
         raw=raw,

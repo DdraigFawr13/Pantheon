@@ -52,6 +52,7 @@ from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, uneq
 from pantheon.engine.traits import needs_attunement, trait_of
 from pantheon.llm.anthropic_adapter import AnthropicClient
 from pantheon.llm.client import LLMClient
+from pantheon.memory import budget, scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice
@@ -971,6 +972,8 @@ class Game:
                 previewed=previewed,
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
                 breaks=breaks,
+                owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
+                chronicle=budget.chronicle(self.db.summaries(self.tid)),
             )
 
     def confirm_break(self, action: Action) -> bool:
@@ -1014,7 +1017,9 @@ class Game:
             outcome.tokens_cached + spent[1],
             outcome.tokens_out + spent[2],
         )
-        self.db.commit_turn(self.tid, record, outcome.events, outcome.rng_state, outcome.state)
+        self.db.commit_turn(
+            self.tid, record, outcome.events, outcome.rng_state, outcome.state, outcome.summaries
+        )
         self.state = outcome.state
         _show(outcome, self.console, self.world.data)
         self.player_choices()
