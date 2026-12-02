@@ -597,6 +597,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** the J7 check shares one 60-turn run with J4 (a module fixture), so S4 adds about 0.3 s of tests. On this container the full pytest run with coverage took 65.6 s on `main` before S4 and 62.6 s with it: this container is slower than the one S3 measured (43 s), and the run is over the 60 s budget here before S4 too, so the next slice looks at `--durations=10` first.
 - **Why:** the spec's Builder notes settle the rest; these are the small forks the build met. (5) is the reading of D-086 (6) "woven into the story": a release the narrator never sees cannot be woven in.
 
+## D-096 M3 Memory S5: the Story so far card, how the spec was read
+
+- **Status:** Accepted (2026-12-02): the owner approved every recommendation (form `storycard`, https://claude.ai/artifact/96RDez37xaPJbh1BR56LhA; mock-up https://claude.ai/artifact/4VE5JY4qdAezRxok755GLU). Builds D-086 (5), slice S5 of `docs/specs/memory.md`. D-095 is PR 72's skills batch 4.
+- **Decision:** (1) A "Story so far" card leads the Journal tab: every chapter summary, then the scene summaries after the last chapter, in story order, each under its turns ("Turns 1 to 13", "Chapter 1 · turns A to B"). A chapter stands for its scenes. (2) The card reads the save with no cap; the narrator's copy keeps its 3,000-token cap (D-089 (6)). (3) The engine template's own "Turns A to B: " head is dropped, since the label says it. (4) Closed scenes with no summary yet show one grey line naming their turns; with neither summaries nor owed scenes, the card says how a scene ends. (5) "The chronicle" card goes; its link sits at the card's foot as "Every turn in full", and the Story tab's older-turns link says the same. (6) The screen doc carries it as `story: {entries: [{label, text}], waiting}` (`ui/cli/phone.py` `story_so_far`).
+- **Why:** the owner chose the card on form `mem1`; (2) because the owner reads the whole story, the narrator only what fits its budget. Mock-up `mockups/story-so-far.html`.
+
 ## D-095 Tier 1 class skills, batch 4 (M3.5 item 1)
 
 - **Status:** Accepted (2026-12-02): the owner approved batch 4 as recommended in the project chat (06:57Z) and pre-approved batch 5 as recommended (D-097); a skills workshop over every skill follows batch 5. D-094 is the M3 memory S4 slice (PR #71).
