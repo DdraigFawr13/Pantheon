@@ -132,7 +132,7 @@ class Fight(BaseModel):
     free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
     stands_used: int = 0  # Unfallen saves spent this fight (D-084).
     self_effects: list[SelfEffect] = Field(default_factory=list)  # Signatures up on the character (D-102).
-    sustain_used: bool = False  # S4's Sustain, once a fight, tried after an Unfallen save; field only in S3.
+    sustain_used: bool = False  # Sustain's one use this fight is spent; tried after an Unfallen save (D-103).
     extra_move: bool = False  # A Surge gave a second move: the exchange's blows wait for it (D-102).
 
     @property
@@ -531,6 +531,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
+        case "sustain_used":
+            assert state.fight is not None
+            state.fight.sustain_used = True
+            state.fight.self_effects = [e for e in state.fight.self_effects if e.kind != "sustain"]
+        case "backlash_cleansed":
+            if payload["stat"] is None:
+                state.exhausted = False
+            else:
+                state.strains.pop(payload["stat"], None)
         case "effect_fired" | "blow_strayed":
             pass  # Ledger lines only (D-102).
         case "exchange_ended":

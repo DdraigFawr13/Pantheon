@@ -85,6 +85,11 @@ def bonuses(
             for e in fight.self_effects
             if e.kind == "bonus" and e.params.get("stat") == "attack" and e.left > 0
         ]
+    found += [  # A `check` bonus (Ancestor) helps every check the character makes in the fight (D-103).
+        (e.name, int(e.params["amount"]))
+        for e in fight.self_effects
+        if e.kind == "bonus" and e.params.get("stat") == "check" and e.left > 0
+    ]
     used = skill_data(data, skill)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
@@ -342,6 +347,16 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     `mend_boost` (D-060), never more than the wounds."""
     state, data = sim.state, sim.rules.data
     percent = int(size_of(state, data, skill.id)["mend_percent"])
+    if state.fight is not None:  # A `mend` bonus (Heal), up to the hard cap (Sizing).
+        percent = min(
+            percent
+            + sum(
+                int(e.params["amount"])
+                for e in state.fight.self_effects
+                if e.kind == "bonus" and e.params.get("stat") == "mend" and e.left > 0
+            ),
+            _CAPS["mend_percent"],
+        )
     if outcome is Outcome.SUCCESS_AT_COST:
         percent //= 2
     elif outcome not in CLEAN:

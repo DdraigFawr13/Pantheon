@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import magic, talents
+from pantheon.engine import effects, magic, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -1326,6 +1326,12 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     cost = skill_cost(state, data, skill)
     if talents.free_cast(state, data, skill):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
+    if cost and effects.blood_price(state, data, skill) is not None:
+        if args.pay_with_stamina:
+            raise Rejected(f"{skill.name} is paid in HP")
+        if state.hp <= cost:  # Bloodprice (Blood): the cost is paid in HP, and HP must stay above it (D-103).
+            raise Rejected(f"paying {cost} HP would drop the character")
+        return "hp", cost, 0
     if args.pay_with_stamina:
         if args.pay_with_hp:
             raise Rejected("pay a cost one way: HP or stamina")
@@ -1372,7 +1378,16 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
     # A cooldown of N shuts out the next N exchanges, and this exchange's own end also ticks it.
     cooldown = skill.cooldown + 1 if skill and skill.cooldown else 0
     if pool == "hp":
-        sim.emit("effect_applied", {"kind": "damage", "amount": cost, "source": "surge", "reason": name})
+        priced = skill is not None and effects.blood_price(sim.state, sim.rules.data, skill) is not None
+        sim.emit(
+            "effect_applied",
+            {
+                "kind": "damage",
+                "amount": cost,
+                "source": "blood_price" if priced else "surge",
+                "reason": name,
+            },
+        )
         pool, cost = None, 0
     free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
     swapped = args.pay_with_stamina and not free
@@ -1409,9 +1424,17 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
     backlash = _spend_skill(sim, args) if args.skill is not None else None
-    checked = _roll_check(sim, request, args.move, args.target)
-    outcome = Outcome(checked["outcome"])
     used = skill_data(sim.rules.data, args.skill)
+    blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
+    if blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
+        sim.emit(
+            "effect_fired",
+            {"effect": blink.effect.id, "name": blink.effect.name, "skill": used.id, "tag": blink.tag},
+        )
+        checked: dict[str, Any] = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+    else:
+        checked = _roll_check(sim, request, args.move, args.target)
+    outcome = Outcome(checked["outcome"])
     resolved = resolve_exchange(sim, args.move, args.target, outcome, used)
     magic.count_use(sim, used, args.move, outcome)
     return {

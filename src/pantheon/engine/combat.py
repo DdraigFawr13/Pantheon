@@ -164,6 +164,14 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> int:
         # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
         sim.emit("last_stand", {"talent": state.talent, "name": talents.label(state, sim.rules.data)})
         amount = state.hp - 1
+    held = effects.sustaining(state.fight) if state.fight is not None else None
+    if amount and amount >= state.hp and held is not None:
+        # Sustain (Life): once a fight, after any Unfallen save, a blow that would Down leaves 1 HP (D-103).
+        sim.emit(
+            "sustain_used",
+            {"effect": held.effect, "name": held.name, "tag": effects.tag_of(sim.rules.data, held)},
+        )
+        amount = state.hp - 1
     if amount:
         sim.emit(
             "effect_applied", {"kind": "damage", "amount": amount, "source": "exchange", "reason": reason}
@@ -223,11 +231,15 @@ def _end_exchange(
     struck: bool = False,
     walled: bool = False,
     hitters: Sequence[Foe] = (),
-) -> None:
+    hurt: int = 0,
+) -> int:
+    """Close the exchange; returns the HP a `regrow` mended at its end."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
+    dropped += effects.tethered(sim, hurt) if not ended else 0
+    regrown = effects.regrow(sim) if not ended else 0
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
@@ -268,6 +280,7 @@ def _end_exchange(
             victory_loot(sim)
         sim.emit("fight_ended", {"result": result})
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
+    return regrown
 
 
 def _next_intents(sim: Simulation) -> str:
@@ -412,15 +425,12 @@ def _attack(
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     if form != "strike" and _guarded(data, foe) and not effects.ignores_guard(acts):
         hits = max(0, hits - 1)
-    plus_tag = (
-        {"tag": next(a.tag for a in acts if a.kind == "extra_hit" and effects.holds(a.params, seen))}
-        if plus
-        else {}
-    )
+    plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
     words = [*melted, _taken(foe.name, hits, left, why)]
+    words += effects.drain(sim, acts, seen, hits)
     if outcome is Outcome.TRIUMPH and spare and not left:
         carried, carry_words = _carry(
             sim, foe, min(spare, table.attack_hits["triumph"] - table.attack_hits["success"])
@@ -490,12 +500,17 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
     size = size_of(state, data, skill.id)
     applied = {"form": skill.form, "skill": skill.id, "size": size["rarity"]}
     if skill.form == "mend":
+        said = (  # Its signatures come first, so a `mend` bonus counts for this Mend (D-103).
+            effects.on_mend(sim, skill, effects.active(state, data, skill))
+            if outcome is not Outcome.FAILURE
+            else []
+        )
         heal = mend_heal(sim, skill, outcome)
         if not heal:
-            return [f"{skill.name} gives nothing."]
+            return [*said, f"{skill.name} gives nothing."]
         sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name})
         sim.emit("form_applied", {**applied, "heal": heal})
-        return [f"{skill.name} restores {heal} HP."]
+        return [f"{skill.name} restores {heal} HP.", *said]
     foe = foe_of(state.fight, target)
     if outcome not in CLEAN:
         return [f"{skill.name} fails to take hold of {foe.name}."]
@@ -510,7 +525,7 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
         sim.emit("form_applied", {**applied, "foe": foe.id, "cancelled": [foe.id]})
         said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
     if foe.conditions.get(HELD, 0) > 0:  # Its signatures go on a foe that is held (D-102).
-        said += effects.on_bind(sim, foe, effects.active(state, data, skill), seen)
+        said += effects.on_bind(sim, foe, skill, effects.active(state, data, skill), seen)
     return said + [apply_condition(sim, other, HELD, size["condition_exchanges"]) or "" for other in extra]
 
 
@@ -569,8 +584,10 @@ def resolve_exchange(
         block = 100
         words.append(f"{slip}: the blows slide off.")
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
-    stands = state.fight.stands_used
+    stands, sustained = state.fight.stands_used, state.fight.sustain_used
     damage = _hurt(sim, percent, "blows in the exchange")
+    if state.fight.sustain_used != sustained:
+        words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
     if state.fight.stands_used != stands:
         name = talents.label(state, sim.rules.data)
         words.append(f"A blow that would bring the character down does not: {name} stays up at 1 HP.")
@@ -587,8 +604,10 @@ def resolve_exchange(
         [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
     )
     hp = state.hp
-    _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled, hitters)
-    words.append(_mended(sim, hp))
+    regrown = _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage)
+    if regrown:
+        words.append(f"The character regrows {regrown} HP.")
+    words.append(_mended(sim, hp + regrown))
     words += [
         f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
         for f in burning
