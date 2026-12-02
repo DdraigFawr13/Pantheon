@@ -1206,6 +1206,7 @@ class Session:
                 for p in state.locations
             ],
             "clocks": clocks,
+            "story": phone.story_so_far(self.db.summaries(tid), scenes.owed_spans(self.db, tid)),
             "timeline": tid[:8],
             "turn": last,
             "version": len(logged),  # Grows with every saved change, so the page knows its move was taken.

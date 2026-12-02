@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-02 **M3 memory S5 merged** (PR #73, D-096; owner approved form `storycard`): a "Story so far" card leads the Table page's Journal tab (every chapter, then the scenes after it, in story order, no cap; a grey line names owed scenes); The chronicle card folded into its "Every turn in full" link. `ui/cli/phone.py` `story_so_far`, screen doc `story`. Tests `tests/test_memory_s5.py`; full pytest 53.9 s.
 - 2026-12-02 **M3 memory S4 merged** (PR #71, D-094; owner approved): `engine/reveal.py` `release` runs last in every commit and emits `secret_released` once a `world/secret/` gate holds (sealed never); `state.released` folds it, so forks and replays keep it. Quiet: no Ledger line. A secret released in the open scene leads the lore layer until its scene is summarised; summaries may then quote it. Tests `tests/test_memory_s4.py`, `test_nar02_sixty_turns_no_unreleased_text` (shares J4's 60-turn run). Full pytest 62.6 s on a slow container (main was 65.6 s there).
 - 2026-12-02 **Tier 1 skills, batch 3 merged** (PR #70, D-093; owner took every recommendation on form `skills3`): 26 skills for Spellblade, Wildblood, Seer, Inquisitor, Fistsworn; class affinities Flame, Storm, Mind, Light, Wind; nine earlier skills also list them. Next batch: Oathknight, Marshal, Riftwalker, Gravewalker, Greenwarden.
 - 2026-12-02 **M3 memory S3 merged** (PR #69, D-092): every turn's input (layers 3 to 8) is trimmed to `max_input_tokens_per_turn` (20,000 estimated tokens) by `memory/budget.py` `fit`: recent turns down to 2, then retrieved lore by rank, then the Story so far's least wanted end; still over logs `over_budget`. Session briefs print `Input estimate: N tokens (estimate)` and commit stores it as `tokens_in`. Tests `tests/test_memory_s3.py`, `test_mem04_sixty_turns_in_budget`; run log `docs/playtests/2026-12-02-memory-s3-budget.md`.
@@ -20,7 +21,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M3 memory S5** (Story so far card on the Journal) in a fresh session, mock-up first (`ui-mockups`), from `docs/specs/memory.md` (D-086). S1 (D-089), S2 (D-091), S3 (D-092) and S4 (D-094) merged. Pytest is near or over 60 s on slower containers: check `--durations=10` first. One manual Windows CI run checks FTS5 on Windows (spec Risks). M3.5 skills batches 1 and 2 are merged (D-087, D-090).
+0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). Left: one manual Windows CI run checks FTS5 on Windows (spec Risks); the owner's long phone session. M3.5 skills batches 1 to 3 merged (D-087, D-090, D-093).
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
 2. Magic S1 to S7 and Talent kinds are built (D-072 to D-079).

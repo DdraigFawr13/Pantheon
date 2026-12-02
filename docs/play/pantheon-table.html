@@ -157,6 +157,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .codexbar input { font: 1rem var(--prose); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); width: 100%; min-width: 0; }
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px; }
 #tab-journal a { color: var(--brass); font: 600 .9rem var(--mono); }
+.tale { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tale li { border-left: 2px solid color-mix(in srgb, var(--brass) 55%, transparent); padding-left: 10px; }
+.tale p { margin: 2px 0 0; font: 1rem/1.55 var(--prose); max-width: 65ch; }
+.card .sub.owed { font-style: italic; }
+.tale li.empty { border: 0; padding: 0; }
 .subtabs button { font: 600 .78rem var(--mono); color: var(--muted); background: var(--page); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 .subtabs button[aria-selected="true"] { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .codexlist { display: grid; gap: 14px; }
@@ -527,7 +532,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       t.prose.forEach((line) => d.append(paragraph(line)));
       box.append(d);
     });
-    const link = el("a", "elink", "Older turns: read the story so far");
+    const link = el("a", "elink", "Older turns: every turn in full");
     link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
     box.append(link);
   }
@@ -768,6 +773,21 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
+    const story = s.story || { entries: [], waiting: "" };
+    const tale = card("Story so far", "What has happened, a scene at a time, from the narrator's summaries.");
+    const scenes = el("ol", "tale");
+    if (!story.entries.length && !story.waiting) scenes.append(el("li", "empty", "No scene has ended yet. One ends when you arrive somewhere new, a fight ends, you rest, four hours pass, or 8 turns go by."));
+    story.entries.forEach((e) => {
+      const li = el("li");
+      li.append(el("div", "sub", e.label), el("p", null, e.text));
+      scenes.append(li);
+    });
+    tale.append(scenes);
+    if (story.waiting) tale.append(el("div", "sub owed", story.waiting));
+    const link = el("a", "elink", "Every turn in full");
+    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
+    tale.append(link);
+    box.append(tale);
     const oaths = card("Oaths", "What you swore, what it gives, and what it costs you.");
     oaths.append(list((s.oath_list || []).map((o) => {
       const li = el("li", "oathrow" + (o.suspended ? " breached" : ""));
@@ -800,11 +820,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     standing.append(list(words(s.standing).map(([e, v]) => `${e[0].toUpperCase() + e.slice(1)} ${v > 0 ? "+" : ""}${v}`), "No one knows your name yet."));
     const rumours = card("Rumours");
     rumours.append(list(s.rumours || [], "No rumours heard."));
-    const chronicle = card("The chronicle", "Every turn so far, read from the save, after each session ends.");
-    const link = el("a", null, "Read the story so far");
-    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
-    chronicle.append(link);
-    box.append(oaths, hooks, people, places, standing, rumours, chronicle);
+    box.append(oaths, hooks, people, places, standing, rumours);
     if ((s.clocks || []).length) {
       const clocks = card("What is moving in the world");
       (s.clocks || []).forEach((c) => {

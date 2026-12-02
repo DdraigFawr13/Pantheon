@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.storage.db import Summary
 
 EARLIER_SHOWN = 3  # Turns shown folded above the current one (D-069 (2)).
 MOMENTS = (("level_up", "level"), ("class_chosen", "class"), ("oath_sworn", "oath"))  # In this order.
@@ -54,3 +55,38 @@ def big_moment(events: list[tuple[str, dict[str, Any]]]) -> str | None:
     order), so the page opens the Character tab once (D-069 (2), D-033)."""
     kinds = {t for t, _ in events}
     return next((name for event, name in MOMENTS if event in kinds), None)
+
+
+def story_so_far(summaries: list[Summary], owed: list[tuple[int, int]]) -> dict[str, Any]:
+    """The Journal's Story so far card (D-086 (5)): every chapter, then the scenes after the last chapter,
+    in story order, read from the save with no cap (the narrator's own copy is capped, `budget.chronicle`).
+    A chapter stands for the scenes it covers. `owed` is the closed scenes with no summary yet."""
+    chapters = sorted((s for s in summaries if s.level == "chapter"), key=lambda s: s.span_start)
+    done = chapters[-1].span_end if chapters else 0
+    scenes = sorted(
+        (s for s in summaries if s.level == "scene" and s.span_start > done), key=lambda s: s.span_start
+    )
+    entries = [
+        {"label": f"Chapter {n} · {_turns(c).lower()}", "text": _untagged(c)}
+        for n, c in enumerate(chapters, 1)
+    ] + [{"label": _turns(s), "text": _untagged(s)} for s in scenes]
+    waiting = ""
+    if owed:
+        start, end = owed[0][0], owed[-1][1]
+        waiting = f"Turns {start} to {end} are not written up yet; the narrator does it in a coming turn."
+    return {"entries": entries, "waiting": waiting}
+
+
+def _turns(summary: Summary) -> str:
+    if summary.span_start == summary.span_end:
+        return f"Turn {summary.span_start}"
+    return f"Turns {summary.span_start} to {summary.span_end}"
+
+
+def _untagged(summary: Summary) -> str:
+    """The engine's template starts "Turns A to B: "; the card's label already says it."""
+    prefix = f"Turns {summary.span_start} to {summary.span_end}: "
+    if not summary.text.startswith(prefix):
+        return summary.text
+    rest = summary.text.removeprefix(prefix)
+    return rest[:1].upper() + rest[1:]
