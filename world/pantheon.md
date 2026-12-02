@@ -47,7 +47,7 @@ Seven gods remain, called the **Hands**. Each holds a Seat in the divine council
 - **Symbol:** spiral shell. **Cult:** the Turning.
 - **Temperament:** vast, warm, indifferent to individuals.
 - **Wants:** motion and renewal. Distrusts anything that cannot change.
-- **Oath:** Turning Tide. **Favoured affinities:** Tide, Life. **Favoured classes:** Wayfinder, Hearthwright, Wildblood, Elementalist.
+- **Oath:** Turning Tide. **Favoured affinities:** Water, Life. **Favoured classes:** Wayfinder, Hearthwright, Wildblood, Elementalist.
 
 ### Maru-Ghen, the Quiet Harvest
 

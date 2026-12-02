@@ -61,12 +61,12 @@ def branch_of(data: GameData, branch_id: str | None) -> Branch | None:
     return next((b for b in data.branches if b.id == branch_id), None)
 
 
-def branch_rule(branch: Branch) -> str:
+def branch_rule(branch: Branch, data: GameData) -> str:
     """The branch's rule in words, for offers and the Ledger."""
-    form = branch.favours.capitalize()
+    form, element = branch.favours.capitalize(), data.affinities.label(branch.affinity)
     if branch.modifier == "size_up":
-        return f"{branch.affinity.capitalize()} {form} skills work one size larger"
-    return f"clean {branch.affinity.capitalize()} {form} hits leave the foe {branch.condition}"
+        return f"{element} {form} skills work one size larger"
+    return f"clean {element} {form} hits leave the foe {branch.condition}"
 
 
 def _favoured(state: GameState, data: GameData, skill: Skill, modifier: str) -> Branch | None:

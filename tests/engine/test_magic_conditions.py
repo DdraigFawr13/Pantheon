@@ -225,7 +225,7 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     salamander, hound = json.loads(page.read_text(encoding="utf-8"))["fight"]["foes"]
-    assert salamander["element"] == {"name": "Flame", "weak_to": ["frost", "tide"], "resists": ["flame"]}
+    assert salamander["element"] == {"name": "Flame", "weak_to": ["frost", "water"], "resists": ["flame"]}
     assert salamander["condition_list"] == [{"name": "held", "left": 2, "does": ""}]
     guard = ", and its guard takes no hit off" if intents["f1"] == "guard" else ""
     assert salamander["intent_note"] == f"held: no blow{guard}"

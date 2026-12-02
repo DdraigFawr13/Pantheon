@@ -14,7 +14,7 @@
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
 talents:
   - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist}
-  - {id: tide_thrift, name: Tide Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
+  - {id: tide_thrift, name: Water Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
   - {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn}
   - {id: forked_path, name: Forked Path, rarity: uncommon, kind: extra_target, params: {forms: [bolt], count: 1}, tags: [storm, elementalist, ledger_clerk]}
   - {id: long_hold, name: Long Hold, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [binding, frost, arcanist, hexer]}
@@ -23,7 +23,7 @@ talents:
   - {id: honest_tongue, name: Honest Tongue, rarity: common, kind: purpose_bonus, params: {purpose: persuade, bonus: 10}, tags: [mind, cantor, humans, shrine_sweeper]}
   - {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk]}
   - {id: cold_fire, name: Cold Fire, rarity: uncommon, kind: second_element, params: {from: flame, also: frost, both_ways: 0}, tags: [flame, frost, elementalist, spellblade]}
-  - {id: thunderhead_tide, name: Thunderhead Tide, rarity: uncommon, kind: second_element, params: {from: tide, also: storm, both_ways: 0}, tags: [tide, storm, saltborn, cantor]}
+  - {id: thunderhead_tide, name: Thunderhead Rain, rarity: uncommon, kind: second_element, params: {from: tide, also: storm, both_ways: 0}, tags: [tide, storm, saltborn, cantor]}
   - {id: warding_hand, name: Warding Hand, rarity: uncommon, kind: rider, params: {forms: [spell], adds: ward, size_step: 0}, tags: [arcanist, cantor, warden, life]}
   - {id: hunters_read, name: Hunter's Read, rarity: uncommon, kind: rider, params: {forms: [strike], adds: sense, size_step: 0}, tags: [beast, wayfinder, sellsword, reaver]}
   - {id: stonewalker, name: Stonewalker, rarity: rare, kind: innate, params: {purpose: cross, words: pass through stone or packed earth, uses: 1}, tags: [stone, stonekin, fistsworn]}

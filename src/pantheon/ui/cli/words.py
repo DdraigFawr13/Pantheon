@@ -103,7 +103,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     if skill is None or skill.form is None:
         return ""
     size = size_of(state, data, skill.id)
-    head = [skill.form.capitalize(), *([skill.affinity.capitalize()] if skill.affinity else [])]
+    head = [skill.form.capitalize(), *([data.affinities.label(skill.affinity)] if skill.affinity else [])]
     if skill.pool:
         head.append(f"{skill.cost} {skill.pool}")
     if skill.cooldown:

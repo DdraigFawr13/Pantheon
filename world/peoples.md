@@ -14,7 +14,7 @@ Five peoples, all born of Caldrenne itself. Humans are about 85 % of the populat
 | **Humans** | Everywhere | Any basic affinity (player's choice) | Any one | **Versatile:** one extra skill pick at awakening |
 | **Riftborn** | Born within sight of a rift | The affinity of their birth rift | Intellect | **Rift-sense:** feel rift cores and currents; +10 on checks inside rifts |
 | **Fenfolk** | The fens of the Antler Wilds | Beast or Growth | Agility | **Fenwise:** hold breath ten times longer; +10 on stealth in the wild |
-| **Saltborn** | The Southern Coast | Tide | Presence | **Sea-legs:** +10 on balance, swimming and sailing; sense coming weather |
+| **Saltborn** | The Southern Coast | Water | Presence | **Sea-legs:** +10 on balance, swimming and sailing; sense coming weather |
 | **Stonekin** | The deep mines of the Ironmarch | Stone or Iron | Vigor | **Deepsight:** see in darkness; +10 against poison and bad air |
 
 ## How they look and are seen

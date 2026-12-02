@@ -4,15 +4,15 @@
 # The discovery-only skills (cordon, tidal_step, searing_mark) sit at the end; discoveries.yaml says what earns them.
 - {id: spark_bolt, name: Spark Bolt, affinity: storm, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist, spellblade, wildblood]}
 - {id: chain_lightning, name: Chain Lightning, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist, wildblood]}
-- {id: tideward, name: Tideward, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, arcanist, cantor]}
-- {id: mending_tide, name: Mending Tide, affinity: tide, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [elementalist, wildblood, cantor]}
+- {id: tideward, name: Wave Ward, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist, arcanist, cantor]}
+- {id: mending_tide, name: Mending Water, affinity: tide, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [elementalist, wildblood, cantor]}
 - {id: ember_brand, name: Ember Brand, affinity: flame, form: strike, rarity: common, pool: mana, cost: 5, classes: [spellblade, elementalist]}
 - {id: iron_guard, name: Iron Guard, form: guard, rarity: common, pool: stamina, cost: 5, classes: [sellsword, warden, fistsworn, reaver]}
 - {id: quiet_word, name: Quiet Word, affinity: mind, form: sense, rarity: common, pool: mana, cost: 5, classes: [arcanist, cantor, seer, inquisitor]}
 - {id: binding_thread, name: Binding Thread, affinity: binding, form: bind, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [arcanist, hexer]}
 # Discovery only (discoveries.yaml, magic S6): no class offers them.
 - {id: cordon, name: Cordon, affinity: storm, form: wall, rarity: uncommon, pool: mana, cost: 8}
-- {id: tidal_step, name: Tidal Step, affinity: tide, form: move, rarity: uncommon, pool: mana, cost: 8}
+- {id: tidal_step, name: Wave Step, affinity: tide, form: move, rarity: uncommon, pool: mana, cost: 8}
 - {id: searing_mark, name: Searing Mark, affinity: flame, form: sense, rarity: uncommon, pool: mana, cost: 8}
 # Magic S3 (D-078, the owner's slice 3 form): one Common Bolt each for Frost, Light and Mind, so every condition
 # can be put on a foe in play (held, blinded, shaken) and a Frost hit exists for shatter.
@@ -55,7 +55,7 @@
 - {id: turning_wind, name: Turning Wind, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A spinning wall of air that pushes blows and arrows wide."}
 - {id: read_the_air, name: Read the Air, affinity: wind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], blurb: "Every breath and footstep in the room arrives on the draught."}
 - {id: water_lash, name: Water Lash, affinity: tide, form: bolt, rarity: common, pool: mana, cost: 5, classes: [elementalist], blurb: "A rope of water cracked like a whip."}
-- {id: drag_of_the_tide, name: Drag of the Tide, affinity: tide, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Water wraps a foe and pulls like a river in flood."}
+- {id: drag_of_the_tide, name: Drag of the Deep, affinity: tide, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [elementalist], blurb: "Water wraps a foe and pulls like a river in flood."}
 - {id: laying_on, name: Laying On, affinity: life, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [votary], blurb: "A hand on the wound and a god's name; the flesh remembers being whole."}
 - {id: hearthward, name: Hearthward, affinity: life, form: ward, rarity: common, pool: mana, cost: 5, classes: [votary], blurb: "A warmth like a banked fire that takes the worst of a blow."}
 - {id: count_the_pulse, name: Count the Pulse, affinity: life, form: sense, rarity: common, pool: mana, cost: 5, classes: [votary], blurb: "Hear a living thing's heart: where it is hurt, and how afraid it is."}

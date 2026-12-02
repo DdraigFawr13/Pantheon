@@ -343,7 +343,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     affinities = set(data.affinities.all_named())
     classes = {c.id for c in data.classes}
     oaths = {o.id: o for o in data.oaths}
-    problems = []
+    problems = [f"affinities: a name for unknown affinity {a}" for a in data.affinities.names if a not in affinities]
     for god in data.gods:
         problems += [f"god {god.id}: unknown affinity {a}" for a in god.affinities if a not in affinities]
         problems += [f"god {god.id}: unknown class {c}" for c in god.favoured_classes if c not in classes]

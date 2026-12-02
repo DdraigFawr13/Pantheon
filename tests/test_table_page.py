@@ -50,7 +50,7 @@ def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
     skill = next(g for g in _groups(world, state) if g["kind"] == "skill")
     bolt, mend = (o["blurb"] for o in skill["options"])
     assert bolt.startswith("Bolt · Storm · 5 mana. In a fight, an attack; a clean hit leaves the foe held")
-    assert mend.startswith("Mend · Tide · 5 mana · rests 2 exchanges after use. Heals you 10 % of max HP")
+    assert mend.startswith("Mend · Water · 5 mana · rests 2 exchanges after use. Heals you 10 % of max HP")
     assert mend.endswith("Outside fights: mend.")
     assert skill_words(state, world.data, "no_such_skill") == ""  # type: ignore[arg-type]
 

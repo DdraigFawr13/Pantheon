@@ -29,9 +29,14 @@ class Affinities(_Strict):
     basic: tuple[str, ...]
     rare: tuple[str, ...]
     sealed_rare_slots: int = Field(ge=0)
+    names: dict[str, str] = Field(default_factory=dict)  # Shown names that differ from the id (D-088).
 
     def all_named(self) -> tuple[str, ...]:
         return self.basic + self.rare
+
+    def label(self, affinity: str) -> str:
+        """The name players read: `names` if it has one, else the id capitalised. Saves keep the id."""
+        return self.names.get(affinity, affinity.capitalize())
 
 
 GiftKind = Literal[

@@ -756,7 +756,10 @@ class Session:
             group(
                 "attunement",
                 f"{trait.name}: your element",
-                [(e, e.capitalize(), "Spells of it cost less and land surer") for e in trait.attunements],
+                [
+                    (e, data.affinities.label(e), "Spells of it cost less and land surer")
+                    for e in trait.attunements
+                ],
             )
         if state.needs_profession:
             kinds = (
@@ -799,7 +802,7 @@ class Session:
             group(
                 "branch",
                 "Your affinity branches",
-                [(b.id, b.name, branch_rule(b)) for b in branch_list],
+                [(b.id, b.name, branch_rule(b, data)) for b in branch_list],
             )
         if state.talent_offers:
             swap = talents.swap_open(state)
@@ -1131,7 +1134,7 @@ class Session:
             ],
             "coin": state.coin,
             "stats": {s: state.stats[s] for s in STATS},
-            "affinities": {a.capitalize(): r for a, r in state.affinities.items()},
+            "affinities": {data.affinities.label(a): r for a, r in state.affinities.items()},
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
@@ -1345,9 +1348,9 @@ class Session:
         row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
         if foe.affinity:
             shown["element"] = {
-                "name": foe.affinity.capitalize(),
-                "weak_to": list(row.weak_to) if row else [],
-                "resists": list(row.resists) if row else [],
+                "name": data.affinities.label(foe.affinity),
+                "weak_to": [data.affinities.label(a).lower() for a in row.weak_to] if row else [],
+                "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
             }
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
         shown["condition_list"] = [
