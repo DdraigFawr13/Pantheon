@@ -628,6 +628,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.suggested = [Action(**a) for a in payload["actions"]]
         case "tool_call_dropped":
             pass
+        case "secret_released":
+            if payload["id"] not in state.released:
+                state.released.append(payload["id"])
         case _:
             raise ValueError(f"unknown event type: {type_}")
 

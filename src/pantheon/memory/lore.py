@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from pantheon.engine.state import GameState
@@ -246,8 +246,11 @@ class LoreIndex:
         *,
         skip: str = "",
         cap: int = LORE_CAP,
+        fresh: Sequence[str] = (),
     ) -> tuple[list[str], list[str]]:
-        """`retrieve` in two parts: the core digests, then the matches, best rank first (S3 trims the end)."""
+        """`retrieve` in two parts: the core digests, then the matches, best rank first (S3 trims the end).
+
+        `fresh` are secrets released in the open scene: they come first, matched or not (D-094)."""
         self.conn.execute("DELETE FROM lore WHERE kind != ?", (_STATIC,))
         self.conn.executemany(
             "INSERT INTO lore (kind, ref, heading, body, tags) VALUES (?, ?, ?, ?, ?)",
@@ -256,8 +259,11 @@ class LoreIndex:
         digests = list(self.digests)
         used = sum(estimate(p) + 1 for p in digests)
         found: list[str] = []
+        pinned = [i for i in fresh if i in state.released and self.world.by_id(i).type != "sealed-lore"]
+        rows = [("secret", i, i, self.world.by_id(i).body) for i in pinned]
         terms = self.terms(state, player_input, last_scene)
-        for kind, ref, heading, body in self._search(terms):
+        rows += [r for r in self._search(terms) if not (r[0] == "secret" and r[1] in pinned)]
+        for kind, ref, heading, body in rows:
             text = self._render(kind, ref, heading, body)
             cost = estimate(text) + 1
             if used + cost > cap:

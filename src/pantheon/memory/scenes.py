@@ -7,7 +7,7 @@ it, so a crash or a `/compact` loses no owed summary; the next scribe step simpl
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -181,12 +181,13 @@ class Owed:
         return "\n\n".join(lines)
 
 
-def hidden_lines(world: World) -> tuple[str, ...]:
-    """Lines of secret and sealed canon long enough to count as a copy if found verbatim (NAR-02)."""
+def hidden_lines(world: World, released: Collection[str] = ()) -> tuple[str, ...]:
+    """Lines of unreleased secret and any sealed canon long enough to count as a copy if found verbatim
+    (NAR-02). A released secret was given to the narrator, so a summary may use it (D-094)."""
     return tuple(
         stripped
         for entry in world.lore
-        if entry.visibility == "secret" or entry.type == "sealed-lore"
+        if entry.type == "sealed-lore" or (entry.visibility == "secret" and entry.id not in released)
         for line in entry.body.splitlines()
         if len(stripped := line.strip()) >= SECRET_LINE
     )
@@ -235,5 +236,5 @@ def owed(db: Database, tid: str, world: World, scenes_per_chapter: int) -> Owed 
         texts,
         frozenset(numbers),
         template(events, start, end, words),
-        hidden_lines(world),
+        hidden_lines(world, {str(e["payload"]["id"]) for e in events if e["type"] == "secret_released"}),
     )
