@@ -213,6 +213,8 @@ Canon batches for your approval (`canon:`), each a small PR:
 5. The Unwritten path's first steps (G-38).
 6. The skill-rank form of Injury and the Injury cure, once G-18 is answered (D-009, D-039 (12)).
 7. Sealed: the trace beat and its data (reviewer agent, not you). No player command takes the sealed affinity in the first version (D-012); the engine lock is a missing command, not the reveal gate, and a data test checks that no first-version loot table or shard source grants it.
+8. Skills rework (D-098): build the approved workshop list, element effects, class paths, everyday skills and growth by use and insight, slice by slice from `docs/specs/skills-rework.md` once its form (`skillspec1`) is answered.
+9. Class balance tests (owner, 2026-12-02): a script that runs every class through a fixed set of scenarios (Tier 1 fights against each foe type, a long fight, a group fight, a few non-fight checks) with seeded rolls, and reports win rate, turns, HP and pool left per class. It runs on demand, not on every push. Results guide skill number changes, which come to you as a balance form.
 
 Then the engine wiring and a full playtest from a new timeline to Tier 2, including a shard absorption and a Level 10 evolution (moved from M1's acceptance).
 
