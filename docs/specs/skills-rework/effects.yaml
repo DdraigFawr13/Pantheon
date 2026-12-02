@@ -37,7 +37,7 @@
 - {id: life_heal, affinity: life, name: Heal, kind: bonus, params: {stat: mend, amount: 10, exchanges: 1}, grows: {amount: 5}}
 - {id: life_sustain, affinity: life, name: Sustain, kind: sustain, params: {}, grows: {}}
 - {id: life_overflow, affinity: life, name: Overflow, kind: extra_hit, params: {hits: 1, when: {foe_element: [death]}}, grows: {hits: 1}}
-- {id: death_drain, affinity: death, name: Drain, kind: drain, params: {percent: 50}, grows: {percent: 10}}
+- {id: death_drain, affinity: death, name: Drain, kind: drain, params: {percent: 5}, grows: {percent: 2}}
 - {id: death_wither, affinity: death, name: Wither, kind: condition, params: {condition: withered, exchanges: 2}, grows: {exchanges: 1}}
 - {id: death_dead_hands, affinity: death, name: Dead hands, kind: condition, params: {condition: held, exchanges: 2}, grows: {exchanges: 1}}
 - {id: mind_confuse, affinity: mind, name: Confuse, kind: condition, params: {condition: confused, exchanges: 1}, grows: {exchanges: 1}}
@@ -54,7 +54,7 @@
 - {id: space_pocket, affinity: space, name: Pocket, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
 - {id: blood_bloodprice, affinity: blood, name: Bloodprice, kind: blood_price, params: {hits: 1}, grows: {hits: 1}}
 - {id: blood_bleed, affinity: blood, name: Bleed, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {exchanges: 1}}
-- {id: blood_feed, affinity: blood, name: Feed, kind: drain, params: {percent: 50, when: {target_has: bleeding}}, grows: {percent: 10}}
+- {id: blood_feed, affinity: blood, name: Feed, kind: drain, params: {percent: 5, when: {target_has: bleeding}}, grows: {percent: 2}}
 - {id: spirit_ancestor, affinity: spirit, name: Ancestor, kind: bonus, params: {stat: check, amount: 10, exchanges: scene}, grows: {amount: 5}}
 - {id: spirit_possess, affinity: spirit, name: Possess, kind: story, params: {}, grows: {}}
 - {id: spirit_banish, affinity: spirit, name: Banish, kind: extra_hit, params: {hits: 1, when: {foe_element: [death, shadow]}}, grows: {hits: 1}}

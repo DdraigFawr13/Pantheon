@@ -120,15 +120,16 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 - `classes.yaml`: each base class gains `paths: [{id, name, style}]`, exactly 3, from `docs/specs/skills-rework/paths.yaml`. An evolution uses its base class's paths, and the character keeps the path they chose (assumption).
 - `effects.yaml` (new): `docs/specs/skills-rework/effects.yaml` as drafted: 57 rows `{id, affinity, name, kind, params, grows}`.
 - `conditions.yaml`: new rows (no `applied_by`; only signatures apply them):
-  - `chilled`, effect `slowed`: −10 on its attack and it acts after the character.
+  - `chilled`, new effect `slowed`: its blow percent is cut by 5, and checks against it get +10.
   - `prone`, effect `half_blow`.
   - `bleeding`, effect `lose_hit`.
-  - `frightened`, effect `cowers`: its next shown intent is `guard`.
-  - `confused`, effect `strays`: its blow goes to another foe if one stands, else it is lost. Roll on the `world` stream, 1 in 2.
-  - `cursed` and `withered`, effect `weakened`: −10 on its attack and its defence.
-  - `lulled`, effect `no_blow`, ends when it takes a hit.
+  - `frightened`, effect `no_blow`.
+  - `confused`, new effect `strays`: 1 in 2 its blow is lost, rolled on the `world` stream.
+  - `cursed` and `withered`, new effect `weakened`: its blow percent is cut by 5, and checks against it get +5.
+  - `lulled`, effect `no_blow`; it ends when the foe takes a hit.
   - `sundered`, effect `no_guard`.
   - `disarmed`, effect `half_blow`.
+- `Condition.effect` in `world/schemas.py:162` gains `slowed`, `strays` and `weakened`. Two `half_blow` conditions halve the blow once: `_blow_percent` already tests whether the foe has the effect at all. Every `held`, whatever applies it, respects `held_last` (`magic.py:185`). Foes strike only the character, so no effect redirects a blow between foes.
 - `insight.yaml` (new): `first: 10` and `step: 10`. Insight level n needs 10 × n × (n + 1) / 2 clean uses in total: 10, 30, 60, 100. `cap_per_tier: 2` sets the highest level at tier + 2 (Tier 1: 3, Tier 2: 4).
 - `specialities.yaml` (new): the 48 rows of `docs/specs/skills-rework/specialities.yaml` `{id, name, group, category, covers}`. The loader rejects a category not in `everyday_skills.yaml`, and an id that clashes with a skill, a category or another speciality.
 
@@ -148,36 +149,36 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
   - Mend: when it heals.
   - Bind: on its target when it holds.
   - Sense and Shape: no fight effect. Out of fights they work as today (`purposes.yaml`, D-073).
-- **New state.** `Fight` keeps `self_effects: list[{effect, left}]` for timed effects on the character (slip blows left, bonus exchanges left, regrow, retaliate, tether) and a `sustain_used` flag. Foe conditions use the existing per-foe condition map.
+- **New state.** `Fight` keeps `self_effects: list[{effect, left}]` for timed effects on the character (slip blows left, bonus exchanges left, regrow, retaliate, tether) and a `sustain_used` flag (separate from `stands_used`, D-084: an Unfallen save is tried first, then `sustain`). Foe conditions use the existing per-foe condition map.
 
 | Kind | Does | Params |
 |---|---|---|
 | `condition` | puts `condition` on the target (or on the striking foe, from a Ward) for `exchanges`; skipped unless `when` holds | `condition`, `exchanges`, `when` |
-| `extra_hit` | +`hits` hits on a clean hit when `when` holds (`{}`: always) | `hits`, `when` |
-| `ignore_guard` | this attack ignores the foe's guard intent | none |
+| `extra_hit` | +`hits` hits on a clean hit when `when` holds (`{}`: always), added in `hits_after_modifiers` after the element steps | `hits`, `when` |
+| `ignore_guard` | this attack ignores the foe's guard intent, as a Strike already does (`combat.py:68`) | none |
 | `slip` | the next `blows` blows at the character are blocked in full | `blows` |
 | `retaliate` | for `exchanges`, a foe whose blow lands on the character loses `hits` hits | `hits`, `exchanges` |
-| `drain` | heal `percent` % of the hits dealt × the foe's damage per hit, as HP, when `when` holds | `percent`, `when` |
+| `drain` | heal `percent` % of max HP for each hit dealt, when `when` holds | `percent`, `when` |
 | `regrow` | heal `percent` % of max HP at each exchange's end for `exchanges` | `percent`, `exchanges` |
 | `sustain` | once a fight, a blow that would Down the character leaves 1 HP | none |
-| `cleanse` | end `count` of the character's own fight states (strain from backlash is not one) | `count` |
-| `bonus` | +`amount` to `stat` (attack, defence, mend %, or a check) for `exchanges` | `stat`, `amount`, `exchanges` |
-| `extra_move` | the character takes a second move this exchange, before the foes' blows | none |
+| `cleanse` | end `count` backlash costs now: one stat's strain, or exhaustion (`state.py:208`) | `count` |
+| `bonus` | for `exchanges`: `attack` adds `amount` to the character's attack checks; `defence` cuts each blow's percent by `amount` (after armour, like a Wall); `mend` adds `amount` to Mend percent; `check` adds `amount` to narrator checks (`exchanges: scene` lasts until the next `advance_time`) | `stat`, `amount`, `exchanges` |
+| `extra_move` | the character takes a second move this exchange, before the foes' blows; it costs and rolls as a normal move | none |
 | `spread` | if the target has `condition`, `foes` more foes get it for the same length | `condition`, `foes` |
 | `chain` | the hit also lands on `foes` more foes that have any condition | `foes` |
 | `tether` | for the fight, each hit the character takes also costs the target `hits` hits, once per exchange | `hits` |
-| `blood_price` | the cost is paid in HP (the same number) instead of mana; +`hits` hits on a clean hit | `hits` |
-| `sure_flee` | a Move with this signature flees without a check | none |
+| `blood_price` | the cost is paid in HP (the same number) instead of mana, rejected unless HP is above the cost; +`hits` hits on a clean hit | `hits` |
+| `sure_flee` | a Move with this signature flees without a check (in the flee move in `combat.py`) | none |
 | `story` | no fight rule | none |
 
-`when` tests: `target_has: <condition>`, `target_guarding: true`, `foe_element: [...]` (foe elements, D-078). Every effect writes one Ledger line and one fight-panel tag, such as "Burn (1) on the bandit" or "Slip: 2 blows".
+`spread` and `chain` pick standing foes in fight order, skipping the target. `when` tests: `target_has: <condition>`, `target_guarding: true`, `foe_element: [...]` (foe elements, D-078). Every effect writes one Ledger line and one fight-panel tag, such as "Burn (1) on the bandit" or "Slip: 2 blows".
 
 ### Paths (`src/pantheon/engine/paths.py`, new; shaped like `engine/branches.py`)
 
-- `offer_paths(sim)`: runs when `level_up` sets level 5, and from `offer_missed_picks` for saves at level 5 or higher. It acts only when `state.path is None`, no path offer is open, and the class has paths. It emits `path_offered {class, options}` with the 3 ids in `classes.yaml` order. If a skill offer comes at the same level, the path offer comes first, so the level-5 skill offer can already hold path skills.
+- `offer_paths(sim)`: runs when `level_up` sets level 5 (exactly 5, once in a life; called before `offer_skills`, `progression.py:244`), and from `offer_missed_picks` for saves at level 5 or higher. It acts only when `state.path is None`, no path offer is open, and the class has paths. It emits `path_offered {class, options}` with the 3 ids in `classes.yaml` order. If a skill offer comes at the same level, the path offer comes first, so the level-5 skill offer can already hold path skills.
 - `choose_path(sim, choice)`: the player command `session choose path <id>`. It emits `path_chosen {path}`. The choice is for life, with no decline (as D-077 (2)). The rejection text is `choose a or b or c`, as in `choose_branch`.
-- `progression._offer_class_skills` (`progression.py:92`): the class test uses `_class_ids` (`progression.py:51`), so an evolved character still gets their base class's and path's skills. This also fixes evolutions today. A skill with a `path` is in the pool only when that path is `state.path`. A `cut` skill never is. S1 adds the `cut` filter and a "no path skill until S2" filter, so J1 holds before paths exist.
-- `GameState` gains `path: str | None` and `path_offers: list[str]`.
+- `progression._offer_class_skills` (`progression.py:92`): its class test (`state.class_id in s.classes`, `progression.py:97`) changes to `_class_ids(state, data) & set(s.classes)`, matching `missed_skill_offers` (`progression.py:64`), so an evolved character still gets their base class's and path's skills. A skill with a `path` is in the pool only when that path is `state.path`. A `cut` skill never is. S1 adds the `cut` filter and a "no path skill until S2" filter, so J1 holds before paths exist.
+- `GameState` gains `path: str | None = None` and `path_offers: list[str]`. The fold sets `path_offers` on `path_offered` and clears it on `path_chosen`. Old saves load with no path and get the offer through `offer_missed_picks`.
 
 ### Insight (`engine/magic.py` `count_use`, `engine/state.py`)
 
@@ -190,8 +191,8 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
 ### Specialities (`engine/tools.py` `_check_request` and `_train`)
 
 - `GameState` gains `specialities: dict[str, int]` (id to rank). Specialities are not `Skill` rows and never appear in class offers.
-- `request_check` gains an optional `speciality`. It must belong to the check's `category`, or the check is rejected. The chance adds 5 × the speciality's rank on top of the category's own rank: the owner chose "adds +5 a rank on checks it fits". The check event records the speciality.
-- The rank cap is the tier cap for skills (`progression.skill_rank_cap` with no affinity). `_train` accepts a speciality id with D-065 (8) costs unchanged. It goes from nothing to rank 1 like an everyday skill.
+- `request_check` gains an optional field `speciality` (the same key in the check event). It must belong to the check's `category`, or the check is rejected. The chance adds 5 × the speciality's rank on top of the category's own rank: the owner chose "adds +5 a rank on checks it fits". The check event records the speciality.
+- The rank cap is the tier cap for skills (`progression.skill_rank_cap` with no affinity). `_train` (`tools.py:1085`) gets a third branch after held skills and everyday categories (`tools.py:1094`): it accepts a speciality id with D-065 (8) costs unchanged. It goes from nothing to rank 1 like an everyday skill.
 - The narrator prompt lists the character's specialities with their category. The sheet groups them under their category.
 
 ### Invented skills (`engine/tools.py`, `engine/magic.py`)
@@ -202,9 +203,9 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
   - there are 1 or 2 effects, all of that affinity;
   - the name and the derived id (snake case of the name) are unique against `data.skills` and `state.invented`;
   - no other invented or discovery offer is open.
-  The engine sets the rarity: Common at Tier 1, Uncommon from Tier 2 until higher-tier lists set their own cap. It also sets the pool (stamina for Strike, Guard and Move; else mana), the cost (Common 5, Uncommon 8) and the cooldown (2 for Mend and Bind), from the rules in the `skills.yaml` header.
-- When the tool is accepted, the engine emits `skill_invented {skill: <full Skill fields>}`. The fold stores it in `state.invented: dict[str, Skill]`, so the save carries the whole definition (GAME-05). The engine then emits `discovery_offered` for it, and the player takes or declines it with `session choose discovery`. A declined invented skill stays in `state.invented`, marked `declined`, and is never offered again.
-- One lookup, `magic.skill_data` (or its successor), resolves an id from `data.skills`, then from `state.invented`. Every place that reads a held skill's data goes through it: cost, `size_of`, effects, offers, the sheet and the prompt. When a later `canon:` PR adds an invented skill to `skills.yaml` under the same id, the data row wins on load, and the invented entry is ignored.
+  The engine sets the rarity: Common at Tier 1, Uncommon from Tier 2 until higher-tier lists set their own cap. Its `classes` is empty. It also sets the pool (stamina for Strike, Guard and Move; else mana), the cost (Common 5, Uncommon 8) and the cooldown (2 for Mend and Bind), from the rules in the `skills.yaml` header.
+- When the tool is accepted, the engine emits `skill_invented {skill: <full Skill fields>}`. The fold stores it in `state.invented: dict[str, Skill]`, so the save carries the whole definition (GAME-05). The engine then emits `discovery_offered` for it (it uses the discovery slot, `state.discovery_offer`, but does not count as a discovery), and the player takes or declines it with `session choose discovery`. A declined invented skill stays in `state.invented`, marked `declined`, and is never offered again.
+- One lookup, `skill_data` (`engine/traits.py:32`), resolves an id from `data.skills`, then from `state.invented`. Every place that reads a held skill's data goes through it: cost, `size_of`, effects, offers, the sheet and the prompt. When a later `canon:` PR adds an invented skill to `skills.yaml` under the same id, the data row wins on load, and the invented entry is ignored.
 - `pantheon session invented` prints each invented skill as one `skills.yaml` line, with the turn it was invented in, for the `canon:` PR.
 
 ### Balance script (`scripts/balance_sim.py`, new)
@@ -267,6 +268,9 @@ Every slice that changes rules or state bumps `RULES_VERSION` (`engine/version.p
   - `test_s3_effects_replace_applied_by`;
   - `test_s3_preview_matches_commit`.
 - **Files:**
+  - `world/schemas.py`: an `Effect` model, `Skill.effects`, the new `Condition.effect` values; the loader rejects an unknown `effects` id;
+  - `engine/state.py`: `Fight.self_effects`, `sustain_used`;
+  - `engine/version.py`;
   - `engine/effects.py`: these 10 kinds;
   - the call sites listed in Design, `ui/cli/words.py` included;
   - `world/data/effects.yaml`: all 57 rows, taken from the draft;
@@ -321,7 +325,7 @@ Every slice that changes rules or state bumps `RULES_VERSION` (`engine/version.p
   - `engine/version.py`;
   - `ui/cli/session.py`: `invented`;
   - `prompts/narrator.md`: when to invent. Invent when the story needs a skill or a gap shows; never to win a fight in progress.
-- **Waits on:** S3.
+- **Waits on:** S4 (every effect kind exists).
 
 ### S8 Balance script
 
@@ -330,7 +334,7 @@ Every slice that changes rules or state bumps `RULES_VERSION` (`engine/version.p
 - **Files:** `scripts/balance_sim.py`, `tests/test_balance_sim.py`, and the first report.
 - **Waits on:** S2 and S4. S5 makes its numbers fuller but is not needed.
 
-Order: S1, then S2 (the owner wants to try paths first), then S3, S4, S5, S6, S7 and S8 as their waits allow. Only S3 and S6 may run in parallel: they touch different files, apart from one line each in `version.py`.
+Order: S1, then S2 (the owner wants to try paths first), then S3, S4, S5, S6, S7 and S8 as their waits allow. Only S3 and S6 may run in parallel. Both touch `engine/state.py` and `version.py`, so the second to merge takes the next version string and merges the state fields.
 
 ## Verification
 
