@@ -28,6 +28,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 
 - The engine owns every number; the narrator proposes changes through typed tool calls and the engine accepts or rejects them (ENG-01, ENG-02). Narrator prose never states a number the engine did not return that turn (NAR-04).
 - `src/pantheon/engine/` never imports `narrator`, `llm` or `ui`; a test enforces it (SPEC section 4).
+- Open every PR as a draft, then mark it ready when it is reviewable, so the ready event starts CI (owner, 2026-12-02: PRs #78 and #79, opened ready, got no CI run on open). After marking it ready, check that a CI run started (CI-07); if none did, start it with "Run workflow" and say so.
 - `world/` is canon and read-only. Edit it only when asked, with a `canon:` commit prefix (WLD-03). List gaps in `docs/canon_gaps.md`; never fill them silently.
 - Skills are the exception (owner, 2026-12-02, D-098): Claude may invent a new skill when the story needs one or a gap shows up, built from existing forms and effects, without asking. Record each one where D-098 says.
 - Text from `world/secret/` and `world/sealed/` never appears in a prompt, log line or fixture except a test of the reveal gate (NAR-02).
