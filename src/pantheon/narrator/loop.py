@@ -16,6 +16,7 @@ from typing import Any
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
 from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, stamp_odds
+from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -498,6 +499,7 @@ def take_turn(
         assert world.data is not None
         narration, _, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
+    release(sim)  # The turn's last event: a gate its events opened (M3 S4).
     return TurnOutcome(
         narration=narration if narration is not None else fallback.render(sim),
         is_fallback=narration is None,

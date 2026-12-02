@@ -46,6 +46,7 @@ from pantheon.engine.oaths import (
 )
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
+from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Action, EventRecord, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -329,6 +330,7 @@ def rules_for(world: World, permadeath: bool = False) -> Rules:
         {k: f.set_by for k, f in world.flags.items() if not f.needs_npc_role},
         permadeath,
         {k: f.needs_npc_role for k, f in world.flags.items() if f.needs_npc_role},
+        world.secret_gates(),
     )
 
 
@@ -944,6 +946,7 @@ class Game:
         return Simulation(self.state, rng, self.rules, self.db.last_turn(self.tid) + 1)
 
     def _commit_commands(self, sim: Simulation) -> None:
+        release(sim)
         if sim.events:
             self.db.commit_events(self.tid, sim.turn, sim.events, sim.rng.state())
         self.state = sim.state
