@@ -147,7 +147,7 @@ INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',124,21,'hook_regis
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',125,21,'time_advanced','{"minutes": 15, "reason": "Handing over the sack", "span": "minutes"}');
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',126,21,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Sleep and let the night finish the healing", "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Find Senna before Dunmore''s story reaches her", "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "stakes": "follow the cart unseen in the dark", "stat": "agility", "trial_hook": null, "wilds": false}, "cost": "Dunmore warned you off the sack", "label": "Follow the cart toward the ford road", "tag": "agility", "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-INSERT INTO "meta" VALUES('schema_version','2');
+INSERT INTO "meta" VALUES('schema_version','3');
 CREATE TABLE rng_checkpoint (
     timeline_id TEXT NOT NULL REFERENCES timeline(id), turn INTEGER NOT NULL, stream TEXT NOT NULL,
     state TEXT NOT NULL, PRIMARY KEY (timeline_id, turn, stream)
@@ -200,6 +200,8 @@ CREATE TABLE summary (
     level TEXT NOT NULL CHECK (level IN ('scene', 'chapter')),
     span_start INTEGER NOT NULL, span_end INTEGER NOT NULL, text TEXT NOT NULL
 );
+INSERT INTO "summary" VALUES('ddb27b3630ea4a4d9c8aede6bb389706','scene',1,13,'The Sunken Stair at Cinder Ford collapsed under clerk Ddraig Fawr. He swore the Turning Tide Oath to Ysmere and attuned to Storm. Registrar Hale Dunmore told him to register and wanted the crew''s humming sack. Rifter Senna Brask, who swore Last Rest and hears her dead, promised him credit for the sack if he helped bring up her four dead. Tam''s ghost warned not to open it. Ddraig went back down and killed three crawlers guarding it.');
+INSERT INTO "summary" VALUES('ddb27b3630ea4a4d9c8aede6bb389706','scene',14,21,'Ddraig brought the sack up and took a room at the inn by the ford instead of handing it to Dunmore. He cracked the Tallyhouse registry tag, burned his hand on an older black cord, and broke the clay to find a broken rift core. Dunmore came at night, said an unnamed factor ordered it entered as salvage, and took the sack. He promised Tallyhouse credit and told Ddraig to tell Senna it was salvage.');
 CREATE TABLE timeline (
     id TEXT PRIMARY KEY, parent_id TEXT, fork_turn INTEGER, seed INTEGER NOT NULL,
     rng_state TEXT NOT NULL, rules_version TEXT NOT NULL, created_at TEXT NOT NULL
@@ -650,4 +652,5 @@ The door closed. His footsteps went down the stairs, one at a time, and out into
 The room was quiet. The water in the jug lay flat.
 
 Ddraig could sleep and let the night finish his healing (no roll), go and find Senna before Dunmore''s story reached her (no roll), or follow the cart to see where the sack went (Agility possible).',0,0,0,0);
+CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
