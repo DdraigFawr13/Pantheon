@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pantheon.engine import talents
 from pantheon.engine.branches import offer_branches
+from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, Skill
@@ -82,6 +83,9 @@ def offer_missed_picks(sim: Simulation) -> None:
     if sim.state.fight is not None:
         return
     open_class_affinity(sim)
+    offer_paths(sim, missed=True)  # An old save at level 5 or more has no path yet (D-099 (2)).
+    if sim.state.path_offers:
+        return  # Skill offers wait for the path, so they can hold its skills; `choose_path` makes them.
     for _ in range(missed_skill_offers(sim.state, sim.rules.data)):
         before = len(sim.state.skill_offers)
         _offer_class_skills(sim)
@@ -97,7 +101,7 @@ def _offer_class_skills(sim: Simulation) -> None:
         for s in sim.rules.data.skills
         if mine & set(s.classes)
         and not s.cut  # Never offered, though held ones stay (D-099 (6)).
-        and s.path is None  # Path skills wait for S2's path filter (docs/specs/skills-rework.md, S2).
+        and (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
         and s.id not in state.skills
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
     ]
@@ -246,5 +250,7 @@ def level_up(sim: Simulation) -> None:
         },
     )
     talents.gain_facets(sim, old_tier)
-    offer_skills(sim)
+    offer_paths(sim)  # Before the skill offer, as the spec orders.
+    if not sim.state.path_offers:
+        offer_skills(sim)  # With a path offer open, `choose_path` makes this offer (D-101 (3)).
     offer_branches(sim)

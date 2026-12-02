@@ -212,6 +212,8 @@ class GameState(BaseModel):
     discovery_offer: str | None = None  # The skill on offer, until taken or declined.
     branch: str | None = None  # The Tier 2 sub-affinity picked (magic S7).
     branch_offers: list[str] = Field(default_factory=list)  # An open offer, in A9's order.
+    path: str | None = None  # The class path picked at level 5, for life (skills rework S2, D-099).
+    path_offers: list[str] = Field(default_factory=list)  # An open path offer, in classes.yaml order.
     talent: str | None = None  # The Talent picked from the offer (magic S2, D-056).
     talent_name: str | None = None  # The player's own name for it (A11).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
@@ -391,6 +393,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.branch_offers = list(payload["options"])
         case "branch_chosen":
             state.branch, state.branch_offers = payload["branch"], []
+        case "path_offered":
+            state.path_offers = list(payload["options"])
+        case "path_chosen":
+            state.path, state.path_offers = payload["path"], []
         case "affinity_raised":
             state.affinities[payload["affinity"]] = payload["rank"]
         case "shard_gained":

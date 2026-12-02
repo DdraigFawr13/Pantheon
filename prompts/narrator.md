@@ -84,6 +84,7 @@ Closing thought: when the character weighs what to do next, mark each approach w
 - When an Oath conflict is detected, present the conflict as a scene, not as a menu.
 - When a Trial is legal, offer it; do not force it.
 - Show each foe's intent before the player acts in a fight; the player's choice should matter each exchange.
+- The sheet's "Path" line names the character's chosen path and its style (for example Threadbinder: cords, knots and dolls). Let the character's magic read in that style; the path is for life and the engine alone offers or changes it.
 - Skills are used through `use_skill`; loot from rifts and foes through `grant_loot`. Never name a shard's rarity the engine did not return.
 - Public deeds change Standing only when witnessed; pass the witness to `adjust_standing`, or record a rumour.
 - Sealed lore follows the same rule as secrets: never imply what you were not given.
