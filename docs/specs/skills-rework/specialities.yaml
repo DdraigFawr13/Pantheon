@@ -1,0 +1,241 @@
+# The 48 everyday skills approved in the workshop (D-098). Each sits under one of the 10 categories in world/data/everyday_skills.yaml.
+- id: carpentry
+  name: Carpentry
+  group: Trades
+  category: craft
+  covers: 'Build and fix in wood: doors, carts, boats'
+- id: masonry
+  name: Masonry
+  group: Trades
+  category: craft
+  covers: Lay, cut and judge stone
+- id: smithing
+  name: Smithing
+  group: Trades
+  category: craft
+  covers: Shoe a horse, mend a blade, forge nails
+- id: farming
+  name: Farming
+  group: Trades
+  category: survival
+  covers: Read soil and season; raise crops
+- id: herding
+  name: Herding
+  group: Trades
+  category: survival
+  covers: Move and keep flocks; calm a frightened animal
+- id: fishing
+  name: Fishing
+  group: Trades
+  category: survival
+  covers: Net, line and trap fish
+- id: mining
+  name: Mining
+  group: Trades
+  category: craft
+  covers: Follow a seam; shore a tunnel
+- id: seamanship
+  name: Seamanship
+  group: Trades
+  category: athletics
+  covers: Sail, knot, read the water
+- id: brewing
+  name: Brewing
+  group: Crafts
+  category: craft
+  covers: Ale, mead and spirits; spot spoiled drink
+- id: cooking
+  name: Cooking
+  group: Crafts
+  category: craft
+  covers: Feed many on little; cook rations that keep
+- id: leatherwork
+  name: Leatherwork
+  group: Crafts
+  category: craft
+  covers: Tan, stitch and mend harness and armour
+- id: weaving
+  name: Weaving
+  group: Crafts
+  category: craft
+  covers: Spin, weave and tailor cloth
+- id: pottery
+  name: Pottery
+  group: Crafts
+  category: craft
+  covers: Throw and fire clay
+- id: fletching
+  name: Fletching
+  group: Crafts
+  category: craft
+  covers: Make arrows and string bows
+- id: haggling
+  name: Haggling
+  group: Commerce
+  category: persuasion
+  covers: Better prices, buying and selling
+- id: appraisal
+  name: Appraisal
+  group: Commerce
+  category: perception
+  covers: Know what a thing is worth, and a fake
+- id: bookkeeping
+  name: Bookkeeping
+  group: Commerce
+  category: lore
+  covers: Ledgers, debts and the numbers that lie
+- id: etiquette
+  name: Etiquette
+  group: Social
+  category: persuasion
+  covers: Right words and manners at any table
+- id: performance
+  name: Performance
+  group: Social
+  category: persuasion
+  covers: Sing, play, tell a tale; hold a crowd
+- id: intimidation
+  name: Intimidation
+  group: Social
+  category: persuasion
+  covers: Make someone back down
+- id: deceit
+  name: Deceit
+  group: Social
+  category: persuasion
+  covers: Lie well and keep a story straight
+- id: insight
+  name: Insight
+  group: Social
+  category: perception
+  covers: Read a face; tell when someone hides something
+- id: leadership
+  name: Leadership
+  group: Social
+  category: persuasion
+  covers: Keep a group steady and moving
+- id: foraging
+  name: Foraging
+  group: Wilds
+  category: survival
+  covers: Find food and water
+- id: tracking
+  name: Tracking
+  group: Wilds
+  category: survival
+  covers: Follow a trail; read who passed
+- id: trapping
+  name: Trapping
+  group: Wilds
+  category: survival
+  covers: Snares and pits for game or people
+- id: weatherwise
+  name: Weatherwise
+  group: Wilds
+  category: survival
+  covers: Read the sky a day ahead
+- id: pathfinding
+  name: Pathfinding
+  group: Wilds
+  category: survival
+  covers: Never lost; find the short way
+- id: climbing
+  name: Climbing
+  group: Wilds
+  category: athletics
+  covers: Cliffs, walls and rigging
+- id: swimming
+  name: Swimming
+  group: Wilds
+  category: athletics
+  covers: Strong water, long distances, under
+- id: riding
+  name: Riding
+  group: Wilds
+  category: athletics
+  covers: Ride hard, ride far, keep the saddle
+- id: animal_handling
+  name: Animal Handling
+  group: Wilds
+  category: survival
+  covers: Train, calm and read animals
+- id: letters
+  name: Letters
+  group: Learning
+  category: lore
+  covers: Read and write; copy a hand
+- id: law
+  name: Law
+  group: Learning
+  category: lore
+  covers: Know the rules of a place, and their gaps
+- id: history
+  name: History
+  group: Learning
+  category: lore
+  covers: Old wars, old names, old ruins
+- id: languages
+  name: Languages
+  group: Learning
+  category: lore
+  covers: Speak and read other peoples' tongues
+- id: cartography
+  name: Cartography
+  group: Learning
+  category: lore
+  covers: Read and draw maps
+- id: theology
+  name: Theology
+  group: Learning
+  category: ritual
+  covers: The gods, their rites and their quarrels
+- id: herbalism
+  name: Herbalism
+  group: Healing
+  category: medicine
+  covers: 'Know plants: cures, poisons, dyes'
+- id: first_aid
+  name: First Aid
+  group: Healing
+  category: medicine
+  covers: Stop bleeding; set a bone
+- id: midwifery
+  name: Midwifery
+  group: Healing
+  category: medicine
+  covers: Births, fevers and sickbeds
+- id: lockpicking
+  name: Lockpicking
+  group: Underworld
+  category: streetwise
+  covers: Open locks without the key
+- id: pickpocket
+  name: Pickpocket
+  group: Underworld
+  category: stealth
+  covers: Lift a purse unseen
+- id: forgery
+  name: Forgery
+  group: Underworld
+  category: craft
+  covers: Fake a seal, a letter or a coin
+- id: disguise
+  name: Disguise
+  group: Underworld
+  category: stealth
+  covers: Pass as someone else
+- id: gambling
+  name: Gambling
+  group: Underworld
+  category: streetwise
+  covers: Win at dice and cards; spot a cheat
+- id: soldiering
+  name: Soldiering
+  group: Service
+  category: athletics
+  covers: Drill, march, keep watch, make camp
+- id: siegecraft
+  name: Siegecraft
+  group: Service
+  category: craft
+  covers: Walls, engines and how to break them

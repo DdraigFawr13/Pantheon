@@ -1,0 +1,60 @@
+# Draft of world/data/effects.yaml for S3 (docs/specs/skills-rework.md, Design). One row per signature in elements.yaml.
+# kind: an effect kind (spec table). params: numbers for a Common skill; each rarity row above Common and each
+# insight level adds `grows` once (spec, Sizing). exchanges "fight" lasts the fight. All numbers are first guesses.
+- {id: flame_burn, affinity: flame, name: Burn, kind: condition, params: {condition: burning, exchanges: 1}, grows: {exchanges: 1}}
+- {id: flame_melt, affinity: flame, name: Melt, kind: ignore_guard, params: {}, grows: {}}
+- {id: flame_spread, affinity: flame, name: Spread, kind: spread, params: {condition: burning, foes: 1}, grows: {foes: 1}}
+- {id: frost_chill, affinity: frost, name: Chill, kind: condition, params: {condition: chilled, exchanges: 2}, grows: {exchanges: 1}}
+- {id: frost_freeze, affinity: frost, name: Freeze, kind: condition, params: {condition: held, exchanges: 1, when: {target_has: chilled}}, grows: {exchanges: 1}}
+- {id: frost_brittle, affinity: frost, name: Brittle, kind: extra_hit, params: {hits: 1, when: {target_has: held}}, grows: {hits: 1}}
+- {id: tide_cleanse, affinity: tide, name: Cleanse, kind: cleanse, params: {count: 1}, grows: {count: 1}}
+- {id: tide_slip, affinity: tide, name: Slip, kind: slip, params: {blows: 2}, grows: {blows: 1}}
+- {id: tide_undertow, affinity: tide, name: Undertow, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: storm_shock, affinity: storm, name: Shock, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: storm_arc, affinity: storm, name: Arc, kind: chain, params: {foes: 1}, grows: {foes: 1}}
+- {id: storm_surge, affinity: storm, name: Surge, kind: extra_move, params: {}, grows: {}}
+- {id: wind_knockdown, affinity: wind, name: Knockdown, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: wind_deflect, affinity: wind, name: Deflect, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: wind_carry, affinity: wind, name: Carry, kind: story, params: {}, grows: {}}
+- {id: stone_bulwark, affinity: stone, name: Bulwark, kind: bonus, params: {stat: defence, amount: 10, exchanges: 2}, grows: {amount: 5}}
+- {id: stone_crush, affinity: stone, name: Crush, kind: extra_hit, params: {hits: 1, when: {target_guarding: true}}, grows: {hits: 1}}
+- {id: stone_earthwork, affinity: stone, name: Earthwork, kind: bonus, params: {stat: defence, amount: 5, exchanges: fight}, grows: {amount: 5}}
+- {id: iron_temper, affinity: iron, name: Temper, kind: bonus, params: {stat: attack, amount: 10, exchanges: fight}, grows: {amount: 5}}
+- {id: iron_sunder, affinity: iron, name: Sunder, kind: condition, params: {condition: sundered, exchanges: fight}, grows: {}}
+- {id: iron_disarm, affinity: iron, name: Disarm, kind: condition, params: {condition: disarmed, exchanges: 2}, grows: {exchanges: 1}}
+- {id: growth_entangle, affinity: growth, name: Entangle, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: growth_regrow, affinity: growth, name: Regrow, kind: regrow, params: {percent: 5, exchanges: 3}, grows: {percent: 5}}
+- {id: growth_thorns, affinity: growth, name: Thorns, kind: retaliate, params: {hits: 1, exchanges: 3}, grows: {exchanges: 1}}
+- {id: beast_frenzy, affinity: beast, name: Frenzy, kind: extra_move, params: {}, grows: {}}
+- {id: beast_scent, affinity: beast, name: Scent, kind: story, params: {}, grows: {}}
+- {id: beast_pack, affinity: beast, name: Pack, kind: extra_hit, params: {hits: 1, when: {}}, grows: {hits: 1}}
+- {id: light_blind, affinity: light, name: Blind, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {exchanges: 1}}
+- {id: light_reveal, affinity: light, name: Reveal, kind: story, params: {}, grows: {}}
+- {id: light_smite, affinity: light, name: Smite, kind: extra_hit, params: {hits: 1, when: {foe_element: [shadow, death]}}, grows: {hits: 1}}
+- {id: shadow_vanish, affinity: shadow, name: Vanish, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {amount: 5}}
+- {id: shadow_fear, affinity: shadow, name: Fear, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {exchanges: 1}}
+- {id: shadow_murk, affinity: shadow, name: Murk, kind: bonus, params: {stat: defence, amount: 10, exchanges: 2}, grows: {amount: 5}}
+- {id: life_heal, affinity: life, name: Heal, kind: bonus, params: {stat: mend, amount: 10, exchanges: 1}, grows: {amount: 5}}
+- {id: life_sustain, affinity: life, name: Sustain, kind: sustain, params: {}, grows: {}}
+- {id: life_overflow, affinity: life, name: Overflow, kind: extra_hit, params: {hits: 1, when: {foe_element: [death]}}, grows: {hits: 1}}
+- {id: death_drain, affinity: death, name: Drain, kind: drain, params: {percent: 5}, grows: {percent: 2}}
+- {id: death_wither, affinity: death, name: Wither, kind: condition, params: {condition: withered, exchanges: 2}, grows: {exchanges: 1}}
+- {id: death_dead_hands, affinity: death, name: Dead hands, kind: condition, params: {condition: held, exchanges: 2}, grows: {exchanges: 1}}
+- {id: mind_confuse, affinity: mind, name: Confuse, kind: condition, params: {condition: confused, exchanges: 1}, grows: {exchanges: 1}}
+- {id: mind_foresee, affinity: mind, name: Foresee, kind: bonus, params: {stat: defence, amount: 20, exchanges: 1}, grows: {amount: 5}}
+- {id: mind_phantom, affinity: mind, name: Phantom, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: song_inspire, affinity: song, name: Inspire, kind: bonus, params: {stat: attack, amount: 10, exchanges: 3}, grows: {amount: 5}}
+- {id: song_lull, affinity: song, name: Lull, kind: condition, params: {condition: lulled, exchanges: 2}, grows: {exchanges: 1}}
+- {id: song_shatter, affinity: song, name: Shatter, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {exchanges: 1}}
+- {id: binding_tether, affinity: binding, name: Tether, kind: tether, params: {hits: 1}, grows: {hits: 1}}
+- {id: binding_curse, affinity: binding, name: Curse, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
+- {id: binding_debt, affinity: binding, name: Debt, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {hits: 1}}
+- {id: space_blink, affinity: space, name: Blink, kind: sure_flee, params: {}, grows: {}}
+- {id: space_fold, affinity: space, name: Fold, kind: ignore_guard, params: {}, grows: {}}
+- {id: space_pocket, affinity: space, name: Pocket, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: blood_bloodprice, affinity: blood, name: Bloodprice, kind: blood_price, params: {hits: 1}, grows: {hits: 1}}
+- {id: blood_bleed, affinity: blood, name: Bleed, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {exchanges: 1}}
+- {id: blood_feed, affinity: blood, name: Feed, kind: drain, params: {percent: 5, when: {target_has: bleeding}}, grows: {percent: 2}}
+- {id: spirit_ancestor, affinity: spirit, name: Ancestor, kind: bonus, params: {stat: check, amount: 10, exchanges: scene}, grows: {amount: 5}}
+- {id: spirit_possess, affinity: spirit, name: Possess, kind: story, params: {}, grows: {}}
+- {id: spirit_banish, affinity: spirit, name: Banish, kind: extra_hit, params: {hits: 1, when: {foe_element: [death, shadow]}}, grows: {hits: 1}}
