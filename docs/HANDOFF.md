@@ -20,7 +20,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **M3 memory S5** (Story so far card on the Journal) in a fresh session, mock-up first (`ui-mockups`), from `docs/specs/memory.md` (D-086). S1 (D-089), S2 (D-091), S3 (D-092) and S4 (D-094) merged. Pytest is near or over 60 s on slower containers: check `--durations=10` first. One manual Windows CI run checks FTS5 on Windows (spec Risks). M3.5 skills batches 1 and 2 are merged (D-087, D-090).
+0. **M3 memory S5** (Story so far card on the Journal, D-096 Assumed): built on draft PR (branch `claude/project-thread-4l2fp8`); waits on form `storycard` https://claude.ai/artifact/96RDez37xaPJbh1BR56LhA (mock-up https://claude.ai/artifact/4VE5JY4qdAezRxok755GLU). Then apply answers, mark ready, merge, republish the Table page. S1 (D-089), S2 (D-091), S3 (D-092) and S4 (D-094) merged. Pytest is near or over 60 s on slower containers: check `--durations=10` first. One manual Windows CI run checks FTS5 on Windows (spec Risks). M3.5 skills batches 1 and 2 are merged (D-087, D-090).
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
 2. Magic S1 to S7 and Talent kinds are built (D-072 to D-079).
