@@ -21,6 +21,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
+0. **Skills rework spec** (D-098): the owner approved the workshop; answer form `skillspec1` (https://claude.ai/artifact/XcUdsheGnCEQUziV4yNkXu: element effects, path level, everyday skills, invented skills, growth by use and insight), then write `docs/specs/skills-rework.md` with `write-spec`. Class balance tests are on the plan (BUILD_PLAN M3.5 item 9).
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). Left: one manual Windows CI run checks FTS5 on Windows (spec Risks); the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.

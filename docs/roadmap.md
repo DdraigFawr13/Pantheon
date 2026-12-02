@@ -67,6 +67,8 @@ Built in M1.5 to M1.7: the `LLMClient` protocol, the Anthropic adapter, `MockCli
 - Tier 1 class skill lists and the Level 10 evolution options for the 25 base classes (D-042); profession recipes for the first-version professions.
 - One rival (D-013), Tallyhouse bounty board, the Unwritten path, god petitions, witnessed deeds and rumours.
 - The sealed affinity's first trace (WLD-04).
+- Skills rework (D-098): the approved workshop list, element effects, class paths, everyday skills and skills that grow with use and insight (spec `docs/specs/skills-rework.md`, form `skillspec1`).
+- Class balance tests (owner, 2026-12-02): a scripted series of fights and other scenarios run for every class, reporting win rate, turns and resources used, to guide skill balancing.
 
 **Acceptance:** a playtest reaches Tier 2 from a new timeline; the sealed reviewer and the reveal-gate reachability test pass; the owner's playtest notes are recorded.
 
