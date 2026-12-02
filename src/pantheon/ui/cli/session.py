@@ -79,6 +79,8 @@ from pantheon.engine.tools import (
     use_item,
 )
 from pantheon.engine.traits import needs_attunement, trait_of
+from pantheon.memory import budget, scenes
+from pantheon.memory.scenes import Owed
 from pantheon.narrator.assemble import REMINDER, assemble, due_material, state_view
 from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.loop import (
@@ -87,15 +89,14 @@ from pantheon.narrator.loop import (
     NARRATE_OUTCOME,
     OUTCOME_MEANINGS,
     REFEREE_PROMPT,
-    SCRIBE_PROMPT,
     SCRIBE_TOOLS,
-    SUGGEST_PROMPT,
     numbers_in,
+    scribe_prompt,
     turn_tools,
 )
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
-from pantheon.storage.db import Database, SaveError, TurnRecord
+from pantheon.storage.db import Database, SaveError, Summary, TurnRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
     OPENING_INPUT,
@@ -187,6 +188,7 @@ class Replay:
     summaries: list[str] = field(default_factory=list)  # What each exchange did, from the engine (D-039).
     fighting: bool = False  # A fight was on when the turn began.
     downed: bool = False  # The turn began Downed in a fight, so the foes' exchange ran on its own.
+    owed: Owed | None = None  # The summary the save owes this turn's scribe step (M3).
 
 
 class Session:
@@ -213,6 +215,11 @@ class Session:
     def previews_path(self) -> Path:
         """This turn's previews, kept across `abandon` so rewording an action cannot reshop its odds."""
         return self.db_path.with_name(self.db_path.stem + ".previews.json")
+
+    @property
+    def backfill_path(self) -> Path:
+        """Refusals of the backfill summary in progress, so three of them store the template (D-086)."""
+        return self.db_path.with_name(self.db_path.stem + ".backfill.json")
 
     @property
     def shown_path(self) -> Path:
@@ -291,6 +298,8 @@ class Session:
         allowed = numbers_in(
             state_view(state, self.world.data)
         )  # Prose may quote the engine's own sheet (D-033).
+        owed = self.owed(tid)
+        sim.summary_due = owed.due(set(allowed)) if owed is not None else None
         outcomes: list[str] = []
         summaries: list[str] = []
         fighting, downed = state.fight is not None, state.fight is not None and state.downed
@@ -322,7 +331,7 @@ class Session:
                     outcomes.append(result.data["outcome"])
                     summaries += [result.data["summary"]] if "summary" in result.data else []
                     allowed |= self._replay_reroll(pending, sim, outcomes)
-        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed)
+        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed)
 
     @staticmethod
     def _replay_reroll(pending: Pending, sim: Simulation, outcomes: list[str]) -> set[int]:
@@ -336,6 +345,9 @@ class Session:
         outcomes[-1] = data["outcome"]
         return numbers_in(data)
 
+    def owed(self, tid: str) -> Owed | None:
+        return scenes.owed(self.db, tid, self.world, self.config.scenes_per_chapter)
+
     def offered(self, pending: Pending, run: Replay) -> tuple[str, ...]:
         """The tools this step allows, by the same rules as the API loop (D-031)."""
         if pending.narration is None and run.downed:
@@ -346,6 +358,7 @@ class Session:
             rolled=pending.chosen_check is not None or bool(run.outcomes),
             narrated=pending.narration is not None,
             checked=bool(run.sim.checks),
+            owed=run.owed,
         )
         return tuple(n for n in names if n not in pending.dropped_names())
 
@@ -444,6 +457,12 @@ class Session:
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         for said, narration in recent:
             out(f"\n[dim]Earlier, the player: {escape(said)}[/dim]\n{escape(narration)}")
+        story = budget.chronicle(self.db.summaries(pending.timeline))
+        if story:
+            out(f"\n[Story so far:\n{escape(story)}]")
+        backlog = len(scenes.owed_spans(self.db, pending.timeline))
+        if backlog > 1:
+            out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world))}]")
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(REMINDER)}")
@@ -479,10 +498,14 @@ class Session:
                 out(f"Step: {tools} if it rolls, else the prose.")
             out("Step: write the prose to data/narration.md, then `session narrate data/narration.md`.")
             return
+        owing = run.owed is not None and run.owed.tool in names and not run.sim.summaries
         if run.sim.suggested or "suggest_actions" in pending.dropped_names():
+            if owing:
+                assert run.owed is not None
+                out(f"Still owed: {run.owed.tool} for turns {run.owed.span_start} to {run.owed.span_end}.")
             out(f"Options recorded. Other tools now: {', '.join(names) or 'none'}. Then `session commit`.")
             return
-        out(escape(SCRIBE_PROMPT if len(names) > 1 else SUGGEST_PROMPT))
+        out(escape(scribe_prompt(names, run.owed if owing else None, pending.turn - _RECENT_SHOWN)))
         out(f"Tools now: {', '.join(names)}. `session tools` shows their fields.")
         out("Step: each call's JSON in data/tool.json, then `session tool <name> --file data/tool.json`.")
 
@@ -601,7 +624,10 @@ class Session:
         else:
             narration, shown = self.stamp_odds(pending.narration, run.sim.state)
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, 0, 0, 0)
-        self.db.commit_turn(pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state)
+        stored = self.summaries_to_store(pending, run)
+        self.db.commit_turn(
+            pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
+        )
         self.pending_path.unlink()
         self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
         self.console.print(escape(narration))
@@ -611,6 +637,79 @@ class Session:
         if any(type_ == "level_up" for type_, _ in run.sim.events):
             self.console.print(sheet(run.sim.state, self.world), soft_wrap=False)
         self.menu()
+
+    @staticmethod
+    def summaries_to_store(pending: Pending, run: Replay) -> list[Summary]:
+        """The accepted summary, or the engine's template once the tool was refused three times (M3)."""
+        owed = run.owed
+        if owed is None:
+            return []
+        if run.sim.summaries:
+            return [owed.summary(s["text"]) for s in run.sim.summaries]
+        return [owed.summary(owed.template)] if owed.tool in pending.dropped_names() else []
+
+    def backfill(self, file: str | None, engine: bool) -> None:
+        """Summarise the save's earlier scenes once, one span per call (D-086 (4)); `--engine` stores the
+        engine's templates for all of them instead."""
+        self.no_pending()
+        tid = self.timeline()
+        out = self.console.print
+        owed = self.owed(tid)
+        if engine:
+            stored = 0
+            while owed is not None:
+                self.db.add_summary(tid, owed.summary(owed.template))
+                stored += 1
+                owed = self.owed(tid)
+            out(f"Stored the engine's summary for {stored} span{'s' if stored != 1 else ''}.")
+            return
+        if file is not None and owed is not None:
+            self.backfill_one(tid, owed, Path(file).read_text(encoding="utf-8"))
+            owed = self.owed(tid)
+        if owed is None:
+            out("Every scene and chapter has a summary.")
+            return
+        spans = scenes.owed_spans(self.db, tid)
+        if spans:
+            listed = ", ".join(f"{a} to {b}" for a, b in spans)
+            plural = "s" if len(spans) != 1 else ""
+            out(f"Backfill: {len(spans)} scene{plural} without a summary (turns {listed}).")
+        out(escape(owed.step()))
+        out(
+            'Step: write {"span_start": ..., "span_end": ..., "text": ...} to data/summary.json, then '
+            "`session backfill --file data/summary.json`."
+        )
+
+    def backfill_one(self, tid: str, owed: Owed, raw: str) -> None:
+        """One backfill summary through the scribe tool's own checks; refused three times, the template."""
+        sim = self.command_sim()
+        sim.summary_due = owed.due(numbers_in(state_view(sim.state, self.world.data)))
+        try:
+            args = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            result = ToolResult(owed.tool, False, reason=f"the file is not JSON: {exc}")
+        else:
+            result = apply_tool(sim, owed.tool, args if isinstance(args, dict) else {})
+        if result.accepted:
+            self.db.add_summary(tid, owed.summary(sim.summaries[0]["text"]))
+            self.console.print(
+                f"Stored the {owed.level} summary of turns {owed.span_start} to {owed.span_end}."
+            )
+            return
+        refused = int(self._side(self.backfill_path, tid, owed.span_start).get("refused", 0)) + 1
+        self._write_side(self.backfill_path, tid, owed.span_start, {"refused": refused})
+        if refused > self.retries:
+            self.db.add_summary(tid, owed.summary(owed.template))
+            self.console.print(
+                f"[yellow]Refused {refused} times: {escape(result.reason)}. The engine's summary is stored "
+                "instead (GAME-03).[/yellow]"
+            )
+            return
+        left = self.retries + 1 - refused
+        self.console.print(
+            f"[yellow]Rejected ({left} {'retry' if left == 1 else 'retries'} left): {escape(result.reason)}."
+            "[/yellow]"
+        )
 
     def abandon(self) -> None:
         self.pending_path.unlink(missing_ok=True)
@@ -1577,6 +1676,9 @@ def add_parser(sub: Any) -> None:
     narrate = steps.add_parser("narrate", help="submit the prose, from a file")
     narrate.add_argument("file")
     steps.add_parser("commit", help="save the turn and show the options")
+    backfill = steps.add_parser("backfill", help="summarise earlier scenes once, one span at a time (M3)")
+    backfill.add_argument("--file", help="the JSON summary {span_start, span_end, text} for the owed span")
+    backfill.add_argument("--engine", action="store_true", help="store the engine's summaries instead")
     steps.add_parser("abandon", help="drop the turn in progress")
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
@@ -1669,6 +1771,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.narrate(Path(args.file))
         case "commit":
             session.commit()
+        case "backfill":
+            session.backfill(args.file, args.engine)
         case "abandon":
             session.abandon()
         case "go":

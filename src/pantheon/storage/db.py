@@ -30,6 +30,16 @@ class ForkError(SaveError):
 
 
 @dataclass(frozen=True)
+class Summary:
+    """A stored scene or chapter summary (M3, D-086): turns `span_start` to `span_end`."""
+
+    level: str
+    span_start: int
+    span_end: int
+    text: str
+
+
+@dataclass(frozen=True)
 class TurnRecord:
     turn: int
     player_input: str
@@ -64,6 +74,7 @@ CREATE TABLE IF NOT EXISTS summary (
     level TEXT NOT NULL CHECK (level IN ('scene', 'chapter')),
     span_start INTEGER NOT NULL, span_end INTEGER NOT NULL, text TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS summary_span ON summary (timeline_id, level, span_start);
 CREATE TABLE IF NOT EXISTS rng_checkpoint (
     timeline_id TEXT NOT NULL REFERENCES timeline(id), turn INTEGER NOT NULL, stream TEXT NOT NULL,
     state TEXT NOT NULL, PRIMARY KEY (timeline_id, turn, stream)
@@ -89,6 +100,16 @@ def _upgrade_1_to_2(conn: sqlite3.Connection) -> None:
             )
 
 
+def _upgrade_2_to_3(conn: sqlite3.Connection) -> None:
+    """One summary per span (M3, D-086). Play never wrote the table before schema 3, so a duplicate row can
+    only be a copy; the first one written is kept."""
+    conn.execute(
+        "DELETE FROM summary WHERE rowid NOT IN"
+        " (SELECT MIN(rowid) FROM summary GROUP BY timeline_id, level, span_start)"
+    )
+    conn.execute("CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start)")
+
+
 _FORK_COPIES = (  # Fixed names, never input: table, columns, and the column that limits the copy.
     ("event", "seq, turn, type, payload_json", "turn"),
     ("snapshot", "turn, state_json", "turn"),
@@ -97,7 +118,7 @@ _FORK_COPIES = (  # Fixed names, never input: table, columns, and the column tha
     ("rng_checkpoint", "turn, stream, state", "turn"),
 )
 # One step per schema version. Each runs in one transaction, so a failure leaves the save as it was (ENG-10).
-UPGRADES: dict[int, Callable[[sqlite3.Connection], None]] = {1: _upgrade_1_to_2}
+UPGRADES: dict[int, Callable[[sqlite3.Connection], None]] = {1: _upgrade_1_to_2, 2: _upgrade_2_to_3}
 
 
 class Database:
@@ -355,10 +376,16 @@ class Database:
         events: Iterable[EventRecord],
         rng_state: dict[str, Any],
         state: GameState,
+        summaries: Iterable[Summary] = (),
     ) -> None:
-        """Write a whole turn, or nothing (OPS-03). Every tenth turn also stores a snapshot."""
+        """Write a whole turn, or nothing (OPS-03). Every tenth turn also stores a snapshot.
+
+        A summary the turn's scribe step wrote (M3) is saved in the same transaction.
+        """
         with self.conn:
             self._write_events(timeline_id, record.turn, events, rng_state)
+            for summary in summaries:
+                self._insert_summary(timeline_id, summary)
             self.conn.execute(
                 "INSERT INTO turn (timeline_id, turn, player_input, narration, is_fallback, tokens_in,"
                 " tokens_cached, tokens_out) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -378,6 +405,40 @@ class Database:
                     "INSERT INTO snapshot (timeline_id, turn, state_json) VALUES (?, ?, ?)",
                     (timeline_id, record.turn, state.model_dump_json()),
                 )
+
+    def add_summary(self, timeline_id: str, summary: Summary) -> None:
+        """Store one summary outside a turn (`session backfill`). A second one for a span is refused."""
+        with self.conn:
+            self._insert_summary(timeline_id, summary)
+
+    def _insert_summary(self, timeline_id: str, summary: Summary) -> None:
+        try:
+            self.conn.execute(
+                "INSERT INTO summary (timeline_id, level, span_start, span_end, text) VALUES (?, ?, ?, ?, ?)",
+                (timeline_id, summary.level, summary.span_start, summary.span_end, summary.text),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise SaveError(
+                f"turns {summary.span_start} to {summary.span_end} already have a {summary.level} summary"
+            ) from exc
+
+    def summaries(self, timeline_id: str) -> list[Summary]:
+        """Every stored summary, scenes and chapters, in story order."""
+        rows = self.conn.execute(
+            "SELECT level, span_start, span_end, text FROM summary WHERE timeline_id = ?"
+            " ORDER BY span_start, level DESC",
+            (timeline_id,),
+        ).fetchall()
+        return [Summary(r[0], int(r[1]), int(r[2]), r[3]) for r in rows]
+
+    def turn_rows(self, timeline_id: str, first: int, last: int) -> list[tuple[int, str, str]]:
+        """Turns `first` to `last` as (turn, player_input, narration), in order."""
+        rows = self.conn.execute(
+            "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? AND turn BETWEEN ? AND ?"
+            " ORDER BY turn",
+            (timeline_id, first, last),
+        ).fetchall()
+        return [(int(r[0]), r[1], r[2]) for r in rows]
 
     def _write_events(
         self, timeline_id: str, turn: int, events: Iterable[EventRecord], rng_state: dict[str, Any]

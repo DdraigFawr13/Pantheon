@@ -1,4 +1,7 @@
-"""Build the prompt in fixed layers (NAR-01). Thin slice: no chronicle yet; public lore only (NAR-02)."""
+"""Build the prompt in fixed layers (NAR-01). The chronicle rides in the latest message (M3, D-086).
+
+Public lore only (NAR-02).
+"""
 
 from __future__ import annotations
 
@@ -191,17 +194,21 @@ def assemble(
     recent: list[tuple[str, str]],
     player_input: str,
     violence: str = "moderate",
+    *,
+    chronicle: str = "",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04)."""
+    """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
+
+    `chronicle` is the Story so far (`memory.budget.chronicle`). It changes when a scene is summarised, so
+    it goes in the latest message, after the recent turns, and the system blocks stay cached (D-086).
+    """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
     template = template.replace("`config.gameplay.violence`", f'the "{violence}" setting')
     template = template.replace("{{scene_length}}", SCENE_LENGTH)
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
-    rest = rest.replace("{{chronicle}}", "(not kept in this build; recent turns follow as messages)").replace(
-        "{{retrieved_lore}}", lore
-    )
+    rest = rest.replace("{{retrieved_lore}}", lore)
     system: list[dict[str, Any]] = [
         {"type": "text", "text": prefix + canon, "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": rest.strip()},
@@ -212,6 +219,7 @@ def assemble(
     # Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
-    latest = f"[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
+    story = f"[Story so far:\n{chronicle}]\n" if chronicle else ""
+    latest = f"{story}[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
     messages.append({"role": "user", "content": latest})
     return system, messages
