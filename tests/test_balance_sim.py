@@ -36,3 +36,20 @@ def test_j7_report_rows(tmp_path: Path, capsys) -> None:  # type: ignore[no-unty
         assert win in (0, 50, 100) and exchanges >= 1 and hp >= 0 and mana >= 0 and stamina >= 0
     again = sim.simulate(sim.load_rules(), 2, ["hexer"], ["standard"])
     assert again == sim.simulate(sim.load_rules(), 2, ["hexer"], ["standard"])  # Seeded: same rows twice.
+
+
+def test_path_first_policy_uses_the_path_skills(tmp_path: Path) -> None:  # Owner's round 2 (D-108).
+    sim = _sim()
+    rules = sim.load_rules()
+    loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
+    built = sim.build(rules, loadout, 1)
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
+    path_skills = {s.id for s in rules.data.skills if s.path == "duelist" and s.id in loadout.skills}
+    first = [m.get("skill") for m in sim.choose_move(built, "vigor", "path-first") if m.get("skill")]
+    plain = [m.get("skill") for m in sim.choose_move(built, "vigor") if m.get("skill")]
+    assert first and first[0] in path_skills  # Path first: a path skill leads.
+    assert plain and plain[0] not in path_skills  # Id order: the class's own skill leads (round 1).
+    sim.main(["--runs", "1", "--date", "2026-01-02", "--classes", "sellsword", "--scenarios", "standard",
+              "--policy", "path-first", "--out", str(tmp_path)])  # fmt: skip
+    assert "Path first" in (tmp_path / "balance-2026-01-02-path-first.md").read_text(encoding="utf-8")
