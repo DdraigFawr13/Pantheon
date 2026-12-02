@@ -142,6 +142,10 @@ INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',119,19,'actions_su
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',120,20,'hook_registered','{"description": "Dunmore saw the cracked registry tag. He says he entered the sack as low-value salvage on orders from an unnamed Tallyhouse factor, and offers to report the tag as damaged in the fall if Ddraig hands him the sack tonight and forgets what he saw.", "due_condition": "now: Ddraig accepts, refuses, or presses for the factor name", "id": 18, "source_choice": "Covered the core and let Dunmore in", "turn": 20}');
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',121,20,'time_advanced','{"minutes": 10, "reason": "Talking with Dunmore", "span": "minutes"}');
 INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',122,20,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": "The core and its secret leave your hands", "label": "Hand Dunmore the sack for the clean report", "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Refuse and keep the sack until morning", "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "stakes": "make Dunmore name the factor who ordered the false entry", "stat": "presence", "trial_hook": null, "wilds": false}, "cost": null, "label": "Press Dunmore to name the factor", "tag": "presence", "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "routine", "overcome": null, "search": false, "skill": null, "stakes": "read the factor''s mark in Dunmore''s book unnoticed", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": null, "label": "Read the entry in his book upside down", "tag": "intellect", "violent": false}]}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',123,21,'standing_changed','{"delta": 2, "entity": "tallyhouse", "reason": "Handed the recovered sack to the Tallyhouse agent", "value": 7}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',124,21,'hook_registered','{"description": "Ddraig handed the sack and core to Dunmore, who logged the tag as damaged in the collapse and promised Tallyhouse credit at the counter in a few days; he warned Ddraig not to ask after the sack and to tell Senna it was salvage. A cart left toward the ford road.", "due_condition": "when Ddraig visits the Tallyhouse counter, meets Senna, or asks after the sack", "id": 19, "source_choice": "Handed it over", "turn": 21}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',125,21,'time_advanced','{"minutes": 15, "reason": "Handing over the sack", "span": "minutes"}');
+INSERT INTO "event" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',126,21,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Sleep and let the night finish the healing", "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Find Senna before Dunmore''s story reaches her", "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "stakes": "follow the cart unseen in the dark", "stat": "agility", "trial_hook": null, "wilds": false}, "cost": "Dunmore warned you off the sack", "label": "Follow the cart toward the ford road", "tag": "agility", "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','2');
 CREATE TABLE rng_checkpoint (
@@ -629,4 +633,21 @@ He did not pick it up. He set his lantern on the floor, took out his little book
 He nodded at the tag. "There are two ways that goes in my report. Damaged in the fall, or opened by the clerk who carried it. I''d rather write the first. For that, I need the sack in my hands tonight, and you need to forget what you saw."
 
 Ddraig could hand the sack over and take the clean report (no roll), refuse and keep it until morning as he had said (no roll), or press Dunmore to name the factor who gave the order (Presence possible).',0,0,0,0);
+INSERT INTO "turn" VALUES('ddb27b3630ea4a4d9c8aede6bb389706',21,'Hand Dunmore the sack for the clean report','Ddraig lifted the jug off the canvas and set it back on the washstand. He folded the sack open, put the two halves of clay back around the core so they fit together, and packed the straw in around them. Then he tied the neck shut with a plain cord from his own pack and held it out.
+
+Dunmore took it with both hands. He was ready for the weight this time. He held it against his chest for a moment and listened to the hum, and his face did not change.
+
+He picked up the broken half of the lead tag from beside the candle and put it in his shirt pocket. Then he opened his book, wrote a short line, and turned it around so Ddraig could read it: Registry tag damaged in the collapse. Sack recovered sealed by D. Fawr, handed to the undersigned.
+
+"You''ll get your Tallyhouse credit for the recovery," Dunmore said. "Come by the counter in a few days and it will be on your record. Don''t come asking after the sack."
+
+He picked up his lantern and went to the door. With his hand on the latch, he stopped.
+
+"The Rifter woman, Brask," he said. "She''ll ask you what was in it. Tell her it was salvage."
+
+The door closed. His footsteps went down the stairs, one at a time, and out into the yard. A cart creaked away toward the ford road.
+
+The room was quiet. The water in the jug lay flat.
+
+Ddraig could sleep and let the night finish his healing (no roll), go and find Senna before Dunmore''s story reached her (no roll), or follow the cart to see where the sack went (Agility possible).',0,0,0,0);
 COMMIT;
