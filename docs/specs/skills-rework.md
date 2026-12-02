@@ -21,7 +21,7 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 
 - The workshop's 466 Tier 1 skills are canon in `world/data/skills.yaml` with their approved names, classes, forms and effect text; Chorus Wall is cut (kept by anyone who has it, offered to nobody).
 - At level 5 a character picks one of their class's three paths; from then on, its two skills can appear in their skill offers and no other path's can.
-- Every element skill's fight effect is built from its element's signatures, so the 19 elements play differently: a Water Ward slips blows, a Stone Ward holds ground, a Flame Ward burns the attacker.
+- Every element skill's fight effect is built from its element's signatures, so the 19 elements play differently: Water slips past blows, Stone holds ground, a Flame Ward burns the attacker.
 - Each skill earns insight from its own clean uses, and each insight level makes its effect larger in its element's way (Burn 1 to Burn 2, a Chill one exchange longer, one more target).
 - The 48 everyday skills exist as specialities: trainable, shown on the sheet, adding +5 a rank to checks they fit.
 - The narrator can invent a skill in play from an element's forms and signatures; the engine checks it and offers it to the player like a discovery, and it is listed for a later `canon:` PR.
@@ -52,26 +52,26 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 ### J3 Elements play differently
 
 - **Given** a fight against one standard foe, same seed, same roll results
-- **When** the character casts a Common Flame Ward (`ember_mantle`), then in a second run a Common Water Ward (`tideward`)
-- **Then** with Ember Mantle the foe that strikes the character gets `burning`; with Ebb the next 2 blows are blocked in full. The fight panel and the Ledger name the effect. **Check:** `tests/test_skills_rework_s3.py::test_j3_flame_ward_vs_water_ward`.
+- **When** the character casts a Common Flame Ward (`ember_mantle`), then in a second run the Common Water Move Ebb (`tideward`)
+- **Then** Ember Mantle's skill row has `effects: [flame_burn]` and the foe whose blow lands gets `burning`; Ebb has `effects: [tide_slip]` and the next 2 blows are blocked in full. The fight panel and the Ledger name the effect. (Assumption for the test: the S3 mapping gives these skills these signatures; their approved `fx` says so.) **Check:** `tests/test_skills_rework_s3.py::test_j3_flame_ward_vs_water_ward`.
 
 ### J4 Insight grows a skill
 
 - **Given** a character with `ember_brand` at insight 0
 - **When** they make 10 clean uses of it
-- **Then** a Ledger line says Ember Brand reached insight 1, the sheet shows it, and its hits now put Burn 2 (not 1) on the target. **Check:** `tests/test_skills_rework_s5.py::test_j4_insight_raises_burn`.
+- **Then** a Ledger line says Ember Brand reached insight 1, the sheet shows it, and its clean hits now put `burning` on the target for 2 exchanges, not 1. **Check:** `tests/test_skills_rework_s5.py::test_j4_insight_raises_burn`.
 
 ### J5 Everyday skills count
 
 - **Given** a character with rank 1 Fishing (a Survival speciality)
 - **When** the narrator requests a Survival check with `speciality: fishing`
-- **Then** the chance includes +5 for Fishing as well as any Survival rank, and the check event records the speciality. **Check:** `tests/test_skills_rework_s6.py::test_j5_speciality_bonus`.
+- **Then** the chance is 5 higher than the same check without `speciality` (Survival's own rank counts either way), and the check event records the speciality. **Check:** `tests/test_skills_rework_s6.py::test_j5_speciality_bonus`.
 
 ### J6 An invented skill
 
 - **Given** a Gravewalker in a story moment with no fitting skill
-- **When** the narrator calls `invent_skill` with a Spirit Sense skill built from the Ancestor signature
-- **Then** the engine accepts it, the player sees it offered like a discovery, taking it gives rank 1, and `pantheon session invented` lists it with its full definition for a `canon:` PR. An invented skill above the tier's highest rarity, with another element's signature, or with a duplicate name is rejected. **Check:** `tests/test_skills_rework_s7.py::test_j6_invent_offer_take`, `test_j6_rejections`.
+- **When** the narrator calls `invent_skill` with a Spirit Ward skill built from `spirit_ancestor`
+- **Then** the engine accepts it, the player sees it offered like a discovery, taking it gives rank 1, and `pantheon session invented` lists it with its full definition for a `canon:` PR. An invented skill with another element's signature, with 3 effects, for an affinity the character lacks, or with a duplicate name is rejected. **Check:** `tests/test_skills_rework_s7.py::test_j6_invent_offer_take`, `test_j6_rejections`.
 
 ### J7 Balance report
 
@@ -101,7 +101,7 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 
 ## Risks
 
-- **Effect text that fits no kind.** Some approved `fx` lines are story-only (Shape and many Sense skills). → Those get `effects: []` and keep `fx` as their out-of-fight text, resolved through `purposes.yaml` as today (D-073). S3 and S4 list every fight-form skill left without effects in their PR for the owner.
+- **Effect text that fits no kind.** Shape and Sense skills have no fight effect by design; some fight-form `fx` lines will not match a signature. → S4 lists them in `story-only.md` (at most 30) for the owner; they keep the old `applied_by` rule.
 - **Balance.** 57 signatures and insight on top of sizes may make some skills far stronger. → First-guess numbers, the J7 report before the owner's next playtest, numbers in data only.
 - **Test time.** The full pytest run is near 60 s (AGENTS.md). → New tests use the smallest fights; the balance sim is not in pytest beyond J7's tiny run.
 - **Old saves.** Renames keep ids, so saves stay valid. Removing a skill would break them, so nothing is removed: the cut is a flag.
@@ -112,133 +112,225 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 ### Data (all in `world/data/`, loaded by `src/pantheon/world/schemas.py` and the loader)
 
 - `skills.yaml`, `Skill` gains:
-  - `effects: tuple[str, ...] = ()`: signature ids from `effects.yaml`, all of the skill's own affinity. Martial skills (no affinity) may name signatures of the class's affinity (`classes.yaml` `affinity`) or none.
+  - `effects: tuple[str, ...] = ()`: 0 to 2 signature ids from `effects.yaml`, all of the skill's own affinity. Martial skills (no affinity) take none.
   - `fx: str = ""`: the approved effect text, shown on the sheet and to the narrator. `blurb` stays as flavour.
-  - `path: str | None = None`: a path id from `classes.yaml`; such a skill is offered only to that path.
-  - `cut: bool = False`: never offered, never taught by a shard; kept if held.
-  The loader rejects an `effects` id of another affinity, an unknown `path`, a `path` on a skill whose `classes` is not exactly that path's class, and a cut skill in `discoveries.yaml`.
-- `classes.yaml`, each base class gains `paths: [{id, name, style}]`, exactly 3 (the loader rejects other counts for classes with skills). Evolutions inherit their base class's paths (assumption: a path survives evolution).
-- `effects.yaml` (new): one row per signature: `{id, affinity, name, kind, params, grows}`. `kind` is an effect kind (below); `params` its first-guess numbers; `grows` names the one param insight raises and by how much per level. 57 rows: 19 affinities × 3, ids `<affinity>_<snake name>` (for example `flame_burn`, `tide_slip`).
-- `conditions.yaml` gains the conditions the signatures need: `chilled` (new effect `slowed`: acts after the character and −10 on its attack), `prone` (`half_blow`), `bleeding` (`lose_hit`), `frightened` (new effect `cowers`: its next shown intent is `guard`, so it makes no blow), `confused` (new effect `strays`: 1 in 2 its blow goes to another foe if there is one, else lost), `cursed` (new effect `weakened`: −10 to its attack and defence), `lulled` (`no_blow`, ends when it takes a hit), `sundered` (`no_guard`, lasts the fight). `applied_by` stays as today for the four existing ones.
-- `insight.yaml` (new): `thresholds: [10, 25, 50]` clean uses for insight 1, 2, 3 (first guess), and `cap: {base: 3, per_tier: 1}`: highest insight is 3 at Tier 1 and one more each tier, so growth continues as the character rises (the owner: not a hard limit).
-- `specialities.yaml` (new): the 48 rows of `docs/specs/skills-rework/specialities.yaml` `{id, name, group, category, covers}`; the loader rejects a category not in `everyday_skills.yaml` and an id that clashes with a skill or category.
+  - `path: str | None = None`: a path id from `classes.yaml`; such a skill is offered only to a character on that path.
+  - `cut: bool = False`: never offered, never taught by a shard or a discovery; kept if held.
+  The loader rejects: an `effects` id of another affinity; an unknown `path`; a `path` skill whose `classes` is not exactly `[that path's class]`; a path with other than 2 skills; a cut skill in `discoveries.yaml`.
+- `classes.yaml`: each base class gains `paths: [{id, name, style}]`, exactly 3, from `docs/specs/skills-rework/paths.yaml`. An evolution uses its base class's paths, and the character keeps the path they chose (assumption).
+- `effects.yaml` (new): `docs/specs/skills-rework/effects.yaml` as drafted: 57 rows `{id, affinity, name, kind, params, grows}`.
+- `conditions.yaml`: new rows (no `applied_by`; only signatures apply them):
+  - `chilled`, effect `slowed`: −10 on its attack and it acts after the character.
+  - `prone`, effect `half_blow`.
+  - `bleeding`, effect `lose_hit`.
+  - `frightened`, effect `cowers`: its next shown intent is `guard`.
+  - `confused`, effect `strays`: its blow goes to another foe if one stands, else it is lost. Roll on the `world` stream, 1 in 2.
+  - `cursed` and `withered`, effect `weakened`: −10 on its attack and its defence.
+  - `lulled`, effect `no_blow`, ends when it takes a hit.
+  - `sundered`, effect `no_guard`.
+  - `disarmed`, effect `half_blow`.
+- `insight.yaml` (new): `first: 10` and `step: 10`. Insight level n needs 10 × n × (n + 1) / 2 clean uses in total: 10, 30, 60, 100. `cap_per_tier: 2` sets the highest level at tier + 2 (Tier 1: 3, Tier 2: 4).
+- `specialities.yaml` (new): the 48 rows of `docs/specs/skills-rework/specialities.yaml` `{id, name, group, category, covers}`. The loader rejects a category not in `everyday_skills.yaml`, and an id that clashes with a skill, a category or another speciality.
 
-### Effect kinds (`src/pantheon/engine/effects.py`, new; called from `engine/combat.py` where `rider_effect` and `hit_conditions` are called today)
+### Sizing
 
-A closed list; each takes its signature's `params`, sized by the skill's rarity row (`sizes.yaml`) and raised by its insight. The signature → kind table is S3's data work; the kinds:
+A signature's `params` are for a Common skill. Each rarity row above Common (`Rarity` order in `world/schemas.py`) adds its `grows` once, and so does each insight level. An Uncommon skill at insight 1 therefore adds `grows` twice. `exchanges: fight` lasts the fight, and `exchanges: scene` lasts until the scene ends. The engine's existing hard caps stay: block 100 %, mend 50 %, move and sense 30 (`engine/magic.py` `_CAPS`). Otherwise insight may take a skill past its rarity's numbers. The owner said the starting numbers are a floor, not a limit.
 
-| Kind | Does | Params | Example signatures |
-|---|---|---|---|
-| `condition` | puts a named condition on the target for N exchanges on a clean hit, or on a foe that strikes you (Ward) | `condition`, `exchanges` | Burn, Chill, Freeze, Blind, Fear, Entangle, Bleed, Confuse, Curse, Lull, Knockdown |
-| `extra_hit` | +N hits when a test holds (target has a condition, target guarding, target's element) | `hits`, `when` | Crush, Smite, Brittle, Pack |
-| `ignore_guard` | the attack ignores the foe's guard and block | none | Melt, Fold, Sunder (as `sundered`) |
-| `slip` | the next N blows at you are blocked in full | `blows` | Slip, Deflect (`only: ranged`), Phantom |
-| `retaliate` | a foe whose blow lands on you loses N hits or gets a condition | `hits` or `condition` | Thorns, Ember Mantle |
-| `drain` | heal a share of the hits you deal, as HP | `percent` | Drain, Feed |
-| `regrow` | heal N % of max HP at each exchange's end for M exchanges | `percent`, `exchanges` | Regrow |
-| `sustain` | once a fight, a blow that would Down you leaves 1 HP | none | Sustain |
-| `cleanse` | end one condition or Injury-free effect on you | none | Cleanse |
-| `bonus` | +N to your attack, defence or a check category for M exchanges or a scene | `stat`, `amount`, `exchanges` | Temper, Inspire, Foresee, Ancestor, Bulwark |
-| `extra_move` | a second move this exchange; you act first | none | Surge, Frenzy |
-| `spread` | when the target has a condition, the next foe gets it too | `condition` | Spread, Arc |
-| `tether` | the target takes the same hits you take this fight, up to N | `hits` | Tether, Debt |
-| `blood_price` | pay the cost in HP instead of mana; +1 hit | `hp_percent` | Bloodprice |
-| `sure_flee` | Move form: flee succeeds | none | Blink |
-| `story` | no fight rule; the `fx` text and `purposes.yaml` decide out of fights | none | Reveal, Carry, Earthwork, Pocket, Possess, Banish, Scent, Overflow, Dead hands, Wither (until foes heal), Disarm, Vanish (until ambush rules cover casts) |
+### Effect kinds (`src/pantheon/engine/effects.py`, new)
 
-Numbers are first guesses for the J7 report and the owner's play (D-080 pattern). Which signature takes which kind and params is fixed in S3's `effects.yaml` from this table and `elements.yaml`'s text; a signature listed under two kinds above uses the first.
+`effects.py` holds one function per kind. They are called from the places magic already hooks into fights: where `engine/combat.py` calls `hit_conditions` (`combat.py:425`) and `rider_effect` (`combat.py:519`), the block step, the exchange-end tick (`magic.tick_conditions`), and the preview in `ui/cli/words.py` (`words.py:78`, `:125`), which must show the same result (GAME-02).
+
+- **The old rule retires.** A skill with `effects` no longer puts its affinity's `applied_by` condition on hits (`magic.hit_conditions`, `magic.py:209`): its signatures replace that rule. A skill with no `effects` keeps the old rule. Branch `adds_condition` (D-077) and Talents that borrow an element (`second_element`, `turncoat`, D-079) keep working as today, on top of the skill's own signatures. Signatures come only from the skill's own `effects`, never from a borrowed element.
+- **When signatures fire.**
+  - Bolt and Strike: on a clean hit, on the target.
+  - Ward, Guard and Wall: when cast, on the character, for their `exchanges` or their next blows. `retaliate` acts when a foe's blow lands on the character.
+  - Move: when cast.
+  - Mend: when it heals.
+  - Bind: on its target when it holds.
+  - Sense and Shape: no fight effect. Out of fights they work as today (`purposes.yaml`, D-073).
+- **New state.** `Fight` keeps `self_effects: list[{effect, left}]` for timed effects on the character (slip blows left, bonus exchanges left, regrow, retaliate, tether) and a `sustain_used` flag. Foe conditions use the existing per-foe condition map.
+
+| Kind | Does | Params |
+|---|---|---|
+| `condition` | puts `condition` on the target (or on the striking foe, from a Ward) for `exchanges`; skipped unless `when` holds | `condition`, `exchanges`, `when` |
+| `extra_hit` | +`hits` hits on a clean hit when `when` holds (`{}`: always) | `hits`, `when` |
+| `ignore_guard` | this attack ignores the foe's guard intent | none |
+| `slip` | the next `blows` blows at the character are blocked in full | `blows` |
+| `retaliate` | for `exchanges`, a foe whose blow lands on the character loses `hits` hits | `hits`, `exchanges` |
+| `drain` | heal `percent` % of the hits dealt × the foe's damage per hit, as HP, when `when` holds | `percent`, `when` |
+| `regrow` | heal `percent` % of max HP at each exchange's end for `exchanges` | `percent`, `exchanges` |
+| `sustain` | once a fight, a blow that would Down the character leaves 1 HP | none |
+| `cleanse` | end `count` of the character's own fight states (strain from backlash is not one) | `count` |
+| `bonus` | +`amount` to `stat` (attack, defence, mend %, or a check) for `exchanges` | `stat`, `amount`, `exchanges` |
+| `extra_move` | the character takes a second move this exchange, before the foes' blows | none |
+| `spread` | if the target has `condition`, `foes` more foes get it for the same length | `condition`, `foes` |
+| `chain` | the hit also lands on `foes` more foes that have any condition | `foes` |
+| `tether` | for the fight, each hit the character takes also costs the target `hits` hits, once per exchange | `hits` |
+| `blood_price` | the cost is paid in HP (the same number) instead of mana; +`hits` hits on a clean hit | `hits` |
+| `sure_flee` | a Move with this signature flees without a check | none |
+| `story` | no fight rule | none |
+
+`when` tests: `target_has: <condition>`, `target_guarding: true`, `foe_element: [...]` (foe elements, D-078). Every effect writes one Ledger line and one fight-panel tag, such as "Burn (1) on the bandit" or "Slip: 2 blows".
 
 ### Paths (`src/pantheon/engine/paths.py`, new; shaped like `engine/branches.py`)
 
-- `offer_paths(sim)`: when `level_up` sets level 5 and `state.path is None` and no offer is open, emit `path_offered {class, options: [3 ids in classes.yaml order]}`. `offer_missed_picks` also calls it for saves at level ≥ 5 with no path (J2).
-- `choose_path(sim, choice)`: player command `session choose path <id>`; emits `path_chosen {path}`. For life; no decline (as D-077 (2)).
-- `progression._offer_class_skills` filters: a skill with `path` is in the pool only when it equals `state.path`; a `cut` skill never is.
-- `GameState` gains `path: str | None`, `path_offers: list[str]`; the fold handles both events. `RULES_VERSION` bumps.
+- `offer_paths(sim)`: runs when `level_up` sets level 5, and from `offer_missed_picks` for saves at level 5 or higher. It acts only when `state.path is None`, no path offer is open, and the class has paths. It emits `path_offered {class, options}` with the 3 ids in `classes.yaml` order. If a skill offer comes at the same level, the path offer comes first, so the level-5 skill offer can already hold path skills.
+- `choose_path(sim, choice)`: the player command `session choose path <id>`. It emits `path_chosen {path}`. The choice is for life, with no decline (as D-077 (2)). The rejection text is `choose a or b or c`, as in `choose_branch`.
+- `progression._offer_class_skills` (`progression.py:92`): the class test uses `_class_ids` (`progression.py:51`), so an evolved character still gets their base class's and path's skills. This also fixes evolutions today. A skill with a `path` is in the pool only when that path is `state.path`. A `cut` skill never is. S1 adds the `cut` filter and a "no path skill until S2" filter, so J1 holds before paths exist.
+- `GameState` gains `path: str | None` and `path_offers: list[str]`.
 
 ### Insight (`engine/magic.py` `count_use`, `engine/state.py`)
 
-- `GameState` gains `insight: dict[str, int]` and `skill_clean_uses: dict[str, int]` (per skill id; the existing `skill_uses` per affinity:form stays for discoveries).
-- On a clean `skill_resolved`, the fold adds 1 to `skill_clean_uses[skill]`; `count_use` then emits `insight_gained {skill, level}` when the count reaches the next threshold and the level is under the cap for the current tier. A level held back by the cap is granted when the tier rises (at the next `skill_resolved` of that skill).
-- `effects.py` reads `insight.get(skill_id, 0)` and adds `grows` × level to the named param. The sheet shows "Insight N".
-- Invented and path skills grow the same way. Skills with `effects: []` still record insight; it adds +5 × level to their out-of-fight purpose checks (assumption: so story-only skills also grow).
+- `GameState` gains `insight: dict[str, int]` and `skill_clean_uses: dict[str, int]`, both by skill id. The existing `skill_uses` by affinity:form stays for discoveries.
+- What counts is what `count_use` already counts (`magic.py:346`): a fight move or an out-of-fight cast of a skill with a pool and a form. A narrator `request_check` naming a skill does not count (D-075 (2)). The fold adds 1 to `skill_clean_uses[skill]` on a clean `skill_resolved`.
+- After that, `count_use` emits `insight_gained {skill, level}` while the count has reached the next level's total and the level is under the tier cap. Uses keep counting while the level is capped. The first clean use after a tier rise grants every level the count already reached.
+- Effects read insight through Sizing. A skill with no fight effect (Sense, Shape, or `effects: []`) adds +5 × insight to its out-of-fight cast checks, in `magic.bonuses` (`magic.py:56`).
+- The sheet shows "Insight N".
 
 ### Specialities (`engine/tools.py` `_check_request` and `_train`)
 
-- `request_check` gains optional `speciality`; it must belong to the check's `category` (rejected otherwise). The chance adds 5 × the speciality's rank; the check event records it.
-- `state.skills` holds specialities by id like other skills (rarity `common`, no affinity, rank cap by tier as everyday skills). `train` accepts a speciality id (D-065 (8) costs).
-- The narrator prompt lists the character's specialities with their category; the sheet groups them under their category.
+- `GameState` gains `specialities: dict[str, int]` (id to rank). Specialities are not `Skill` rows and never appear in class offers.
+- `request_check` gains an optional `speciality`. It must belong to the check's `category`, or the check is rejected. The chance adds 5 × the speciality's rank on top of the category's own rank: the owner chose "adds +5 a rank on checks it fits". The check event records the speciality.
+- The rank cap is the tier cap for skills (`progression.skill_rank_cap` with no affinity). `_train` accepts a speciality id with D-065 (8) costs unchanged. It goes from nothing to rank 1 like an everyday skill.
+- The narrator prompt lists the character's specialities with their category. The sheet groups them under their category.
 
-### Invented skills (`engine/tools.py`, `engine/magic.py` discovery path)
+### Invented skills (`engine/tools.py`, `engine/magic.py`)
 
-- Scribe-step tool `invent_skill {name, affinity, form, effects, fx, blurb}`. Engine checks: affinity at rank ≥ 1 on the character; form valid for the affinity's forms in use (any of the 10 except none); every effect id of that affinity; 1 or 2 effects; name unique against skills and invented skills; rarity is set by the engine to Common (Tier 1) or one row below the tier's highest (assumption: invented skills never exceed what a skill offer would give at that tier); cost and cooldown from the rarity rules in the `skills.yaml` header.
-- Accepted: event `skill_invented {definition}`; the fold stores it in `state.invented: dict[str, Skill]`, and the engine resolves skill ids from data and `state.invented`. It is then offered through the discovery offer (`discovery_offered` with `invented: true`), one open at a time, taken with `session choose discovery <id>` or declined.
-- `pantheon session invented` prints every invented skill as `skills.yaml` lines with the turn it came from; a later `canon:` PR adds them to `world/data/skills.yaml` (D-098 (2)).
+- The scribe-step tool `invent_skill {name, affinity, form, effects, fx, blurb}`. The engine checks:
+  - the character has the affinity at rank 1 or more;
+  - the form is one of the 10;
+  - there are 1 or 2 effects, all of that affinity;
+  - the name and the derived id (snake case of the name) are unique against `data.skills` and `state.invented`;
+  - no other invented or discovery offer is open.
+  The engine sets the rarity: Common at Tier 1, Uncommon from Tier 2 until higher-tier lists set their own cap. It also sets the pool (stamina for Strike, Guard and Move; else mana), the cost (Common 5, Uncommon 8) and the cooldown (2 for Mend and Bind), from the rules in the `skills.yaml` header.
+- When the tool is accepted, the engine emits `skill_invented {skill: <full Skill fields>}`. The fold stores it in `state.invented: dict[str, Skill]`, so the save carries the whole definition (GAME-05). The engine then emits `discovery_offered` for it, and the player takes or declines it with `session choose discovery`. A declined invented skill stays in `state.invented`, marked `declined`, and is never offered again.
+- One lookup, `magic.skill_data` (or its successor), resolves an id from `data.skills`, then from `state.invented`. Every place that reads a held skill's data goes through it: cost, `size_of`, effects, offers, the sheet and the prompt. When a later `canon:` PR adds an invented skill to `skills.yaml` under the same id, the data row wins on load, and the invented entry is ignored.
+- `pantheon session invented` prints each invented skill as one `skills.yaml` line, with the turn it was invented in, for the `canon:` PR.
 
 ### Balance script (`scripts/balance_sim.py`, new)
 
-- For each base class: a fresh level-5 character (its class affinity at rank 1, three class skills chosen in id order, the first path), run each scenario `--runs` times with seeds 1..N through the engine's own fight functions (GAME-02), choosing moves by a fixed simple policy (attack with the highest-hit skill the pool allows; Mend under 40 % HP; Ward when the foe shows a heavy blow).
-- Scenarios: one standard foe; three minions; one elite; a long fight (an elite with double hits). Foes from `world/data/combat.yaml` threats, no element.
-- Prints and writes the table in J7. Not in CI; run on demand.
+- For each base class and each of its 3 paths, the script builds a fresh level-5 character with these loadouts:
+  - the class affinity at rank 1 (the Elementalist attunes Flame);
+  - the class's 2 own skills (`classes: [that class]`, no path);
+  - that path's 2 skills.
+  Each loadout runs each scenario `--runs` times, with seeds 1 to N, through the engine's own fight functions (GAME-02).
+- Moves follow a fixed policy. Under 40 % HP, use a Mend if one is held and the pool allows. When the foe shows the `heavy` intent, use a Ward, Guard or Wall if held. Otherwise, use the first attack-form skill (Bolt or Strike) in id order that the pool allows. Otherwise, make a plain attack. The policy is printed at the top of the report.
+- Scenarios:
+  - one `standard` foe;
+  - three `minion` foes;
+  - one `elite` foe;
+  - one `elite` foe of each of the 6 basic elements (`world/data/elements.yaml`).
+  Threats come from `world/data/combat.yaml`.
+- The report prints, per class, path and scenario: win rate, mean exchanges, and mean HP, mana and stamina left. It writes the same as Markdown to `docs/playtests/balance-<YYYY-MM-DD>.md`, with the date passed as `--date` (the script reads no clock, GAME-01). It is not in CI; run it on demand.
 
 ## Slices
+
+Every slice that changes rules or state bumps `RULES_VERSION` (`engine/version.py:3`) to the next `2026.12.N` and records its assumptions in DECISIONS as "Assumed". S2, S5, S6 and S7 all add `GameState` fields (`engine/state.py`), so run them one after another, not in parallel.
 
 ### S1 The approved list in canon
 
 - **Morgan tries:** open the Table page's sheet; see the new names and effect text on your character's skills.
-- **Checks that fail now:** J1; `test_s1_every_workshop_skill_loaded` (466 ids, names, forms, classes, path, cut as in `docs/specs/skills-rework/skills.yaml`); `test_s1_paths_three_per_class`.
-- **Files:** `world/data/skills.yaml` (`canon:`): every row of the workshop export, `fx`, `path`, `cut`; existing rows keep their id, pool, cost and cooldown; new rows take pool and cost from the header rules (Martial: stamina; else mana; Common 5, Uncommon 8; Mend and Bind cooldown 2). `world/data/classes.yaml` (`canon:`): `paths`. `world/schemas.py`, loader: the new fields and checks. Sheet (screen data and `session status`): show `fx` under each skill. `world/power_tiers.md` (`canon:`): one paragraph on paths and insight in Skills.
+- **Checks that fail now:**
+  - J1;
+  - `test_s1_every_workshop_skill_loaded`: the 466 ids, with names, forms, classes, `path` and `cut` as in `docs/specs/skills-rework/skills.yaml`;
+  - `test_s1_paths_three_per_class_two_skills_each`;
+  - `test_s1_no_path_skill_offered_before_paths`.
+- **Files:**
+  - `world/data/skills.yaml` (`canon:`): every row of the export, mapped as `name`, `affinity`, `form`, `rarity`, `classes`, `path`, `fx`, `cut`, and `blurb` where present; `was` and `new` are not copied. Existing rows keep their id, pool, cost and cooldown. New rows take them from the header rules: Martial skills use stamina, the rest mana; Common costs 5 and Uncommon 8; Mend and Bind cool down for 2. A Martial row's form (Strike, Guard or Move) keeps stamina, whatever its class.
+  - `world/data/classes.yaml` (`canon:`): `paths`.
+  - `world/schemas.py` and the loader: the new fields and checks.
+  - `engine/progression.py`: the `cut` filter, the `_class_ids` fix, and the pre-S2 path filter.
+  - Screen data and `session status`: show `fx` under each skill.
+  - `world/power_tiers.md` (`canon:`): one paragraph in Skills on paths, insight, specialities and invented skills.
 - **Waits on:** none.
 
 ### S2 Paths
 
-- **Morgan tries:** a character at level 4: level up, pick a path on the Table page, see your next skill offer.
-- **Checks that fail now:** J2.
-- **Files:** `engine/paths.py`, `engine/progression.py` (offer filter, level 5 hook, missed offer), `engine/state.py` (fields, fold), `engine/version.py`, `ui/cli/session.py` (`choose path`), the choice group in screen data, `prompts/narrator.md` line naming the path.
+- **Morgan tries:** with a character at level 4, level up, pick a path on the Table page, and see your next skill offer.
+- **Checks that fail now:** J2; `test_s2_evolved_character_keeps_path_skills`.
+- **Files:**
+  - `engine/paths.py`;
+  - `engine/progression.py`: the path filter replaces S1's;
+  - `engine/state.py`;
+  - `engine/version.py`;
+  - `ui/cli/session.py`: `choose path`;
+  - the choice group in screen data, beside branch offers;
+  - `prompts/narrator.md`: one line naming the path and its style.
 - **Waits on:** S1.
 
-### S3 Effect kinds and the six basic elements
+### S3 Effect kinds, part 1, and the six basic elements
 
 - **Morgan tries:** a fight with a Flame skill and a Water skill; the Ledger says what each did.
-- **Checks that fail now:** J3; one test per effect kind (`tests/test_effects.py`); `test_s3_effects_affinity_match`.
-- **Files:** `engine/effects.py`, `engine/combat.py` calls, `world/data/effects.yaml` (all 57 signatures), `world/data/conditions.yaml` (new conditions and effects), `skills.yaml` `effects` for flame, frost, tide, storm, wind and stone skills (`canon:`), fight panel and Ledger lines.
+- **Checks that fail now:**
+  - J3;
+  - `tests/test_effects.py`: one test each for `condition`, `extra_hit`, `ignore_guard`, `slip`, `retaliate`, `bonus`, `spread`, `chain`, `extra_move` and `story`;
+  - `test_s3_effects_replace_applied_by`;
+  - `test_s3_preview_matches_commit`.
+- **Files:**
+  - `engine/effects.py`: these 10 kinds;
+  - the call sites listed in Design, `ui/cli/words.py` included;
+  - `world/data/effects.yaml`: all 57 rows, taken from the draft;
+  - `world/data/conditions.yaml`: the new conditions and effects;
+  - `skills.yaml` (`canon:`): `effects` for the flame, frost, tide, storm, wind and stone skills, chosen by matching each skill's `fx` to its element's signature names;
+  - fight panel and Ledger lines.
 - **Waits on:** S1.
 
-### S4 The other thirteen elements
+### S4 Effect kinds, part 2, and the other thirteen elements
 
 - **Morgan tries:** a fight with a Shadow, Life or Blood skill.
-- **Checks that fail now:** `test_s4_every_fight_form_skill_has_effects_or_is_listed` (every Bolt, Strike, Ward, Guard, Wall, Move, Mend and Bind skill has effects or is on the PR's story-only list kept in `docs/specs/skills-rework/story-only.md`).
-- **Files:** `skills.yaml` `effects` for the remaining 13 affinities and Martial skills (`canon:`); `story-only.md`.
+- **Checks that fail now:**
+  - `tests/test_effects.py`: one test each for `drain`, `regrow`, `sustain`, `cleanse`, `tether`, `blood_price` and `sure_flee`;
+  - `test_s4_every_fight_form_skill_has_effects_or_is_listed`: every element skill of a fight form (Bolt, Strike, Ward, Guard, Wall, Move, Mend, Bind) has `effects`, or is in `docs/specs/skills-rework/story-only.md` (one line per skill: id and why). The list holds at most 30 skills, and the PR description shows it to the owner.
+- **Files:** `engine/effects.py`: the 7 kinds; `skills.yaml` (`canon:`): `effects` for the other 13 affinities; `story-only.md`.
 - **Waits on:** S3.
 
 ### S5 Insight
 
-- **Morgan tries:** use one skill 10 times cleanly; see "Insight 1" on the sheet and its effect grow.
-- **Checks that fail now:** J4; `test_s5_insight_capped_by_tier`, `test_s5_held_level_granted_after_tier_rise`.
-- **Files:** `world/data/insight.yaml`, `engine/magic.py` `count_use`, `engine/state.py`, `engine/effects.py` (growth), sheet line.
+- **Morgan tries:** use one skill cleanly 10 times; see "Insight 1" on the sheet and its effect grow.
+- **Checks that fail now:**
+  - J4;
+  - `test_s5_insight_capped_by_tier`;
+  - `test_s5_levels_granted_after_tier_rise`;
+  - `test_s5_story_skill_insight_adds_to_cast`.
+- **Files:** `world/data/insight.yaml`, `engine/magic.py` (`count_use`, `bonuses`), `engine/state.py`, `engine/effects.py` (Sizing), `engine/version.py`, and the sheet line.
 - **Waits on:** S3.
 
 ### S6 Everyday specialities
 
 - **Morgan tries:** train Fishing for 3 days; make a fishing check and see its +5.
-- **Checks that fail now:** J5; `test_s6_speciality_wrong_category_rejected`, `test_s6_train_speciality`.
-- **Files:** `world/data/specialities.yaml` (`canon:`), schemas and loader, `engine/tools.py` (`_check_request`, `_train`), narrator prompt list, sheet grouping.
+- **Checks that fail now:** J5; `test_s6_speciality_wrong_category_rejected`; `test_s6_train_speciality`.
+- **Files:**
+  - `world/data/specialities.yaml` (`canon:`);
+  - `world/schemas.py` and the loader;
+  - `engine/state.py`;
+  - `engine/tools.py`: `_check_request` and `_train`;
+  - `engine/version.py`;
+  - the narrator prompt list;
+  - sheet grouping.
 - **Waits on:** S1.
 
 ### S7 Invented skills
 
-- **Morgan tries:** in play, ask for something no skill covers; see the offered skill, take it; read `session invented`.
+- **Morgan tries:** in play, ask for something no skill covers; see the skill offered, take it, then read `session invented`.
 - **Checks that fail now:** J6.
-- **Files:** `engine/tools.py` (`invent_skill`), `engine/magic.py` (offer through discovery), `engine/state.py` (`invented`), the skill lookup, `ui/cli/session.py` (`invented`), `prompts/narrator.md` (when to invent: the story needs a skill or a gap shows, never to win a fight in progress).
+- **Files:**
+  - `engine/tools.py`: `invent_skill`;
+  - `engine/magic.py`: the lookup and the offer;
+  - `engine/progression.py`: lookups;
+  - `engine/state.py`;
+  - `engine/version.py`;
+  - `ui/cli/session.py`: `invented`;
+  - `prompts/narrator.md`: when to invent. Invent when the story needs a skill or a gap shows; never to win a fight in progress.
 - **Waits on:** S3.
 
 ### S8 Balance script
 
 - **Morgan tries:** read the first balance report in `docs/playtests/`.
 - **Checks that fail now:** J7.
-- **Files:** `scripts/balance_sim.py`, `tests/test_balance_sim.py`, the first report.
-- **Waits on:** S4 (S5 makes its numbers fuller but is not needed).
+- **Files:** `scripts/balance_sim.py`, `tests/test_balance_sim.py`, and the first report.
+- **Waits on:** S2 and S4. S5 makes its numbers fuller but is not needed.
 
-Order: S1, S2, S3, then S4 to S8 as their waits allow. S2 and S3 both touch `progression.py` only lightly and `combat.py` only in S3, so they can run together; S3 and S5 both edit `effects.py`, so not together.
+Order: S1, then S2 (the owner wants to try paths first), then S3, S4, S5, S6, S7 and S8 as their waits allow. Only S3 and S6 may run in parallel: they touch different files, apart from one line each in `version.py`.
 
 ## Verification
 
@@ -247,4 +339,4 @@ Order: S1, S2, S3, then S4 to S8 as their waits allow. S2 and S3 both touch `pro
 
 ## Open questions
 
-- None from the owner. Assumptions are labelled in Design; each build slice records them in DECISIONS as "Assumed".
+- None from the owner. Assumptions are labelled in Design (paths survive evolution; invented rarity; Sizing; the effects draft's numbers; the balance policy); each build slice records them in DECISIONS as "Assumed".
