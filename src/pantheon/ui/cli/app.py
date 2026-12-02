@@ -44,6 +44,7 @@ from pantheon.engine.oaths import (
     refuse,
     swear,
 )
+from pantheon.engine.paths import choose_path, path_name, path_style
 from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
@@ -236,12 +237,19 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     return lines
 
 
+def _path_text(state: GameState, data: GameData) -> str:
+    if state.path is None:
+        return ""
+    return f" · Path: {path_name(data, state.path)} ({path_style(data, state.path)})"
+
+
 def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
     lines = [
         f"[bold]{state.name}[/bold], {state.age}, {state.people}",
-        f"Class: {current.name if current else 'none'} · Profession: {state.profession or 'none'}",
+        f"Class: {current.name if current else 'none'}{_path_text(state, world.data)}"
+        f" · Profession: {state.profession or 'none'}",
         f"Tier {state.tier} · Level {state.level} · {format_date(date_of(state.day))}",
         _bar("HP", state.hp, state.max_hp),
         _bar("Mana", state.mana, state.max_mana),
@@ -536,6 +544,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "branch_chosen":
                 picked = _branch_name(data, p["branch"])
                 lines.append(f"[bold]Branch:[/bold] {picked}, a branch of {_element(data, p['affinity'])}")
+            case "path_offered":
+                named = [path_name(data, o) for o in p["options"]]
+                lines.append(f"[bold]Path:[/bold] choose {' or '.join(named)}, yours for good")
+            case "path_chosen":
+                lines.append(f"[bold]Path:[/bold] {path_name(data, p['path'])}")
             case "affinity_raised":
                 lines.append(
                     f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
@@ -706,6 +719,9 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_profession(sim, _pick(ask, console, "Choose your profession", professions))
     while sim.state.free_points > 0:
         allocate_point(sim, _pick(ask, console, "Place your free point", [(s, s) for s in STATS]))
+    if sim.state.path_offers:  # Before the skills: the held-back skill offers come with the pick.
+        paths = [(o, f"{path_name(data, o)}: {path_style(data, o)}") for o in sim.state.path_offers]
+        choose_path(sim, _pick(ask, console, "Your path: one of three, yours for good", paths))
     names = {s.id: s for s in data.skills}
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]

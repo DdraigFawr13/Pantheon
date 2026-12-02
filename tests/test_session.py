@@ -1106,6 +1106,31 @@ def test_d056_session_choose_branch_asks_and_records_it(game: Game, tmp_path: Pa
     assert state.branch == "thunder" and state.branch_offers == []
 
 
+def test_j2_session_choose_path_asks_and_records_it(game: Game, tmp_path: Path) -> None:
+    """Skills rework S2 (J2): `session choose path <id>`, listed with the due choices and on the screen."""
+    game.started()
+    events: list[EventRecord] = [
+        ("path_offered", {"class": "hexer", "options": ["malefic", "pactkeeper", "threadbinder"]})
+    ]
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    assert "path: malefic, pactkeeper, threadbinder" in game("status")[1]
+    out = tmp_path / "screen.json"
+    game("screen", str(out))
+    group = next(
+        g for g in json.loads(out.read_text(encoding="utf-8"))["choice_groups"] if g["kind"] == "path"
+    )
+    assert group["options"][2]["name"] == "Threadbinder" and group["options"][2]["detail"]
+    code, text = game("choose", "path", "reaper")
+    assert code != 0 and "choose malefic or pactkeeper or threadbinder" in text
+    code, text = game("choose", "path", "threadbinder")
+    assert code == 0, text
+    state, _ = game.state()
+    assert state.path == "threadbinder" and state.path_offers == []
+
+
 # M2.5 phone page S1 (docs/specs/phone-page.md, D-069): earlier turns, the roll moment, the sheet moment.
 
 

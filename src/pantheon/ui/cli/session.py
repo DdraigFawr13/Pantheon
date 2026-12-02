@@ -48,6 +48,7 @@ from pantheon.engine.oaths import (
     rerollable,
     strongest,
 )
+from pantheon.engine.paths import choose_path, path_missed, path_name, path_style
 from pantheon.engine.preview import (
     ODDS_MARKER,
     chance,
@@ -401,8 +402,11 @@ class Session:
             raise SessionError("Create the character first with `session create`.")
         data = self.world.data
         if data and (
-            talents.due(state) or talents.swap_due(state, data) or missed_skill_offers(state, data)
-        ):  # A Talent offer, the one swap (S2, D-079), or a missed class skill pick (D-080 (13)).
+            talents.due(state)
+            or talents.swap_due(state, data)
+            or missed_skill_offers(state, data)
+            or path_missed(state, data)
+        ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
             offer_missed_picks(sim)
@@ -842,6 +846,8 @@ class Session:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
         if state.branch_offers:
             due.append("branch: " + ", ".join(state.branch_offers))
+        if state.path_offers:
+            due.append("path: " + ", ".join(state.path_offers))
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         if state.talent_offers:
@@ -921,6 +927,12 @@ class Session:
                 "branch",
                 "Your affinity branches",
                 [(b.id, b.name, branch_rule(b, data)) for b in branch_list],
+            )
+        if state.path_offers:
+            group(
+                "path",
+                "Your path: one of three, yours for good",
+                [(o, path_name(data, o), path_style(data, o)) for o in state.path_offers],
             )
         if state.talent_offers:
             swap = talents.swap_open(state)
@@ -1037,6 +1049,7 @@ class Session:
             "skill": pick_skill,
             "discovery": choose_discovery,
             "branch": choose_branch,
+            "path": choose_path,
             "evolution": choose_evolution,
             "talent": talents.choose_talent,
             "talent_name": talents.name_talent,
@@ -1704,7 +1717,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     choose = steps.add_parser(
-        "choose", help="a player choice: offer, class, profession, point, skill, evolution"
+        "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
     choose.add_argument("kind")
     choose.add_argument("choice")

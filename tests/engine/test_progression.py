@@ -10,6 +10,7 @@ import pytest
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
+from pantheon.engine.paths import choose_path
 from pantheon.engine.progression import (
     RARITIES,
     absorb_shard,
@@ -155,6 +156,9 @@ def test_eng07_skill_offers_come_at_odd_levels_of_a_tier(level: int, offered: bo
     sim.emit("xp_gained", {"amount": xp_to_next(level - 1), "kind": "x", "reason": "x"})
     apply_tool(sim, "grant_xp", {"kind": "minor", "reason": "a push"})
     assert sim.state.level == level
+    assert bool(sim.state.path_offers) is (level == 5)  # Level 5 offers a path first (skills rework S2).
+    if sim.state.path_offers:
+        choose_path(sim, sim.state.path_offers[0])  # The level-5 skill offer comes with the pick (D-101 (3)).
     assert bool(sim.state.skill_offers) is offered
 
 
