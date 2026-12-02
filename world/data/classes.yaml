@@ -79,7 +79,7 @@
   name: Elementalist
   primary: intellect
   secondary: vigor
-  trait: "Attuned: choose Flame, Frost, Storm, Stone, Wind or Tide at awakening; spells of that element cost 20 % less mana and get +5"
+  trait: "Attuned: choose Flame, Frost, Storm, Stone, Wind or Water at awakening; spells of that element cost 20 % less mana and get +5"
   blurb: "Fire, frost, lightning, stone, wind or water, thrown hard. The classic battle-mage."
 - id: wildblood
   name: Wildblood

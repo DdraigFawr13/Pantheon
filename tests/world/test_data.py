@@ -30,7 +30,7 @@ def test_data_tables_load(world: World) -> None:
 def test_data_names_match_the_prose() -> None:
     data = load_data(WORLD / "data")
     rules, pantheon, peoples = _text("power_tiers.md"), _text("pantheon.md"), _text("peoples.md")
-    missing = [a for a in data.affinities.all_named() if a.capitalize() not in rules]
+    missing = [a for a in data.affinities.all_named() if data.affinities.label(a) not in rules]
     missing += [c.name for c in data.classes if c.name not in rules]
     missing += [o.name for o in data.oaths if o.name not in rules]
     missing += [p.capitalize() for p in data.professions.all() if p.capitalize() not in rules]
