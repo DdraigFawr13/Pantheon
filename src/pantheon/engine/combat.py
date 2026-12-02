@@ -155,6 +155,10 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
 def _hurt(sim: Simulation, percent: int, reason: str) -> int:
     state = sim.state
     amount = min(math.ceil(state.max_hp * percent / 100), state.hp)
+    if amount and amount >= state.hp and talents.stands_left(state, sim.rules.data):
+        # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
+        sim.emit("last_stand", {"talent": state.talent, "name": talents.label(state, sim.rules.data)})
+        amount = state.hp - 1
     if amount:
         sim.emit(
             "effect_applied", {"kind": "damage", "amount": amount, "source": "exchange", "reason": reason}
@@ -519,7 +523,11 @@ def resolve_exchange(
     if ended is None:
         words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
+    stands = state.fight.stands_used
     damage = _hurt(sim, percent, "blows in the exchange")
+    if state.fight.stands_used != stands:
+        name = talents.label(state, sim.rules.data)
+        words.append(f"A blow that would bring the character down does not: {name} stays up at 1 HP.")
     if damage:
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
         if ended is None and not state.downed:

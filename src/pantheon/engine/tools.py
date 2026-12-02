@@ -349,6 +349,9 @@ class FightMove(_Args):
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")
     pay_with_hp: bool = Field(default=False, description="Surge only: pay the skill's mana cost in HP.")
+    pay_with_stamina: bool = Field(
+        default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
+    )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
 
 
@@ -395,6 +398,9 @@ class Cast(_Args):
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
+    pay_with_stamina: bool = Field(
+        default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
+    )
 
 
 class SuggestedAction(_Args):
@@ -1302,27 +1308,42 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     cost = skill_cost(state, data, skill)
     if talents.free_cast(state, data, skill):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
-    if args.pay_with_hp:
+    if args.pay_with_stamina:
+        if args.pay_with_hp:
+            raise Rejected("pay a cost one way: HP or stamina")
+        pool = _swap_pool(state, data, skill)
+        current, maximum = state.stamina, state.max_stamina
+    elif args.pay_with_hp:
         trait = trait_of(state, data)
         if trait is None or not trait.hp_for_mana or skill.pool != "mana":
             raise Rejected("only a Surge can pay a mana cost in HP")
         if state.hp <= cost:
             raise Rejected(f"paying {cost} HP would drop the character")
         return "hp", cost, 0
-    current, maximum = (
-        (state.mana, state.max_mana) if skill.pool == "mana" else (state.stamina, state.max_stamina)
-    )
+    else:
+        pool = skill.pool
+        current, maximum = (
+            (state.mana, state.max_mana) if skill.pool == "mana" else (state.stamina, state.max_stamina)
+        )
     after = current - cost
     if after >= 0:
-        return skill.pool, cost, 0
+        return pool, cost, 0
     if not args.overspend:
-        raise Rejected(
-            f"{args.skill} costs more {skill.pool} than is left; the player must choose to overspend"
-        )
+        raise Rejected(f"{args.skill} costs more {pool} than is left; the player must choose to overspend")
     percent = math.ceil(-after * 100 / maximum) if maximum else 100
     if percent > data.combat.overspend_limit_percent:
         raise Rejected(f"{args.skill} would overspend past the limit")
-    return skill.pool, cost, percent
+    return pool, cost, percent
+
+
+def _swap_pool(state: GameState, data: GameData, skill: Skill) -> str:
+    """Iron Breath (`pool_swap`, D-084): the pool a mana cost may be paid from instead, or Rejected."""
+    pool = talents.pays_from(state, data)
+    if pool is None:
+        raise Rejected("only an Iron Breath Talent pays a mana cost from stamina")
+    if skill.pool != "mana":
+        raise Rejected(f"{skill.name} costs {skill.pool}; Iron Breath pays only mana costs")
+    return pool
 
 
 def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
@@ -1336,12 +1357,22 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
         sim.emit("effect_applied", {"kind": "damage", "amount": cost, "source": "surge", "reason": name})
         pool, cost = None, 0
     free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
+    swapped = args.pay_with_stamina and not free
     sim.emit(
         "skill_spent",
-        {"skill": name, "pool": pool, "cost": cost, "cooldown": cooldown, **({"free": True} if free else {})},
+        {
+            "skill": name,
+            "pool": pool,
+            "cost": cost,
+            "cooldown": cooldown,
+            **({"free": True} if free else {}),
+            **({"swapped": True} if swapped else {}),
+        },
     )
     if not overspent:
         return None
+    if swapped and talents.params(sim.state, sim.rules.data).get("no_backlash"):
+        return None  # Iron Breath's Tier 3 facet: overspending the pool it pays from brings no backlash.
     row = magic.roll_backlash(sim, name, pool, args.stat, overspent)
     if row == "injury":
         injure(sim, f"overspending {name}")
@@ -1398,11 +1429,16 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         )
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
+    if args.pay_with_stamina:
+        if skill.pool is None:
+            raise Rejected(f"{skill.name} costs nothing to pay")
+        _swap_pool(state, data, skill)
     if skill.pool is not None:
-        left = state.mana if skill.pool == "mana" else state.stamina
+        pool = "stamina" if args.pay_with_stamina else skill.pool
+        left = state.mana if pool == "mana" else state.stamina
         if skill_cost(state, data, skill) > left:
             raise Rejected(
-                f"{args.skill} costs more {skill.pool} than is left, and nobody overspends outside a fight"
+                f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight"
             )
     tier = args.challenge_tier
     if purpose.id == "mend":
@@ -1497,8 +1533,9 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
         "skill_spent",
         {
             "skill": skill.id,
-            "pool": skill.pool,
+            "pool": "stamina" if args.pay_with_stamina else skill.pool,
             "cost": skill_cost(state, data, skill) if skill.pool else 0,
+            **({"swapped": True} if args.pay_with_stamina else {}),
             "cooldown": 0,
             "affinity": skill.affinity,
             "form": skill.form,
