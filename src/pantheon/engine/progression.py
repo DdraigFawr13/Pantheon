@@ -9,7 +9,7 @@ from pantheon.engine import talents
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.world.schemas import RARITIES, Evolution, GameData, Skill
+from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
 _SKILL_CAP_BY_TIER = {0: 1, 1: 2, 2: 3, 3: 4}
@@ -66,11 +66,22 @@ def missed_skill_offers(state: GameState, data: GameData) -> int:
     return max(0, reached - held - len(state.skill_offers))
 
 
+def open_class_affinity(sim: Simulation) -> None:
+    """The class's affinity opens at rank 1 if the character lacks it (D-087). A save from before it gets it
+    at the next turn's start, through `offer_missed_picks`."""
+    cls = sim.rules.data.class_of(sim.state.class_id)
+    base = sim.rules.data.class_of(cls.from_class) if isinstance(cls, Evolution) else cls
+    affinity = base.affinity if isinstance(base, BaseClass) else None
+    if affinity is not None and not sim.state.affinities.get(affinity):
+        sim.emit("affinity_raised", {"affinity": affinity, "rank": 1})
+
+
 def offer_missed_picks(sim: Simulation) -> None:
     """At a turn's start, outside fights: each class skill offer the character missed, while the class has
     skills its affinities allow (D-080 (13))."""
     if sim.state.fight is not None:
         return
+    open_class_affinity(sim)
     for _ in range(missed_skill_offers(sim.state, sim.rules.data)):
         before = len(sim.state.skill_offers)
         _offer_class_skills(sim)

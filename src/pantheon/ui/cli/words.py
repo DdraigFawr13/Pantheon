@@ -130,4 +130,5 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
             does += f" and reaches {size['extra_targets']} more foe"
     uses = [p.id for p in data.purposes if skill.form in p.forms]
     outside = f" Outside fights: {', '.join(uses)}." if uses else ""
-    return f"{' · '.join(head)}. {does}.{outside}"
+    flavour = f" {skill.blurb}" if skill.blurb else ""
+    return f"{' · '.join(head)}. {does}.{outside}{flavour}"

@@ -78,7 +78,7 @@ Spells cost mana; martial skills cost stamina. Pools refill fully after a rest a
 
 ## Classes
 
-At awakening (Level 1, at creation) the character takes a **base class**. A class gives stat gains per level, the skills it offers, and one **signature trait**.
+At awakening (Level 1, at creation) the character takes a **base class**. A class gives stat gains per level, the skills it offers, one **signature trait** and, for most classes, one affinity opened at rank 1 when the class is chosen (`world/data/classes.yaml`; the Elementalist's attunement opens its element).
 
 | Base class | Primary / secondary | Signature trait |
 |---|---|---|
