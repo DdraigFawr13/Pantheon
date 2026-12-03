@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from pantheon.engine import talents
+from pantheon.engine import rival, talents
 from pantheon.engine.progression import (
     offer_missed_picks,
     offer_skills,
@@ -132,6 +132,7 @@ def choose_profession(sim: Simulation, profession: str) -> None:
     if profession not in sim.rules.data.professions.all():
         raise Rejected(f"unknown profession: {profession}")
     sim.emit("profession_chosen", {"profession": profession})
+    rival.introduce(sim)  # The other survivor of the fall steps forward (D-124).
 
 
 def choose_attunement(sim: Simulation, element: str) -> None:

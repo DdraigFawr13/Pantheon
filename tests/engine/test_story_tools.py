@@ -76,7 +76,7 @@ def test_eng02_introduce_npc_records_and_shows_the_person() -> None:
     result = apply_tool(sim, "introduce_npc", TAM)
     assert result.accepted, result.reason
     assert [t for t, _ in sim.events[before:]] == ["npc_introduced"]
-    npc = sim.state.npcs[0]
+    npc = sim.state.npcs[-1]  # The rival came first, at the profession choice (D-124).
     assert (npc.id, npc.name, npc.role, npc.tier, npc.disposition, npc.turn) == (
         "tam",
         "Tam",
@@ -94,10 +94,6 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     assert reason(sim, "introduce_npc", {**TAM, "name": "tam"}) == "Tam is already known"
     assert reason(sim, "introduce_npc", {**TAM, "name": "Tam the Rifter"}) == "Tam is already known"
     assert (
-        reason(sim, "introduce_npc", {**TAM, "name": "Pell"})
-        == "Edric Pell is already known (regions.yaml notables)"
-    )
-    assert (
         reason(sim, "introduce_npc", {**TAM, "name": "Stranger", "tier": 4})
         == "nobody above Tier 3 lives in The Ford Reaches (regions.yaml cap)"
     )
@@ -110,7 +106,15 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Ilse"}).accepted
     assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Odo"}).accepted
     assert reason(sim, "introduce_npc", {**TAM, "name": "Garth"}) == "at most 2 people a turn"
-    assert [n.name for n in sim.state.npcs] == ["Tam", "Ilse", "Odo"]
+    sim = next_turn(sim)
+    met = apply_tool(sim, "introduce_npc", {**TAM, "name": "Pell"})  # A canon person: their card (D-124).
+    assert met.accepted and (met.data["name"], met.data["tier"], met.data["role"]) == (
+        "Edric Pell",
+        3,
+        "Tallyhouse Registrar",
+    )
+    assert reason(sim, "introduce_npc", {**TAM, "name": "Pell"}) == "Edric Pell is already known"
+    assert [n.name for n in sim.state.npcs] == ["Sorrel Calloway", "Tam", "Ilse", "Odo", "Edric Pell"]
 
 
 def test_eng02_introduce_location_records_once_and_knows_the_map() -> None:
@@ -196,8 +200,9 @@ def test_src01_tool_descriptions_read_regions_and_tier_cap_from_canon() -> None:
 @pytest.mark.parametrize("bad", [{"disposition": "furious"}, {"tier": 9}, {"name": "A"}, {"role": ""}])
 def test_eng02_introduce_npc_rejects_malformed_arguments(bad: dict[str, Any]) -> None:
     sim = sworn()
+    before = list(sim.state.npcs)
     assert not apply_tool(sim, "introduce_npc", {**TAM, **bad}).accepted
-    assert not sim.state.npcs
+    assert sim.state.npcs == before
 
 
 # S3: clocks with causes (J6, J7).

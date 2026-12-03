@@ -9,11 +9,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import rifts, talents
+from pantheon.engine import rifts, rival, talents
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
-from pantheon.engine.oaths import oath_view
+from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.engine.traits import trait_of
 from pantheon.memory import budget
@@ -25,6 +25,7 @@ _CANON_CORE = ("overview", "power_tiers", "pantheon")
 _OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is retrieved (M3 S2).
 _PROMPT = Path(__file__).resolve().parents[3] / "prompts" / "narrator.md"
 _MAX_HOOKS_SHOWN = 12
+_MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
 SCENE_LENGTH = "150 to 250 words"  # The one home of the scene length (D-033 as amended by D-052).
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
@@ -165,6 +166,30 @@ def _beat_line(world: World, beat_id: str) -> str:
     )
 
 
+def _rival_lines(state: GameState, data: GameData) -> list[str]:
+    """The rival's card and a due scene (D-124). Their Level is engine data and may be told."""
+    found = rival.rival_of(data, state)
+    if found is None:
+        return []
+    classes = {c.id: c.name for c in data.classes}
+    gods = {g.id: g.name for g in data.gods}
+    god = f"sworn to {gods[state.rival_god]}" if state.rival_god in gods else "sworn to no god yet"
+    kind = classes.get(state.rival_class or "", "")
+    lines = [
+        f"Rival: {found.name}, {kind}, Level {rival.level(state, found)}, {god}; {found.sketch}; "
+        f"talks {found.voice}; wants {found.wants}. "
+        f"They cannot be brought down before Tier {found.protected_below_tier}."
+    ]
+    scene = rival.due_scene(state, data)
+    if scene is not None:
+        lines.append(
+            f"A rival scene is due ({scene.id}); stage it when the scene allows, never announce it, and keep "
+            f"it out of suggest_actions: {scene.text} When it has happened, call record_beat with beat_id "
+            f"{scene.id} and outcome done."
+        )
+    return lines
+
+
 def due_material(state: GameState, world: World) -> str:
     assert world.data is not None
     lines = []
@@ -222,6 +247,27 @@ def due_material(state: GameState, world: World) -> str:
         f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}."
         for h in open_hooks[-_MAX_HOOKS_SHOWN:]
     ]
+    residents = [n for n in world.data.regions.notables if n.place is not None and n.place == state.place]
+    if residents:
+        lines.append(
+            "People who live here (canon; introduce_npc one when they first appear; keep their roles):"
+        )
+        lines += [
+            f"- {n.name}, {n.role}, Tier {n.tier}, starts {n.disposition}"
+            + (f"; talks {n.voice}" if n.voice else "")
+            + (f"; wants {n.wants}" if n.wants else "")
+            for n in residents
+        ]
+    lines += _rival_lines(state, world.data)
+    sworn = {o.god for o in world.data.oaths if o.id in state.oaths}
+    for hand in world.data.gods:
+        if hand.id in sworn and petition_due(state, world.data, hand.id):
+            picks = petition_templates(state, world.data, hand.id)[:_MAX_PETITIONS_SHOWN]
+            lines.append(
+                f"{hand.name} may send a small petition through a Vessel or an omen when the scene allows "
+                "(send_petition with god and template):"
+            )
+            lines += [f"- {t.id} ({t.kind}): {t.ask}" for t in picks]
     if state.npcs:
         lines.append("Known people:")
         lines += [
