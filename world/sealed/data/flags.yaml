@@ -9,7 +9,7 @@ flags:
   - key: sealed_a_trace_ready
     kind: bool
     set_by: engine
-    when: "the first bounty_completed event in the Ford Reaches (world/sealed/sealed_a.md, Engine flags)"
+    when: "the first bounty recorded done (record_beat) while the character is in the Ford Reaches (world/sealed/sealed_a.md, Engine flags)"
   - key: sealed_a_trace_seen
     kind: bool
     set_by: beat

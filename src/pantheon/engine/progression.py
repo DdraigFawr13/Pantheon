@@ -119,6 +119,9 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
 
 
 def _absorb_affinity(sim: Simulation, target: str) -> None:
+    listed = sim.rules.data.affinities
+    if target not in (*listed.basic, *listed.rare):  # No command takes an unlisted affinity (D-012).
+        raise Rejected(f"{target} is not an affinity the Ledger lists")
     rank = sim.state.affinities.get(target, 0)
     if rank >= affinity_cap(sim.state):
         raise Rejected(f"{target} is at its cap of {affinity_cap(sim.state)}")

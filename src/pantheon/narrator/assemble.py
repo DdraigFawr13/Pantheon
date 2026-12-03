@@ -17,6 +17,7 @@ from pantheon.engine.oaths import oath_view
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.traits import trait_of
 from pantheon.memory import budget
+from pantheon.sealed import trace
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
@@ -124,6 +125,21 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
     }
 
 
+def _beat_line(world: World, beat_id: str) -> str:
+    """A due authored beat: its own text, quietly, and how to mark it (D-120). The only sealed text that ever
+    reaches the narrator, and only while the beat is due (NAR-02, WLD-04)."""
+    body = " ".join(
+        line.strip()
+        for line in world.by_id(beat_id).body.splitlines()
+        if line.strip() and not line.startswith("#")
+    )
+    return (
+        f"A quiet beat is due ({beat_id}); stage it when the scene allows, never announce it, and keep it "
+        f"out of suggest_actions: {body} When it has happened, call record_beat with beat_id {beat_id} and "
+        "outcome done."
+    )
+
+
 def due_material(state: GameState, world: World) -> str:
     assert world.data is not None
     lines = []
@@ -174,6 +190,8 @@ def due_material(state: GameState, world: World) -> str:
             f"{i.id} ({i.name}, {format_cp(i.value_cp)})" for i in world.data.items if not i.oath_item
         )
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
+    if trace.due(state):
+        lines.append(_beat_line(world, trace.BEAT_ID))
     open_hooks = [h for h in state.hooks if not h.resolved]
     lines += [
         f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}."

@@ -50,6 +50,6 @@ At the same tier, Margin is never simply stronger than Oath magic: it removes op
 
 ## Engine flags
 
-- `flags.unwritten_path`: set by the engine when the opening resolves with no Oath sworn.
-- `flags.sealed_a_trace_ready`: set by the engine on the first `bounty_completed` event in the Ford Reaches.
+- `flags.unwritten_path`: set by the engine only for a character created as Unwritten, or by an old save's refused Dual Offer (public `world/data/flags.yaml`).
+- `flags.sealed_a_trace_ready`: set by the engine on the first bounty recorded done (`record_beat`) while the character is in the Ford Reaches. The trace beat is due only while the character is in the Ford Reaches.
 - `flags.sealed_a_trace_seen`: set by the trace beat itself when it fires (`record_beat`), not by narrator prose. The beat stays due until it fires.
