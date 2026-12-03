@@ -78,7 +78,9 @@ def test_regions_match_geography(world: World) -> None:
             continue
         listed = world.data.regions.region_of(places[_names(name)].region)
         assert listed is not None and _names(listed.name) == _names(region)
-    assert [(n.name, n.tier) for n in world.data.regions.notables] == [("Edric Pell", 3)]
+    pell = world.data.regions.notables[0]  # geography.md's one named Tier 3; the rest are D-124's townsfolk.
+    assert (pell.name, pell.tier, pell.place) == ("Edric Pell", 3, "cinder_ford")
+    assert all(n.tier <= 3 and n.place == "cinder_ford" for n in world.data.regions.notables)
 
 
 def test_d059_god_factions_must_match_factions_yaml(tmp_path: Path) -> None:

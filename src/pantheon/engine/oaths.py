@@ -7,9 +7,9 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome, resolve_check
 from pantheon.engine.hooks import add_engine_hook
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
-from pantheon.world.schemas import OATH_LEVELS, GameData, Gift, God, Oath, OathLevel
+from pantheon.world.schemas import OATH_LEVELS, GameData, Gift, God, Oath, OathLevel, PetitionTemplate
 
 BOON_CHOICES = ("weapon", "shield")
 _BOON_SLOT = {"weapon": "weapon", "shield": "armour"}
@@ -112,6 +112,7 @@ def _rival_hook(sim: Simulation, sworn_god: str) -> None:
     data = sim.rules.data
     others = sorted(g.id for g in data.gods if g.id != sworn_god)
     rival = god_of(data, others[sim.rng.roll("rival", len(others)) - 1])
+    sim.emit("rival_chosen", {"god": rival.id, "reason": "first Oath sworn"})
     add_engine_hook(
         sim,
         f"A rival who survived the fall has caught {rival.name}'s eye",
@@ -421,3 +422,32 @@ def apply_breaking_choice(sim: Simulation, oath_id: str) -> int:
     then rolls. Returns the atonement hook's id."""
     oath = breakable(sim.state, sim.rules.data, oath_id)
     return breach(sim, oath.id, "choice", f"chose to break the {oath.name}")
+
+
+def _small_petitions(state: GameState, god_id: str) -> list[Hook]:
+    return [h for h in state.hooks if h.petition_god == god_id and not h.oath_hook]
+
+
+def petition_wait(state: GameState, data: GameData, god_id: str) -> int:
+    """Days before a god may send its next small petition: `gap_days` after the last closed (M3.5 item 4)."""
+    closed = [h.closed_day for h in _small_petitions(state, god_id) if h.closed_day is not None]
+    if not closed:
+        return 0
+    return max(0, max(closed) + data.rewards.petition.gap_days - state.day)
+
+
+def petition_templates(state: GameState, data: GameData, god_id: str) -> list[PetitionTemplate]:
+    """The god's templates not yet sent; once all have been sent, all are open again."""
+    mine = [t for t in data.petitions if t.god == god_id]
+    sent = {h.petition_template for h in _small_petitions(state, god_id)}
+    fresh = [t for t in mine if t.id not in sent]
+    return fresh or mine
+
+
+def petition_due(state: GameState, data: GameData, god_id: str) -> bool:
+    """A sworn god with templates, no open small petition and no wait left may send one now."""
+    if not any(t.god == god_id for t in data.petitions):
+        return False
+    if any(not h.resolved for h in _small_petitions(state, god_id)):
+        return False
+    return petition_wait(state, data, god_id) == 0

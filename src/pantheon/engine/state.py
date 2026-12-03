@@ -42,6 +42,8 @@ class Hook(BaseModel):
     atones: str | None = None  # An atonement petition for this breached Oath (D-059).
     burden_test: str | None = None  # A god's test of this Oath's Burden (S5).
     oath_request: str | None = None  # favour or trial: a petition to raise the main Oath (S4).
+    petition_template: str | None = None  # The petitions.yaml template it was drawn from (M3.5 item 4).
+    closed_day: int | None = None  # The day a petition closed, granted, refused or lapsed.
 
     @property
     def oath_hook(self) -> bool:
@@ -241,6 +243,10 @@ class GameState(BaseModel):
     dead: bool = False
     attunement: str | None = None
     npcs: list[Npc] = Field(default_factory=list)
+    rival_god: str | None = None  # The god whose eye the rival caught at the first Oath (M3.5 item 4).
+    rival_class: str | None = None  # Set when the engine introduces the rival (D-124).
+    rival_rumour_day: int | None = None  # The day of the last rumour of the rival (D-124).
+    rival_rumours: int = 0  # Rumours of the rival so far; picks the next template in turn.
     locations: list[Location] = Field(default_factory=list)
     short_rests: int = 0  # Short rests since the last full rest (G-15).
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
@@ -739,7 +745,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "hook_closed":
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
         case "petition_resolved":
-            next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
+            closed = next(h for h in state.hooks if h.id == payload["hook_id"])
+            closed.resolved, closed.closed_day = True, state.day
             if "trial_after" in payload:  # A Chosen Trial closed ungranted or lapsed (D-059 Levels).
                 state.trial_after = payload["trial_after"]
         case "time_advanced":
@@ -780,7 +787,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "beat_recorded":
             state.beats[payload["beat"]] = payload["outcome"]
             for hook in state.hooks:
-                if hook.id == payload["hook_id"]:
+                if hook.id == payload.get("hook_id"):
                     hook.resolved = True
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
@@ -790,6 +797,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             next(n for n in state.npcs if n.id == payload["id"]).disposition = payload["to"]
         case "spell_worked":
             pass
+        case "rival_chosen":
+            state.rival_god = payload["god"]
+        case "rival_introduced":
+            state.rival_class = payload["class_id"]
+        case "rival_rumoured":
+            state.rumours.append(payload["text"])
+            state.rival_rumour_day, state.rival_rumours = payload["day"], state.rival_rumours + 1
         case "location_introduced":
             state.locations.append(Location(**payload))
         case "actions_suggested":
