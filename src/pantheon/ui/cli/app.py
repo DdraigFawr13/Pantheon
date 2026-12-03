@@ -818,7 +818,9 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
     console.print(f"[bold]Exchange {state.fight.exchange}[/bold]")
     for foe in state.fight.standing:
         hits = f"{foe.hits_left} hit{'s' if foe.hits_left > 1 else ''} left"
-        console.print(f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent)}")
+        console.print(
+            f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
+        )
     if state.downed:
         console.print(f"  [red bold]You are Downed.[/red bold] Last Breaths: {state.last_breath}")
 

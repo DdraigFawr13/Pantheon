@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import rifts, talents
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -57,6 +57,27 @@ def _speciality_view(state: GameState, data: GameData | None) -> dict[str, Any]:
     }
 
 
+def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
+    """Inside a rift: the floor, its tier and feature, whether it is clear, and the foe kinds it holds."""
+    found = rifts.current(state, data)
+    if found is None:
+        return {}
+    rift, floor = found
+    kinds = [data.foe_of(f) for f in floor.foes]
+    return {
+        "rift": {
+            "name": rift.name,
+            "floor": floor.n,
+            "floor_name": floor.name,
+            "tier": floor.tier,
+            **({"feature": floor.feature} if floor.feature else {}),
+            "clear": rifts.is_clear(state, rift, floor.n),
+            "fight_won": state.rift is not None and state.rift.won,
+            "foe_kinds": [f"{k.id}: {k.name}, Tier {k.tier} {k.threat}" for k in kinds if k],
+        }
+    }
+
+
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
@@ -92,6 +113,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "standing": state.standing,
         "region": state.region,
         **({"place": state.place} if state.place else {}),
+        **(_rift_view(state, data) if data and state.rift else {}),
         **({"injuries": [i.model_dump() for i in state.injuries]} if state.injuries else {}),
         **({"strains": state.strains} if state.strains else {}),  # Backlash, until a full rest (magic S4).
         **({"exhausted": True} if state.exhausted else {}),
@@ -125,7 +147,8 @@ def due_material(state: GameState, world: World) -> str:
     if state.fight is not None:
         lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
         lines += [
-            f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, shows {intent_label(world.data, f.intent)}"
+            f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, "
+            f"shows {intent_label(world.data, f.intent, f.kind)}"
             + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
             + ("; sensed" if f.sense_bonus else "")
             + "."

@@ -46,18 +46,25 @@ _INJURY_AMOUNT = 10
 _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
 
 
-def _draw_intent(sim: Simulation) -> str:
-    intents = sim.rules.data.combat.intents
-    roll = sim.rng.roll("combat", sum(i.weight for i in intents))
-    for intent in intents:
-        roll -= intent.weight
+def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
+    """Draw an intent kind: from the foe kind's own weights when it has them (D-116), else the shared list."""
+    data = sim.rules.data
+    own = data.foe_of(kind)
+    weights = [(i.kind, i.weight) for i in own.intents] if own and own.intents else []
+    weights = weights or [(i.id, i.weight) for i in data.combat.intents]
+    roll = sim.rng.roll("combat", sum(w for _, w in weights))
+    for intent_id, weight in weights:
+        roll -= weight
         if roll <= 0:
-            return intent.id
+            return intent_id
     raise AssertionError("weights add up to the roll's range")  # pragma: no cover
 
 
-def intent_label(data: GameData, intent_id: str) -> str:
-    return next(i.label for i in data.combat.intents if i.id == intent_id)
+def intent_label(data: GameData, intent_id: str, kind: str | None = None) -> str:
+    """How an intent shows: the foe kind's own words for it (D-116), else the shared label."""
+    own = data.foe_of(kind)
+    words = next((i.label for i in own.intents if i.kind == intent_id), None) if own else None
+    return words or next(i.label for i in data.combat.intents if i.id == intent_id)
 
 
 def start_fight(
@@ -66,6 +73,7 @@ def start_fight(
     ambush: bool = False,
     tracked: bool = False,
     affinities: Sequence[str | None] = (),
+    kinds: Sequence[str | None] = (),
 ) -> dict[str, Any]:
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
@@ -89,12 +97,13 @@ def start_fight(
             "tier": tier,
             "threat": threat,
             "hits_left": table.threats[threat].hits,
-            "intent": _draw_intent(sim),
+            "intent": _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
             **(
                 {"affinity": affinities[number - 1]}
                 if number <= len(affinities) and affinities[number - 1]
                 else {}
             ),
+            **({"kind": kinds[number - 1]} if number <= len(kinds) and kinds[number - 1] else {}),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
@@ -219,7 +228,7 @@ def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
     if foe.intent_queue:
         used.append(foe.id)
         return foe.intent_queue[0]
-    return _then(sim.rules.data, foe.intent) or _draw_intent(sim)
+    return _then(sim.rules.data, foe.intent) or _draw_intent(sim, foe.kind)
 
 
 def _end_exchange(
@@ -288,7 +297,7 @@ def _next_intents(sim: Simulation) -> str:
     if fight is None:
         return "The fight is over."
     data = sim.rules.data
-    shown = "; ".join(f"{f.name} now shows {intent_label(data, f.intent)}" for f in fight.standing)
+    shown = "; ".join(f"{f.name} now shows {intent_label(data, f.intent, f.kind)}" for f in fight.standing)
     return f"{shown}. Show this at the end of the scene."
 
 
@@ -678,7 +687,7 @@ def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     intents: list[str] = []
     last = foe.intent
     for _ in range(count):  # Foreseen intents follow the same `then` rule as play (D-080 (4)).
-        last = _then(data, last) or _draw_intent(sim)
+        last = _then(data, last) or _draw_intent(sim, foe.kind)
         intents.append(last)
     sim.emit("intents_foreseen", {"foe": foe.id, "name": foe.name, "intents": intents})
     return {"foe": foe.id, "intents": intents}
@@ -723,6 +732,8 @@ def _die(sim: Simulation) -> None:
     shrine = sim.rules.data.regions.place_of(state.last_shrine)  # G-45: back at the last shrine.
     where = {"place": shrine.id, "name": shrine.name, "region": shrine.region} if shrine else {}
     sim.emit("reckoning", {"count": count, **where})
+    if state.rift is not None:  # The shrine is outside; the floor is left behind (D-116).
+        sim.emit("rift_left", {"rift": state.rift.rift, "reason": f"Reckoning {count}"})
     if state.fight is not None:
         sim.emit("fight_ended", {"result": "reckoning"})
 

@@ -650,6 +650,51 @@ class Bounty(_Strict):
     rumour_failed: str
 
 
+class FoeIntent(_Strict):
+    """A foe's own way of showing one of the three intent kinds (combat.yaml `intents`), with its weight."""
+
+    kind: str = Field(pattern=_ID)
+    label: str
+    weight: int = Field(gt=0)
+
+
+class FoeKind(_Strict):
+    """A kind of foe from `foes.yaml` (G-33): its tier, threat, element, Codex line, intents and drops."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    tier: int = Field(ge=0, le=8)
+    threat: str
+    affinity: str | None = None
+    codex: str = ""
+    intents: tuple[FoeIntent, ...] = ()
+    drops: tuple[str, ...] = ()
+
+
+class RiftFloor(_Strict):
+    n: int = Field(ge=1)
+    tier: int = Field(ge=0, le=8)
+    name: str
+    text: str = ""
+    feature: str = ""
+    foes: tuple[str, ...]
+
+
+class Rift(_Strict):
+    """A rift from `rifts.yaml` (M3.5): floors in order, each with its tier and foe kinds (D-116)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    place: str  # A place id in regions.yaml; the rift is entered there.
+    affinity: str | None = None
+    floor_xp: str = "major"  # The XP kind a cleared floor pays.
+    refill_days: int = Field(default=7, gt=0)  # A cleared floor fills again this many days later.
+    floors: tuple[RiftFloor, ...]
+
+    def floor(self, n: int) -> RiftFloor | None:
+        return next((f for f in self.floors if f.n == n), None)
+
+
 class Region(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -812,6 +857,8 @@ class GameData(_Strict):
     items: tuple[Item, ...] = ()
     titles: tuple[Title, ...] = ()
     evolutions: tuple[Evolution, ...] = ()
+    foes: tuple[FoeKind, ...] = ()
+    rifts: tuple[Rift, ...] = ()
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)
@@ -840,6 +887,12 @@ class GameData(_Strict):
 
     def effect_of(self, effect_id: str) -> Effect | None:
         return next((e for e in self.effects if e.id == effect_id), None)
+
+    def foe_of(self, foe_id: str | None) -> FoeKind | None:
+        return next((f for f in self.foes if f.id == foe_id), None)
+
+    def rift_of(self, rift_id: str | None) -> Rift | None:
+        return next((r for r in self.rifts if r.id == rift_id), None)
 
     def item_of(self, item_id: str) -> Item | None:
         return next((i for i in self.items if i.id == item_id), None)
