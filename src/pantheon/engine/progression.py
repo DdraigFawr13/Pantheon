@@ -196,9 +196,45 @@ def fuse_fragments(sim: Simulation, kind: str, target: str) -> None:
     if len(matches) < needed:
         raise Rejected(f"fusing takes {needed} fragments of a kind")
     rarity = state.shards[matches[0]].rarity
+    skills: tuple[str, ...] = ()
+    if kind == "skill":  # Fused skill fragments offer three of the element's skills (D-123).
+        if state.shard_offer is not None:
+            raise Rejected("pick a skill from the last fused fragments first")
+        skills = sim.rules.data.shard_skills(target, rarity)
+        if not skills:
+            raise Rejected(f"no {rarity} {target} skill can be taught by a shard yet")
     for index in reversed(matches[:needed]):  # From the end, so earlier places stay valid.
         sim.emit("shard_used", {"index": index})
+    if kind == "skill":
+        offered = sim.rng.choose_distinct("world", skills, min(_OFFER_SIZE, len(skills)))
+        sim.emit("shard_offered", {"element": target, "rarity": rarity, "skills": list(offered)})
+        return
     sim.emit("shard_gained", {"kind": kind, "target": target, "rarity": rarity, "fragment": False})
+
+
+def pick_shard_skill(sim: Simulation, skill: str) -> None:
+    """Take one skill from fused skill fragments' offer: it becomes a skill shard to absorb (D-123)."""
+    offer = sim.state.shard_offer
+    if offer is None:
+        raise Rejected("no fused fragments are waiting for a pick")
+    if skill not in offer.skills:
+        raise Rejected(f"pick one of: {', '.join(offer.skills)}")
+    sim.emit("shard_offer_taken", {"skill": skill})
+    sim.emit("shard_gained", {"kind": "skill", "target": skill, "rarity": offer.rarity, "fragment": False})
+
+
+def random_skill_shard(sim: Simulation, element: str | None, rarity: str, reason: str) -> str | None:
+    """A whole skill shard of a random catalogue skill (a closed core, an elite's remains; D-123). An element
+    with none at that rarity falls back to every element's."""
+    data = sim.rules.data
+    pool = data.shard_skills(element, rarity) if element else ()
+    if not pool:
+        pool = tuple(s for a in data.affinities.basic for s in data.shard_skills(a, rarity))
+    if not pool:
+        return None
+    skill = sim.rng.choose_distinct("loot", pool, 1)[0]
+    sim.emit("shard_gained", {"kind": "skill", "target": skill, "rarity": rarity, "fragment": False})
+    return skill
 
 
 def grant_title(sim: Simulation, title_id: str, witness: str) -> None:

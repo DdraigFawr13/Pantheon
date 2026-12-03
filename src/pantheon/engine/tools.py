@@ -280,6 +280,13 @@ class GatherArgs(_Args):
     reason: str
 
 
+class BuyShard(_Args):
+    """At a Tallyhouse, buy a Common skill shard of any element at list price. Never affinity shards."""
+
+    skill: str = Field(description="The skill the shard teaches: a Common skill of any element.")
+    reason: str
+
+
 class SellShard(_Args):
     """At a Tallyhouse, sell one held shard or fragment. The engine sets the price: half the list price."""
 
@@ -1398,6 +1405,25 @@ def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
+def _buy_shard(sim: Simulation, args: BuyShard) -> dict[str, Any]:
+    """Owner's form prof1 (D-123): the Tallyhouse sells Common skill shards, never affinity shards."""
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
+        raise Rejected("nobody trades in a fight")
+    skill = next((s for s in data.skills if s.id == args.skill.strip().lower()), None)
+    if skill is None or skill.affinity is None or skill.id not in data.shard_skills(skill.affinity, "common"):
+        raise Rejected(f"the Tallyhouse sells no shard of {args.skill}; only Common skills of an element")
+    price = data.rewards.shard_sale.shard_cp["common"]
+    if state.purse_cp < price:
+        raise Rejected(
+            f"a Common skill shard costs {format_cp(price)}; the character has {format_cp(state.purse_cp)}"
+        )
+    _count(sim, "buy_shard", 1, "one shard a turn")
+    sim.emit("currency_changed", {"delta_cp": -price, "reason": f"bought a {skill.name} shard"})
+    sim.emit("shard_gained", {"kind": "skill", "target": skill.id, "rarity": "common", "fragment": False})
+    return {"skill": skill.id, "paid": format_cp(price), "purse": format_cp(state.purse_cp)}
+
+
 def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
     """G-37: the Tallyhouse buys shards and fragments at half the list price (world/economy.md)."""
     state, sale = sim.state, sim.rules.data.rewards.shard_sale
@@ -1410,7 +1436,9 @@ def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
     kind = "fragment" if shard.fragment else "shard"
     if shard.rarity not in prices:
         raise Rejected(f"a {shard.rarity} {kind} is not sold openly; no Tallyhouse buys it")
-    paid = prices[shard.rarity] * sale.buy_percent // 100
+    perk = sim.rules.data.crafts.perks.get(state.profession or "")  # The Merchant's Haggler (D-123).
+    share = perk.shard_sale_percent if perk and perk.shard_sale_percent is not None else sale.buy_percent
+    paid = prices[shard.rarity] * share // 100
     sim.emit("shard_used", {"index": args.index})
     sim.emit("currency_changed", {"delta_cp": paid, "reason": f"sold a {shard.rarity} {shard.target} {kind}"})
     return {"paid": format_cp(paid), "purse": format_cp(state.purse_cp)}
@@ -1833,8 +1861,17 @@ def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> I
         raise Rejected(f"the character carries no {item_id}")
     if item.kind != "consumable":
         raise Rejected(f"{item.name} is not something to use up")
-    if item.heal_percent and state.wounds == 0:
-        raise Rejected("the character has no wounds to heal")
+    needs = (
+        (item.heal_percent and state.wounds > 0)
+        or (item.mana_percent and state.mana_spent > 0)
+        or (item.stamina_percent and state.stamina_spent > 0)
+    )
+    if (item.heal_percent or item.mana_percent or item.stamina_percent) and not needs:
+        raise Rejected(
+            "the character has no wounds to heal"
+            if item.heal_percent
+            else f"{item.name} would restore nothing"
+        )
     return item
 
 
@@ -1847,6 +1884,10 @@ def use_consumable(sim: Simulation, item: Item) -> None:
             "effect_applied",
             {"kind": "heal", "amount": amount, "source": f"item:{item.id}", "reason": item.name},
         )
+    mana = min(max(state.mana_spent, 0), math.ceil(state.max_mana * item.mana_percent / 100))
+    stamina = min(max(state.stamina_spent, 0), math.ceil(state.max_stamina * item.stamina_percent / 100))
+    if mana or stamina:  # Draughts and meals (D-123).
+        sim.emit("pools_restored", {"mana": mana, "stamina": stamina, "reason": item.name})
 
 
 def use_item(sim: Simulation, item_id: str) -> None:
@@ -2182,6 +2223,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "cure_injury": (CureInjury, _cure_injury),
     "invent_skill": (InventSkill, _invent_skill),
     "sell_shard": (SellShard, _sell_shard),
+    "buy_shard": (BuyShard, _buy_shard),
     "craft": (Craft, _craft),
     "gather": (GatherArgs, _gather),
     "start_fight": (StartFight, _start_fight),

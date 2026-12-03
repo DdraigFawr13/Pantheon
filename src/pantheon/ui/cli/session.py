@@ -60,10 +60,13 @@ from pantheon.engine.preview import (
     strip_markers,
 )
 from pantheon.engine.progression import (
+    absorb_shard,
     choose_evolution,
     evolution_options,
+    fuse_fragments,
     missed_skill_offers,
     offer_missed_picks,
+    pick_shard_skill,
     pick_skill,
 )
 from pantheon.engine.reveal import release
@@ -1097,6 +1100,28 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def shard_step(self, verb: str, what: list[str]) -> None:
+        """Player commands for shards (D-123): fuse fragments, pick a fused skill, absorb a shard."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            match verb:
+                case "fuse":
+                    if len(what) != 2:
+                        raise Rejected("fuse takes a kind (skill or affinity) and an element")
+                    fuse_fragments(sim, what[0], what[1])
+                case "pick":
+                    pick_shard_skill(sim, " ".join(what))
+                case _:
+                    if len(what) != 1 or not what[0].isdigit() or int(what[0]) < 1:
+                        raise Rejected("absorb takes the shard's number on the sheet, from 1")
+                    absorb_shard(sim, int(what[0]) - 1)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def foresee(self, foe: str) -> None:
         """Omens (Kept Light, Favoured): once a fight, see a foe's next intents. It costs no move (D-068)."""
         self.no_pending()
@@ -1770,7 +1795,14 @@ def add_parser(sub: Any) -> None:
         ("unequip", "take off a slot"),
     ):
         gear = steps.add_parser(verb, help=about)
-        gear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour)")
+        gear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour, charm)")
+    for verb, about, args_help in (
+        ("fuse", "fuse fragments into a shard", "kind (skill or affinity) and element"),
+        ("pick", "pick the skill fused skill fragments offer", "the skill id"),
+        ("absorb", "absorb a held shard", "the shard's number on the sheet, from 1"),
+    ):
+        shard = steps.add_parser(verb, help=about)
+        shard.add_argument("what", nargs="+", help=args_help)
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -1861,6 +1893,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.foresee(args.foe)
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
+        case "fuse" | "pick" | "absorb":
+            session.shard_step(args.step, args.what)
         case "sheet":
             session.console.print(sheet(session.state(), session.world), soft_wrap=False)
         case "invented":

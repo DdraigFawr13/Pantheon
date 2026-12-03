@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine.progression import gain_xp
+from pantheon.engine.progression import gain_xp, random_skill_shard
 from pantheon.engine.state import Foe, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
@@ -89,8 +89,18 @@ def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | Non
             paid["items"].append(entry.item)
         else:
             target = affinity or sim.rng.choose_distinct("loot", tuple(data.affinities.basic), 1)[0]
+            share = table.skill_fragment_percent
+            if sim.state.rift is not None:  # Half in rifts, foes' remains included (D-123).
+                share = max(share, data.rewards.rift_skill_fragment_percent)
+            skill = share and sim.rng.roll("loot", 100) <= share
             sim.emit(
-                "shard_gained", {"kind": "affinity", "target": target, "rarity": "common", "fragment": True}
+                "shard_gained",
+                {
+                    "kind": "skill" if skill else "affinity",
+                    "target": target,
+                    "rarity": "common",
+                    "fragment": True,
+                },
             )
             paid["fragments"].append(target)
     return paid
@@ -123,6 +133,10 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
             item = sim.rng.choose_distinct("loot", kind.drops, 1)[0]
             sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{foe.name}'s remains"})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
+    chance = data.rewards.elite_shard_percent
+    for foe in fight.foes:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
+        if chance and foe.hits_left <= 0 and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:
+            random_skill_shard(sim, foe.affinity, "uncommon", f"{foe.name}'s remains")
     return paid
 
 
