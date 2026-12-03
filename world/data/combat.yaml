@@ -91,3 +91,19 @@ traits:
   magister: {name: Deep Study, pool_discount_percent: {mana: 20}}
   boltcaster: {name: Arcane Volley, attack_bonus_per_success: 5, attack_bonus_cap: 15}
   spellshield: {name: Arcane Barrier, defence_stats: [intellect, resolve]}
+  # Batch 3 (D-125): Spellblade and Seer have no fight row, so their evolved rows hold only the new bonus.
+  spellbrand: {name: Mana Edge, pool_discount_percent: {mana: 20}}
+  brightblade: {name: Revealing Edge, studied_attack_bonus: 10, studied_from_exchange: 2}
+  wardblade: {name: Ward Edge, low_hp_defence_bonus: 10}
+  surgeborn: {name: Deep Surge, hp_for_mana: true, pool_discount_percent: {mana: 20}}
+  riptide: {name: Undertow, hp_for_mana: true, low_hp_attack_bonus: 10}
+  stillwater: {name: Ebb and Flow, hp_for_mana: true, low_hp_defence_bonus: 10}
+  augur: {name: Read the Omens, category_bonus: {lore: 10}}
+  starseer: {name: Seen Coming, defence_stats: [presence, intellect]}
+  harbinger: {name: Warning Sight, category_bonus: {perception: 10}}
+  arbiter: {name: Final Mark, studied_attack_bonus: 15, studied_from_exchange: 2}
+  confessor: {name: Drawn Truth, studied_attack_bonus: 10, studied_from_exchange: 2, category_bonus: {persuasion: 10}}
+  lawsworn: {name: Swift Judgement, studied_attack_bonus: 10, studied_from_exchange: 1}
+  grandmaster: {name: Empty Centre, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 30}}
+  sagefist: {name: Read the Foe, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 20}, studied_attack_bonus: 10, studied_from_exchange: 2}
+  truefist: {name: Unbroken Word, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 20}, low_hp_defence_bonus: 10}

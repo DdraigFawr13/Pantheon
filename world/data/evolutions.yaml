@@ -255,3 +255,123 @@
   needs_oath: kept_light
   trait: "Arcane Barrier: Spellbook as the Arcanist's; unarmoured, defends with Intellect or Resolve"
   blurb: "Sworn to Ilvane's Kept Light. Shields others from the danger it foresaw."
+- id: spellbrand
+  name: Spellbrand
+  from_class: spellblade
+  primary: vigor
+  secondary: intellect
+  needs_stat: {vigor: 45}
+  trait: "Mana Edge: Edgecasting as the Spellblade's; spells cost 20 % less mana"
+  blurb: "A spell on every swing, and the mana to keep it up all fight."
+- id: brightblade
+  name: Brightblade
+  from_class: spellblade
+  primary: vigor
+  secondary: intellect
+  needs_affinity: {light: 2}
+  trait: "Revealing Edge: Edgecasting as the Spellblade's; from the second exchange of a fight, +10 on attacks"
+  blurb: "Light along the blade shows every opening. The first cut finds the gap; the rest go through it."
+- id: wardblade
+  name: Wardblade
+  from_class: spellblade
+  primary: vigor
+  secondary: resolve
+  needs_oath: kept_light
+  trait: "Ward Edge: Edgecasting as the Spellblade's; below half HP, +10 on defence"
+  blurb: "Sworn to Ilvane's Kept Light. Warns of the danger, then stands in front of it."
+- id: surgeborn
+  name: Surgeborn
+  from_class: wildblood
+  primary: presence
+  secondary: vigor
+  needs_stat: {presence: 45}
+  trait: "Deep Surge: Surge as the Wildblood's; spells cost 20 % less mana"
+  blurb: "The wild magic runs deeper. Every spell is cheaper, whether paid in mana or in blood."
+- id: riptide
+  name: Riptide
+  from_class: wildblood
+  primary: presence
+  secondary: vigor
+  needs_affinity: {tide: 2}
+  trait: "Undertow: Surge as the Wildblood's; below half HP, +10 on attacks"
+  blurb: "Storm and sea in the blood. Paying in HP drags it low, and low is where it hits hardest."
+- id: stillwater
+  name: Stillwater
+  from_class: wildblood
+  primary: resolve
+  secondary: presence
+  needs_oath: turning_tide
+  trait: "Ebb and Flow: Surge as the Wildblood's; below half HP, +10 on defence"
+  blurb: "Sworn to Ysmere's Turning Tide. The wild blood learns the tide's patience."
+- id: augur
+  name: Augur
+  from_class: seer
+  primary: presence
+  secondary: intellect
+  needs_stat: {presence: 45}
+  trait: "Read the Omens: Glimpse as the Seer's; +10 on Lore"
+  blurb: "Birds, smoke, old signs. Knows what they mean, and what they mean for today."
+- id: starseer
+  name: Starseer
+  from_class: seer
+  primary: presence
+  secondary: intellect
+  needs_affinity: {light: 2}
+  trait: "Seen Coming: Glimpse as the Seer's; unarmoured, defends with Presence or Intellect"
+  blurb: "Sees the blow before it is thrown, and is already somewhere else."
+- id: harbinger
+  name: Harbinger
+  from_class: seer
+  primary: presence
+  secondary: resolve
+  needs_oath: kept_light
+  trait: "Warning Sight: Glimpse as the Seer's; +10 on Perception"
+  blurb: "Sworn to Ilvane's Kept Light. Sees the trouble coming and says so, welcome or not."
+- id: arbiter
+  name: Arbiter
+  from_class: inquisitor
+  primary: intellect
+  secondary: presence
+  needs_stat: {intellect: 45}
+  trait: "Final Mark: after one exchange or scene observing a target, +15 on all checks against it"
+  blurb: "Studied Mark, grown sharper. Once it has seen enough, nothing about the target is hidden."
+- id: confessor
+  name: Confessor
+  from_class: inquisitor
+  primary: intellect
+  secondary: presence
+  needs_affinity: {mind: 2}
+  trait: "Drawn Truth: Studied Mark as the Inquisitor's; +10 on Persuasion"
+  blurb: "Questions that get inside the head. People tell it things they meant to keep."
+- id: lawsworn
+  name: Lawsworn
+  from_class: inquisitor
+  primary: intellect
+  secondary: resolve
+  needs_oath: open_hand
+  trait: "Swift Judgement: Studied Mark as the Inquisitor's, from the first exchange"
+  blurb: "Sworn to Veshra's Open Hand. Its word is testimony, and it judges at a glance."
+- id: grandmaster
+  name: Grandmaster
+  from_class: fistsworn
+  primary: agility
+  secondary: resolve
+  needs_stat: {agility: 45}
+  trait: "Empty Centre: unarmoured, defends with Agility and Resolve; stamina skills cost 30 % less"
+  blurb: "The discipline perfected. Moves that once took effort now take almost none."
+- id: sagefist
+  name: Sagefist
+  from_class: fistsworn
+  primary: agility
+  secondary: resolve
+  needs_affinity: {mind: 2}
+  trait: "Read the Foe: Still Centre as the Fistsworn's; from the second exchange of a fight, +10 on attacks"
+  blurb: "A quiet mind that watches one exchange, then strikes where the foe is not guarding."
+- id: truefist
+  name: Truefist
+  from_class: fistsworn
+  primary: resolve
+  secondary: agility
+  needs_oath: open_hand
+  trait: "Unbroken Word: Still Centre as the Fistsworn's; below half HP, +10 on defence"
+  blurb: "Sworn to Veshra's Open Hand. A promise kept with the whole body."
