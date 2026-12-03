@@ -7,7 +7,7 @@ description: How to write, change and fix tests so they can fail, wait properly,
 
 Browser (Playwright) tests also need [references/browser-tests.md](references/browser-tests.md): waits, locators, race-free reads and config.
 
-Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra's `docs/LESSONS.md`; `Vulcan`, `Story-Generator`, `controls-simulator` and `dfma` (dfma-review) are the other projects. Rule ids such as VER-04 are in the shared rules.
+Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra's `docs/LESSONS.md`; `Vulcan`, `Story-Generator`, `controls-simulator`, `minerva` (Project-Minerva) and `dfma` (dfma-review) are the other projects. Rule ids such as VER-04 are in the shared rules.
 
 ## Prove a test can fail
 
@@ -77,6 +77,7 @@ Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra
 ## Find the cause
 
 - Reproduce the failure locally first, with the same filters CI uses (VER-02).
+- A test that fails once and doesn't reproduce: add or bump its LESSONS entry (test:line, date, what else ran on the machine), change the test only for a found cause, and keep a trace or server log on that test's next runs, so a repeat can be diagnosed (minerva:97, ×2: the second failure ran with traces off and left nothing).
 - When two runs differ on a few items, diff the inputs at the first branch where they split before suspecting the big component (dfma:50).
 
 ## Goldens and random ids
