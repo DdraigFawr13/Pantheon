@@ -20,7 +20,7 @@ MARTIAL_PATH = [
 
 
 def test_d112_every_martial_path_fight_skill_has_its_own_effect() -> None:
-    assert len(MARTIAL_PATH) == 26
+    assert len(MARTIAL_PATH) == 27  # D-113 (kit1) made Read the Field a Ward.
     for skill in MARTIAL_PATH:
         assert skill.effects == (f"own_{skill.id}",)
         assert DATA.effect_of(skill.effects[0]).affinity == "martial"  # type: ignore[union-attr]

@@ -1,0 +1,8 @@
+# D-113 (owner, form kit1): a fixed pass bar per role, set at the p67 score of the 75 loadouts in
+# roles-2026-12-03.json (policy graded, rules 2026.12.14): the lowest score whose percentile is 200/3 or
+# more, rounded down to 4 places. A path or class passes when its primary role's score reaches its bar.
+offense: 1.325
+defense: 10.905
+control: 0.2678
+sustain: 1.9949
+utility: 3.0

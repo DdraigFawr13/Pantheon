@@ -68,7 +68,7 @@ DEFENSE_CAP = 30  # D-110 (3): a fight this long, still on its feet, scores the 
 DEFENSE_FOES = ({"threat": "standard", "gap": 2},)
 SUSTAIN_AT = 12  # The "long fight": the HP left after this many exchanges of the defence fight.
 CONTROL_EFFECTS = ("no_blow", "half_blow", "slowed", "weakened")
-TOP_THIRD = 200 / 3  # A percentile at or above this is in the top third.
+BARS = ROOT / "docs" / "playtests" / "role-bars.yaml"  # D-113: the fixed pass bar per role.
 FLOOR = 0.75  # D-110 (4): every class wins at least this share of the standard fights.
 PROPOSALS = ROOT / "docs" / "playtests" / "role-proposals.yaml"
 GRADED = "graded"  # D-112 (owner, tune1): Control with full kit, every other role path first.
@@ -207,10 +207,12 @@ def choose_move(
     moves: list[dict[str, Any]] = []
     if mode != "offense" and state.hp * 100 < MEND_BELOW_PERCENT * state.max_hp:
         moves += [{**base, "move": "cast", "skill": s} for s in _held(sim, ("mend",), policy)]
+        if policy != "id-order" and not any(e.kind == "regrow" for e in state.fight.self_effects):
+            moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("regrow",))]
     if mode == "defend" or (mode == "fight" and any(f.intent == "heavy" for f in state.fight.standing)):
         moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS, policy)]
         if policy != "id-order":  # A Slip step guards too (D-112).
-            moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("slip",))]
+            moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("slip", "condition"))]
     if mode == "defend":
         return [*moves, {**base, "move": "guard"}]
     if policy != "id-order" and not state.fight.extra_move:  # A Surge step: a free second move (D-112).
@@ -423,6 +425,12 @@ def percentile(value: float, everyone: Sequence[float]) -> float:
     return 100 * (below + same / 2) / len(everyone)
 
 
+def load_bars() -> dict[str, float]:
+    """D-113 (owner, kit1): the fixed pass score per role, set at the 2026-12-03 report's p67."""
+    raw = yaml.safe_load(BARS.read_text(encoding="utf-8"))
+    return {r: float(raw[r]) for r in ROLES}
+
+
 def load_proposals() -> dict[str, dict[str, tuple[str, str]]]:
     """Claude's proposed (primary, secondary) role per class (key `class`) and per path id (D-110 (2))."""
     raw = yaml.safe_load(PROPOSALS.read_text(encoding="utf-8"))
@@ -495,6 +503,7 @@ def grade(
     else:
         rows = [grade_loadout(w) for w in work]
     proposals = load_proposals()
+    bars = load_bars()
     everyone = {r: [row["scores"][r] for row in rows] for r in ROLES}
     for row in rows:
         row["percentiles"] = {r: percentile(row["scores"][r], everyone[r]) for r in ROLES}
@@ -503,7 +512,8 @@ def grade(
         row["measured_best"] = max(ROLES, key=lambda r: (row["percentiles"][r], r == primary))
         row["win_rate"] = statistics.fmean(row["win_by_scenario"].values())
         row["in_play"] = primary == "utility"  # D-112: Utility-first is judged in play, not flagged.
-        row["balanced"] = row["in_play"] or row["percentiles"][primary] >= TOP_THIRD
+        row["bar"] = bars[primary]
+        row["balanced"] = row["in_play"] or row["scores"][primary] >= bars[primary]  # D-113: a fixed bar.
     classes_out = []
     for cid in dict.fromkeys(r["class"] for r in rows):
         mine = [r for r in rows if r["class"] == cid]
@@ -532,7 +542,9 @@ def grade(
         )
         in_play = c["proposed"]["primary"] == "utility"  # D-112.
         c["in_play"] = in_play
-        c["balanced"] = (in_play or c["primary_percentile"] >= TOP_THIRD) and c["class"] not in sweep
+        c["bar"] = bars[c["proposed"]["primary"]]
+        passed = in_play or c["scores"][c["proposed"]["primary"]] >= c["bar"]
+        c["balanced"] = passed and c["class"] not in sweep
     for row in rows:
         row["balanced"] = row["balanced"] and row["class"] not in sweep
     return {
@@ -544,6 +556,7 @@ def grade(
         "classes": classes_out,
         "leaders": leaders,
         "sweep": sweep,
+        "bars": bars,
         "flags": _flags(rows, classes_out, leaders, sweep),
     }
 
@@ -564,8 +577,9 @@ def _flags(
         if not c["win_floor_ok"]
     ]
     flags += [
-        f"{r['class']}/{r['path']}: proposed {r['proposed']['primary']} is only "
-        f"p{r['percentiles'][r['proposed']['primary']]:.0f} (measured best: {r['measured_best']})."
+        f"{r['class']}/{r['path']}: proposed {r['proposed']['primary']} scores "
+        f"{r['scores'][r['proposed']['primary']]:.2f}, under the bar {r['bar']:g} "
+        f"(p{r['percentiles'][r['proposed']['primary']]:.0f}; measured best: {r['measured_best']})."
         for r in rows
         if not r["balanced"] and not r.get("in_play")
     ]
@@ -623,7 +637,10 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "the engine's own tools (D-110). Policy `graded` (D-112): Control with the full kit (Binds cast), "
         "every other role path first; Offense counts hits past a foe's last; Utility-first paths and "
         "classes are judged in play, not flagged. Percentiles (p) rank a loadout among the "
-        f"{len(rows)} graded; top third is p{TOP_THIRD:.0f} or more. The proposed roles are Claude's "
+        f"{len(rows)} graded. A path or class passes when its primary role's score reaches that role's "
+        "fixed bar (D-113, `docs/playtests/role-bars.yaml`, set at the 2026-12-03 report's p67): "
+        + ", ".join(f"{r} {b:g}" for r, b in result["bars"].items())
+        + ". The proposed roles are Claude's "
         "proposal from each blurb and style text (`docs/playtests/role-proposals.yaml`), for the owner to "
         "approve. The report only flags; no number changes by itself.",
         *([note] if note else []),

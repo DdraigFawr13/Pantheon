@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-02. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-03. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -20,7 +20,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **Balance: tuning round 1 built** (D-112, owner form tune1): 26 Martial path skills have own effects, Move skills with a fight effect are steps (no roll, stay in), `--grade` uses policy `graded` (Control full kit, overkill counted, Utility-first judged in play, every loadout holds an attack skill); report `docs/playtests/roles-2026-12-03`. Next: a form drafting skill changes for the 9 paths whose kit misses its role (tune1 `kitfix`). Full pytest takes about 80 s here.
+0. **Balance: kit1 built** (D-113, owner form kit1, merged): skill changes for 9 paths (Drumbeat, Raise, Bone Spears, Borrowed Power, Read the Field, Pilgrim's Road, Hunt Down, Exorcise, Running Shot, Living Bolt), a fixed pass bar per role (`docs/playtests/role-bars.yaml`, the 2026-12-03 p67). D-112 before it: Martial own effects, Move steps, policy `graded`. Next: re-grade at 200 runs (`scripts/balance_sim.py --grade --runs 200 --jobs 4`) and show the owner the paths still under their bar. Full pytest takes about 80 s here.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.

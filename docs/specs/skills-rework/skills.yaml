@@ -1,6 +1,7 @@
 # The approved skills workshop list (D-098), exported from the workshop page's data on 2026-12-02.
 # Input for the skills rework spec (docs/specs/skills-rework.md); not canon until S1 moves it into world/data/.
 # fx: the approved effect text. new: not yet in world/data/skills.yaml. was: the name before the workshop.
+# D-113 (owner, form kit1, 2026-12-03) changed the form and fx of 10 path skills here to match canon.
 - id: spark_bolt
   name: Static Dart
   was: Spark Bolt
@@ -1958,7 +1959,7 @@
   classes:
   - cantor
   path: warsinger
-  fx: Allies +1 hit while you keep the beat
+  fx: 'The beat keeps you on your feet: heal a little at each turn''s end, 3 turns'
   new: true
 - id: x_cantor_war_cry
   name: War Cry
@@ -2366,12 +2367,12 @@
 - id: x_gravewalker_raise
   name: Raise
   affinity: death
-  form: shape
+  form: bolt
   rarity: uncommon
   classes:
   - gravewalker
   path: bonecaller
-  fx: A corpse rises and fights for you this fight
+  fx: 'A corpse rises and strikes for you: hit +1'
   new: true
 - id: x_gravewalker_bone_spears
   name: Bone Spears
@@ -2381,7 +2382,7 @@
   classes:
   - gravewalker
   path: bonecaller
-  fx: 'Bones burst from the ground: hit two foes'
+  fx: 'Bones burst from the ground: hit two foes, +1 on the first'
   new: true
 - id: x_gravewalker_harvest
   name: Harvest
@@ -2603,12 +2604,12 @@
 - id: x_hexer_borrowed_power
   name: Borrowed Power
   affinity: binding
-  form: ward
+  form: bolt
   rarity: uncommon
   classes:
   - hexer
   path: pactkeeper
-  fx: +20 on one check now; −10 on one later
+  fx: 'Borrow a patron''s strength: hit +1 now; −10 on one check later'
   new: true
 - id: x_hexer_familiar
   name: Familiar
@@ -2770,12 +2771,12 @@
 - id: x_marshal_read_the_field
   name: Read the Field
   affinity: null
-  form: sense
+  form: ward
   rarity: uncommon
   classes:
   - marshal
   path: tactician
-  fx: Know every foe's next move this turn
+  fx: 'Know every foe''s next move: the next blow slides off you'
   new: true
 - id: x_marshal_resupply
   name: Resupply
@@ -2863,7 +2864,7 @@
   classes:
   - oathknight
   path: pilgrim
-  fx: Travel without tiring; allies too
+  fx: Travel without tiring, allies too; in a fight, heal a little each turn and the next blow passes you by
   new: true
 - id: x_oathknight_sermon
   name: Sermon
@@ -3297,7 +3298,7 @@
   classes:
   - skinchanger
   path: wolfskin
-  fx: Close on any fleeing foe; it can't escape
+  fx: Close on any foe and strike in the same breath; a fleeing foe can't escape
   new: true
 - id: x_skinchanger_howl
   name: Howl
@@ -3493,7 +3494,7 @@
   classes:
   - votary
   path: exorcist
-  fx: Hit +2 against the dead and spirits; can drive one out
+  fx: Hit +1, +2 against the dead and spirits; can drive one out
   new: true
 - id: x_votary_purify
   name: Purify
@@ -3632,7 +3633,7 @@
   classes:
   - wayfinder
   path: windrunner
-  fx: Move and shoot in the same turn
+  fx: 'Move and shoot on the run: the next blow misses you'
   new: true
 - id: x_wayfinder_windborne
   name: Windborne
@@ -3690,7 +3691,7 @@
   classes:
   - wildblood
   path: stormborn
-  fx: 'Become lightning: move and Shock every foe you pass'
+  fx: 'Become lightning: Shock the foes you pass and strike again in the same breath'
   new: true
 - id: x_wildblood_thunderclap
   name: Thunderclap

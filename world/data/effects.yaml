@@ -177,3 +177,12 @@
 - {id: own_x_warden_shield_slam, affinity: martial, name: Shield Slam, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_x_wayfinder_deadeye, affinity: martial, name: Deadeye, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {hits: 1}}
 - {id: own_x_wayfinder_pin, affinity: martial, name: Pin, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+# D-113 (owner, form kit1): skill changes for 9 paths. A second own effect on one skill takes the suffix _2.
+- {id: own_x_oathknight_pilgrim_s_road, affinity: life, name: Pilgrim's Road, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 2}}
+- {id: own_x_cantor_drumbeat, affinity: song, name: Drumbeat, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 2}}
+- {id: own_x_votary_exorcise, affinity: light, name: Exorcise, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_gravewalker_raise, affinity: death, name: Raise, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_gravewalker_bone_spears_2, affinity: death, name: Burst, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_hexer_borrowed_power, affinity: binding, name: Borrowed Power, kind: extra_hit, params: {hits: 1, when: {}}, grows: {hits: 1}}
+- {id: own_x_marshal_read_the_field, affinity: martial, name: Read the Field, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: own_x_oathknight_pilgrim_s_road_2, affinity: life, name: Unharmed, kind: slip, params: {blows: 1}, grows: {}}

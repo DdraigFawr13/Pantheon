@@ -185,3 +185,26 @@ def test_d112_graded_policy_flags_no_utility_first_path() -> None:
     assert by_path["brewer"]["in_play"]  # Utility first: judged in play (one class alone leads every role).
     assert not by_path["hearthkeeper"]["in_play"]
     assert not any("brewer" in f for f in result["flags"])
+
+
+def test_d113_a_fixed_bar_per_role_decides_balance(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Owner, form kit1: a fixed bar per role, set at the 2026-12-03 report's p67, not a rank."""
+    sim = _sim()
+    bars = sim.load_bars()
+    assert set(bars) == set(sim.ROLES)
+    report = json.loads((ROOT / "docs" / "playtests" / "roles-2026-12-03.json").read_text(encoding="utf-8"))
+    for role, bar in bars.items():  # Each bar sits at the p67 score of that report, rounded down.
+        scores = [r["scores"][role] for r in report["loadouts"]]
+        p67 = min(v for v in scores if sim.percentile(v, scores) >= 200 / 3)
+        assert bar <= p67 < bar + 1e-4
+    result = sim.grade(sim.load_rules(), 1, ["hexer", "marshal"])
+    assert result["bars"] == bars and not result["sweep"]
+    verdicts = set()
+    for row in result["loadouts"]:
+        primary = row["proposed"]["primary"]
+        verdicts.add(row["balanced"])
+        assert row["balanced"] == (row["in_play"] or row["scores"][primary] >= bars[primary])
+    assert verdicts == {True, False}
+    monkeypatch.setattr(sim, "load_bars", lambda: dict.fromkeys(sim.ROLES, 1e9))  # Out of reach: all fail.
+    high = sim.grade(sim.load_rules(), 1, ["hexer", "marshal"])
+    assert not any(r["balanced"] for r in high["loadouts"] + high["classes"] if not r["in_play"])
