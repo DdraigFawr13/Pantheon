@@ -26,7 +26,7 @@ class CharacterChoices(BaseModel):
     stats: dict[str, int]
     people_stat: str | None = None
     innate_affinity: str | None = None
-    unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-117).
+    unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-118).
 
 
 def innate_affinity_options(sim: Simulation, people_id: str) -> tuple[str, ...]:
@@ -85,7 +85,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     if sim.state.opening_gods:
         if choices.unwritten:
             raise Rejected("a timeline from before D-059 stays Unwritten by refusing both Oaths")
-    elif choices.unwritten:  # The Ledger opens and the character closes it (D-117).
+    elif choices.unwritten:  # The Ledger opens and the character closes it (D-118).
         sim.emit("flag_set", {"key": "unwritten_path", "value": True, "reason": "closed the Ledger"})
     else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
@@ -108,7 +108,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     gods = {g.id: g for g in data.gods}
     for god_id in sim.state.opening_gods:  # Only a timeline made before D-059 drew opening gods.
         sim.emit("oath_offered", {"god": god_id, "oath": gods[god_id].first_oath})
-    if choices.unwritten:  # A Common skill of the people's affinity, from a teacher (D-117).
+    if choices.unwritten:  # A Common skill of the people's affinity, from a teacher (D-118).
         offer_taught_skill(sim, innate)
     if not sim.state.opening_gods:  # A timeline from before D-059 keeps its old order.
         talents.ensure_talent_offer(sim)  # The Talent is the first pick, before class (D-080 (17)).
@@ -122,7 +122,7 @@ def choose_class(sim: Simulation, class_id: str) -> None:
     sim.emit("class_chosen", {"class_id": class_id})
     open_class_affinity(sim)
     offer_skills(sim)
-    if sim.state.class_from is not None:  # A late awakening: its class's offer comes at once (D-117).
+    if sim.state.class_from is not None:  # A late awakening: its class's offer comes at once (D-118).
         offer_missed_picks(sim)
 
 

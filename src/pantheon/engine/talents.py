@@ -204,7 +204,7 @@ def name_talent(sim: Simulation, name: str) -> None:
 
 
 def gain_facets(sim: Simulation, old_tier: int) -> None:
-    """A facet per tier entered, Tier 2 to 7 (A10); the Unwritten enter tiers by Crossings (D-117)."""
+    """A facet per tier entered, Tier 2 to 7 (A10); the Unwritten enter tiers by Crossings (D-118)."""
     state, data = sim.state, sim.rules.data
     if state.talent is None:
         return
@@ -355,7 +355,7 @@ def _and(items: list[int]) -> str:
 def next_facet(state: GameState, data: GameData) -> str | None:
     """The next growth step, for the Character tab: "At Tier 2: ..."."""
     chosen = talent(state, data)
-    if chosen is None or (state.level == 0 and not state.unwritten):  # Crossings bring facets (D-117).
+    if chosen is None or (state.level == 0 and not state.unwritten):  # Crossings bring facets (D-118).
         return None
     upcoming = [t for t in range(max(2, state.tier + 1), 8) if t not in state.talent_facets]
     if not upcoming:

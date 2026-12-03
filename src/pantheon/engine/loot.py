@@ -54,7 +54,7 @@ def pay_kills(sim: Simulation) -> None:
     outside the narrator's grants but counted in the turn's XP, so `grant_xp` cannot add a second payment for
     the same fight (D-047, D-080 (7))."""
     state, data = sim.state, sim.rules.data
-    if state.fight is None or (state.level == 0 and not state.unwritten):  # Renown XP (D-117).
+    if state.fight is None or (state.level == 0 and not state.unwritten):  # Renown XP (D-118).
         return
     for foe in state.fight.foes:
         if foe.hits_left <= 0 and not foe.xp_paid:

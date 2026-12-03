@@ -110,7 +110,30 @@ At awakening (Level 1, at creation) the character takes a **base class**. A clas
 
 **Skill picks:** at levels 1, 3, 5, 7 and 9 of each tier the class offers 3 skills and the player picks 1.
 
-**Evolution:** at level 10, 20, 30 and so on the character passes an Ascension Trial and chooses an evolved class from 2 to 4 options. Options unlock from affinities, skills, titles, Oaths and deeds (for example, Sellsword at 10: Emberblade needs Flame 2; Shieldwarden needs the Held Line Oath; Duelist needs Agility 50). Two affinities can unlock a hybrid class. The evolution tree is data.
+**Evolution:** at level 10, 20, 30 and so on the character passes an Ascension Trial and chooses an evolved class from 2 to 4 options. Options unlock from affinities, skills, titles, Oaths and deeds (for example, Sellsword at 10: Emberblade needs Flame 2; Shieldwarden needs the Held Line Oath; Swordmaster needs Agility 40). Two affinities can unlock a hybrid class. The evolution tree is data (`world/data/evolutions.yaml`).
+
+At level 10 each base class offers one **open** option behind a stat most characters reach, one **hybrid** behind a second affinity and one **Oath** option, opened by swearing that Oath; an Oath's Chosen gift opens a later class of its god. An evolved class keeps its base class's paths and skill offers and its favouring gods. Its trait is the base trait with one number grown or one bonus added.
+
+| Evolved class (Level 10) | From | Primary / secondary | Unlock | Trait |
+|---|---|---|---|---|
+| Swordmaster | Sellsword | Agility / Vigor | Agility 40 | **Perfect Momentum:** Momentum builds to +25 |
+| Emberblade | Sellsword | Vigor / Intellect | Flame 2 | **Kindled Momentum:** Momentum; spells cost 20 % less mana |
+| Shieldwarden | Sellsword | Vigor / Resolve | Held Line Oath | **Hold Fast:** Momentum; below half HP, +10 on defence |
+| Cutthroat | Cutpurse | Agility / Vigor | Agility 45 | **Killing Opening:** Opening does triple damage |
+| Windthief | Cutpurse | Agility / Presence | Wind 2 | **Light Feet:** Opening; +10 on Athletics |
+| Fixer | Cutpurse | Presence / Agility | Fair Wager Oath | **Knows a Man:** Opening; +10 on Streetwise |
+| Archcaller | Elementalist | Intellect / Resolve | Intellect 45 | **Deep Attunement:** attuned spells cost 30 % less mana |
+| Stormbrand | Elementalist | Intellect / Vigor | Flame 1 and Storm 1 | **Twin Fury:** attuned spells get +10 |
+| Rimecaller | Elementalist | Intellect / Resolve | Water 1 and Frost 1 | **Ebbing Guard:** Attuned; below half HP, +10 on defence |
+| Dustcaller | Elementalist | Intellect / Vigor | Stone 1 and Wind 1 | **Stone Skin:** Attuned; unarmoured, defends with Intellect or Vigor |
+| Celebrant | Votary | Resolve / Presence | Resolve 45 | **Mending Hands:** Channel; +10 on Medicine |
+| Dawnpriest | Votary | Resolve / Vigor | Light 2 | **Dawn's Wrath:** Channel; below half HP, +10 on attacks |
+| Shroudpriest | Votary | Resolve / Intellect | Last Rest Oath | **Rites of Rest:** Channel; +10 on Ritual |
+| Banewright | Hexer | Presence / Resolve | Presence 45 | **Deep Malediction:** the cursed foe takes -15 on all its checks |
+| Duskbinder | Hexer | Presence / Agility | Shadow 2 | **Gloam Curse:** Malediction; the cursed foe's blows land 10 % softer |
+| Debtcaller | Hexer | Presence / Intellect | Fair Wager Oath | **Called Debt:** Malediction; +10 on Persuasion |
+
+The other 20 base classes' evolutions come in later batches.
 
 **Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
 

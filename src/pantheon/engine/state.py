@@ -25,7 +25,7 @@ def xp_to_next(level: int) -> int:
 
 def renown_cost(renown: int) -> int:
     """XP from one Renown step to the next: Renown 1 costs `xp_to_next(1)`, and each step costs
-    `xp_to_next` of the step it reaches (D-117)."""
+    `xp_to_next` of the step it reaches (D-118)."""
     return xp_to_next(renown + 1)
 
 
@@ -171,9 +171,9 @@ class GameState(BaseModel):
     stats: dict[str, int] = Field(default_factory=dict)
     level: int = 0
     xp: int = 0
-    renown: int = 0  # The Unwritten's steps in place of levels (D-117).
-    renown_tier: int = 0  # The Unwritten's tier, raised only by Crossings (D-117).
-    class_from: int | None = None  # The level at which a late awakening took its class (D-117).
+    renown: int = 0  # The Unwritten's steps in place of levels (D-118).
+    renown_tier: int = 0  # The Unwritten's tier, raised only by Crossings (D-118).
+    class_from: int | None = None  # The level at which a late awakening took its class (D-118).
     class_id: str | None = None
     profession: str | None = None
     free_points: int = 0
@@ -289,12 +289,12 @@ class GameState(BaseModel):
     @property
     def unwritten(self) -> bool:
         """Walking the Unwritten path: created as Unwritten (or an old save's refused Dual Offer), with no
-        Ledger yet. A later Oath ends it; the flag stays (D-117)."""
+        Ledger yet. A later Oath ends it; the flag stays (D-118)."""
         return self.level == 0 and bool(self.flags.get("unwritten_path"))
 
     @property
     def steps(self) -> int:
-        """Levels, or the Unwritten's Renown steps: each adds to the pools alike (D-117)."""
+        """Levels, or the Unwritten's Renown steps: each adds to the pools alike (D-118)."""
         return self.level or self.renown
 
     @property
@@ -328,17 +328,17 @@ class GameState(BaseModel):
 
     @property
     def needs_profession(self) -> bool:
-        return (self.level >= 1 or self.unwritten) and self.profession is None  # G-16: a trade (D-117).
+        return (self.level >= 1 or self.unwritten) and self.profession is None  # G-16: a trade (D-118).
 
     @property
     def renown_cap(self) -> int:
-        """Renown stops at 10 at Tier 0 and 1, 20 at Tier 2 and so on, until the next Crossing (D-117)."""
+        """Renown stops at 10 at Tier 0 and 1, 20 at Tier 2 and so on, until the next Crossing (D-118)."""
         return 10 * max(1, self.renown_tier)
 
     @property
     def trial_ready(self) -> bool:
         """Level 10, 20 and so on with XP full: the next level takes an Ascension Trial. For the Unwritten, a
-        Crossing: the first from Renown 1, then at the Renown cap with XP full (D-117)."""
+        Crossing: the first from Renown 1, then at the Renown cap with XP full (D-118)."""
         if self.unwritten:
             if self.renown_tier == 0:
                 return self.renown >= 1
@@ -374,7 +374,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])
-            if "from_renown" in payload:  # A later Oath ended the Unwritten path (D-117).
+            if "from_renown" in payload:  # A later Oath ended the Unwritten path (D-118).
                 state.class_from = state.level
         case "renown_gained":
             state.xp -= payload["xp_spent"]

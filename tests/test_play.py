@@ -80,7 +80,7 @@ def play(
 
 
 # Humans ask two extra questions; Saltborn (4) have one fixed affinity and stat.
-# A new timeline then asks Read the Ledger (1) or close it (2) (D-117); a timeline from before D-059 does not.
+# A new timeline then asks Read the Ledger (1) or close it (2) (D-118); a timeline from before D-059 does not.
 OLD_GAME = ["Wren", "21", "4", "2", "a p v i r", "Cannot refuse a dare", "Forty silver"]
 NEW_GAME = [*OLD_GAME, "1"]
 
@@ -653,7 +653,7 @@ def test_d059_play_a_breaking_option_shows_its_price_and_breaches_on_yes(
     assert breached == [{"oath": oath_id, "god": oath.god, "by": "choice"}]
 
 
-def test_d117_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: Path, capsys: Any) -> None:
+def test_d118_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: Path, capsys: Any) -> None:
     _code, state, _ = play(tmp_path, [*OLD_GAME, "2"], talk())
     assert state.unwritten and state.level == 0 and not state.awakened and state.skill_offers
     out = capsys.readouterr().out

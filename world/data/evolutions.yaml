@@ -1,0 +1,135 @@
+# world/power_tiers.md, Evolution: the evolved classes offered at the Level 10 Ascension Trial (M3.5, D-117).
+# Batch 1 covers the Sellsword, Cutpurse, Elementalist, Votary and Hexer (owner form evo1). Each base class has
+# one open option (its primary stat at 45), one hybrid (a second affinity) and, but for the Elementalist, one Oath
+# option (the Oath sworn). An evolved class keeps its base class's paths and skill offers; its trait is the base
+# trait with one number grown or one bonus added, run from its own row in combat.yaml `traits`. Favouring gods
+# are the base class's (world/data/gods.yaml lists base classes only).
+# New evolutions follow the class-design skill (.claude/skills/class-design/).
+- id: swordmaster
+  name: Swordmaster
+  from_class: sellsword
+  primary: agility
+  secondary: vigor
+  needs_stat: {agility: 40}
+  trait: "Perfect Momentum: each successful exchange in a fight adds +5 to the next attack, up to +25"
+  blurb: "One blade, mastered. The longer the fight runs, the surer every cut."
+- id: emberblade
+  name: Emberblade
+  from_class: sellsword
+  primary: vigor
+  secondary: intellect
+  needs_affinity: {flame: 2}
+  trait: "Kindled Momentum: Momentum as the Sellsword's; spells cost 20 % less mana"
+  blurb: "Steel and fire in one swing. A fighter who learned to set the blade alight."
+- id: shieldwarden
+  name: Shieldwarden
+  from_class: sellsword
+  primary: vigor
+  secondary: resolve
+  needs_oath: held_line
+  trait: "Hold Fast: Momentum as the Sellsword's; below half HP, +10 on defence"
+  blurb: "Sworn to Kaul's Held Line. A fighter's rhythm turned into a wall."
+- id: cutthroat
+  name: Cutthroat
+  from_class: cutpurse
+  primary: agility
+  secondary: vigor
+  needs_stat: {agility: 45}
+  trait: "Killing Opening: +10 and triple damage on the first strike against an unaware foe"
+  blurb: "The knife grown sharper. One blow from the dark, and it is usually the last."
+- id: windthief
+  name: Windthief
+  from_class: cutpurse
+  primary: agility
+  secondary: presence
+  needs_affinity: {wind: 2}
+  trait: "Light Feet: Opening as the Cutpurse's; +10 on Athletics"
+  blurb: "Rooftop to rooftop on Drovash's wind. Never where the watch looks."
+- id: fixer
+  name: Fixer
+  from_class: cutpurse
+  primary: presence
+  secondary: agility
+  needs_oath: fair_wager
+  trait: "Knows a Man: Opening as the Cutpurse's; +10 on Streetwise"
+  blurb: "The thief who went straight, more or less. Settles debts, finds fences, keeps every bargain."
+- id: archcaller
+  name: Archcaller
+  from_class: elementalist
+  primary: intellect
+  secondary: resolve
+  needs_stat: {intellect: 45}
+  trait: "Deep Attunement: spells of the attuned element cost 30 % less mana and get +5"
+  blurb: "One element, mastered. More spells, longer fights, no wasted breath."
+- id: stormbrand
+  name: Stormbrand
+  from_class: elementalist
+  primary: intellect
+  secondary: vigor
+  needs_affinity: {flame: 1, storm: 1}
+  trait: "Twin Fury: spells of the attuned element cost 20 % less mana and get +10"
+  blurb: "Fire and lightning together. All offence, nothing held back."
+- id: rimecaller
+  name: Rimecaller
+  from_class: elementalist
+  primary: intellect
+  secondary: resolve
+  needs_affinity: {tide: 1, frost: 1}
+  trait: "Ebbing Guard: Attuned as the Elementalist's; below half HP, +10 on defence"
+  blurb: "Water and ice. Slows the field, freezes it, and is hardest to finish off."
+- id: dustcaller
+  name: Dustcaller
+  from_class: elementalist
+  primary: intellect
+  secondary: vigor
+  needs_affinity: {stone: 1, wind: 1}
+  trait: "Stone Skin: Attuned as the Elementalist's; unarmoured, defends with Intellect or Vigor"
+  blurb: "Ground and sky. Throws sand and stone, and stands in the storm it raised."
+- id: celebrant
+  name: Celebrant
+  from_class: votary
+  primary: resolve
+  secondary: presence
+  needs_stat: {resolve: 45}
+  trait: "Mending Hands: Channel as the Votary's; +10 on Medicine"
+  blurb: "The god's healer, grown into the role. Wounds close, fevers break, and people come asking."
+- id: dawnpriest
+  name: Dawnpriest
+  from_class: votary
+  primary: resolve
+  secondary: vigor
+  needs_affinity: {light: 2}
+  trait: "Dawn's Wrath: Channel as the Votary's; below half HP, +10 on attacks"
+  blurb: "The god's fist in the front line. Heals between blows, hits hardest when hurt."
+- id: shroudpriest
+  name: Shroudpriest
+  from_class: votary
+  primary: resolve
+  secondary: intellect
+  needs_oath: last_rest
+  trait: "Rites of Rest: Channel as the Votary's; +10 on Ritual"
+  blurb: "Maru-Ghen's priest. Buries the dead properly and drives back what won't stay buried."
+- id: banewright
+  name: Banewright
+  from_class: hexer
+  primary: presence
+  secondary: resolve
+  needs_stat: {presence: 45}
+  trait: "Deep Malediction: once per fight, curse one foe: -15 on all its checks"
+  blurb: "Curses that bite deeper and last. The foe feels it before the fight starts."
+- id: duskbinder
+  name: Duskbinder
+  from_class: hexer
+  primary: presence
+  secondary: agility
+  needs_affinity: {shadow: 2}
+  trait: "Gloam Curse: Malediction as the Hexer's; the cursed foe's blows land 10 % softer"
+  blurb: "Binding cords woven from shadow. The cursed foe can't find its feet or its strength."
+- id: debtcaller
+  name: Debtcaller
+  from_class: hexer
+  primary: presence
+  secondary: intellect
+  needs_oath: fair_wager
+  trait: "Called Debt: Malediction as the Hexer's; +10 on Persuasion"
+  blurb: "Pacts kept to the letter. Power now, and the bill always comes due, for others."

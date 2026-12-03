@@ -16,12 +16,14 @@ _DISCOUNT_CAP = 50  # Class and Talent discounts together (docs/specs/magic.md A
 
 
 def trait_of(state: GameState, data: GameData) -> Trait | None:
-    """The character's class trait; an evolved class keeps its base class's trait."""
+    """The character's class trait: an evolved class's own row (D-117), else its base class's trait."""
     cls = data.class_of(state.class_id)
     if cls is None:
         return None
-    base = cls.from_class if isinstance(cls, Evolution) else cls.id
-    return data.combat.traits.get(base)
+    own = data.combat.traits.get(cls.id)
+    if own is not None or not isinstance(cls, Evolution):
+        return own
+    return data.combat.traits.get(cls.from_class)
 
 
 def needs_attunement(state: GameState, data: GameData) -> bool:

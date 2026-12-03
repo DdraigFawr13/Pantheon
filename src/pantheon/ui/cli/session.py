@@ -1732,7 +1732,7 @@ def add_parser(sub: Any) -> None:
     create.add_argument("--seed", type=int, default=0)
     create.add_argument("--fresh", action="store_true", help="a new timeline beside the existing one")
     create.add_argument(
-        "--unwritten", action="store_true", help="close the Ledger at the Awakening: the harder road (D-117)"
+        "--unwritten", action="store_true", help="close the Ledger at the Awakening: the harder road (D-118)"
     )
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")

@@ -7,13 +7,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData
+from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
 
 
 class CanonError(ValueError):
@@ -459,6 +459,22 @@ def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:
     return problems
 
 
+def _evolution_problems(data: GameData, affinities: set[str], classes: set[str], oaths: set[str]) -> list[str]:
+    """Each evolved class names a real base class, affinities, stats and Oath, with an id of its own (D-117)."""
+    ids = [e.id for e in data.evolutions]
+    problems = [f"evolution {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    for e in data.evolutions:
+        if e.id in classes:
+            problems.append(f"evolution {e.id}: id is a base class")
+        if e.from_class not in classes:
+            problems.append(f"evolution {e.id}: unknown base class {e.from_class}")
+        problems += [f"evolution {e.id}: unknown affinity {a}" for a in e.needs_affinity if a not in affinities]
+        problems += [f"evolution {e.id}: unknown stat {s}" for s in e.needs_stat if s not in get_args(Stat)]
+        if e.needs_oath is not None and e.needs_oath not in oaths:
+            problems.append(f"evolution {e.id}: unknown Oath {e.needs_oath}")
+    return problems
+
+
 def _check_references(data: GameData, folder: Path) -> None:
     affinities = set(data.affinities.all_named())
     classes = {c.id for c in data.classes}
@@ -494,8 +510,10 @@ def _check_references(data: GameData, folder: Path) -> None:
     items = {i.id for i in data.items}
     for name, table in data.rewards.loot.items():
         problems += [f"loot {name}: unknown item {e.item}" for e in table.entries if e.item and e.item not in items]
+    problems += _evolution_problems(data, affinities, classes, set(oaths))
+    evolved = {e.id for e in data.evolutions}
     for class_id, trait in data.combat.traits.items():
-        if class_id not in classes:
+        if class_id not in classes and class_id not in evolved:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
     problems += _magic_problems(data, affinities, classes)

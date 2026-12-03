@@ -90,7 +90,8 @@ def without_trait(sim: Simulation, check: dict[str, Any]) -> int:
 
 
 def test_eng13_only_the_nine_solo_fight_traits_and_kitcraft_run() -> None:
-    assert set(DATA.combat.traits) == {
+    evolved = {e.id for e in DATA.evolutions}  # Each evolved class has its own row (D-117).
+    assert set(DATA.combat.traits) - evolved == {
         "hearthwright",  # Kitcraft's +10 on craft checks (G-14, D-065); it does nothing in a fight.
         "sellsword",
         "reaver",
@@ -102,7 +103,8 @@ def test_eng13_only_the_nine_solo_fight_traits_and_kitcraft_run() -> None:
         "hexer",
         "skinchanger",
     }
-    names = {c.id: c.trait.split(":")[0] for c in DATA.classes}
+    assert evolved <= set(DATA.combat.traits)
+    names = {c.id: c.trait.split(":")[0] for c in (*DATA.classes, *DATA.evolutions)}
     assert all(names[k] == t.name for k, t in DATA.combat.traits.items())
 
 
