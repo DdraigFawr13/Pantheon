@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import effects, magic, rifts, talents
+from pantheon.engine import effects, magic, professions, rifts, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -61,7 +61,7 @@ from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, Gam
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.sealed import trace
-from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat
+from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat, Trade
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
@@ -263,6 +263,21 @@ class InventSkill(_Args):
     )
     fx: str = Field(description="One line of what it does, in the words of its signatures and form.")
     blurb: str = Field(default="", description="One line of flavour.")
+
+
+class Craft(_Args):
+    """The character works their crafting profession on one of its recipes. The engine checks the level and
+    materials, rolls the check, takes the hours and pays the item and profession XP."""
+
+    recipe: str = Field(description="A recipe id of the character's own profession.")
+    reason: str
+
+
+class GatherArgs(_Args):
+    """The character works their gathering profession where they are for a few hours. The engine rolls the
+    check and sets what is found."""
+
+    reason: str
 
 
 class SellShard(_Args):
@@ -524,6 +539,7 @@ def _check_request(
     move: str | None = None,
     target: str | None = None,
     activating: bool = False,
+    extra: tuple[tuple[str, int], ...] = (),
 ) -> CheckRequest:
     overcome = None
     if args.overcome == "oath":
@@ -550,6 +566,7 @@ def _check_request(
                 *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
                 *magic.bonuses(state, data, args.skill, move, target, args.stat),
                 *_speciality_bonus(state, data, args, category),
+                *extra,
             ]
         ),
     )
@@ -639,10 +656,14 @@ def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
 
 
 def _roll_check(
-    sim: Simulation, args: RequestCheck, move: str | None = None, target: str | None = None
+    sim: Simulation,
+    args: RequestCheck,
+    move: str | None = None,
+    target: str | None = None,
+    extra: tuple[tuple[str, int], ...] = (),
 ) -> dict[str, Any]:
     state = sim.state
-    request = _check_request(state, sim.rules.data, args, move, target)
+    request = _check_request(state, sim.rules.data, args, move, target, extra=extra)
     category = _category(sim.rules.data, args)
     found = [
         *bonuses(
@@ -650,6 +671,7 @@ def _roll_check(
         ),
         *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
         *_speciality_bonus(state, sim.rules.data, args, category),
+        *extra,
     ]
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
@@ -1339,6 +1361,41 @@ def record_shrine(sim: Simulation) -> None:
     place = sim.rules.data.regions.place_of(sim.state.place or START_SHRINE)
     if place is not None and place.shrine and place.id != sim.state.last_shrine:
         sim.emit("shrine_recorded", {"place": place.id, "name": place.name})
+
+
+def _work_check(
+    sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str
+) -> tuple[Outcome, dict[str, Any]]:
+    """The one check a profession's work rolls, with the profession level's bonus (D-121)."""
+    args = RequestCheck(
+        stat=trade.stat,
+        difficulty=Difficulty(difficulty),
+        challenge_tier=tier,
+        category=trade.category,
+        stakes=stakes,
+    )
+    result = _roll_check(sim, args, extra=(professions.level_bonus(sim.state, sim.rules.data),))
+    return Outcome(result["outcome"]), result
+
+
+def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
+    recipe, trade = professions.plan_craft(sim, args.recipe)
+    _count(sim, "craft", 1, "crafting happens once a turn")
+    outcome, check = _work_check(
+        sim, trade, recipe.difficulty, professions.challenge_tier(sim, recipe.output), f"crafting {recipe.id}"
+    )
+    paid = professions.finish_craft(sim, recipe, outcome, args.reason)
+    pass_time(sim, recipe.hours * 60, "crafting", args.reason)
+    return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
+
+
+def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
+    gathering, trade = professions.plan_gather(sim)
+    _count(sim, "gather", 1, "gathering happens once a turn")
+    outcome, check = _work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering")
+    paid = professions.finish_gather(sim, gathering, outcome, args.reason)
+    pass_time(sim, gathering.hours * 60, "gathering", args.reason)
+    return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
 def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
@@ -2125,6 +2182,8 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "cure_injury": (CureInjury, _cure_injury),
     "invent_skill": (InventSkill, _invent_skill),
     "sell_shard": (SellShard, _sell_shard),
+    "craft": (Craft, _craft),
+    "gather": (GatherArgs, _gather),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),

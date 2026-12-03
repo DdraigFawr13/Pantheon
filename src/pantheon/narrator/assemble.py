@@ -79,6 +79,24 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     }
 
 
+def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
+    """The recipes the character's profession knows at its level, and whether it gathers (D-120)."""
+    crafts = data.crafts
+    if state.profession not in crafts.trades:
+        return {}
+    known = [
+        r for r in crafts.recipes if r.profession == state.profession and r.level <= state.profession_level
+    ]
+    view: dict[str, Any] = {
+        "recipes": [
+            f"{r.id}: {r.output} from " + ", ".join(f"{n} {i}" for i, n in r.inputs.items()) for r in known
+        ]
+    }
+    if crafts.gathering_of(state.profession) is not None:
+        view["gathers"] = True
+    return {"trade": view}
+
+
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
@@ -93,6 +111,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"unwritten": True, "renown": state.renown} if state.unwritten else {}),
         "class": state.class_id or ("(none: Unwritten)" if state.unwritten else "(none yet)"),
         "profession": state.profession or "(none yet)",
+        **({"profession_level": state.profession_level} if state.profession else {}),
         "stats": state.stats,
         "hp": state.hp,
         "max_hp": state.max_hp,
@@ -120,6 +139,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "region": state.region,
         **({"place": state.place} if state.place else {}),
         **(_rift_view(state, data) if data and state.rift else {}),
+        **(_trade_view(state, data) if data else {}),
         **({"injuries": [i.model_dump() for i in state.injuries]} if state.injuries else {}),
         **({"strains": state.strains} if state.strains else {}),  # Backlash, until a full rest (magic S4).
         **({"exhausted": True} if state.exhausted else {}),

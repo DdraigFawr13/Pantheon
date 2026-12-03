@@ -541,6 +541,21 @@ class LootTable(_Strict):
     entries: tuple[LootEntry, ...]
 
 
+class ProfessionTerms(_Strict):
+    """Profession levels and XP (world/power_tiers.md, Professions; D-121 Assumed first guesses)."""
+
+    max_level: int = Field(default=70, gt=1)
+    level_cost: int = Field(default=50, gt=0)  # Level n to n+1 costs this x n profession XP.
+    check_bonus_per_level: int = Field(default=2, ge=0)  # On the profession's own craft and gather checks.
+    xp_base: int = Field(default=40, ge=0)
+    xp_per_level: int = Field(default=20, ge=0)  # x the recipe's level.
+    failure_xp_percent: int = Field(default=33, ge=0, le=100)
+    failure_lose_percent: int = Field(default=50, ge=0, le=100)  # Of a failed recipe's materials.
+    gather_yield: dict[str, int] = Field(
+        default_factory=lambda: {"triumph": 3, "success": 2, "success_at_cost": 1, "failure": 0}
+    )
+
+
 class Rewards(_Strict):
     xp: dict[str, int]
     xp_per_turn_cap: int = Field(gt=0)
@@ -562,6 +577,7 @@ class Rewards(_Strict):
     training: Training
     shard_sale: ShardSale
     healer_cure: HealerCure
+    profession: ProfessionTerms = Field(default_factory=ProfessionTerms)
 
     @model_validator(mode="after")
     def _training_xp_is_a_kind(self) -> Rewards:
@@ -836,6 +852,50 @@ class Purpose(_Strict):
     forms: tuple[Form, ...] = Field(min_length=1)
 
 
+class Trade(_Strict):
+    """How one profession works its trade: the check its crafting or gathering rolls."""
+
+    stat: Stat
+    category: str  # An everyday skill (check category).
+
+
+class Recipe(_Strict):
+    id: str = Field(pattern=_ID)
+    profession: str
+    output: str  # An item id.
+    inputs: dict[str, int] = Field(min_length=1)  # Item id to count.
+    level: int = Field(default=1, ge=1)  # Profession level needed.
+    difficulty: CheckDifficulty = "routine"
+    hours: int = Field(default=2, gt=0)
+    fine: str | None = None  # The item a triumph makes, one rarity up.
+
+
+class GatherFind(_Strict):
+    item: str
+    weight: int = Field(gt=0)
+    level: int = Field(default=1, ge=1)  # Profession level needed to find it.
+
+
+class Gathering(_Strict):
+    profession: str
+    hours: int = Field(default=4, gt=0)
+    finds: tuple[GatherFind, ...] = Field(min_length=1)
+
+
+class Crafts(_Strict):
+    """`crafts.yaml`: trades, recipes and gathering (M3.5 item 2). Optional until its canon batch lands."""
+
+    trades: dict[str, Trade] = Field(default_factory=dict)  # Profession id to its check.
+    recipes: tuple[Recipe, ...] = ()
+    gathering: tuple[Gathering, ...] = ()
+
+    def recipe_of(self, recipe_id: str) -> Recipe | None:
+        return next((r for r in self.recipes if r.id == recipe_id), None)
+
+    def gathering_of(self, profession: str | None) -> Gathering | None:
+        return next((g for g in self.gathering if g.profession == profession), None)
+
+
 class GameData(_Strict):
     gods: tuple[God, ...]
     affinities: Affinities
@@ -869,6 +929,7 @@ class GameData(_Strict):
     evolutions: tuple[Evolution, ...] = ()
     foes: tuple[FoeKind, ...] = ()
     rifts: tuple[Rift, ...] = ()
+    crafts: Crafts = Field(default_factory=Crafts)
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)
