@@ -49,7 +49,7 @@ from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Action, EventRecord, GameState, xp_to_next
+from pantheon.engine.state import STATS, Action, EventRecord, GameState, Injury, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
@@ -208,6 +208,14 @@ def status_line(state: GameState) -> str:
     return f"[dim]{format_date(date_of(state.day))} · {state.name} · {progress} · {health}[/dim]"
 
 
+def injury_text(injury: Injury | dict[str, Any]) -> str:
+    """An Injury or an `injury_gained` payload as the sheet shows it: "agility -10" or "bolt -1 rank"."""
+    got = injury if isinstance(injury, dict) else injury.model_dump()
+    if got.get("skill"):
+        return f"{got['skill']} -{got['amount']} rank"
+    return f"{got['stat']} -{got['amount']}"
+
+
 def _bar(label: str, value: int, maximum: int) -> str:
     filled = max(0, round(_BAR_WIDTH * value / maximum)) if maximum else 0
     return f"{label:<8}{'█' * filled}{'░' * (_BAR_WIDTH - filled)} {value}/{maximum}"
@@ -292,7 +300,7 @@ def sheet(state: GameState, world: World) -> Panel:
     if state.titles:
         lines.append("Titles: " + ", ".join(state.titles))
     if state.injuries:
-        lines.append("Injuries: " + ", ".join(f"{i.stat} -{i.amount}" for i in state.injuries))
+        lines.append("Injuries: " + ", ".join(injury_text(i) for i in state.injuries))
     if state.strains or state.exhausted:
         strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
         strain += ["exhausted"] if state.exhausted else []
@@ -590,7 +598,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "title_earned":
                 lines.append(f"[bold]Title:[/bold] {p['title']}")
             case "injury_gained":
-                lines.append(f"[red bold]Injury:[/red bold] {p['stat']} -{p['amount']} ({p['reason']})")
+                lines.append(f"[red bold]Injury:[/red bold] {injury_text(p)} ({p['reason']})")
             case "xp_lost":
                 lines.append(f"-{p['amount']} XP ({p['reason']})")
             case "trial_resolved":
@@ -609,7 +617,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Trained {p['skill']} for {p['days']} day{'s' if p['days'] > 1 else ''}")
             case "injury_cured":
                 by = p["skill"] or f"a {p['healer'].replace('_', ' ')}, {format_cp(p['cost_cp'])}"
-                lines.append(f"[bold]Injury cured:[/bold] {p['stat']} +{p['amount']} ({by})")
+                lifted = (
+                    f"{p['injured_skill']} +{p['amount']} rank"
+                    if p.get("injured_skill")
+                    else f"{p['stat']} +{p['amount']}"
+                )
+                lines.append(f"[bold]Injury cured:[/bold] {lifted} ({by})")
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":

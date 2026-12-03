@@ -684,8 +684,12 @@ def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     return {"foe": foe.id, "intents": intents}
 
 
-def injure(sim: Simulation, reason: str) -> None:
+def injure(sim: Simulation, reason: str, skill: str | None = None) -> None:
+    """A lasting Injury (D-009). Overspending a skill of rank 2 or more costs that skill a rank (D-115)."""
     state = sim.state
+    if skill and state.skills.get(skill, 0) >= 2:
+        sim.emit("injury_gained", {"stat": "", "skill": skill, "amount": 1, "reason": reason})
+        return
     stat = sim.rng.choose_distinct("combat", STATS, 1)[0]
     amount = min(_INJURY_AMOUNT, state.stats[stat])
     sim.emit("injury_gained", {"stat": stat, "amount": amount, "reason": reason})

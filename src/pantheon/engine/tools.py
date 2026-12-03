@@ -1200,16 +1200,7 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
     healer = skill == "medicine" and state.profession in HEALING_PROFESSIONS
     if not (life or healer):
         raise Rejected("only a Life skill, or Medicine in a healing profession, cures an Injury")
-    injury = state.injuries[args.injury]
-    payload = {
-        "index": args.injury,
-        "stat": injury.stat,
-        "amount": injury.amount,
-        "skill": skill,
-        "reason": args.reason,
-    }
-    sim.emit("injury_cured", payload)
-    return {"stat": injury.stat, "restored": injury.amount}
+    return _emit_cure(sim, args, {"skill": skill})
 
 
 TALLYHOUSE = "tallyhouse_of_brannock"  # The Tallyhouse's physician (G-44); the Reaches have one Tallyhouse.
@@ -1228,24 +1219,34 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
         raise Rejected(
             f"the cure costs {format_cp(terms.cost_cp)}; the character has {format_cp(state.purse_cp)}"
         )
-    injury = state.injuries[args.injury]
     sim.emit(
         "currency_changed", {"delta_cp": -terms.cost_cp, "reason": f"a {healer.replace('_', ' ')}'s cure"}
     )
     pass_time(sim, terms.days * MINUTES_PER_DAY, "days", args.reason)
+    cured = _emit_cure(sim, args, {"skill": "", "healer": healer, "cost_cp": terms.cost_cp})
+    if healer == "shrine_priest":
+        record_shrine(sim)
+    return {**cured, "paid": format_cp(terms.cost_cp)}
+
+
+def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict[str, Any]:
+    """Lift the Injury: a stat gets its points back; a skill its rank, never past the skill's cap (D-115)."""
+    state, injury = sim.state, sim.state.injuries[args.injury]
+    amount = injury.amount
+    if injury.skill:
+        used = skill_data(state, sim.rules.data, injury.skill)
+        cap = skill_rank_cap(state, used.affinity if used else None)
+        amount = max(0, min(amount, cap - state.skills.get(injury.skill, 0)))
     payload = {
         "index": args.injury,
         "stat": injury.stat,
-        "amount": injury.amount,
-        "skill": "",
-        "healer": healer,
-        "cost_cp": terms.cost_cp,
+        **({"injured_skill": injury.skill} if injury.skill else {}),
+        "amount": amount,
+        **extra,
         "reason": args.reason,
     }
     sim.emit("injury_cured", payload)
-    if healer == "shrine_priest":
-        record_shrine(sim)
-    return {"stat": injury.stat, "restored": injury.amount, "paid": format_cp(terms.cost_cp)}
+    return {"stat": injury.stat, "skill": injury.skill, "restored": amount}
 
 
 def record_shrine(sim: Simulation) -> None:
@@ -1461,7 +1462,7 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
         return None  # Iron Breath's Tier 3 facet: overspending the pool it pays from brings no backlash.
     row = magic.roll_backlash(sim, name, pool, args.stat, overspent)
     if row == "injury":
-        injure(sim, f"overspending {name}")
+        injure(sim, f"overspending {name}", name)
     return row
 
 
