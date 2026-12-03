@@ -107,3 +107,19 @@ traits:
   grandmaster: {name: Empty Centre, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 30}}
   sagefist: {name: Read the Foe, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 20}, studied_attack_bonus: 10, studied_from_exchange: 2}
   truefist: {name: Unbroken Word, defence_stats: [agility, resolve], pool_discount_percent: {stamina: 20}, low_hp_defence_bonus: 10}
+  # Batch 4 (D-126): none of these five base traits has a fight row, so the evolved rows hold only the new bonus.
+  paragon: {name: Gathering Light, attack_bonus_per_success: 5, attack_bonus_cap: 15}
+  chainbearer: {name: Binding Vow, curse_attack_bonus: 10}
+  sentinel: {name: Never Yield, low_hp_defence_bonus: 10}
+  strategos: {name: Voice of Command, category_bonus: {persuasion: 10}}
+  torchbearer: {name: Kindle the Line, low_hp_attack_bonus: 10}
+  castellan: {name: Long Siege, pool_discount_percent: {stamina: 20}}
+  phantom: {name: Out of the Fold, ambush_attack_bonus: 10, ambush_hit_multiplier: 2}
+  mirage: {name: Bent Light, defence_stats: [agility, presence]}
+  lodestar: {name: True North, category_bonus: {survival: 10}}
+  deathspeaker: {name: Many Voices, category_bonus: {lore: 10}}
+  ossuarch: {name: Bones of Stone, low_hp_defence_bonus: 10}
+  lychwarden: {name: Last Rites, category_bonus: {ritual: 10}}
+  archdruid: {name: Deep Roots, pool_discount_percent: {mana: 20}}
+  witherthorn: {name: Creeping Rot, curse_attack_bonus: 10}
+  briarheart: {name: Bark Skin, defence_stats: [resolve, agility]}
