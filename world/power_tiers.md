@@ -140,7 +140,7 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Bloodsworn | Reaver | Resolve / Vigor | Long Hunt Oath | **Measured Fury:** below half HP, +10 on attacks and only -5 on defence |
 | Farseeker | Wayfinder | Agility / Vigor | Agility 45 | **Keen Sight:** Pathsense; +10 on Perception |
 | Galeshot | Wayfinder | Agility / Intellect | Storm 2 | **Read the Wind:** Pathsense; from the second exchange of a fight, +10 on attacks |
-| Tidewalker | Wayfinder | Agility / Resolve | Turning Tide Oath | **Long Road:** Pathsense; +10 on Survival |
+| Wanderer | Wayfinder | Agility / Resolve | Turning Tide Oath | **Long Road:** Pathsense; +10 on Survival |
 | Virtuoso | Cantor | Presence / Intellect | Presence 45 | **Perfect Pitch:** Carrying Voice; +10 on Persuasion |
 | Mindsinger | Cantor | Presence / Intellect | Mind 2 | **Haunting Refrain:** Carrying Voice; once per fight, sing at one foe: -10 on all its checks |
 | Truthsinger | Cantor | Presence / Resolve | Open Hand Oath | **Ear for Lies:** Carrying Voice; +10 on Perception |

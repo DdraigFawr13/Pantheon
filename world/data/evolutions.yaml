@@ -199,8 +199,8 @@
   needs_affinity: {storm: 2}
   trait: "Read the Wind: Pathsense as the Wayfinder's; from the second exchange of a fight, +10 on attacks"
   blurb: "Arrows that ride the storm. One shot to find the range, then every one lands."
-- id: tidewalker
-  name: Tidewalker
+- id: wanderer
+  name: Wanderer
   from_class: wayfinder
   primary: agility
   secondary: resolve

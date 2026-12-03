@@ -84,7 +84,7 @@ traits:
   bloodsworn: {name: Measured Fury, low_hp_attack_bonus: 10, low_hp_defence_bonus: -5}
   farseeker: {name: Keen Sight, category_bonus: {perception: 10}}
   galeshot: {name: Read the Wind, studied_attack_bonus: 10, studied_from_exchange: 2}
-  tidewalker: {name: Long Road, category_bonus: {survival: 10}}
+  wanderer: {name: Long Road, category_bonus: {survival: 10}}
   virtuoso: {name: Perfect Pitch, category_bonus: {persuasion: 10}}
   mindsinger: {name: Haunting Refrain, curse_attack_bonus: 10}
   truthsinger: {name: Ear for Lies, category_bonus: {perception: 10}}
