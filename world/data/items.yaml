@@ -8,3 +8,20 @@
 # Kaul's forged boon (Held Line, D-059): granted by swearing, bound to the Oath, never sold or dropped.
 - {id: kauls_blade, name: "Kaul's Blade", kind: weapon, value_cp: 0, attack_bonus: 5, oath_item: true}
 - {id: kauls_shield, name: "Kaul's Shield", kind: armour, value_cp: 0, block_percent: 10, oath_item: true}
+# Sunken Stair items (G-34; owner's form stair1, 2026-12-03, D-117): drops, rift materials, tools, gear.
+- {id: rat_pelt, name: Rat pelt, kind: material, value_cp: 4}
+- {id: crawler_plate, name: Crawler plate, kind: material, value_cp: 12}
+- {id: moth_dust, name: Moth dust (vial), kind: material, value_cp: 24}
+- {id: eel_skin, name: Eel skin, kind: material, value_cp: 30}
+- {id: drowned_iron, name: Drowned iron, kind: material, value_cp: 60}
+- {id: tally_book, name: A drowned rifter's tally-book, kind: gear, value_cp: 0}
+- {id: stairglass, name: Stairglass, kind: material, value_cp: 120}
+- {id: warden_scale, name: Warden scale, kind: material, value_cp: 240, rarity: uncommon}
+- {id: core_glass, name: Core glass, kind: material, value_cp: 1200, rarity: rare}
+- {id: hooded_lantern, name: Hooded lantern, kind: gear, value_cp: 24}
+- {id: crowbar, name: Crowbar, kind: gear, value_cp: 18}
+- {id: oilskin_satchel, name: Oilskin satchel, kind: gear, value_cp: 24}
+- {id: hand_axe, name: Hand axe, kind: weapon, value_cp: 48, attack_bonus: 5}
+- {id: spear, name: Spear, kind: weapon, value_cp: 72, attack_bonus: 5}
+- {id: padded_jerkin, name: Padded jerkin, kind: armour, value_cp: 240, block_percent: 3}
+- {id: eelskin_coat, name: Eelskin coat, kind: armour, value_cp: 480, block_percent: 4, rarity: uncommon}
