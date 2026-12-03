@@ -162,8 +162,23 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Grandmaster | Fistsworn | Agility / Resolve | Agility 45 | **Empty Centre:** unarmoured, defends with Agility and Resolve; stamina skills cost 30 % less |
 | Sagefist | Fistsworn | Agility / Resolve | Mind 2 | **Read the Foe:** Still Centre; from the second exchange of a fight, +10 on attacks |
 | Truefist | Fistsworn | Resolve / Agility | Open Hand Oath | **Unbroken Word:** Still Centre; below half HP, +10 on defence |
+| Paragon | Oathknight | Vigor / Presence | Vigor 45 | **Gathering Light:** Sworn Edge; each successful exchange in a fight adds +5 to the next attack, up to +15 |
+| Chainbearer | Oathknight | Vigor / Presence | Binding 2 | **Binding Vow:** Sworn Edge; once per fight, bind one foe in light: -10 on all its checks |
+| Sentinel | Oathknight | Vigor / Resolve | Open Hand Oath | **Never Yield:** Sworn Edge; below half HP, +10 on defence |
+| Strategos | Marshal | Presence / Vigor | Presence 45 | **Voice of Command:** Rally; +10 on Persuasion |
+| Torchbearer | Marshal | Presence / Vigor | Flame 2 | **Kindle the Line:** Rally; below half HP, +10 on attacks |
+| Castellan | Marshal | Presence / Resolve | Held Line Oath | **Long Siege:** Rally; stamina skills cost 20 % less |
+| Phantom | Riftwalker | Agility / Presence | Agility 45 | **Out of the Fold:** Fold Step; +10 and double damage on the first strike against an unaware foe |
+| Mirage | Riftwalker | Agility / Presence | Light 2 | **Bent Light:** Fold Step; unarmoured, defends with Agility or Presence |
+| Lodestar | Riftwalker | Agility / Resolve | Kept Light Oath | **True North:** Fold Step; +10 on Survival |
+| Deathspeaker | Gravewalker | Resolve / Intellect | Resolve 45 | **Many Voices:** Ancestral Voice; +10 on Lore |
+| Ossuarch | Gravewalker | Resolve / Vigor | Stone 2 | **Bones of Stone:** Ancestral Voice; below half HP, +10 on defence |
+| Lychwarden | Gravewalker | Resolve / Presence | Last Rest Oath | **Last Rites:** Ancestral Voice; +10 on Ritual |
+| Archdruid | Greenwarden | Resolve / Agility | Resolve 45 | **Deep Roots:** Old Growth; spells cost 20 % less mana |
+| Witherthorn | Greenwarden | Resolve / Intellect | Death 2 | **Creeping Rot:** Old Growth; once per fight, rot one foe: -10 on all its checks |
+| Briarheart | Greenwarden | Resolve / Agility | Long Hunt Oath | **Bark Skin:** Old Growth; unarmoured, defends with Resolve or Agility |
 
-The other 10 base classes' evolutions come in later batches.
+The other 5 base classes' evolutions come in a later batch.
 
 **Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
 

@@ -375,3 +375,123 @@
   needs_oath: open_hand
   trait: "Unbroken Word: Still Centre as the Fistsworn's; below half HP, +10 on defence"
   blurb: "Sworn to Veshra's Open Hand. A promise kept with the whole body."
+- id: paragon
+  name: Paragon
+  from_class: oathknight
+  primary: vigor
+  secondary: presence
+  needs_stat: {vigor: 45}
+  trait: "Gathering Light: Sworn Edge as the Oathknight's; each successful exchange in a fight adds +5 to the next attack, up to +15"
+  blurb: "The holy warrior everyone else is measured against. Each blow that lands makes the next one surer."
+- id: chainbearer
+  name: Chainbearer
+  from_class: oathknight
+  primary: vigor
+  secondary: presence
+  needs_affinity: {binding: 2}
+  trait: "Binding Vow: Sworn Edge as the Oathknight's; once per fight, bind one foe in light: -10 on all its checks"
+  blurb: "Holy chains for the oathbreaker. What it binds cannot fight back as well."
+- id: sentinel
+  name: Sentinel
+  from_class: oathknight
+  primary: vigor
+  secondary: resolve
+  needs_oath: open_hand
+  trait: "Never Yield: Sworn Edge as the Oathknight's; below half HP, +10 on defence"
+  blurb: "Sworn to Veshra's Open Hand. Its word is kept, and so is the ground it stands on."
+- id: strategos
+  name: Strategos
+  from_class: marshal
+  primary: presence
+  secondary: vigor
+  needs_stat: {presence: 45}
+  trait: "Voice of Command: Rally as the Marshal's; +10 on Persuasion"
+  blurb: "The general. When it gives an order, people find they have already started."
+- id: torchbearer
+  name: Torchbearer
+  from_class: marshal
+  primary: presence
+  secondary: vigor
+  needs_affinity: {flame: 2}
+  trait: "Kindle the Line: Rally as the Marshal's; below half HP, +10 on attacks"
+  blurb: "Sets a line alight, in both senses. The worse the fight, the brighter it burns."
+- id: castellan
+  name: Castellan
+  from_class: marshal
+  primary: presence
+  secondary: resolve
+  needs_oath: held_line
+  trait: "Long Siege: Rally as the Marshal's; stamina skills cost 20 % less"
+  blurb: "Sworn to Kaul's Held Line. Keeper of the wall, and the last one to tire on it."
+- id: phantom
+  name: Phantom
+  from_class: riftwalker
+  primary: agility
+  secondary: presence
+  needs_stat: {agility: 45}
+  trait: "Out of the Fold: Fold Step as the Riftwalker's; +10 and double damage on the first strike against an unaware foe"
+  blurb: "Never where the light says it should be. Steps out of nowhere, already cutting."
+- id: mirage
+  name: Mirage
+  from_class: riftwalker
+  primary: agility
+  secondary: presence
+  needs_affinity: {light: 2}
+  trait: "Bent Light: Fold Step as the Riftwalker's; unarmoured, defends with Agility or Presence"
+  blurb: "Light and space folded together. Blows land on where it seemed to be."
+- id: lodestar
+  name: Lodestar
+  from_class: riftwalker
+  primary: agility
+  secondary: resolve
+  needs_oath: kept_light
+  trait: "True North: Fold Step as the Riftwalker's; +10 on Survival"
+  blurb: "Sworn to Ilvane's Kept Light. The fixed point others steer by, through rifts and out again."
+- id: deathspeaker
+  name: Deathspeaker
+  from_class: gravewalker
+  primary: resolve
+  secondary: intellect
+  needs_stat: {resolve: 45}
+  trait: "Many Voices: Ancestral Voice as the Gravewalker's; +10 on Lore"
+  blurb: "Guide of the dead, and they repay it in old knowledge. The past is never closed to it."
+- id: ossuarch
+  name: Ossuarch
+  from_class: gravewalker
+  primary: resolve
+  secondary: vigor
+  needs_affinity: {stone: 2}
+  trait: "Bones of Stone: Ancestral Voice as the Gravewalker's; below half HP, +10 on defence"
+  blurb: "Lord of the barrow. Bone turns to stone the closer death comes."
+- id: lychwarden
+  name: Lychwarden
+  from_class: gravewalker
+  primary: resolve
+  secondary: presence
+  needs_oath: last_rest
+  trait: "Last Rites: Ancestral Voice as the Gravewalker's; +10 on Ritual"
+  blurb: "Sworn to Maru-Ghen's Last Rest. Digs the grave, says the words, and makes sure the dead stay down."
+- id: archdruid
+  name: Archdruid
+  from_class: greenwarden
+  primary: resolve
+  secondary: agility
+  needs_stat: {resolve: 45}
+  trait: "Deep Roots: Old Growth as the Greenwarden's; spells cost 20 % less mana"
+  blurb: "The eldest of the grove. Every spell draws from roots that go a long way down."
+- id: witherthorn
+  name: Witherthorn
+  from_class: greenwarden
+  primary: resolve
+  secondary: intellect
+  needs_affinity: {death: 2}
+  trait: "Creeping Rot: Old Growth as the Greenwarden's; once per fight, rot one foe: -10 on all its checks"
+  blurb: "The other half of growing: rot, mould and the thorn that festers."
+- id: briarheart
+  name: Briarheart
+  from_class: greenwarden
+  primary: resolve
+  secondary: agility
+  needs_oath: long_hunt
+  trait: "Bark Skin: Old Growth as the Greenwarden's; unarmoured, defends with Resolve or Agility"
+  blurb: "Sworn to Hurrow's Long Hunt. Wears no armour but its own bark and thorn."
