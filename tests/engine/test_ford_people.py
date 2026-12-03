@@ -231,3 +231,14 @@ def test_d123_the_rival_cannot_be_fought_down_before_tier_two() -> None:
     sim.state.level = 11
     allowed = apply_tool(sim, "start_fight", {"foes": [foe], "reason": "a grudge"})
     assert allowed.accepted, allowed.reason
+
+
+def test_d123_an_older_save_meets_the_rival_when_time_next_passes() -> None:
+    old = [(t, p) for t, p in sworn().events if t not in ("rival_introduced", "rival_chosen")]
+    old = [(t, p) for t, p in old if not (t == "npc_introduced" and p["id"] == RIVAL.id)]
+    state = replay(old)
+    assert state.rival_class is None and state.rival_god is None
+    sim = Simulation(state, sworn().rng, sworn().rules, 5)
+    assert apply_tool(sim, "advance_time", {"span": "hours", "count": 2, "reason": "a walk"}).accepted
+    assert sim.state.rival_class is not None and sim.state.rival_god == "veshra"  # From the old hook's text.
+    assert sim.state.npcs[-1].name == RIVAL.name

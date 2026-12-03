@@ -29,6 +29,18 @@ def introduce(sim: Simulation) -> None:
     pool = [c for c in data.classes if own is None or c.primary != own.primary] or list(data.classes)
     chosen = pool[sim.rng.roll("rival", len(pool)) - 1]
     sim.emit("rival_introduced", {"class_id": chosen.id})
+    if state.rival_god is None:  # A save from before D-123: read the god from the rival hook it already has.
+        named = next(
+            (
+                g
+                for g in data.gods
+                for h in state.hooks
+                if "rival" in h.description and g.name in h.description
+            ),
+            None,
+        )
+        if named is not None:
+            sim.emit("rival_chosen", {"god": named.id, "reason": "an older save's rival hook"})
     if any(n.id == rival.id for n in state.npcs):
         return
     sim.emit(
