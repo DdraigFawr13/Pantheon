@@ -21,6 +21,10 @@ The owner reads one phone page to see what is live, what is building, what waits
 - **Done:** newest first, chip = merge date as MM-DD, PR and decision links. Keep 6 rows visible and fold the rest into "Earlier".
 - **Pages:** links grouped by kind (play, plan, specs, answered forms, repo).
 
+## Who updates it
+
+With parallel threads, the coordinator owns the whole page (CTX-03, D-086). It edits the page itself when a thread starts (its row moves to `building`), when a form goes out or is answered (the Waiting on you box), and when a PR merges, and reads the whole page after each. A thread adds only its own Done row and updates HANDOFF. Without a coordinator, the session doing the work owns the page.
+
 ## Every update
 
 1. **Take the live state from the source, not the page.** Before editing, list open PRs (`gh api repos/{owner}/{repo}/pulls?state=open`) and remote branches, and in a project, the running threads (`list_threads`). A step with an open PR or a thread working on it is `building`, with its PR linked. The page's last version is only a starting point: it was wrong the first time this layout shipped (Pantheon, 2026-12-02: slice S1 had an open PR, #78, and the page showed it as Next).
