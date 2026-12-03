@@ -96,6 +96,12 @@ def bonuses(
         found += [
             (t.name, t.check_bonus) for t in data.titles if t.id in state.titles and t.check_kind == category
         ]
+        charm = data.item_of(state.equipped.get("charm", ""))  # A worn charm (D-123).
+        if charm is not None and charm.check == category:
+            found.append((charm.name, charm.check_bonus))
+        perk = data.crafts.perks.get(state.profession or "")  # The profession's signature perk (D-123).
+        if perk is not None and perk.check == category:
+            found.append((perk.name, perk.bonus))
     trait = trait_of(state, data)
     if trait is None:
         return found

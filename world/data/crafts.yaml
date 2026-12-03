@@ -1,0 +1,385 @@
+# Professions at work (owner's form prof1, 2026-12-03, D-123; engine D-121). Canon: change only in `canon:`
+# commits (WLD-03). trades: the check each profession's crafting or gathering rolls. perks: one signature
+# perk each at level 1. recipes: level is the profession level needed; fine is what a triumph makes.
+trades:
+  herbalist:
+    stat: resolve
+    category: survival
+  miner:
+    stat: vigor
+    category: craft
+  hunter:
+    stat: agility
+    category: survival
+  fisher:
+    stat: resolve
+    category: athletics
+  alchemist:
+    stat: intellect
+    category: craft
+  smith:
+    stat: vigor
+    category: craft
+  leatherworker:
+    stat: agility
+    category: craft
+  tailor:
+    stat: agility
+    category: craft
+  jeweller:
+    stat: agility
+    category: craft
+  enchanter:
+    stat: intellect
+    category: ritual
+  scribe:
+    stat: intellect
+    category: craft
+  cook:
+    stat: resolve
+    category: craft
+perks:
+  herbalist:
+    name: Herbwise
+    check: medicine
+    bonus: 5
+    text: +5 on Medicine checks; gathering finds 1 more
+    gather_extra: 1
+  miner:
+    name: Seam-sense
+    check: perception
+    bonus: 5
+    text: +5 on Perception checks; gathering finds 1 more
+    gather_extra: 1
+  hunter:
+    name: Trailcraft
+    check: survival
+    bonus: 5
+    text: +5 on Survival checks; gathering finds 1 more
+    gather_extra: 1
+  fisher:
+    name: Patient line
+    check: athletics
+    bonus: 5
+    text: +5 on Athletics checks; gathering finds 1 more
+    gather_extra: 1
+  alchemist:
+    name: Tincture lore
+    check: medicine
+    bonus: 5
+    text: +5 on Medicine checks
+  smith:
+    name: Forge-hand
+    check: craft
+    bonus: 5
+    text: +5 on Craft checks
+  leatherworker:
+    name: Hide-wise
+    check: survival
+    bonus: 5
+    text: +5 on Survival checks
+  tailor:
+    name: Fitted
+    check: stealth
+    bonus: 5
+    text: +5 on Stealth checks (disguise, blending in)
+  jeweller:
+    name: Appraiser
+    check: perception
+    bonus: 5
+    text: +5 on Perception checks
+  enchanter:
+    name: Ward-reader
+    check: ritual
+    bonus: 5
+    text: +5 on Ritual checks
+  scribe:
+    name: Letters
+    check: lore
+    bonus: 5
+    text: +5 on Lore checks
+  cook:
+    name: Hearth-friend
+    check: persuasion
+    bonus: 5
+    text: +5 on Persuasion checks
+  physician:
+    name: Field surgeon
+    check: medicine
+    bonus: 10
+    text: +10 on Medicine checks
+  tamer:
+    name: Beast-calm
+    check: survival
+    bonus: 5
+    text: +5 on Survival checks (beasts, tracking)
+  merchant:
+    name: Haggler
+    check: persuasion
+    bonus: 5
+    text: +5 on Persuasion checks; the Tallyhouse pays 60 % for shards, not 50 %
+    shard_sale_percent: 60
+recipes:
+- id: healing_tonic
+  profession: alchemist
+  output: healing_tonic
+  inputs:
+    healing_herbs: 2
+  level: 1
+  difficulty: routine
+  hours: 2
+  fine: fine_healing_tonic
+- id: focus_draught
+  profession: alchemist
+  output: focus_draught
+  inputs:
+    healing_herbs: 1
+    moth_dust: 1
+  level: 3
+  difficulty: routine
+  hours: 2
+  fine: fine_focus_draught
+- id: strong_tonic
+  profession: alchemist
+  output: strong_tonic
+  inputs:
+    healing_herbs: 2
+    glowcap: 1
+  level: 5
+  difficulty: hard
+  hours: 3
+  fine: fine_strong_tonic
+- id: dagger
+  profession: smith
+  output: dagger
+  inputs:
+    iron_ore: 2
+  level: 1
+  difficulty: routine
+  hours: 4
+  fine: fine_dagger
+- id: hand_axe
+  profession: smith
+  output: hand_axe
+  inputs:
+    iron_ore: 3
+  level: 2
+  difficulty: routine
+  hours: 4
+  fine: fine_hand_axe
+- id: sword
+  profession: smith
+  output: sword
+  inputs:
+    iron_ore: 4
+    drowned_iron: 1
+  level: 5
+  difficulty: hard
+  hours: 8
+  fine: fine_sword
+- id: hide_vest
+  profession: leatherworker
+  output: hide_vest
+  inputs:
+    raw_hide: 2
+  level: 1
+  difficulty: routine
+  hours: 4
+  fine: fine_hide_vest
+- id: oilskin_satchel
+  profession: leatherworker
+  output: oilskin_satchel
+  inputs:
+    raw_hide: 1
+    eel_skin: 1
+  level: 2
+  difficulty: routine
+  hours: 3
+- id: eelskin_coat
+  profession: leatherworker
+  output: eelskin_coat
+  inputs:
+    eel_skin: 3
+    raw_hide: 1
+  level: 5
+  difficulty: hard
+  hours: 8
+  fine: fine_eelskin_coat
+- id: padded_jerkin
+  profession: tailor
+  output: padded_jerkin
+  inputs:
+    linen: 3
+  level: 1
+  difficulty: routine
+  hours: 6
+  fine: fine_padded_jerkin
+- id: rifters_cloak
+  profession: tailor
+  output: rifters_cloak
+  inputs:
+    linen: 2
+    moth_dust: 1
+  level: 3
+  difficulty: routine
+  hours: 4
+  fine: fine_rifters_cloak
+- id: silver_ring
+  profession: jeweller
+  output: silver_ring
+  inputs:
+    silver_ore: 2
+  level: 1
+  difficulty: routine
+  hours: 3
+  fine: fine_silver_ring
+- id: glass_lens
+  profession: jeweller
+  output: glass_lens
+  inputs:
+    stairglass: 1
+    silver_ore: 1
+  level: 3
+  difficulty: hard
+  hours: 4
+  fine: fine_glass_lens
+- id: pearl_pendant
+  profession: jeweller
+  output: pearl_pendant
+  inputs:
+    river_pearl: 1
+    silver_ore: 1
+  level: 5
+  difficulty: hard
+  hours: 4
+  fine: fine_pearl_pendant
+- id: ward_charm
+  profession: enchanter
+  output: ward_charm
+  inputs:
+    stairglass: 1
+  level: 1
+  difficulty: routine
+  hours: 3
+  fine: fine_ward_charm
+- id: keen_sword
+  profession: enchanter
+  output: keen_sword
+  inputs:
+    sword: 1
+    stairglass: 2
+  level: 5
+  difficulty: hard
+  hours: 6
+  fine: fine_keen_sword
+- id: warded_shirt
+  profession: enchanter
+  output: warded_shirt
+  inputs:
+    chain_shirt: 1
+    warden_scale: 1
+  level: 5
+  difficulty: hard
+  hours: 6
+  fine: fine_warded_shirt
+- id: rune_lore
+  profession: scribe
+  output: rune_lore
+  inputs:
+    ink_vellum: 1
+  level: 1
+  difficulty: routine
+  hours: 2
+  fine: fine_rune_lore
+- id: map_case
+  profession: scribe
+  output: map_case
+  inputs:
+    ink_vellum: 1
+  level: 1
+  difficulty: routine
+  hours: 4
+  fine: fine_map_case
+- id: rune_street
+  profession: scribe
+  output: rune_street
+  inputs:
+    ink_vellum: 2
+    moth_dust: 1
+  level: 3
+  difficulty: hard
+  hours: 3
+  fine: fine_rune_street
+- id: trail_rations
+  profession: cook
+  output: trail_rations
+  inputs:
+    game_meat: 1
+  level: 1
+  difficulty: routine
+  hours: 1
+  fine: fine_trail_rations
+- id: trail_rations_from_fresh_fish
+  profession: cook
+  output: trail_rations
+  inputs:
+    fresh_fish: 2
+  level: 1
+  difficulty: routine
+  hours: 1
+  fine: fine_trail_rations
+- id: hot_stew
+  profession: cook
+  output: hot_stew
+  inputs:
+    game_meat: 1
+    healing_herbs: 1
+  level: 2
+  difficulty: routine
+  hours: 2
+  fine: fine_hot_stew
+- id: rifters_supper
+  profession: cook
+  output: rifters_supper
+  inputs:
+    game_meat: 2
+    eel_skin: 1
+    healing_herbs: 1
+  level: 5
+  difficulty: hard
+  hours: 3
+  fine: fine_rifters_supper
+gathering:
+- profession: herbalist
+  hours: 4
+  finds:
+  - item: healing_herbs
+    weight: 4
+  - item: glowcap
+    weight: 1
+    level: 3
+- profession: miner
+  hours: 4
+  finds:
+  - item: iron_ore
+    weight: 5
+  - item: silver_ore
+    weight: 2
+  - item: rough_gem
+    weight: 1
+    level: 3
+- profession: hunter
+  hours: 4
+  finds:
+  - item: raw_hide
+    weight: 3
+  - item: game_meat
+    weight: 3
+- profession: fisher
+  hours: 4
+  finds:
+  - item: fresh_fish
+    weight: 5
+  - item: river_pearl
+    weight: 1
+    level: 3

@@ -432,7 +432,7 @@ def test_g36_attuning_keeps_a_higher_rank() -> None:
 
 
 def _with_shards(*shards: dict[str, Any]) -> Simulation:
-    sim = make()
+    sim = make(profession="smith")  # Not a merchant: the Haggler perk pays 60 % (D-123).
     for shard in shards:
         base = {"kind": "skill", "target": "spark", "rarity": "common", "fragment": False}
         sim.emit("shard_gained", {**base, **shard})

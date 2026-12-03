@@ -25,3 +25,55 @@
 - {id: spear, name: Spear, kind: weapon, value_cp: 72, attack_bonus: 5}
 - {id: padded_jerkin, name: Padded jerkin, kind: armour, value_cp: 240, block_percent: 3}
 - {id: eelskin_coat, name: Eelskin coat, kind: armour, value_cp: 480, block_percent: 4, rarity: uncommon}
+# Profession goods and materials (owner's form prof1, 2026-12-03, D-123). Charms: +check_bonus on one
+# kind of check while worn, one at a time. Fine versions are what a crafting triumph makes.
+- {id: healing_herbs, name: Healing herbs, kind: material, value_cp: 4}
+- {id: glowcap, name: Pale glowcap, kind: material, value_cp: 24, rarity: uncommon}
+- {id: iron_ore, name: Iron ore, kind: material, value_cp: 6}
+- {id: silver_ore, name: Silver ore, kind: material, value_cp: 36}
+- {id: rough_gem, name: Rough gem, kind: material, value_cp: 240, rarity: uncommon}
+- {id: raw_hide, name: Raw hide, kind: material, value_cp: 8}
+- {id: game_meat, name: Game meat, kind: material, value_cp: 3}
+- {id: fresh_fish, name: Fresh fish, kind: material, value_cp: 2}
+- {id: river_pearl, name: River pearl, kind: material, value_cp: 240, rarity: uncommon}
+- {id: linen, name: Bolt of linen, kind: material, value_cp: 24}
+- {id: ink_vellum, name: Ink and vellum, kind: material, value_cp: 12}
+- {id: focus_draught, name: Focus draught, kind: consumable, value_cp: 36, mana_percent: 25}
+- {id: strong_tonic, name: Strong tonic, kind: consumable, rarity: uncommon, value_cp: 240, heal_percent: 40}
+- {id: hide_vest, name: Hide vest, kind: armour, value_cp: 72, block_percent: 2}
+- {id: rifters_cloak, name: Rifter's cloak, kind: charm, value_cp: 120, check: stealth, check_bonus: 5}
+- {id: silver_ring, name: Silver ring, kind: charm, value_cp: 120, check: persuasion, check_bonus: 5}
+- {id: pearl_pendant, name: Pearl pendant, kind: charm, rarity: uncommon, value_cp: 480, check: ritual, check_bonus: 5}
+- {id: glass_lens, name: Stairglass lens, kind: charm, value_cp: 360, check: perception, check_bonus: 5}
+- {id: keen_sword, name: Keen sword, kind: weapon, rarity: uncommon, value_cp: 480, attack_bonus: 12}
+- {id: warded_shirt, name: Warded chain shirt, kind: armour, rarity: uncommon, value_cp: 1440, block_percent: 7}
+- {id: ward_charm, name: Ward charm, kind: charm, value_cp: 180, check: ritual, check_bonus: 5}
+- {id: rune_lore, name: Rune slip of lore, kind: charm, value_cp: 60, check: lore, check_bonus: 5}
+- {id: map_case, name: Hand-drawn map, kind: charm, value_cp: 60, check: survival, check_bonus: 5}
+- {id: rune_street, name: Rune slip of the street, kind: charm, value_cp: 120, check: streetwise, check_bonus: 5}
+- {id: trail_rations, name: Trail rations, kind: consumable, value_cp: 4, heal_percent: 10}
+- {id: hot_stew, name: Hot stew, kind: consumable, value_cp: 8, heal_percent: 15, stamina_percent: 20}
+- {id: rifters_supper, name: Rifter's supper, kind: consumable, rarity: uncommon, value_cp: 60, heal_percent: 25, stamina_percent: 30}
+# Fine versions: one rarity up, value x3, attack +2, block +1, restore +10, a charm's +5 becomes +7.
+- {id: fine_healing_tonic, name: Fine healing tonic, kind: consumable, rarity: uncommon, value_cp: 72, heal_percent: 35}
+- {id: fine_focus_draught, name: Fine focus draught, kind: consumable, rarity: uncommon, value_cp: 108, mana_percent: 35}
+- {id: fine_strong_tonic, name: Fine strong tonic, kind: consumable, rarity: rare, value_cp: 720, heal_percent: 50}
+- {id: fine_dagger, name: Fine dagger, kind: weapon, rarity: uncommon, value_cp: 108, attack_bonus: 7}
+- {id: fine_hand_axe, name: Fine hand axe, kind: weapon, rarity: uncommon, value_cp: 144, attack_bonus: 7}
+- {id: fine_sword, name: Fine sword, kind: weapon, rarity: uncommon, value_cp: 540, attack_bonus: 12}
+- {id: fine_hide_vest, name: Fine hide vest, kind: armour, rarity: uncommon, value_cp: 216, block_percent: 3}
+- {id: fine_eelskin_coat, name: Fine eelskin coat, kind: armour, rarity: rare, value_cp: 1440, block_percent: 5}
+- {id: fine_padded_jerkin, name: Fine padded jerkin, kind: armour, rarity: uncommon, value_cp: 720, block_percent: 4}
+- {id: fine_rifters_cloak, name: Fine rifter's cloak, kind: charm, rarity: uncommon, value_cp: 360, check: stealth, check_bonus: 7}
+- {id: fine_silver_ring, name: Fine silver ring, kind: charm, rarity: uncommon, value_cp: 360, check: persuasion, check_bonus: 7}
+- {id: fine_glass_lens, name: Fine stairglass lens, kind: charm, rarity: uncommon, value_cp: 1080, check: perception, check_bonus: 7}
+- {id: fine_pearl_pendant, name: Fine pearl pendant, kind: charm, rarity: rare, value_cp: 1440, check: ritual, check_bonus: 7}
+- {id: fine_ward_charm, name: Fine ward charm, kind: charm, rarity: uncommon, value_cp: 540, check: ritual, check_bonus: 7}
+- {id: fine_keen_sword, name: Fine keen sword, kind: weapon, rarity: rare, value_cp: 1440, attack_bonus: 14}
+- {id: fine_warded_shirt, name: Fine warded chain shirt, kind: armour, rarity: rare, value_cp: 4320, block_percent: 8}
+- {id: fine_rune_lore, name: Fine rune slip of lore, kind: charm, rarity: uncommon, value_cp: 180, check: lore, check_bonus: 7}
+- {id: fine_map_case, name: Fine hand-drawn map, kind: charm, rarity: uncommon, value_cp: 180, check: survival, check_bonus: 7}
+- {id: fine_rune_street, name: Fine rune slip of the street, kind: charm, rarity: uncommon, value_cp: 360, check: streetwise, check_bonus: 7}
+- {id: fine_trail_rations, name: Fine trail rations, kind: consumable, rarity: uncommon, value_cp: 12, heal_percent: 20}
+- {id: fine_hot_stew, name: Fine hot stew, kind: consumable, rarity: uncommon, value_cp: 24, heal_percent: 25, stamina_percent: 30}
+- {id: fine_rifters_supper, name: Fine rifter's supper, kind: consumable, rarity: rare, value_cp: 180, heal_percent: 35, stamina_percent: 40}

@@ -103,6 +103,9 @@ def finish_gather(sim: Simulation, gathering: Gathering, outcome: Outcome, reaso
     state, terms = sim.state, sim.rules.data.rewards.profession
     open_finds = [f for f in gathering.finds if f.level <= state.profession_level]
     count = terms.gather_yield.get(outcome.value, 0)
+    perk = sim.rules.data.crafts.perks.get(state.profession or "")
+    if count and perk is not None:
+        count += perk.gather_extra
     total = sum(f.weight for f in open_finds)
     found: list[str] = []
     for _ in range(count):

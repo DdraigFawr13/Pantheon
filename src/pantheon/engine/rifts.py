@@ -10,7 +10,7 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled
-from pantheon.engine.progression import gain_xp, grant_title
+from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.world.schemas import GameData, Rift, RiftFloor
@@ -136,8 +136,16 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
         if CORE_LOOT in data.rewards.loot
         else {}
     )
+    rarity = data.rewards.core_shard_rarity
+    shard = random_skill_shard(sim, rift.affinity, rarity, f"{rift.name}'s core") if rarity else None
     sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
-    return {"rift": rift.id, "closed": True, "title": rift.core.title, **({"loot": paid} if paid else {})}
+    return {
+        "rift": rift.id,
+        "closed": True,
+        "title": rift.core.title,
+        **({"loot": paid} if paid else {}),
+        **({"shard": shard} if shard else {}),
+    }
 
 
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:

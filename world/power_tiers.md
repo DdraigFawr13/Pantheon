@@ -177,7 +177,8 @@ Every skill has an affinity (or none, for mundane skills), a **rarity** and a **
 
 - A **skill shard** teaches one named skill of its rarity (the character needs rank 1 in its affinity), or upgrades a matching skill.
 - An **affinity shard** raises one affinity by 1, up to its cap.
-- Three **fragments** of a kind fuse into one shard. Shards can be sold, traded and stolen.
+- Three **fragments** of a kind fuse into one shard. Fragments come as affinity or skill fragments of an element; fused skill fragments offer three of that element's skills and the character picks one. Shards can be sold, traded and stolen.
+- A skill shard can teach any skill of its element and rarity from any class's list, except path skills. About half the fragments found in rifts are skill fragments, a quarter of those found outside. The Tallyhouse sells Common skill shards of any element, never affinity shards. Uncommon shards turn up at Tier 1 only where a rift's core is destroyed or, rarely, on a fallen elite.
 
 **Rifts** are tears in ground, ruin or open air leading down to sealed, shifting dungeons. Each rift has a tier (sometimes rising with depth) and usually an affinity: a Flame rift drops Flame shards. Clearing floors gives XP, loot and shards. Destroying a rift's **core** closes it permanently and earns a title. Unclosed rifts grow; a rift that breaks open spills monsters into the land (an **Overflow**). Rifters register at a Tallyhouse, and the Ledger records their kills and clears.
 
@@ -204,6 +205,8 @@ One profession at awakening (the Unwritten: at creation, as a learned trade), a 
 - **Gathering:** Herbalist, Miner, Hunter, Fisher.
 - **Crafting:** Alchemist, Smith, Leatherworker, Tailor, Jeweller, Enchanter, Scribe (runes), Cook.
 - **Service:** Physician, Tamer, Merchant.
+
+Crafters work recipes (`world/data/crafts.yaml`): one check with the profession's level behind it; a triumph makes a fine version one rarity up, a costly success wastes a material, a failure loses half of them. Gatherers find materials where they are; common materials can also be bought in town and rift foes drop some. Each profession has one signature perk from level 1, more come with its evolutions. Besides weapons, armour and tonics, crafters make draughts and meals that restore mana or stamina, and charms that help one kind of check while worn (one at a time).
 
 ## Titles
 
