@@ -349,7 +349,10 @@ def _land(
             **({"element": element, "affinity": affinity} if element else {}),
             **({"pair": pair} if pair else {}),
         }
-        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, **extra, **found})
+        over = (
+            {"overkill": wanted - hits} if wanted > hits else {}
+        )  # Hits past its last, for the sim (D-112).
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, **extra, **found, **over})
     ended = pair_ends(data, pair)
     if hits and ended and foe.conditions.get(ended):
         sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
@@ -554,7 +557,10 @@ def resolve_exchange(
         block = table.block_percent[outcome.value]
         if move == "guard" and skill is not None and skill.form in ("ward", "guard", "wall"):
             block, walled = _guard_form(sim, skill, outcome, block)
-        if move == "flee" and outcome is not Outcome.FAILURE:
+        if move == "flee" and effects.is_step(sim.rules.data, skill):
+            block = 0  # A step (D-112): no flight, no guard; its effect fires below.
+            words.append(f"{skill.name if skill else 'The step'}: the character stays in the fight.")
+        elif move == "flee" and outcome is not Outcome.FAILURE:
             ended = "fled"
             words.append("The character gets away.")
         elif move == "guard":

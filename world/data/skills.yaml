@@ -216,12 +216,12 @@
 - {id: x_cantor_rumour, name: Rumour, affinity: song, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [cantor], path: silvertongue, fx: "Start a story that spreads through a town by morning"}
 - {id: x_cutpurse_lift, name: Lift, form: strike, rarity: common, pool: stamina, cost: 5, classes: [cutpurse], fx: "Steal an item from a foe mid-fight"}
 - {id: x_cutpurse_back_way, name: Back Way, form: move, rarity: common, pool: stamina, cost: 5, classes: [cutpurse], fx: "Always find a second exit"}
-- {id: x_cutpurse_vital_cut, name: Vital Cut, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: knife, fx: "Ambush hit +2 hits"}
+- {id: x_cutpurse_vital_cut, name: Vital Cut, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: knife, fx: "Ambush hit +2 hits", effects: [own_x_cutpurse_vital_cut]}
 - {id: x_cutpurse_into_smoke, name: Into Smoke, affinity: shadow, form: move, rarity: uncommon, pool: mana, cost: 8, classes: [cutpurse], path: knife, fx: "After a kill, Vanish", effects: [shadow_vanish]}
 - {id: x_cutpurse_borrowed_face, name: Borrowed Face, affinity: shadow, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [cutpurse], path: grifter, fx: "Look like someone you have seen, for a scene"}
 - {id: x_cutpurse_patter, name: Patter, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [cutpurse], path: grifter, fx: "Distract a foe: its next action is lost"}
-- {id: x_cutpurse_wall_run, name: Wall Run, form: move, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: roofrunner, fx: "Climb or run any wall; flee always works in towns"}
-- {id: x_cutpurse_drop_in, name: Drop In, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: roofrunner, fx: "Strike from above: counts as an ambush"}
+- {id: x_cutpurse_wall_run, name: Wall Run, form: move, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: roofrunner, fx: "Climb or run any wall; flee always works in towns", effects: [own_x_cutpurse_wall_run]}
+- {id: x_cutpurse_drop_in, name: Drop In, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [cutpurse], path: roofrunner, fx: "Strike from above: counts as an ambush", effects: [own_x_cutpurse_drop_in]}
 - {id: x_elementalist_attune, name: Attune, form: sense, rarity: common, pool: mana, cost: 5, classes: [elementalist], fx: "Read the elements in a place: what is strong here and what is weak"}
 - {id: x_elementalist_elemental_shift, name: Elemental Shift, form: shape, rarity: common, pool: mana, cost: 5, classes: [elementalist], fx: "Swap your Attuned element until the next rest"}
 - {id: x_elementalist_firestorm, name: Firestorm, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], path: pyre, fx: "Burn 1 on every foe", effects: [flame_burn]}
@@ -232,18 +232,18 @@
 - {id: x_elementalist_cyclone, name: Cyclone, affinity: wind, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [elementalist], path: earthshaper, fx: "A wall of wind: nothing crosses, no arrows pass", effects: [wind_deflect]}
 - {id: x_fistsworn_iron_body, name: Iron Body, form: guard, rarity: common, pool: stamina, cost: 5, classes: [fistsworn], fx: "Unarmoured, take 1 less hit this turn"}
 - {id: x_fistsworn_pressure_point, name: Pressure Point, form: strike, rarity: common, pool: stamina, cost: 5, classes: [fistsworn], fx: "Hit + foe can't use its next action"}
-- {id: x_fistsworn_redirect, name: Redirect, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: open_hand, fx: "Catch a blow and send it into another foe"}
-- {id: x_fistsworn_throw, name: Throw, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: open_hand, fx: "Knockdown, and the foe lands where you choose"}
+- {id: x_fistsworn_redirect, name: Redirect, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: open_hand, fx: "Catch a blow and send it into another foe", effects: [own_x_fistsworn_redirect]}
+- {id: x_fistsworn_throw, name: Throw, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: open_hand, fx: "Knockdown, and the foe lands where you choose", effects: [own_x_fistsworn_throw]}
 - {id: x_fistsworn_hundred_blows, name: Hundred Blows, affinity: wind, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [fistsworn], path: storm_fist, fx: "Three strikes this turn, 1 hit each", effects: [own_x_fistsworn_hundred_blows]}
 - {id: x_fistsworn_gale_step, name: Gale Step, affinity: wind, form: move, rarity: uncommon, pool: mana, cost: 8, classes: [fistsworn], path: storm_fist, fx: "Move and strike in the same turn", effects: [wind_gust]}
 - {id: x_fistsworn_mountain_stance, name: Mountain Stance, affinity: stone, form: guard, rarity: uncommon, pool: mana, cost: 8, classes: [fistsworn], path: still_mountain, fx: "Can't be moved or Downed this turn", effects: [stone_unmoved]}
-- {id: x_fistsworn_patient_strike, name: Patient Strike, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: still_mountain, fx: "+1 hit for every turn you only guarded"}
+- {id: x_fistsworn_patient_strike, name: Patient Strike, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [fistsworn], path: still_mountain, fx: "+1 hit for every turn you only guarded", effects: [own_x_fistsworn_patient_strike]}
 - {id: x_gearwright_tinker, name: Tinker, form: shape, rarity: common, pool: mana, cost: 5, classes: [gearwright], fx: "Build a small device from scraps in a scene"}
 - {id: x_gearwright_flash_powder, name: Flash Powder, form: bolt, rarity: common, pool: mana, cost: 5, classes: [gearwright], fx: "Blind every foe near the flash"}
-- {id: x_gearwright_snare_line, name: Snare Line, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: trapper, fx: "The first foe to cross is held"}
-- {id: x_gearwright_caltrops, name: Caltrops, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: trapper, fx: "Foes that cross are slowed and take 1 hit"}
+- {id: x_gearwright_snare_line, name: Snare Line, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: trapper, fx: "The first foe to cross is held", effects: [own_x_gearwright_snare_line]}
+- {id: x_gearwright_caltrops, name: Caltrops, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: trapper, fx: "Foes that cross are slowed and take 1 hit", effects: [own_x_gearwright_caltrops]}
 - {id: x_gearwright_clockwork_hound, name: Clockwork Hound, affinity: storm, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: artificer, fx: "A wind-up hound fights beside you for the fight", effects: [own_x_gearwright_clockwork_hound]}
-- {id: x_gearwright_spring_arm, name: Spring Arm, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [gearwright], path: artificer, fx: "A mechanical arm takes the next blow"}
+- {id: x_gearwright_spring_arm, name: Spring Arm, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [gearwright], path: artificer, fx: "A mechanical arm takes the next blow", effects: [own_x_gearwright_spring_arm]}
 - {id: x_gearwright_shock_jar, name: Thunderjar, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: sparkwright, fx: "Thrown jar (made at rest): Shock every foe near it, and the spot crackles for 2 turns", effects: [storm_shock]}
 - {id: x_gearwright_coil_armour, name: Sparkmail, affinity: storm, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [gearwright], path: sparkwright, fx: "Whoever hits you is Shocked, 3 turns", effects: [storm_shock]}
 - {id: x_gravewalker_speak_with_the_dead, name: Speak with the Dead, affinity: death, form: sense, rarity: common, pool: mana, cost: 5, classes: [gravewalker], fx: "A corpse answers three questions"}
@@ -265,7 +265,7 @@
 - {id: x_hearthwright_field_kit, name: Field Kit, form: shape, rarity: common, pool: mana, cost: 5, classes: [hearthwright], fx: "Make a potion, salve or tool from what is at hand"}
 - {id: x_hearthwright_quick_fix, name: Quick Fix, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [hearthwright], fx: "Mend armour or a weapon mid-fight"}
 - {id: x_hearthwright_firebrew, name: Firebrew, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [hearthwright], path: brewer, fx: "Thrown flask: Burn 2 on two foes", effects: [flame_burn]}
-- {id: x_hearthwright_tonic, name: Tonic, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [hearthwright], path: brewer, fx: "An ally drinks: heal and end one condition"}
+- {id: x_hearthwright_tonic, name: Tonic, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [hearthwright], path: brewer, fx: "An ally drinks: heal and end one condition", effects: [own_x_hearthwright_tonic]}
 - {id: x_hearthwright_reforge, name: Reforge, affinity: flame, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [hearthwright], path: smith, fx: "Remake a broken item; on a Triumph it comes back one rarity higher"}
 - {id: x_hearthwright_hot_rivets, name: Heat Treat, affinity: flame, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [hearthwright], path: smith, fx: "Heat an ally's blade: Temper (+1 hit) and Burn 1 on its hits, 3 turns", effects: [flame_forge]}
 - {id: x_hearthwright_hearthfire, name: Hearthfire, affinity: flame, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [hearthwright], path: hearthkeeper, fx: "A fire that allies rest by: they heal a little at each turn's end", effects: [own_x_hearthwright_hearthfire]}
@@ -283,14 +283,14 @@
 - {id: x_inquisitor_silence, name: Silence, affinity: light, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [inquisitor], path: witchhunter, fx: "Foe can't cast, 2 turns", effects: [own_x_inquisitor_silence]}
 - {id: x_inquisitor_burning_brand, name: Burning Brand, affinity: light, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], path: witchhunter, fx: "Hit + Smite, and the foe's spells cost double", effects: [light_smite]}
 - {id: x_inquisitor_reconstruct, name: Reconstruct, affinity: light, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], path: investigator, fx: "See what happened here in the last day"}
-- {id: x_inquisitor_exploit, name: Exploit, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [inquisitor], path: investigator, fx: "Against a studied foe, +2 hits"}
+- {id: x_inquisitor_exploit, name: Exploit, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [inquisitor], path: investigator, fx: "Against a studied foe, +2 hits", effects: [own_x_inquisitor_exploit]}
 - {id: x_inquisitor_holy_terror, name: Holy Terror, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], path: zealot, fx: "Blind and Fear every foe near you", effects: [light_blind]}
 - {id: x_inquisitor_unbroken_faith, name: Unbroken Faith, affinity: light, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [inquisitor], path: zealot, fx: "Immune to fear, charm and curses for the fight", effects: [light_dawn]}
 - {id: x_marshal_orders, name: Orders, form: sense, rarity: common, pool: mana, cost: 5, classes: [marshal], fx: "One ally acts again this turn"}
 - {id: x_marshal_rally_cry, name: Rally Cry, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [marshal], fx: "Allies end fear and heal a little"}
-- {id: x_marshal_charge, name: Charge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [marshal], path: vanguard, fx: "Move and hit; allies who follow +1 hit"}
+- {id: x_marshal_charge, name: Charge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [marshal], path: vanguard, fx: "Move and hit; allies who follow +1 hit", effects: [own_x_marshal_charge]}
 - {id: x_marshal_banner, name: Banner, affinity: iron, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [marshal], path: vanguard, fx: "Plant a banner: allies near it can't be Shaken or feared"}
-- {id: x_marshal_flank, name: Flank, form: move, rarity: uncommon, pool: stamina, cost: 8, classes: [marshal], path: tactician, fx: "Move an ally; their next attack counts as an ambush"}
+- {id: x_marshal_flank, name: Flank, form: move, rarity: uncommon, pool: stamina, cost: 8, classes: [marshal], path: tactician, fx: "Move an ally; their next attack counts as an ambush", effects: [own_x_marshal_flank]}
 - {id: x_marshal_read_the_field, name: Read the Field, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [marshal], path: tactician, fx: "Know every foe's next move this turn"}
 - {id: x_marshal_resupply, name: Resupply, affinity: iron, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [marshal], path: quartermaster, fx: "Restore an ally's stamina or arrows mid-fight"}
 - {id: x_marshal_shield_brothers, name: Shield Brothers, affinity: iron, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [marshal], path: quartermaster, fx: "You and the ally beside you share the hits you take", effects: [iron_plate]}
@@ -306,9 +306,9 @@
 - {id: x_reaver_taste_of_blood, name: Taste of Blood, affinity: blood, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [reaver], fx: "Heal 1 for every foe you've made bleed", effects: [blood_clot]}
 - {id: x_reaver_crimson_tide, name: Crimson Tide, affinity: blood, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [reaver], path: bloodrager, fx: "Hit +1 for every quarter of HP you've lost", effects: [own_x_reaver_crimson_tide]}
 - {id: x_reaver_blood_frenzy, name: Blood Frenzy, affinity: blood, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [reaver], path: bloodrager, fx: "Bloodprice: attack every foe in reach", effects: [blood_bloodprice]}
-- {id: x_reaver_execute, name: Execute, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], path: headtaker, fx: "Hit +3 on a foe at half HP or less"}
-- {id: x_reaver_terrify, name: Terrify, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [reaver], path: headtaker, fx: "After a kill, every foe that saw it is Shaken"}
-- {id: x_reaver_shrug_it_off, name: Shrug It Off, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], path: ironhide, fx: "Ignore the next blow; take it next turn instead"}
+- {id: x_reaver_execute, name: Execute, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], path: headtaker, fx: "Hit +3 on a foe at half HP or less", effects: [own_x_reaver_execute]}
+- {id: x_reaver_terrify, name: Terrify, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [reaver], path: headtaker, fx: "After a kill, every foe that saw it is Shaken", effects: [own_x_reaver_terrify]}
+- {id: x_reaver_shrug_it_off, name: Shrug It Off, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [reaver], path: ironhide, fx: "Ignore the next blow; take it next turn instead", effects: [own_x_reaver_shrug_it_off]}
 - {id: x_reaver_scar_tissue, name: Old Wounds, affinity: blood, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [reaver], path: ironhide, fx: "Remember every wound: +5 on attacks for each blow you've taken this fight, up to +20", effects: [blood_rage]}
 - {id: x_riftwalker_rift_sense, name: Rift Sense, affinity: space, form: sense, rarity: common, pool: mana, cost: 5, classes: [riftwalker], fx: "Feel every rift within a day's walk: its tier and what leaks through"}
 - {id: x_riftwalker_seal_the_seam, name: Stitch the Rift, affinity: space, form: shape, rarity: common, pool: mana, cost: 5, classes: [riftwalker], fx: "Close a small rift or tear"}
@@ -336,11 +336,11 @@
 - {id: x_seer_weak_point, name: Weak Point, affinity: mind, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [seer], path: truthseer, fx: "Allies +1 hit on the foe you study"}
 - {id: x_sellsword_second_wind, name: Second Wind, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [sellsword], fx: "Recover stamina and a little HP, once a fight"}
 - {id: x_sellsword_weapon_master, name: Weapon Master, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword], fx: "Hit with any weapon as if trained, +1 hit with your chosen one"}
-- {id: x_sellsword_riposte, name: Riposte, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: duelist, fx: "Block the next blow and strike back"}
-- {id: x_sellsword_feint, name: Feint, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: duelist, fx: "Foe's guard does nothing; next hit +1"}
-- {id: x_sellsword_whirlwind, name: Whirlwind, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bladestorm, fx: "Hit every foe in reach for 1"}
-- {id: x_sellsword_momentum_surge, name: Momentum Surge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bladestorm, fx: "Spend all Momentum: +1 hit per 5 stored"}
-- {id: x_sellsword_intercept, name: Intercept, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bodyguard, fx: "Take a blow meant for an ally"}
+- {id: x_sellsword_riposte, name: Riposte, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: duelist, fx: "Block the next blow and strike back", effects: [own_x_sellsword_riposte]}
+- {id: x_sellsword_feint, name: Feint, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: duelist, fx: "Foe's guard does nothing; next hit +1", effects: [own_x_sellsword_feint]}
+- {id: x_sellsword_whirlwind, name: Whirlwind, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bladestorm, fx: "Hit every foe in reach for 1", effects: [own_x_sellsword_whirlwind]}
+- {id: x_sellsword_momentum_surge, name: Momentum Surge, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bladestorm, fx: "Spend all Momentum: +1 hit per 5 stored", effects: [own_x_sellsword_momentum_surge]}
+- {id: x_sellsword_intercept, name: Intercept, form: guard, rarity: uncommon, pool: stamina, cost: 8, classes: [sellsword], path: bodyguard, fx: "Take a blow meant for an ally", effects: [own_x_sellsword_intercept]}
 - {id: x_sellsword_watchful, name: Watchful, form: sense, rarity: uncommon, pool: mana, cost: 8, classes: [sellsword], path: bodyguard, fx: "You and one ally can't be ambushed"}
 - {id: x_skinchanger_beast_shape, name: Beast Shape, affinity: beast, form: shape, rarity: common, pool: mana, cost: 5, classes: [skinchanger], fx: "Take a beast form: +10 physical, no spells or speech"}
 - {id: x_skinchanger_half_change, name: Half Change, affinity: beast, form: strike, rarity: common, pool: mana, cost: 5, classes: [skinchanger], fx: "Claws or jaws only: hit + Bleed, stay in your own shape", effects: [beast_rend]}
@@ -355,7 +355,7 @@
 - {id: x_spellblade_burning_arc, name: Burning Arc, affinity: flame, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [spellblade], path: flamedancer, fx: "Hit every foe in reach + Burn 1", effects: [flame_burn]}
 - {id: x_spellblade_cinder_dance, name: Cinder Dance, affinity: flame, form: move, rarity: uncommon, pool: mana, cost: 8, classes: [spellblade], path: flamedancer, fx: "For 3 turns, every foe you move past gets Burn 1, and you can't be held", effects: [flame_burn]}
 - {id: x_spellblade_stored_spell, name: Stored Spell, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [spellblade], path: runeblade, fx: "Store a spell in your blade; it fires on your next hit"}
-- {id: x_spellblade_spellbreaker, name: Spellbreaker, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [spellblade], path: runeblade, fx: "Hit + end one spell on the foe"}
+- {id: x_spellblade_spellbreaker, name: Spellbreaker, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [spellblade], path: runeblade, fx: "Hit + end one spell on the foe", effects: [own_x_spellblade_spellbreaker]}
 - {id: x_spellblade_spell_shield, name: Spell Shield, affinity: flame, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [spellblade], path: arcane_knight, fx: "Spells on you lose 1 hit", effects: [own_x_spellblade_spell_shield]}
 - {id: x_spellblade_arcane_charge, name: Arcane Charge, affinity: flame, form: strike, rarity: uncommon, pool: mana, cost: 8, classes: [spellblade], path: arcane_knight, fx: "Move and hit + Melt", effects: [flame_melt]}
 - {id: x_votary_prayer, name: Prayer, affinity: life, form: sense, rarity: common, pool: mana, cost: 5, classes: [votary], fx: "Ask your god one question; maybe an answer"}
@@ -371,13 +371,13 @@
 - {id: x_warden_stone_wall, name: Standing Stones, affinity: stone, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [warden], path: stoneshield, fx: "A wall in front of the party: ranged attacks miss", effects: [stone_earthwork]}
 - {id: x_warden_last_bastion, name: Last Bastion, affinity: stone, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [warden], path: stoneshield, fx: "Can't be Downed this turn; allies behind you take no hits", effects: [stone_unmoved]}
 - {id: x_warden_ward_of_the_warden, name: Sworn Shield, affinity: stone, form: ward, rarity: uncommon, pool: mana, cost: 8, classes: [warden], path: guardian, fx: "One ally takes 1 less hit from every blow for the fight", effects: [stone_shieldwall]}
-- {id: x_warden_vengeful_shield, name: Vengeful Shield, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [warden], path: guardian, fx: "Hit +2 on whoever hit your ward"}
+- {id: x_warden_vengeful_shield, name: Vengeful Shield, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [warden], path: guardian, fx: "Hit +2 on whoever hit your ward", effects: [own_x_warden_vengeful_shield]}
 - {id: x_warden_earthen_moat, name: Trench, affinity: stone, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [warden], path: bastion, fx: "A trench: foes must spend a turn to cross", effects: [own_x_warden_earthen_moat]}
-- {id: x_warden_shield_slam, name: Shield Slam, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [warden], path: bastion, fx: "Hit + Knockdown"}
+- {id: x_warden_shield_slam, name: Shield Slam, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [warden], path: bastion, fx: "Hit + Knockdown", effects: [own_x_warden_shield_slam]}
 - {id: x_wayfinder_pathsense, name: Pathsense, affinity: wind, form: sense, rarity: common, pool: mana, cost: 5, classes: [wayfinder], fx: "Never lost; find the fastest safe road"}
 - {id: x_wayfinder_first_shot, name: First Shot, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wayfinder], fx: "Shoot before any foe acts in the first turn"}
-- {id: x_wayfinder_deadeye, name: Deadeye, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [wayfinder], path: sharpshooter, fx: "Hit +2 on a foe that hasn't seen you"}
-- {id: x_wayfinder_pin, name: Pin, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wayfinder], path: sharpshooter, fx: "Arrow through the foot: foe held"}
+- {id: x_wayfinder_deadeye, name: Deadeye, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [wayfinder], path: sharpshooter, fx: "Hit +2 on a foe that hasn't seen you", effects: [own_x_wayfinder_deadeye]}
+- {id: x_wayfinder_pin, name: Pin, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wayfinder], path: sharpshooter, fx: "Arrow through the foot: foe held", effects: [own_x_wayfinder_pin]}
 - {id: x_wayfinder_running_shot, name: Running Shot, affinity: wind, form: move, rarity: uncommon, pool: mana, cost: 8, classes: [wayfinder], path: windrunner, fx: "Move and shoot in the same turn", effects: [wind_gust]}
 - {id: x_wayfinder_windborne, name: Windborne, affinity: wind, form: move, rarity: uncommon, pool: mana, cost: 8, classes: [wayfinder], path: windrunner, fx: "Leap any gap; flee always works", effects: [own_x_wayfinder_windborne]}
 - {id: x_wayfinder_mark_the_trail, name: Mark the Trail, affinity: wind, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [wayfinder], path: scout, fx: "Leave signs only allies can read"}

@@ -237,6 +237,7 @@ def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
     return problems
 
 
+MARTIAL = "martial"  # The affinity an own effect of a no-affinity skill names (D-112).
 _MARTIAL_FORMS = ("strike", "guard", "move")  # D-056 (1): skills with no affinity.
 
 
@@ -297,7 +298,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
     problems = ["effect ids must be unique"] if len({e.id for e in data.effects}) != len(data.effects) else []
     conditions = {c.id for c in data.conditions}
     for effect in data.effects:
-        if effect.affinity not in affinities:
+        if effect.affinity not in affinities and effect.affinity != MARTIAL:
             problems.append(f"effect {effect.id}: unknown affinity {effect.affinity}")
         named = effect.params.get("condition")
         if named is not None and named not in conditions:
@@ -321,7 +322,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             found = known.get(effect_id)
             if found is None:
                 problems.append(f"skill {skill.id}: unknown effect {effect_id}")
-            elif found.affinity != skill.affinity:
+            elif found.affinity != (skill.affinity or MARTIAL):
                 problems.append(f"skill {skill.id}: effect {effect_id} is {found.affinity}, not its affinity")
     return problems
 

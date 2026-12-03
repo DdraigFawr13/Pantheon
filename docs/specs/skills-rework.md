@@ -112,7 +112,8 @@ Today a skill is an element, a form and a size by rarity (`world/data/skills.yam
 ### Data (all in `world/data/`, loaded by `src/pantheon/world/schemas.py` and the loader)
 
 - `skills.yaml`, `Skill` gains:
-  - `effects: tuple[str, ...] = ()`: 0 to 2 signature ids from `effects.yaml`, all of the skill's own affinity. Martial skills (no affinity) take none.
+  - `effects: tuple[str, ...] = ()`: 0 to 2 signature ids from `effects.yaml`, all of the skill's own affinity. Martial skills (no affinity) may take one own effect whose affinity is `martial` (D-112; until then they took none).
+  - A Move skill with effects and no `sure_flee` is a step (D-112): it needs no roll, the character stays in the fight, and its effects fire.
   - `fx: str = ""`: the approved effect text, shown on the sheet and to the narrator. `blurb` stays as flavour.
   - `path: str | None = None`: a path id from `classes.yaml`; such a skill is offered only to a character on that path.
   - `cut: bool = False`: never offered, never taught by a shard or a discovery; kept if held.

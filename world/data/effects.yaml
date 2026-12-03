@@ -150,3 +150,30 @@
 - {id: own_x_fistsworn_hundred_blows, affinity: wind, name: Hundred Blows, kind: extra_hit, params: {hits: 1, when: {target_has: prone}}, grows: {hits: 1}}
 - {id: own_x_wayfinder_windborne, affinity: wind, name: Windborne, kind: sure_flee, params: {}, grows: {}}
 - {id: own_y_dust_devil, affinity: wind, name: Dust Devil, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}
+# D-112 (owner, form tune1): own effects for the 26 Martial path skills. A Martial skill's own effect names affinity martial.
+- {id: own_x_cutpurse_vital_cut, affinity: martial, name: Vital Cut, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {hits: 1}}
+- {id: own_x_cutpurse_wall_run, affinity: martial, name: Wall Run, kind: sure_flee, params: {}, grows: {}}
+- {id: own_x_cutpurse_drop_in, affinity: martial, name: Drop In, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_fistsworn_redirect, affinity: martial, name: Redirect, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_fistsworn_throw, affinity: martial, name: Throw, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_fistsworn_patient_strike, affinity: martial, name: Patient Strike, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_gearwright_snare_line, affinity: martial, name: Snare Line, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_gearwright_caltrops, affinity: martial, name: Caltrops, kind: condition, params: {condition: chilled, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_gearwright_spring_arm, affinity: martial, name: Spring Arm, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_x_hearthwright_tonic, affinity: martial, name: Tonic, kind: cleanse, params: {count: 1}, grows: {}}
+- {id: own_x_inquisitor_exploit, affinity: martial, name: Exploit, kind: extra_hit, params: {hits: 1, when: {target_has: shaken}}, grows: {hits: 1}}
+- {id: own_x_marshal_charge, affinity: martial, name: Charge, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_marshal_flank, affinity: martial, name: Flank, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {amount: 5}}
+- {id: own_x_reaver_execute, affinity: martial, name: Execute, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_reaver_terrify, affinity: martial, name: Terrify, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_reaver_shrug_it_off, affinity: martial, name: Shrug It Off, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_x_sellsword_riposte, affinity: martial, name: Riposte, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_sellsword_feint, affinity: martial, name: Feint, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_sellsword_whirlwind, affinity: martial, name: Whirlwind, kind: chain, params: {foes: 1}, grows: {foes: 1}}
+- {id: own_x_sellsword_momentum_surge, affinity: martial, name: Momentum Surge, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_sellsword_intercept, affinity: martial, name: Intercept, kind: bonus, params: {stat: defence, amount: 10, exchanges: 2}, grows: {amount: 5}}
+- {id: own_x_spellblade_spellbreaker, affinity: martial, name: Spellbreaker, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_x_warden_vengeful_shield, affinity: martial, name: Vengeful Shield, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_x_warden_shield_slam, affinity: martial, name: Shield Slam, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_wayfinder_deadeye, affinity: martial, name: Deadeye, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {hits: 1}}
+- {id: own_x_wayfinder_pin, affinity: martial, name: Pin, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}

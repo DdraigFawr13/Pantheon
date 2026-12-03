@@ -28,6 +28,7 @@ from typing import Any
 
 import yaml
 
+from pantheon.engine import effects
 from pantheon.engine.combat import is_held
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -70,11 +71,8 @@ CONTROL_EFFECTS = ("no_blow", "half_blow", "slowed", "weakened")
 TOP_THIRD = 200 / 3  # A percentile at or above this is in the top third.
 FLOOR = 0.75  # D-110 (4): every class wins at least this share of the standard fights.
 PROPOSALS = ROOT / "docs" / "playtests" / "role-proposals.yaml"
-POLICIES = (
-    "id-order",
-    "path-first",
-    "full-kit",
-)  # Owner, 2026-12-02: a second round that favours path skills.
+GRADED = "graded"  # D-112 (owner, tune1): Control with full kit, every other role path first.
+POLICIES = ("id-order", "path-first", "full-kit", GRADED)  # Path first: the owner's round 2 (2026-12-02).
 PATH_FIRST = (
     " **Path first** (round 2): in every rule, the path's skills come before the class's own, then id order."
 )
@@ -111,17 +109,22 @@ class Loadout:
 
 def loadouts_for(data: GameData, only: Sequence[str] = ()) -> list[Loadout]:
     """Per base class and path: the class's first 2 own fight-form skills (no path, the class's affinity or
-    none), then the path's 2 skills, in `skills.yaml` order (D-108 (1))."""
+    none), then the path's 2 skills, in `skills.yaml` order (D-108 (1)). If neither class skill is a Bolt or
+    Strike, the class's first one replaces the second (D-112)."""
     found = []
     for cls in data.classes:
         if not isinstance(cls, BaseClass) or not cls.paths or (only and cls.id not in only):
             continue
         affinity = cls.affinity or "flame"  # The Elementalist attunes Flame.
-        own = [
-            s.id
+        mine = [
+            s
             for s in data.skills
             if cls.id in s.classes and not s.path and s.form in FIGHT_FORMS and s.affinity in (None, affinity)
-        ][:2]
+        ]
+        own = [s.id for s in mine[:2]]
+        attack = next((s.id for s in mine if s.form in ATTACK_FORMS), None)
+        if attack is not None and not any(s.form in ATTACK_FORMS for s in mine[:2]):
+            own[-1] = attack  # D-112: every loadout holds one attack skill if its class has one.
         for path in cls.paths:
             theirs = [s.id for s in data.skills if s.path == path.id][:2]
             found.append(Loadout(cls.id, path.id, tuple(own + theirs)))
@@ -174,6 +177,17 @@ def _held(sim: Simulation, forms: tuple[str, ...], policy: str = "id-order") -> 
     return [s.id for s in sorted(held, key=lambda s: s.id)]
 
 
+def _steps(sim: Simulation, kinds: tuple[str, ...]) -> list[str]:
+    """Held Move skills that are steps (D-112) with an effect of one of these kinds."""
+    data = sim.rules.data
+    return [
+        s
+        for s in _held(sim, ("move",), "path-first")
+        if effects.is_step(data, _form(sim, s))
+        and any(e.kind in kinds for e in data.effects if e.id in _form(sim, s).effects)
+    ]
+
+
 def _form(sim: Simulation, skill_id: str) -> Skill:
     return next(s for s in sim.rules.data.skills if s.id == skill_id)
 
@@ -195,8 +209,12 @@ def choose_move(
         moves += [{**base, "move": "cast", "skill": s} for s in _held(sim, ("mend",), policy)]
     if mode == "defend" or (mode == "fight" and any(f.intent == "heavy" for f in state.fight.standing)):
         moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS, policy)]
+        if policy != "id-order":  # A Slip step guards too (D-112).
+            moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("slip",))]
     if mode == "defend":
         return [*moves, {**base, "move": "guard"}]
+    if policy != "id-order" and not state.fight.extra_move:  # A Surge step: a free second move (D-112).
+        moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("extra_move",))]
     if policy == "full-kit" and mode == "fight" and not is_held(state.fight.standing[0]):
         moves += [
             {**base, "move": "cast", "target": target, "skill": s} for s in _held(sim, ("bind",), policy)
@@ -267,7 +285,12 @@ def exchange(sim: Simulation, moves: list[dict[str, Any]], again: Any = None) ->
     if again is not None and sim.state.fight is not None and sim.state.fight.extra_move:
         result = _play(sim, again())
     fresh = sim.events[mark:]
-    hits = sum(p["hits"] for t, p in fresh if t == "foe_hit")
+    # D-112: hits with overkill; a Triumph's carried hit is already in its target's overkill.
+    hits = sum(
+        p.get("overkill", 0) + (0 if p.get("source") == "carry" else p["hits"])
+        for t, p in fresh
+        if t == "foe_hit"
+    )
     cut = _cut_blows(sim, before, fresh, str(result.data.get("summary", "")))
     return {"hits": hits, "cut": cut, "healed": _healed(fresh)}
 
@@ -422,7 +445,9 @@ def utility_of(data: GameData, loadout: Loadout) -> dict[str, Any]:
 
 def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
     """One loadout over seeds 1 to `runs`: raw means for every role, and the win rate per scenario."""
-    rules, loadout, runs, policy = args
+    rules, loadout, runs, chosen = args
+    policy = "path-first" if chosen == GRADED else chosen
+    control = "full-kit" if chosen == GRADED else chosen  # D-112: Binds count only where Control is graded.
     stat = rules.data.class_of(loadout.class_id).primary  # type: ignore[union-attr]
     scenarios = scenarios_for(rules.data)
     wins: dict[str, list[bool]] = {sc.id: [] for sc in scenarios}
@@ -432,6 +457,8 @@ def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
         for sc in scenarios:
             got = fight_once(build(rules, loadout, seed), sc, stat, policy)
             wins[sc.id].append(got["win"])
+            if control != policy:
+                got = fight_once(build(rules, loadout, seed), sc, stat, control)
             cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
         offense.append(offense_fight(build(rules, loadout, seed), stat, policy))
         long = defense_fight(build(rules, loadout, seed), stat, policy)
@@ -456,7 +483,7 @@ def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
 
 
 def grade(
-    rules: Rules, runs: int, classes: Sequence[str] = (), policy: str = "path-first", jobs: int = 1
+    rules: Rules, runs: int, classes: Sequence[str] = (), policy: str = GRADED, jobs: int = 1
 ) -> dict[str, Any]:
     """Score every loadout, then rank them (D-110): percentiles among the loadouts graded, the proposed and
     measured roles, the balance rule, the win-rate floor and the flags. Returns the JSON-ready table."""
@@ -475,7 +502,8 @@ def grade(
         row["proposed"] = {"primary": primary, "secondary": secondary}
         row["measured_best"] = max(ROLES, key=lambda r: (row["percentiles"][r], r == primary))
         row["win_rate"] = statistics.fmean(row["win_by_scenario"].values())
-        row["balanced"] = row["percentiles"][primary] >= TOP_THIRD
+        row["in_play"] = primary == "utility"  # D-112: Utility-first is judged in play, not flagged.
+        row["balanced"] = row["in_play"] or row["percentiles"][primary] >= TOP_THIRD
     classes_out = []
     for cid in dict.fromkeys(r["class"] for r in rows):
         mine = [r for r in rows if r["class"] == cid]
@@ -502,7 +530,9 @@ def grade(
         c["measured_best"] = max(
             ROLES, key=lambda r: (_class_pct(classes_out, c, r), r == c["proposed"]["primary"])
         )
-        c["balanced"] = c["primary_percentile"] >= TOP_THIRD and c["class"] not in sweep
+        in_play = c["proposed"]["primary"] == "utility"  # D-112.
+        c["in_play"] = in_play
+        c["balanced"] = (in_play or c["primary_percentile"] >= TOP_THIRD) and c["class"] not in sweep
     for row in rows:
         row["balanced"] = row["balanced"] and row["class"] not in sweep
     return {
@@ -537,7 +567,7 @@ def _flags(
         f"{r['class']}/{r['path']}: proposed {r['proposed']['primary']} is only "
         f"p{r['percentiles'][r['proposed']['primary']]:.0f} (measured best: {r['measured_best']})."
         for r in rows
-        if not r["balanced"]
+        if not r["balanced"] and not r.get("in_play")
     ]
     flags += [f"{r} leader: {c}." for r, c in leaders.items()]
     return flags
@@ -578,6 +608,10 @@ def render(
     return "\n".join(lines) + "\n"
 
 
+def _verdict(row: dict[str, Any]) -> str:
+    return "in play" if row["in_play"] else "pass" if row["balanced"] else "FAIL"
+
+
 def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
     rows, classes_out = result["loadouts"], result["classes"]
     cell = lambda r, role: f"{r['scores'][role]:.2f} (p{r['percentiles'][role]:.0f})"  # noqa: E731
@@ -586,7 +620,9 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "",
         f"Level {LEVEL} characters, {result['runs']} runs per measure (seeds 1 to {result['runs']}), "
         f"policy `{result['policy']}`, rules version `{result['rules_version']}`. Every number comes from "
-        "the engine's own tools (D-110). Percentiles (p) rank a loadout among the "
+        "the engine's own tools (D-110). Policy `graded` (D-112): Control with the full kit (Binds cast), "
+        "every other role path first; Offense counts hits past a foe's last; Utility-first paths and "
+        "classes are judged in play, not flagged. Percentiles (p) rank a loadout among the "
         f"{len(rows)} graded; top third is p{TOP_THIRD:.0f} or more. The proposed roles are Claude's "
         "proposal from each blurb and style text (`docs/playtests/role-proposals.yaml`), for the owner to "
         "approve. The report only flags; no number changes by itself.",
@@ -614,7 +650,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
             f"| {r['class']} | {r['path']} | "
             + " | ".join(cell(r, role) for role in ROLES)
             + f" | {pr['primary']} / {pr['secondary']} | {r['measured_best']} "
-            f"| {r['percentiles'][pr['primary']]:.0f} | {'pass' if r['balanced'] else 'FAIL'} "
+            f"| {r['percentiles'][pr['primary']]:.0f} | {_verdict(r)} "
             f"| {r['win_rate'] * 100:.0f} |"
         )
     lines += [
@@ -634,7 +670,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
             f"| {c['class']} | "
             + " | ".join(f"{c['scores'][role]:.2f}" for role in ROLES)
             + f" | {pr['primary']} / {pr['secondary']} | {c['measured_best']} "
-            f"| {c['primary_percentile']:.0f} | {'pass' if c['balanced'] else 'FAIL'} "
+            f"| {c['primary_percentile']:.0f} | {_verdict(c)} "
             f"| {c['win_rate'] * 100:.0f} "
             f"| {'pass' if c['win_floor_ok'] else 'FAIL'} "
             f"| {c['worst_scenario'][1]} {c['worst_scenario'][0] * 100:.0f} % |"
@@ -681,7 +717,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     rules = load_rules()
     if args.grade:
-        result = grade(rules, args.runs, args.classes, args.policy or "path-first", args.jobs)
+        result = grade(rules, args.runs, args.classes, args.policy or GRADED, args.jobs)
         text = render_grade(result, args.date, args.note)
         sys.stdout.write(text)
         args.out.mkdir(parents=True, exist_ok=True)
