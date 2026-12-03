@@ -541,6 +541,8 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
     if "move" in check:
         move = FightMove.model_validate(check)
         request = _fight_terms(state, data, move)
+        if move.move == "flee" and effects.is_step(data, skill_data(state, data, move.skill)):
+            return CheckOdds(Outcome.SUCCESS, 0, False, None)  # A step never rolls (D-112).
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return check_odds(_check_request(state, data, request, move.move, move.target, activating))
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
@@ -1477,12 +1479,15 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     backlash = _spend_skill(sim, args) if args.skill is not None else None
     used = skill_data(sim.state, sim.rules.data, args.skill)
     blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
-    if blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
+    checked: dict[str, Any]
+    if args.move == "flee" and effects.is_step(sim.rules.data, used):  # A step never rolls (D-112).
+        checked = {"check_id": None, "outcome": Outcome.SUCCESS.value}
+    elif blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
         sim.emit(
             "effect_fired",
             {"effect": blink.effect.id, "name": blink.effect.name, "skill": used.id, "tag": blink.tag},
         )
-        checked: dict[str, Any] = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+        checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
         checked = _roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])

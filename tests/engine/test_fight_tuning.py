@@ -63,7 +63,7 @@ def test_d080_triumph_extra_hit_carries_to_the_next_standing_foe(force: Any) -> 
     force(Outcome.TRIUMPH)
     done = move(sim, move="attack", target="f1", stat="vigor")
     hits = of(done["events"], "foe_hit")
-    assert hits[0] == {"foe": "f1", "name": "Rift Rat", "hits": 1}
+    assert hits[0] == {"foe": "f1", "name": "Rift Rat", "hits": 1, "overkill": 1}  # D-112: the spare hit.
     assert hits[1] == {"foe": "f2", "name": "Ash Hound", "hits": 1, "source": "carry"}
     assert sim.state.fight is not None and sim.state.fight.foes[1].hits_left == 1
     assert "Ash Hound takes 1 hit from the Triumph's carry" in done["result"]["summary"]

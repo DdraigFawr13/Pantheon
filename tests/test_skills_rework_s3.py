@@ -101,8 +101,9 @@ def test_s3_preview_matches_commit(force: Any) -> None:
 
 def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     own = [e for e in DATA.effects if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
-    assert len(DATA.effects) - len(own) == 82 and len(own) == 58  # 57 signatures, then 25 more in step 4b.
-    assert {e.affinity for e in DATA.effects} <= AFFINITIES
+    # 57 signatures, then 25 more in step 4b; 58 own effects in step 4b and 26 Martial ones (D-112).
+    assert len(DATA.effects) - len(own) == 82 and len(own) == 84
+    assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {a: [s.id for s in DATA.skills if s.effects and s.affinity == a] for a in DATA.affinities.basic}
     six = ("flame", "frost", "tide", "storm", "wind", "stone")

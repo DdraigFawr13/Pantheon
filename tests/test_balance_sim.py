@@ -63,7 +63,7 @@ def test_role_grading_columns(tmp_path: Path, capsys) -> None:  # type: ignore[n
     text = (tmp_path / "roles-2026-01-02.md").read_text(encoding="utf-8")
     assert capsys.readouterr().out == text
     data = json.loads((tmp_path / "roles-2026-01-02.json").read_text(encoding="utf-8"))
-    assert data["runs"] == 2 and data["policy"] == "path-first"
+    assert data["runs"] == 2 and data["policy"] == "graded"
     assert [r["path"] for r in data["loadouts"]] == ["malefic", "pactkeeper", "threadbinder"]
     for row in data["loadouts"]:
         assert set(row["scores"]) == set(row["percentiles"]) == set(sim.ROLES)
@@ -146,3 +146,42 @@ def test_d111_a_surge_plays_its_second_move_in_the_same_exchange(monkeypatch) ->
     monkeypatch.setattr(sim, "apply_tool", surging)
     sim.exchange(built, [{"stat": "vigor", "move": "guard"}], lambda: [{"stat": "vigor", "move": "flee"}])
     assert played == ["guard", "flee"]  # The second move came in the same call.
+
+
+def test_d112_every_loadout_holds_an_attack_skill_if_its_class_has_one() -> None:
+    sim = _sim()
+    rules = sim.load_rules()
+    forms = {s.id: s.form for s in rules.data.skills}
+    healer = next(lo for lo in sim.loadouts_for(rules.data, ["votary"]) if lo.path == "healer")
+    assert any(forms[s] in sim.ATTACK_FORMS for s in healer.skills[:2])  # It held two Mends and a Ward.
+    for lo in sim.loadouts_for(rules.data):
+        assert len(lo.skills) == 4
+
+
+def test_d112_offense_counts_hits_past_a_foes_last(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sim = _sim()
+    rules = sim.load_rules()
+    loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
+    built = sim.build(rules, loadout, 1)
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
+    real = sim.apply_tool
+
+    def blow(s, tool, args):  # type: ignore[no-untyped-def]
+        result = real(s, tool, args)
+        s.events.append(("foe_hit", {"foe": "f1", "name": "Foe 1", "hits": 1, "overkill": 2}))
+        return result
+
+    monkeypatch.setattr(sim, "apply_tool", blow)
+    got = sim.exchange(built, [{"stat": "vigor", "move": "guard"}])
+    assert got["hits"] == 3  # 1 hit removed and 2 past the foe's last.
+
+
+def test_d112_graded_policy_flags_no_utility_first_path() -> None:
+    sim = _sim()
+    result = sim.grade(sim.load_rules(), 1, ["hearthwright"])
+    assert result["policy"] == "graded"
+    by_path = {r["path"]: r for r in result["loadouts"]}
+    assert by_path["brewer"]["in_play"]  # Utility first: judged in play (one class alone leads every role).
+    assert not by_path["hearthkeeper"]["in_play"]
+    assert not any("brewer" in f for f in result["flags"])

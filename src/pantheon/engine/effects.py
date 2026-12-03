@@ -522,6 +522,15 @@ def sure_flee(state: GameState, data: GameData, skill: Skill | None) -> Active |
     return found[0] if found else None
 
 
+def is_step(data: GameData, skill: Skill | None) -> bool:
+    """A Move with a fight effect other than `sure_flee` is a step (D-112): the character stays in the
+    fight, the move needs no roll, and its effect fires."""
+    if skill is None or skill.form != "move" or not skill.effects:
+        return False
+    kinds = [e.kind for e in data.effects if e.id in skill.effects]
+    return bool(kinds) and "sure_flee" not in kinds
+
+
 def tag_of(data: GameData, e: SelfEffect) -> str:
     found = data.effect_of(e.effect)
     return tag(found, e.params) if found is not None else e.name
