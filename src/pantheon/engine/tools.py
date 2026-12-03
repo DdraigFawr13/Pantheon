@@ -401,6 +401,13 @@ class ClearFloor(_Args):
     reason: str
 
 
+class CloseCore(_Args):
+    """On the deepest floor, after its guardian falls and a check this turn passes: the core is destroyed and
+    the rift closes for good. The engine grants the title, moves Standing and rolls the core's loot."""
+
+    reason: str
+
+
 class LeaveRift(_Args):
     """The character climbs out of the rift, from any floor."""
 
@@ -2082,6 +2089,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "descend": (Descend, lambda sim, a: rifts.descend(sim, a.reason)),
     "clear_floor": (ClearFloor, lambda sim, a: rifts.clear_floor(sim, a.reason)),
     "leave_rift": (LeaveRift, lambda sim, a: rifts.leave(sim, a.reason)),
+    "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
     "suggest_actions": (SuggestActions, _suggest_actions),

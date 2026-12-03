@@ -24,6 +24,7 @@ tier_time_growth: 1.5
 foe_xp: {minion: 127, standard: 311, elite: 748}
 foe_xp_above_percent: 50
 foe_xp_below_percent: 25
+foe_drop_percent: 50  # A fallen foe kind leaves one of its drops this often (foes.yaml; D-118, first guess).
 coin_gain_cp_per_turn: 360
 items_per_turn: 3
 loot:
@@ -55,6 +56,19 @@ loot:
       - {weight: 25, item: healing_tonic}
       - {weight: 10, item: rope}
       - {weight: 15, fragment: true}
+  # Rifts (D-118, first guesses): a cleared floor and a destroyed core; fragments lean to the rift's element.
+  rift_floor:
+    rolls: 2
+    entries:
+      - {weight: 40, coin_cp: [12, 120]}
+      - {weight: 30, fragment: true}
+      - {weight: 15, item: stairglass}
+      - {weight: 15, item: healing_tonic}
+  rift_core:
+    rolls: 3
+    entries:
+      - {weight: 50, coin_cp: [120, 600]}
+      - {weight: 50, fragment: true}
   bounty:
     rolls: 1
     entries:
