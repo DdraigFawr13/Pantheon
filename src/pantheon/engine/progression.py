@@ -8,7 +8,7 @@ from __future__ import annotations
 from pantheon.engine import talents
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, Skill
@@ -62,7 +62,9 @@ def missed_skill_offers(state: GameState, data: GameData) -> int:
     held and the offers open."""
     if state.class_id is None or state.level < 1:
         return 0
-    reached = sum(1 for level in range(1, state.level + 1) if level % 10 in _OFFER_LEVELS)
+    start = state.class_from or 0  # A late awakening gets its class's offer at once, not every one passed.
+    reached = sum(1 for level in range(start + 1, state.level + 1) if level % 10 in _OFFER_LEVELS)
+    reached += 1 if start else 0
     mine = _class_ids(state, data)
     held = sum(1 for s in data.skills if s.id in state.skills and mine & set(s.classes))
     return max(0, reached - held - len(state.skill_offers))
@@ -109,6 +111,23 @@ def _offer_class_skills(sim: Simulation) -> None:
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})
+
+
+def offer_taught_skill(sim: Simulation, affinity: str) -> None:
+    """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
+    someone from the origin's story, not the Ledger (D-117)."""
+    pool = [
+        s.id
+        for s in sim.rules.data.skills
+        if s.affinity == affinity
+        and s.rarity == "common"
+        and s.pool is not None
+        and not s.cut
+        and s.path is None
+    ]
+    if pool:
+        options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
+        sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
 
 
 def pick_skill(sim: Simulation, skill_id: str) -> None:
@@ -222,15 +241,45 @@ def gain_xp(sim: Simulation, amount: int, kind: str, reason: str, foe: str | Non
 
 
 def settle_levels(sim: Simulation) -> bool:
-    """Take every level the XP held pays for, outside a fight. True if a level came."""
+    """Take every level (or Renown step, D-117) the XP held pays for, outside a fight. True if one came."""
     state = sim.state
     if state.fight is not None:
         return False
     leveled = False
+    while state.unwritten and state.renown < state.renown_cap and state.xp >= renown_cost(state.renown):
+        renown_up(sim)
+        leveled = True
     while state.level % 10 != 0 and state.xp >= xp_to_next(state.level):
         level_up(sim)
         leveled = True
     return leveled
+
+
+def renown_up(sim: Simulation) -> None:
+    """An Unwritten step: pools grow as for a level (through `steps`) and a free point, but no class gains
+    and no class skills (D-117)."""
+    state = sim.state
+    sim.emit(
+        "renown_gained",
+        {
+            "renown": state.renown + 1,
+            "xp_spent": renown_cost(state.renown),
+            "free_points": sim.rules.data.rewards.level_gains.free_points,
+        },
+    )
+
+
+def cross(sim: Simulation) -> None:
+    """A Crossing passed: the Unwritten's tier rises one, a Talent facet may come, and past the first the
+    held Renown step is taken as a level is after a Trial. No branch (D-117)."""
+    state = sim.state
+    old_tier = state.tier
+    first = state.renown_tier == 0
+    sim.emit("crossed", {"tier": old_tier + 1})
+    talents.gain_facets(sim, old_tier)
+    if not first and state.xp >= renown_cost(state.renown):
+        renown_up(sim)
+    settle_levels(sim)
 
 
 def level_up(sim: Simulation) -> None:

@@ -86,7 +86,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         raise Rejected(f"no fight has been won on floor {floor.n} yet")
     sim.emit("rift_floor_cleared", {**_floor_payload(rift, floor), "day": state.day, "reason": reason})
     paid: dict[str, Any] = {}
-    if state.level > 0:  # The Unwritten have no level and gain no XP.
+    if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-117).
         amount = scaled(data.rewards.xp[rift.floor_xp], state, data)
         gain_xp(sim, amount, rift.floor_xp, f"cleared {rift.name} floor {floor.n}")
         paid["xp"] = amount

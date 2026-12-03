@@ -132,6 +132,8 @@ def _subtitle(state: GameState, world: World) -> str:
     parts.extend(oaths[o] for o in state.oaths if o in oaths)
     if state.level:
         parts.append(f"Tier {state.tier}, Level {state.level}")
+    elif state.unwritten:
+        parts.append(f"Unwritten, Tier {state.tier}, Renown {state.renown}")
     parts.append(format_date(date_of(state.day)))
     return " · ".join(parts)
 

@@ -263,7 +263,7 @@ def test_eng07_level_ten_waits_for_a_trial() -> None:
     assert result.data["trial_required"] is True
 
 
-def test_eng09_xp_has_a_per_turn_cap_and_skips_the_unwritten() -> None:
+def test_eng09_xp_has_a_per_turn_cap_and_skips_a_character_not_yet_awakened() -> None:
     sim = sworn()
     assert apply_tool(sim, "grant_xp", {"kind": "milestone", "reason": "a"}).accepted
     assert not apply_tool(sim, "grant_xp", {"kind": "major", "reason": "b"}).accepted

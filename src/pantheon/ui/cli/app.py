@@ -49,7 +49,7 @@ from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Action, EventRecord, GameState, Injury, xp_to_next
+from pantheon.engine.state import STATS, Action, EventRecord, GameState, Injury, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
@@ -158,6 +158,12 @@ def _assign_stats(ask: Ask, console: Console, array: tuple[int, ...]) -> dict[st
         console.print("Use each of the five stats once.")
 
 
+UNWRITTEN_WARNING = (
+    "The harder road: no Ledger, no class and no level. "
+    "You grow by Renown and cross into each tier by a deed."
+)
+
+
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     console.print(Panel("[bold]Who were you, before the fall?[/bold]"))
@@ -184,6 +190,10 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     flaws = "; ".join(data.origins.flaws)
     flaw = ask(f"\nYour flaw ({flaws}, or write one): ").strip() or data.origins.flaws[0]
     debt = ask("Your debt (a sum, a favour or a name owed, and to whom): ").strip() or "A favour owed"
+    road = "awaken"
+    if not sim.state.opening_gods:  # A timeline from before D-059 stays Unwritten by refusing both Oaths.
+        console.print(f"\n[dim]Close it: {UNWRITTEN_WARNING}[/dim]")
+        road = _pick(ask, console, "The Ledger opens", [("awaken", "Read it"), ("unwritten", "Close it")])
     create_character(
         sim,
         CharacterChoices(
@@ -196,12 +206,30 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             stats=stats,
             people_stat=people_stat,
             innate_affinity=innate,
+            unwritten=road == "unwritten",
         ),
     )
 
 
+def trial_name(state: GameState) -> str:
+    """The Unwritten face a Crossing where the awakened face an Ascension Trial (D-117)."""
+    return "Crossing" if state.unwritten else "Ascension Trial"
+
+
+def progress_bar(state: GameState) -> tuple[int, int] | None:
+    """XP held and XP to the next level or Renown step; None before the character can earn any."""
+    if state.level:
+        return state.xp, xp_to_next(state.level)
+    if state.unwritten:
+        return state.xp, renown_cost(state.renown)
+    return None
+
+
 def status_line(state: GameState) -> str:
     progress = "Unwritten"
+    if state.unwritten:
+        xp = f"XP {state.xp}/{renown_cost(state.renown)}"
+        progress = f"Unwritten · Tier {state.tier} · Renown {state.renown} · {xp}"
     if state.level:
         progress = f"Tier {state.tier} · Level {state.level} · XP {state.xp}/{xp_to_next(state.level)}"
     health = f"HP {state.hp}/{state.max_hp}" + (" [red]DOWNED[/red]" if state.downed else "")
@@ -275,11 +303,12 @@ def sheet(state: GameState, world: World) -> Panel:
         f"[bold]{state.name}[/bold], {state.age}, {state.people}",
         f"Class: {current.name if current else 'none'}{_path_text(state, world.data)}"
         f" · Profession: {state.profession or 'none'}",
-        f"Tier {state.tier} · Level {state.level} · {format_date(date_of(state.day))}",
+        f"Tier {state.tier} · {f'Level {state.level}' if state.level else f'Renown {state.renown}'}"
+        f" · {format_date(date_of(state.day))}",
         _bar("HP", state.hp, state.max_hp),
         _bar("Mana", state.mana, state.max_mana),
         _bar("Stamina", state.stamina, state.max_stamina),
-        *([_bar("XP", state.xp, xp_to_next(state.level))] if state.level else []),
+        *([_bar("XP", *bar)] if (bar := progress_bar(state)) else []),
         f"Purse: {format_cp(state.purse_cp)}",
         " · ".join(f"{s.capitalize()} {state.stats[s]}" for s in STATS),
         "Affinities: " + (", ".join(f"{a} {r}" for a, r in state.affinities.items()) or "none"),
@@ -471,6 +500,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(check_notice(p).strip("*"))
             case "xp_gained":
                 lines.append(f"+{p['amount']} XP ({p['reason']})")
+            case "renown_gained":
+                lines.append(f"[bold]Renown {p['renown']}![/bold] +{p['free_points']} free point")
+            case "crossed":
+                lines.append(f"[bold]Crossed into Tier {p['tier']}[/bold]")
+            case "awakened" if "from_renown" in p:
+                lines.append(f"[bold]The Ledger opens: Level {p['level']}[/bold]")
             case "level_up":
                 gains = ", ".join(f"{s} +{g}" for s, g in p["gains"].items())
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
@@ -602,7 +637,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "xp_lost":
                 lines.append(f"-{p['amount']} XP ({p['reason']})")
             case "trial_resolved":
-                lines.append(f"[bold]Ascension Trial: {p['result'].capitalize()}[/bold]")
+                trial = "Crossing" if p.get("crossing") else "Ascension Trial"
+                lines.append(f"[bold]{trial}: {p['result'].capitalize()}[/bold]")
             case "class_evolved":
                 lines.append(f"[bold]Class evolved:[/bold] {p['class_id']}, {p['stat']} +{p['bonus']}")
             case "time_advanced":
@@ -830,7 +866,8 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     show_fight(state, world, console)
     if state.trial_ready:
         console.print(
-            "[bold]An Ascension Trial is ready.[/bold] Type [bold]trial[/bold] when you choose to face it."
+            f"[bold]A {trial_name(state)} is ready.[/bold] "
+            "Type [bold]trial[/bold] when you choose to face it."
         )
     if state.fight is None:
         return  # No menu outside a fight: the scene's closing thought carries the odds (D-050).
@@ -1125,7 +1162,7 @@ class Game:
         self.state = outcome.state
         _show(outcome, self.console, self.world.data)
         self.player_choices()
-        if any(type_ == "level_up" for type_, _ in outcome.events):
+        if any(type_ in ("level_up", "renown_gained") for type_, _ in outcome.events):
             self.console.print(sheet(self.state, self.world))
 
     def _gear(self, verb: str, what: str) -> None:
@@ -1170,6 +1207,7 @@ class Game:
 
     def _attempt_trial(self) -> str | None:
         sim = self._command_sim()
+        name = trial_name(sim.state)
         try:
             result = attempt_trial(sim)
         except Rejected as exc:
@@ -1181,9 +1219,7 @@ class Game:
         self.player_choices()
         if result["result"] == "ascend":
             self.console.print(sheet(self.state, self.world))
-        return (
-            f"[I face the Ascension Trial and the result is {result['result']}. Narrate it and what follows.]"
-        )
+        return f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
 
     def _command(self, line: str) -> str | None:
         """Return the text to send to the narrator, or None when the command needs no turn."""
