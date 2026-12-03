@@ -147,8 +147,23 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Magister | Arcanist | Intellect / Resolve | Intellect 45 | **Deep Study:** Spellbook; spells cost 20 % less mana |
 | Boltcaster | Arcanist | Intellect / Agility | Light 2 | **Arcane Volley:** Spellbook; each attack or bolt that lands adds +5 to the next one, up to +15 |
 | Spellshield | Arcanist | Intellect / Resolve | Kept Light Oath | **Arcane Barrier:** Spellbook; unarmoured, defends with Intellect or Resolve |
+| Spellbrand | Spellblade | Vigor / Intellect | Vigor 45 | **Mana Edge:** Edgecasting; spells cost 20 % less mana |
+| Brightblade | Spellblade | Vigor / Intellect | Light 2 | **Revealing Edge:** Edgecasting; from the second exchange of a fight, +10 on attacks |
+| Wardblade | Spellblade | Vigor / Resolve | Kept Light Oath | **Ward Edge:** Edgecasting; below half HP, +10 on defence |
+| Surgeborn | Wildblood | Presence / Vigor | Presence 45 | **Deep Surge:** Surge; spells cost 20 % less mana |
+| Riptide | Wildblood | Presence / Vigor | Water 2 | **Undertow:** Surge; below half HP, +10 on attacks |
+| Stillwater | Wildblood | Resolve / Presence | Turning Tide Oath | **Ebb and Flow:** Surge; below half HP, +10 on defence |
+| Augur | Seer | Presence / Intellect | Presence 45 | **Read the Omens:** Glimpse; +10 on Lore |
+| Starseer | Seer | Presence / Intellect | Light 2 | **Seen Coming:** Glimpse; unarmoured, defends with Presence or Intellect |
+| Harbinger | Seer | Presence / Resolve | Kept Light Oath | **Warning Sight:** Glimpse; +10 on Perception |
+| Arbiter | Inquisitor | Intellect / Presence | Intellect 45 | **Final Mark:** after one exchange or scene observing a target, +15 on all checks against it |
+| Confessor | Inquisitor | Intellect / Presence | Mind 2 | **Drawn Truth:** Studied Mark; +10 on Persuasion |
+| Lawsworn | Inquisitor | Intellect / Resolve | Open Hand Oath | **Swift Judgement:** Studied Mark, from the first exchange |
+| Grandmaster | Fistsworn | Agility / Resolve | Agility 45 | **Empty Centre:** unarmoured, defends with Agility and Resolve; stamina skills cost 30 % less |
+| Sagefist | Fistsworn | Agility / Resolve | Mind 2 | **Read the Foe:** Still Centre; from the second exchange of a fight, +10 on attacks |
+| Truefist | Fistsworn | Resolve / Agility | Open Hand Oath | **Unbroken Word:** Still Centre; below half HP, +10 on defence |
 
-The other 15 base classes' evolutions come in later batches.
+The other 10 base classes' evolutions come in later batches.
 
 **Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
 
