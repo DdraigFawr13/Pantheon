@@ -228,6 +228,7 @@ class GameState(BaseModel):
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
     rift: RiftRun | None = None  # Inside a rift (D-116).
+    closed_rifts: list[str] = Field(default_factory=list)  # Rifts whose core is destroyed (D-117).
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
     persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).
@@ -626,6 +627,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
         case "rift_left":
             state.rift = None
+        case "rift_closed":
+            state.closed_rifts.append(payload["rift"])
         case "last_breath":
             state.last_breath = payload["marks"]
         case "level_lost":

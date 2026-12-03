@@ -262,6 +262,16 @@ def _rift_problems(data: GameData, items: set[str]) -> list[str]:
             problems.append(f"rift {rift.id}: floors must run 1, 2, 3 in order")
         for floor in rift.floors:
             problems += [f"rift {rift.id} floor {floor.n}: unknown foe {f}" for f in floor.foes if f not in foes]
+        if rift.core is not None:
+            if rift.core.title not in {t.id for t in data.titles}:
+                problems.append(f"rift {rift.id}: unknown core title {rift.core.title}")
+            problems += [f"rift {rift.id}: unknown core item {i}" for i in rift.core.items if i not in items]
+            entities = {*data.faction_ids(), *data.god_ids()}
+            for entity, change in rift.core.standing.items():
+                if entity not in entities:
+                    problems.append(f"rift {rift.id}: unknown Standing entity {entity}")
+                if change[:1] not in "+-" or change[1:] not in data.rewards.standing:
+                    problems.append(f"rift {rift.id}: Standing change {change} is not like +notable")
     return problems
 
 

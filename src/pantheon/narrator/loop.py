@@ -84,7 +84,8 @@ SCRIBE_PROMPT = (
     "the story ends one early; the engine sets all fight damage, and searches won fights itself. grant_loot "
     "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). At a rift's place, "
     "enter_rift to go down; inside, fights use the floor's foe kinds (kind), clear_floor once its fight is "
-    "won, descend from a clear floor, leave_rift to climb out; nobody rests inside. adjust_inventory "
+    "won, descend from a clear floor, leave_rift to climb out, close_core on the deepest floor after its "
+    "guardian falls and a passed check; nobody rests inside. adjust_inventory "
     "and adjust_currency when items or coin change hands in the story, at the economy list's prices; "
     "invent no item outside the item list. Always finish with "
     "suggest_actions: 3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in "
@@ -119,6 +120,7 @@ SCRIBE_TOOLS = (
     "descend",
     "clear_floor",
     "leave_rift",
+    "close_core",
     "adjust_inventory",
     "adjust_currency",
     "start_fight",

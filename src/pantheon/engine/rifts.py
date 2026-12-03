@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled
-from pantheon.engine.progression import gain_xp
+from pantheon.engine.progression import gain_xp, grant_title
 from pantheon.engine.state import GameState
-from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.world.schemas import GameData, Rift, RiftFloor
 
 FLOOR_LOOT = "rift_floor"  # The loot table a cleared floor rolls, if rewards.yaml has one.
+CORE_LOOT = "rift_core"  # The loot table a closed core rolls, if rewards.yaml has one.
 
 
 def current(state: GameState, data: GameData) -> tuple[Rift, RiftFloor] | None:
@@ -58,6 +60,8 @@ def enter(sim: Simulation, rift_id: str, reason: str) -> dict[str, Any]:
         raise Rejected("the fight must end first")
     if state.rift is not None:
         raise Rejected("the character is already inside a rift")
+    if rift.id in state.closed_rifts:
+        raise Rejected(f"{rift.name} is closed for good")
     if state.place != rift.place:
         raise Rejected(f"{rift.name} is entered at its own place; travel_to {rift.place} first")
     sim.emit("rift_entered", {**_floor_payload(rift, rift.floors[0]), "reason": reason})
@@ -99,6 +103,41 @@ def leave(sim: Simulation, reason: str) -> dict[str, Any]:
     rift, floor = _here(sim)
     sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": reason})
     return {"rift": rift.id, "left_from": floor.n}
+
+
+def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
+    """Destroy the core (D-117): on the deepest floor, after its guardian falls and a check this turn passes.
+
+    Emits `rift_closed` (+1 to `flags.rifts_closed`), grants the rift's title, moves the core's Standing,
+    rolls the core's loot and takes the character out: the rift is closed for good."""
+    state, data = sim.state, sim.rules.data
+    rift, floor = _here(sim)
+    assert state.rift is not None
+    if rift.core is None:
+        raise Rejected(f"{rift.name} has no core to destroy")
+    if floor.n != rift.floors[-1].n:
+        raise Rejected(f"the core is on floor {rift.floors[-1].n}")
+    if not state.rift.won:
+        raise Rejected("the core's guardian still stands; win the fight on this floor first")
+    if not any(o is not Outcome.FAILURE for o in sim.checks.values()):
+        raise Rejected("destroying the core takes a check that did not fail this turn")
+    sim.emit("rift_closed", {"rift": rift.id, "name": rift.name, "reason": reason})
+    sim.emit("flag_set", {"key": "rifts_closed", "value": int(state.flags.get("rifts_closed", 0)) + 1})
+    if rift.core.title not in state.titles:
+        grant_title(sim, rift.core.title, f"record:{rift.id}")  # The Ledger records the clear.
+    table = data.rewards.standing
+    for entity, change in rift.core.standing.items():
+        delta = table[change[1:]] * (1 if change[0] == "+" else -1)
+        change_standing(sim, entity, delta, f"{rift.name} closed")
+    for item in rift.core.items:
+        sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{rift.name}'s core"})
+    paid = (
+        roll_loot(sim, CORE_LOOT, f"rift_core:{rift.id}", rift.affinity)
+        if CORE_LOOT in data.rewards.loot
+        else {}
+    )
+    sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
+    return {"rift": rift.id, "closed": True, "title": rift.core.title, **({"loot": paid} if paid else {})}
 
 
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:

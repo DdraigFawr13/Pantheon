@@ -544,6 +544,7 @@ class LootTable(_Strict):
 class Rewards(_Strict):
     xp: dict[str, int]
     xp_per_turn_cap: int = Field(gt=0)
+    foe_drop_percent: int = Field(default=50, ge=0, le=100)  # A fallen foe kind leaves one of its drops (D-117).
     tier_time_growth: float = Field(default=1.5, gt=0)  # Each tier takes about this much longer (D-014).
     foe_xp: dict[str, int] = Field(default_factory=dict)  # Per foe brought down, by threat.
     foe_xp_above_percent: int = Field(default=50, ge=0)  # More per tier the foe stands above the character.
@@ -680,6 +681,14 @@ class RiftFloor(_Strict):
     foes: tuple[str, ...]
 
 
+class RiftCore(_Strict):
+    """Closing a rift's core (D-117): the title it grants and the Standing it moves, as `+notable` or `-slight`."""
+
+    title: str
+    standing: dict[str, str] = Field(default_factory=dict)
+    items: tuple[str, ...] = ()  # Always granted when the core is destroyed.
+
+
 class Rift(_Strict):
     """A rift from `rifts.yaml` (M3.5): floors in order, each with its tier and foe kinds (D-116)."""
 
@@ -690,6 +699,7 @@ class Rift(_Strict):
     floor_xp: str = "major"  # The XP kind a cleared floor pays.
     refill_days: int = Field(default=7, gt=0)  # A cleared floor fills again this many days later.
     floors: tuple[RiftFloor, ...]
+    core: RiftCore | None = None  # On the deepest floor; a rift without one cannot be closed.
 
     def floor(self, n: int) -> RiftFloor | None:
         return next((f for f in self.floors if f.n == n), None)
