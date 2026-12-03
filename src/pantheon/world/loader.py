@@ -204,7 +204,7 @@ _TABLES = (
     "discoveries",
     "branches",
 )
-_LATER_TABLES = ("titles", "evolutions", "foes", "rifts")  # M3.5 canon batches; the game runs without them.
+_LATER_TABLES = ("titles", "evolutions", "foes", "rifts", "crafts")  # M3.5 canon batches; the game runs without them.
 
 
 def load_data(folder: Path) -> GameData:
@@ -234,6 +234,28 @@ def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
             problems.append(f"speciality {s.id}: unknown category {s.category}")
         if s.id in held:
             problems.append(f"speciality {s.id}: id is also a skill or category")
+    return problems
+
+
+def _craft_problems(data: GameData, items: set[str]) -> list[str]:
+    """Recipes and gathering name real professions, items and check categories (D-121)."""
+    crafts, trades = data.crafts, set(data.professions.all())
+    everyday = set(data.everyday_ids())
+    problems = [f"crafts: unknown profession {p}" for p in crafts.trades if p not in trades]
+    problems += [
+        f"crafts: trade {p} has unknown category {t.category}" for p, t in crafts.trades.items() if t.category not in everyday
+    ]
+    ids = [r.id for r in crafts.recipes]
+    problems += [f"recipe {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    for r in crafts.recipes:
+        if r.profession not in crafts.trades:
+            problems.append(f"recipe {r.id}: profession {r.profession} has no trade")
+        named = [r.output, *r.inputs, *([r.fine] if r.fine else [])]
+        problems += [f"recipe {r.id}: unknown item {i}" for i in named if i not in items]
+    for g in crafts.gathering:
+        if g.profession not in crafts.trades:
+            problems.append(f"gathering {g.profession}: profession has no trade")
+        problems += [f"gathering {g.profession}: unknown item {f.item}" for f in g.finds if f.item not in items]
     return problems
 
 
@@ -544,6 +566,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     for trait in data.combat.traits.values():
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
     problems += _rift_problems(data, items)
+    problems += _craft_problems(data, items)
     for title in data.titles:
         if title.check_kind is not None and title.check_kind not in everyday:
             problems.append(f"title {title.id}: unknown check category {title.check_kind}")

@@ -1254,6 +1254,7 @@ class Session:
             "age": state.age,
             "class": current.name if current else "",
             "profession": (state.profession or "").capitalize(),
+            "profession_level": state.profession_level,
             "tier": state.tier,
             "level": state.level,
             "unwritten": state.unwritten,

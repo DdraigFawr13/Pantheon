@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.22"  # D-120: the first sealed trace beat (M3.5 item 7)
+RULES_VERSION = "2026.12.23"  # D-121: professions at work (levels, craft, gather)
 SCHEMA_VERSION = 3
