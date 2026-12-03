@@ -16,11 +16,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}   # refs/pull/N/merge per PR, refs/heads/main for main
+  # refs/pull/N/merge per PR, refs/heads/main for main; draft-time runs in their own group
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ github.event.pull_request.draft && 'check (draft)' || 'check' }}
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
 ```
 
-Every job skips draft PRs (CI-06): `if: github.event_name != 'pull_request' || !github.event.pull_request.draft`. A skipped job bills nothing and counts as passing for a required check, so a draft can't merge on a skip: marking it ready runs the real checks.
+Every job skips draft PRs (CI-06). A skipped job bills nothing, but it still reports a check run, and branch protection counts a skipped required check as passing. GitHub can deliver a draft-time event minutes late, after the PR was marked ready: in one shared group it cancels the ready run, and its skipped `check` is then the newest result, so auto-merge merges unverified (Project-Minerva #274, 2026-12-02). Two lines close it: the draft state is part of the concurrency group, and the job's `name` is an expression. GitHub doesn't evaluate `name` for a job its `if` skips, so a draft run's check shows the raw expression, never the required name (Minerva run 46927129525; before the fix, run 46923775960 reported a skipped `check`). A ready PR then has no `check` result until its ready run reports. Branch protection has no setting that fails a skipped required check, so the workflow must carry this.
 
 Add `paths-ignore: ['docs/**', '**/*.md']` to both events only if (a) no required check depends on this workflow and (b) the checks don't lint those files.
 

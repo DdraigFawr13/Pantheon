@@ -16,11 +16,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Draft-time runs get their own group, so a draft event GitHub delivers late can't cancel the ready run (master v5.7.0, D-084).
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    # GitHub doesn't evaluate `name` for a skipped job, so a draft run shows this raw expression, never `check`.
+    name: ${{ github.event.pull_request.draft && 'check (draft)' || 'check' }}
     # CI-06: draft PRs skip; marking the PR ready runs it.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
