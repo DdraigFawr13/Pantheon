@@ -85,7 +85,10 @@ class Shard(BaseModel):
 
 
 class Injury(BaseModel):
-    stat: str
+    """-10 to one stat, or -1 rank to one skill (D-009; the skill form is D-115). One of the two is set."""
+
+    stat: str = ""
+    skill: str = ""
     amount: int
     reason: str = ""
 
@@ -446,7 +449,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stats[payload["stat"]] += payload["bonus"]
         case "injury_gained":
             state.injuries.append(Injury(**payload))
-            state.stats[payload["stat"]] -= payload["amount"]
+            if payload.get("skill"):
+                state.skills[payload["skill"]] -= payload["amount"]
+            else:
+                state.stats[payload["stat"]] -= payload["amount"]
             state.wounds = min(state.wounds, state.max_hp)
         case "fight_started":
             state.fight = Fight(
@@ -674,7 +680,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.last_shrine = payload["place"]
         case "injury_cured":
             del state.injuries[payload["index"]]
-            state.stats[payload["stat"]] += payload["amount"]
+            if payload.get("injured_skill"):
+                state.skills[payload["injured_skill"]] += payload["amount"]
+            else:
+                state.stats[payload["stat"]] += payload["amount"]
         case "clock_advanced":
             state.clocks[payload["clock"]] = payload["value"]
             if payload.get("story"):

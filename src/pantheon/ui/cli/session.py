@@ -104,6 +104,7 @@ from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
     OPENING_INPUT,
     create_timeline,
+    injury_text,
     inspect_option,
     item_detail,
     ledger_lines,
@@ -1292,7 +1293,7 @@ class Session:
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
             "titles": list(state.titles),
-            "injuries": [f"{i.stat} -{i.amount}" for i in state.injuries],
+            "injuries": [injury_text(i) for i in state.injuries],
             "hooks": [h.description for h in state.hooks if not h.resolved],
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
