@@ -30,7 +30,7 @@ places:
   - {id: black_orchard, name: The Black Orchard, region: barrow_lands}
 
 notables:
-  # Cinder Ford residents (M3.5 item 4, owner form ford1, D-123): place, faction, starting disposition, voice and
+  # Cinder Ford residents (M3.5 item 4, owner form ford1, D-124): place, faction, starting disposition, voice and
   # wants go to the narrator when the character is at that place. introduce_npc on a notable's name meets them:
   # the engine records the canon card, not the narrator's guess.
   - {name: Edric Pell, role: Tallyhouse Registrar, tier: 3, place: cinder_ford, faction: tallyhouse}

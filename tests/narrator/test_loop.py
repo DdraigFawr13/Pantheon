@@ -566,7 +566,7 @@ def test_prompt_lists_known_people_and_places() -> None:
     state, _ = sworn_state()
     _, quiet = assemble(state, WORLD, [], "I look around")
     assert "Known places:" not in quiet[-1]["content"]
-    assert "Tam" not in quiet[-1]["content"]  # Only the rival is known so far (D-123).
+    assert "Tam" not in quiet[-1]["content"]  # Only the rival is known so far (D-124).
     sim = Simulation(state, RngStreams.from_seed(2), RULES, 3)
     tam = {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary"}
     cellar = {"name": "The Drowned Cellar", "region": "ford_reaches", "description": "A flooded cellar."}

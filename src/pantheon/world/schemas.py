@@ -549,6 +549,7 @@ class LootEntry(_Strict):
 
 class LootTable(_Strict):
     rolls: int = Field(ge=1)
+    skill_fragment_percent: int = Field(default=0, ge=0, le=100)  # Of fragments, skill not affinity (D-123).
     entries: tuple[LootEntry, ...]
 
 
@@ -571,6 +572,9 @@ class Rewards(_Strict):
     xp: dict[str, int]
     xp_per_turn_cap: int = Field(gt=0)
     foe_drop_percent: int = Field(default=50, ge=0, le=100)  # A fallen foe kind leaves one of its drops (D-118).
+    elite_shard_percent: int = Field(default=0, ge=0, le=100)  # A fallen elite leaves an Uncommon skill shard.
+    core_shard_rarity: Rarity | None = None  # Closing a core also gives a skill shard of this rarity (D-123).
+    rift_skill_fragment_percent: int = Field(default=0, ge=0, le=100)  # Inside a rift, for every table.
     tier_time_growth: float = Field(default=1.5, gt=0)  # Each tier takes about this much longer (D-014).
     foe_xp: dict[str, int] = Field(default_factory=dict)  # Per foe brought down, by threat.
     foe_xp_above_percent: int = Field(default=50, ge=0)  # More per tier the foe stands above the character.
@@ -600,18 +604,28 @@ class Rewards(_Strict):
 class Item(_Strict):
     id: str = Field(pattern=_ID)
     name: str
-    kind: Literal["weapon", "armour", "consumable", "gear", "material"]
+    kind: Literal["weapon", "armour", "consumable", "gear", "material", "charm"]
     rarity: Rarity = "common"
     tier: int = Field(default=1, ge=0, le=8)
     value_cp: int = Field(ge=0)
     attack_bonus: int = Field(default=0, ge=0)  # Weapons: added to attack checks.
     block_percent: int = Field(default=0, ge=0, le=100)  # Armour: percentage points off each blow.
     heal_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum HP.
+    mana_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum mana restored (D-123).
+    stamina_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum stamina restored.
+    check: str | None = None  # Charms: the everyday skill whose checks they help while worn (D-123).
+    check_bonus: int = Field(default=0, ge=0)
     oath_item: bool = False  # Granted by an Oath; cannot be sold or dropped (D-059).
 
     @property
     def equippable(self) -> bool:
-        return self.kind in ("weapon", "armour")
+        return self.kind in ("weapon", "armour", "charm")  # One of each worn; the kind is the slot.
+
+    @model_validator(mode="after")
+    def _charm_helps_a_check(self) -> Item:
+        if (self.kind == "charm") != (self.check is not None and self.check_bonus > 0):
+            raise ValueError(f"{self.id}: a charm, and only a charm, names a check and a check_bonus")
+        return self
 
 
 class EverydaySkill(_Strict):
@@ -733,7 +747,7 @@ class Rift(_Strict):
 
 
 class RivalScene(_Strict):
-    """A set scene with the rival (D-123): fires once when `when` holds, first_oath, stair_floor_<n> or level_<n>."""
+    """A set scene with the rival (D-124): fires once when `when` holds, first_oath, stair_floor_<n> or level_<n>."""
 
     id: str = Field(pattern=_ID)
     when: str = Field(pattern=r"^(first_oath|stair_floor_[1-9][0-9]*|level_[1-9][0-9]*)$")
@@ -741,7 +755,7 @@ class RivalScene(_Strict):
 
 
 class Rival(_Strict):
-    """The other survivor of the fall (`rival.yaml`, M3.5 item 4, D-123)."""
+    """The other survivor of the fall (`rival.yaml`, M3.5 item 4, D-124)."""
 
     id: str = Field(pattern=_ID)
     name: str
@@ -929,10 +943,22 @@ class Gathering(_Strict):
     finds: tuple[GatherFind, ...] = Field(min_length=1)
 
 
+class Perk(_Strict):
+    """A profession's signature perk at level 1 (D-123): a check bonus, and for some a trade edge."""
+
+    name: str
+    check: str  # An everyday skill (check category).
+    bonus: int = Field(gt=0)
+    text: str
+    gather_extra: int = Field(default=0, ge=0)  # More finds on every gather that finds anything.
+    shard_sale_percent: int | None = Field(default=None, ge=0, le=100)  # What the Tallyhouse pays, of list.
+
+
 class Crafts(_Strict):
     """`crafts.yaml`: trades, recipes and gathering (M3.5 item 2). Optional until its canon batch lands."""
 
     trades: dict[str, Trade] = Field(default_factory=dict)  # Profession id to its check.
+    perks: dict[str, Perk] = Field(default_factory=dict)  # Profession id to its signature perk.
     recipes: tuple[Recipe, ...] = ()
     gathering: tuple[Gathering, ...] = ()
 
@@ -979,6 +1005,13 @@ class GameData(_Strict):
     crafts: Crafts = Field(default_factory=Crafts)
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
+
+    def shard_skills(self, element: str, rarity: str) -> tuple[str, ...]:
+        """The skills a skill shard of this element and rarity can teach: every class's list, but no path
+        skill and no retired one (owner's form prof1, D-123)."""
+        return tuple(
+            s.id for s in self.skills if s.affinity == element and s.rarity == rarity and not s.path and not s.cut
+        )
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)

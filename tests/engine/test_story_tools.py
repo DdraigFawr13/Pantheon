@@ -76,7 +76,7 @@ def test_eng02_introduce_npc_records_and_shows_the_person() -> None:
     result = apply_tool(sim, "introduce_npc", TAM)
     assert result.accepted, result.reason
     assert [t for t, _ in sim.events[before:]] == ["npc_introduced"]
-    npc = sim.state.npcs[-1]  # The rival came first, at the profession choice (D-123).
+    npc = sim.state.npcs[-1]  # The rival came first, at the profession choice (D-124).
     assert (npc.id, npc.name, npc.role, npc.tier, npc.disposition, npc.turn) == (
         "tam",
         "Tam",
@@ -107,7 +107,7 @@ def test_eng02_introduce_npc_rejects_duplicates_tier_above_the_cap_and_a_third_a
     assert apply_tool(sim, "introduce_npc", {**TAM, "name": "Odo"}).accepted
     assert reason(sim, "introduce_npc", {**TAM, "name": "Garth"}) == "at most 2 people a turn"
     sim = next_turn(sim)
-    met = apply_tool(sim, "introduce_npc", {**TAM, "name": "Pell"})  # A canon person: their card (D-123).
+    met = apply_tool(sim, "introduce_npc", {**TAM, "name": "Pell"})  # A canon person: their card (D-124).
     assert met.accepted and (met.data["name"], met.data["tier"], met.data["role"]) == (
         "Edric Pell",
         3,

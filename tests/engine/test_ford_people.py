@@ -167,7 +167,7 @@ def _days(sim: Simulation, count: int) -> Simulation:
     return next_turn(sim)
 
 
-def test_d123_the_rival_steps_forward_at_the_profession_with_a_contrasting_class() -> None:
+def test_d124_the_rival_steps_forward_at_the_profession_with_a_contrasting_class() -> None:
     sim = sworn()  # A Cutpurse.
     state = sim.state
     own = next(c for c in DATA.classes if c.id == state.class_id)
@@ -179,7 +179,7 @@ def test_d123_the_rival_steps_forward_at_the_profession_with_a_contrasting_class
     assert (again.rival_class, again.npcs) == (state.rival_class, state.npcs)
 
 
-def test_d123_the_rivals_level_follows_the_days_within_two_of_yours() -> None:
+def test_d124_the_rivals_level_follows_the_days_within_two_of_yours() -> None:
     state = sworn().state
     assert rival.level(state, RIVAL) == 1
     state.minutes = 21 * 1440  # Day 21 would make them Level 4; held to 1 + 2.
@@ -188,7 +188,7 @@ def test_d123_the_rivals_level_follows_the_days_within_two_of_yours() -> None:
     assert rival.level(state, RIVAL) == 7  # Fallen behind: never more than 2 below.
 
 
-def test_d123_scenes_fire_once_in_order_when_their_condition_holds() -> None:
+def test_d124_scenes_fire_once_in_order_when_their_condition_holds() -> None:
     sim = next_turn(sworn())  # Sworn, so the rival has caught a god's eye.
     scene = rival.due_scene(sim.state, DATA)
     assert scene is not None and scene.id == "rival_oath"
@@ -210,7 +210,7 @@ def test_d123_scenes_fire_once_in_order_when_their_condition_holds() -> None:
     assert getattr(rival.due_scene(sim.state, DATA), "id", None) == "rival_gate"
 
 
-def test_d123_a_rumour_of_the_rival_every_ten_days() -> None:
+def test_d124_a_rumour_of_the_rival_every_ten_days() -> None:
     sim = next_turn(sworn())
     assert apply_tool(sim, "advance_time", {"span": "days", "count": 10, "reason": "the road"}).accepted
     first = sim.state.rumours[-1]
@@ -223,7 +223,7 @@ def test_d123_a_rumour_of_the_rival_every_ten_days() -> None:
     assert sim.state.rumours[-1] != first and sim.state.rival_rumours == 2
 
 
-def test_d123_the_rival_cannot_be_fought_down_before_tier_two() -> None:
+def test_d124_the_rival_cannot_be_fought_down_before_tier_two() -> None:
     sim = next_turn(sworn())
     foe = {"name": "Sorrel", "tier": 1, "threat": "standard"}
     refused = apply_tool(sim, "start_fight", {"foes": [foe], "reason": "a grudge"})
@@ -233,7 +233,7 @@ def test_d123_the_rival_cannot_be_fought_down_before_tier_two() -> None:
     assert allowed.accepted, allowed.reason
 
 
-def test_d123_an_older_save_meets_the_rival_when_time_next_passes() -> None:
+def test_d124_an_older_save_meets_the_rival_when_time_next_passes() -> None:
     old = [(t, p) for t, p in sworn().events if t not in ("rival_introduced", "rival_chosen")]
     old = [(t, p) for t, p in old if not (t == "npc_introduced" and p["id"] == RIVAL.id)]
     state = replay(old)

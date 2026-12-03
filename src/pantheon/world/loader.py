@@ -246,6 +246,13 @@ def _craft_problems(data: GameData, items: set[str]) -> list[str]:
     problems += [
         f"crafts: trade {p} has unknown category {t.category}" for p, t in crafts.trades.items() if t.category not in everyday
     ]
+    problems += [f"crafts: perk for unknown profession {p}" for p in crafts.perks if p not in trades]
+    problems += [f"crafts: perk {k.name} has unknown category {k.check}" for k in crafts.perks.values() if k.check not in everyday]
+    problems += [
+        f"item {i.id}: charm helps unknown category {i.check}"
+        for i in data.items
+        if i.check is not None and i.check not in everyday
+    ]
     ids = [r.id for r in crafts.recipes]
     problems += [f"recipe {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for r in crafts.recipes:

@@ -1,4 +1,4 @@
-# God petition templates (M3.5 item 4, owner form ford1, D-123): six small asks per god, two of each kind.
+# God petition templates (M3.5 item 4, owner form ford1, D-124): six small asks per god, two of each kind.
 # The narrator sends one with send_petition god+template when the due material offers it: a sworn god with no
 # open small petition, at least rewards.yaml petition.gap_days after the last closed. Granting: +5 Standing;
 # ignoring or refusing: -2 (world/pantheon.md, Petitions). Templates not yet sent come first.

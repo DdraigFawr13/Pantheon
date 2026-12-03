@@ -1,4 +1,4 @@
-"""The rival (M3.5 item 4, D-123): the other survivor of the fall, from `world/data/rival.yaml`.
+"""The rival (M3.5 item 4, D-124): the other survivor of the fall, from `world/data/rival.yaml`.
 
 The engine introduces them when the character picks a profession, gives them a class, a Level that grows with
 the days but stays near the character's, set scenes that fire once each, and a rumour every few days. They
@@ -29,7 +29,7 @@ def introduce(sim: Simulation) -> None:
     pool = [c for c in data.classes if own is None or c.primary != own.primary] or list(data.classes)
     chosen = pool[sim.rng.roll("rival", len(pool)) - 1]
     sim.emit("rival_introduced", {"class_id": chosen.id})
-    if state.rival_god is None:  # A save from before D-123: read the god from the rival hook it already has.
+    if state.rival_god is None:  # A save from before D-124: read the god from the rival hook it already has.
         named = next(
             (
                 g

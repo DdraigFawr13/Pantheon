@@ -90,7 +90,7 @@ _HELP = (
     "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
     "risky action shows its odds before it rolls. In a fight, type a move's number or your own.\n"
     "Commands: sheet (your character) · hooks (what may come back) · inspect 2 (a fight move, free)\n"
-    "use <item> · equip <item> · unequip weapon|armour (gear, no turn)\n"
+    "use <item> · equip <item> · unequip weapon|armour|charm (gear, no turn)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -519,7 +519,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
                 )
             case "beat_recorded":
-                kind = "Bounty" if "hook_id" in p else "Scene"  # A rival scene has no hook (D-123).
+                kind = "Bounty" if "hook_id" in p else "Scene"  # A rival scene has no hook (D-124).
                 lines.append(f"[bold]{kind} {p['outcome']}:[/bold] {p['name']}")
             case "rumour_recorded" | "rival_rumoured":
                 lines.append(f"Rumour: {p['text']}")
@@ -630,7 +630,29 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
                 )
             case "shard_gained":
-                lines.append(f"Shard: {p['target']} ({p['rarity']})")
+                kind = "fragment" if p.get("fragment") else "shard"
+                what = (
+                    skills.get(p["target"], p["target"])
+                    if p["kind"] == "skill" and kind == "shard"
+                    else p["target"]
+                )
+                lines.append(f"Shard: {what} {p['kind']} {kind} ({p['rarity']})")
+            case "shard_offered":
+                named = [skills.get(s, s) for s in p["skills"]]
+                lines.append(
+                    f"[bold]Fused:[/bold] pick a {p['rarity']} {p['element']} skill: {', '.join(named)}"
+                )
+            case "crafted":
+                made = p["made"] or "nothing"
+                lines.append(f"[bold]Crafted:[/bold] {made} ({p['outcome'].replace('_', ' ')})")
+            case "gathered":
+                lines.append(f"[bold]Gathered[/bold] ({p['outcome'].replace('_', ' ')})")
+            case "profession_xp_gained":
+                lines.append(f"+{p['amount']} profession XP ({p['reason']})")
+            case "profession_levelled":
+                lines.append(f"[bold]Profession level {p['level']}[/bold]")
+            case "pools_restored":
+                lines.append(f"Restored {p['mana']} mana, {p['stamina']} stamina ({p['reason']})")
             case "title_earned":
                 lines.append(f"[bold]Title:[/bold] {p['title']}")
             case "injury_gained":
@@ -995,6 +1017,9 @@ def item_detail(item: Item, growth: int = 0) -> str:
         f"+{item.attack_bonus + growth} on attacks" if item.attack_bonus else "",
         f"blows {item.block_percent + growth} points softer" if item.block_percent else "",
         f"heals {item.heal_percent}% of max HP" if item.heal_percent else "",
+        f"restores {item.mana_percent}% of max mana" if item.mana_percent else "",
+        f"restores {item.stamina_percent}% of max stamina" if item.stamina_percent else "",
+        f"+{item.check_bonus} on {item.check} checks while worn" if item.check else "",
         "bound to your Oath, never sold or dropped"
         if item.oath_item
         else f"worth {format_cp(item.value_cp)}",

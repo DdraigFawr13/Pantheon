@@ -166,7 +166,7 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     _lapse_petitions(sim)
     _lapse_bounties(sim)
     if sim.state.profession is not None:
-        rival.introduce(sim)  # A save from before D-123 meets the rival the next time time passes.
+        rival.introduce(sim)  # A save from before D-124 meets the rival the next time time passes.
     rival.rumour(sim)
     lapse_offers(sim)
     lapse_tests(sim)

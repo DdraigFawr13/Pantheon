@@ -167,7 +167,7 @@ def _beat_line(world: World, beat_id: str) -> str:
 
 
 def _rival_lines(state: GameState, data: GameData) -> list[str]:
-    """The rival's card and a due scene (D-123). Their Level is engine data and may be told."""
+    """The rival's card and a due scene (D-124). Their Level is engine data and may be told."""
     found = rival.rival_of(data, state)
     if found is None:
         return []

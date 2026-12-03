@@ -11,6 +11,7 @@ from pantheon.engine.state import xp_to_next
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main
+from tests.conftest import WORLD
 
 SUGGEST = json.dumps(
     {
@@ -864,7 +865,7 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     empty = json.loads(page.read_text(encoding="utf-8"))
-    assert [c["name"] for c in empty["cast"]] == ["Sorrel Calloway"] and empty["places"] == []  # D-123
+    assert [c["name"] for c in empty["cast"]] == ["Sorrel Calloway"] and empty["places"] == []  # D-124
     game("begin", "I go down to the water")
     assert game.narrate("A rifter waved from the cellar door, and the stair gave onto the water.")[0] == 0
     npc = '{"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary"}'
@@ -1225,3 +1226,29 @@ def test_m25_screen_moment(game: Game, tmp_path: Path) -> None:
     assert _screen(game, tmp_path)["moment"] == "level"
     assert phone.big_moment([("oath_sworn", {}), ("xp_gained", {})]) == "oath"
     assert phone.big_moment([("oath_sworn", {}), ("level_up", {})]) == "level"  # Level first.
+
+
+def test_d123_session_fuse_pick_and_absorb_a_skill_shard(game: Game) -> None:
+    game.aftermath()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        state = db.load_state(tid)
+        element = next(
+            a for a, r in state.affinities.items() if r >= 1 and WORLD.data.shard_skills(a, "common")
+        )  # type: ignore[union-attr]
+        fragment = {"kind": "skill", "target": element, "rarity": "common", "fragment": True}
+        db.commit_events(tid, db.last_turn(tid) + 1, [("shard_gained", fragment)] * 3, db.rng_state(tid))
+    code, out = game("fuse", "skill", element)
+    assert code == 0 and "Fused:" in out, out
+    with Database.open(game.db) as db:
+        offer = db.load_state(db.latest_timeline()).shard_offer
+    assert offer is not None
+    code, out = game("pick", "not_a_skill")
+    assert code == 1 and "pick one of" in out
+    code, out = game("pick", offer.skills[0])
+    assert code == 0 and "skill shard" in out, out
+    code, out = game("absorb", "1")
+    assert code == 0, out
+    code, out = game("absorb", "x")
+    assert code == 1 and "number on the sheet" in out
