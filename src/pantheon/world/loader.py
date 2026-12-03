@@ -204,7 +204,7 @@ _TABLES = (
     "discoveries",
     "branches",
 )
-_LATER_TABLES = ("titles", "evolutions")  # Canon batches in M3.5; the game runs without them.
+_LATER_TABLES = ("titles", "evolutions", "foes", "rifts")  # M3.5 canon batches; the game runs without them.
 
 
 def load_data(folder: Path) -> GameData:
@@ -234,6 +234,34 @@ def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
             problems.append(f"speciality {s.id}: unknown category {s.category}")
         if s.id in held:
             problems.append(f"speciality {s.id}: id is also a skill or category")
+    return problems
+
+
+def _rift_problems(data: GameData, items: set[str]) -> list[str]:
+    """Foes and rifts name real threats, intents, items, places and foes, and floors run 1, 2, 3 (D-116)."""
+    problems: list[str] = []
+    kinds = {i.id for i in data.combat.intents}
+    named = set(data.affinities.all_named())
+    for foe in data.foes:
+        if foe.threat not in data.combat.threats:
+            problems.append(f"foe {foe.id}: unknown threat {foe.threat}")
+        if foe.affinity is not None and foe.affinity not in named:
+            problems.append(f"foe {foe.id}: unknown affinity {foe.affinity}")
+        problems += [f"foe {foe.id}: unknown intent kind {i.kind}" for i in foe.intents if i.kind not in kinds]
+        problems += [f"foe {foe.id}: unknown drop {d}" for d in foe.drops if d not in items]
+    foes = {f.id for f in data.foes}
+    places = {p.id for p in data.regions.places}
+    for rift in data.rifts:
+        if rift.place not in places:
+            problems.append(f"rift {rift.id}: unknown place {rift.place}")
+        if rift.affinity is not None and rift.affinity not in data.affinities.basic:
+            problems.append(f"rift {rift.id}: affinity {rift.affinity} is not a basic affinity")
+        if rift.floor_xp not in data.rewards.xp:
+            problems.append(f"rift {rift.id}: unknown XP kind {rift.floor_xp}")
+        if [f.n for f in rift.floors] != list(range(1, len(rift.floors) + 1)):
+            problems.append(f"rift {rift.id}: floors must run 1, 2, 3 in order")
+        for floor in rift.floors:
+            problems += [f"rift {rift.id} floor {floor.n}: unknown foe {f}" for f in floor.foes if f not in foes]
     return problems
 
 
@@ -487,6 +515,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     problems += _speciality_problems(data, everyday)
     for trait in data.combat.traits.values():
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
+    problems += _rift_problems(data, items)
     for title in data.titles:
         if title.check_kind is not None and title.check_kind not in everyday:
             problems.append(f"title {title.id}: unknown check category {title.check_kind}")

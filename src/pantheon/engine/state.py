@@ -104,6 +104,7 @@ class Foe(BaseModel):
     conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
     sense_bonus: int = 0  # A clean Sense on this foe: a bonus to every check against it for the fight.
     affinity: str | None = None  # The foe's element, named in start_fight (magic S3).
+    kind: str | None = None  # A foe kind from foes.yaml: its own intent words and drops (D-116).
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
 
 
@@ -115,6 +116,14 @@ class SelfEffect(BaseModel):
     kind: str
     left: int
     params: dict[str, Any] = Field(default_factory=dict)
+
+
+class RiftRun(BaseModel):
+    """Where the character is inside a rift (D-116): the floor, and whether a fight there was won."""
+
+    rift: str
+    floor: int = 1
+    won: bool = False
 
 
 class Fight(BaseModel):
@@ -218,6 +227,8 @@ class GameState(BaseModel):
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
+    rift: RiftRun | None = None  # Inside a rift (D-116).
+    rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
     persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).
     mends_on: dict[str, int] = Field(
@@ -604,6 +615,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "fight_ended":
             state.fight = None
             state.cooldowns = {}
+            if state.rift is not None and payload["result"] == "victory":
+                state.rift.won = True
+        case "rift_entered":
+            state.rift = RiftRun(rift=payload["rift"])
+        case "rift_descended":
+            if state.rift is not None:
+                state.rift = RiftRun(rift=state.rift.rift, floor=payload["floor"])
+        case "rift_floor_cleared":
+            state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
+        case "rift_left":
+            state.rift = None
         case "last_breath":
             state.last_breath = payload["marks"]
         case "level_lost":

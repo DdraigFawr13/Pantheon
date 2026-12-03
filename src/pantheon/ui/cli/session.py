@@ -1485,8 +1485,8 @@ class Session:
                     "tier": f.tier,
                     "threat": f.threat,
                     "hits_left": f.hits_left,
-                    "intent": intent_label(self.world.data, f.intent),
-                    "foreseen": [intent_label(self.world.data, i) for i in f.intent_queue],
+                    "intent": intent_label(self.world.data, f.intent, f.kind),
+                    "foreseen": [intent_label(self.world.data, i, f.kind) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,
                     "conditions": dict(f.conditions),  # Magic S1; the panel shows them from S3 (mock-up).
                     **self._foe_magic(f),

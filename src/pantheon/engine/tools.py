@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import effects, magic, talents
+from pantheon.engine import effects, magic, rifts, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -338,6 +338,10 @@ class FoeArg(_Args):
         default=None,
         description="The foe's element, an affinity id such as flame or frost; leave out if none.",
     )
+    kind: str | None = Field(
+        default=None,
+        description="A foe kind id from the foe list; required inside a rift; tier and threat must match.",
+    )
 
 
 class StartFight(_Args):
@@ -376,6 +380,31 @@ class FightMove(_Args):
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
+
+
+class EnterRift(_Args):
+    """Go down into a rift at its place, to floor 1. Fights there use the floor's foe kinds."""
+
+    rift: str = Field(description="A rift id or name.")
+    reason: str
+
+
+class Descend(_Args):
+    """Down to the next floor of the rift; only from a floor that is clear."""
+
+    reason: str
+
+
+class ClearFloor(_Args):
+    """The floor's fight is won and the floor is searched: the engine pays floor XP and rolls its loot."""
+
+    reason: str
+
+
+class LeaveRift(_Args):
+    """The character climbs out of the rift, from any floor."""
+
+    reason: str
 
 
 class GrantLoot(_Args):
@@ -791,6 +820,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         raise Rejected("a fight takes minutes; end it first")
     if args.count > most:
         raise Rejected(f"at most {most} {args.span} in one call")
+    if args.span in ("rest", "short_rest", "day", "days"):
+        rifts.no_rest(state, "rest or pass days")
     if args.span == "rest" and sim.rested:
         raise Rejected("the character has already rested this turn")
     short = sim.rules.data.rewards.short_rest
@@ -1101,6 +1132,7 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     if state.fight is not None:
         raise Rejected("a fight must end before anyone travels")
+    rifts.no_rest(state, "travel")
     wanted = args.place.strip().lower()
     words = _words(args.place)
     known = [(p.id, p.name, p.region) for p in data.regions.places]
@@ -1132,6 +1164,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     terms = data.rewards.training
     if state.fight is not None:
         raise Rejected("nobody trains in a fight")
+    rifts.no_rest(state, "train")
     if args.days > terms.max_days:
         raise Rejected(f"at most {terms.max_days} days of training in one call")
     skill = args.skill.strip().lower()
@@ -1304,12 +1337,23 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
+    data = sim.rules.data
+    affinities = []
+    for foe in args.foes:
+        kind = data.foe_of(foe.kind) if foe.kind else None
+        if foe.kind and kind is None:
+            raise Rejected(f"unknown foe kind {foe.kind}")
+        if kind is not None and (kind.tier, kind.threat) != (foe.tier, foe.threat):
+            raise Rejected(f"a {kind.name} is Tier {kind.tier} {kind.threat}")
+        affinities.append(foe.affinity or (kind.affinity if kind else None))
+    rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],
         args.ambush,
         args.tracked,
-        [f.affinity for f in args.foes],
+        affinities,
+        [f.kind for f in args.foes],
     )
 
 
@@ -2034,6 +2078,10 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "fight_move": (FightMove, _fight_move),
     "cast": (Cast, _cast),
     "grant_loot": (GrantLoot, _grant_loot),
+    "enter_rift": (EnterRift, lambda sim, a: rifts.enter(sim, a.rift, a.reason)),
+    "descend": (Descend, lambda sim, a: rifts.descend(sim, a.reason)),
+    "clear_floor": (ClearFloor, lambda sim, a: rifts.clear_floor(sim, a.reason)),
+    "leave_rift": (LeaveRift, lambda sim, a: rifts.leave(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
     "suggest_actions": (SuggestActions, _suggest_actions),

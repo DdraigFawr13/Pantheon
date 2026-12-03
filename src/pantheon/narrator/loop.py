@@ -82,7 +82,9 @@ SCRIBE_PROMPT = (
     "taken bounty is done or failed. start_fight when foes attack or the "
     "player attacks them (give a foe that is plainly of an element its affinity), and end_fight only if "
     "the story ends one early; the engine sets all fight damage, and searches won fights itself. grant_loot "
-    "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). adjust_inventory "
+    "when a passed check opened a stash (cache:<what>) or earned a bounty (bounty:<who>). At a rift's place, "
+    "enter_rift to go down; inside, fights use the floor's foe kinds (kind), clear_floor once its fight is "
+    "won, descend from a clear floor, leave_rift to climb out; nobody rests inside. adjust_inventory "
     "and adjust_currency when items or coin change hands in the story, at the economy list's prices; "
     "invent no item outside the item list. Always finish with "
     "suggest_actions: 3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in "
@@ -113,6 +115,10 @@ SCRIBE_TOOLS = (
     "sell_shard",
     "invent_skill",
     "grant_loot",
+    "enter_rift",
+    "descend",
+    "clear_floor",
+    "leave_rift",
     "adjust_inventory",
     "adjust_currency",
     "start_fight",
