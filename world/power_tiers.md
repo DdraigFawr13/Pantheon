@@ -40,7 +40,7 @@ A roll of 01 to 05 always succeeds and upgrades the outcome one step. A roll of 
 
 ## Levels and tiers
 
-Levels run 1 to 70; each tier spans 10 levels: `tier = ceil(level / 10)`. Level 0 is Tier 0 (**Unwritten**). Tier 8 belongs to the gods (the Hands).
+Levels run 1 to 70; each tier spans 10 levels: `tier = ceil(level / 10)`. Level 0 is Tier 0 (**Unwritten**); an Unwritten character's tier rises by Crossings instead (see The Unwritten). Tier 8 belongs to the gods (the Hands).
 
 - `xp_to_next(level) = round(100 * level ** 1.5)`
 - At a level that is a multiple of 10, XP may fill, but the next level requires an **Ascension Trial**, which is also the class **evolution**.
@@ -144,7 +144,7 @@ Twenty magic types: **15 basic** and **5 rare**.
 - **Basic:** Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth, Beast, Light, Shadow, Life, Death, Mind, Song.
 - **Rare:** Binding, Space, Blood, Spirit, and one rare affinity the Ledger does not name.
 
-Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions and rare deeds. At Tier 2 a character picks a **branch**, a sub-affinity of their main affinity (for example Storm into Thunder) that strengthens one form of its skills (`world/data/branches.yaml`). The Unwritten have no Tier 2 and no branch.
+Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions and rare deeds. At Tier 2 a character picks a **branch**, a sub-affinity of their main affinity (for example Storm into Thunder) that strengthens one form of its skills (`world/data/branches.yaml`). The Unwritten never take a branch.
 
 ## Skills
 
@@ -184,7 +184,7 @@ An Oath binds a mortal to a god and grants **gifts**. A god offers its Oath only
 
 ## Professions
 
-One profession at awakening, a second at Tier 3. Professions level separately (levels 1 to 70, evolving at 10 and 20 like classes), with their own small skill lists. They never raise tier. Recipes are data; output quality uses the rarity ladder.
+One profession at awakening (the Unwritten: at creation, as a learned trade), a second at Tier 3. Professions level separately (levels 1 to 70, evolving at 10 and 20 like classes), with their own small skill lists. They never raise tier. Recipes are data; output quality uses the rarity ladder.
 
 - **Gathering:** Herbalist, Miner, Hunter, Fisher.
 - **Crafting:** Alchemist, Smith, Leatherworker, Tailor, Jeweller, Enchanter, Scribe (runes), Cook.
@@ -216,7 +216,13 @@ Fights resolve in **exchanges** (usually 1 to 4). Each exchange the narrator sho
 
 ## The Unwritten
 
-Characters created as Unwritten have no class, no level and no blessing. They can still absorb shards: they grow through affinities, skills, gear, allies and reputation. Their skill rank cap is their highest affinity rank (minimum 1), and their affinity cap is 3.
+Characters created as Unwritten have no class, no level and no blessing. A player chooses this at creation: in the Awakening the Ledger opens and the character closes it. It is the harder road. They can still absorb shards: they grow through affinities, skills, gear, allies and reputation. Their skill rank cap is their highest affinity rank (minimum 1), and their affinity cap is 3 at every tier.
+
+- **No Ledger.** The Unwritten know their skills and affinities by practice and feel, not by reading them. The narrator names them in the character's own terms, never as Ledger lines.
+- **Start.** In place of a class, someone from their origin's story teaches them one Common skill of their people's affinity, picked from three. They take a profession at creation as a learned trade, with the same list, recipes and profession levels, and a second at Tier 3 like anyone.
+- **Renown.** The Unwritten earn XP like anyone, into **Renown** steps instead of levels: Renown 1 costs `xp_to_next(1)`, and each step after costs `xp_to_next` of the step it reaches. Each step adds 10 HP, 5 mana and 5 stamina, as a level does, and 1 free stat point, but no class gains and no class skills.
+- **Crossings.** An Unwritten character's tier rises only by a **Crossing**, their Ascension Trial, witnessed by people, not a god: a challenge at the next tier on their best stat, with the same outcomes (Ascend, Setback, Breaking). The first Crossing, from Tier 0 to Tier 1, is open from Renown 1. Renown stops at 10 at Tier 0 and Tier 1, at 20 at Tier 2, and so on; the next step waits for the next Crossing, as a level does at an Ascension Trial. They never take a branch. Their Talent gains a facet each tier, like anyone's.
+- **A later Oath.** A god may notice an Unwritten character like anyone. Only the character can choose to swear. Swearing ends the Unwritten path: the Ledger opens, their Renown step becomes their level (at least 1), they take a base class and its skill offer comes at once, and past class stat gains are not back-paid. They keep everything they learned.
 
 ## Death
 

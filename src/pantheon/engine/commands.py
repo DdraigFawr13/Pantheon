@@ -5,7 +5,12 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from pantheon.engine import talents
-from pantheon.engine.progression import offer_missed_picks, offer_skills, open_class_affinity
+from pantheon.engine.progression import (
+    offer_missed_picks,
+    offer_skills,
+    offer_taught_skill,
+    open_class_affinity,
+)
 from pantheon.engine.state import STATS
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, trait_of
@@ -21,6 +26,7 @@ class CharacterChoices(BaseModel):
     stats: dict[str, int]
     people_stat: str | None = None
     innate_affinity: str | None = None
+    unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
 
 
 def innate_affinity_options(sim: Simulation, people_id: str) -> tuple[str, ...]:
@@ -76,7 +82,12 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "keepsakes": list(origin.keepsakes),
         },
     )
-    if not sim.state.opening_gods:  # The Ledger opens at creation; Oaths are earned later (D-059).
+    if sim.state.opening_gods:
+        if choices.unwritten:
+            raise Rejected("a timeline from before D-059 stays Unwritten by refusing both Oaths")
+    elif choices.unwritten:  # The Ledger opens and the character closes it (D-119).
+        sim.emit("flag_set", {"key": "unwritten_path", "value": True, "reason": "closed the Ledger"})
+    else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
@@ -97,6 +108,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     gods = {g.id: g for g in data.gods}
     for god_id in sim.state.opening_gods:  # Only a timeline made before D-059 drew opening gods.
         sim.emit("oath_offered", {"god": god_id, "oath": gods[god_id].first_oath})
+    if choices.unwritten:  # A Common skill of the people's affinity, from a teacher (D-119).
+        offer_taught_skill(sim, innate)
     if not sim.state.opening_gods:  # A timeline from before D-059 keeps its old order.
         talents.ensure_talent_offer(sim)  # The Talent is the first pick, before class (D-080 (17)).
 
@@ -109,6 +122,8 @@ def choose_class(sim: Simulation, class_id: str) -> None:
     sim.emit("class_chosen", {"class_id": class_id})
     open_class_affinity(sim)
     offer_skills(sim)
+    if sim.state.class_from is not None:  # A late awakening: its class's offer comes at once (D-119).
+        offer_missed_picks(sim)
 
 
 def choose_profession(sim: Simulation, profession: str) -> None:

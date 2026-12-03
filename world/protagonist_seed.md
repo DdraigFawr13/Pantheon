@@ -12,6 +12,7 @@ Used by the character-creation flow in M2. The player may override any element w
 ## Start state
 
 - Level 1 at the Awakening; the Ledger opens then; the player picks a base class and profession. No god appears at the opening. Oaths are earned later.
+- Or Unwritten (the harder road): in the Awakening the Ledger opens and the character closes it. No class, no level; a profession, and one Common skill of the people's affinity from a teacher (`world/power_tiers.md` The Unwritten).
 - People: one of the five in `world/peoples.md` (innate affinity, trait, +3 to one stat).
 - Age: 16 to 30, player's choice.
 - Standard stat array, assigned freely: **30, 27, 24, 20, 18**, plus the people's +3 and the Origin's +2.

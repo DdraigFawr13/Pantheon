@@ -100,6 +100,10 @@ def _clause(type_: str, payload: Mapping[str, Any]) -> str | None:
             return "rested"
         case "level_up":
             return f"reached Level {payload['level']}"
+        case "renown_gained":
+            return f"reached Renown {payload['renown']}"
+        case "crossed":
+            return f"crossed into Tier {payload['tier']}"
     return None
 
 

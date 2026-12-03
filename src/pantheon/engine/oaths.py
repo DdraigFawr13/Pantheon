@@ -86,6 +86,8 @@ def swear(sim: Simulation, oath_id: str, choice: str | None = None) -> dict[str,
     if boon is None and choice is not None:
         raise Rejected(f"the {oath.name} takes no choice")
     first = not state.oaths
+    if state.unwritten:  # Swearing ends the Unwritten path: the Ledger opens at the Renown step (D-119).
+        sim.emit("awakened", {"level": max(1, state.renown), "from_renown": state.renown})
     payload: dict[str, Any] = {
         "oath": oath.id,
         "god": oath.god,

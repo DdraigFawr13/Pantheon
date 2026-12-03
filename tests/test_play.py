@@ -80,7 +80,9 @@ def play(
 
 
 # Humans ask two extra questions; Saltborn (4) have one fixed affinity and stat.
-NEW_GAME = ["Wren", "21", "4", "2", "a p v i r", "Cannot refuse a dare", "Forty silver"]
+# A new timeline then asks Read the Ledger (1) or close it (2) (D-119); a timeline from before D-059 does not.
+OLD_GAME = ["Wren", "21", "4", "2", "a p v i r", "Cannot refuse a dare", "Forty silver"]
+NEW_GAME = [*OLD_GAME, "1"]
 
 
 def test_new_game_creates_a_character_and_plays_the_opening(tmp_path: Path, capsys: Any) -> None:
@@ -102,7 +104,7 @@ def test_swearing_from_the_menu_then_choosing_class_and_profession(
     old_save: None, tmp_path: Path, capsys: Any
 ) -> None:
     """Old save (before D-059): the Dual Offer."""
-    lines = [*NEW_GAME, "1", "1", "1", "1", "1", "", "/sheet", "/hooks", "/help", "/quit"]
+    lines = [*OLD_GAME, "1", "1", "1", "1", "1", "", "/sheet", "/hooks", "/help", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1
     assert state.class_id == "sellsword"
@@ -114,7 +116,7 @@ def test_swearing_from_the_menu_then_choosing_class_and_profession(
 
 def test_refusing_from_the_menu_stays_unwritten(old_save: None, tmp_path: Path) -> None:
     """Old save (before D-059): the Dual Offer."""
-    _code, state, _ = play(tmp_path, [*NEW_GAME, "3", "/quit"], [*talk(), *narration()])
+    _code, state, _ = play(tmp_path, [*OLD_GAME, "3", "/quit"], [*talk(), *narration()])
     assert state.level == 0 and state.flags["unwritten_path"] is True
 
 
@@ -152,7 +154,7 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
 
 def test_d033_the_oath_menu_states_its_terms_plainly(old_save: None, tmp_path: Path, capsys: Any) -> None:
     """Old save (before D-059): the Dual Offer."""
-    code, state, _ = play(tmp_path, [*NEW_GAME, "/quit"], talk())
+    code, state, _ = play(tmp_path, [*OLD_GAME, "/quit"], talk())
     assert code == 0
     out = " ".join(capsys.readouterr().out.split())
     oaths = {o.id: o for o in WORLD.data.oaths} if WORLD.data else {}
@@ -206,7 +208,7 @@ def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path,
 
 def test_d050_play_numbers_the_dual_offer_from_one(old_save: None, tmp_path: Path, capsys: Any) -> None:
     """Old save (before D-059): the Dual Offer."""
-    play(tmp_path, [*NEW_GAME, "/quit"], talk())
+    play(tmp_path, [*OLD_GAME, "/quit"], talk())
     out = capsys.readouterr().out
     assert "  1. Swear the" in out and "  2. Swear the" in out and "  3. Refuse both gods" in out
 
@@ -295,7 +297,7 @@ def test_d035_a_word_inside_a_sentence_is_still_an_action(tmp_path: Path) -> Non
 
 def test_d035_swear_with_no_god_lists_the_choices(old_save: None, tmp_path: Path, capsys: Any) -> None:
     """Old save (before D-059): the Dual Offer."""
-    _code, state, _ = play(tmp_path, [*NEW_GAME, "/swear", "/quit"], talk())
+    _code, state, _ = play(tmp_path, [*OLD_GAME, "/swear", "/quit"], talk())
     assert state.level == 0
     assert "Use the numbers" in capsys.readouterr().out
 
@@ -409,7 +411,7 @@ def test_d037_skill_offers_and_evolutions_are_the_players_choice(capsys: Any) ->
 
 def test_typed_oath_asks_first_and_a_no_keeps_the_turn(old_save: None, tmp_path: Path) -> None:
     """Old save (before D-059): the Dual Offer."""
-    lines = [*NEW_GAME, "I swear to no one", "/quit"]
+    lines = [*OLD_GAME, "I swear to no one", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 0 and not state.offer_resolved
 
@@ -419,7 +421,7 @@ def test_d033_swearing_and_levelling_show_the_full_sheet_and_prompt_for_the_free
 ) -> None:
     """Old save (before D-059): the Dual Offer."""
     grant = ToolCall("g", "grant_xp", {"kind": "major", "reason": "a great deed"})  # One level (D-047).
-    lines = [*NEW_GAME, "1", "1", "1", "1", "1", "", "Do the deed", "2", "/quit"]
+    lines = [*OLD_GAME, "1", "1", "1", "1", "1", "", "Do the deed", "2", "/quit"]
     check = ToolCall("c", "request_check", {"stat": "agility", "difficulty": "routine", "challenge_tier": 0})
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration(), *narration(grant, check=check)])
     assert state.level == 2 and state.free_points == 0
@@ -458,7 +460,7 @@ def test_fresh_starts_a_new_timeline(tmp_path: Path) -> None:
 
 
 def test_humans_choose_their_stat_and_affinity(tmp_path: Path) -> None:
-    lines = ["Ana", "", "1", "1", "1", "1", "nonsense", "a p v i r", "", "", "/quit"]
+    lines = ["Ana", "", "1", "1", "1", "1", "nonsense", "a p v i r", "", "", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, talk())
     assert state.age == 22
     assert state.stats["vigor"] == 24 + 3 + 0
@@ -523,7 +525,7 @@ def opening_god_name(tmp_path: Path) -> tuple[str, str]:
 def test_typed_oath_answered_yes_swears_it(old_save: None, tmp_path: Path) -> None:
     """Old save (before D-059): the Dual Offer."""
     _god, name = opening_god_name(tmp_path)
-    lines = [*NEW_GAME, f"I swear to {name}", "y", "1", "1", "1", "/quit"]
+    lines = [*OLD_GAME, f"I swear to {name}", "y", "1", "1", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1 and state.offer_resolved
     assert state.flags.get("unwritten_path") is not True
@@ -531,21 +533,21 @@ def test_typed_oath_answered_yes_swears_it(old_save: None, tmp_path: Path) -> No
 
 def test_refuse_command_leaves_the_character_unwritten(old_save: None, tmp_path: Path) -> None:
     """Old save (before D-059): the Dual Offer."""
-    _code, state, _ = play(tmp_path, [*NEW_GAME, "/refuse", "/quit"], [*talk(), *narration()])
+    _code, state, _ = play(tmp_path, [*OLD_GAME, "/refuse", "/quit"], [*talk(), *narration()])
     assert state.level == 0 and state.offer_resolved and state.flags["unwritten_path"] is True
 
 
 def test_swear_command_with_a_god_swears_that_gods_oath(old_save: None, tmp_path: Path) -> None:
     """Old save (before D-059): the Dual Offer."""
     god, _name = opening_god_name(tmp_path)
-    lines = [*NEW_GAME, f"/swear {god}", "1", "1", "1", "/quit"]
+    lines = [*OLD_GAME, f"/swear {god}", "1", "1", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration()])
     assert state.level == 1 and len(state.oaths) == 1
 
 
 def test_a_rejected_offer_says_why_and_keeps_the_turn(old_save: None, tmp_path: Path, capsys: Any) -> None:
     """Old save (before D-059): the Dual Offer."""
-    lines = [*NEW_GAME, "/swear nobody", "/quit"]
+    lines = [*OLD_GAME, "/swear nobody", "/quit"]
     _code, state, tid = play(tmp_path, lines, talk())
     assert "choice must be refuse or one of" in " ".join(capsys.readouterr().out.split())
     assert state.level == 0 and not state.offer_resolved
@@ -627,7 +629,7 @@ def test_d059_play_a_breaking_option_shows_its_price_and_breaches_on_yes(
 ) -> None:
     """Oath S5 (J5): outside a fight only the breaking option is picked by number, after its price."""
     _code, sworn, _ = play(
-        tmp_path, [*NEW_GAME, "1", "1", "1", "1", "1", "", "/quit"], [*talk(), *narration()]
+        tmp_path, [*OLD_GAME, "1", "1", "1", "1", "1", "", "/quit"], [*talk(), *narration()]
     )
     [oath_id] = sworn.oaths
     oath = next(o for o in WORLD.data.oaths if o.id == oath_id) if WORLD.data else None
@@ -649,3 +651,10 @@ def test_d059_play_a_breaking_option_shows_its_price_and_breaches_on_yes(
         breached = [e["payload"] for e in db.events(tid) if e["type"] == "oath_breached"]
         assert db.recent_turns(tid, 1)[0][0] == "Break faith and run"
     assert breached == [{"oath": oath_id, "god": oath.god, "by": "choice"}]
+
+
+def test_d119_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: Path, capsys: Any) -> None:
+    _code, state, _ = play(tmp_path, [*OLD_GAME, "2"], talk())
+    assert state.unwritten and state.level == 0 and not state.awakened and state.skill_offers
+    out = capsys.readouterr().out
+    assert "The harder road" in out

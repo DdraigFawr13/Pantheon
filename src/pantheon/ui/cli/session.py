@@ -68,7 +68,7 @@ from pantheon.engine.progression import (
 )
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Foe, GameState, xp_to_next
+from pantheon.engine.state import STATS, Foe, GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -103,6 +103,7 @@ from pantheon.storage.db import Database, SaveError, Summary, TurnRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
     OPENING_INPUT,
+    UNWRITTEN_WARNING,
     create_timeline,
     injury_text,
     inspect_option,
@@ -119,6 +120,7 @@ from pantheon.ui.cli.app import (
     sheet,
     show_fight,
     status_line,
+    trial_name,
 )
 from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
 from pantheon.world.loader import World, load_world
@@ -665,7 +667,7 @@ class Session:
         for line in ledger_lines(run.sim.events, self.world.data):
             if line not in narration:
                 self.console.print(f"  {line}")
-        if any(type_ == "level_up" for type_, _ in run.sim.events):
+        if any(type_ in ("level_up", "renown_gained") for type_, _ in run.sim.events):
             self.console.print(sheet(run.sim.state, self.world), soft_wrap=False)
         self.menu()
 
@@ -1002,7 +1004,7 @@ class Session:
         out(status_line(state))
         show_fight(state, self.world, self.console)
         if state.trial_ready:
-            out("[bold]An Ascension Trial is ready.[/bold] The player may face it (`session trial`).")
+            out(f"[bold]A {trial_name(state)} is ready.[/bold] The player may face it (`session trial`).")
         if state.fight is not None:  # A fight's moves stay on the menu beside the foes' intents (D-039).
             for number, action in enumerate(state.suggested, 1):
                 odds = odds_text(state, self.world, action)
@@ -1110,6 +1112,7 @@ class Session:
     def trial(self) -> None:
         self.no_pending()
         sim = self.command_sim()
+        name = trial_name(sim.state)
         try:
             result = attempt_trial(sim)
         except Rejected as exc:
@@ -1119,9 +1122,7 @@ class Session:
             self.console.print(f"  {line}")
         if result["result"] == "ascend":
             self.console.print(sheet(sim.state, self.world), soft_wrap=False)
-        text = (
-            f"[I face the Ascension Trial and the result is {result['result']}. Narrate it and what follows.]"
-        )
+        text = f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
         self.console.print(f'Next: `session begin "{text}"`')
 
     def screen(self) -> dict[str, Any]:
@@ -1255,8 +1256,14 @@ class Session:
             "profession": (state.profession or "").capitalize(),
             "tier": state.tier,
             "level": state.level,
+            "unwritten": state.unwritten,
+            "renown": state.renown,
             "xp": state.xp,
-            "xp_next": xp_to_next(state.level) if state.level else 0,
+            "xp_next": xp_to_next(state.level)
+            if state.level
+            else renown_cost(state.renown)
+            if state.unwritten
+            else 0,
             "hp": state.hp,
             "max_hp": state.max_hp,
             "max_mana": state.max_mana,
@@ -1571,6 +1578,7 @@ class Session:
         out(f"  flaws: {'; '.join(data.origins.flaws)} (or the player's own)")
         out("  age 16 to 30; a debt: a sum, a favour or a name owed, and to whom")
         out("  People with a choice of affinity or stat: `session create` lists them if needed.")
+        out(f"  --unwritten to close the Ledger at the Awakening. {UNWRITTEN_WARNING}")
 
     def create(self, args: argparse.Namespace) -> None:
         tid = self.db.latest_timeline()
@@ -1604,6 +1612,7 @@ class Session:
             stats=stats,
             people_stat=args.people_stat,
             innate_affinity=args.affinity or affinities[0],
+            unwritten=args.unwritten,
         )
         try:
             create_character(sim, choices)
@@ -1611,6 +1620,8 @@ class Session:
             raise SessionError(f"Character not created: {exc}") from exc
         self.db.commit_events(tid, 0, sim.events, rng.state())
         self.console.print(sheet(sim.state, self.world), soft_wrap=False)
+        if args.unwritten:
+            self.console.print(UNWRITTEN_WARNING)
         self.console.print("Next: `session begin` with no text plays the opening.")
 
     # The canon prefix and tool fields, read once per session.
@@ -1720,6 +1731,9 @@ def add_parser(sub: Any) -> None:
     create.add_argument("--affinity")
     create.add_argument("--seed", type=int, default=0)
     create.add_argument("--fresh", action="store_true", help="a new timeline beside the existing one")
+    create.add_argument(
+        "--unwritten", action="store_true", help="close the Ledger at the Awakening: the harder road (D-119)"
+    )
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
