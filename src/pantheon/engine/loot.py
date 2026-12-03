@@ -115,7 +115,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
         for f in fight.foes
         if f.hits_left <= 0 and f"foe:{f.threat}" in data.rewards.loot
     ]
-    for foe in fight.foes:  # A foe kind's own drops (D-117): one, at foe_drop_percent.
+    for foe in fight.foes:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
         if foe.hits_left > 0 or kind is None or not kind.drops:
             continue

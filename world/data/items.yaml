@@ -8,7 +8,7 @@
 # Kaul's forged boon (Held Line, D-059): granted by swearing, bound to the Oath, never sold or dropped.
 - {id: kauls_blade, name: "Kaul's Blade", kind: weapon, value_cp: 0, attack_bonus: 5, oath_item: true}
 - {id: kauls_shield, name: "Kaul's Shield", kind: armour, value_cp: 0, block_percent: 10, oath_item: true}
-# Sunken Stair items (G-34; owner's form stair1, 2026-12-03, D-117): drops, rift materials, tools, gear.
+# Sunken Stair items (G-34; owner's form stair1, 2026-12-03, D-118): drops, rift materials, tools, gear.
 - {id: rat_pelt, name: Rat pelt, kind: material, value_cp: 4}
 - {id: crawler_plate, name: Crawler plate, kind: material, value_cp: 12}
 - {id: moth_dust, name: Moth dust (vial), kind: material, value_cp: 24}

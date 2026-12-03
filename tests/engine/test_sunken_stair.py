@@ -1,4 +1,4 @@
-"""The Sunken Stair (owner's form stair1, D-117): canon, foe drops, the core, its title and its Standing."""
+"""The Sunken Stair (owner's form stair1, D-118): canon, foe drops, the core, its title and its Standing."""
 
 from dataclasses import replace
 

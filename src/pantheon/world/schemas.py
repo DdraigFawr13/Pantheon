@@ -544,7 +544,7 @@ class LootTable(_Strict):
 class Rewards(_Strict):
     xp: dict[str, int]
     xp_per_turn_cap: int = Field(gt=0)
-    foe_drop_percent: int = Field(default=50, ge=0, le=100)  # A fallen foe kind leaves one of its drops (D-117).
+    foe_drop_percent: int = Field(default=50, ge=0, le=100)  # A fallen foe kind leaves one of its drops (D-118).
     tier_time_growth: float = Field(default=1.5, gt=0)  # Each tier takes about this much longer (D-014).
     foe_xp: dict[str, int] = Field(default_factory=dict)  # Per foe brought down, by threat.
     foe_xp_above_percent: int = Field(default=50, ge=0)  # More per tier the foe stands above the character.
@@ -682,7 +682,7 @@ class RiftFloor(_Strict):
 
 
 class RiftCore(_Strict):
-    """Closing a rift's core (D-117): the title it grants and the Standing it moves, as `+notable` or `-slight`."""
+    """Closing a rift's core (D-118): the title it grants and the Standing it moves, as `+notable` or `-slight`."""
 
     title: str
     standing: dict[str, str] = Field(default_factory=dict)

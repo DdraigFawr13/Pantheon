@@ -68,7 +68,8 @@ def _numbers(value: object) -> set[int]:
 
 
 def test_eng13_trait_text_numbers_match_combat_data() -> None:
-    rows = {c["id"]: c for c in yaml.safe_load(_text("data/classes.yaml"))}
+    evolved = yaml.safe_load(_text("data/evolutions.yaml"))  # Evolved classes have their own rows (D-117).
+    rows = {c["id"]: c for c in (*yaml.safe_load(_text("data/classes.yaml")), *evolved)}
     classes = {k: c["trait"] for k, c in rows.items()}
     traits = yaml.safe_load(_text("data/combat.yaml"))["traits"]
     mismatched = {}

@@ -1,4 +1,4 @@
-# Rifts (M3.5; owner's form stair1, 2026-12-03, D-117). Floors run 1 to N; a floor stays clear for refill_days.
+# Rifts (M3.5; owner's form stair1, 2026-12-03, D-118). Floors run 1 to N; a floor stays clear for refill_days.
 # The Sunken Stair is a Tier 1 rift at floors 1 to 3 and Tier 2 below (world/geography.md). Its core is on the
 # deepest floor; closing it grants the title and moves Standing (`+notable`, `-slight`: rewards.yaml standing).
 - id: sunken_stair

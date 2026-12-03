@@ -228,7 +228,7 @@ class GameState(BaseModel):
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
     rift: RiftRun | None = None  # Inside a rift (D-116).
-    closed_rifts: list[str] = Field(default_factory=list)  # Rifts whose core is destroyed (D-117).
+    closed_rifts: list[str] = Field(default_factory=list)  # Rifts whose core is destroyed (D-118).
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
     persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).

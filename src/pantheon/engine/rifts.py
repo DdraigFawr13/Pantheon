@@ -106,7 +106,7 @@ def leave(sim: Simulation, reason: str) -> dict[str, Any]:
 
 
 def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
-    """Destroy the core (D-117): on the deepest floor, after its guardian falls and a check this turn passes.
+    """Destroy the core (D-118): on the deepest floor, after its guardian falls and a check this turn passes.
 
     Emits `rift_closed` (+1 to `flags.rifts_closed`), grants the rift's title, moves the core's Standing,
     rolls the core's loot and takes the character out: the rift is closed for good."""

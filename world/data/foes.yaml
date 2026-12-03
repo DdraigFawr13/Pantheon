@@ -1,4 +1,4 @@
-# Foe kinds (G-33; owner's form stair1, 2026-12-03, D-117). Each foe's intents are the three intent kinds of
+# Foe kinds (G-33; owner's form stair1, 2026-12-03, D-118). Each foe's intents are the three intent kinds of
 # combat.yaml with its own words and weights; a fallen foe leaves one of its drops at rewards.yaml foe_drop_percent.
 # The Codex line shows on the game page (G-35).
 - {id: mill_rats, name: Mill rats, tier: 1, threat: minion, affinity: beast, codex: Rift-fattened rats the size of dogs; they nest in anything warm., intents: [{kind: strike, label: a darting bite, weight: 6}, {kind: heavy, label: the pack surges together, weight: 1}], drops: [rat_pelt]}

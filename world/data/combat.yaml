@@ -39,3 +39,39 @@ traits:
   hearthwright: {name: Kitcraft, category_bonus: {craft: 10}}  # The fusing half is fragments_to_fuse.
   hexer: {name: Malediction, curse_attack_bonus: 10, curse_damage_percent: 5}
   skinchanger: {name: Beast Form, form_bonus: 10, form_stats: [vigor, agility], form_blocks_skills: true}
+  # Evolved classes (D-117, world/data/evolutions.yaml): the base trait with one number grown or one bonus added.
+  # An evolved class with no row here runs its base class's row.
+  swordmaster: {name: Perfect Momentum, attack_bonus_per_success: 5, attack_bonus_cap: 25}
+  emberblade: {name: Kindled Momentum, attack_bonus_per_success: 5, attack_bonus_cap: 15, pool_discount_percent: {mana: 20}}
+  shieldwarden: {name: Hold Fast, attack_bonus_per_success: 5, attack_bonus_cap: 15, low_hp_defence_bonus: 10}
+  cutthroat: {name: Killing Opening, ambush_attack_bonus: 10, ambush_hit_multiplier: 3}
+  windthief: {name: Light Feet, ambush_attack_bonus: 10, ambush_hit_multiplier: 2, category_bonus: {athletics: 10}}
+  fixer: {name: Knows a Man, ambush_attack_bonus: 10, ambush_hit_multiplier: 2, category_bonus: {streetwise: 10}}
+  archcaller:
+    name: Deep Attunement
+    attunements: [flame, frost, storm, stone, wind, tide]
+    attuned_discount_percent: 30
+    attuned_bonus: 5
+  stormbrand:
+    name: Twin Fury
+    attunements: [flame, frost, storm, stone, wind, tide]
+    attuned_discount_percent: 20
+    attuned_bonus: 10
+  rimecaller:
+    name: Ebbing Guard
+    attunements: [flame, frost, storm, stone, wind, tide]
+    attuned_discount_percent: 20
+    attuned_bonus: 5
+    low_hp_defence_bonus: 10
+  dustcaller:
+    name: Stone Skin
+    attunements: [flame, frost, storm, stone, wind, tide]
+    attuned_discount_percent: 20
+    attuned_bonus: 5
+    defence_stats: [intellect, vigor]
+  celebrant: {name: Mending Hands, category_bonus: {medicine: 10}}
+  dawnpriest: {name: "Dawn's Wrath", low_hp_attack_bonus: 10}
+  shroudpriest: {name: Rites of Rest, category_bonus: {ritual: 10}}
+  banewright: {name: Deep Malediction, curse_attack_bonus: 15, curse_damage_percent: 5}
+  duskbinder: {name: Gloam Curse, curse_attack_bonus: 10, curse_damage_percent: 10}
+  debtcaller: {name: Called Debt, curse_attack_bonus: 10, curse_damage_percent: 5, category_bonus: {persuasion: 10}}
