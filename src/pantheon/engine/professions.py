@@ -1,0 +1,135 @@
+"""Professions at work (M3.5 item 2, D-121): profession levels and XP, crafting a recipe, gathering.
+
+Canon (`world/power_tiers.md`, Professions): professions level separately from 1 to 70, recipes are data,
+output quality uses the rarity ladder, and profession XP comes from gathering, crafting and trade. Content
+lives in `world/data/crafts.yaml`; numbers in `rewards.yaml` `profession` (first guesses, D-121 Assumed).
+The check itself is rolled by `tools`, so this module only plans and pays out.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pantheon.engine import rifts
+from pantheon.engine.checks import Outcome
+from pantheon.engine.state import GameState
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.schemas import GameData, Gathering, Recipe, Trade
+
+
+def level_bonus(state: GameState, data: GameData) -> tuple[str, int]:
+    """The profession level's bonus on its own craft and gather checks, as a Ledger line."""
+    amount = state.profession_level * data.rewards.profession.check_bonus_per_level
+    return (f"{(state.profession or '').capitalize()} level {state.profession_level}", amount)
+
+
+def _trade(sim: Simulation, what: str) -> Trade:
+    state, crafts = sim.state, sim.rules.data.crafts
+    if state.fight is not None:
+        raise Rejected(f"nobody can {what} in a fight")
+    rifts.no_rest(state, what)
+    if state.profession is None:
+        raise Rejected("the character has no profession yet")
+    trade = crafts.trades.get(state.profession)
+    if trade is None:
+        raise Rejected(f"a {state.profession} has no recipes or gathering yet")
+    return trade
+
+
+def plan_craft(sim: Simulation, recipe_id: str) -> tuple[Recipe, Trade]:
+    """Every refusal before anything is rolled or spent (ENG-02)."""
+    trade = _trade(sim, "craft")
+    state, data = sim.state, sim.rules.data
+    recipe = data.crafts.recipe_of(recipe_id.strip().lower())
+    if recipe is None:
+        own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
+        raise Rejected(
+            f"there is no recipe {recipe_id}; a {state.profession} knows: {', '.join(own) or 'none'}"
+        )
+    if recipe.profession != state.profession:
+        raise Rejected(f"{recipe.id} is a {recipe.profession}'s recipe")
+    if state.profession_level < recipe.level:
+        raise Rejected(f"{recipe.id} needs {recipe.profession} level {recipe.level}")
+    missing = [f"{n} {i}" for i, n in recipe.inputs.items() if state.inventory.get(i, 0) < n]
+    if missing:
+        raise Rejected(f"missing materials: {', '.join(missing)}")
+    return recipe, trade
+
+
+def challenge_tier(sim: Simulation, item_id: str) -> int:
+    item = sim.rules.data.item_of(item_id)
+    return item.tier if item is not None else max(1, sim.state.tier)
+
+
+def finish_craft(sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str) -> dict[str, Any]:
+    """Spend the materials, make the item (a fine one on a triumph), pay profession XP."""
+    state, terms = sim.state, sim.rules.data.rewards.profession
+    spent = dict(recipe.inputs)
+    made: str | None = None
+    if outcome is Outcome.FAILURE:
+        units = [i for i, n in recipe.inputs.items() for _ in range(n)]
+        lost = max(1, len(units) * terms.failure_lose_percent // 100) if terms.failure_lose_percent else 0
+        spent = {}
+        for item in units[:lost]:
+            spent[item] = spent.get(item, 0) + 1
+    else:
+        made = recipe.fine if outcome is Outcome.TRIUMPH and recipe.fine else recipe.output
+        if outcome is Outcome.SUCCESS_AT_COST:  # One material more is wasted, if one is left to waste.
+            first = next(iter(recipe.inputs))
+            if state.inventory.get(first, 0) > spent[first]:
+                spent[first] += 1
+    sim.emit("crafted", {"recipe": recipe.id, "outcome": outcome.value, "made": made, "reason": reason})
+    for item, n in spent.items():
+        sim.emit("item_changed", {"item": item, "quantity": -n, "reason": f"used crafting {recipe.id}"})
+    if made is not None:
+        sim.emit("item_changed", {"item": made, "quantity": 1, "reason": f"crafted ({recipe.id})"})
+    xp = terms.xp_base + terms.xp_per_level * recipe.level
+    if outcome is Outcome.FAILURE:
+        xp = xp * terms.failure_xp_percent // 100
+    gained = gain_profession_xp(sim, xp, f"crafting {recipe.id}")
+    return {"made": made, "spent": spent, "profession_xp": xp, **gained}
+
+
+def plan_gather(sim: Simulation) -> tuple[Gathering, Trade]:
+    trade = _trade(sim, "gather")
+    found = sim.rules.data.crafts.gathering_of(sim.state.profession)
+    if found is None:
+        raise Rejected(f"a {sim.state.profession} does not gather; gathering is for gathering professions")
+    return found, trade
+
+
+def finish_gather(sim: Simulation, gathering: Gathering, outcome: Outcome, reason: str) -> dict[str, Any]:
+    """Draw the finds the outcome allows from the finds open at this profession level."""
+    state, terms = sim.state, sim.rules.data.rewards.profession
+    open_finds = [f for f in gathering.finds if f.level <= state.profession_level]
+    count = terms.gather_yield.get(outcome.value, 0)
+    total = sum(f.weight for f in open_finds)
+    found: list[str] = []
+    for _ in range(count):
+        pick = sim.rng.roll("loot", total)
+        running = 0
+        for find in open_finds:
+            running += find.weight
+            if pick <= running:
+                found.append(find.item)
+                break
+    sim.emit("gathered", {"profession": state.profession, "outcome": outcome.value, "reason": reason})
+    for item in sorted(set(found)):
+        sim.emit("item_changed", {"item": item, "quantity": found.count(item), "reason": "gathered"})
+    xp = terms.xp_base if outcome is not Outcome.FAILURE else terms.xp_base * terms.failure_xp_percent // 100
+    gained = gain_profession_xp(sim, xp, "gathering")
+    return {"found": found, "profession_xp": xp, **gained}
+
+
+def gain_profession_xp(sim: Simulation, amount: int, reason: str) -> dict[str, Any]:
+    """Add profession XP and take each level it pays for, up to the cap (level n costs level_cost x n)."""
+    state, terms = sim.state, sim.rules.data.rewards.profession
+    if amount <= 0 or state.profession is None:
+        return {"profession_level": state.profession_level}
+    sim.emit("profession_xp_gained", {"amount": amount, "reason": reason})
+    while state.profession_level < terms.max_level:
+        cost = terms.level_cost * state.profession_level
+        if state.profession_xp < cost:
+            break
+        sim.emit("profession_levelled", {"level": state.profession_level + 1, "cost": cost})
+    return {"profession_level": state.profession_level}

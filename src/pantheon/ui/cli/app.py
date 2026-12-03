@@ -302,7 +302,7 @@ def sheet(state: GameState, world: World) -> Panel:
     lines = [
         f"[bold]{state.name}[/bold], {state.age}, {state.people}",
         f"Class: {current.name if current else 'none'}{_path_text(state, world.data)}"
-        f" · Profession: {state.profession or 'none'}",
+        f" · Profession: {f'{state.profession} {state.profession_level}' if state.profession else 'none'}",
         f"Tier {state.tier} · {f'Level {state.level}' if state.level else f'Renown {state.renown}'}"
         f" · {format_date(date_of(state.day))}",
         _bar("HP", state.hp, state.max_hp),

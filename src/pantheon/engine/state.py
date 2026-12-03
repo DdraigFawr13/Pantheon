@@ -176,6 +176,8 @@ class GameState(BaseModel):
     class_from: int | None = None  # The level at which a late awakening took its class (D-119).
     class_id: str | None = None
     profession: str | None = None
+    profession_level: int = 0  # 1 on choosing a profession; levels separately to 70 (D-121).
+    profession_xp: int = 0  # Toward the next profession level.
     free_points: int = 0
     affinities: dict[str, int] = Field(default_factory=dict)
     skills: dict[str, int] = Field(default_factory=dict)
@@ -425,6 +427,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.class_id = payload["class_id"]
         case "profession_chosen":
             state.profession = payload["profession"]
+            state.profession_level = max(state.profession_level, 1)
+        case "profession_xp_gained":
+            state.profession_xp += payload["amount"]
+        case "profession_levelled":
+            state.profession_xp -= payload["cost"]
+            state.profession_level = payload["level"]
+        case "crafted" | "gathered":
+            pass  # A heading for the Ledger; the items follow as their own events.
         case "stat_point_allocated":
             state.stats[payload["stat"]] += 1
             state.free_points -= 1
