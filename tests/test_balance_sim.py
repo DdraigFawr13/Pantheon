@@ -208,3 +208,29 @@ def test_d113_a_fixed_bar_per_role_decides_balance(monkeypatch) -> None:  # type
     monkeypatch.setattr(sim, "load_bars", lambda: dict.fromkeys(sim.ROLES, 1e9))  # Out of reach: all fail.
     high = sim.grade(sim.load_rules(), 1, ["hexer", "marshal"])
     assert not any(r["balanced"] for r in high["loadouts"] + high["classes"] if not r["in_play"])
+
+
+def test_d114_defending_guards_with_the_skill_that_defends_best() -> None:
+    """Ironhide holds Old Wounds (an attack bonus) and Shrug It Off (a Slip): it guards with the Slip."""
+    sim = _sim()
+    rules = sim.load_rules()
+    lo = next(lo for lo in sim.loadouts_for(rules.data, ["reaver"]) if lo.path == "ironhide")
+    game = sim.build(rules, lo, 1)
+    sim._start(game, sim._foes(game, sim.DEFENSE_FOES))
+    moves = sim.choose_move(game, "vigor", "path-first", "defend")
+    assert moves[0] == {"stat": "vigor", "move": "guard", "skill": "x_reaver_shrug_it_off"}
+    assert sim._held(game, sim.GUARD_FORMS, "path-first")[0] == "x_reaver_scar_tissue"  # Name order, before.
+
+
+def test_d114_a_class_passes_when_one_path_reaches_its_main_role_bar() -> None:
+    sim = _sim()
+    result = sim.grade(sim.load_rules(), 1, ["oathknight", "marshal"])
+    assert not result["sweep"]
+    for c in result["classes"]:
+        primary = c["proposed"]["primary"]
+        best = max(r["scores"][primary] for r in result["loadouts"] if r["class"] == c["class"])
+        assert c["balanced"] == (c["in_play"] or best >= c["bar"])
+    oath = next(c for c in result["classes"] if c["class"] == "oathknight")
+    assert (
+        oath["balanced"] and oath["scores"][oath["proposed"]["primary"]] < oath["bar"]
+    )  # The mean alone fails.

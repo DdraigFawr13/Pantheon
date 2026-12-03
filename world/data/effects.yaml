@@ -133,7 +133,7 @@
 - {id: own_x_cantor_command_voice, affinity: song, name: Command Voice, kind: condition, params: {condition: disarmed, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_x_arcanist_swap, affinity: space, name: Swap, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {amount: 5}}
 - {id: own_x_riftwalker_phase_strike, affinity: space, name: Phase Strike, kind: extra_hit, params: {hits: 1, when: {target_has: confused}}, grows: {hits: 1}}
-- {id: own_x_riftwalker_rift_bolt, affinity: space, name: Rift Bolt, kind: condition, params: {condition: prone, exchanges: 1}, grows: {}}
+- {id: own_x_riftwalker_rift_bolt, affinity: space, name: Rift Bolt, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
 - {id: own_x_gravewalker_ancestor_s_hand, affinity: spirit, name: Ancestor's Hand, kind: slip, params: {blows: 1}, grows: {}}
 - {id: own_y_spirit_ward, affinity: spirit, name: Spirit Ward, kind: condition, params: {condition: frightened, exchanges: 1, when: {foe_element: [death, shadow]}}, grows: {exchanges: 1}}
 - {id: own_y_lend_a_spirit, affinity: spirit, name: Spirit Guide, kind: bonus, params: {stat: check, amount: 10, exchanges: 1}, grows: {amount: 5}}
@@ -147,7 +147,7 @@
 - {id: own_x_wildblood_thunderclap, affinity: storm, name: Thunderclap, kind: condition, params: {condition: prone, exchanges: 1}, grows: {}}
 - {id: own_y_bang, affinity: storm, name: Bang, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {}}
 - {id: own_y_douse, affinity: tide, name: Douse, kind: extra_hit, params: {hits: 1, when: {foe_element: [flame]}}, grows: {hits: 1}}
-- {id: own_x_fistsworn_hundred_blows, affinity: wind, name: Hundred Blows, kind: extra_hit, params: {hits: 1, when: {target_has: prone}}, grows: {hits: 1}}
+- {id: own_x_fistsworn_hundred_blows, affinity: wind, name: Hundred Blows, kind: extra_hit, params: {hits: 1}, grows: {hits: 1}}
 - {id: own_x_wayfinder_windborne, affinity: wind, name: Windborne, kind: sure_flee, params: {}, grows: {}}
 - {id: own_y_dust_devil, affinity: wind, name: Dust Devil, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}
 # D-112 (owner, form tune1): own effects for the 26 Martial path skills. A Martial skill's own effect names affinity martial.
@@ -186,3 +186,11 @@
 - {id: own_x_hexer_borrowed_power, affinity: binding, name: Borrowed Power, kind: extra_hit, params: {hits: 1, when: {}}, grows: {hits: 1}}
 - {id: own_x_marshal_read_the_field, affinity: martial, name: Read the Field, kind: slip, params: {blows: 1}, grows: {blows: 1}}
 - {id: own_x_oathknight_pilgrim_s_road_2, affinity: life, name: Unharmed, kind: slip, params: {blows: 1}, grows: {}}
+# D-114 (owner, form kit2): skill changes for the last 11 paths.
+- {id: own_x_fistsworn_redirect_2, affinity: martial, name: Catch, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: own_x_greenwarden_briar_armour, affinity: growth, name: Briar Armour, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {amount: 5}}
+- {id: own_x_skinchanger_thick_fur, affinity: beast, name: Thick Fur, kind: bonus, params: {stat: defence, amount: 5, exchanges: 3}, grows: {amount: 5}}
+- {id: own_x_inquisitor_holy_terror, affinity: light, name: Holy Terror, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_x_gearwright_shock_jar, affinity: storm, name: Thunderjar, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_x_arcanist_collapse, affinity: space, name: Collapse, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_x_hexer_poppet, affinity: binding, name: Poppet, kind: tether, params: {hits: 1}, grows: {hits: 1}}

@@ -192,6 +192,23 @@ def _form(sim: Simulation, skill_id: str) -> Skill:
     return next(s for s in sim.rules.data.skills if s.id == skill_id)
 
 
+def _guards(sim: Simulation, policy: str) -> list[str]:
+    """Held Ward, Guard and Wall skills; past id order, the ones that defend come first (D-114): a Slip,
+    then a defence bonus, then the rest, each group in the policy's order."""
+    held = _held(sim, GUARD_FORMS, policy)
+    if policy == "id-order":
+        return held
+    data = sim.rules.data
+
+    def rank(skill_id: str) -> int:
+        kinds = [e for e in data.effects if e.id in _form(sim, skill_id).effects]
+        if any(e.kind == "slip" for e in kinds):
+            return 0
+        return 1 if any(e.kind == "bonus" and e.params.get("stat") == "defence" for e in kinds) else 2
+
+    return sorted(held, key=rank)
+
+
 def choose_move(
     sim: Simulation, stat: str, policy: str = "id-order", mode: str = "fight"
 ) -> list[dict[str, Any]]:
@@ -210,7 +227,7 @@ def choose_move(
         if policy != "id-order" and not any(e.kind == "regrow" for e in state.fight.self_effects):
             moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("regrow",))]
     if mode == "defend" or (mode == "fight" and any(f.intent == "heavy" for f in state.fight.standing)):
-        moves += [{**base, "move": "guard", "skill": s} for s in _held(sim, GUARD_FORMS, policy)]
+        moves += [{**base, "move": "guard", "skill": s} for s in _guards(sim, policy)]
         if policy != "id-order":  # A Slip step guards too (D-112).
             moves += [{**base, "move": "flee", "skill": s} for s in _steps(sim, ("slip", "condition"))]
     if mode == "defend":
@@ -543,7 +560,8 @@ def grade(
         in_play = c["proposed"]["primary"] == "utility"  # D-112.
         c["in_play"] = in_play
         c["bar"] = bars[c["proposed"]["primary"]]
-        passed = in_play or c["scores"][c["proposed"]["primary"]] >= c["bar"]
+        mine = [r for r in rows if r["class"] == c["class"]]  # D-114: one path reaching the bar is enough.
+        passed = in_play or max(r["scores"][c["proposed"]["primary"]] for r in mine) >= c["bar"]
         c["balanced"] = passed and c["class"] not in sweep
     for row in rows:
         row["balanced"] = row["balanced"] and row["class"] not in sweep
@@ -637,8 +655,9 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "the engine's own tools (D-110). Policy `graded` (D-112): Control with the full kit (Binds cast), "
         "every other role path first; Offense counts hits past a foe's last; Utility-first paths and "
         "classes are judged in play, not flagged. Percentiles (p) rank a loadout among the "
-        f"{len(rows)} graded. A path or class passes when its primary role's score reaches that role's "
-        "fixed bar (D-113, `docs/playtests/role-bars.yaml`, set at the 2026-12-03 report's p67): "
+        f"{len(rows)} graded. A path passes when its primary role's score reaches that role's fixed bar "
+        "(D-113, `docs/playtests/role-bars.yaml`, set at the 2026-12-03 report's p67); a class passes when "
+        "at least one of its paths reaches the bar for the class's primary role (D-114): "
         + ", ".join(f"{r} {b:g}" for r, b in result["bars"].items())
         + ". The proposed roles are Claude's "
         "proposal from each blurb and style text (`docs/playtests/role-proposals.yaml`), for the owner to "

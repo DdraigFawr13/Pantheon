@@ -2,6 +2,7 @@
 # Input for the skills rework spec (docs/specs/skills-rework.md); not canon until S1 moves it into world/data/.
 # fx: the approved effect text. new: not yet in world/data/skills.yaml. was: the name before the workshop.
 # D-113 (owner, form kit1, 2026-12-03) changed the form and fx of 10 path skills here to match canon.
+# D-114 (owner, form kit2, 2026-12-03) changed the form or fx of 6 path skills here to match canon.
 - id: spark_bolt
   name: Static Dart
   was: Spark Bolt
@@ -1931,7 +1932,7 @@
   classes:
   - arcanist
   path: foldwright
-  fx: 'Fold space on a foe: hit, and it is pulled to you'
+  fx: 'Fold space on a foe: hit, and it is pulled to you, off its feet'
   new: true
 - id: x_cantor_command_voice
   name: Command Voice
@@ -2312,7 +2313,7 @@
   classes:
   - gearwright
   path: sparkwright
-  fx: 'Thrown jar (made at rest): Shock every foe near it, and the spot crackles for 2 turns'
+  fx: 'Thrown jar (made at rest): hit +1, Shock every foe near it, and the spot crackles for 2 turns'
   new: true
 - id: x_gearwright_coil_armour
   name: Sparkmail
@@ -2624,12 +2625,12 @@
 - id: x_hexer_poppet
   name: Poppet
   affinity: binding
-  form: shape
+  form: bind
   rarity: uncommon
   classes:
   - hexer
   path: threadbinder
-  fx: 'A doll of the foe: what you do to it, it feels (1 hit)'
+  fx: 'A doll of the foe: what you do to it, it feels. In a fight the foe is held and takes 1 hit a turn'
   new: true
 - id: x_hexer_knot_of_return
   name: Return to Sender
@@ -2708,7 +2709,7 @@
   classes:
   - inquisitor
   path: zealot
-  fx: Blind and Fear every foe near you
+  fx: 'Holy fire: hit +1, and every foe near you is Blinded and afraid'
   new: true
 - id: x_inquisitor_unbroken_faith
   name: Unbroken Faith
@@ -3002,7 +3003,7 @@
   classes:
   - riftwalker
   path: riftcaller
-  fx: Hit + the foe is thrown back
+  fx: 'Hit + the foe is thrown back hard: prone 2 turns'
   new: true
 - id: x_riftwalker_call_through
   name: Fetch
@@ -3099,12 +3100,12 @@
 - id: x_runesmith_field_repair
   name: Field Repair
   affinity: iron
-  form: mend
+  form: ward
   rarity: uncommon
   classes:
   - runesmith
   path: armourer
-  fx: Restore an ally's broken armour or weapon mid-fight
+  fx: 'Patch your own or an ally''s armour mid-fight: +15 defence, 3 turns'
   new: true
 - id: x_runesmith_masterwork
   name: Masterwork
