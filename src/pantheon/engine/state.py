@@ -90,6 +90,14 @@ class Shard(BaseModel):
     fragment: bool = False
 
 
+class ShardOffer(BaseModel):
+    """Fused skill fragments: three skills of the element to pick one from (D-123)."""
+
+    element: str
+    rarity: str
+    skills: list[str]
+
+
 class Injury(BaseModel):
     """-10 to one stat, or -1 rank to one skill (D-009; the skill form is D-115). One of the two is set."""
 
@@ -184,6 +192,7 @@ class GameState(BaseModel):
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
     shards: list[Shard] = Field(default_factory=list)
+    shard_offer: ShardOffer | None = None  # Fused skill fragments waiting for a pick (D-123).
     titles: list[str] = Field(default_factory=list)
     injuries: list[Injury] = Field(default_factory=list)
     needs_evolution: bool = False
@@ -501,6 +510,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinities[payload["affinity"]] = payload["rank"]
         case "shard_gained":
             state.shards.append(Shard(**payload))
+        case "shard_offered":
+            state.shard_offer = ShardOffer(**payload)
+        case "shard_offer_taken":
+            state.shard_offer = None
         case "shard_used":
             del state.shards[payload["index"]]
         case "title_earned":
@@ -733,6 +746,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.minutes += payload["minutes"]
             if payload.get("span") == "rest":
                 state.short_rests = 0
+        case "pools_restored":
+            state.mana_spent -= payload["mana"]
+            state.stamina_spent -= payload["stamina"]
         case "short_rested":
             state.wounds -= payload["hp"]
             state.mana_spent -= payload["mana"]
