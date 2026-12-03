@@ -1,0 +1,39 @@
+# The rival (M3.5 item 4, owner form ford1, D-123; D-013, world/protagonist_seed.md "The rival").
+# Someone else survived the Sunken Stair's fall. The engine introduces them when the character picks a profession,
+# with a class whose primary stat differs from the character's, and records the god whose eye they catch at the
+# first Oath. Their Level is engine data: 1 + one per level_every_days, never more than level_spread from the
+# character's. They cannot be brought down before Tier protected_below_tier. Scenes fire once each, in order, when
+# their condition holds; a rumour of them comes every rumour_every_days between scenes.
+id: sorrel_calloway
+name: Sorrel Calloway
+role: rival
+tier: 1
+disposition: neutral
+voice: "quick, proud, half a joke in every boast; keeps score out loud"
+wants: "to be the one who reaches the Sunken Stair's bottom first"
+sketch: "a porter on the same Rifter crew who also lived through the fall; never forgives coming second"
+level_every_days: 7
+level_spread: 2
+rumour_every_days: 10
+protected_below_tier: 2
+scenes:
+  - id: rival_oath
+    when: first_oath
+    text: >-
+      Sorrel Calloway finds the character in Cinder Ford, newly marked by their own god, and makes sure the character
+      sees it. They compare Oaths like scars, trade one useful thing about the Stair, and leave a wager hanging: who
+      reaches the next floor first.
+  - id: rival_stair
+    when: stair_floor_3
+    text: >-
+      On the Sunken Stair, below the third floor, the character finds Sorrel's chalk mark already on the wall, or Sorrel
+      themself, hurt and too proud to ask for help. How the character treats them here sets the rivalry's temper.
+  - id: rival_gate
+    when: level_10
+    text: >-
+      As the character nears their Ascension Trial, Sorrel arrives with news that they are close too, and a challenge
+      or an offer: race to the Trial, or stand together against what waits beyond it.
+rumours:
+  - "Word in the Drowned Lantern: {name} is Level {level} now, {god}."
+  - "A Tallyhouse buyer says {name} sold a haul from the Stair this week. Level {level}, {god}."
+  - "Rifters on the Rooks' Road toast {name}'s luck. Level {level}, {god}."

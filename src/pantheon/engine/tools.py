@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import effects, magic, professions, rifts, talents
+from pantheon.engine import effects, magic, professions, rifts, rival, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -47,6 +47,8 @@ from pantheon.engine.oaths import (
     check_rising,
     close_test,
     oath_of,
+    petition_templates,
+    petition_wait,
     raise_level,
 )
 from pantheon.engine.progression import (
@@ -291,8 +293,12 @@ class SendPetition(_Args):
     """A god the character is sworn to asks a small thing through a Vessel or an omen."""
 
     god: str = Field(description="Lower-case id of a god the character has sworn to.")
-    ask: str = Field(description="The task, refusal or offering asked for, in a few words.")
-    due_condition: str = Field(description="When it should be done, in plain words.")
+    template: str | None = Field(
+        default=None,
+        description="A petition id from the due material; the engine fills in the ask and when it is due.",
+    )
+    ask: str = Field(default="", description="Without a template: the task, refusal or offering, in brief.")
+    due_condition: str = Field(default="", description="Without a template: when it is due, in plain words.")
     atones: str | None = Field(
         default=None,
         description="Only after an atonement lapsed: the breached Oath's id, for a new task. "
@@ -950,17 +956,25 @@ def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
     else:
         if any(not h.oath_hook for h in open_hooks):
             raise Rejected(f"{args.god} already has an open petition")
+        wait = petition_wait(state, data, args.god)
+        if wait:
+            raise Rejected(f"{name} sends no new petition for {wait} more day{'s' if wait > 1 else ''}")
         extra = {"deadline_day": state.day + data.rewards.petition.days}
-    return {
-        "hook_id": add_hook(
-            sim,
-            f"{name} asks: {args.ask}",
-            args.due_condition,
-            f"petition from {name}",
-            petition_god=args.god,
-            **extra,
-        )
-    }
+    ask, due = args.ask, args.due_condition
+    if args.template is not None:
+        if args.oath_request is not None or args.atones is not None:
+            raise Rejected("a petition template is only for a small petition")
+        if args.template not in {t.id for t in petition_templates(state, data, args.god)}:
+            raise Rejected(f"{args.template} is not one of {name}'s petitions open to send now")
+        template = data.petition_of(args.template)
+        assert template is not None
+        ask, due = template.ask, template.due
+        extra["petition_template"] = template.id
+    if not ask.strip() or not due.strip():
+        raise Rejected("a petition needs a template, or an ask and a due_condition")
+    source = f"petition from {name}"
+    hook_id = add_hook(sim, f"{name} asks: {ask}", due, source, petition_god=args.god, **extra)
+    return {"hook_id": hook_id}
 
 
 def _resolve_petition(sim: Simulation, args: ResolvePetition) -> dict[str, Any]:
@@ -1064,6 +1078,10 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
 
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
+    if rival.is_scene(sim.rules.data, args.beat_id):
+        if state.fight is not None:
+            raise Rejected("end the fight first")
+        return rival.record_scene(sim, args.beat_id, args.outcome, args.reason)
     if args.beat_id == trace.BEAT_ID:
         trace.check(sim, args.outcome)
         sim.count_call("record_beat", 1)
@@ -1154,9 +1172,19 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     for npc in state.npcs:
         if _same_name(words, _words(npc.name)):
             raise Rejected(f"{npc.name} is already known")
-    for notable in data.regions.notables:
-        if _same_name(words, _words(notable.name)):
-            raise Rejected(f"{notable.name} is already known (regions.yaml notables)")
+    canon = next((n for n in data.regions.notables if _same_name(words, _words(n.name))), None)
+    if canon is not None:  # Meeting a canon person (D-123): the engine records their card, not the guess.
+        _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
+        card = {
+            "id": "_".join(_words(canon.name)),
+            "name": canon.name,
+            "role": canon.role,
+            "tier": canon.tier,
+            "disposition": canon.disposition,
+            "turn": sim.turn,
+        }
+        sim.emit("npc_introduced", card)
+        return {**card, "canon": True, "note": f"{canon.name} is canon: use this card"}
     here = data.regions.region_of(state.region)
     cap = here.tier_cap if here else None
     if here is not None and cap is not None and args.tier > cap:
@@ -1456,6 +1484,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
             raise Rejected(f"a {kind.name} is Tier {kind.tier} {kind.threat}")
         affinities.append(foe.affinity or (kind.affinity if kind else None))
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
+    rival.protect(sim.state, data, [f.name for f in args.foes])
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],
@@ -2084,6 +2113,7 @@ def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
         result = {"sworn": oath.id, "level": 1, "affinity": oath.affinity, "affinity_rank": rank}
     sim.emit("flag_set", {"key": "opening.dual_offer_resolved", "value": True, "reason": "the Dual Offer"})
     rival_oath = oaths[gods[rival_god].first_oath]
+    sim.emit("rival_chosen", {"god": rival_god, "reason": "the Dual Offer"})
     sim.exempt_from_limits = True
     for god_id in ordered:
         name = gods[god_id].name

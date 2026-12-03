@@ -204,7 +204,8 @@ _TABLES = (
     "discoveries",
     "branches",
 )
-_LATER_TABLES = ("titles", "evolutions", "foes", "rifts", "crafts")  # M3.5 canon batches; the game runs without them.
+
+_LATER_TABLES = ("titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival")  # M3.5 canon batches; optional.
 
 
 def load_data(folder: Path) -> GameData:
@@ -256,6 +257,31 @@ def _craft_problems(data: GameData, items: set[str]) -> list[str]:
         if g.profession not in crafts.trades:
             problems.append(f"gathering {g.profession}: profession has no trade")
         problems += [f"gathering {g.profession}: unknown item {f.item}" for f in g.finds if f.item not in items]
+    return problems
+
+
+def _people_problems(data: GameData) -> list[str]:
+    """Residents live at real places and serve real factions; petitions come from real gods (M3.5 item 4)."""
+    places = {p.id for p in data.regions.places}
+    factions = set(data.faction_ids())
+    problems: list[str] = []
+    for person in data.regions.notables:
+        if person.place is not None and person.place not in places:
+            problems.append(f"notable {person.name}: unknown place {person.place}")
+        if person.faction is not None and person.faction not in factions:
+            problems.append(f"notable {person.name}: unknown faction {person.faction}")
+    ids = [p.id for p in data.petitions]
+    problems += [f"petition {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    gods = set(data.god_ids())
+    problems += [f"petition {p.id}: unknown god {p.god}" for p in data.petitions if p.god not in gods]
+    if data.rival is not None:
+        scenes = [s.id for s in data.rival.scenes]
+        problems += [f"rival scene {i}: id used twice" for i in sorted({i for i in scenes if scenes.count(i) > 1})]
+        for text in data.rival.rumours:
+            try:
+                text.format(name="", level=0, god="")
+            except (KeyError, IndexError, ValueError):
+                problems.append(f"rival rumour {text!r}: use only {{name}}, {{level}} and {{god}}")
     return problems
 
 
@@ -567,6 +593,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
     problems += _rift_problems(data, items)
     problems += _craft_problems(data, items)
+    problems += _people_problems(data)
     for title in data.titles:
         if title.check_kind is not None and title.check_kind not in everyday:
             problems.append(f"title {title.id}: unknown check category {title.check_kind}")

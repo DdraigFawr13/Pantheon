@@ -565,7 +565,8 @@ def test_nar08_a_previewed_check_refused_at_the_roll_rolls_nothing_else() -> Non
 def test_prompt_lists_known_people_and_places() -> None:
     state, _ = sworn_state()
     _, quiet = assemble(state, WORLD, [], "I look around")
-    assert "Known people:" not in quiet[-1]["content"] and "Known places:" not in quiet[-1]["content"]
+    assert "Known places:" not in quiet[-1]["content"]
+    assert "Tam" not in quiet[-1]["content"]  # Only the rival is known so far (D-123).
     sim = Simulation(state, RngStreams.from_seed(2), RULES, 3)
     tam = {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary"}
     cellar = {"name": "The Drowned Cellar", "region": "ford_reaches", "description": "A flooded cellar."}
@@ -573,7 +574,7 @@ def test_prompt_lists_known_people_and_places() -> None:
     assert apply_tool(sim, "introduce_location", cellar).accepted
     _, messages = assemble(sim.state, WORLD, [], "I look around")
     latest = messages[-1]["content"]
-    assert "Known people:\n- Tam, rifter, Tier 1, wary (turn 3)" in latest
+    assert "\n- Tam, rifter, Tier 1, wary (turn 3)" in latest and "Known people:\n- Sorrel Calloway" in latest
     assert "Known places:\n- The Drowned Cellar, The Ford Reaches: A flooded cellar." in latest
     assert "Reuse a known person or place" in _PROMPT.read_text(encoding="utf-8")
 

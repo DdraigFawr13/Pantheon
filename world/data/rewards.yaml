@@ -5,7 +5,7 @@ level_gains: {primary: 2, secondary: 1, free_points: 1}
 standing: {slight: 2, notable: 5, grave: 15}
 damage_percent: {failure: 25, success_at_cost: 10, hazard: 15}
 heal_percent: {aid: 25}
-petition: {granted: 5, ignored: 2, days: 7}
+petition: {granted: 5, ignored: 2, days: 7, gap_days: 10}  # gap_days: owner form ford1 (D-123)
 # Oaths (D-059, D-060 A1 to A9): first guesses, tuned in play. 20 is canon's Favored band (world/power_tiers.md).
 oath: {notice_standing: 20, favoured_standing: 60, chosen_standing: 80, chosen_min_tier: 2, breach_standing: 20, atonement_days: 90, offer_days: 30, trial_retry_days: 30, request_days: 30, favour_min_days: 14, test_first_days: 30, test_every_days: 90, test_days: 30, refusal_days: 30, max_oaths: 2}
 # Rest (world/power_tiers.md, Rest; G-15, D-064): a short rest recovers these shares of each maximum.

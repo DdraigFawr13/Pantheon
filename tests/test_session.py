@@ -864,7 +864,7 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     empty = json.loads(page.read_text(encoding="utf-8"))
-    assert empty["cast"] == [] and empty["places"] == []
+    assert [c["name"] for c in empty["cast"]] == ["Sorrel Calloway"] and empty["places"] == []  # D-123
     game("begin", "I go down to the water")
     assert game.narrate("A rifter waved from the cellar door, and the stair gave onto the water.")[0] == 0
     npc = '{"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary"}'
@@ -877,7 +877,7 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
     assert game("screen", str(page))[0] == 0
     screen = json.loads(page.read_text(encoding="utf-8"))
     turn = screen["turn"]
-    assert screen["cast"] == [
+    assert screen["cast"][1:] == [
         {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary", "turn": turn}
     ]
     assert screen["places"] == [

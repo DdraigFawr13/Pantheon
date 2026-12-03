@@ -487,6 +487,17 @@ class PetitionTerms(_Strict):
     granted: int = Field(ge=0)
     ignored: int = Field(ge=0)
     days: int = Field(gt=0)
+    gap_days: int = Field(default=0, ge=0)  # Days after one closes before the god's next small petition.
+
+
+class PetitionTemplate(_Strict):
+    """A small petition a god may send its sworn (`petitions.yaml`, M3.5 item 4): a task, refusal or offering."""
+
+    id: str = Field(pattern=_ID)
+    god: str
+    kind: Literal["task", "refusal", "offering"]
+    ask: str
+    due: str
 
 
 class ShortRest(_Strict):
@@ -721,6 +732,33 @@ class Rift(_Strict):
         return next((f for f in self.floors if f.n == n), None)
 
 
+class RivalScene(_Strict):
+    """A set scene with the rival (D-123): fires once when `when` holds, first_oath, stair_floor_<n> or level_<n>."""
+
+    id: str = Field(pattern=_ID)
+    when: str = Field(pattern=r"^(first_oath|stair_floor_[1-9][0-9]*|level_[1-9][0-9]*)$")
+    text: str
+
+
+class Rival(_Strict):
+    """The other survivor of the fall (`rival.yaml`, M3.5 item 4, D-123)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    role: str
+    tier: int = Field(ge=0, le=8)
+    disposition: Literal["friendly", "neutral", "wary", "hostile"]
+    voice: str = ""
+    wants: str = ""
+    sketch: str = ""
+    level_every_days: int = Field(gt=0)
+    level_spread: int = Field(ge=0)
+    rumour_every_days: int = Field(gt=0)
+    protected_below_tier: int = Field(ge=0)
+    scenes: tuple[RivalScene, ...] = ()
+    rumours: tuple[str, ...] = ()
+
+
 class Region(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -735,11 +773,20 @@ class Place(_Strict):
 
 
 class Notable(_Strict):
-    """A person canon already names, so the narrator cannot introduce them as a stranger."""
+    """A person canon already names, so the narrator cannot introduce them as a stranger.
+
+    A resident (M3.5 item 4) also names the place they live, their faction, how they start out, how they
+    talk and what they want; the narrator gets those when the character is at that place.
+    """
 
     name: str
     role: str
     tier: int = Field(ge=0, le=8)
+    place: str | None = None
+    faction: str | None = None
+    disposition: Literal["friendly", "neutral", "wary", "hostile"] = "neutral"
+    voice: str = ""
+    wants: str = ""
 
 
 class Regions(_Strict):
@@ -930,6 +977,8 @@ class GameData(_Strict):
     foes: tuple[FoeKind, ...] = ()
     rifts: tuple[Rift, ...] = ()
     crafts: Crafts = Field(default_factory=Crafts)
+    petitions: tuple[PetitionTemplate, ...] = ()
+    rival: Rival | None = None
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)
@@ -961,6 +1010,9 @@ class GameData(_Strict):
 
     def foe_of(self, foe_id: str | None) -> FoeKind | None:
         return next((f for f in self.foes if f.id == foe_id), None)
+
+    def petition_of(self, template_id: str | None) -> PetitionTemplate | None:
+        return next((p for p in self.petitions if p.id == template_id), None)
 
     def rift_of(self, rift_id: str | None) -> Rift | None:
         return next((r for r in self.rifts if r.id == rift_id), None)

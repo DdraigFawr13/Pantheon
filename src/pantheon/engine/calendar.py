@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from pantheon.engine import rival
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -164,6 +165,7 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
         _season_turns(sim, season * SEASON_DAYS)
     _lapse_petitions(sim)
     _lapse_bounties(sim)
+    rival.rumour(sim)
     lapse_offers(sim)
     lapse_tests(sim)
     schedule_tests(sim)

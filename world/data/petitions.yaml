@@ -1,0 +1,53 @@
+# God petition templates (M3.5 item 4, owner form ford1, D-123): six small asks per god, two of each kind.
+# The narrator sends one with send_petition god+template when the due material offers it: a sworn god with no
+# open small petition, at least rewards.yaml petition.gap_days after the last closed. Granting: +5 Standing;
+# ignoring or refusing: -2 (world/pantheon.md, Petitions). Templates not yet sent come first.
+# veshra
+- {id: veshra_witness, god: veshra, kind: task, ask: "Stand witness to a contract and see both sides keep it", due: "when the contract is sealed and kept"}
+- {id: veshra_false_measure, god: veshra, kind: task, ask: "Bring a false weight or tally to the reeve's notice", due: "when the false measure is exposed"}
+- {id: veshra_no_bribe, god: veshra, kind: refusal, ask: "Refuse the next bribe or favour offered to look away", due: "when a bribe is offered and refused"}
+- {id: veshra_no_breaker, god: veshra, kind: refusal, ask: "Give no help to someone known to have broken a sworn word", due: "when such a person asks for help"}
+- {id: veshra_scales, god: veshra, kind: offering, ask: "Leave a balanced pair of coins on a shrine's scale", due: "at the next shrine"}
+- {id: veshra_vow, god: veshra, kind: offering, ask: "Write down a vow you mean to keep and burn it at a shrine", due: "at the next shrine"}
+# kaul
+- {id: kaul_recruit, god: kaul, kind: task, ask: "Spar with a green Rifter until they can hold a line", due: "when the recruit holds"}
+- {id: kaul_reforge, god: kaul, kind: task, ask: "Have damaged gear reforged rather than thrown away", due: "at the next forge"}
+- {id: kaul_no_retreat, god: kaul, kind: refusal, ask: "Do not retreat from the next fight you choose to start", due: "at the next fight you start"}
+- {id: kaul_no_waste, god: kaul, kind: refusal, ask: "Waste nothing from your next haul; use or sell all of it", due: "when the next haul is spent"}
+- {id: kaul_iron, god: kaul, kind: offering, ask: "Give a worn iron tool or blade to a forge fire", due: "at the next forge"}
+- {id: kaul_vigil, god: kaul, kind: offering, ask: "Keep a night's vigil without sleep or fire", due: "within the week"}
+# ysmere
+- {id: ysmere_crossing, god: ysmere, kind: task, ask: "Help someone make a crossing they cannot make alone", due: "when they are across"}
+- {id: ysmere_mark, god: ysmere, kind: task, ask: "Mark a birth or a departure with water", due: "at the next birth or departure you hear of"}
+- {id: ysmere_let_go, god: ysmere, kind: refusal, ask: "Keep nothing too long: give away something you have held onto", due: "within the week"}
+- {id: ysmere_no_turning, god: ysmere, kind: refusal, ask: "Do not turn back on the next road you take", due: "when that road ends"}
+- {id: ysmere_shell, god: ysmere, kind: offering, ask: "Cast a shell or a coin into running water before your next journey", due: "before the next journey"}
+- {id: ysmere_rain, god: ysmere, kind: offering, ask: "Pour a cup of rainwater on a shrine's step", due: "after the next rain"}
+# maru_ghen
+- {id: maru_ghen_stranger, god: maru_ghen, kind: task, ask: "See a stranger's body properly buried", due: "when the stranger rests"}
+- {id: maru_ghen_cairn, god: maru_ghen, kind: task, ask: "Tend a neglected grave or cairn", due: "within the week"}
+- {id: maru_ghen_no_grave_goods, god: maru_ghen, kind: refusal, ask: "Carry or sell nothing taken from the dead", due: "until the next new moon"}
+- {id: maru_ghen_let_end, god: maru_ghen, kind: refusal, ask: "Let something end that you would rather keep: a grudge or a lost cause", due: "when you let it go"}
+- {id: maru_ghen_seed, god: maru_ghen, kind: offering, ask: "Plant a seed on a fresh grave", due: "at the next fresh grave"}
+- {id: maru_ghen_ash, god: maru_ghen, kind: offering, ask: "Bring hearth ash to a shrine", due: "at the next shrine"}
+# ilvane
+- {id: ilvane_warn, god: ilvane, kind: task, ask: "Warn someone of a danger they cannot see coming", due: "before it reaches them"}
+- {id: ilvane_hidden, god: ilvane, kind: task, ask: "Find something hidden and leave it where it lies", due: "when it is found"}
+- {id: ilvane_dark, god: ilvane, kind: refusal, ask: "Take no light into the next dark place you enter", due: "at the next dark place"}
+- {id: ilvane_sealed, god: ilvane, kind: refusal, ask: "Open the next sealed thing you find only after dawn", due: "at the next sealed thing"}
+- {id: ilvane_oil, god: ilvane, kind: offering, ask: "Leave lamp oil at a shrine", due: "at the next shrine"}
+- {id: ilvane_candle, god: ilvane, kind: offering, ask: "Keep a candle lit through a night for someone lost", due: "within the week"}
+# drovash
+- {id: drovash_wager, god: drovash, kind: task, ask: "Win a fair wager from someone who can afford to lose it", due: "within the week"}
+- {id: drovash_promise, god: drovash, kind: task, ask: "Carry a sealed promise between two people who will not meet", due: "when it is delivered"}
+- {id: drovash_no_toll, god: drovash, kind: refusal, ask: "Pay no toll on your next crossing", due: "at the next crossing"}
+- {id: drovash_no_first_price, god: drovash, kind: refusal, ask: "Refuse the next deal at its first price", due: "at the next deal"}
+- {id: drovash_holed_coin, god: drovash, kind: offering, ask: "Leave a holed coin where a stranger will find it", due: "within the week"}
+- {id: drovash_windfall, god: drovash, kind: offering, ask: "Give a tenth of your next windfall to someone luckless", due: "after the next windfall"}
+# hurrow
+- {id: hurrow_den, god: hurrow, kind: task, ask: "Track a beast to its den and leave it be", due: "when the den is found"}
+- {id: hurrow_free, god: hurrow, kind: task, ask: "Free a caged or penned animal", due: "within the week"}
+- {id: hurrow_no_roof, god: hurrow, kind: refusal, ask: "Sleep under no roof for three nights", due: "after three nights"}
+- {id: hurrow_no_fleeing, god: hurrow, kind: refusal, ask: "Do not strike the next foe that flees", due: "at the next fight"}
+- {id: hurrow_share, god: hurrow, kind: offering, ask: "Leave the best of your next kill to the wild", due: "after the next kill"}
+- {id: hurrow_antler, god: hurrow, kind: offering, ask: "Bring a shed antler or a feather to a shrine", due: "at the next shrine"}

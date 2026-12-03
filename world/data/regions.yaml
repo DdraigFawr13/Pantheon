@@ -30,4 +30,23 @@ places:
   - {id: black_orchard, name: The Black Orchard, region: barrow_lands}
 
 notables:
-  - {name: Edric Pell, role: Tallyhouse Registrar, tier: 3}
+  # Cinder Ford residents (M3.5 item 4, owner form ford1, D-123): place, faction, starting disposition, voice and
+  # wants go to the narrator when the character is at that place. introduce_npc on a notable's name meets them:
+  # the engine records the canon card, not the narrator's guess.
+  - {name: Edric Pell, role: Tallyhouse Registrar, tier: 3, place: cinder_ford, faction: tallyhouse}
+  - {name: Aldric Thorne, role: Reeve of Cinder Ford, tier: 2, place: cinder_ford, faction: hale, disposition: wary,
+     voice: "clipped; quotes the town charter", wants: "the tolls counted honestly and the Ironmarch caravans kept in line"}
+  - {name: Hild Varga, role: Ironmarch caravan-master, tier: 2, place: cinder_ford, faction: ironmarch, disposition: neutral,
+     voice: "blunt, forge-talk, laughs at the reeve", wants: "the Rooks' Road tolls cut; she pulled survivors out of the Stair"}
+  - {name: Ros Dunmere, role: Rifter captain, tier: 2, place: cinder_ford, faction: tallyhouse, disposition: wary,
+     voice: "tired, exact, counts her crew aloud", wants: "to know why the Stair fell on her crew"}
+  - {name: Pim Haskett, role: Tallyhouse buyer, tier: 1, place: cinder_ford, faction: tallyhouse, disposition: friendly,
+     voice: "cheerful, weighs everything twice", wants: "first look at anything that comes up from the Stair"}
+  - {name: Maud Ashby, role: Keeper of the Cinder Ford shrine, tier: 1, place: cinder_ford, faction: convent, disposition: friendly,
+     voice: "slow, kind, unshockable", wants: "the dead from the collapse buried properly; heals Injuries (shrine priest)"}
+  - {name: Nan Tull, role: Bonesetter, tier: 0, place: cinder_ford, faction: null, disposition: neutral,
+     voice: "sharp-tongued, never hurries", wants: "paid in coin or herbs; mends Injuries (physician)"}
+  - {name: Corwin Lusk, role: Ferry-boss of the toll ferry, tier: 1, place: cinder_ford, faction: underlanes, disposition: neutral,
+     voice: "soft, friendly, remembers every debt", wants: "everyone's business, and a cut of it"}
+  - {name: Bett Marlowe, role: Keeper of the Drowned Lantern inn, tier: 0, place: cinder_ford, faction: harbors, disposition: friendly,
+     voice: "loud, gossiping, generous with rumours", wants: "custom, and to hear the story first"}
