@@ -22,7 +22,7 @@ def test_eng07_d117_batch_1_gives_each_class_its_options_with_a_trait_row() -> N
         counts[e.from_class] = counts.get(e.from_class, 0) + 1
         assert e.id in DATA.combat.traits, e.id
         assert e.trait.startswith(DATA.combat.traits[e.id].name + ":"), e.id
-    assert counts == BATCH_1
+    assert {c: counts[c] for c in BATCH_1} == BATCH_1  # Later batches add other classes (D-122).
 
 
 def test_eng07_d117_every_batch_1_class_has_one_open_option_on_a_stat() -> None:

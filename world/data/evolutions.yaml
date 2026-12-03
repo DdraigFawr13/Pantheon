@@ -133,3 +133,125 @@
   needs_oath: fair_wager
   trait: "Called Debt: Malediction as the Hexer's; +10 on Persuasion"
   blurb: "Pacts kept to the letter. Power now, and the bill always comes due, for others."
+# Batch 2 (owner forms evo2 and evo2b): the Warden, Reaver, Wayfinder, Cantor and Arcanist. The Warden's,
+# Wayfinder's, Cantor's and Arcanist's base traits have no fight row, so their evolved rows hold only the new bonus.
+- id: stonewall
+  name: Stonewall
+  from_class: warden
+  primary: resolve
+  secondary: vigor
+  needs_stat: {resolve: 45}
+  trait: "Unbroken: Bulwark as the Warden's; below half HP, +10 on defence"
+  blurb: "The wall that does not fall. The worse it gets, the harder it is to move."
+- id: ironwall
+  name: Ironwall
+  from_class: warden
+  primary: vigor
+  secondary: resolve
+  needs_affinity: {iron: 2}
+  trait: "Iron Bulwark: Bulwark as the Warden's; stamina skills cost 20 % less"
+  blurb: "Stone and iron. Heavier armour, longer fights, never out of breath."
+- id: vowshield
+  name: Vowshield
+  from_class: warden
+  primary: resolve
+  secondary: presence
+  needs_oath: held_line
+  trait: "Hold the Line: Bulwark as the Warden's; below half HP, +10 on attacks"
+  blurb: "Sworn to Kaul's Held Line. Cornered, it hits back hardest."
+- id: ravager
+  name: Ravager
+  from_class: reaver
+  primary: vigor
+  secondary: resolve
+  needs_stat: {vigor: 45}
+  trait: "Red Tide: below half HP, +15 on attacks and -10 on defence until the fight ends"
+  blurb: "Blood Up, grown wilder. Every wound makes the next blow worse for the foe."
+- id: mauler
+  name: Mauler
+  from_class: reaver
+  primary: vigor
+  secondary: agility
+  needs_affinity: {beast: 2}
+  trait: "Feral Blood: Blood Up as the Reaver's; stamina skills cost 20 % less"
+  blurb: "Rage with claws in it. Fights like an animal and never tires of it."
+- id: bloodsworn
+  name: Bloodsworn
+  from_class: reaver
+  primary: resolve
+  secondary: vigor
+  needs_oath: long_hunt
+  trait: "Measured Fury: below half HP, +10 on attacks and only -5 on defence"
+  blurb: "Sworn to Hurrow's Long Hunt. The rage kept on a leash, and sharper for it."
+- id: farseeker
+  name: Farseeker
+  from_class: wayfinder
+  primary: agility
+  secondary: vigor
+  needs_stat: {agility: 45}
+  trait: "Keen Sight: Pathsense as the Wayfinder's; +10 on Perception"
+  blurb: "Sees the ambush before it is sprung and the trail nobody else noticed."
+- id: galeshot
+  name: Galeshot
+  from_class: wayfinder
+  primary: agility
+  secondary: intellect
+  needs_affinity: {storm: 2}
+  trait: "Read the Wind: Pathsense as the Wayfinder's; from the second exchange of a fight, +10 on attacks"
+  blurb: "Arrows that ride the storm. One shot to find the range, then every one lands."
+- id: wanderer
+  name: Wanderer
+  from_class: wayfinder
+  primary: agility
+  secondary: resolve
+  needs_oath: turning_tide
+  trait: "Long Road: Pathsense as the Wayfinder's; +10 on Survival"
+  blurb: "Sworn to Ysmere's Turning Tide. Never stays, never starves, always knows the next road."
+- id: virtuoso
+  name: Virtuoso
+  from_class: cantor
+  primary: presence
+  secondary: intellect
+  needs_stat: {presence: 45}
+  trait: "Perfect Pitch: Carrying Voice as the Cantor's; +10 on Persuasion"
+  blurb: "The voice at its best. A room goes quiet to listen, then does what it's asked."
+- id: mindsinger
+  name: Mindsinger
+  from_class: cantor
+  primary: presence
+  secondary: intellect
+  needs_affinity: {mind: 2}
+  trait: "Haunting Refrain: Carrying Voice as the Cantor's; once per fight, sing at one foe: -10 on all its checks"
+  blurb: "A tune that gets inside the head and won't leave. The foe forgets what it was doing."
+- id: truthsinger
+  name: Truthsinger
+  from_class: cantor
+  primary: presence
+  secondary: resolve
+  needs_oath: open_hand
+  trait: "Ear for Lies: Carrying Voice as the Cantor's; +10 on Perception"
+  blurb: "Sworn to Veshra's Open Hand. Never lies, and hears every lie told nearby."
+- id: magister
+  name: Magister
+  from_class: arcanist
+  primary: intellect
+  secondary: resolve
+  needs_stat: {intellect: 45}
+  trait: "Deep Study: Spellbook as the Arcanist's; spells cost 20 % less mana"
+  blurb: "The scholar grown master. More spells known, and more cast before the well runs dry."
+- id: boltcaster
+  name: Boltcaster
+  from_class: arcanist
+  primary: intellect
+  secondary: agility
+  needs_affinity: {light: 2}
+  trait: "Arcane Volley: Spellbook as the Arcanist's; each attack or bolt that lands adds +5 to the next one, up to +15"
+  blurb: "Bolt after bolt of raw Space, each one landing harder than the last."
+- id: spellshield
+  name: Spellshield
+  from_class: arcanist
+  primary: intellect
+  secondary: resolve
+  needs_oath: kept_light
+  trait: "Arcane Barrier: Spellbook as the Arcanist's; unarmoured, defends with Intellect or Resolve"
+  blurb: "Sworn to Ilvane's Kept Light. Shields others from the danger it foresaw."

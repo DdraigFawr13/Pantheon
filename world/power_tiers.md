@@ -132,8 +132,23 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Banewright | Hexer | Presence / Resolve | Presence 45 | **Deep Malediction:** the cursed foe takes -15 on all its checks |
 | Duskbinder | Hexer | Presence / Agility | Shadow 2 | **Gloam Curse:** Malediction; the cursed foe's blows land 10 % softer |
 | Debtcaller | Hexer | Presence / Intellect | Fair Wager Oath | **Called Debt:** Malediction; +10 on Persuasion |
+| Stonewall | Warden | Resolve / Vigor | Resolve 45 | **Unbroken:** Bulwark; below half HP, +10 on defence |
+| Ironwall | Warden | Vigor / Resolve | Iron 2 | **Iron Bulwark:** Bulwark; stamina skills cost 20 % less |
+| Vowshield | Warden | Resolve / Presence | Held Line Oath | **Hold the Line:** Bulwark; below half HP, +10 on attacks |
+| Ravager | Reaver | Vigor / Resolve | Vigor 45 | **Red Tide:** below half HP, +15 on attacks and -10 on defence until the fight ends |
+| Mauler | Reaver | Vigor / Agility | Beast 2 | **Feral Blood:** Blood Up; stamina skills cost 20 % less |
+| Bloodsworn | Reaver | Resolve / Vigor | Long Hunt Oath | **Measured Fury:** below half HP, +10 on attacks and only -5 on defence |
+| Farseeker | Wayfinder | Agility / Vigor | Agility 45 | **Keen Sight:** Pathsense; +10 on Perception |
+| Galeshot | Wayfinder | Agility / Intellect | Storm 2 | **Read the Wind:** Pathsense; from the second exchange of a fight, +10 on attacks |
+| Wanderer | Wayfinder | Agility / Resolve | Turning Tide Oath | **Long Road:** Pathsense; +10 on Survival |
+| Virtuoso | Cantor | Presence / Intellect | Presence 45 | **Perfect Pitch:** Carrying Voice; +10 on Persuasion |
+| Mindsinger | Cantor | Presence / Intellect | Mind 2 | **Haunting Refrain:** Carrying Voice; once per fight, sing at one foe: -10 on all its checks |
+| Truthsinger | Cantor | Presence / Resolve | Open Hand Oath | **Ear for Lies:** Carrying Voice; +10 on Perception |
+| Magister | Arcanist | Intellect / Resolve | Intellect 45 | **Deep Study:** Spellbook; spells cost 20 % less mana |
+| Boltcaster | Arcanist | Intellect / Agility | Light 2 | **Arcane Volley:** Spellbook; each attack or bolt that lands adds +5 to the next one, up to +15 |
+| Spellshield | Arcanist | Intellect / Resolve | Kept Light Oath | **Arcane Barrier:** Spellbook; unarmoured, defends with Intellect or Resolve |
 
-The other 20 base classes' evolutions come in later batches.
+The other 15 base classes' evolutions come in later batches.
 
 **Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
 

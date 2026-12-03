@@ -75,3 +75,19 @@ traits:
   banewright: {name: Deep Malediction, curse_attack_bonus: 15, curse_damage_percent: 5}
   duskbinder: {name: Gloam Curse, curse_attack_bonus: 10, curse_damage_percent: 10}
   debtcaller: {name: Called Debt, curse_attack_bonus: 10, curse_damage_percent: 5, category_bonus: {persuasion: 10}}
+  # Batch 2 (D-122): evolved rows; a base class with no row here contributes nothing, so its evolutions hold only the new bonus.
+  stonewall: {name: Unbroken, low_hp_defence_bonus: 10}
+  ironwall: {name: Iron Bulwark, pool_discount_percent: {stamina: 20}}
+  vowshield: {name: Hold the Line, low_hp_attack_bonus: 10}
+  ravager: {name: Red Tide, low_hp_attack_bonus: 15, low_hp_defence_bonus: -10}
+  mauler: {name: Feral Blood, low_hp_attack_bonus: 10, low_hp_defence_bonus: -10, pool_discount_percent: {stamina: 20}}
+  bloodsworn: {name: Measured Fury, low_hp_attack_bonus: 10, low_hp_defence_bonus: -5}
+  farseeker: {name: Keen Sight, category_bonus: {perception: 10}}
+  galeshot: {name: Read the Wind, studied_attack_bonus: 10, studied_from_exchange: 2}
+  wanderer: {name: Long Road, category_bonus: {survival: 10}}
+  virtuoso: {name: Perfect Pitch, category_bonus: {persuasion: 10}}
+  mindsinger: {name: Haunting Refrain, curse_attack_bonus: 10}
+  truthsinger: {name: Ear for Lies, category_bonus: {perception: 10}}
+  magister: {name: Deep Study, pool_discount_percent: {mana: 20}}
+  boltcaster: {name: Arcane Volley, attack_bonus_per_success: 5, attack_bonus_cap: 15}
+  spellshield: {name: Arcane Barrier, defence_stats: [intellect, resolve]}
