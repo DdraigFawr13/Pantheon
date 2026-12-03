@@ -9,7 +9,7 @@ import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
@@ -49,11 +49,18 @@ from pantheon.engine.oaths import (
     oath_of,
     raise_level,
 )
-from pantheon.engine.progression import evolution_options, gain_xp, level_up, settle_levels, skill_rank_cap
+from pantheon.engine.progression import (
+    cross,
+    evolution_options,
+    gain_xp,
+    level_up,
+    settle_levels,
+    skill_rank_cap,
+)
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
-from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill
+from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
@@ -736,8 +743,8 @@ def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
 def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
     state = sim.state
     table = sim.rules.data.rewards
-    if state.level == 0:
-        raise Rejected("the Unwritten have no level and gain no XP")
+    if state.level == 0 and not state.unwritten:
+        raise Rejected("no XP before the character exists or awakens")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-047).
@@ -763,8 +770,11 @@ _INJURY_AMOUNT = 10
 
 
 def attempt_trial(sim: Simulation) -> dict[str, Any]:
-    """The Ascension Trial, a player's choice (D-037). Set at the next tier, on the class's primary stat."""
+    """The Ascension Trial, a player's choice (D-037). Set at the next tier, on the class's primary stat.
+    The Unwritten take a Crossing instead (D-119)."""
     state = sim.state
+    if state.unwritten:
+        return attempt_crossing(sim)
     if state.fight is not None:
         raise Rejected("a Trial cannot start in a fight")
     if not state.trial_ready:
@@ -784,6 +794,31 @@ def attempt_trial(sim: Simulation) -> dict[str, Any]:
         ),
     )
     result = _TRIAL_RESULTS[Outcome(checked["outcome"])]
+    return _trial_result(sim, result, checked)
+
+
+def attempt_crossing(sim: Simulation) -> dict[str, Any]:
+    """The Unwritten's Crossing (D-119): their Ascension Trial, witnessed by people, on their best stat at the
+    next tier. Same outcomes; an Ascend raises their tier, not a level."""
+    state = sim.state
+    if state.fight is not None:
+        raise Rejected("a Crossing cannot start in a fight")
+    if not state.trial_ready:
+        raise Rejected("no Crossing is due")
+    if state.trial_recovery:
+        raise Rejected("the character must recover before trying again")
+    best = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))  # Ties go to the first in STATS order.
+    checked = _roll_check(
+        sim,
+        RequestCheck(
+            stat=best, difficulty=Difficulty.ROUTINE, challenge_tier=state.tier + 1, stakes="the Crossing"
+        ),
+    )
+    return _trial_result(sim, _TRIAL_RESULTS[Outcome(checked["outcome"])], checked)
+
+
+def _trial_result(sim: Simulation, result: str, checked: dict[str, Any]) -> dict[str, Any]:
+    state = sim.state
     if result == "setback":
         sim.emit("xp_lost", {"amount": state.xp, "reason": "a Setback in the Ascension Trial"})
     elif result == "breaking":
@@ -792,6 +827,10 @@ def attempt_trial(sim: Simulation) -> dict[str, Any]:
         sim.emit(
             "injury_gained", {"stat": stat, "amount": amount, "reason": "a Breaking in the Ascension Trial"}
         )
+    if result == "ascend" and state.unwritten:
+        cross(sim)
+        sim.emit("trial_resolved", {"result": result, "evolution_due": False, "crossing": True})
+        return {"result": result, "tier": state.tier, "renown": state.renown, "evolution_due": False}
     if result == "ascend":
         level_up(sim)
     evolution_due = result == "ascend" and bool(evolution_options(state, sim.rules.data))
@@ -1203,7 +1242,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         rarity = state.skill_rarity.get(skill, "common")
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
     xp = 0
-    if state.level > 0:
+    if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
         amount = scaled(data.rewards.xp[terms.xp], state, data)
         if sim.xp_this_turn + amount <= data.rewards.xp_per_turn_cap:
             sim.xp_this_turn += amount

@@ -14,7 +14,7 @@ from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.engine.traits import trait_of
 from pantheon.memory import budget
 from pantheon.world.loader import World
@@ -89,7 +89,8 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "flaw": state.flaw,
         "tier": state.tier,
         "level": state.level,
-        "class": state.class_id or "(none yet)",
+        **({"unwritten": True, "renown": state.renown} if state.unwritten else {}),
+        "class": state.class_id or ("(none: Unwritten)" if state.unwritten else "(none yet)"),
         "profession": state.profession or "(none yet)",
         "stats": state.stats,
         "hp": state.hp,
@@ -99,7 +100,11 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "stamina": state.stamina,
         "max_stamina": state.max_stamina,
         "xp": state.xp,
-        "xp_to_next": xp_to_next(state.level) if state.level else 0,
+        "xp_to_next": xp_to_next(state.level)
+        if state.level
+        else renown_cost(state.renown)
+        if state.unwritten
+        else 0,
         "downed": state.downed,
         "affinities": state.affinities,
         "skills": state.skills,
