@@ -60,6 +60,7 @@ from pantheon.engine.progression import (
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
+from pantheon.sealed import trace
 from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
@@ -330,9 +331,10 @@ class TakeBounty(_Args):
 
 
 class RecordBeat(_Args):
-    """Record how a taken bounty ended: done after a passed check or a won fight this turn, or failed."""
+    """Record how a taken bounty ended (done after a passed check or a won fight this turn, or failed),
+    or that a due beat from the due material happened (done)."""
 
-    beat_id: str = Field(description="The bounty's id.")
+    beat_id: str = Field(description="The bounty's id, or a due beat's id.")
     outcome: Literal["done", "failed"]
     reason: str = Field(min_length=1, max_length=200)
 
@@ -1040,6 +1042,10 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
 
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
+    if args.beat_id == trace.BEAT_ID:
+        trace.check(sim, args.outcome)
+        sim.count_call("record_beat", 1)
+        return trace.record(sim)
     hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
     if hook is None:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty")

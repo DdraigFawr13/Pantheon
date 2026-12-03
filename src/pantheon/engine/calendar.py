@@ -11,6 +11,7 @@ from typing import Any
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
+from pantheon.sealed import trace
 from pantheon.world.schemas import Bounty, GameData
 
 MONTHS = (
@@ -105,6 +106,8 @@ def close_bounty(sim: Simulation, bounty: Bounty, hook_id: int, outcome: str, re
         {"beat": bounty.id, "name": bounty.name, "outcome": outcome, "hook_id": hook_id, "reason": reason},
     )
     done = outcome == "done"
+    if done:
+        trace.mark_ready(sim)
     delta = rewards.standing["notable"] if done else -rewards.standing["slight"]
     change_standing(sim, bounty.poster, delta, f"{bounty.name}: {outcome}")
     if outcome != "lapsed":
