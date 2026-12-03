@@ -92,6 +92,10 @@ def bonuses(
     weapon = data.item_of(state.equipped.get("weapon", ""))
     if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
         found.append((weapon.name, weapon.attack_bonus + boon_growth(state, data, weapon.id)))
+    if category:  # A title's +5 on one kind of check (world/power_tiers.md, Titles; D-118).
+        found += [
+            (t.name, t.check_bonus) for t in data.titles if t.id in state.titles and t.check_kind == category
+        ]
     trait = trait_of(state, data)
     if trait is None:
         return found

@@ -54,7 +54,7 @@ def pay_kills(sim: Simulation) -> None:
     outside the narrator's grants but counted in the turn's XP, so `grant_xp` cannot add a second payment for
     the same fight (D-047, D-080 (7))."""
     state, data = sim.state, sim.rules.data
-    if state.fight is None or (state.level == 0 and not state.unwritten):  # Renown XP (D-118).
+    if state.fight is None or (state.level == 0 and not state.unwritten):  # Renown XP (D-119).
         return
     for foe in state.fight.foes:
         if foe.hits_left <= 0 and not foe.xp_paid:
@@ -109,11 +109,21 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     fight = sim.state.fight
     if fight is None:
         return []
-    return [
+    data = sim.rules.data
+    paid = [
         roll_loot(sim, f"foe:{f.threat}", f"{f.name}'s remains")
         for f in fight.foes
-        if f.hits_left <= 0 and f"foe:{f.threat}" in sim.rules.data.rewards.loot
+        if f.hits_left <= 0 and f"foe:{f.threat}" in data.rewards.loot
     ]
+    for foe in fight.foes:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
+        kind = data.foe_of(foe.kind)
+        if foe.hits_left > 0 or kind is None or not kind.drops:
+            continue
+        if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent:
+            item = sim.rng.choose_distinct("loot", kind.drops, 1)[0]
+            sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{foe.name}'s remains"})
+            paid.append({"coin_cp": 0, "items": [item], "fragments": []})
+    return paid
 
 
 def format_cp(amount: int) -> str:

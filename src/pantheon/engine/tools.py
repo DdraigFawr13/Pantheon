@@ -408,6 +408,13 @@ class ClearFloor(_Args):
     reason: str
 
 
+class CloseCore(_Args):
+    """On the deepest floor, after its guardian falls and a check this turn passes: the core is destroyed and
+    the rift closes for good. The engine grants the title, moves Standing and rolls the core's loot."""
+
+    reason: str
+
+
 class LeaveRift(_Args):
     """The character climbs out of the rift, from any floor."""
 
@@ -764,7 +771,7 @@ _INJURY_AMOUNT = 10
 
 def attempt_trial(sim: Simulation) -> dict[str, Any]:
     """The Ascension Trial, a player's choice (D-037). Set at the next tier, on the class's primary stat.
-    The Unwritten take a Crossing instead (D-118)."""
+    The Unwritten take a Crossing instead (D-119)."""
     state = sim.state
     if state.unwritten:
         return attempt_crossing(sim)
@@ -791,7 +798,7 @@ def attempt_trial(sim: Simulation) -> dict[str, Any]:
 
 
 def attempt_crossing(sim: Simulation) -> dict[str, Any]:
-    """The Unwritten's Crossing (D-118): their Ascension Trial, witnessed by people, on their best stat at the
+    """The Unwritten's Crossing (D-119): their Ascension Trial, witnessed by people, on their best stat at the
     next tier. Same outcomes; an Ascend raises their tier, not a level."""
     state = sim.state
     if state.fight is not None:
@@ -1235,7 +1242,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         rarity = state.skill_rarity.get(skill, "common")
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
     xp = 0
-    if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-118).
+    if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
         amount = scaled(data.rewards.xp[terms.xp], state, data)
         if sim.xp_this_turn + amount <= data.rewards.xp_per_turn_cap:
             sim.xp_this_turn += amount
@@ -2121,6 +2128,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "descend": (Descend, lambda sim, a: rifts.descend(sim, a.reason)),
     "clear_floor": (ClearFloor, lambda sim, a: rifts.clear_floor(sim, a.reason)),
     "leave_rift": (LeaveRift, lambda sim, a: rifts.leave(sim, a.reason)),
+    "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
     "suggest_actions": (SuggestActions, _suggest_actions),

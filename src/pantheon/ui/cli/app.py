@@ -212,7 +212,7 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
 
 
 def trial_name(state: GameState) -> str:
-    """The Unwritten face a Crossing where the awakened face an Ascension Trial (D-118)."""
+    """The Unwritten face a Crossing where the awakened face an Ascension Trial (D-119)."""
     return "Crossing" if state.unwritten else "Ascension Trial"
 
 

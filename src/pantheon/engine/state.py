@@ -25,7 +25,7 @@ def xp_to_next(level: int) -> int:
 
 def renown_cost(renown: int) -> int:
     """XP from one Renown step to the next: Renown 1 costs `xp_to_next(1)`, and each step costs
-    `xp_to_next` of the step it reaches (D-118)."""
+    `xp_to_next` of the step it reaches (D-119)."""
     return xp_to_next(renown + 1)
 
 
@@ -171,9 +171,9 @@ class GameState(BaseModel):
     stats: dict[str, int] = Field(default_factory=dict)
     level: int = 0
     xp: int = 0
-    renown: int = 0  # The Unwritten's steps in place of levels (D-118).
-    renown_tier: int = 0  # The Unwritten's tier, raised only by Crossings (D-118).
-    class_from: int | None = None  # The level at which a late awakening took its class (D-118).
+    renown: int = 0  # The Unwritten's steps in place of levels (D-119).
+    renown_tier: int = 0  # The Unwritten's tier, raised only by Crossings (D-119).
+    class_from: int | None = None  # The level at which a late awakening took its class (D-119).
     class_id: str | None = None
     profession: str | None = None
     free_points: int = 0
@@ -237,6 +237,7 @@ class GameState(BaseModel):
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
     rift: RiftRun | None = None  # Inside a rift (D-116).
+    closed_rifts: list[str] = Field(default_factory=list)  # Rifts whose core is destroyed (D-118).
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
     persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).
@@ -289,12 +290,12 @@ class GameState(BaseModel):
     @property
     def unwritten(self) -> bool:
         """Walking the Unwritten path: created as Unwritten (or an old save's refused Dual Offer), with no
-        Ledger yet. A later Oath ends it; the flag stays (D-118)."""
+        Ledger yet. A later Oath ends it; the flag stays (D-119)."""
         return self.level == 0 and bool(self.flags.get("unwritten_path"))
 
     @property
     def steps(self) -> int:
-        """Levels, or the Unwritten's Renown steps: each adds to the pools alike (D-118)."""
+        """Levels, or the Unwritten's Renown steps: each adds to the pools alike (D-119)."""
         return self.level or self.renown
 
     @property
@@ -328,17 +329,17 @@ class GameState(BaseModel):
 
     @property
     def needs_profession(self) -> bool:
-        return (self.level >= 1 or self.unwritten) and self.profession is None  # G-16: a trade (D-118).
+        return (self.level >= 1 or self.unwritten) and self.profession is None  # G-16: a trade (D-119).
 
     @property
     def renown_cap(self) -> int:
-        """Renown stops at 10 at Tier 0 and 1, 20 at Tier 2 and so on, until the next Crossing (D-118)."""
+        """Renown stops at 10 at Tier 0 and 1, 20 at Tier 2 and so on, until the next Crossing (D-119)."""
         return 10 * max(1, self.renown_tier)
 
     @property
     def trial_ready(self) -> bool:
         """Level 10, 20 and so on with XP full: the next level takes an Ascension Trial. For the Unwritten, a
-        Crossing: the first from Renown 1, then at the Renown cap with XP full (D-118)."""
+        Crossing: the first from Renown 1, then at the Renown cap with XP full (D-119)."""
         if self.unwritten:
             if self.renown_tier == 0:
                 return self.renown >= 1
@@ -374,7 +375,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])
-            if "from_renown" in payload:  # A later Oath ended the Unwritten path (D-118).
+            if "from_renown" in payload:  # A later Oath ended the Unwritten path (D-119).
                 state.class_from = state.level
         case "renown_gained":
             state.xp -= payload["xp_spent"]
@@ -664,6 +665,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
         case "rift_left":
             state.rift = None
+        case "rift_closed":
+            state.closed_rifts.append(payload["rift"])
         case "last_breath":
             state.last_breath = payload["marks"]
         case "level_lost":

@@ -115,7 +115,7 @@ def _offer_class_skills(sim: Simulation) -> None:
 
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
-    someone from the origin's story, not the Ledger (D-118)."""
+    someone from the origin's story, not the Ledger (D-119)."""
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -241,7 +241,7 @@ def gain_xp(sim: Simulation, amount: int, kind: str, reason: str, foe: str | Non
 
 
 def settle_levels(sim: Simulation) -> bool:
-    """Take every level (or Renown step, D-118) the XP held pays for, outside a fight. True if one came."""
+    """Take every level (or Renown step, D-119) the XP held pays for, outside a fight. True if one came."""
     state = sim.state
     if state.fight is not None:
         return False
@@ -257,7 +257,7 @@ def settle_levels(sim: Simulation) -> bool:
 
 def renown_up(sim: Simulation) -> None:
     """An Unwritten step: pools grow as for a level (through `steps`) and a free point, but no class gains
-    and no class skills (D-118)."""
+    and no class skills (D-119)."""
     state = sim.state
     sim.emit(
         "renown_gained",
@@ -271,7 +271,7 @@ def renown_up(sim: Simulation) -> None:
 
 def cross(sim: Simulation) -> None:
     """A Crossing passed: the Unwritten's tier rises one, a Talent facet may come, and past the first the
-    held Renown step is taken as a level is after a Trial. No branch (D-118)."""
+    held Renown step is taken as a level is after a Trial. No branch (D-119)."""
     state = sim.state
     old_tier = state.tier
     first = state.renown_tier == 0

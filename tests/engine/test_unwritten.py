@@ -1,4 +1,4 @@
-"""D-118: the Unwritten path (G-10, G-16, G-38, G-41; Morgan's form `unwritten1`, `world/power_tiers.md`)."""
+"""D-119: the Unwritten path (G-10, G-16, G-38, G-41; Morgan's form `unwritten1`, `world/power_tiers.md`)."""
 
 import pytest
 
@@ -45,7 +45,7 @@ def _xp(sim: Simulation, amount: int) -> None:
     sim.emit("xp_gained", {"amount": amount, "kind": "milestone", "reason": "setup"})
 
 
-def test_d118_a_character_created_unwritten_closes_the_ledger() -> None:
+def test_d119_a_character_created_unwritten_closes_the_ledger() -> None:
     sim = unwritten()
     state = sim.state
     assert state.flags["unwritten_path"] is True and state.unwritten
@@ -66,13 +66,13 @@ def test_d118_a_character_created_unwritten_closes_the_ledger() -> None:
     assert talents.due(state) or state.talent_offers  # Their Talent comes from people and origin.
 
 
-def test_d118_an_awakened_character_is_not_unwritten() -> None:
+def test_d119_an_awakened_character_is_not_unwritten() -> None:
     sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
     create_character(sim, _choices(unwritten=False))
     assert sim.state.level == 1 and not sim.state.unwritten and "unwritten_path" not in sim.state.flags
 
 
-def test_d118_renown_steps_add_pools_and_a_free_point_but_no_class_gains() -> None:
+def test_d119_renown_steps_add_pools_and_a_free_point_but_no_class_gains() -> None:
     sim = _turn(unwritten())
     stats, hp, mana, stamina = (
         dict(sim.state.stats),
@@ -90,7 +90,7 @@ def test_d118_renown_steps_add_pools_and_a_free_point_but_no_class_gains() -> No
     assert (state.max_hp, state.max_mana, state.max_stamina) == (hp + 20, mana + 10, stamina + 10)
 
 
-def test_d118_renown_stops_at_ten_until_a_crossing() -> None:
+def test_d119_renown_stops_at_ten_until_a_crossing() -> None:
     sim = unwritten()
     _xp(sim, sum(xp_to_next(n) for n in range(1, 13)))
     sim = _turn(sim)
@@ -99,7 +99,7 @@ def test_d118_renown_stops_at_ten_until_a_crossing() -> None:
     assert sim.state.trial_ready  # The Crossing is due.
 
 
-def test_d118_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> None:
+def test_d119_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> None:
     sim = unwritten()
     assert not sim.state.trial_ready  # Renown 0: nothing to cross with yet.
     _xp(sim, xp_to_next(1))
@@ -119,7 +119,7 @@ def test_d118_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> No
     pytest.fail("no seed in 1 to 59 ascended")
 
 
-def test_d118_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch() -> None:
+def test_d119_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch() -> None:
     sim = unwritten()
     talents.offer_talents(sim)
     talents.choose_talent(sim, sim.state.talent_offers[0])
@@ -139,14 +139,14 @@ def test_d118_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch()
     pytest.fail("no seed in 1 to 79 ascended")
 
 
-def test_d118_training_pays_the_unwritten_renown_xp() -> None:
+def test_d119_training_pays_the_unwritten_renown_xp() -> None:
     sim = _turn(unwritten())
     result = apply_tool(sim, "train", {"skill": "athletics", "days": 3, "reason": "the ferry ropes"})
     assert result.accepted, result.reason
     assert result.data["xp"] > 0 and sim.state.xp == result.data["xp"]
 
 
-def test_d118_a_later_oath_ends_the_unwritten_path() -> None:
+def test_d119_a_later_oath_ends_the_unwritten_path() -> None:
     sim = unwritten()
     pick_skill(sim, sim.state.skill_offers[0][0])
     _xp(sim, sum(xp_to_next(n) for n in range(1, 5)))
@@ -171,7 +171,7 @@ def test_d118_a_later_oath_ends_the_unwritten_path() -> None:
     assert missed_skill_offers(state, DATA) == 0
 
 
-def test_d118_the_unwritten_cannot_attempt_a_crossing_in_a_fight_or_without_one_due() -> None:
+def test_d119_the_unwritten_cannot_attempt_a_crossing_in_a_fight_or_without_one_due() -> None:
     sim = unwritten()
     with pytest.raises(Rejected, match="no Crossing is due"):
         attempt_trial(sim)
