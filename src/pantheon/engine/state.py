@@ -640,6 +640,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
+        case "self_effect_ended":
+            assert state.fight is not None
+            state.fight.self_effects = [e for e in state.fight.self_effects if e.effect != payload["effect"]]
         case "sustain_used":
             assert state.fight is not None
             state.fight.sustain_used = True

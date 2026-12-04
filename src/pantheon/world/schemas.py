@@ -209,6 +209,13 @@ EffectKind = Literal[
     "blood_price",
     "sure_flee",
     "story",
+    "detonate",
+    "execute",
+    "steal",
+    "trigger",
+    "field",
+    "summon",
+    "overdrive",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
 

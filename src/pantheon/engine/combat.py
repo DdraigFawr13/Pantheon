@@ -181,6 +181,8 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> int:
             {"effect": held.effect, "name": held.name, "tag": effects.tag_of(sim.rules.data, held)},
         )
         amount = state.hp - 1
+    if amount and amount >= state.hp:
+        amount = effects.downed_by(sim, amount)  # A `downed` trigger (D-128), after Unfallen and Sustain.
     if amount:
         sim.emit(
             "effect_applied", {"kind": "damage", "amount": amount, "source": "exchange", "reason": reason}
@@ -248,7 +250,10 @@ def _end_exchange(
     assert state.fight is not None
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.tethered(sim, hurt) if not ended else 0
+    dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
+    dropped += effects.summoned(sim) if not ended else 0
     regrown = effects.regrow(sim) if not ended else 0
+    fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
@@ -284,6 +289,8 @@ def _end_exchange(
             ),
         },
     )
+    if not result:
+        effects.field_foes(sim, fielded)  # After the tick, so the condition bites next exchange (D-128).
     if result:
         if result == "victory":
             victory_loot(sim)
@@ -473,6 +480,10 @@ def _attack(
         if added and foe.hits_left:
             words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
         words += effects.on_hit(sim, foe, skill, acts, seen)  # A clean hit's signatures (D-102).
+        felled, execute_words = effects.execute(sim, foe, acts)  # Finishes a foe left nearly down (D-128).
+        dropped += felled
+        words += execute_words
+        left = foe.hits_left if felled else left
         for other, a in effects.chain_targets(state.fight, foe, acts):
             got, why_chain, _ = _land(
                 sim, other, 0 if _guarded(data, other) else 1, skill, {"source": "chain", "tag": a.tag}
@@ -600,9 +611,12 @@ def resolve_exchange(
         words.append(f"{slip}: the blows slide off.")
     percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
+    triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     damage = _hurt(sim, percent, "blows in the exchange")
     if state.fight.sustain_used != sustained:
         words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
+    if sum(e.kind == "trigger" for e in state.fight.self_effects) < triggers:
+        words.append("A blow that would bring the character down does not: a trigger keeps them standing.")
     if state.fight.stands_used != stands:
         name = talents.label(state, sim.rules.data)
         words.append(f"A blow that would bring the character down does not: {name} stays up at 1 HP.")

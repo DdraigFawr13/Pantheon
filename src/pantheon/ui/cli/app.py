@@ -759,6 +759,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['name']} is {p['condition']} ({_exchanges(p['exchanges'])})")
             case "self_effect_applied" | "extra_move_granted" | "effect_fired":
                 lines.append(f"[bold]{p['tag']}[/bold]")
+            case "self_effect_ended":
+                lines.append(f"[bold]{p['tag']}[/bold]: spent")
             case "sustain_used":
                 lines.append(f"[bold]{p['tag']}[/bold]: you stay up at 1 HP")
             case "backlash_cleansed":

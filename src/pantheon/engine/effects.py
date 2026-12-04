@@ -1,15 +1,17 @@
-"""Element signatures in fights: 17 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
+"""Element signatures in fights: 24 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
 
 A signature is a row of `world/data/effects.yaml` (data); its `kind` is one rule here (code). A skill's
 `effects` name its signatures, and they replace its affinity's `applied_by` condition
 (`magic.hit_conditions`). Every number comes from the row, sized by rarity and insight (Sizing); the only
 die here is the `strays` check, on the `world` stream. S3 built ten kinds and S4 the other seven (`drain`,
-`regrow`, `sustain`, `cleanse`, `tether`, `blood_price`, `sure_flee`).
+`regrow`, `sustain`, `cleanse`, `tether`, `blood_price`, `sure_flee`). D-128 adds seven for Rare and
+above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdrive`.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 from typing import Any
 
 from pantheon.engine.magic import apply_condition, size_of
@@ -36,19 +38,48 @@ BUILT = frozenset(
         "tether",
         "blood_price",
         "sure_flee",
+        "detonate",
+        "execute",
+        "steal",
+        "trigger",
+        "field",
+        "summon",
+        "overdrive",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
-SELF_KINDS = ("slip", "retaliate", "bonus", "regrow", "sustain")  # Timed on the character, from `on_cast`.
+SELF_KINDS = (
+    "slip",
+    "retaliate",
+    "bonus",
+    "regrow",
+    "sustain",
+    "trigger",
+    "field",
+    "summon",
+)  # Timed on the character, from `on_cast`.
 WHEN_KINDS = ("condition", "extra_hit", "drain")  # The kinds whose `when` the preview words.
 STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
-_ON_HIT = ("condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story")
-_ON_SELF = ("condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story")
-_ON_MEND = ("slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story")
-_ON_BIND = ("condition", "tether", "story")
+_ON_HIT = (
+    "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
+    "detonate", "execute", "steal",
+)  # fmt: skip
+_ON_SELF = (
+    "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
+    "trigger", "field", "summon",
+)  # fmt: skip
+_ON_MEND = (
+    "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon",
+)  # fmt: skip
+_ON_BIND = ("condition", "tether", "story", "steal")
+# Whole-number params an `overdrive` multiplies on the skill's other signatures (a FIGHT span is left alone).
+_OVERDRIVE_KEYS = (
+    "hits", "exchanges", "amount", "foes", "blows", "percent", "count", "hits_per", "max", "at_most",
+    "window",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -74,6 +105,7 @@ class Facts:
     conditions: frozenset[str]
     guarding: bool
     element: str | None
+    left: dict[str, int] = field(default_factory=dict)  # Exchanges left per condition (`detonate`).
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
@@ -83,6 +115,20 @@ def insight_level(state: GameState, skill_id: str) -> int:
 
 def _span(left: Any) -> str:
     return "the fight" if isinstance(left, int) and left >= FIGHT else str(left)
+
+
+def _s(n: Any) -> str:
+    return "" if n == 1 else "s"
+
+
+def _trigger_words(n: dict[str, Any]) -> str:
+    if n.get("on") == "downed":
+        return f"a blow that would Down you leaves {n['heal_percent']} % HP instead"
+    said = [
+        *([f"{n['hits']} hit{_s(n['hits'])}"] if n.get("hits") else []),
+        *([f"{n['condition']} ({n['exchanges']})"] if n.get("condition") else []),
+    ]
+    return f"the first foe to strike you takes {' and '.join(said)}"
 
 
 def tag(effect: Effect, params: dict[str, Any]) -> str:
@@ -121,6 +167,25 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: paid in HP, +{n['hits']} hit{'s' if n['hits'] != 1 else ''} on a clean hit"
         case "sure_flee":
             return f"{name}: a flight that cannot fail"
+        case "detonate":
+            return f"{name}: uses up {n['condition']}, +{n['hits_per']} hit{_s(n['hits_per'])} per turn left"
+        case "execute":
+            return f"{name}: finishes a foe at {n['at_most']} hit{_s(n['at_most'])} or fewer"
+        case "steal":
+            return f"{name}: foe {n['condition']} ({n['exchanges']}), you +{n['amount']} {n['stat']}"
+        case "trigger":
+            return f"{name}: {_trigger_words(n)} ({_span(n['window'])})"
+        case "field":
+            said = [
+                *([f"every foe {n['condition']} each exchange"] if n.get("condition") else []),
+                *([f"+{n['amount']} {n['stat']}"] if n.get("stat") else []),
+            ]
+            return f"{name}: {', '.join(said)} ({_span(n['exchanges'])})"
+        case "summon":
+            hits = f"{n['hits']} hit{_s(n['hits'])}"
+            return f"{name}: {hits} on the first foe each exchange ({_span(n['exchanges'])})"
+        case "overdrive":
+            return f"{name}: pay {n['hp_percent']} % HP, effects x{n['multiplier']}"
     return f"{name}: story only"
 
 
@@ -142,7 +207,29 @@ def active(state: GameState, data: GameData, skill: Skill | None) -> list[Active
     if skill is None or not skill.effects:
         return []
     found = [data.effect_of(e) for e in skill.effects]
-    return [Active(e, sized(state, data, skill, e)) for e in found if e is not None and e.kind in BUILT]
+    acts = [Active(e, sized(state, data, skill, e)) for e in found if e is not None and e.kind in BUILT]
+    drive = next((a for a in acts if a.kind == "overdrive"), None)
+    if drive is None:
+        return acts
+    times = int(drive.params["multiplier"])  # Overdrive (D-128): every other signature is stronger.
+    return [a if a is drive else Active(a.effect, _times(a.params, times)) for a in acts]
+
+
+def _times(params: dict[str, Any], times: int) -> dict[str, Any]:
+    return {
+        k: v * times
+        if k in _OVERDRIVE_KEYS and isinstance(v, int) and not (k == "exchanges" and v >= FIGHT)
+        else v
+        for k, v in params.items()
+    }
+
+
+def overdrive_cost(state: GameState, data: GameData, skill: Skill | None) -> int:
+    """HP an `overdrive` skill costs on top of its pool (0 for a skill with none)."""
+    found = [a for a in active(state, data, skill) if a.kind == "overdrive"]
+    if not found or skill is None or not _carries(skill, "overdrive"):
+        return 0
+    return math.ceil(state.max_hp * int(found[0].params["hp_percent"]) / 100)
 
 
 def facts(data: GameData, foe: Foe) -> Facts:
@@ -155,6 +242,7 @@ def facts(data: GameData, foe: Foe) -> Facts:
         frozenset(n for n, left in foe.conditions.items() if left > 0),
         bool(intent.guards) and not blocked,
         foe.affinity,
+        {n: left for n, left in foe.conditions.items() if left > 0},
     )
 
 
@@ -181,6 +269,8 @@ def _when_words(params: dict[str, Any]) -> str:
 def _carries(skill: Skill, kind: str) -> bool:
     """Whether a skill's form acts on a signature of this kind (the others have no fight effect)."""
     form = skill.form
+    if kind == "overdrive":
+        return form in (*HIT_FORMS, *SELF_FORMS, "mend", "bind", "sense")
     if kind == "blood_price":
         return form in (*HIT_FORMS, *SELF_FORMS, "mend", "bind")
     if kind in ("extra_move", "sure_flee"):
@@ -216,6 +306,18 @@ def _where(skill: Skill, a: Active) -> str:
         return "when you flee: no roll"
     if a.kind == "cleanse":
         return "when cast" if form != "mend" else "when it heals"
+    if a.kind == "steal":
+        return "on a clean hit" if form in HIT_FORMS else "on the foe it holds"
+    if a.kind in ("detonate", "execute"):
+        return "on a clean hit"
+    if a.kind == "overdrive":
+        return "when you pay its cost"
+    if a.kind == "trigger":
+        return ("when it heals, then " if form == "mend" else "on you when cast, then ") + (
+            "when a foe strikes you" if a.params.get("on") == "struck" else "when a blow would Down you"
+        )
+    if a.kind in ("field", "summon"):
+        return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
     if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain"):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
@@ -244,13 +346,28 @@ def preview_line(state: GameState, data: GameData, skill: Skill | None) -> str:
 
 def extra_hit_acts(acts: list[Active], seen: Facts) -> list[Active]:
     """The signatures that add hits to the primary target of a clean hit: `extra_hit` when its `when` holds,
-    and `blood_price` always."""
-    return [a for a in acts if (a.kind == "extra_hit" and holds(a.params, seen)) or a.kind == "blood_price"]
+    `blood_price` always, and `detonate` when the target has its condition."""
+    return [
+        a
+        for a in acts
+        if (a.kind == "extra_hit" and holds(a.params, seen))
+        or a.kind == "blood_price"
+        or (a.kind == "detonate" and _detonation(a, seen))
+    ]
+
+
+def _detonation(a: Active, seen: Facts) -> int:
+    """Hits a `detonate` adds: its `hits_per` for each exchange the condition has left, up to `max`."""
+    left = seen.left.get(str(a.params["condition"]), 0)
+    return min(left * int(a.params["hits_per"]), int(a.params["max"])) if left > 0 else 0
 
 
 def extra_hits(acts: list[Active], seen: Facts) -> int:
     """Hits that `extra_hit` and `blood_price` signatures add to the primary target of a clean hit."""
-    return sum(int(a.params["hits"]) for a in extra_hit_acts(acts, seen))
+    return sum(
+        _detonation(a, seen) if a.kind == "detonate" else int(a.params["hits"])
+        for a in extra_hit_acts(acts, seen)
+    )
 
 
 def ignores_guard(acts: list[Active]) -> bool:
@@ -274,6 +391,9 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
     """After a clean hit's own landing: each `condition` whose `when` held before the hit, then each `spread`
     of what the target now has to the next foes in fight order. Returns the summary words."""
     words = []
+    for a in acts:  # A detonation uses its condition up (its extra hits landed with the hit).
+        if a.kind == "detonate" and _detonation(a, seen) and foe.conditions.get(str(a.params["condition"])):
+            sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": a.params["condition"]})
     for a in acts:
         if a.kind == "condition" and foe.hits_left and holds(a.params, seen):
             words.append(_put(sim, foe, a, str(a.params["condition"]), int(a.params["exchanges"])))
@@ -284,7 +404,29 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
         others = [f for f in sim.state.fight.standing if f.id != foe.id][: int(a.params["foes"])]
         words += [_put(sim, f, a, str(a.params["condition"]), left) for f in others]
     words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether" and foe.hits_left]
+    words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal" and foe.hits_left]
     return words
+
+
+def _steal(sim: Simulation, foe: Foe, skill: Skill, a: Active) -> str:
+    """A Steal puts its condition on the foe and the same span of a `bonus` on the character."""
+    words = _put(sim, foe, a, str(a.params["condition"]), int(a.params["exchanges"]))
+    if a.params["stat"] in STATS:
+        _self(sim, skill, a, int(a.params["exchanges"]), dict(a.params), kind="bonus")
+    return f"{words} {a.tag}."
+
+
+def execute(sim: Simulation, foe: Foe, acts: list[Active]) -> tuple[int, list[str]]:
+    """After a clean hit has landed: an `execute` finishes a foe left with `at_most` hits or fewer. Returns
+    (foes it brought down, the summary words)."""
+    for a in acts:
+        if a.kind == "execute" and 0 < foe.hits_left <= int(a.params["at_most"]):
+            sim.emit(
+                "foe_hit",
+                {"foe": foe.id, "name": foe.name, "hits": foe.hits_left, "source": "execute", "tag": a.tag},
+            )
+            return 1, [f"{a.effect.name} finishes {foe.name}."]
+    return 0, []
 
 
 def _tether(sim: Simulation, foe: Foe, skill: Skill, a: Active) -> str:
@@ -325,6 +467,7 @@ def on_bind(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: F
         if a.kind == "condition" and holds(a.params, seen)
     ]
     words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether"]
+    words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal"]
     story_line(sim, skill, acts)
     return words
 
@@ -342,13 +485,15 @@ def story_line(sim: Simulation, skill: Skill, acts: list[Active]) -> None:
 # A cast on the character ------------------------------------------------------------------------------------
 
 
-def _self(sim: Simulation, skill: Skill, a: Active, left: int, params: dict[str, Any]) -> None:
+def _self(
+    sim: Simulation, skill: Skill, a: Active, left: int, params: dict[str, Any], kind: str | None = None
+) -> None:
     sim.emit(
         "self_effect_applied",
         {
             "effect": a.effect.id,
             "name": a.effect.name,
-            "kind": a.kind,
+            "kind": kind or a.kind,
             "left": left,
             "params": params,
             "skill": skill.id,
@@ -383,7 +528,7 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
-            left = {"slip": "blows"}.get(a.kind, "exchanges")
+            left = {"slip": "blows", "trigger": "window"}.get(a.kind, "exchanges")
             _self(sim, skill, a, int(a.params[left]) if left in a.params else FIGHT, dict(a.params))
             words.append(f"{a.tag}.")
         elif a.kind == "cleanse":
@@ -431,7 +576,7 @@ def bonus_of(fight: Fight, stat: str) -> list[tuple[str, int]]:
     return [
         (e.name, int(e.params["amount"]))
         for e in fight.self_effects
-        if e.kind == "bonus" and e.params.get("stat") == stat and e.left > 0
+        if e.kind in ("bonus", "field") and e.params.get("stat") == stat and e.left > 0
     ]
 
 
@@ -457,6 +602,98 @@ def retaliate(sim: Simulation, hitters: list[Foe]) -> int:
                 )
                 dropped += 0 if foe.hits_left else 1
     return dropped
+
+
+def triggered(sim: Simulation, hitters: list[Foe]) -> int:
+    """At the exchange's end each `struck` trigger up fires on the first foe whose blow was above 0, then
+    ends. Returns how many foes it brought down."""
+    fight = sim.state.fight
+    assert fight is not None
+    dropped = 0
+    for e in [e for e in fight.self_effects if e.kind == "trigger" and e.left > 0]:
+        foe = next((f for f in hitters if f.hits_left), None)
+        if e.params.get("on") != "struck" or foe is None:
+            continue
+        said = tag_of(sim.rules.data, e)
+        hits = min(int(e.params.get("hits", 0)), foe.hits_left)
+        if hits:
+            sim.emit(
+                "foe_hit",
+                {"foe": foe.id, "name": foe.name, "hits": hits, "source": "trigger", "tag": said},
+            )
+            dropped += 0 if foe.hits_left else 1
+        if e.params.get("condition") and foe.hits_left:
+            apply_condition(sim, foe, str(e.params["condition"]), int(e.params["exchanges"]), tag=said)
+        ended(sim, e)
+    return dropped
+
+
+def ended(sim: Simulation, e: SelfEffect) -> None:
+    """A self effect's one use is spent: it comes off the character."""
+    sim.emit("self_effect_ended", {"effect": e.effect, "name": e.name, "tag": tag_of(sim.rules.data, e)})
+
+
+def downed_by(sim: Simulation, amount: int) -> int:
+    """A `downed` trigger up: a blow that would Down the character leaves them at its `heal_percent` of max
+    HP instead (never below 1; no damage below that line), and the trigger ends. Returns the damage left."""
+    state = sim.state
+    fight = state.fight
+    held = (
+        next(
+            (
+                e
+                for e in fight.self_effects
+                if e.kind == "trigger" and e.left > 0 and e.params.get("on") == "downed"
+            ),
+            None,
+        )
+        if fight is not None
+        else None
+    )
+    if held is None or amount < state.hp:
+        return amount
+    floor = max(1, math.ceil(state.max_hp * int(held.params["heal_percent"]) / 100))
+    ended(sim, held)
+    return max(0, state.hp - floor)
+
+
+def summoned(sim: Simulation) -> int:
+    """At the exchange's end each `summon` up strikes the first standing foe. Returns foes it brought down."""
+    fight = sim.state.fight
+    assert fight is not None
+    dropped = 0
+    for e in [e for e in fight.self_effects if e.kind == "summon" and e.left > 0]:
+        foe = next(iter(fight.standing), None)
+        if foe is None:
+            break
+        sim.emit(
+            "foe_hit",
+            {
+                "foe": foe.id,
+                "name": foe.name,
+                "hits": min(int(e.params["hits"]), foe.hits_left),
+                "source": "summon",
+                "tag": tag_of(sim.rules.data, e),
+            },
+        )
+        dropped += 0 if foe.hits_left else 1
+    return dropped
+
+
+def fields(fight: Fight) -> list[SelfEffect]:
+    """The `field` effects up that put a condition on every foe, taken before the exchange's tick."""
+    return [e for e in fight.self_effects if e.kind == "field" and e.left > 0 and e.params.get("condition")]
+
+
+def field_foes(sim: Simulation, up: list[SelfEffect]) -> None:
+    """After the exchange's tick, each `field` puts its condition for 1 exchange on every standing foe
+    without it, so it bites in the next exchange."""
+    fight = sim.state.fight
+    assert fight is not None
+    for e in up:
+        for foe in fight.standing:
+            if foe.conditions.get(str(e.params["condition"]), 0) <= 0:
+                apply_condition(sim, foe, str(e.params["condition"]), 1, tag=tag_of(sim.rules.data, e))
 
 
 def tethered(sim: Simulation, hurt: int) -> int:

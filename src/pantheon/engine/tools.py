@@ -1577,8 +1577,17 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
 def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str | None, int, int]:
     """(pool, cost, overspent percent) of the move's skill, or Rejected if it cannot be used now.
 
-    The pool is "hp" when Surge pays a mana cost in HP (D-045).
+    The pool is "hp" when Surge pays a mana cost in HP (D-045). An `overdrive` skill also costs HP (D-128),
+    and HP must stay above all it costs.
     """
+    paid = _pool_cost(state, data, args)
+    extra = effects.overdrive_cost(state, data, skill_data(state, data, (args.skill or "").lower()))
+    if extra and state.hp <= extra + (paid[1] if paid[0] == "hp" else 0):
+        raise Rejected(f"{args.skill} costs {extra} HP more, which would drop the character")
+    return paid
+
+
+def _pool_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str | None, int, int]:
     name = (args.skill or "").lower()
     if name not in state.skills:
         raise Rejected(f"{args.skill} is not on the sheet")
@@ -1653,6 +1662,9 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
             },
         )
         pool, cost = None, 0
+    drive = effects.overdrive_cost(sim.state, sim.rules.data, skill)
+    if drive:  # Overdrive (D-128): HP paid on top of the pool.
+        sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
     free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
     swapped = args.pay_with_stamina and not free
     sim.emit(
