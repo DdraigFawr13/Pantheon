@@ -298,6 +298,8 @@ class Skill(_Strict):
     path: str | None = None  # A class path id: offered only to a character on that path (D-099 (2)).
     cut: bool = False  # Never offered or taught by a shard or discovery; kept if held (D-099 (6)).
     effects: tuple[str, ...] = ()  # 0 to 2 signature ids of the skill's own affinity (`effects.yaml`; D-102).
+    tier: int = Field(default=1, ge=1, le=8)  # The tier whose class offers hold it (D-128).
+    evolution: str | None = None  # An evolved class id: offered only to that evolution, never by a shard (D-128).
 
 
 TalentKind = Literal[
@@ -1010,7 +1012,7 @@ class GameData(_Strict):
         """The skills a skill shard of this element and rarity can teach: every class's list, but no path
         skill and no retired one (owner's form prof1, D-123)."""
         return tuple(
-            s.id for s in self.skills if s.affinity == element and s.rarity == rarity and not s.path and not s.cut
+            s.id for s in self.skills if s.affinity == element and s.rarity == rarity and not s.path and not s.evolution and not s.cut
         )
 
     def god_ids(self) -> tuple[str, ...]:

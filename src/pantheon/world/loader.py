@@ -488,9 +488,12 @@ def _path_problems(data: GameData) -> list[str]:
         elif skill.classes != (owner[skill.path],):
             problems.append(f"skill {skill.id}: its classes must be exactly [{owner[skill.path]}] for path {skill.path}")
     for path, class_id in sorted(owner.items()):
-        count = sum(1 for s in data.skills if s.path == path)
+        count = sum(1 for s in data.skills if s.path == path and s.tier == 1)
         if count != 2:
             problems.append(f"path {path} of {class_id}: {count} skills, not 2")
+        for tier in sorted({s.tier for s in data.skills if s.path == path and s.tier > 1}):
+            if sum(1 for s in data.skills if s.path == path and s.tier == tier) != 1:
+                problems.append(f"path {path} of {class_id}: more than 1 Tier {tier} skill")  # D-128
     for c in data.classes:
         has_skills = any(c.id in s.classes for s in data.skills)
         if has_skills and len(c.paths) != 3:
@@ -537,6 +540,16 @@ def _evolution_problems(data: GameData, affinities: set[str], classes: set[str],
         problems += [f"evolution {e.id}: unknown stat {s}" for s in e.needs_stat if s not in get_args(Stat)]
         if e.needs_oath is not None and e.needs_oath not in oaths:
             problems.append(f"evolution {e.id}: unknown Oath {e.needs_oath}")
+    base_of = {e.id: e.from_class for e in data.evolutions}
+    for skill in data.skills:  # Evolution skills (D-128): one evolution's own, offered from Tier 2.
+        if skill.evolution is None:
+            continue
+        if skill.evolution not in base_of:
+            problems.append(f"skill {skill.id}: unknown evolution {skill.evolution}")
+        elif skill.classes != (base_of[skill.evolution],) or skill.path is not None:
+            problems.append(f"skill {skill.id}: its classes must be exactly [{base_of[skill.evolution]}] and no path")
+        if skill.tier < 2:
+            problems.append(f"skill {skill.id}: an evolution skill is Tier 2 or higher")
     return problems
 
 
