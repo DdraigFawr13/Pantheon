@@ -1,4 +1,4 @@
-"""D-128: Tier 2 class skills canon, batch 1 (Sellsword, Cutpurse, Elementalist, Votary, Hexer)."""
+"""D-128 and D-129: Tier 2 class skills canon, batches 1 and 2."""
 
 from pantheon.engine.commands import choose_class, create_character
 from pantheon.engine.progression import _offer_class_skills
@@ -10,6 +10,7 @@ from tests.engine.test_combat import DATA, RULES
 from tests.engine.test_magic import CHOICES
 
 BATCH_1 = ("sellsword", "cutpurse", "elementalist", "votary", "hexer")
+BATCH_2 = ("warden", "reaver", "wayfinder", "cantor", "arcanist")
 COST = {"uncommon": 8, "rare": 12}
 
 
@@ -17,8 +18,8 @@ def _tier_2(class_id: str) -> list:  # type: ignore[type-arg]
     return [s for s in DATA.skills if s.tier == 2 and s.classes == (class_id,)]
 
 
-def test_d128_batch_1_classes_get_class_path_and_evolution_skills() -> None:
-    for class_id in BATCH_1:
+def test_d128_d129_batch_classes_get_class_path_and_evolution_skills() -> None:
+    for class_id in BATCH_1 + BATCH_2:
         mine = _tier_2(class_id)
         cls = DATA.class_of(class_id)
         assert isinstance(cls, BaseClass)
@@ -55,9 +56,9 @@ def test_d128_every_martial_tier_2_fight_skill_has_its_own_effect() -> None:
             assert s.effects, s.id
 
 
-def test_d128_tier_2_own_effects_count() -> None:
+def test_d128_d129_tier_2_own_effects_count() -> None:
     own = [e for e in DATA.effects if e.id.startswith("own_t2_")]
-    assert len(own) == 80  # Batch 1 (D-128).
+    assert len(own) == 80 + 70  # Batch 1 (D-128), batch 2 (D-129).
 
 
 RARE_KINDS = {"detonate", "execute", "steal", "trigger", "field", "summon", "overdrive"}
