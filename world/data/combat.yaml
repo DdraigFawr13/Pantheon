@@ -123,3 +123,19 @@ traits:
   archdruid: {name: Deep Roots, pool_discount_percent: {mana: 20}}
   witherthorn: {name: Creeping Rot, curse_attack_bonus: 10}
   briarheart: {name: Bark Skin, defence_stats: [resolve, agility]}
+  # Batch 5 (D-127): Skinchanger and Hearthwright rows repeat their base fields; the other three bases have no fight row.
+  beastlord: {name: Pack Hunt, attack_bonus_per_success: 5, attack_bonus_cap: 15}
+  sylvan: {name: Green Kin, category_bonus: {survival: 10}}
+  huntsman: {name: Sworn Quarry, ambush_attack_bonus: 10, ambush_hit_multiplier: 2}
+  primal: {name: Greater Form, form_bonus: 15, form_stats: [vigor, agility], form_blocks_skills: true}
+  thornback: {name: Thornhide, form_bonus: 10, form_stats: [vigor, agility], form_blocks_skills: true, low_hp_defence_bonus: 10}
+  bloodfang: {name: Cornered Beast, form_bonus: 10, form_stats: [vigor, agility], form_blocks_skills: true, low_hp_attack_bonus: 10}
+  artisan: {name: Masterwork, category_bonus: {craft: 15}}
+  alchemist: {name: Living Draughts, category_bonus: {craft: 10, medicine: 10}}
+  seneschal: {name: Keeper of the Hearth, category_bonus: {craft: 10, persuasion: 10}}
+  forgemaster: {name: Hammer Rhythm, attack_bonus_per_success: 5, attack_bonus_cap: 15}
+  emberscribe: {name: Burning Script, pool_discount_percent: {mana: 20}}
+  anvilguard: {name: Tempered, low_hp_defence_bonus: 10}
+  mechanist: {name: Sprung Trap, curse_attack_bonus: 10}
+  saboteur: {name: Hidden Works, ambush_attack_bonus: 10, ambush_hit_multiplier: 2}
+  mastermind: {name: Calculated Odds, studied_attack_bonus: 10, studied_from_exchange: 2}
