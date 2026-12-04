@@ -495,3 +495,126 @@
   needs_oath: long_hunt
   trait: "Bark Skin: Old Growth as the Greenwarden's; unarmoured, defends with Resolve or Agility"
   blurb: "Sworn to Hurrow's Long Hunt. Wears no armour but its own bark and thorn."
+- id: beastlord
+  name: Beastlord
+  from_class: wildkin
+  primary: presence
+  secondary: agility
+  needs_stat: {presence: 45}
+  trait: "Pack Hunt: Bonded Beast as the Wildkin's; each successful exchange in a fight adds +5 to the next attack, up to +15"
+  blurb: "Every beast in the wild knows its voice. The pack presses harder with each blow that lands."
+- id: sylvan
+  name: Sylvan
+  from_class: wildkin
+  primary: presence
+  secondary: resolve
+  needs_affinity: {growth: 2}
+  trait: "Green Kin: Bonded Beast as the Wildkin's; +10 on Survival"
+  blurb: "Beast and forest both answer it. Never lost, never hungry, never alone in the wild."
+- id: huntsman
+  name: Huntsman
+  from_class: wildkin
+  primary: agility
+  secondary: presence
+  needs_oath: long_hunt
+  trait: "Sworn Quarry: Bonded Beast as the Wildkin's; +10 and double damage on the first strike against an unaware foe"
+  blurb: "Sworn to Hurrow's Long Hunt. Hunter and beast close in from two sides before the prey knows."
+- id: primal
+  name: Primal
+  from_class: skinchanger
+  primary: vigor
+  secondary: agility
+  needs_stat: {vigor: 45}
+  trait: "Greater Form: once per fight, take a beast shape: +15 on physical checks, no spells or speech until it ends"
+  blurb: "The beast is no longer a shape it borrows. It is half of what it is."
+- id: thornback
+  name: Thornback
+  from_class: skinchanger
+  primary: vigor
+  secondary: resolve
+  needs_affinity: {growth: 2}
+  trait: "Thornhide: Beast Form as the Skinchanger's; below half HP, +10 on defence"
+  blurb: "A shape of bark, horn and hide. The harder it is hit, the harder it is to hurt."
+- id: bloodfang
+  name: Bloodfang
+  from_class: skinchanger
+  primary: vigor
+  secondary: agility
+  needs_oath: long_hunt
+  trait: "Cornered Beast: Beast Form as the Skinchanger's; below half HP, +10 on attacks"
+  blurb: "Sworn to Hurrow's Long Hunt. Top of every food chain it walks into, and worst when wounded."
+- id: artisan
+  name: Artisan
+  from_class: hearthwright
+  primary: intellect
+  secondary: resolve
+  fragments_to_fuse: 2
+  needs_stat: {intellect: 45}
+  trait: "Masterwork: +15 on crafting checks; fuses shards from 2 fragments instead of 3"
+  blurb: "The maker of makers. Shards, scraps and ore come out better than they went in."
+- id: alchemist
+  name: Alchemist
+  from_class: hearthwright
+  primary: intellect
+  secondary: resolve
+  fragments_to_fuse: 2
+  needs_affinity: {life: 2}
+  trait: "Living Draughts: Kitcraft as the Hearthwright's; +10 on Medicine"
+  blurb: "Fire under the flask and life in the bottle. Its brews close wounds and cure what ails."
+- id: seneschal
+  name: Seneschal
+  from_class: hearthwright
+  primary: resolve
+  secondary: presence
+  fragments_to_fuse: 2
+  needs_oath: turning_tide
+  trait: "Keeper of the Hearth: Kitcraft as the Hearthwright's; +10 on Persuasion"
+  blurb: "Sworn to Ysmere's Turning Tide. Wherever it lights a fire, people gather and listen."
+- id: forgemaster
+  name: Forgemaster
+  from_class: runesmith
+  primary: vigor
+  secondary: intellect
+  needs_stat: {vigor: 45}
+  trait: "Hammer Rhythm: Rune-Etch as the Runesmith's; each successful exchange in a fight adds +5 to the next attack, up to +15"
+  blurb: "Fights the way it forges: blow after blow, each one landing truer."
+- id: emberscribe
+  name: Emberscribe
+  from_class: runesmith
+  primary: intellect
+  secondary: vigor
+  needs_affinity: {flame: 2}
+  trait: "Burning Script: Rune-Etch as the Runesmith's; spells cost 20 % less mana"
+  blurb: "Writes in fire as well as steel. Its runes do the casting for it."
+- id: anvilguard
+  name: Anvilguard
+  from_class: runesmith
+  primary: vigor
+  secondary: resolve
+  needs_oath: held_line
+  trait: "Tempered: Rune-Etch as the Runesmith's; below half HP, +10 on defence"
+  blurb: "Sworn to Kaul's Held Line. Bearer of arms it forged itself, and they do not fail it."
+- id: mechanist
+  name: Mechanist
+  from_class: gearwright
+  primary: intellect
+  secondary: agility
+  needs_stat: {intellect: 45}
+  trait: "Sprung Trap: Contraption as the Gearwright's; once per fight, snare one foe: -10 on all its checks"
+  blurb: "The siege-engineer of old. Every fight is a machine, and it knows where the gears catch."
+- id: saboteur
+  name: Saboteur
+  from_class: gearwright
+  primary: agility
+  secondary: intellect
+  needs_affinity: {shadow: 2}
+  trait: "Hidden Works: Contraption as the Gearwright's; +10 and double damage on the first strike against an unaware foe"
+  blurb: "Devices no one sees until they go off. The first anyone knows of it is the snap."
+- id: mastermind
+  name: Mastermind
+  from_class: gearwright
+  primary: intellect
+  secondary: presence
+  needs_oath: fair_wager
+  trait: "Calculated Odds: Contraption as the Gearwright's; from the second exchange of a fight, +10 on attacks"
+  blurb: "Sworn to Drovash's Fair Wager. Watches one exchange, works the odds, then springs the plan."

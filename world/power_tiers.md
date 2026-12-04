@@ -177,8 +177,21 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Archdruid | Greenwarden | Resolve / Agility | Resolve 45 | **Deep Roots:** Old Growth; spells cost 20 % less mana |
 | Witherthorn | Greenwarden | Resolve / Intellect | Death 2 | **Creeping Rot:** Old Growth; once per fight, rot one foe: -10 on all its checks |
 | Briarheart | Greenwarden | Resolve / Agility | Long Hunt Oath | **Bark Skin:** Old Growth; unarmoured, defends with Resolve or Agility |
-
-The other 5 base classes' evolutions come in a later batch.
+| Beastlord | Wildkin | Presence / Agility | Presence 45 | **Pack Hunt:** Bonded Beast; each successful exchange in a fight adds +5 to the next attack, up to +15 |
+| Sylvan | Wildkin | Presence / Resolve | Growth 2 | **Green Kin:** Bonded Beast; +10 on Survival |
+| Huntsman | Wildkin | Agility / Presence | Long Hunt Oath | **Sworn Quarry:** Bonded Beast; +10 and double damage on the first strike against an unaware foe |
+| Primal | Skinchanger | Vigor / Agility | Vigor 45 | **Greater Form:** once per fight, take a beast shape: +15 on physical checks, no spells or speech until it ends |
+| Thornback | Skinchanger | Vigor / Resolve | Growth 2 | **Thornhide:** Beast Form; below half HP, +10 on defence |
+| Bloodfang | Skinchanger | Vigor / Agility | Long Hunt Oath | **Cornered Beast:** Beast Form; below half HP, +10 on attacks |
+| Artisan | Hearthwright | Intellect / Resolve | Intellect 45 | **Masterwork:** +15 on crafting checks; fuses shards from 2 fragments instead of 3 |
+| Alchemist | Hearthwright | Intellect / Resolve | Life 2 | **Living Draughts:** Kitcraft; +10 on Medicine |
+| Seneschal | Hearthwright | Resolve / Presence | Turning Tide Oath | **Keeper of the Hearth:** Kitcraft; +10 on Persuasion |
+| Forgemaster | Runesmith | Vigor / Intellect | Vigor 45 | **Hammer Rhythm:** Rune-Etch; each successful exchange in a fight adds +5 to the next attack, up to +15 |
+| Emberscribe | Runesmith | Intellect / Vigor | Flame 2 | **Burning Script:** Rune-Etch; spells cost 20 % less mana |
+| Anvilguard | Runesmith | Vigor / Resolve | Held Line Oath | **Tempered:** Rune-Etch; below half HP, +10 on defence |
+| Mechanist | Gearwright | Intellect / Agility | Intellect 45 | **Sprung Trap:** Contraption; once per fight, snare one foe: -10 on all its checks |
+| Saboteur | Gearwright | Agility / Intellect | Shadow 2 | **Hidden Works:** Contraption; +10 and double damage on the first strike against an unaware foe |
+| Mastermind | Gearwright | Intellect / Presence | Fair Wager Oath | **Calculated Odds:** Contraption; from the second exchange of a fight, +10 on attacks |
 
 **Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
 
