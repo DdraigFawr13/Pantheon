@@ -33,7 +33,8 @@ TIER_2 = (
 
 
 def _sim(skills: tuple[Skill, ...], level: int, class_id: str = "sellsword") -> Simulation:
-    rules = dataclasses.replace(RULES, data=DATA.model_copy(update={"skills": (*DATA.skills, *skills)}))
+    tier_1 = tuple(s for s in DATA.skills if s.tier == 1)  # Canon Tier 2 lists aside: only the fixture's.
+    rules = dataclasses.replace(RULES, data=DATA.model_copy(update={"skills": (*tier_1, *skills)}))
     sim = Simulation(GameState(), RngStreams.from_seed(3), rules, 1)
     create_character(sim, CHOICES)
     choose_class(sim, "sellsword")

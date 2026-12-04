@@ -65,7 +65,7 @@ def test_j1_renamed_and_cut(world: World) -> None:
 
 def test_s1_every_workshop_skill_loaded() -> None:
     assert len(EXPORT) == 466
-    loaded = {s.id: s for s in DATA.skills}
+    loaded = {s.id: s for s in DATA.skills if s.tier == 1}  # Tier 2 lists: D-128
     for row in EXPORT:
         skill = loaded[row["id"]]
         assert (skill.name, skill.form, skill.rarity, skill.affinity) == (
@@ -89,12 +89,12 @@ def test_s1_paths_three_per_class_two_skills_each() -> None:
         ]
         assert len(paths) == 3
         for p in paths:
-            owned = [s for s in DATA.skills if s.path == p.id]
+            owned = [s for s in DATA.skills if s.path == p.id and s.tier == 1]
             assert len(owned) == 2 and all(s.classes == (entry["class"],) for s in owned)
 
 
 def test_s1_no_path_skill_offered_before_paths() -> None:
-    path_ids = {s.id for s in DATA.skills if s.path}
+    path_ids = {s.id for s in DATA.skills if s.path and s.tier == 1}
     assert len(path_ids) == 150
     for class_id in ("sellsword", "cantor", "elementalist"):
         for seed in range(20):
