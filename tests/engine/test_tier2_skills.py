@@ -57,4 +57,17 @@ def test_d128_every_martial_tier_2_fight_skill_has_its_own_effect() -> None:
 
 def test_d128_tier_2_own_effects_count() -> None:
     own = [e for e in DATA.effects if e.id.startswith("own_t2_")]
-    assert len(own) == 49  # Batch 1 (D-128).
+    assert len(own) == 80  # Batch 1 (D-128).
+
+
+RARE_KINDS = {"detonate", "execute", "steal", "trigger", "field", "summon", "overdrive"}
+
+
+def test_d128_every_rare_skill_uses_a_rare_kind_and_no_uncommon_does() -> None:
+    """Owner form t2s1b: a Rare skill does something new, not just bigger numbers."""
+    for s in DATA.skills:
+        kinds = {e.kind for e in DATA.effects if e.id in s.effects}
+        if s.rarity == "rare":
+            assert kinds & RARE_KINDS, s.id
+        else:
+            assert not kinds & RARE_KINDS, s.id
