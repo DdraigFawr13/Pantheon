@@ -194,3 +194,83 @@
 - {id: own_x_gearwright_shock_jar, affinity: storm, name: Thunderjar, kind: extra_hit, params: {hits: 1}, grows: {}}
 - {id: own_x_arcanist_collapse, affinity: space, name: Collapse, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_x_hexer_poppet, affinity: binding, name: Poppet, kind: tether, params: {hits: 1}, grows: {hits: 1}}
+- {id: own_t2_sellsword_ruin_stroke, affinity: iron, name: Ruin Stroke, kind: steal, params: {condition: disarmed, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_sellsword_ironclad, affinity: iron, name: Ironclad, kind: trigger, params: {"on": struck, window: 3, condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_t2_sellsword_unbroken, affinity: martial, name: Unbroken, kind: trigger, params: {"on": downed, window: 3, heal_percent: 25}, grows: {}}
+- {id: own_t2_sellsword_headlong, affinity: martial, name: Bull Rush, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_t2_sellsword_headlong_2, affinity: martial, name: Bull Rush, kind: overdrive, params: {hp_percent: 10, multiplier: 2}, grows: {}}
+- {id: own_t2_sellsword_pommel_blow, affinity: martial, name: Pommel Blow, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {}}
+- {id: own_t2_sellsword_answering_blade, affinity: martial, name: Answering Blade, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_t2_sellsword_answering_blade_2, affinity: martial, name: Answering Blade, kind: trigger, params: {"on": struck, window: 2, hits: 1, condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_t2_sellsword_reaping_circle, affinity: martial, name: Reaping Circle, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_t2_sellsword_reaping_circle_2, affinity: martial, name: Reaping Circle, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_sellsword_living_shield, affinity: martial, name: Living Shield, kind: bonus, params: {stat: defence, amount: 20, exchanges: 2}, grows: {}}
+- {id: own_t2_sellsword_living_shield_2, affinity: martial, name: Living Shield, kind: trigger, params: {"on": struck, window: 2, hits: 1, condition: shaken, exchanges: 2}, grows: {}}
+- {id: own_t2_sellsword_last_lesson, affinity: martial, name: Final Cut, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_t2_sellsword_last_lesson_2, affinity: martial, name: Final Cut, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_sellsword_burning_steel, affinity: flame, name: Burning Steel, kind: detonate, params: {condition: burning, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_sellsword_stand_unbowed, affinity: martial, name: Rooted, kind: bonus, params: {stat: defence, amount: 40, exchanges: 1}, grows: {}}
+- {id: own_t2_sellsword_stand_unbowed_2, affinity: martial, name: Rooted, kind: overdrive, params: {hp_percent: 25, multiplier: 2}, grows: {}}
+- {id: own_t2_cutpurse_low_blow, affinity: martial, name: Low Blow, kind: condition, params: {condition: prone, exchanges: 1}, grows: {}}
+- {id: own_t2_cutpurse_mantle_of_dusk, affinity: shadow, name: Mantle of Dusk, kind: field, params: {exchanges: 3, condition: frightened, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_cutpurse_lights_out, affinity: shadow, name: Blackout, kind: field, params: {exchanges: fight, condition: blinded, stat: attack, amount: 20}, grows: {}}
+- {id: own_t2_cutpurse_fetch, affinity: shadow, name: Shadow Double, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_t2_cutpurse_fetch_2, affinity: shadow, name: Shadow Double, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_cutpurse_cut_and_run, affinity: martial, name: Cut and Run, kind: steal, params: {condition: prone, exchanges: 1, stat: defence, amount: 30}, grows: {}}
+- {id: own_t2_cutpurse_mercy_stroke, affinity: martial, name: Mercy Stroke, kind: extra_hit, params: {hits: 2, when: {target_has: frightened}}, grows: {}}
+- {id: own_t2_cutpurse_mercy_stroke_2, affinity: martial, name: Mercy Stroke, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_cutpurse_stolen_life, affinity: shadow, name: Second Skin, kind: field, params: {exchanges: 2, condition: confused}, grows: {}}
+- {id: own_t2_cutpurse_kestrel_drop, affinity: martial, name: Kestrel Drop, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_t2_cutpurse_kestrel_drop_2, affinity: martial, name: Kestrel Drop, kind: trigger, params: {"on": struck, window: 1, hits: 1, condition: prone, exchanges: 1}, grows: {}}
+- {id: own_t2_cutpurse_open_vein, affinity: martial, name: Open Vein, kind: detonate, params: {condition: bleeding, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_cutpurse_open_vein_2, affinity: martial, name: Open Vein, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
+- {id: own_t2_cutpurse_gone_on_the_wind, affinity: wind, name: Gone on the Wind, kind: field, params: {exchanges: 2, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_cutpurse_every_price, affinity: shadow, name: The Asking Price, kind: steal, params: {condition: shaken, exchanges: 2, stat: attack, amount: 20}, grows: {}}
+- {id: own_t2_elementalist_wildfire, affinity: flame, name: Wildfire, kind: detonate, params: {condition: burning, hits_per: 1, max: 5}, grows: {}}
+- {id: own_t2_elementalist_mantle_of_embers, affinity: flame, name: Ember Cloak, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: burning, exchanges: 3}, grows: {}}
+- {id: own_t2_elementalist_killing_frost, affinity: frost, name: Killing Frost, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_elementalist_white_wall, affinity: frost, name: Rime Wall, kind: field, params: {exchanges: 3, condition: chilled}, grows: {}}
+- {id: own_t2_elementalist_skyfall, affinity: storm, name: Skyfall, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_elementalist_crown_of_sparks, affinity: storm, name: Crown of Sparks, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: held, exchanges: 2}, grows: {}}
+- {id: own_t2_elementalist_mountains_fist, affinity: stone, name: "Mountain's Fist", kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_elementalist_statue, affinity: stone, name: Granite Skin, kind: trigger, params: {"on": downed, window: 3, heal_percent: 20}, grows: {}}
+- {id: own_t2_elementalist_gale_force, affinity: wind, name: Gale Force, kind: steal, params: {condition: prone, exchanges: 2, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_elementalist_gale_force_2, affinity: wind, name: Gale Force, kind: chain, params: {foes: 1}, grows: {}}
+- {id: own_t2_elementalist_skywalk, affinity: wind, name: Updraft, kind: trigger, params: {"on": struck, window: 2, condition: prone, exchanges: 2}, grows: {}}
+- {id: own_t2_elementalist_breaking_wave, affinity: tide, name: Breaking Wave, kind: detonate, params: {condition: prone, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_elementalist_wellspring, affinity: tide, name: Wellspring, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_elementalist_funeral_pyre, affinity: flame, name: Funeral Pyre, kind: condition, params: {condition: burning, exchanges: 3}, grows: {}}
+- {id: own_t2_elementalist_funeral_pyre_2, affinity: flame, name: Funeral Pyre, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_elementalist_maelstrom, affinity: tide, name: Maelstrom, kind: field, params: {exchanges: 3, condition: prone}, grows: {}}
+- {id: own_t2_elementalist_landslide, affinity: stone, name: Landslide, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_t2_elementalist_landslide_2, affinity: stone, name: Landslide, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_elementalist_prism, affinity: martial, name: Prismatic Bolt, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_t2_elementalist_prism_2, affinity: martial, name: Prismatic Bolt, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_elementalist_heavens_brand, affinity: storm, name: "Heaven's Brand", kind: detonate, params: {condition: held, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_elementalist_black_ice, affinity: frost, name: Black Ice, kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_elementalist_sandstorm, affinity: wind, name: Sandstorm, kind: field, params: {exchanges: 3, condition: blinded}, grows: {}}
+- {id: own_t2_votary_rekindle, affinity: life, name: Rekindle, kind: trigger, params: {"on": downed, window: 3, heal_percent: 50}, grows: {}}
+- {id: own_t2_votary_halo, affinity: light, name: Halo, kind: trigger, params: {"on": struck, window: 2, condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_t2_votary_lance_of_dawn, affinity: light, name: Lance of Dawn, kind: detonate, params: {condition: blinded, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_votary_last_breath, affinity: life, name: Last Breath, kind: trigger, params: {"on": downed, window: 20, heal_percent: 30}, grows: {}}
+- {id: own_t2_votary_hush, affinity: life, name: Hush, kind: condition, params: {condition: lulled, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_votary_miracle, affinity: life, name: Miracle, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_votary_hammer_of_mercy, affinity: life, name: Hammer of Mercy, kind: drain, params: {percent: 12}, grows: {}}
+- {id: own_t2_votary_hammer_of_mercy_2, affinity: life, name: Hammer of Mercy, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_votary_severance, affinity: light, name: Severance, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_votary_high_feast, affinity: life, name: High Feast, kind: field, params: {exchanges: fight, stat: check, amount: 10}, grows: {}}
+- {id: own_t2_votary_daybreak, affinity: light, name: Daybreak, kind: steal, params: {condition: blinded, exchanges: 3, stat: attack, amount: 20}, grows: {}}
+- {id: own_t2_votary_final_rites, affinity: life, name: Last Rites, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_hexer_blight, affinity: binding, name: Blight, kind: overdrive, params: {hp_percent: 10, multiplier: 2}, grows: {}}
+- {id: own_t2_hexer_hangmans_knot, affinity: binding, name: "Hangman's Knot", kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_hexer_mirror_of_spite, affinity: binding, name: Mirror of Spite, kind: trigger, params: {"on": struck, window: 2, condition: cursed, exchanges: 20}, grows: {}}
+- {id: own_t2_hexer_witchs_ring, affinity: binding, name: "Witch's Ring", kind: field, params: {exchanges: 3, condition: cursed}, grows: {}}
+- {id: own_t2_hexer_turnabout, affinity: binding, name: Reversal, kind: condition, params: {condition: held, exchanges: 1}, grows: {}}
+- {id: own_t2_hexer_withering, affinity: binding, name: Withering, kind: detonate, params: {condition: cursed, hits_per: 1, max: 3}, grows: {}}
+- {id: own_t2_hexer_patrons_due, affinity: binding, name: "Patron's Due", kind: bonus, params: {stat: check, amount: 20, exchanges: 2}, grows: {}}
+- {id: own_t2_hexer_patrons_due_2, affinity: binding, name: "Patron's Due", kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_hexer_puppet_strings, affinity: binding, name: Marionette, kind: steal, params: {condition: confused, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_hexer_bane, affinity: binding, name: Bane, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_hexer_dusk_chains, affinity: shadow, name: Dusk Chains, kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_hexer_pound_of_flesh, affinity: binding, name: Pound of Flesh, kind: extra_hit, params: {hits: 2, when: {}}, grows: {}}
+- {id: own_t2_hexer_pound_of_flesh_2, affinity: binding, name: Pound of Flesh, kind: overdrive, params: {hp_percent: 10, multiplier: 2}, grows: {}}

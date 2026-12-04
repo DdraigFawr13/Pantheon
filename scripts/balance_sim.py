@@ -119,14 +119,18 @@ def loadouts_for(data: GameData, only: Sequence[str] = ()) -> list[Loadout]:
         mine = [
             s
             for s in data.skills
-            if cls.id in s.classes and not s.path and s.form in FIGHT_FORMS and s.affinity in (None, affinity)
+            if cls.id in s.classes
+            and not s.path
+            and s.tier == 1
+            and s.form in FIGHT_FORMS
+            and s.affinity in (None, affinity)
         ]
         own = [s.id for s in mine[:2]]
         attack = next((s.id for s in mine if s.form in ATTACK_FORMS), None)
         if attack is not None and not any(s.form in ATTACK_FORMS for s in mine[:2]):
             own[-1] = attack  # D-112: every loadout holds one attack skill if its class has one.
         for path in cls.paths:
-            theirs = [s.id for s in data.skills if s.path == path.id][:2]
+            theirs = [s.id for s in data.skills if s.path == path.id and s.tier == 1][:2]
             found.append(Loadout(cls.id, path.id, tuple(own + theirs)))
     return found
 

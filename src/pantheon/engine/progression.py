@@ -99,15 +99,21 @@ def offer_missed_picks(sim: Simulation) -> None:
 def _offer_class_skills(sim: Simulation) -> None:
     state = sim.state
     mine = _class_ids(state, sim.rules.data)  # An evolved character keeps its base class's skills (D-099).
-    pool = [
-        s.id
+    open_skills = [
+        s
         for s in sim.rules.data.skills
         if mine & set(s.classes)
         and not s.cut  # Never offered, though held ones stay (D-099 (6)).
         and (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
+        and (s.evolution is None or s.evolution == state.class_id)  # Only that evolution's (D-128).
         and s.id not in state.skills
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
+        and s.tier <= max(1, state.tier)
     ]
+    # The highest tier's list that still has skills to offer: Tier 2 offers Tier 2 skills, and falls back
+    # to the tier below only once its own list runs dry (D-128).
+    top = max((s.tier for s in open_skills), default=1)
+    pool = [s.id for s in open_skills if s.tier == top]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})

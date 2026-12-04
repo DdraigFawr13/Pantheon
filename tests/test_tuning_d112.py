@@ -15,8 +15,10 @@ __all__ = ["force"]
 CANON = replace(RULES, data=DATA)
 AFFINITIES = {a for a in (*DATA.affinities.basic, *DATA.affinities.rare)}
 MARTIAL_PATH = [
-    s for s in DATA.skills if s.path and s.affinity is None and s.form not in ("sense", "shape") and not s.cut
-]
+    s
+    for s in DATA.skills
+    if s.path and s.affinity is None and s.form not in ("sense", "shape") and not s.cut and s.tier == 1
+]  # Tier 2 path skills (D-128) are checked in test_tier2_skills.
 
 
 def test_d112_every_martial_path_fight_skill_has_its_own_effect() -> None:

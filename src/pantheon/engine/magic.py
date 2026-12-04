@@ -84,12 +84,12 @@ def bonuses(
         found += [
             (e.name, int(e.params["amount"]))
             for e in fight.self_effects
-            if e.kind == "bonus" and e.params.get("stat") == "attack" and e.left > 0
+            if e.kind in ("bonus", "field") and e.params.get("stat") == "attack" and e.left > 0
         ]
     found += [  # A `check` bonus (Ancestor) helps every check the character makes in the fight (D-103).
         (e.name, int(e.params["amount"]))
         for e in fight.self_effects
-        if e.kind == "bonus" and e.params.get("stat") == "check" and e.left > 0
+        if e.kind in ("bonus", "field") and e.params.get("stat") == "check" and e.left > 0
     ]
     used = skill_data(state, data, skill)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
@@ -369,7 +369,7 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
             + sum(
                 int(e.params["amount"])
                 for e in state.fight.self_effects
-                if e.kind == "bonus" and e.params.get("stat") == "mend" and e.left > 0
+                if e.kind in ("bonus", "field") and e.params.get("stat") == "mend" and e.left > 0
             ),
             _CAPS["mend_percent"],
         )
