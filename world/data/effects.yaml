@@ -274,3 +274,73 @@
 - {id: own_t2_hexer_dusk_chains, affinity: shadow, name: Dusk Chains, kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 20}, grows: {}}
 - {id: own_t2_hexer_pound_of_flesh, affinity: binding, name: Pound of Flesh, kind: extra_hit, params: {hits: 2, when: {}}, grows: {}}
 - {id: own_t2_hexer_pound_of_flesh_2, affinity: binding, name: Pound of Flesh, kind: overdrive, params: {hp_percent: 10, multiplier: 2}, grows: {}}
+- {id: own_t2_warden_dig_in, affinity: martial, name: Set Your Feet, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_warden_mire, affinity: stone, name: Mire, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_warden_mountains_answer, affinity: stone, name: Rockfall, kind: trigger, params: {"on": struck, window: 3, hits: 2}, grows: {}}
+- {id: own_t2_warden_menhir, affinity: stone, name: Menhir, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_warden_groundswell, affinity: stone, name: Groundswell, kind: field, params: {exchanges: 2, condition: prone}, grows: {}}
+- {id: own_t2_warden_hammerfall, affinity: martial, name: Groundfall, kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_warden_basilisk_skin, affinity: stone, name: Basilisk Skin, kind: trigger, params: {"on": struck, window: 3, condition: held, exchanges: 2}, grows: {}}
+- {id: own_t2_warden_not_today, affinity: martial, name: Unyielding, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_warden_not_today_2, affinity: martial, name: Unyielding, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_warden_palisade, affinity: stone, name: Palisade, kind: field, params: {exchanges: 2, condition: held}, grows: {}}
+- {id: own_t2_warden_mountainheart, affinity: stone, name: Mountainheart, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_warden_anvil_blow, affinity: martial, name: Anvil Blow, kind: steal, params: {condition: sundered, exchanges: 2, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_warden_line_unbroken, affinity: martial, name: Line Unbroken, kind: bonus, params: {stat: defence, amount: 20, exchanges: 2}, grows: {}}
+- {id: own_t2_warden_line_unbroken_2, affinity: martial, name: Line Unbroken, kind: trigger, params: {"on": struck, window: 2, hits: 2, condition: shaken, exchanges: 2}, grows: {}}
+- {id: own_t2_reaver_gut_hook, affinity: martial, name: Gut Hook, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_reaver_hot_blood, affinity: blood, name: Hot Blood, kind: regrow, params: {percent: 4, exchanges: 2}, grows: {percent: 2}}
+- {id: own_t2_reaver_red_harvest, affinity: blood, name: Red Harvest, kind: detonate, params: {condition: bleeding, hits_per: 2, max: 6}, grows: {}}
+- {id: own_t2_reaver_red_harvest_2, affinity: blood, name: Red Harvest, kind: drain, params: {percent: 8}, grows: {}}
+- {id: own_t2_reaver_crimson_spear, affinity: blood, name: Crimson Spear, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_reaver_red_haze, affinity: blood, name: Red Haze, kind: field, params: {exchanges: 3, condition: shaken, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_reaver_bloodkin, affinity: blood, name: Blood Echo, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_reaver_red_ruin, affinity: martial, name: Red Ruin, kind: execute, params: {at_most: 2}, grows: {}}
+- {id: own_t2_reaver_red_ruin_2, affinity: martial, name: Red Ruin, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_reaver_headsmans_due, affinity: martial, name: "Headsman's Due", kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_reaver_scab_mail, affinity: blood, name: Barbed Hide, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_reaver_scab_mail_2, affinity: blood, name: Barbed Hide, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: bleeding, exchanges: 3}, grows: {}}
+- {id: own_t2_reaver_bloodtide, affinity: blood, name: Bloodtide, kind: bonus, params: {stat: attack, amount: 30, exchanges: 1}, grows: {}}
+- {id: own_t2_reaver_bloodtide_2, affinity: blood, name: Bloodtide, kind: overdrive, params: {hp_percent: 25, multiplier: 2}, grows: {}}
+- {id: own_t2_reaver_maul, affinity: martial, name: Savage, kind: steal, params: {condition: prone, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_reaver_blood_leash, affinity: blood, name: Blood Leash, kind: steal, params: {condition: bleeding, exchanges: 3, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_wayfinder_leg_shot, affinity: martial, name: Leg Shot, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_wayfinder_arrowrain, affinity: martial, name: Arrowrain, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_t2_wayfinder_arrowrain_2, affinity: martial, name: Arrowrain, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_wayfinder_dust_devil, affinity: wind, name: Eye of the Gale, kind: field, params: {exchanges: 3, condition: blinded, stat: defence, amount: 10}, grows: {}}
+- {id: own_t2_wayfinder_called_shot, affinity: martial, name: Called Shot, kind: steal, params: {condition: disarmed, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_wayfinder_hawk_on_the_wind, affinity: wind, name: Skyhunter, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_wayfinder_heartseeker, affinity: martial, name: Heartseeker, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_t2_wayfinder_heartseeker_2, affinity: martial, name: Heartseeker, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_wayfinder_slipstream, affinity: wind, name: Slipstream, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_t2_wayfinder_slipstream_2, affinity: wind, name: Slipstream, kind: trigger, params: {"on": struck, window: 2, hits: 1}, grows: {}}
+- {id: own_t2_wayfinder_ghost_trail, affinity: martial, name: Ghost Trail, kind: field, params: {exchanges: 2, condition: confused, stat: defence, amount: 20}, grows: {}}
+- {id: own_t2_wayfinder_foreseen, affinity: martial, name: Foreseen, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: prone, exchanges: 1}, grows: {}}
+- {id: own_t2_wayfinder_downdraft, affinity: wind, name: Downdraft, kind: detonate, params: {condition: prone, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_wayfinder_one_more_road, affinity: wind, name: Long Road, kind: trigger, params: {"on": downed, window: 3, heal_percent: 25}, grows: {}}
+- {id: own_t2_cantor_sour_note, affinity: song, name: Discord, kind: condition, params: {condition: confused, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_cantor_descant, affinity: song, name: Counter-Melody, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: own_t2_cantor_crescendo, affinity: song, name: Crescendo, kind: detonate, params: {condition: dismayed, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_cantor_cradlesong, affinity: song, name: Cradlesong, kind: field, params: {exchanges: 2, condition: lulled}, grows: {}}
+- {id: own_t2_cantor_echoing_choir, affinity: song, name: Second Voice, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_cantor_stolen_song, affinity: song, name: Stolen Song, kind: steal, params: {condition: dismayed, exchanges: 3, stat: check, amount: 15}, grows: {}}
+- {id: own_t2_cantor_battle_hymn, affinity: song, name: Battle Hymn, kind: steal, params: {condition: shaken, exchanges: 3, stat: attack, amount: 20}, grows: {}}
+- {id: own_t2_cantor_battle_hymn_2, affinity: song, name: Battle Hymn, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_t2_cantor_requiem, affinity: song, name: Requiem, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_cantor_soft_answer, affinity: song, name: Velvet Word, kind: trigger, params: {"on": struck, window: 3, condition: lulled, exchanges: 2}, grows: {}}
+- {id: own_t2_cantor_showstopper, affinity: song, name: Showstopper, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_cantor_endless_refrain, affinity: song, name: Endless Refrain, kind: field, params: {exchanges: 4, condition: dismayed}, grows: {}}
+- {id: own_t2_cantor_bell_of_truth, affinity: song, name: Bell of Truth, kind: detonate, params: {condition: shaken, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_arcanist_shear, affinity: space, name: Shear, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_t2_arcanist_singularity, affinity: space, name: Singularity, kind: detonate, params: {condition: confused, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_arcanist_labyrinth, affinity: space, name: Labyrinth, kind: field, params: {exchanges: 3, condition: confused}, grows: {}}
+- {id: own_t2_arcanist_inside_out, affinity: space, name: Unfold, kind: steal, params: {condition: sundered, exchanges: 2, stat: attack, amount: 20}, grows: {}}
+- {id: own_t2_arcanist_recursion, affinity: space, name: Recursion, kind: trigger, params: {"on": struck, window: 3, hits: 2}, grows: {}}
+- {id: own_t2_arcanist_sentinel_sigil, affinity: space, name: Sentinel Sigil, kind: bonus, params: {stat: defence, amount: 10, exchanges: fight}, grows: {}}
+- {id: own_t2_arcanist_sentinel_sigil_2, affinity: space, name: Sentinel Sigil, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_arcanist_phantom_host, affinity: mind, name: Phantom Host, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_arcanist_elsewhere, affinity: space, name: Elsewhere, kind: trigger, params: {"on": struck, window: 2, hits: 1, condition: prone, exchanges: 2}, grows: {}}
+- {id: own_t2_arcanist_erasure, affinity: space, name: Erasure, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_arcanist_starfall, affinity: space, name: Starfall, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_t2_arcanist_starfall_2, affinity: space, name: Starfall, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_arcanist_safe_harbour, affinity: space, name: Safe Harbour, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
