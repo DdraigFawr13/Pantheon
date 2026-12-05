@@ -344,3 +344,71 @@
 - {id: own_t2_arcanist_starfall, affinity: space, name: Starfall, kind: chain, params: {foes: 2}, grows: {}}
 - {id: own_t2_arcanist_starfall_2, affinity: space, name: Starfall, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
 - {id: own_t2_arcanist_safe_harbour, affinity: space, name: Safe Harbour, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_spellblade_hot_steel, affinity: flame, name: Hot Steel, kind: condition, params: {condition: burning, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_spellblade_heat_shimmer, affinity: flame, name: Heat Shimmer, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: own_t2_spellblade_flashpoint, affinity: flame, name: Flashpoint, kind: detonate, params: {condition: burning, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_spellblade_wildfire_cut, affinity: flame, name: Wildfire Cut, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_spellblade_burning_ground, affinity: flame, name: Burning Ground, kind: field, params: {exchanges: 3, condition: burning}, grows: {}}
+- {id: own_t2_spellblade_draw_the_heat, affinity: flame, name: Draw the Heat, kind: steal, params: {condition: chilled, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_spellblade_wheel_of_sparks, affinity: flame, name: Wheel of Sparks, kind: extra_move, params: {}, grows: {}}
+- {id: own_t2_spellblade_wheel_of_sparks_2, affinity: flame, name: Wheel of Sparks, kind: trigger, params: {"on": struck, window: 2, condition: burning, exchanges: 3}, grows: {}}
+- {id: own_t2_spellblade_living_rune, affinity: flame, name: Living Rune, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_spellblade_scald, affinity: flame, name: Scald, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_spellblade_scald_2, affinity: flame, name: Scald, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: burning, exchanges: 2}, grows: {}}
+- {id: own_t2_spellblade_white_heat, affinity: flame, name: White Heat, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_spellblade_glint, affinity: martial, name: Glint, kind: steal, params: {condition: blinded, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_spellblade_watchfire, affinity: flame, name: Watchfire, kind: field, params: {exchanges: 3, condition: blinded, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_wildblood_stormcrown, affinity: storm, name: Stormcrown, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_wildblood_ball_lightning, affinity: storm, name: Ball Lightning, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_wildblood_discharge, affinity: storm, name: Discharge, kind: detonate, params: {condition: held, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_wildblood_thundercloud, affinity: storm, name: Thundercloud, kind: field, params: {exchanges: 2, condition: held}, grows: {}}
+- {id: own_t2_wildblood_blood_lightning, affinity: storm, name: Blood Lightning, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_wildblood_thunderling, affinity: storm, name: Thunderling, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_wildblood_thunderling_2, affinity: storm, name: Thunderling, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_wildblood_ride_the_bolt, affinity: storm, name: Ride the Bolt, kind: trigger, params: {"on": struck, window: 2, hits: 1, condition: held, exchanges: 1}, grows: {}}
+- {id: own_t2_wildblood_mad_spark, affinity: storm, name: Mad Spark, kind: steal, params: {condition: confused, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_wildblood_second_heartbeat, affinity: storm, name: Second Heartbeat, kind: regrow, params: {percent: 6, exchanges: 2}, grows: {}}
+- {id: own_t2_wildblood_second_heartbeat_2, affinity: storm, name: Second Heartbeat, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_wildblood_overflow, affinity: storm, name: Overflow, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_wildblood_pull_under, affinity: storm, name: Pull Under, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_wildblood_dead_calm, affinity: storm, name: Dead Calm, kind: field, params: {exchanges: 3, condition: lulled}, grows: {}}
+- {id: own_t2_seer_not_there, affinity: mind, name: Not There, kind: slip, params: {blows: 1}, grows: {blows: 1}}
+- {id: own_t2_seer_bad_omen, affinity: mind, name: Bad Omen, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_seer_breaking_point, affinity: mind, name: Breaking Point, kind: detonate, params: {condition: shaken, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_seer_thousand_futures, affinity: mind, name: Thousand Futures, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_seer_stolen_sleep, affinity: mind, name: Stolen Sleep, kind: steal, params: {condition: lulled, exchanges: 2, stat: check, amount: 15}, grows: {}}
+- {id: own_t2_seer_ill_stars, affinity: mind, name: Ill Stars, kind: field, params: {exchanges: 3, condition: dismayed}, grows: {}}
+- {id: own_t2_seer_not_my_death, affinity: mind, name: Not My Death, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_seer_night_visitor, affinity: mind, name: Night Visitor, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_seer_laid_bare, affinity: mind, name: Laid Bare, kind: steal, params: {condition: sundered, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_seer_death_omen, affinity: mind, name: Death Omen, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_seer_already_elsewhere, affinity: mind, name: Already Elsewhere, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: confused, exchanges: 2}, grows: {}}
+- {id: own_t2_seer_doom_bell, affinity: mind, name: Doom Bell, kind: field, params: {exchanges: 2, condition: frightened}, grows: {}}
+- {id: own_t2_inquisitor_accusation, affinity: light, name: Accusation, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_inquisitor_conviction, affinity: light, name: Conviction, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_inquisitor_verdict, affinity: light, name: Verdict, kind: detonate, params: {condition: blinded, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_inquisitor_inquest, affinity: light, name: Inquest, kind: steal, params: {condition: held, exchanges: 2, stat: check, amount: 15}, grows: {}}
+- {id: own_t2_inquisitor_blazing_halo, affinity: light, name: Blazing Halo, kind: field, params: {exchanges: 3, condition: blinded}, grows: {}}
+- {id: own_t2_inquisitor_witness, affinity: light, name: Witness, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_inquisitor_witness_2, affinity: light, name: Witness, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_inquisitor_purge, affinity: martial, name: Purge, kind: detonate, params: {condition: cursed, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_inquisitor_caught_out, affinity: light, name: Caught Out, kind: field, params: {exchanges: 3, condition: sundered}, grows: {}}
+- {id: own_t2_inquisitor_holy_fury, affinity: light, name: Holy Fury, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_inquisitor_final_word, affinity: light, name: Final Word, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_inquisitor_confession, affinity: light, name: Confession, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: dismayed, exchanges: 3}, grows: {}}
+- {id: own_t2_inquisitor_gavel, affinity: martial, name: Gavel, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_fistsworn_leg_sweep, affinity: martial, name: Leg Sweep, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_fistsworn_rooted_stance, affinity: martial, name: Rooted Stance, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_fistsworn_hollow_strike, affinity: martial, name: Hollow Strike, kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_fistsworn_stolen_footing, affinity: wind, name: Stolen Footing, kind: steal, params: {condition: prone, exchanges: 2, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_fistsworn_wind_twin, affinity: wind, name: Wind Twin, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_fistsworn_spent_breath, affinity: martial, name: Spent Breath, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_t2_fistsworn_spent_breath_2, affinity: martial, name: Spent Breath, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_fistsworn_turned_force, affinity: martial, name: Turned Force, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: prone, exchanges: 1}, grows: {}}
+- {id: own_t2_fistsworn_blur, affinity: martial, name: Blur, kind: extra_hit, params: {hits: 1}, grows: {}}
+- {id: own_t2_fistsworn_blur_2, affinity: martial, name: Blur, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_fistsworn_wait_it_out, affinity: martial, name: Wait It Out, kind: field, params: {exchanges: 3, condition: withered, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_fistsworn_unbroken_form, affinity: martial, name: Unbroken Form, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_fistsworn_unbroken_form_2, affinity: martial, name: Unbroken Form, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_fistsworn_the_gap, affinity: martial, name: The Gap, kind: steal, params: {condition: sundered, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_fistsworn_word_kept, affinity: martial, name: Word Kept, kind: field, params: {exchanges: 3, condition: shaken, stat: defence, amount: 15}, grows: {}}
