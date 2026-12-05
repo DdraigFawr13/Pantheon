@@ -802,6 +802,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-129 Tier 2 class skills, batch 2 (M3.5)
 
-- **Status:** Proposed (owner form `t2s2` https://claude.ai/artifact/AAbVpqTBoKyNr2WEuhBpB6).
-- **Decision:** 60 Tier 2 skills for the Warden, Reaver, Wayfinder, Cantor and Arcanist in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 70 own effects). Every Rare uses at least one of the seven Rare-only kinds from the first draft, so one form suffices. Names, alt names and cuts follow the owner's answers before merge. `RULES_VERSION` 2026.12.31.
+- **Status:** Accepted (owner form `t2s2` https://claude.ai/artifact/AAbVpqTBoKyNr2WEuhBpB6, 2026-12-05: every skill approved, none cut, 13 renamed).
+- **Decision:** 60 Tier 2 skills for the Warden, Reaver, Wayfinder, Cantor and Arcanist in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 70 own effects). Every Rare uses at least one of the seven Rare-only kinds from the first draft, so one form suffices. Owner renames: Set Your Feet, Rockfall, Unyielding, Blood Echo, Barbed Hide, Eye of the Gale, Skyhunter, Long Road, Discord, Counter-Melody, Second Voice, Velvet Word, Unfold. Next: batch 3, Spellblade, Wildblood, Seer, Inquisitor, Fistsworn. `RULES_VERSION` 2026.12.31.
 - **Why:** BUILD_PLAN M3.5 item 10; batch 2 classes chosen on form `t2s1`. Owner on batch 1: Rare skills must do new things, not bigger Tier 1 numbers. Draft and generator: project files `pantheon-plan/tools/t2s2-form-gen.py`, `t2s2-draft.json`, built by `t2-build.py`. Tests: `tests/engine/test_tier2_skills.py`.
