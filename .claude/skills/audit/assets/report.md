@@ -1,7 +1,7 @@
 # Audit: <kind>, <YYYY-MM-DD>
 
 - **Template:** audit v1
-- **Kind:** <design | tests | repo | ux>
+- **Kind:** <design | tests | repo | ux | security>
 - **Commit:** <short sha>
 - **Cost:** estimate $<n>; measured $<n> (agents at list price; main session not measured)
 

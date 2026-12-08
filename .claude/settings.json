@@ -12,7 +12,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|NotebookEdit|Read|Grep|mcp__claude-code-remote__send_later|mcp__claude-code-remote__create_trigger|mcp__github__pull_request_read|mcp__github__get_check_run|mcp__github__update_pull_request",
+        "matcher": "Bash|Edit|Write|NotebookEdit|Read|Grep|Artifact|ArtifactData|mcp__claude-code-remote__send_later|mcp__claude-code-remote__create_trigger|mcp__claude-code-remote__create_session|mcp__github__pull_request_read|mcp__github__get_check_run|mcp__github__update_pull_request|mcp__.*__(merge_pull_request|create_deployment|request_promote|promote_deployment|assign_alias|start_rolling_release|deploy_edge_function|apply_migration|merge_branch)",
         "hooks": [
           {
             "type": "command",
@@ -50,6 +50,17 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guards/post-tool-use.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guards/pre-compact.mjs\"",
             "timeout": 10
           }
         ]

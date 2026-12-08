@@ -1,6 +1,6 @@
 ---
 name: audit
-description: "Audit a project or part of one to a fixed standard: design or spec, test suite, whole repo, or UX at three widths. Produces a dated report in docs/audit/ and a reply page for the owner, and changes no code. Use at the end of a plan phase or milestone, or when asked to audit, review the whole repo, or check a design before building. Not for reviewing one diff or PR (use the reviewer agent)."
+description: "Audit a project or part of one to a fixed standard: design or spec, test suite, whole repo, UX at three widths, or security. Produces a dated report in docs/audit/ and a reply round on the owner's form inbox, and changes no code. Use at the end of a plan phase, or when asked to audit, review the whole repo, or check a design before building. Not for reviewing one diff or PR (use the reviewer agent)."
 ---
 
 # Audit
@@ -11,7 +11,7 @@ Files in this skill's folder: `assets/report.md` (the template), `scripts/audit-
 
 ## When to audit
 
-- At the end of a plan phase or milestone, or when the owner asks.
+- At the end of a plan phase (VER-09), or when the owner asks. A milestone gets no audit unless the owner answers "now" on its walkthrough page (the `ledger` skill's Close a milestone).
 - Pick the kind from "Kinds" below. Tell the owner which kind and why in one line, then start.
 
 ## Before you start
@@ -63,19 +63,18 @@ Files in this skill's folder: `assets/report.md` (the template), `scripts/audit-
 
 ## The reply page
 
-- Copy `.claude/skills/planning-interview/assets/form.html` and build it as that skill's "Building a form" says.
-- `%%TITLE%%` is `Audit <YYYY-MM-DD>`. Config:
-  - round `audit-<YYYY-MM-DD>`, with the report's `-2` suffix if it has one, so two pages never share answers; heading `Audit <YYYY-MM-DD>`
-  - intro `["Reply to each finding, then say \"audit replies done\" in chat."]`
-  - section `strong`, titled `Fix strongly recommended`, then section `other`, titled `Other findings`, each with `notes: false`. A findings section with no findings gets no section on the page.
-  - one `reply` card per finding: `id` the finding id, `title` the finding title, `body` the Case, `take` the Fix, `sev` the rework value. Leave `src` unset.
-  - last, a section `else`, titled `Anything else`, holding one `text` item, id `anything`, with `q` "Anything else?".
-- Report text goes inside a `<script>`: write each `<` in it as `\u003c` so a quoted `</script>` can't end it.
-- Publish as the planning-interview skill says, then send the owner the link.
+- Form type: `audit-veto`. Send it as the `planning-interview` skill's "Building a form" says (a project without that skill reads it from the master). Config:
+  - round `audit-veto-<YYYY-MM-DD>-<n>`, `<n>` 1, or 2 for a report with the `-2` suffix, so two rounds never share answers; heading `Audit <YYYY-MM-DD>`
+  - intro `["Tick only the fixes you veto; blank means every Fix stands. Then say \"audit replies done\" in chat."]`. The round is short, like a `planning-interview` round (D-090 default 5).
+  - section `veto`, titled `Veto any fix`, with `notes: false`, holding one `multi` item, id `veto`, with `q` "Veto any fix", `why` "Blank means every Fix stands.", and one option per finding: `F<n> <title> (<rework>): <Fix>`.
+  - section `replies`, titled `Your call`, with one `reply` card (`id` the finding id, `title`, `body` the Case, `take` the Fix, `sev` the rework value, `src` unset) only for a high finding or one whose Fix needs the owner's choice; at most 5. Leave the section out when none qualify.
+  - last, a section `missed`, titled `What did I miss?`, with `notes: false`, holding one `text` item, id `missed`, with `q` "What did I miss?".
+- Report text goes only in option, `reply` and `why` fields, which the inbox renders as text; `intro` and `info` render as HTML, so never quote the report there.
+- Write the round as the planning-interview skill says, then send the owner the inbox link.
 
 ## After the owner replies
 
-- Fill Outcome: one plain line per finding (no bullet; replace `Pending`), `F<n> accepted`, `F<n> rejected: <reason>`, `F<n> fixed in <sha>` or `F<n> deliberate (<D-id>)`. Log rejections with the owner's reason.
+- Fill Outcome: one plain line per finding (no bullet; replace `Pending`): `F<n> accepted`, `F<n> rejected: <reason>`, `F<n> fixed in <sha>` or `F<n> deliberate (<D-id>)`. A finding not vetoed and with no reply card is accepted. Log rejections with the owner's reason.
 - Put the measured cost on the Cost line: run `scripts/agent-usage.mjs` on each reader's transcript (the output file its completion notice names) and add them up. Check each output's `model=`: the script prices an unknown model as Opus. The figure covers agents only, at list price, as the Cost line says.
 - Add the accepted items to HANDOFF's Next list.
 - Commit the report on its own branch, with no other changes, and open a draft PR. Fixes come in a later PR on a new branch.
@@ -91,3 +90,4 @@ Files in this skill's folder: `assets/report.md` (the template), `scripts/audit-
 - **tests**: a test suite. Checklist: [references/tests.md](references/tests.md).
 - **repo**: the whole repo. Checklist: [references/repo.md](references/repo.md).
 - **ux**: the UI at 1440, 1100 and 412 px wide, plus wording. Checklist: [references/ux.md](references/ux.md).
+- **security**: what a public deploy exposes: keys, RLS, auth, owner checks, encoding, dependencies, prompts and data records. Run `node .claude/skills/security-check/scripts/scan.mjs` first and put its table in each brief. Checklist: [references/security.md](references/security.md).

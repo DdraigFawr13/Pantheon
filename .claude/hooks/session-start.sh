@@ -4,13 +4,22 @@
 # dependencies with the project's package manager, and points Playwright at the container's
 # Chromium when its pinned build is missing. Then runs .claude/hooks/session-start.local.sh
 # if the project has one. Local sessions (no CLAUDE_CODE_REMOTE) are left alone.
-# A failed step is reported but never blocks the session.
+# Prints the project's mode first. A failed step is reported but never blocks the session.
 
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
 
 say() { echo "session-start: $*"; }
 persist() { [ -n "${CLAUDE_ENV_FILE:-}" ] && echo "export $1" >> "$CLAUDE_ENV_FILE"; }
+
+# 0. The project's mode (D-089), as the guards read it: "lite" is "rapid", anything else unknown is full.
+# Without node the mode can't be read, so say so rather than report full (audit F10).
+if ! command -v node >/dev/null; then
+  say "mode unknown (node missing)"
+else
+  mode="$(node -e 'try{const p=JSON.parse(require("fs").readFileSync(".ai-master.json","utf8")).profile;process.stdout.write(p==="lite"?"rapid":["rapid","prototype","full"].includes(p)?p:"")}catch{}' 2>/dev/null)"
+  say "mode ${mode:-full (no profile)}"
+fi
 
 # 1. Pinned Node, only when .nvmrc asks for a version the container lacks.
 if [ -f .nvmrc ] && command -v curl >/dev/null; then

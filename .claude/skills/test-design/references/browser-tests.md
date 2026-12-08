@@ -19,7 +19,7 @@ Read with the `test-design` skill when writing, changing or fixing browser tests
 - Read paired values in one `evaluate` (Vulcan:30).
 - Time a worker by its own clock (Vulcan:14).
 - Pause before comparing with a worker-side save (Vulcan:20).
-- Measure redrawn buttons in one `evaluateAll` (Vulcan:44).
+- Measure redrawn elements in one `page.evaluate` that both finds and measures them. `$$eval` finds the elements in one round trip and measures them in a second, so an element the app redrew in between reads 0×0 and "shown" (cladis:24, ×2, reproduced on purpose); Vulcan:44 used `evaluateAll` for the same race.
 - Tap well inside a square, not on an edge (terra:12).
 
 ## Config

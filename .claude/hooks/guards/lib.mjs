@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gitSubcommand, parse } from './parse.mjs';
 
-/** The default mode. A check sets its own: 'ask' or 'deny' (D-034, D-074); Stop never emits a decision. */
+/** The default mode. A check sets its own: 'ask' or 'deny' (D-034, D-074), or 'block' for a Stop gate (D-092). */
 export const MODE = 'warn';
 export const DEADLINE_MS = 6000;
 export const GIT_TIMEOUT_MS = 2000;
@@ -54,10 +54,10 @@ export function git(args, { cwd, clock, limit }) {
 
 /**
  * Facts about the project, each read lazily and once per call:
- * root, stateDir, session, synced, handoff, base, tests, protected, build, design, userEmail.
+ * root, stateDir, session, synced, handoff, base, tests, protected, build, design, deployable, userEmail, projectMode.
  * Also env (the hook's environment). Helpers: git(args, dir, { limit }), rel(arg, dir), commands(), notes (config errors to show).
  */
-export function createFacts(input, clock, env = process.env) {
+export function createFacts(input, clock, env = process.env, { quiet = false } = {}) {
   const cwd = typeof input?.cwd === 'string' && input.cwd ? input.cwd : env.CLAUDE_PROJECT_DIR || process.cwd();
   const cache = new Map();
   const notes = [];
@@ -87,6 +87,8 @@ export function createFacts(input, clock, env = process.env) {
     },
     get stateDir() {
       return once('stateDir', () => {
+        // Quiet (the PC hook): no state under .git/ai-master/, so other people's repos stay untouched.
+        if (quiet) return null;
         const common = run(['rev-parse', '--git-common-dir']);
         if (common === null) return null;
         const dir = path.resolve(facts.root, common, 'ai-master');
@@ -145,6 +147,14 @@ export function createFacts(input, clock, env = process.env) {
     get design() {
       return once('design', () => guardList(facts, input, 'design', DEFAULT_DESIGN));
     },
+    /** The project's mode (D-089): `profile` from .ai-master.json, "lite" read as "rapid"; "full" otherwise. */
+    get projectMode() {
+      return once('projectMode', () => projectMode(facts.root));
+    },
+    /** Whether the repo deploys publicly (docs/specs/security.md, "Deployable"). */
+    get deployable() {
+      return once('deployable', () => deployable(facts.root));
+    },
     get userEmail() {
       return once('userEmail', () => run(['config', 'user.email']) || null);
     },
@@ -164,6 +174,46 @@ export function createFacts(input, clock, env = process.env) {
     },
   };
   return facts;
+}
+
+export const PROJECT_MODES = ['rapid', 'prototype', 'full'];
+
+/** The mode in <root>/.ai-master.json; "full" with no manifest, no or an unknown profile, or a file that can't be read. */
+export function projectMode(root) {
+  let profile;
+  try {
+    profile = JSON.parse(fs.readFileSync(path.join(root, '.ai-master.json'), 'utf8'))?.profile;
+  } catch {
+    return 'full';
+  }
+  if (profile === 'lite') return 'rapid';
+  return PROJECT_MODES.includes(profile) ? profile : 'full';
+}
+
+/** Root files that mark a repo as deploying publicly (D-093 Q2: explicit signals only, never a build script). */
+export const DEPLOY_FILES = ['vercel.json', 'netlify.toml', 'supabase/config.toml'];
+
+/**
+ * Whether <root> deploys publicly: `.ai-master.json` `"deploys"` true or false decides; otherwise a
+ * file in DEPLOY_FILES or a `.github/workflows/*.yml` with `deploy` in its name. A manifest that
+ * can't be read counts as no setting.
+ */
+export function deployable(root) {
+  let setting;
+  try {
+    setting = JSON.parse(fs.readFileSync(path.join(root, '.ai-master.json'), 'utf8'))?.deploys;
+  } catch {
+    setting = undefined;
+  }
+  if (typeof setting === 'boolean') return setting;
+  if (DEPLOY_FILES.some((f) => fs.existsSync(path.join(root, f)))) return true;
+  let workflows = [];
+  try {
+    workflows = fs.readdirSync(path.join(root, '.github/workflows'));
+  } catch {
+    // No workflows folder.
+  }
+  return workflows.some((f) => f.endsWith('.yml') && f.toLowerCase().includes('deploy'));
 }
 
 export const validSessionId = (id) => typeof id === 'string' && /^[\w.-]+$/.test(id);
@@ -238,8 +288,9 @@ export function note({ check, mode, message, rule }) {
   return `${PREFIX} ${check} (${mode}): ${message} (${rule})${after}`;
 }
 
-/** The log outcome: the mode when PreToolUse acts on it, else warn. */
+/** The log outcome: the mode when the hook acts on it (ask or deny at PreToolUse, block at Stop), else warn. */
 function outcome(event, w) {
+  if (event === 'Stop' && w.mode === 'block') return 'block';
   return event === 'PreToolUse' && (w.mode === 'ask' || w.mode === 'deny') ? w.mode : 'warn';
 }
 
@@ -248,17 +299,19 @@ export function errorNote(message) {
 }
 
 /**
- * Run the checks for one hook event. A check with `events` runs only for those events.
+ * Run the checks for one hook event. A check with `events` runs only for those events, and one with
+ * `projectModes` only in those project modes (as "full" when facts are missing).
  * Returns { stdout, warnings, errors }.
  * Never throws: any failure becomes an error note.
  */
-export function run(event, checks, input, { env = process.env, clock = createClock(), errors: earlier = [] } = {}) {
+export function run(event, checks, input, { env = process.env, clock = createClock(), errors: earlier = [], quiet = false } = {}) {
   const warnings = [];
   const errors = [...earlier];
   let facts = null;
   try {
-    facts = createFacts(input, clock, env);
+    facts = createFacts(input, clock, env, { quiet });
     void facts.session; // records the session's start on its first hook call
+    touchLastCall(facts);
   } catch (err) {
     errors.push({ check: 'runtime', message: firstLine(err) });
   }
@@ -271,6 +324,7 @@ export function run(event, checks, input, { env = process.env, clock = createClo
       break;
     }
     try {
+      if (check.projectModes && !check.projectModes.includes(facts ? facts.projectMode : 'full')) continue;
       const message = check.test(input, facts);
       if (message) warnings.push({ check: check.id, rule: check.rule, message, mode: check.mode ?? MODE });
     } catch (err) {
@@ -282,7 +336,11 @@ export function run(event, checks, input, { env = process.env, clock = createClo
   const out = {};
   const active = event === 'PreToolUse' ? warnings : [];
   const decision = active.some((w) => w.mode === 'deny') ? 'deny' : active.some((w) => w.mode === 'ask') ? 'ask' : null;
-  if (warnings.length) {
+  if (event === 'Stop' && warnings.some((w) => w.mode === 'block')) {
+    // A blocking Stop gate (D-092): Claude keeps going with every gate's message as the reason.
+    out.decision = 'block';
+    out.reason = warnings.map(note).join('\n');
+  } else if (warnings.length) {
     const text = warnings.map(note).join('\n');
     out.hookSpecificOutput = decision
       ? { hookEventName: event, permissionDecision: decision, permissionDecisionReason: text }
@@ -296,6 +354,23 @@ export function run(event, checks, input, { env = process.env, clock = createClo
     // Logging is best effort; the warning still reaches Claude.
   }
   return { stdout: Object.keys(out).length ? JSON.stringify(out) : '', warnings, errors, facts };
+}
+
+/** Mark that a hook ran here, for status.mjs ("are the guards on?"). Best effort: a failure is ignored. */
+function touchLastCall(facts) {
+  try {
+    const dir = facts.stateDir;
+    if (!dir) return;
+    const file = path.join(dir, 'last-call');
+    const now = new Date();
+    try {
+      fs.utimesSync(file, now, now);
+    } catch {
+      fs.writeFileSync(file, '');
+    }
+  } catch {
+    // status.mjs then reads "off"; the guards themselves still run.
+  }
 }
 
 /**
@@ -342,12 +417,16 @@ export function log(facts, input, event, warnings, errors) {
   fs.appendFileSync(path.join(dir, 'guards.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
 }
 
-/** Entry point: read stdin, load the check modules, run, print. Always exits 0. */
-export async function main(event, moduleUrls, { stdin = 0, write = (s) => process.stdout.write(s), env = process.env } = {}) {
+/**
+ * Entry point: read stdin, load the check modules, run, print. Always exits 0.
+ * `skip`: check ids left out after loading. `quiet`: no drift counts and no state under .git/ai-master/.
+ * `text`: the hook input already read from stdin.
+ */
+export async function main(event, moduleUrls, { stdin = 0, write = (s) => process.stdout.write(s), env = process.env, skip = [], quiet = false, text } = {}) {
   const clock = createClock();
   let input;
   try {
-    input = JSON.parse(fs.readFileSync(stdin, 'utf8'));
+    input = JSON.parse(text ?? fs.readFileSync(stdin, 'utf8'));
     if (!input || typeof input !== 'object') throw new GuardError('hook input is not a JSON object');
   } catch (err) {
     write(JSON.stringify({ systemMessage: errorNote(firstLine(err)) }));
@@ -357,12 +436,12 @@ export async function main(event, moduleUrls, { stdin = 0, write = (s) => proces
   const loadErrors = [];
   for (const url of moduleUrls) {
     try {
-      checks.push(...(await import(url)).checks);
+      checks.push(...(await import(url)).checks.filter((c) => !skip.includes(c.id)));
     } catch (err) {
       loadErrors.push({ check: 'runtime', message: `${path.basename(String(url))}: ${firstLine(err)}` });
     }
   }
-  const { stdout, facts } = run(event, checks, input, { env, clock, errors: loadErrors });
-  await countCommit(event, input, facts, clock);
+  const { stdout, facts } = run(event, checks, input, { env, clock, errors: loadErrors, quiet });
+  if (!quiet) await countCommit(event, input, facts, clock);
   if (stdout) write(stdout);
 }

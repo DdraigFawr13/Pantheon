@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 // Keep PATH and EXT in step with check-quotes.mjs (tests/audit/quotes.test.mjs checks they match), so it counts every quote line passed here.
 const PATH = '[\\w./-]+';
-const EXT = 'md|js|mjs|cjs|ts|tsx|jsx|json|py|toml|yml|yaml|sh|css|scss|html|vue|svelte|txt|xml|svg|ini|cfg|rs|go|java|kt|c|h|cpp|cs|rb|php|swift|lua|gd';
+const EXT = 'md|js|mjs|cjs|ts|tsx|jsx|json|py|toml|yml|yaml|sh|css|scss|html|vue|svelte|txt|xml|svg|ini|cfg|rs|go|java|kt|c|h|cpp|cs|rb|php|swift|lua|gd|sql|csv|example';
 const SECTIONS = ['Outcome', 'Scope and method', 'Fix strongly recommended', 'Other findings', 'Not checked', 'Open items from the last audit'];
 const STRONG = 'Fix strongly recommended';
 const OTHER = 'Other findings';
@@ -24,7 +24,7 @@ const TOKENS = [...new Set(template.match(/<[^<>\n]+>/g))];
 // Return the reason for the first rule the report breaks, or null.
 function firstBreak(lines) {
   // 1. Title.
-  const title = lines[0].match(/^# Audit: (design|tests|repo|ux), \d{4}-\d{2}-\d{2}$/);
+  const title = lines[0].match(/^# Audit: (design|tests|repo|ux|security), \d{4}-\d{2}-\d{2}$/);
   if (!title) return 'title must be "# Audit: <kind>, <YYYY-MM-DD>"';
 
   // 2. Header lines, anywhere before ## Outcome.

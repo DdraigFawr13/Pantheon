@@ -37,6 +37,9 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - `docs/SPEC.md` and `docs/roadmap.md` are approved scope: build them without asking, and record each assumption in `docs/DECISIONS.md` with Status "Assumed". Anything outside them follows WS-02.
 - Dependencies named in SPEC section 3 are approved. Ask before any other (SAFE-01) and record it in DECISIONS.
 - Whenever `docs/BUILD_PLAN.md` or `docs/roadmap.md` changes, render it with `python3 scripts/render_plan.py <file>.html`, republish it to the plan artifact (https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy; from another session pass that URL as `url`) and give the owner the link in the same reply (D-018).
+- One play-session thread owns a live game at a time; no other thread runs `session` commands on that save (owner, 2026-12-02).
+- The owner's other coordination rules (merge approved PRs on green CI, start the next slice unasked, resolve finished threads, draft PR first, chat update when a form is answered, coordinator owns the progress page) are in the shared rules: GIT-07, GIT-08, WS-02, CI-07, DEL-01, CTX-03 and the `ledger` skill.
+- The project instructions pasted on claude.ai live in `docs/CLAUDE-PROJECT.md` (D-104 in the master); edit there first, then paste again.
 - After each milestone, report requirements satisfied, deferred and known defects, and save a playtest transcript to `docs/playtests/` if it touched the narrator loop.
 
 ## Overrides
