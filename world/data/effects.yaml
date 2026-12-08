@@ -483,3 +483,75 @@
 - {id: own_t2_greenwarden_taproot, affinity: growth, name: Taproot, kind: steal, params: {condition: withered, exchanges: 2, stat: defence, amount: 15}, grows: {}}
 - {id: own_t2_greenwarden_fester, affinity: growth, name: Fester, kind: detonate, params: {condition: poisoned, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_greenwarden_run_to_ground, affinity: martial, name: Run to Ground, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_wildkin_harry, affinity: beast, name: Harry, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_wildkin_hackles, affinity: beast, name: Hackles, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_wildkin_gnaw, affinity: beast, name: Gnaw, kind: detonate, params: {condition: bleeding, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_wildkin_kindred, affinity: beast, name: Kindred, kind: summon, params: {hits: 1, exchanges: 2}, grows: {}}
+- {id: own_t2_wildkin_kindred_2, affinity: beast, name: Kindred, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_wildkin_stalk, affinity: beast, name: Stalk, kind: steal, params: {condition: frightened, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_wildkin_dragged_down, affinity: beast, name: Dragged Down, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: prone, exchanges: 2}, grows: {}}
+- {id: own_t2_wildkin_encircle, affinity: beast, name: Encircle, kind: field, params: {exchanges: 3, condition: shaken}, grows: {}}
+- {id: own_t2_wildkin_off_the_leash, affinity: beast, name: Off the Leash, kind: summon, params: {hits: 2, exchanges: 2}, grows: {}}
+- {id: own_t2_wildkin_throat, affinity: beast, name: Jugular, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_wildkin_stampede, affinity: beast, name: Stampede, kind: field, params: {exchanges: 3, condition: prone}, grows: {}}
+- {id: own_t2_wildkin_underbrush, affinity: growth, name: Underbrush, kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_wildkin_brought_to_bay, affinity: martial, name: Brought to Bay, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_skinchanger_tusk, affinity: beast, name: Tusk, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_skinchanger_thick_pelt, affinity: beast, name: Thick Pelt, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_skinchanger_worry, affinity: beast, name: Worry, kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_skinchanger_red_hunger, affinity: beast, name: Feeding Frenzy, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_skinchanger_ninth_life, affinity: beast, name: Ninth Life, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_skinchanger_ninth_life_2, affinity: beast, name: Ninth Life, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_skinchanger_wear_its_face, affinity: beast, name: Wear Its Face, kind: steal, params: {condition: shaken, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_skinchanger_pull_down, affinity: beast, name: Pull Down, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_skinchanger_crushing_embrace, affinity: beast, name: Crushing Embrace, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: held, exchanges: 1}, grows: {}}
+- {id: own_t2_skinchanger_pluck, affinity: beast, name: Pluck, kind: steal, params: {condition: blinded, exchanges: 2, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_skinchanger_apex, affinity: martial, name: Apex, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_skinchanger_apex_2, affinity: martial, name: Apex, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_skinchanger_quills, affinity: growth, name: Quills, kind: field, params: {exchanges: 3, condition: bleeding, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_skinchanger_taste_of_iron, affinity: martial, name: Taste of Iron, kind: detonate, params: {condition: bleeding, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_skinchanger_taste_of_iron_2, affinity: martial, name: Taste of Iron, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_hearthwright_lamp_oil, affinity: flame, name: Lamp Oil, kind: condition, params: {condition: burning, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_hearthwright_leather_apron, affinity: flame, name: Leather Apron, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_hearthwright_tinder, affinity: flame, name: Tinder, kind: detonate, params: {condition: burning, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_hearthwright_salamander, affinity: flame, name: Salamander, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_hearthwright_salamander_2, affinity: flame, name: Salamander, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_hearthwright_smoke_out, affinity: flame, name: Smoke Out, kind: field, params: {exchanges: 3, condition: blinded}, grows: {}}
+- {id: own_t2_hearthwright_stoke, affinity: flame, name: Stoke, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_hearthwright_bad_batch, affinity: flame, name: Bad Batch, kind: steal, params: {condition: poisoned, exchanges: 2, stat: check, amount: 15}, grows: {}}
+- {id: own_t2_hearthwright_tongs, affinity: flame, name: Hot Iron, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_t2_hearthwright_stew_pot, affinity: flame, name: Stew Pot, kind: regrow, params: {percent: 6, exchanges: 2}, grows: {}}
+- {id: own_t2_hearthwright_stew_pot_2, affinity: flame, name: Stew Pot, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_hearthwright_finishing_touch, affinity: flame, name: Finishing Touch, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_hearthwright_elixir, affinity: life, name: Elixir, kind: regrow, params: {percent: 4, exchanges: 2}, grows: {}}
+- {id: own_t2_hearthwright_elixir_2, affinity: life, name: Elixir, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_hearthwright_retainers, affinity: martial, name: Retainers, kind: summon, params: {hits: 1, exchanges: 4}, grows: {}}
+- {id: own_t2_runesmith_notch, affinity: iron, name: Notch, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_runesmith_inscribe, affinity: iron, name: Inscribe, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_runesmith_split, affinity: iron, name: Split, kind: detonate, params: {condition: sundered, hits_per: 1, max: 4}, grows: {}}
+- {id: own_t2_runesmith_glyph, affinity: iron, name: Glyph, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_t2_runesmith_circle_of_nails, affinity: iron, name: Iron Ring, kind: field, params: {exchanges: 3, condition: sundered, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_runesmith_breaking_word, affinity: iron, name: Breaking Word, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_runesmith_final_stroke, affinity: iron, name: Final Stroke, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_runesmith_effigy, affinity: iron, name: Effigy, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_runesmith_effigy_2, affinity: iron, name: Effigy, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_runesmith_last_rivet, affinity: iron, name: Hauberk, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_runesmith_last_rivet_2, affinity: iron, name: Hauberk, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
+- {id: own_t2_runesmith_drawn_temper, affinity: martial, name: Hot Work, kind: steal, params: {condition: sundered, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_runesmith_living_letters, affinity: flame, name: Living Letters, kind: field, params: {exchanges: 3, condition: burning}, grows: {}}
+- {id: own_t2_runesmith_struck_true, affinity: martial, name: Struck True, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_runesmith_struck_true_2, affinity: martial, name: Struck True, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: prone, exchanges: 1}, grows: {}}
+- {id: own_t2_gearwright_bolas, affinity: storm, name: Bolas, kind: condition, params: {condition: held, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_gearwright_ratchet, affinity: storm, name: Ratchet, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_gearwright_snap, affinity: storm, name: Snap, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_gearwright_short_circuit, affinity: storm, name: Short Circuit, kind: steal, params: {condition: confused, exchanges: 2, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_gearwright_ball_bearings, affinity: storm, name: Ball Bearings, kind: field, params: {exchanges: 3, condition: prone}, grows: {}}
+- {id: own_t2_gearwright_arc_flash, affinity: storm, name: Arc Flash, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
+- {id: own_t2_gearwright_tripwire, affinity: storm, name: Tripwire, kind: extra_move, params: {}, grows: {}}
+- {id: own_t2_gearwright_tripwire_2, affinity: storm, name: Tripwire, kind: trigger, params: {"on": struck, window: 2, hits: 2, condition: held, exchanges: 1}, grows: {}}
+- {id: own_t2_gearwright_brass_dog, affinity: storm, name: Brass Dog, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_gearwright_brass_dog_2, affinity: storm, name: Brass Dog, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_gearwright_last_spark, affinity: storm, name: Last Spark, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_gearwright_siegeworks, affinity: martial, name: Siegeworks, kind: field, params: {exchanges: 3, condition: sundered, stat: attack, amount: 15}, grows: {}}
+- {id: own_t2_gearwright_hair_trigger, affinity: shadow, name: Hair Trigger, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_t2_gearwright_sprung, affinity: martial, name: Sprung, kind: detonate, params: {condition: confused, hits_per: 2, max: 4}, grows: {}}
