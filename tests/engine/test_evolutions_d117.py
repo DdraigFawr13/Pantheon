@@ -34,7 +34,7 @@ def test_eng07_d117_every_batch_1_class_has_one_open_option_on_a_stat() -> None:
 def test_eng07_d117_options_unlock_from_stat_affinity_and_oath() -> None:
     state = of_class("sellsword").state
     state.stats["agility"] = 39
-    assert [e.id for e in evolution_options(state, DATA)] == []
+    assert [e.id for e in evolution_options(state, DATA)] == ["swordmaster"]  # D-134: the open option stays.
     state.stats["agility"] = 40
     state.affinities["flame"] = 2
     state.oaths.append("held_line")

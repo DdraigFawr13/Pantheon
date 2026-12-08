@@ -8,9 +8,9 @@ import pytest
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import downed_exchange, resolve_exchange
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
-from pantheon.engine.loot import _tier_xp, foe_xp, format_cp, tier_scale
+from pantheon.engine.loot import _tier_xp, foe_xp, format_cp, scaled_xp, tier_scale, xp_cap, xp_scale
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import Foe, GameState, replay
+from pantheon.engine.state import Foe, GameState, replay, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, equip_item, resolve_offer, unequip_item, use_item
 from pantheon.world.loader import CanonError, load_data, load_world
@@ -292,3 +292,26 @@ def test_the_loader_refuses_a_loot_table_naming_an_unknown_item(tmp_path: Path) 
     rewards.write_text(rewards.read_text(encoding="utf-8").replace("item: rope", "item: moonblade"), "utf-8")
     with pytest.raises(CanonError, match="moonblade"):
         load_data(tmp_path)
+
+
+def test_eng09_d134_from_tier_two_every_level_takes_the_same_time() -> None:
+    state = GameState()
+    state.level = 10
+    assert xp_scale(state, DATA) == 1.0  # Tier 1 keeps its curve.
+    tier_two = []
+    for level in range(11, 21):
+        state.level = level
+        tier_two.append(xp_to_next(level) / xp_scale(state, DATA))
+    assert max(tier_two) == pytest.approx(min(tier_two))
+    assert sum(tier_two) / _tier_xp(1) == pytest.approx(DATA.rewards.tier_time_growth)  # D-014 still holds.
+    state.level = 11
+    assert xp_to_next(11) / xp_scale(state, DATA) > 1.5 * xp_to_next(11) / tier_scale(
+        2, DATA
+    )  # Was ~2x fast.
+
+
+def test_eng09_d134_the_turn_xp_limit_grows_so_a_milestone_fits_at_tier_two() -> None:
+    state = GameState()
+    for level in (11, 15, 20):
+        state.level = level
+        assert scaled_xp(DATA.rewards.xp["milestone"], state, DATA) <= xp_cap(state, DATA)

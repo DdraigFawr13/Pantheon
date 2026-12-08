@@ -30,3 +30,16 @@ def test_d059_pacing_sim_first_oath_comes_before_tier_two() -> None:
     first, gate, share = sim.oath_days(runs, args.days_per_turn)
     assert 0 < first < gate
     assert share > 0.5  # Most players earn one in Tier 1 (A1).
+
+
+def test_d134_pacing_sim_tier_two_takes_one_and_a_half_times_tier_one_with_no_early_rush() -> None:
+    sim = _sim()
+    args = sim.parse_args(["--runs", "200"])
+    data = load_data(ROOT / "world" / "data")
+    rng, later = random.Random(args.seed), random.Random(args.seed + 2)
+    runs = [sim.play(data, args, rng, later=later) for _ in range(args.runs)]
+    ratio = sum(r.turns_to_tier_three for r in runs) / sum(r.turns_to_gate for r in runs)
+    assert 1.3 < ratio < 1.7  # D-014: each tier about 1.5 times the last.
+    late = sum(r.level_turns[-1] - r.level_turns[-4] for r in runs) / 3
+    first = sum(r.tier_two_level_turns[0] for r in runs)
+    assert first > 0.8 * late  # Level 11 no longer comes about twice as fast as Levels 8 to 10 (D-134).

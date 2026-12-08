@@ -23,7 +23,7 @@ def test_eng07_d125_batch_3_gives_each_class_open_hybrid_and_oath_options() -> N
 def test_eng07_d125_inquisitor_options_unlock_from_stat_affinity_and_oath() -> None:
     state = of_class("inquisitor").state
     state.stats["intellect"] = 44
-    assert [e.id for e in evolution_options(state, DATA)] == []
+    assert [e.id for e in evolution_options(state, DATA)] == ["arbiter"]  # D-134: the open option stays.
     state.stats["intellect"] = 45
     state.affinities["mind"] = 2
     state.oaths.append("open_hand")

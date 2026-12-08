@@ -28,7 +28,7 @@ STAIR = Rift(
     affinity="tide",
     refill_days=7,
     floors=(
-        RiftFloor(n=1, tier=1, name="Top", foes=("test_rat",)),
+        RiftFloor(n=1, tier=1, name="Top", foes=("test_rat",), group=1),
         RiftFloor(n=2, tier=1, name="Middle", foes=("test_rat", "test_warden")),
     ),
 )
@@ -172,5 +172,20 @@ def test_d116_the_narrator_sees_the_floor_and_its_foe_kinds() -> None:
     view = state_view(sim.state, FIXTURE)["rift"]
     assert view["floor"] == 1 and view["clear"] is False
     assert view["foe_kinds"] == ["test_rat: Test rat, Tier 1 minion"]
+    assert view["foes_per_fight"] == 1  # D-134
     call(sim, "leave_rift", reason="up")
     assert "rift" not in state_view(sim.state, FIXTURE)
+
+
+def test_d134_every_fight_on_a_floor_is_its_group_size() -> None:
+    sim = inside()
+    assert "come 1 at a time" in refused(sim, "start_fight", foes=[RAT_ARG, RAT_ARG], reason="x")
+    call(sim, "start_fight", foes=[RAT_ARG], reason="a lone rat")
+    assert sim.state.fight is not None and len(sim.state.fight.foes) == 1
+
+
+def test_d134_every_canon_rift_floor_names_its_group_size() -> None:
+    assert DATA.rifts
+    for rift in DATA.rifts:
+        for floor in rift.floors:
+            assert floor.group is not None, (rift.id, floor.n)

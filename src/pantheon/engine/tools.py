@@ -38,7 +38,7 @@ from pantheon.engine.checks import (
 )
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
 from pantheon.engine.hooks import add_hook
-from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled
+from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
 from pantheon.engine.oaths import (
     after_standing_gain,
     breach,
@@ -784,8 +784,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         raise Rejected("no XP before the character exists or awakens")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
-    amount = scaled(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-047).
-    if sim.xp_this_turn + amount > table.xp_per_turn_cap:
+    amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
+    if sim.xp_this_turn + amount > xp_cap(state, sim.rules.data):
         raise Rejected("this turn has reached its XP limit")
     sim.xp_this_turn += amount
     leveled = gain_xp(sim, amount, args.kind, args.reason)
@@ -1306,8 +1306,8 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
     xp = 0
     if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
-        amount = scaled(data.rewards.xp[terms.xp], state, data)
-        if sim.xp_this_turn + amount <= data.rewards.xp_per_turn_cap:
+        amount = scaled_xp(data.rewards.xp[terms.xp], state, data)
+        if sim.xp_this_turn + amount <= xp_cap(state, data):
             sim.xp_this_turn += amount
             gain_xp(sim, amount, terms.xp, f"training {skill}")
             xp = amount

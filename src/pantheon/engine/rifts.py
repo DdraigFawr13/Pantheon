@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine.checks import Outcome
-from pantheon.engine.loot import roll_loot, scaled
+from pantheon.engine.loot import roll_loot, scaled_xp
 from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
@@ -91,7 +91,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
     sim.emit("rift_floor_cleared", {**_floor_payload(rift, floor), "day": state.day, "reason": reason})
     paid: dict[str, Any] = {}
     if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
-        amount = scaled(data.rewards.xp[rift.floor_xp], state, data)
+        amount = scaled_xp(data.rewards.xp[rift.floor_xp], state, data)
         gain_xp(sim, amount, rift.floor_xp, f"cleared {rift.name} floor {floor.n}")
         paid["xp"] = amount
     if FLOOR_LOOT in data.rewards.loot:
@@ -149,11 +149,14 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
 
 
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:
-    """Inside a rift every foe is a kind from the floor's list (D-116)."""
+    """Inside a rift every foe is a kind from the floor's list (D-116), and every fight there is the floor's
+    group size (D-134)."""
     found = current(state, data)
     if found is None:
         return
     rift, floor = found
+    if floor.group is not None and len(kinds) != floor.group:
+        raise Rejected(f"on {rift.name} floor {floor.n} the foes come {floor.group} at a time")
     for kind in kinds:
         if kind not in floor.foes:
             raise Rejected(f"on {rift.name} floor {floor.n} the foes are kinds from: {', '.join(floor.foes)}")

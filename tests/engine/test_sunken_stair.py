@@ -35,11 +35,15 @@ def test_d117_a_fallen_foe_kind_leaves_one_of_its_drops() -> None:
     call(
         sim,
         "start_fight",
-        foes=[{"name": "Rats", "tier": 1, "threat": "minion", "kind": "mill_rats"}],
+        foes=[  # Floor 1 sends its foes 2 at a time (D-134).
+            {"name": "Rats", "tier": 1, "threat": "minion", "kind": "mill_rats"},
+            {"name": "Moth", "tier": 1, "threat": "minion", "kind": "lantern_moth"},
+        ],
         reason="x",
     )
     assert sim.state.fight is not None
-    sim.state.fight.foes[0].hits_left = 0
+    for foe in sim.state.fight.foes:
+        foe.hits_left = 0
     sim.rules = replace(
         sim.rules,
         data=DATA.model_copy(update={"rewards": DATA.rewards.model_copy(update={"foe_drop_percent": 100})}),

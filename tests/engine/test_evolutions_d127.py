@@ -34,7 +34,7 @@ def test_eng07_d127_hearthwright_evolutions_keep_fusing_from_two_fragments() -> 
 def test_eng07_d127_skinchanger_options_unlock_from_stat_affinity_and_oath() -> None:
     state = of_class("skinchanger").state
     state.stats["vigor"] = 44
-    assert [e.id for e in evolution_options(state, DATA)] == []
+    assert [e.id for e in evolution_options(state, DATA)] == ["primal"]  # D-134: the open option stays.
     state.stats["vigor"] = 45
     state.affinities["growth"] = 2
     state.oaths.append("long_hunt")

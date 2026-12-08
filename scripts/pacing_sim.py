@@ -3,8 +3,10 @@
 Reads the real tables (`world/data/rewards.yaml`, the canon XP curve) and plays many simulated Tier 1 runs.
 The play pattern is an estimate, not a measurement; every input is a flag, so the owner's playtests can
 replace it. It stops when XP fills at Level 10, so its hours run to the Tier 2 Trial and leave out
-Trial retries (a Setback loses the level's XP, D-037). Later tiers are not simulated; their 1.5x growth comes
-from the reward formula alone. It also estimates when a god first offers its Oath (D-059,
+Trial retries (a Setback loses the level's XP, D-037). It then plays on through the Trial (estimated odds, a
+Setback re-earns Level 10's XP, a Breaking costs a rest) and Tier 2 to the Tier 3 Trial, with XP scaled per
+level as the engine does (D-134), on its own random stream so the Tier 1 numbers match earlier runs.
+It also estimates when a god first offers its Oath (D-059,
 `docs/specs/oaths.md` A1): witnessed deeds for the god the player courts raise Standing
 until a deed at the notice line. Deeds use their own random stream, so the XP numbers match runs made
 before the Oath estimate.
@@ -20,8 +22,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pantheon.engine.loot import LEVELS_PER_TIER
-from pantheon.engine.state import xp_to_next
+from pantheon.engine.loot import LEVELS_PER_TIER, xp_scale
+from pantheon.engine.state import GameState, xp_to_next
 from pantheon.world.loader import load_data
 from pantheon.world.schemas import GameData
 
@@ -39,10 +41,17 @@ class Run:
     fight_turns: list[int] = field(default_factory=list)
     first_shard_turn: int | None = None
     first_oath_turn: int | None = None
+    trial_attempts: int = 0
+    tier_two_level_turns: list[int] = field(default_factory=list)  # Turns each Level 11 to 20 took.
+    turns_to_tier_three: int = 0  # Turns from the Tier 2 Trial passed to the Tier 3 Trial.
 
 
 def play(
-    data: GameData, args: argparse.Namespace, rng: random.Random, deeds: random.Random | None = None
+    data: GameData,
+    args: argparse.Namespace,
+    rng: random.Random,
+    deeds: random.Random | None = None,
+    later: random.Random | None = None,
 ) -> Run:
     run, level, xp, turn, standing = Run(), 1, 0, 0, 0
     deeds = deeds or random.Random(args.seed + 1)
@@ -81,8 +90,77 @@ def play(
             run.level_turns.append(turn)
         if level == TIER_ONE_LEVELS and xp >= xp_to_next(level):
             run.turns_to_gate = turn
+            if args.tier_two:
+                tier_two(data, args, later or random.Random(args.seed + 2), run)
             return run
     raise SystemExit("a run never reached the Trial; the tables pay too little")
+
+
+def xp_scales(data: GameData) -> dict[int, float]:
+    """The engine's XP scale for each level of Tier 2 (D-134)."""
+    scales = {}
+    for level in range(TIER_ONE_LEVELS + 1, 2 * TIER_ONE_LEVELS + 1):
+        state = GameState()
+        state.level = level
+        scales[level] = xp_scale(state, data)
+    return scales
+
+
+def tier_two(data: GameData, args: argparse.Namespace, rng: random.Random, run: Run) -> None:
+    """The Tier 2 Trial and Tier 2's ten levels, by the same play pattern with Tier 2 rewards."""
+    turn, xp, level = 0, 0, TIER_ONE_LEVELS
+    while True:  # The Trial: a turn each try; a Setback re-earns Level 10's XP, a Breaking costs a rest.
+        run.trial_attempts += 1
+        if rng.random() < args.trial_pass:
+            break
+        turn += 1 if rng.random() < args.breaking else _earn(data, args, rng, xp_to_next(level), 1.0)
+        turn += 1
+    scales, start, level, mark = xp_scales(data), turn, level + 1, turn
+    threats, mix = ("minion", "standard", "elite"), (args.minion, args.standard, args.elite)
+    while level <= 2 * TIER_ONE_LEVELS:
+        turn += 1
+        gained = 0.0
+        if rng.random() < args.fight_start:
+            foes = [rng.choices(threats, mix)[0] for _ in range(rng.randint(1, args.max_foes))]
+            turn += _fight_length(data, foes, args, rng) - 1
+            if rng.random() < args.win:
+                gained += sum(data.rewards.foe_xp[t] for t in foes)
+        else:
+            gained += _story_xp(data, args, rng)
+        xp += round(gained * scales[level])
+        if xp >= xp_to_next(level):
+            xp -= xp_to_next(level)
+            run.tier_two_level_turns.append(turn - mark)
+            mark = turn
+            if level == 2 * TIER_ONE_LEVELS:
+                break
+            level += 1
+    run.turns_to_tier_three = turn - start
+
+
+def _story_xp(data: GameData, args: argparse.Namespace, rng: random.Random) -> int:
+    roll = rng.random()
+    for kind, share in (("milestone", args.milestone), ("major", args.major), ("minor", args.minor)):
+        if roll < share:
+            return data.rewards.xp[kind]
+        roll -= share
+    return 0
+
+
+def _earn(data: GameData, args: argparse.Namespace, rng: random.Random, need: int, scale: float) -> int:
+    """Turns to earn `need` XP again at Tier 1 rates (a Setback's lost XP)."""
+    turns, xp = 0, 0.0
+    threats, mix = ("minion", "standard", "elite"), (args.minion, args.standard, args.elite)
+    while xp < need:
+        turns += 1
+        if rng.random() < args.fight_start:
+            foes = [rng.choices(threats, mix)[0] for _ in range(rng.randint(1, args.max_foes))]
+            turns += _fight_length(data, foes, args, rng) - 1
+            if rng.random() < args.win:
+                xp += sum(data.rewards.foe_xp[t] for t in foes) * scale
+        else:
+            xp += _story_xp(data, args, rng) * scale
+    return turns
 
 
 def _loot(data: GameData, name: str, run: Run, rng: random.Random, turn: int) -> None:
@@ -185,6 +263,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--days-per-turn", type=float, default=0.5, help="estimate: in-world days a turn covers"
     )
+    parser.add_argument(
+        "--trial-pass", type=float, default=0.45, help="estimate: a Trial try passes (playtest 2026-12-08)"
+    )
+    parser.add_argument(
+        "--breaking", type=float, default=0.5, help="estimate: share of failed Trials that are a Breaking"
+    )
+    parser.add_argument(
+        "--no-tier-two", dest="tier_two", action="store_false", help="stop at the Tier 2 Trial"
+    )
     return parser.parse_args(argv)
 
 
@@ -203,7 +290,8 @@ def main() -> None:
 
     data = load_data(Path(__file__).resolve().parents[1] / "world" / "data")
     rng = random.Random(args.seed)
-    runs = [play(data, args, rng) for _ in range(args.runs)]
+    later = random.Random(args.seed + 2)  # One stream for every run's Tier 2.
+    runs = [play(data, args, rng, later=later) for _ in range(args.runs)]
     hours = sorted(r.turns_to_gate / args.turns_per_hour for r in runs)
     per_session = args.turns_per_hour * args.session_minutes / 60
 
@@ -239,6 +327,23 @@ def main() -> None:
     print(f"Days to first Oath offer: median {oath:.0f}; days to Tier 2: median {gate:.0f}.")
     pace = f"{args.days_per_turn:g} in-world days a turn"
     print(f"  ({pace} is an estimate.) {share:.0%} of runs are offered an Oath in Tier 1.")
+    if args.tier_two:
+        tier_two_report(runs, args, per_session)
+
+
+def tier_two_report(runs: list[Run], args: argparse.Namespace, per_session: float) -> None:
+    tries = statistics.mean(r.trial_attempts for r in runs)
+    print(f"Tier 2 (D-134): {tries:.1f} Trial tries on average at {args.trial_pass:.0%} a try (estimate).")
+    late = [r.level_turns[-1] - r.level_turns[-4] for r in runs]  # Levels 8 to 10.
+    print(f"  Levels 8 to 10 took a mean {statistics.mean(late) / 3:.0f} turns each.")
+    for level in range(TIER_ONE_LEVELS + 1, 2 * TIER_ONE_LEVELS + 1):
+        turns = statistics.mean(r.tier_two_level_turns[level - TIER_ONE_LEVELS - 1] for r in runs)
+        print(f"  Level {level}: mean {turns:.0f} turns")
+    ratio = statistics.median(r.turns_to_tier_three for r in runs) / statistics.median(
+        r.turns_to_gate for r in runs
+    )
+    hours = statistics.median(r.turns_to_tier_three for r in runs) / args.turns_per_hour
+    print(f"  Tier 2 to the Tier 3 Trial: median {hours:.1f} hours, {ratio:.2f} times Tier 1 (target 1.5).")
 
 
 def _fight_sets(rng: random.Random, args: argparse.Namespace, count: int) -> list[list[str]]:

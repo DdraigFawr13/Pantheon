@@ -12,13 +12,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
 - 2026-12-08 **Playtest to Tier 2** (D-133, `docs/playtests/2026-12-08-tier2-bot.md`): a scripted narrator played 6 Sellswords on their own saves. Careful runs (one foe a fight) reached Level 10 by turn 204 to 208 and Tier 2 on the second Trial (turns 257, 303); all 4 runs fighting groups of 2 to 3 died for good before Tier 2. Fixed: `craft`, `gather`, `buy_shard` never offered; shard names; Trial offered while recovering. Owner questions on form round `questions-t2play-1` (say "round done"): no-evolution safety net (the Sellsword's Swordmaster needs Agility 40), rift group sizes, Tier 2 pace.
 - 2026-12-08 **Tier 2 class skills, batch 5, the last** (PR #117, D-132, owner form `t2s5`: all approved, 6 renamed): 60 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright (72 own effects), every Rare with a Rare-only kind. `RULES_VERSION` 2026.12.34. Batch 4 merged before it (D-131, PR #115). Every base class now has Tier 2 skills. Next (owner's pick): the playtest up to Tier 2.
-- 2026-12-08 **Master rules v5.9.0 to v10.1.0** (sync PR): new guards (deploy, forms, coordinator, pre-compact), `research`, `security-check` and `change-mode` skills, per-round form pages retired (the next form publishes the project form inbox and adds its link here), `docs/CLAUDE-PROJECT.md` holds the project instructions text. Earlier entries: `docs/archive/handoff-2026-12.md`.
 
 ## Next
 
-0. **Playtest answers** (form round `questions-t2play-1`): build what the owner picks in a fresh thread; the three D-133 fixes are already merged with it.
+0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
@@ -27,7 +27,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Open questions
 
-- Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). Rerun the pacing sim with it.
+- Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)?
 - Do the D-038 clock rates hold in play?
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.

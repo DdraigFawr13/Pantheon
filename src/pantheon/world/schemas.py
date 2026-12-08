@@ -729,6 +729,7 @@ class RiftFloor(_Strict):
     text: str = ""
     feature: str = ""
     foes: tuple[str, ...]
+    group: int | None = Field(default=None, ge=1)  # Foes in every fight on this floor (D-134); None: any.
 
 
 class RiftCore(_Strict):
