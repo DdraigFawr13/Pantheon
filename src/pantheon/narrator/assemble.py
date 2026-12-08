@@ -76,6 +76,7 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
             "clear": rifts.is_clear(state, rift, floor.n),
             "fight_won": state.rift is not None and state.rift.won,
             "foe_kinds": [f"{k.id}: {k.name}, Tier {k.tier} {k.threat}" for k in kinds if k],
+            **({"foes_per_fight": floor.group} if floor.group is not None else {}),
         }
     }
 

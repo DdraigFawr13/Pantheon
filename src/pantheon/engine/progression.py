@@ -256,7 +256,15 @@ def grant_title(sim: Simulation, title_id: str, witness: str) -> None:
     sim.emit("title_earned", {"title": title.id, "stat": title.stat, "bonus": title.stat_bonus})
 
 
+def is_open(evolution: Evolution) -> bool:
+    """The class's open option: gated by a stat alone (D-117 (2))."""
+    e = evolution
+    return not (e.needs_affinity or e.needs_oath or e.needs_skill or e.needs_title)
+
+
 def _unlocked(evolution: Evolution, state: GameState) -> bool:
+    if is_open(evolution):
+        return True  # Offered whatever the stats, so no one reaches Level 10 with no evolution (D-134).
     return (
         all(state.affinities.get(a, 0) >= rank for a, rank in evolution.needs_affinity.items())
         and all(state.stats.get(s, 0) >= value for s, value in evolution.needs_stat.items())

@@ -23,7 +23,7 @@ def test_eng07_d126_batch_4_gives_each_class_open_hybrid_and_oath_options() -> N
 def test_eng07_d126_oathknight_options_unlock_from_stat_rare_affinity_and_oath() -> None:
     state = of_class("oathknight").state
     state.stats["vigor"] = 44
-    assert [e.id for e in evolution_options(state, DATA)] == []
+    assert [e.id for e in evolution_options(state, DATA)] == ["paragon"]  # D-134: the open option stays.
     state.stats["vigor"] = 45
     state.affinities["binding"] = 2
     state.oaths.append("open_hand")

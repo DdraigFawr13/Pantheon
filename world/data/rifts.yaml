@@ -14,9 +14,9 @@
       hale: +notable
     items: [core_glass]
   floors:
-    - {n: 1, tier: 1, name: The Millrace, text: 'A flooded cellar under the fallen mill; knee-deep water, broken gears, rat nests.', feature: 'The old sluice gate: opened, it floods the far passage (Terrain).', foes: [mill_rats, silt_crawler, lantern_moth]}
-    - {n: 2, tier: 1, name: The Weeping Steps, text: 'A long stair with water running down every step; slick, dark, loud.', feature: 'A side ledge above the flow: a fight from it counts as prepared ground (Terrain).', foes: [silt_crawler, stair_eel, lantern_moth]}
-    - {n: 3, tier: 1, name: The Cistern Hall, text: 'A pillared reservoir older than the town, half full and very still.', feature: Chains that drop the pillar-gates and split a group of foes (Terrain)., foes: [stair_eel, drowned_rifter, cistern_warden]}
-    - {n: 4, tier: 2, name: The Drowned Chapel, text: Pews and an altar under a hand of water; no god's sign anyone recognises., feature: 'The altar''s dry step: the only place on the floor to stand above water.', foes: [undertow_shade, drowned_rifter]}
-    - {n: 5, tier: 2, name: The Undertow, text: 'Tunnels where the water moves on its own, toward the deeper dark.', feature: 'Air pockets in the roof: a swimmer who knows them rests a breath (Terrain).', foes: [undertow_shade, drowned_knight]}
-    - {n: 6, tier: 2, name: The Core Pool, text: 'A round chamber; at its centre black water stands up in a column, humming. The core.', feature: 'None: the Keeper fights on its own ground.', foes: [stair_keeper]}
+    - {n: 1, tier: 1, name: The Millrace, text: 'A flooded cellar under the fallen mill; knee-deep water, broken gears, rat nests.', feature: 'The old sluice gate: opened, it floods the far passage (Terrain).', foes: [mill_rats, silt_crawler, lantern_moth], group: 2}
+    - {n: 2, tier: 1, name: The Weeping Steps, text: 'A long stair with water running down every step; slick, dark, loud.', feature: 'A side ledge above the flow: a fight from it counts as prepared ground (Terrain).', foes: [silt_crawler, stair_eel, lantern_moth], group: 2}
+    - {n: 3, tier: 1, name: The Cistern Hall, text: 'A pillared reservoir older than the town, half full and very still.', feature: Chains that drop the pillar-gates and split a group of foes (Terrain)., foes: [stair_eel, drowned_rifter, cistern_warden], group: 1}
+    - {n: 4, tier: 2, name: The Drowned Chapel, text: Pews and an altar under a hand of water; no god's sign anyone recognises., feature: 'The altar''s dry step: the only place on the floor to stand above water.', foes: [undertow_shade, drowned_rifter], group: 1}
+    - {n: 5, tier: 2, name: The Undertow, text: 'Tunnels where the water moves on its own, toward the deeper dark.', feature: 'Air pockets in the roof: a swimmer who knows them rests a breath (Terrain).', foes: [undertow_shade, drowned_knight], group: 1}
+    - {n: 6, tier: 2, name: The Core Pool, text: 'A round chamber; at its centre black water stands up in a column, humming. The core.', feature: 'None: the Keeper fights on its own ground.', foes: [stair_keeper], group: 1}

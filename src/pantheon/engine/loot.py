@@ -34,13 +34,38 @@ def tier_scale(tier: int, data: GameData) -> float:
 
 
 def scaled(amount: int, state: GameState, data: GameData) -> int:
+    """Coin and other non-XP rewards: one scale for the whole tier."""
     return round(amount * tier_scale(state.tier, data))
+
+
+def xp_scale(state: GameState, data: GameData) -> float:
+    """How much larger XP rewards are for the level the character is working toward (D-134).
+
+    Tier 1 keeps its rising curve (scale 1). From Tier 2 on, every level of a tier takes the same play time,
+    the tier's time divided by its ten levels, so the tier still takes `tier_time_growth` times the last but
+    its first levels no longer come about twice as fast as the last tier's (playtest to Tier 2, 2026-12-08).
+    """
+    tier, level = state.tier, state.level
+    first = (tier - 1) * LEVELS_PER_TIER + 1
+    if tier <= 1 or not first <= level < first + LEVELS_PER_TIER:  # Tier 1, or Renown (D-119): by tier.
+        return tier_scale(tier, data)
+    per_level = _tier_xp(1) * data.rewards.tier_time_growth ** (tier - 1) / LEVELS_PER_TIER
+    return xp_to_next(level) / per_level
+
+
+def scaled_xp(amount: int, state: GameState, data: GameData) -> int:
+    return round(amount * xp_scale(state, data))
+
+
+def xp_cap(state: GameState, data: GameData) -> int:
+    """The narrator's XP limit a turn grows with the rewards, so a major or milestone grant stays possible."""
+    return scaled_xp(data.rewards.xp_per_turn_cap, state, data)
 
 
 def foe_xp(state: GameState, data: GameData, foe: Foe) -> int:
     """XP for one foe brought down: more above the character's tier, very little below (power_tiers.md)."""
     table = data.rewards
-    amount = scaled(table.foe_xp.get(foe.threat, 0), state, data)
+    amount = scaled_xp(table.foe_xp.get(foe.threat, 0), state, data)
     gap = foe.tier - state.tier
     if gap > 0:
         amount = amount * (100 + gap * table.foe_xp_above_percent) // 100

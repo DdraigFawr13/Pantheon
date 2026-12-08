@@ -411,7 +411,8 @@ def test_eng07_evolving_changes_the_class_adds_five_and_later_gains_follow_it() 
 def test_d037_with_no_evolution_data_the_class_carries_on() -> None:
     sim = sworn()
     sim.emit("level_up", {"level": 10, "xp_spent": 0, "gains": {}, "free_points": 0})
-    bare = Simulation(sim.state, RngStreams.from_seed(1), Rules(WORLD.data, {}), 1)  # type: ignore[arg-type]
+    no_evolutions = WORLD.data.model_copy(update={"evolutions": ()})  # Canon now has them (D-134).
+    bare = Simulation(sim.state, RngStreams.from_seed(1), Rules(no_evolutions, {}), 1)  # type: ignore[arg-type]
     bare.emit("xp_gained", {"amount": xp_to_next(10), "kind": "x", "reason": "x"})
     for seed in range(1, 200):
         trial = Simulation(bare.state, RngStreams.from_seed(seed), bare.rules, 1)
