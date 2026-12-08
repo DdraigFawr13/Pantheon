@@ -94,6 +94,7 @@ SCRIBE_PROMPT = (
     "character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check.]"
 )
+REFEREE_TOOLS = ("request_check", "cast", "craft", "gather")  # Before the prose, outside a fight (D-121).
 SCRIBE_TOOLS = (
     "grant_xp",
     "apply_effect",
@@ -114,6 +115,7 @@ SCRIBE_TOOLS = (
     "train",
     "cure_injury",
     "sell_shard",
+    "buy_shard",
     "invent_skill",
     "grant_loot",
     "enter_rift",
@@ -297,7 +299,7 @@ class _Turn:
                 if gated is None:
                     return  # A Hard check waits for the player before anything rolls (NAR-08).
                 reply = gated
-            results = self.run_tools(reply, {"fight_move"} if in_fight else {"request_check", "cast"})
+            results = self.run_tools(reply, {"fight_move"} if in_fight else set(REFEREE_TOOLS))
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
@@ -405,7 +407,8 @@ def turn_tools(
 ) -> tuple[str, ...]:
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
-    Before the prose, only the referee's `request_check` or `cast`, or `fight_move` in a fight (D-039);
+    Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
+    fight (D-039);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -415,7 +418,7 @@ def turn_tools(
         talk = player_input.startswith("[")
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
-        return ("fight_move",) if state.fight is not None else ("request_check", "cast")
+        return ("fight_move",) if state.fight is not None else REFEREE_TOOLS
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     return (*names, owed.tool) if owed is not None else names

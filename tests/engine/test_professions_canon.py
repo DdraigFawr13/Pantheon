@@ -157,7 +157,7 @@ def test_d123_a_shard_skill_needs_its_element() -> None:
         absorb_shard(sim, 0)
         raise AssertionError("absorbed without the element")
     except Rejected as exc:
-        assert "rank 1 in the affinity tide" in str(exc)
+        assert "rank 1 in the affinity Water" in str(exc)
 
 
 def test_d123_a_pick_outside_the_offer_is_refused() -> None:

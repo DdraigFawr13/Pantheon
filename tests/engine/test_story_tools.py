@@ -148,7 +148,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     state = sworn().state
     names = {"introduce_npc", "introduce_location"}
     assert names <= set(SCRIBE_TOOLS) and names <= {d["name"] for d in tool_definitions()}
-    referee = ("request_check", "cast")  # Before the prose: only the referee's tools (cast: magic S5).
+    referee = ("request_check", "cast", "craft", "gather")  # Before the prose: the referee's (D-121 work).
     assert turn_tools(state, "I look around") == referee
     assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
@@ -321,3 +321,20 @@ def test_d031_advance_clock_is_a_scribe_tool_only() -> None:
     assert "advance_clock" in SCRIBE_TOOLS and "advance_clock" in {d["name"] for d in tool_definitions()}
     assert "advance_clock" not in turn_tools(state, "I look around")
     assert "advance_clock" in turn_tools(state, "I look around", narrated=True, checked=True)
+
+
+def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
+    """The Tier 2 playtest found `craft`, `gather` and `buy_shard` in the engine but in no step's list, so
+    no narrator could ever call them. Each tool is offered before the prose, after it, or in a fight."""
+    state = sworn().state
+    foe = Foe(id="f1", name="Ash Hound", tier=0, threat="standard", hits_left=2, intent="strike")
+    fighting = state.model_copy(update={"fight": Fight(foes=[foe])})
+    offered = {
+        *turn_tools(state, "I work the seam"),
+        *turn_tools(state, "I look around", narrated=True, checked=True),
+        *turn_tools(fighting, "I strike"),
+        "summarize_scene",
+        "summarize_chapter",  # Offered only when the save owes a summary (M3).
+    }
+    assert {d["name"] for d in tool_definitions()} <= offered
+    assert {"craft", "gather"} <= set(turn_tools(state, "I work the seam"))  # They roll, so before the prose.

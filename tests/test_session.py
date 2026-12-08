@@ -1252,3 +1252,24 @@ def test_d123_session_fuse_pick_and_absorb_a_skill_shard(game: Game) -> None:
     assert code == 0, out
     code, out = game("absorb", "x")
     assert code == 1 and "number on the sheet" in out
+
+
+def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Game, tmp_path: Path) -> None:
+    """The Tier 2 playtest: after a Breaking the menu still said the Trial was ready and the page offered its
+    button, while the engine refused it until a full rest (`world/power_tiers.md`: retry after recovery)."""
+    game.opening()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        events: list[EventRecord] = [
+            ("level_up", {"level": 10, "xp_spent": 0, "gains": {}, "free_points": 0}),
+            ("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "a long road"}),
+            ("trial_resolved", {"result": "breaking", "level": 10, "evolution_due": False}),
+        ]
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    code, out = game("status")
+    assert code == 0 and "can be tried again after a full rest" in out and "is ready" not in out
+    screen_file = tmp_path / "screen.json"
+    assert game("screen", str(screen_file))[0] == 0
+    assert json.loads(screen_file.read_text(encoding="utf-8"))["trial_ready"] is False
+    assert game("trial")[0] == 1  # The engine still refuses it.

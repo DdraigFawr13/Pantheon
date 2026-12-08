@@ -108,6 +108,7 @@ from pantheon.ui.cli.app import (
     OPENING_INPUT,
     UNWRITTEN_WARNING,
     create_timeline,
+    element_id,
     injury_text,
     inspect_option,
     item_detail,
@@ -118,8 +119,10 @@ from pantheon.ui.cli.app import (
     offer_choices,
     offer_start,
     offer_terms,
+    recovery_line,
     rules_for,
     settle_offer,
+    shard_label,
     sheet,
     show_fight,
     status_line,
@@ -1006,7 +1009,9 @@ class Session:
                 out(f"  {escape(line)}")
         out(status_line(state))
         show_fight(state, self.world, self.console)
-        if state.trial_ready:
+        if state.trial_ready and state.trial_recovery:
+            out(recovery_line(state))
+        elif state.trial_ready:
             out(f"[bold]A {trial_name(state)} is ready.[/bold] The player may face it (`session trial`).")
         if state.fight is not None:  # A fight's moves stay on the menu beside the foes' intents (D-039).
             for number, action in enumerate(state.suggested, 1):
@@ -1109,7 +1114,7 @@ class Session:
                 case "fuse":
                     if len(what) != 2:
                         raise Rejected("fuse takes a kind (skill or affinity) and an element")
-                    fuse_fragments(sim, what[0], what[1])
+                    fuse_fragments(sim, what[0], element_id(self.world.data, what[1]))
                 case "pick":
                     pick_shard_skill(sim, " ".join(what))
                 case _:
@@ -1254,9 +1259,7 @@ class Session:
                 "and a deed for it that someone witnessed."
             ),
             "oath_offer": self.oath_offer(state, offers),
-            "shards": [
-                f"{s.target} {'fragment' if s.fragment else s.kind} ({s.rarity})" for s in state.shards
-            ],
+            "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],
             "rumours": list(state.rumours),
             "cast": [
                 {"name": n.name, "role": n.role, "tier": n.tier, "disposition": n.disposition, "turn": n.turn}
@@ -1337,7 +1340,7 @@ class Session:
             "offers": offers,
             "choices_due": self.choices_due(state),
             "choice_groups": self.choice_groups(state),
-            "trial_ready": state.trial_ready,
+            "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
         }
 

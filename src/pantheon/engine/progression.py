@@ -159,7 +159,7 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     if skill.cut and target not in state.skills:
         raise Rejected(f"{skill.name} is no longer taught")
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
-        raise Rejected(f"this needs rank 1 in the affinity {skill.affinity}")
+        raise Rejected(f"this needs rank 1 in the affinity {sim.rules.data.affinities.label(skill.affinity)}")
     rank = state.skills.get(target)
     if rank is None:
         sim.emit("skill_gained", {"skill": target, "rank": 1, "rarity": rarity})
@@ -208,7 +208,9 @@ def fuse_fragments(sim: Simulation, kind: str, target: str) -> None:
             raise Rejected("pick a skill from the last fused fragments first")
         skills = sim.rules.data.shard_skills(target, rarity)
         if not skills:
-            raise Rejected(f"no {rarity} {target} skill can be taught by a shard yet")
+            raise Rejected(
+                f"no {rarity} {sim.rules.data.affinities.label(target)} skill can be taught by a shard yet"
+            )
     for index in reversed(matches[:needed]):  # From the end, so earlier places stay valid.
         sim.emit("shard_used", {"index": index})
     if kind == "skill":
