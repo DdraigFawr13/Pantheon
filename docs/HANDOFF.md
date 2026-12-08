@@ -12,16 +12,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-08 **Playtest to Tier 2, in progress** (branch `claude/project-thread-lclp8k`): a scripted narrator plays its own save. Fixes so far: `craft`, `gather` and `buy_shard` were never offered to the narrator; shards showed raw ids (`tide fragment`); after a failed Trial the menu still said it was ready.
-
+- 2026-12-08 **Playtest to Tier 2** (D-133, `docs/playtests/2026-12-08-tier2-bot.md`): a scripted narrator played 6 Sellswords on their own saves. Careful runs (one foe a fight) reached Level 10 by turn 204 to 208 and Tier 2 on the second Trial (turns 257, 303); all 4 runs fighting groups of 2 to 3 died for good before Tier 2. Fixed: `craft`, `gather`, `buy_shard` never offered; shard names; Trial offered while recovering. Owner questions on form round `questions-t2play-1` (say "round done"): no-evolution safety net (the Sellsword's Swordmaster needs Agility 40), rift group sizes, Tier 2 pace.
 - 2026-12-08 **Tier 2 class skills, batch 5, the last** (PR #117, D-132, owner form `t2s5`: all approved, 6 renamed): 60 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright (72 own effects), every Rare with a Rare-only kind. `RULES_VERSION` 2026.12.34. Batch 4 merged before it (D-131, PR #115). Every base class now has Tier 2 skills. Next (owner's pick): the playtest up to Tier 2.
-- 2026-12-03 **Cinder Ford people, the rival and god petitions** (D-124, owner form `ford1`, all as recommended): 8 townsfolk in `regions.yaml` notables (met through `introduce_npc`), 42 petition templates (`petitions.yaml`, 10-day gap), the rival (`rival.yaml`, `engine/rival.py`: class at the profession, Level by days within 2, 3 scenes, rumours every 10 days, no fight before Tier 2). `RULES_VERSION` 2026.12.26. Owner wants few spoilers: report these by count only.
-- 2026-12-03 **Professions and shards canon built (M3.5 item 2)** (D-123, owner form `prof1`): 24 recipes, gathering, 15 perks in `world/data/crafts.yaml`; 49 items (materials, goods, fine versions) with draughts and charms; skill fragments, the fused-skill pick, `buy_shard`, Uncommon skill shards from cores and elites. `session fuse|pick|absorb`. Tests `tests/engine/test_professions_canon.py`. `RULES_VERSION` 2026.12.25.
-- 2026-12-04 **Level 10 evolutions batch 5, the last** (D-127, owner forms `evo5` https://claude.ai/artifact/DiSCu2PBPazdUoK4Sg28yv and `evo5b` https://claude.ai/artifact/PsGkC4rDmcavhKoWRKLhKw): 15 evolved classes for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright; every base class now has Level 10 evolutions (D-117, D-122, D-125, D-126 before it). `RULES_VERSION` 2026.12.29. Tests `tests/engine/test_evolutions_d127.py`. Next (owner's pick on `evo5`): Tier 2 skills, then the playtest to Tier 2.
 - 2026-12-08 **Master rules v5.9.0 to v10.1.0** (sync PR): new guards (deploy, forms, coordinator, pre-compact), `research`, `security-check` and `change-mode` skills, per-round form pages retired (the next form publishes the project form inbox and adds its link here), `docs/CLAUDE-PROJECT.md` holds the project instructions text. Earlier entries: `docs/archive/handoff-2026-12.md`.
 
 ## Next
 
+0. **Playtest answers** (form round `questions-t2play-1`): build what the owner picks in a fresh thread; the three D-133 fixes are already merged with it.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
@@ -37,6 +34,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Pages
 
+- Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03).
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
 
