@@ -447,20 +447,20 @@
 - {id: own_t2_riftwalker_usurp, affinity: space, name: Usurp, kind: steal, params: {condition: held, exchanges: 2, stat: defence, amount: 15}, grows: {}}
 - {id: own_t2_riftwalker_kaleidoscope, affinity: space, name: Kaleidoscope, kind: field, params: {exchanges: 3, condition: confused}, grows: {}}
 - {id: own_t2_riftwalker_tear, affinity: space, name: Tear, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
-- {id: own_t2_riftwalker_inside_out, affinity: space, name: Inside Out, kind: execute, params: {at_most: 3}, grows: {}}
+- {id: own_t2_riftwalker_inside_out, affinity: space, name: Phase Cut, kind: execute, params: {at_most: 3}, grows: {}}
 - {id: own_t2_riftwalker_knock, affinity: space, name: Knock, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
 - {id: own_t2_riftwalker_maze, affinity: space, name: Maze, kind: extra_move, params: {}, grows: {}}
 - {id: own_t2_riftwalker_maze_2, affinity: space, name: Maze, kind: trigger, params: {"on": struck, window: 2, hits: 1, condition: confused, exchanges: 1}, grows: {}}
 - {id: own_t2_riftwalker_absent, affinity: space, name: Absent, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
-- {id: own_t2_riftwalker_fata_morgana, affinity: space, name: Fata Morgana, kind: steal, params: {condition: blinded, exchanges: 2, stat: defence, amount: 15}, grows: {}}
-- {id: own_t2_riftwalker_pole_star, affinity: space, name: Pole Star, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
-- {id: own_t2_riftwalker_pole_star_2, affinity: space, name: Pole Star, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: own_t2_riftwalker_fata_morgana, affinity: space, name: Haze, kind: steal, params: {condition: blinded, exchanges: 2, stat: defence, amount: 15}, grows: {}}
+- {id: own_t2_riftwalker_pole_star, affinity: space, name: Evenstar, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_t2_riftwalker_pole_star_2, affinity: space, name: Evenstar, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
 - {id: own_t2_gravewalker_mortify, affinity: death, name: Mortify, kind: condition, params: {condition: withered, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_t2_gravewalker_cerements, affinity: death, name: Cerements, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
 - {id: own_t2_gravewalker_crumble, affinity: death, name: Crumble, kind: detonate, params: {condition: withered, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_gravewalker_tithe, affinity: death, name: Tithe, kind: steal, params: {condition: withered, exchanges: 2, stat: attack, amount: 15}, grows: {}}
-- {id: own_t2_gravewalker_charnel_air, affinity: death, name: Charnel Air, kind: field, params: {exchanges: 3, condition: withered}, grows: {}}
-- {id: own_t2_gravewalker_many_hands, affinity: death, name: The Many Hands, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
+- {id: own_t2_gravewalker_charnel_air, affinity: death, name: Mourning Fog, kind: field, params: {exchanges: 3, condition: withered}, grows: {}}
+- {id: own_t2_gravewalker_many_hands, affinity: death, name: Open Earth, kind: overdrive, params: {hp_percent: 20, multiplier: 2}, grows: {}}
 - {id: own_t2_gravewalker_grandsire, affinity: death, name: Grandsire, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_gravewalker_grandsire_2, affinity: death, name: Grandsire, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
 - {id: own_t2_gravewalker_ribcage, affinity: death, name: Ribcage, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: held, exchanges: 1}, grows: {}}
@@ -468,15 +468,15 @@
 - {id: own_t2_gravewalker_testimony, affinity: death, name: Testimony, kind: steal, params: {condition: dismayed, exchanges: 2, stat: check, amount: 15}, grows: {}}
 - {id: own_t2_gravewalker_calcify, affinity: death, name: Calcify, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_gravewalker_calcify_2, affinity: death, name: Calcify, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
-- {id: own_t2_gravewalker_stay_down, affinity: martial, name: Stay Down, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
-- {id: own_t2_greenwarden_nettle, affinity: growth, name: Nettle, kind: condition, params: {condition: poisoned, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_gravewalker_stay_down, affinity: martial, name: Laid to Rest, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_greenwarden_nettle, affinity: growth, name: Sting, kind: condition, params: {condition: poisoned, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_t2_greenwarden_heartwood, affinity: growth, name: Heartwood, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
 - {id: own_t2_greenwarden_constrict, affinity: growth, name: Constrict, kind: detonate, params: {condition: held, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_greenwarden_briarling, affinity: growth, name: Briarling, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_greenwarden_briarling_2, affinity: growth, name: Briarling, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
 - {id: own_t2_greenwarden_sporefall, affinity: growth, name: Sporefall, kind: field, params: {exchanges: 3, condition: poisoned}, grows: {}}
 - {id: own_t2_greenwarden_bloodroot, affinity: growth, name: Bloodroot, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
-- {id: own_t2_greenwarden_hawthorn, affinity: growth, name: Hawthorn, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: bleeding, exchanges: 2}, grows: {}}
+- {id: own_t2_greenwarden_hawthorn, affinity: growth, name: Thorn Cloak, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: bleeding, exchanges: 2}, grows: {}}
 - {id: own_t2_greenwarden_squall, affinity: growth, name: Squall, kind: field, params: {exchanges: 3, condition: chilled}, grows: {}}
 - {id: own_t2_greenwarden_perennial, affinity: growth, name: Perennial, kind: regrow, params: {percent: 6, exchanges: 2}, grows: {}}
 - {id: own_t2_greenwarden_perennial_2, affinity: growth, name: Perennial, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
