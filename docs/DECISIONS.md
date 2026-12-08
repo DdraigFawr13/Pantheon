@@ -817,3 +817,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Accepted (owner form `t2s4` https://claude.ai/artifact/7KEcxNnqQJwBxsuaYvwqho, 2026-12-08: every skill approved, none cut, 8 renamed).
 - **Decision:** 60 Tier 2 skills for the Oathknight, Marshal, Riftwalker, Gravewalker and Greenwarden in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 71 own effects). Every Rare uses at least one of the seven Rare-only kinds. Owner renames: Phase Cut, Mourning Fog, Open Earth, Laid to Rest, Sting, Thorn Cloak; the owner asked for new names for Fata Morgana and Pole Star without naming them, so Claude chose Haze and Evenstar (Assumed). Next: batch 5, Wildkin, Skinchanger, Hearthwright, Runesmith, Gearwright. `RULES_VERSION` 2026.12.33.
 - **Why:** BUILD_PLAN M3.5 item 10; batch 4 classes chosen on form `t2s3`. Draft and generator: project files `pantheon-plan/tools/t2s4-draft-gen.py` (writes `t2s4-draft.json`), `t2s4-form-gen.py`, answers `t2s4-answers.json`, built by `t2-build.py`. Tests: `tests/engine/test_tier2_skills.py`.
+
+## D-132 Tier 2 class skills, batch 5 (M3.5)
+
+- **Status:** Proposed (owner form `t2s5`).
+- **Decision:** 60 Tier 2 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 72 own effects). Every Rare uses at least one of the seven Rare-only kinds. This is the last batch: every base class has Tier 2 skills. `RULES_VERSION` 2026.12.34.
+- **Why:** BUILD_PLAN M3.5 item 10; batch 5 classes chosen on form `t2s4`. Draft and generator: project files `pantheon-plan/tools/t2s5-draft-gen.py` (writes `t2s5-draft.json`), `t2s5-form-gen.py`, built by `t2-build.py`. Tests: `tests/engine/test_tier2_skills.py`.
