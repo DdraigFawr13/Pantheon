@@ -1,7 +1,7 @@
 # Whole-repo audit
 
 Covers the repo as a whole: ignore rules, process docs, CI, synced files, secrets, dependencies and the status files.
-Use it at the end of a plan phase or milestone, or when asked to review the whole repo.
+Use it at the end of a plan phase, or when asked to review the whole repo.
 
 Sources in brackets: rule ids are the shared rules; "Pantheon repo audit" is Pantheon's `docs/audit/2026-10-30-repo-audit.md`.
 

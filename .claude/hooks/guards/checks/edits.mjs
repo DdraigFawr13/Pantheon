@@ -1,12 +1,15 @@
 // Edit scripts that change nothing (lesson riftfront :8): `sed -i`, `perl -i`, `ruby -i`, and Python or Node
 // one-liners that write files. `edit.record` (PreToolUse) hashes the files a Bash call will edit and
 // notes them in the session file; `edit.noop` (PostToolUse) hashes them again and warns when none
-// changed but at least one was rewritten (a file only read was not an edit target). Warn only; never asks (D-064). Synced from AI-Master-Instructions (hook/guards); edit it there.
+// changed but at least one was rewritten (a file only read was not an edit target). Warn only; never asks (D-064).
+// `coord.record` (PreToolUse) notes when the session starts another session, for gate.coord (D-092).
+// Synced from AI-Master-Instructions (hook/guards); edit it there.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from '../parse.mjs';
 import { updateSession } from '../lib.mjs';
+import { briefOk, CREATE_SESSION } from './coord.mjs';
 
 /** Limits, so a hook call stays fast: files per call, bytes per file, records kept, record age. */
 export const MAX_FILES = 50;
@@ -186,6 +189,17 @@ export const checks = [
       if (changed || !shown.length) return null;
       const list = shown.slice(0, 3).map((r) => `\`${r}\``).join(', ') + (shown.length > 3 ? ` and ${shown.length - 3} more` : '');
       return `\`${record.tool}\` changed none of ${list}: the pattern matched nothing. Check the pattern against the file before going on`;
+    },
+  },
+  {
+    id: 'coord.record',
+    rule: 'DEL-01',
+    events: ['PreToolUse'],
+    tools: [CREATE_SESSION],
+    test(input, facts) {
+      // A brief coord.brief denies starts no session, so it isn't recorded.
+      if (facts && briefOk(input?.tool_input?.prompt)) updateSession(facts, { coordStarted: now(), coordChecked: false });
+      return null;
     },
   },
 ];

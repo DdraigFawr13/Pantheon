@@ -48,9 +48,10 @@
 ## Slices
 
 <!-- Each slice is a thin path through every layer that fits one fresh session, leaves the project working,
-     and gives Morgan something to try. A builder must not have to make a design choice. -->
+     and gives Morgan something to try. A builder must not have to make a design choice.
+     One spec per milestone; head each slice with its id, phase.milestone.slice, such as P2.M3.S1 (CTX-07). -->
 
-### S1 <Slice title>
+### P#.M#.S1 <Slice title>
 
 - **Morgan tries:** <what to open, tap or run when it lands>
 - **Checks that fail now:** <J1 check, new test names>

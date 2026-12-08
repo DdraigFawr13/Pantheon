@@ -7,7 +7,7 @@ description: How to write, change and fix tests so they can fail, wait properly,
 
 Browser (Playwright) tests also need [references/browser-tests.md](references/browser-tests.md): waits, locators, race-free reads and config.
 
-Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra's `docs/LESSONS.md`; `Vulcan`, `Story-Generator`, `controls-simulator`, `minerva` (Project-Minerva) and `dfma` (dfma-review) are the other projects. Rule ids such as VER-04 are in the shared rules.
+Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra's `docs/LESSONS.md`; `Vulcan`, `Story-Generator`, `controls-simulator`, `minerva` (Project-Minerva), `cladis` (Project-Cladis) and `dfma` (dfma-review) are the other projects. Rule ids such as VER-04 are in the shared rules.
 
 ## Prove a test can fail
 
@@ -16,6 +16,7 @@ Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra
 - Run the old-code check in a full copy of the previous commit (code, config, the test and its data), and print the imported module's path to prove which code ran (dfma:29).
 - Time responsiveness from outside the thing it watches (a heartbeat gap or the test's own clock), never inside the call a stall would delay (dfma:43).
 - When a test changes, restate what it proves; never widen it (Vulcan:34, VER-01).
+- When a page or doc quotes a number, list or name from the code, add a check that reads it from the code; hand-typed copies drifted three times in one audit (cladis:35, :44).
 - Take an expected value from the spec, a hand calculation or an independent source, never by pasting what the code just printed: a test that echoes the code's own output passes with the bug in it. Goldens are the exception: there, review the diff (Morgan, 2026-11-25 test-speed form).
 
 ## Real samples, not only built ones
@@ -25,6 +26,14 @@ Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra
 - After building a test input, measure that it is what it claims before scoring anything on it (dfma:23).
 - Test one shape per kind that isn't the plain textbook case (dfma:17).
 - Load-test with a full session's data (terra:9).
+- Check what ships, not only what arrives: count features after every clip, simplify or filter step, and fail on a drop to 0 (cladis:28, :31).
+- Measure a derived mask or estimate against an independent source, both ways: what it misses and what it wrongly includes (cladis:19).
+
+## Every variant the product serves
+
+- Run the checks on every live variant: each region, county or tenant, each zoom level and target width, and each way in (a shared link, not only `/`). One project's second county exposed wrong answers, overlapping grids and gaps no check on the first had seen (cladis:10, :12, :18, :41, :42).
+- When a check crashes or is skipped on a new variant, fix the check before trusting its silence (cladis:14).
+- A build step that needs a key only production holds never ran locally: give it a local stand-in run before the variant goes live, and read the production build log after the deploy (cladis:11).
 
 ## Scorers and summaries
 
@@ -67,6 +76,8 @@ Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra
 - Share one stepped world per file, and move slow tests to a slow tier (Vulcan:39, :48, :70).
 - Keep whole-ledger reads out of step loops (Vulcan:76).
 - Time a long run after changing a hot loop, and profile before blaming CI (Vulcan:57, :73).
+- Profile a slow check (`node --cpu-prof`) before raising its budget; a deadline added for one case and left on every case made idle time (cladis:36).
+- Run a live speed check long enough after a deploy that serverless functions are warm, and record the gap; runs about 10 min after a deploy read cold and over the limit twice (cladis:23).
 - Measure performance on a production build (VER-06).
 
 ## Long runs
@@ -96,7 +107,8 @@ Each item cites the lesson it comes from: `terra:14` is line 14 of project-terra
 - Before naming a test path in a spec or a brief, read which folders the check script and CI run (dfma:33).
 - To run one test file by hand, pass the same marker or filter the check script uses; a file path selects every test in it (dfma:48).
 - After editing the check script or the environment file, run it once from a fresh clone or fresh environment (dfma:10, :46).
-- Read the check's last line before committing, with `set -o pipefail` on any filter and `&&` before the commit (dfma:22, VER-03).
+- Read the check's last line before committing, with `set -o pipefail` on any filter and `&&` before the commit (dfma:22, cladis:37, VER-03).
+- Keep cases that need no data or network in the every-push check; pure logic tested only inside a data-backed harness never ran in CI (cladis:32).
 
 ## Before you push
 

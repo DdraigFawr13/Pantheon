@@ -1,7 +1,7 @@
 # UX audit
 
 Covers what a user sees and does: the main screens at 1440, 1100 and 412 px wide, keyboard reach, and the wording on screen.
-Use it at the end of a UI phase or milestone, or when asked to review the app's screens or wording.
+Use it at the end of a UI phase, or when asked to review the app's screens or wording.
 
 Sources in brackets: rule ids are the shared rules; D-045 is the master's decision to skip unsupported widths; "reviewer.md:5" is `core/agents/reviewer.md:5`, the reader agents' tool list; "test-design" is the node-web `test-design` skill; D-043 is the master's audit plan, which names wording as part of this kind.
 

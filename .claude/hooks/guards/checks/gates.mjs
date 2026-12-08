@@ -1,7 +1,9 @@
 // The done-gate, run by the Stop hook: gate.page (WS-08, and WS-03's question form), gate.handoff (CTX-03) and gate.ci (CI-07).
 // Each nudges once: on the stop that follows a nudge (stop_hook_active) all stay quiet, and
 // gate.handoff nudges once per commit (the session file's `nudged` list), gate.ci once per push
-// or ready mark (`ciNudged`).
+// or ready mark (`ciNudged`). All three are off in Rapid mode (D-089).
+// gate.coord (DEL-01) and gate.tag (D-027) block instead of nudging, once (quiet when
+// stop_hook_active), in every mode: their nudges were ignored (D-092).
 // Synced from AI-Master-Instructions (hook/guards); edit it there.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,19 +23,28 @@ export const HANDOFF_COMMITS = 3;
  * character repeated at least as many times, or at the end. Inline backticks are kept.
  */
 export function withoutFences(text) {
+  return splitFences(text).outside;
+}
+
+/** { outside: the text withoutFences returns, blocks: each fenced block's inner text }. */
+export function splitFences(text) {
   const out = [];
+  const blocks = [];
   let fence = null;
   for (const line of text.split('\n')) {
     const t = line.trim();
     if (fence) {
       if (new RegExp(`^\\${fence[0]}{${fence.length},}$`).test(t)) fence = null;
+      else blocks[blocks.length - 1].push(line);
       continue;
     }
     const open = t.match(/^(`{3,}|~{3,})/);
-    if (open) fence = open[1];
-    else out.push(line);
+    if (open) {
+      fence = open[1];
+      blocks.push([]);
+    } else out.push(line);
   }
-  return out.join('\n');
+  return { outside: out.join('\n'), blocks: blocks.map((b) => b.join('\n')) };
 }
 
 /** Why a reply should have been a page, or null. URLs and fenced blocks are removed first. */
@@ -160,6 +171,7 @@ export const checks = [
   {
     id: 'gate.page',
     rule: 'WS-08',
+    projectModes: ['prototype', 'full'],
     test(input, facts) {
       if (input.stop_hook_active === true || facts?.env?.CLAUDE_CODE_REMOTE !== 'true') return null;
       // Headless runs (evals, scripts) have no one reading on a phone.
@@ -167,7 +179,7 @@ export const checks = [
       const message = input.last_assistant_message;
       if (typeof message !== 'string') return null;
       const form = formReason(message);
-      if (form) return `the reply ${form}: put questions with options on a fillable form that saves answers (planning-interview form.html, db capability) and link it (WS-03)`;
+      if (form) return `the reply ${form}: put questions with options on a fillable form that saves answers (the project's planning-interview inbox, a round in its db) and link it (WS-03)`;
       if (ARTIFACT.test(message)) return null;
       const reason = pageReason(message);
       return reason && `the reply ${reason} and no artifact link: publish what Morgan must read as a page and link it`;
@@ -176,6 +188,7 @@ export const checks = [
   {
     id: 'gate.handoff',
     rule: 'CTX-03',
+    projectModes: ['prototype', 'full'],
     test(input, facts) {
       if (input.stop_hook_active === true || !facts) return null;
       const handoff = facts.handoff;
@@ -196,6 +209,7 @@ export const checks = [
   {
     id: 'gate.ci',
     rule: 'CI-07',
+    projectModes: ['prototype', 'full'],
     test(input, facts) {
       if (input.stop_hook_active === true || !facts || facts.env?.CLAUDE_CODE_REMOTE !== 'true') return null;
       if (facts.env.AI_MASTER_HEADLESS === '1') return null;
@@ -213,6 +227,31 @@ export const checks = [
       updateSession(facts, { ciNudged: [...nudged, key].slice(-20) });
       const what = usePush ? `pushed ${push.ref} at ${hhmm(at)} UTC` : `marked a PR ready at ${hhmm(at)} UTC`;
       return `${what} and scheduled no CI check: schedule one about 5 minutes out (send_later) and read the check runs then; don't promise a CI notice`;
+    },
+  },
+  {
+    id: 'gate.coord',
+    rule: 'DEL-01',
+    mode: 'block',
+    test(input, facts) {
+      if (input.stop_hook_active === true) return null;
+      const start = facts?.session;
+      const started = start?.coordStarted;
+      // coordChecked: a scheduler call after the latest create_session (ci.record sets it, coord.record clears it).
+      if (!Number.isFinite(started) || start.coordChecked === true) return null;
+      return "you started a session and scheduled no check on it: schedule one (send_later, about 20-30 min) before stopping; the child's message is the main signal, this is the backstop";
+    },
+  },
+  {
+    id: 'gate.tag',
+    rule: 'D-027',
+    mode: 'block',
+    test(input) {
+      const message = input.last_assistant_message;
+      if (input.stop_hook_active === true || typeof message !== 'string' || !message.includes('releases/new?tag=')) return null;
+      // A fenced block that is not just the link: the release description (audit F27).
+      if (splitFences(message).blocks.some((b) => b.trim() && !b.includes('releases/new?tag='))) return null;
+      return 'a tag request gives the prefilled link as plain text, then the release description alone in a code block, ready to paste; never point to CHANGELOG.md';
     },
   },
 ];
