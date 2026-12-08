@@ -820,6 +820,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-132 Tier 2 class skills, batch 5 (M3.5)
 
-- **Status:** Proposed (owner form `t2s5`).
-- **Decision:** 60 Tier 2 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 72 own effects). Every Rare uses at least one of the seven Rare-only kinds. This is the last batch: every base class has Tier 2 skills. `RULES_VERSION` 2026.12.34.
-- **Why:** BUILD_PLAN M3.5 item 10; batch 5 classes chosen on form `t2s4`. Draft and generator: project files `pantheon-plan/tools/t2s5-draft-gen.py` (writes `t2s5-draft.json`), `t2s5-form-gen.py`, built by `t2-build.py`. Tests: `tests/engine/test_tier2_skills.py`.
+- **Status:** Accepted (owner form `t2s5` https://claude.ai/artifact/U2uq2xdnmq51s5ESgT7saK, 2026-12-08: every skill approved, none cut, 6 renamed).
+- **Decision:** 60 Tier 2 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright in the D-128 shape (per class 2 Uncommon + 4 Rare class skills, 1 Rare per path, 1 Rare per evolution; 72 own effects). Every Rare uses at least one of the seven Rare-only kinds. Owner renames: Jugular, Feeding Frenzy, Hot Iron, Iron Ring, Hot Work; the owner asked for a new name for Last Rivet without naming one, so Claude chose Hauberk (Assumed). This is the last batch: every base class has Tier 2 skills. Next (owner's pick on `t2s5`): the playtest up to Tier 2. `RULES_VERSION` 2026.12.34.
+- **Why:** BUILD_PLAN M3.5 item 10; batch 5 classes chosen on form `t2s4`. Draft and generator: project files `pantheon-plan/tools/t2s5-draft-gen.py` (writes `t2s5-draft.json`), `t2s5-form-gen.py`, answers `t2s5-answers.json`, built by `t2-build.py`. Tests: `tests/engine/test_tier2_skills.py`.
