@@ -49,7 +49,16 @@ from pantheon.engine.preview import chance, preview_text
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Action, EventRecord, GameState, Injury, renown_cost, xp_to_next
+from pantheon.engine.state import (
+    STATS,
+    Action,
+    EventRecord,
+    GameState,
+    Injury,
+    Shard,
+    renown_cost,
+    xp_to_next,
+)
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
@@ -216,6 +225,12 @@ def trial_name(state: GameState) -> str:
     return "Crossing" if state.unwritten else "Ascension Trial"
 
 
+def recovery_line(state: GameState) -> str:
+    """After a Setback or a Breaking the Trial waits for a full rest (`world/power_tiers.md`, Ascension
+    Trial: retry after recovery); the menu says so rather than offer a Trial the engine refuses."""
+    return f"The {trial_name(state)} can be tried again after a full rest."
+
+
 def progress_bar(state: GameState) -> tuple[int, int] | None:
     """XP held and XP to the next level or Renown step; None before the character can earn any."""
     if state.level:
@@ -347,9 +362,7 @@ def sheet(state: GameState, world: World) -> Panel:
             )
         )
     if state.shards:
-        lines.append(
-            "Shards: " + ", ".join(f"{s.target} {'fragment' if s.fragment else s.kind}" for s in state.shards)
-        )
+        lines.append("Shards: " + ", ".join(shard_label(s, world.data) for s in state.shards))
     return Panel(
         "\n".join(lines),
         title="The Ledger" if state.level or state.oaths else "Unwritten",
@@ -472,6 +485,25 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
 def _element(data: GameData | None, affinity: str) -> str:
     """An affinity as the player reads it (D-088); without game data, the id capitalised."""
     return data.affinities.label(affinity) if data is not None else affinity.capitalize()
+
+
+def element_id(data: GameData | None, typed: str) -> str:
+    """The affinity id a player means: the id or its shown name, in any case (D-088: Water is tide)."""
+    word = typed.strip().lower()
+    if data is not None:
+        for affinity, shown in data.affinities.names.items():
+            if shown.lower() == word:
+                return affinity
+    return word
+
+
+def shard_label(shard: Shard, data: GameData | None) -> str:
+    """A held shard as the player reads it: a skill shard by its skill's name, a fragment or an affinity shard
+    by its element's shown name and its kind, so the sheet tells skill and affinity fragments apart."""
+    if shard.kind == "skill" and not shard.fragment:
+        found = next((s for s in data.skills if s.id == shard.target), None) if data is not None else None
+        return f"{found.name if found else shard.target} skill shard"
+    return f"{_element(data, shard.target)} {shard.kind} {'fragment' if shard.fragment else 'shard'}"
 
 
 def _branch_name(data: GameData | None, branch_id: str) -> str:
@@ -634,14 +666,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 what = (
                     skills.get(p["target"], p["target"])
                     if p["kind"] == "skill" and kind == "shard"
-                    else p["target"]
+                    else _element(data, p["target"])
                 )
                 lines.append(f"Shard: {what} {p['kind']} {kind} ({p['rarity']})")
             case "shard_offered":
-                named = [skills.get(s, s) for s in p["skills"]]
-                lines.append(
-                    f"[bold]Fused:[/bold] pick a {p['rarity']} {p['element']} skill: {', '.join(named)}"
-                )
+                offered = ", ".join(skills.get(s, s) for s in p["skills"])
+                shown = _element(data, p["element"])
+                lines.append(f"[bold]Fused:[/bold] pick a {p['rarity']} {shown} skill: {offered}")
             case "crafted":
                 made = p["made"] or "nothing"
                 lines.append(f"[bold]Crafted:[/bold] {made} ({p['outcome'].replace('_', ' ')})")
@@ -889,7 +920,9 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
 def _show_actions(state: GameState, world: World, console: Console) -> None:
     console.print(status_line(state))
     show_fight(state, world, console)
-    if state.trial_ready:
+    if state.trial_ready and state.trial_recovery:
+        console.print(recovery_line(state))
+    elif state.trial_ready:
         console.print(
             f"[bold]A {trial_name(state)} is ready.[/bold] "
             "Type [bold]trial[/bold] when you choose to face it."

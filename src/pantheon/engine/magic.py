@@ -498,5 +498,5 @@ def choose_discovery(sim: Simulation, choice: str) -> None:
     skill = skill_data(sim.state, sim.rules.data, offered)
     assert skill is not None
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
-        raise Rejected(f"{skill.name} needs rank 1 in {skill.affinity}")
+        raise Rejected(f"{skill.name} needs rank 1 in {sim.rules.data.affinities.label(skill.affinity)}")
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_discovery": True})

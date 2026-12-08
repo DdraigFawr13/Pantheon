@@ -18,6 +18,7 @@ from pantheon.llm.mock import MockClient
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import (
     _player_choices,
+    element_id,
     inspect_option,
     ledger_lines,
     main,
@@ -378,7 +379,33 @@ def test_d037_the_ledger_names_progress_and_the_sheet_lists_it(capsys: Any) -> N
     assert WORLD.data is not None
     Console(width=120).print(sheet(state, WORLD))
     out = capsys.readouterr().out
-    assert "Titles: survivor" in out and "Injuries: vigor -10" in out and "Shards: flame" in out
+    assert (
+        "Titles: survivor" in out and "Injuries: vigor -10" in out and "Shards: Flame affinity shard" in out
+    )
+
+
+def test_d088_shards_and_fragments_show_the_names_players_read(capsys: Any) -> None:
+    """The Tier 2 playtest: the sheet listed `tide fragment` for both kinds of fragment and skill shards by
+    id, and fusing or absorbing spoke of `tide`, which players know as Water (D-088)."""
+    assert WORLD.data is not None
+    held = [
+        Shard(kind="skill", target="tide", fragment=True),
+        Shard(kind="affinity", target="tide", fragment=True),
+        Shard(kind="skill", target="y_water_walk"),
+    ]
+    state = GameState(stats=dict.fromkeys(STATS, 20), shards=held)
+    Console(width=200).print(sheet(state, WORLD))
+    out = capsys.readouterr().out
+    assert "Shards: Water skill fragment, Water affinity fragment, Water Walk skill shard" in out
+    lines = ledger_lines(
+        [
+            ("shard_gained", {"kind": "skill", "target": "tide", "rarity": "common", "fragment": True}),
+            ("shard_offered", {"element": "tide", "rarity": "common", "skills": ["y_water_walk"]}),
+        ],
+        WORLD.data,
+    )
+    assert "Shard: Water skill fragment (common)" in lines[0] and "common Water skill: Water Walk" in lines[1]
+    assert element_id(WORLD.data, "Water") == "tide" and element_id(WORLD.data, "flame") == "flame"
 
 
 def test_d037_skill_offers_and_evolutions_are_the_players_choice(capsys: Any) -> None:
