@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Stop hook: the done-gate (gate.page, gate.handoff, gate.ci). Nudges once through additionalContext;
-// never blocks. Fails open. Synced from AI-Master-Instructions (hook/guards).
+// Stop hook: the done-gate (gate.page, gate.handoff, gate.ci nudge once through additionalContext;
+// gate.coord and gate.tag block once, D-092). Fails open. Synced from AI-Master-Instructions (hook/guards).
 const CHECKS = ['./checks/gates.mjs'];
 
 try {

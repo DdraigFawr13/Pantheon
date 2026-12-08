@@ -5,6 +5,8 @@ description: "Make and check a mock-up before a screen or system is built: drawn
 
 # UI mock-ups
 
+A mock-up session is a design session (WS-02). Such a session runs `node .claude/hooks/guards/design-session.mjs` first, and the `design.build` guard then blocks its code and test edits.
+
 A mock-up shows Morgan a screen, or a system's output, before it is built. It reaches Morgan only after its facts are checked and its check record is on the page: one mock-up showed silver for copper wages and an attribute that doesn't exist (adventure-manager LESSONS:15); another broke a locked decision and passed review (Vulcan LESSONS:25); Morgan chose from a mock with 30 px buttons and 8-10 px text because the link arrived before the check (Vulcan LESSONS:24).
 
 Files in this skill's folder:
@@ -38,7 +40,7 @@ Not for screenshots of finished work: that is VER-06 and the style doc's new-scr
 
 ## Make the mock-up
 
-1. A plain HTML page (not the planning-interview form template), with its CSS inline. Use the style doc's tokens and faces; no literal colours outside the token list.
+1. A plain HTML page (not a form), with its CSS inline. Use the style doc's tokens and faces; no literal colours outside the token list.
 2. Screen kind:
    - Each screen sits in a frame exactly the first target width wide (`width: <px>px`), inside an `overflow-x: auto` wrapper, so a wide frame scrolls instead of shrinking. The other widths the style names follow as further frames.
    - Show the states: normal, empty and alert, and loading where the screen loads data (the new-screen checklist's list).
@@ -92,7 +94,7 @@ It holds:
 ## Publish and approve
 
 1. Only now publish the page with the Artifact tool (no link to Morgan before the record exists; Vulcan LESSONS:24). If the user said not to publish, or the tool isn't available, don't.
-2. Ask on a fillable form that links the mock-up and saves the answer (the `planning-interview` form template, WS-08): "Approve" / "Change (say what)" / "Rethink", with a notes box. Not published: ask the same question in chat with the file's path.
+2. Ask on the project's inbox, as the `planning-interview` skill's "Building a form" says (WS-08). Form type: `mockup-approval`. Round `mockup-approval-<screen>-<n>`; the first `info` card links the mock-up; the fixed item `approve-mockup` ("Approve" / "Change (say what)" / "Rethink") carries no recommendation and has its notes box. Not published: ask the same question in chat with the file's path.
 3. A change:
    - re-run the fact check and lint;
    - re-run the fresh check when that round changed a screen's layout, controls or tokens (not for wording-only fixes);

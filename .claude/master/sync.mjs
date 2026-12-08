@@ -6,9 +6,11 @@
 //   node .claude/master/sync.mjs --check      verify synced files against .ai-master.lock (CI); notes a
 //                                             newer master release (AI_MASTER_NO_UPDATE_CHECK=1 skips it)
 //   node .claude/master/sync.mjs --dry-run    show what a sync would change
-//   node <master>/sync/sync.mjs --init lite --source <master>
-//                                             start a project on the lite profile (D-056): writes
-//                                             .ai-master.json, AGENTS.md, CLAUDE.md, NOTES.md, then syncs
+//   node <master>/sync/sync.mjs --init <mode> --source <master>
+//                                             start a project in a mode (rapid, prototype or full; D-089):
+//                                             writes .ai-master.json and the mode's starter files, then syncs
+//   node .claude/master/sync.mjs --mode <mode>
+//                                             move the project to another mode (change-mode skill), then sync
 //   --version vX.Y.Z                          with --init and no --source: the master tag to clone
 //   --source DIR (or AI_MASTER_DIR)           use a local master checkout instead of cloning
 //   --target DIR                              project root (default: current directory)
@@ -30,6 +32,8 @@ export const SCRIPT_OUT = '.claude/master/sync.mjs';
 export const SETTINGS = '.claude/settings.json';
 export const SCRIPT_PATH = fileURLToPath(import.meta.url);
 export const BUDGET_FILES = [RULES_OUT, 'AGENTS.md', 'CLAUDE.md'];
+/** Read at session start besides HANDOFF and the DECISIONS headings (spec project-modes, Start budget). */
+export const START_FILES = ['CLAUDE.md', '.claude/CLAUDE.md', 'AGENTS.md', RULES_OUT, 'NOTES.md'];
 const SYNCED_KINDS = new Set(['skill', 'agent', 'hook', 'workflow']);
 const RULE_LINE = /^- \*\*([A-Z]+-\d+)\*\* (.*)$/;
 const WHY_LINE = /^\s+<!-- why: (.+?) \| source: (.+?) -->$/;
@@ -162,24 +166,33 @@ export function manifestHash(manifest) {
   return sha256(JSON.stringify({ version, layers, exclude, overrides, ...(profile && profile !== 'full' && { profile }) }));
 }
 
+/** A manifest's mode name: "full" when unset, and the retired "lite" read as "rapid" (D-089). */
+export function modeName(profile) {
+  if (!profile) return 'full';
+  return profile === 'lite' ? 'rapid' : profile;
+}
+
 /**
  * The manifest's profile from catalog.json "profiles", or null for "full" (everything the layers hold).
- * A profile lists the rule ids and item ids it keeps (D-056).
+ * A profile either keeps a list of core rules and items (`rules`, `items`; D-056) or keeps every layer and
+ * item and drops some rules (`drop`; D-089).
  */
 export function profileOf(catalog, manifest) {
-  const name = manifest.profile ?? 'full';
+  const name = modeName(manifest.profile);
   if (name === 'full') return null;
   const profile = catalog.profiles?.[name];
   if (!profile) throw new SyncError(`unknown profile "${name}"; known: full, ${Object.keys(catalog.profiles ?? {}).join(', ')}`);
+  if (profile.drop) return { name, drop: new Set(profile.drop) };
   const extra = manifest.layers.filter((l) => l !== 'core');
   if (extra.length) throw new SyncError(`profile "${name}" takes the core layer only, not ${extra.join(', ')}; use "full" for stacks and project types`);
   return { name, rules: new Set(profile.rules), items: new Set(profile.items) };
 }
 
-/** Rule files cut down to a profile's rule ids; files left with no rules are dropped. */
+/** Rule files cut down to a profile's rules; files left with no rules are dropped. */
 export function profileRules(ruleFiles, profile) {
   if (!profile) return ruleFiles;
-  return ruleFiles.map((f) => ({ ...f, rules: f.rules.filter((r) => profile.rules.has(r.id)) })).filter((f) => f.rules.length);
+  const keep = profile.drop ? (r) => !profile.drop.has(r.id) : (r) => profile.rules.has(r.id);
+  return ruleFiles.map((f) => ({ ...f, rules: f.rules.filter(keep) })).filter((f) => f.rules.length);
 }
 
 /** Validate the manifest against the catalog and rules; return the items to sync. */
@@ -204,6 +217,7 @@ export function select(catalog, ruleFiles, manifest) {
       throw new SyncError(`override: ${ov.id} is superseded (${rule.text.split(':')[0]}); override the rule named there instead`);
     }
     if (rule.neverOverride) throw new SyncError(`override: ${ov.id} is marked "never override"`);
+    if (catalog.floor?.includes(ov.id)) throw new SyncError(`override: ${ov.id} is in the safety floor`);
     if (!ov.reason) throw new SyncError(`override "${ov.id}": a reason is required`);
   }
 
@@ -213,7 +227,7 @@ export function select(catalog, ruleFiles, manifest) {
   const byDest = new Map();
   for (const layer of catalog.layers.filter((l) => manifest.layers.includes(l))) {
     for (const item of catalog.items) {
-      if (item.layer === layer && SYNCED_KINDS.has(item.kind) && !excluded.has(item.id) && (!profile || profile.items.has(item.id))) byDest.set(item.dest, item);
+      if (item.layer === layer && SYNCED_KINDS.has(item.kind) && !excluded.has(item.id) && (!profile?.items || profile.items.has(item.id))) byDest.set(item.dest, item);
     }
   }
   return [...byDest.values()];
@@ -240,7 +254,7 @@ export function plan(sourceDir, catalog, manifest, scriptSource) {
   }
   const enforced = new Set(items.flatMap((i) => i.enforces ?? []));
   // A hook may enforce a rule the profile leaves out; only rendered rules matter here.
-  files.set(RULES_OUT, Buffer.from(renderRules(ruleFiles, { ...manifest, enforced })));
+  files.set(RULES_OUT, Buffer.from(renderRules(ruleFiles, { ...manifest, profile: modeName(manifest.profile), enforced })));
   files.set(SCRIPT_OUT, fs.readFileSync(scriptSource));
   executable.add(SCRIPT_OUT);
   return { files, executable, items };
@@ -286,6 +300,32 @@ export function budgetProblems(size, budget) {
 }
 
 /**
+ * Bytes a session reads at start (CTX-01): START_FILES, the HANDOFF findHandoff picks, and the `## D-` heading
+ * lines of docs/DECISIONS.md (else decisions/DECISIONS.md), each counted with one newline. Missing files are left out.
+ */
+export function measureStart(targetDir) {
+  const files = [];
+  for (const rel of [...START_FILES, findHandoff(targetDir)].filter(Boolean)) {
+    const abs = path.join(targetDir, rel);
+    if (fs.existsSync(abs)) files.push({ rel, bytes: fs.statSync(abs).size });
+  }
+  const decisions = ['docs/DECISIONS.md', 'decisions/DECISIONS.md'].find((p) => fs.existsSync(path.join(targetDir, p)));
+  if (decisions) {
+    const heads = fs.readFileSync(path.join(targetDir, decisions), 'utf8').split('\n').filter((l) => /^## D-/.test(l));
+    files.push({ rel: `${decisions} headings`, bytes: heads.reduce((n, l) => n + Buffer.byteLength(l) + 1, 0) });
+  }
+  return { total: files.reduce((n, f) => n + f.bytes, 0), files };
+}
+
+/** A note when the start reading is over its cap; it never fails, since HANDOFF and DECISIONS grow every session (D-091 E6). */
+export function startBudgetNotes(targetDir, budget) {
+  if (!budget) return [];
+  const { total, files } = measureStart(targetDir);
+  if (total <= budget.bytes) return [];
+  return [`start budget: ${total} B > ${budget.bytes} B (${files.map((f) => `${f.rel} ${f.bytes} B`).join(', ')}); trim HANDOFF (CTX-02) or AGENTS.md`];
+}
+
+/**
  * Problems with how Claude Code loads the rules: it reads CLAUDE.md (or .claude/CLAUDE.md), not AGENTS.md, so
  * without an import of RULES.md and AGENTS.md a session starts with neither (Project-Vulcan, D-071).
  */
@@ -294,6 +334,33 @@ export function loaderProblems(targetDir) {
   if (!rel) return [`no CLAUDE.md, so Claude Code loads neither AGENTS.md nor ${RULES_OUT}; add one importing @AGENTS.md and @${RULES_OUT}`];
   const lines = fs.readFileSync(path.join(targetDir, rel), 'utf8').split('\n').map((l) => l.trim());
   return ['AGENTS.md', RULES_OUT].filter((f) => !lines.includes(`@${f}`)).map((f) => `${rel} does not import @${f}, so sessions start without it`);
+}
+
+/**
+ * A note when docs/CLAUDE-PROJECT.md, the text pasted into a Claude Code project's instructions, is over the
+ * product's 16,000-character cap (code.claude.com/docs/en/claude-projects), counting only the part below its line.
+ */
+export function projectNotes(targetDir) {
+  const file = path.join(targetDir, 'docs', 'CLAUDE-PROJECT.md');
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, 'utf8');
+  // Skip YAML front matter, then cut at the first `---` line; with none, count the whole file.
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  const cut = body.search(/^---\s*$/m);
+  const pasted = cut < 0 ? body : body.slice(cut).replace(/^---\s*\n/, '');
+  const n = [...pasted.trim()].length;
+  return n > 16000 ? [`docs/CLAUDE-PROJECT.md pastes ${n} characters, over the project instructions' 16,000 (D-104); move detail into AGENTS.md`] : [];
+}
+
+/**
+ * A note when a project keeps no lessons file (SRC-05): docs/LESSONS.md or LESSONS.md, or NOTES.md with a
+ * "## Lessons" section in Rapid mode. A note, not a failure, since it is the project's own file (D-055).
+ */
+export function lessonsNotes(targetDir) {
+  if (['docs/LESSONS.md', 'LESSONS.md'].some((p) => fs.existsSync(path.join(targetDir, p)))) return [];
+  const notes = path.join(targetDir, 'NOTES.md');
+  if (fs.existsSync(notes) && /^## Lessons\s*$/m.test(fs.readFileSync(notes, 'utf8'))) return [];
+  return ['no lessons file (docs/LESSONS.md, or NOTES.md "## Lessons" in Rapid), so mistakes have nowhere to be counted (SRC-05); copy the master\'s LESSONS template'];
 }
 
 /** The HANDOFF file a project keeps, as CTX-02 places it: docs/HANDOFF.md or HANDOFF.md; null when none. */
@@ -434,6 +501,18 @@ function settingsProblems(targetDir, lock) {
 
 // ---------- sync and check ----------
 
+/** Never silently replace a project's own file: it must be removed or the item excluded first. */
+function refuseClashes(targetDir, files, oldLock) {
+  const owned = new Set(Object.keys(oldLock?.files ?? {}));
+  const clashes = [...files].filter(([rel, buf]) => {
+    const abs = path.join(targetDir, rel);
+    return !owned.has(rel) && fs.existsSync(abs) && !fs.readFileSync(abs).equals(buf);
+  });
+  if (clashes.length) {
+    throw new SyncError(`would overwrite project files: ${clashes.map(([rel]) => rel).join(', ')}. Delete them (if the master version replaces them) or exclude the item in ${MANIFEST}.`);
+  }
+}
+
 export function sync({ targetDir, sourceDir, dryRun = false, log = console.log }) {
   const manifest = readManifest(targetDir);
   const catalog = loadCatalog(sourceDir);
@@ -447,15 +526,7 @@ export function sync({ targetDir, sourceDir, dryRun = false, log = console.log }
   const merged = mergeHooks(oldHooks, oldLock?.settings ?? [], ownedGroups(items));
   const settingsChanged = JSON.stringify(merged.hooks) !== JSON.stringify(oldHooks);
 
-  // Never silently replace a project's own file: it must be removed or the item excluded first.
-  const owned = new Set(Object.keys(oldLock?.files ?? {}));
-  const clashes = [...files].filter(([rel, buf]) => {
-    const abs = path.join(targetDir, rel);
-    return !owned.has(rel) && fs.existsSync(abs) && !fs.readFileSync(abs).equals(buf);
-  });
-  if (clashes.length) {
-    throw new SyncError(`would overwrite project files: ${clashes.map(([rel]) => rel).join(', ')}. Delete them (if the master version replaces them) or exclude the item in ${MANIFEST}.`);
-  }
+  refuseClashes(targetDir, files, oldLock);
 
   const changes = [];
   for (const [rel, buf] of files) {
@@ -488,6 +559,7 @@ export function sync({ targetDir, sourceDir, dryRun = false, log = console.log }
     commit: gitCommit(sourceDir),
     manifest: manifestHash(manifest),
     budget: catalog.budget.consumer,
+    ...(catalog.budget.start && { budgetStart: catalog.budget.start }),
     ...(catalog.budget.handoff && { handoff: catalog.budget.handoff }),
     files: Object.fromEntries([...files].sort(([a], [b]) => a.localeCompare(b)).map(([rel, buf]) => [rel, sha256(buf)])),
     settings: merged.owned,
@@ -500,6 +572,10 @@ export function sync({ targetDir, sourceDir, dryRun = false, log = console.log }
   for (const c of changes) log(`${dryRun ? '[dry-run] ' : ''}${c}`);
   log(`${changes.length} change(s); AI-Master-Instructions ${manifest.version} (${lock.commit.slice(0, 12)})`);
 
+  if (manifest.profile === 'lite') log(`note: profile "lite" is now "rapid"; change it in ${MANIFEST}`);
+  const guards = manifest.exclude.find((e) => e.id === 'hook/guards');
+  if (guards) log(`note: safety guards excluded (${guards.reason})`);
+
   for (const n of handoffProblems(targetDir, lock.handoff)) log(`note: ${n} (CTX-02); move finished entries to docs/archive/`);
   const problems = budgetProblems(measure(targetDir), lock.budget);
   if (problems.length) {
@@ -508,7 +584,10 @@ export function sync({ targetDir, sourceDir, dryRun = false, log = console.log }
   return { changes, lock };
 }
 
-/** Verify synced files, manifest and size budget against the lock. Needs no access to the master. */
+/**
+ * Verify synced files, manifest and size budget against the lock. Needs no access to the master.
+ * Returns { problems, notes }: problems fail --check, notes are printed only.
+ */
 export function check({ targetDir }) {
   const lock = readLock(targetDir);
   if (!lock) throw new SyncError(`no ${LOCK}; run node ${SCRIPT_OUT}`);
@@ -525,7 +604,15 @@ export function check({ targetDir }) {
   problems.push(...loaderProblems(targetDir));
   const over = budgetProblems(measure(targetDir), lock.budget);
   if (over.length) problems.push(`start-up size over budget: ${over.join(', ')}`);
-  return problems;
+  const notes = [];
+  const guards = manifest.exclude.find((e) => e.id === 'hook/guards');
+  if (guards) notes.push(`safety guards excluded (${guards.reason})`);
+  // A HANDOFF over its cap is a note, not a failure: it is the project's file, not a synced one (D-055).
+  notes.push(...handoffProblems(targetDir, lock.handoff).map((n) => `${n} (CTX-02); move finished entries to docs/archive/`));
+  notes.push(...startBudgetNotes(targetDir, lock.budgetStart));
+  notes.push(...lessonsNotes(targetDir));
+  notes.push(...projectNotes(targetDir));
+  return { problems, notes };
 }
 
 /**
@@ -657,20 +744,25 @@ function remoteTags() {
 }
 
 /**
- * Start a project on a profile (D-056): write .ai-master.json and the profile's starter files the
- * project lacks, then sync. Never overwrites an existing manifest or file.
+ * Start a project in a mode (D-056, D-089): write .ai-master.json, the mode's starter files the project
+ * lacks and its overrides, then sync. Never overwrites an existing manifest or starter file; a mode's
+ * override is appended to AGENTS.md "Overrides", so the session reads its replacement text.
  */
 export function init({ targetDir, sourceDir, profile, version, log = console.log }) {
   const catalog = loadCatalog(sourceDir);
-  if (!catalog.profiles?.[profile]) throw new SyncError(`unknown profile "${profile}"; known: ${Object.keys(catalog.profiles ?? {}).join(', ')}`);
+  const name = modeName(profile);
+  const modes = ['full', ...Object.keys(catalog.profiles ?? {})];
+  if (!modes.includes(name)) throw new SyncError(`unknown mode "${profile}"; known: ${modes.join(', ')}`);
   const manifestFile = path.join(targetDir, MANIFEST);
   if (fs.existsSync(manifestFile)) throw new SyncError(`${MANIFEST} already exists; change its "profile" and run sync instead`);
-  const manifest = { version: version ?? latestVersion(sourceDir), profile, layers: ['core'], exclude: [], overrides: [] };
+  const mode = catalog.profiles?.[name] ?? {};
+  const overrides = (mode.overrides ?? []).map(({ id, reason }) => ({ id, reason }));
+  const manifest = { version: version ?? latestVersion(sourceDir), profile: name, layers: ['core'], exclude: [], overrides };
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
-  log(`add ${MANIFEST} (${manifest.version}, ${profile} profile)`);
-  for (const id of catalog.profiles[profile].templates ?? []) {
+  log(`add ${MANIFEST} (${manifest.version}, ${name} mode)`);
+  for (const id of mode.templates ?? []) {
     const item = catalog.items.find((i) => i.id === id);
-    if (!item) throw new SyncError(`profile ${profile}: unknown template ${id}`);
+    if (!item) throw new SyncError(`profile ${name}: unknown template ${id}`);
     const abs = path.join(targetDir, item.dest);
     if (fs.existsSync(abs)) {
       log(`keep ${item.dest} (exists)`);
@@ -680,33 +772,194 @@ export function init({ targetDir, sourceDir, profile, version, log = console.log
     fs.copyFileSync(path.join(sourceDir, item.path), abs);
     log(`add ${item.dest}`);
   }
+  for (const ov of mode.overrides ?? []) {
+    addOverrideLine(path.join(targetDir, 'AGENTS.md'), `- **${ov.id}** ${ov.text}`);
+    log(`add ${ov.id} override to AGENTS.md (${ov.reason})`);
+  }
   return sync({ targetDir, sourceDir, log });
 }
 
+/**
+ * Append a line to the "## Overrides" section of an AGENTS.md, creating the file or the heading when missing.
+ * The template's "- <None.>" placeholder is replaced; a CRLF file keeps its line ends.
+ */
+export function addOverrideLine(file, line) {
+  const raw = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const text = raw.replace(/\r\n?/g, '\n');
+  const lines = text.replace(/\n+$/, '').split('\n');
+  const head = lines.findIndex((l) => /^## Overrides\s*$/.test(l));
+  if (head === -1) {
+    const out = (text.trim() ? text.replace(/\n*$/, '\n\n') : '') + `## Overrides\n\n${line}\n`;
+    fs.writeFileSync(file, out.replace(/\n/g, eol));
+    return;
+  }
+  let end = lines.findIndex((l, i) => i > head && l.startsWith('## '));
+  if (end === -1) end = lines.length;
+  const none = lines.findIndex((l, i) => i > head && i < end && l.trim() === '- <None.>');
+  if (none !== -1) lines[none] = line;
+  else {
+    let at = end;
+    while (at > head + 1 && lines[at - 1].trim() === '') at--;
+    lines.splice(at, 0, ...(at === head + 1 ? ['', line] : [line]));
+  }
+  fs.writeFileSync(file, lines.join(eol) + eol);
+}
+
+/** Remove every "- **<id>** ..." line from the "## Overrides" section of an AGENTS.md; a CRLF file keeps its line ends. */
+export function removeOverrideLine(file, id) {
+  if (!fs.existsSync(file)) return false;
+  const raw = fs.readFileSync(file, 'utf8');
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const head = lines.findIndex((l) => /^## Overrides\s*$/.test(l));
+  if (head === -1) return false;
+  let end = lines.findIndex((l, i) => i > head && l.startsWith('## '));
+  if (end === -1) end = lines.length;
+  const keep = lines.filter((l, i) => i <= head || i >= end || !l.startsWith(`- **${id}** `));
+  if (keep.length === lines.length) return false;
+  fs.writeFileSync(file, keep.join(eol));
+  return true;
+}
+
+// Starter files a move up to Full writes when missing: bootstrap step 4's set (Full has no catalog profile, D-091 E3).
+const FULL_TEMPLATES = ['template/agents-md', 'template/claude-md', 'template/handoff', 'template/decisions', 'template/lessons', 'template/settings', 'template/pr-template', 'template/data-sources'];
+const MOVE_UP = /\n*<!-- move-up -->[\s\S]*?<!-- \/move-up -->\n?/;
+
+/** Copy a catalog template to its dest when the project lacks it; never overwrites (as `init`). */
+function addTemplate(catalog, sourceDir, targetDir, id, log) {
+  const item = catalog.items.find((i) => i.id === id);
+  if (!item) throw new SyncError(`unknown template ${id}`);
+  const abs = path.join(targetDir, item.dest);
+  if (fs.existsSync(abs)) return;
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.copyFileSync(path.join(sourceDir, item.path), abs);
+  log(`add ${item.dest}`);
+}
+
+/** The "- " lines of NOTES.md "## Lessons", without the template's "- <...>" placeholder. */
+function notesLessons(file) {
+  if (!fs.existsSync(file)) return [];
+  const lines = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('\n');
+  const head = lines.findIndex((l) => /^## Lessons\s*$/.test(l));
+  if (head === -1) return [];
+  let end = lines.findIndex((l, i) => i > head && l.startsWith('## '));
+  if (end === -1) end = lines.length;
+  return lines.slice(head + 1, end).filter((l) => l.startsWith('- ') && !l.startsWith('- <'));
+}
+
+/**
+ * Move a project to another mode (`--mode`, change-mode skill; project-modes spec "change-mode"). Edits .ai-master.json
+ * and the project's files; the sync that follows applies the new manifest. Every move swaps the `mode:` WS-02 override
+ * and drops overrides of rules the new mode lacks; existing files are kept and test files and checks are never touched.
+ */
+export function changeMode({ targetDir, sourceDir, mode, log = console.log }) {
+  const catalog = loadCatalog(sourceDir);
+  const to = modeName(mode);
+  const modes = ['full', ...Object.keys(catalog.profiles ?? {})];
+  if (!modes.includes(to)) throw new SyncError(`unknown mode "${mode}"; known: ${modes.join(', ')}`);
+  const manifest = readManifest(targetDir);
+  const from = modeName(manifest.profile);
+  const manifestFile = path.join(targetDir, MANIFEST);
+  if (from === to) {
+    // The retired "lite" is already Rapid: write the canonical name instead of refusing (audit F6).
+    if (manifest.profile && manifest.profile !== to) {
+      log(`rename profile "${manifest.profile}" to "${to}" in ${MANIFEST}`);
+      fs.writeFileSync(manifestFile, JSON.stringify({ ...manifest, profile: to }, null, 2) + '\n');
+      return;
+    }
+    throw new SyncError(`already in ${to} mode`);
+  }
+  const next = catalog.profiles?.[to] ?? {};
+  const agents = path.join(targetDir, 'AGENTS.md');
+  log(`mode: ${from} → ${to}`);
+
+  // Work out the new manifest in memory first.
+  const updated = { ...manifest, profile: to };
+  // A keep-list mode (Rapid) takes the core layer only.
+  const droppedLayers = next.rules ? manifest.layers.filter((l) => l !== 'core') : [];
+  if (next.rules) updated.layers = ['core'];
+  // The old mode's override goes, and so does any override of a rule the new mode lacks (select() would refuse it).
+  const rules = profileRules(loadRules(sourceDir, catalog.layers.filter((l) => updated.layers.includes(l)), catalog.ruleOrder), profileOf(catalog, updated));
+  const live = new Set(rules.flatMap((f) => f.rules.filter((r) => !r.superseded).map((r) => r.id)));
+  const removed = manifest.overrides.filter((ov) => String(ov.reason ?? '').startsWith('mode:') || !live.has(ov.id));
+  updated.overrides = manifest.overrides.filter((ov) => !removed.includes(ov));
+  // A project's own override of the mode's rule wins; never add a second, contradicting one (audit F5).
+  const kept = (next.overrides ?? []).filter((ov) => updated.overrides.some((o) => o.id === ov.id));
+  const added = (next.overrides ?? []).filter((ov) => !kept.includes(ov));
+  updated.overrides.push(...added.map((ov) => ({ id: ov.id, reason: ov.reason })));
+
+  // Refuse before touching any file when the sync that follows would refuse the new manifest (audit F7).
+  const { files } = plan(sourceDir, catalog, updated, path.join(sourceDir, 'sync', 'sync.mjs'));
+  refuseClashes(targetDir, files, readLock(targetDir));
+
+  for (const layer of droppedLayers) log(`dropped layer ${layer}`);
+  for (const ov of removed) {
+    removeOverrideLine(agents, ov.id);
+    if (!String(ov.reason ?? '').startsWith('mode:')) log(`dropped override ${ov.id} (${to} mode has no ${ov.id})`);
+  }
+
+  if (to === 'rapid') addTemplate(catalog, sourceDir, targetDir, 'template/rapid-notes', log);
+  if (from === 'rapid') {
+    for (const id of to === 'full' ? FULL_TEMPLATES : next.templates ?? []) addTemplate(catalog, sourceDir, targetDir, id, log);
+    if (fs.existsSync(agents)) {
+      const text = fs.readFileSync(agents, 'utf8');
+      if (MOVE_UP.test(text)) {
+        fs.writeFileSync(agents, text.replace(MOVE_UP, '\n'));
+        log('remove the move-up block from AGENTS.md');
+      }
+    }
+    const lessonsFile = path.join(targetDir, 'docs', 'LESSONS.md');
+    const have = fs.existsSync(lessonsFile) ? fs.readFileSync(lessonsFile, 'utf8') : '';
+    const add = notesLessons(path.join(targetDir, 'NOTES.md')).filter((l) => !have.includes(l));
+    if (add.length) {
+      addTemplate(catalog, sourceDir, targetDir, 'template/lessons', log);
+      const old = fs.readFileSync(lessonsFile, 'utf8');
+      fs.writeFileSync(lessonsFile, old.replace(/\n*$/, '\n') + add.join('\n') + '\n');
+      log(`copy ${add.length} lesson${add.length === 1 ? '' : 's'} from NOTES.md to docs/LESSONS.md`);
+    }
+  }
+
+  for (const ov of kept) log(`kept the project's own ${ov.id} override; the ${to} mode's ${ov.id} override is not added`);
+  for (const ov of added) {
+    addOverrideLine(agents, `- **${ov.id}** ${ov.text}`);
+    log(`add ${ov.id} override to AGENTS.md (${ov.reason})`);
+  }
+  fs.writeFileSync(manifestFile, JSON.stringify(updated, null, 2) + '\n');
+  log(`update ${MANIFEST} (profile ${to})`);
+}
+
 function parseArgs(argv) {
-  const args = { check: false, dryRun: false, source: null, target: process.cwd(), init: null, version: null };
+  const args = { check: false, dryRun: false, source: null, target: process.cwd(), init: null, mode: null, version: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--check') args.check = true;
     else if (a === '--dry-run') args.dryRun = true;
     else if (a === '--source') args.source = argv[++i];
     else if (a === '--target') args.target = path.resolve(argv[++i]);
-    else if (a === '--init') args.init = argv[++i];
+    else if (a === '--init') {
+      args.init = argv[i + 1]?.startsWith('--') ? undefined : argv[++i];
+      if (!args.init) throw new SyncError('--init needs a mode: rapid, prototype or full');
+    }
+    else if (a === '--mode') {
+      args.mode = argv[i + 1]?.startsWith('--') ? undefined : argv[++i];
+      if (!args.mode) throw new SyncError('--mode needs a mode: rapid, prototype or full');
+    }
     else if (a === '--version') args.version = argv[++i];
     else throw new SyncError(`unknown argument ${a}`);
   }
+  if (args.mode && (args.init || args.check || args.dryRun)) throw new SyncError('--mode runs alone (with --source or --target), not with --init, --check or --dry-run');
   return args;
 }
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.check) {
-    const problems = check({ targetDir: args.target });
+    const { problems, notes } = check({ targetDir: args.target });
     for (const p of problems) console.error(`ai-master check: ${p}`);
+    for (const n of notes) console.log(`ai-master check: note: ${n}`);
     if (problems.length) process.exit(1);
-    // A HANDOFF over its cap is a note, not a failure: it is the project's file, not a synced one (D-055).
     const lock = readLock(args.target);
-    for (const n of handoffProblems(args.target, lock?.handoff)) console.log(`ai-master check: note: ${n} (CTX-02); move finished entries to docs/archive/`);
     // A newer master release is a note, never a failure: projects upgrade deliberately (README "Update").
     // AI_MASTER_NO_UPDATE_CHECK=1 skips the network call.
     if (lock?.version && !process.env.AI_MASTER_NO_UPDATE_CHECK) {
@@ -731,6 +984,8 @@ function main() {
   const { version } = readManifest(args.target);
   const source = resolveSource(args.source, version);
   try {
+    // --mode runs here, in the outer script, before the hand-over: it edits the manifest, and the sync below applies it.
+    if (args.mode) changeMode({ targetDir: args.target, sourceDir: source.dir, mode: args.mode });
     // Hand over to the fetched version's own script, so an upgrade runs the new code in one go.
     // The handed-over script compares equal with itself, so this never loops.
     const fetched = path.join(source.dir, 'sync', 'sync.mjs');

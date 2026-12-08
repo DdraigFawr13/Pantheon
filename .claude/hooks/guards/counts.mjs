@@ -68,7 +68,7 @@ export function branchSlug(branch) {
 
 /** How many warning details a drift file keeps. */
 export const WARNINGS_KEPT = 50;
-const DETAIL = new Set(['warn', 'ask', 'deny', 'allowed']);
+const DETAIL = new Set(['warn', 'ask', 'deny', 'block', 'allowed']);
 
 /** The earlier file's details, then the new ones, without repeats by ts plus check; the last WARNINGS_KEPT. */
 function mergeWarnings(earlier, fresh) {
@@ -85,9 +85,9 @@ function mergeWarnings(earlier, fresh) {
 }
 
 /**
- * For one session and agent (null: the main agent): counts of warn, ask and deny lines per check,
+ * For one session and agent (null: the main agent): counts of warn, ask, deny and block lines per check,
  * allowed lines as allowed:<check> and error lines as error:<check>; and the details of every
- * warn, ask, deny and allowed line that has a ts, in log order.
+ * warn, ask, deny, block and allowed line that has a ts, in log order.
  */
 function tally(file, id, agentId) {
   const counts = {};
@@ -103,7 +103,7 @@ function tally(file, id, agentId) {
     }
     if (entry?.session_id !== id || (entry.agent_id ?? null) !== agentId || typeof entry.check !== 'string') continue;
     const { outcome, check } = entry;
-    const key = outcome === 'error' ? `error:${check}` : outcome === 'allowed' ? `allowed:${check}` : outcome === 'warn' || outcome === 'ask' || outcome === 'deny' ? check : null;
+    const key = outcome === 'error' ? `error:${check}` : outcome === 'allowed' ? `allowed:${check}` : outcome === 'warn' || outcome === 'ask' || outcome === 'deny' || outcome === 'block' ? check : null;
     if (!key) continue;
     counts[key] = (counts[key] ?? 0) + 1;
     if (DETAIL.has(outcome) && typeof entry.ts === 'string') {

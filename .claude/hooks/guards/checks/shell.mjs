@@ -160,10 +160,12 @@ export const checks = [
     },
   },
   {
-    // Warn only (D-064): the command has already run when Claude reads this, so it says what to redo.
+    // Ask, not warn (D-103, reopening D-064): a warning arrived after the push it was about (778e395, f702614, ba17d3b
+    // here; Project-Cladis LESSONS "push"), so the commit or push waits for Morgan.
     id: 'shell.chain',
     rule: 'VER-02',
     tools: ['Bash'],
+    mode: 'ask',
     test(input) {
       const command = input.tool_input?.command;
       if (typeof command !== 'string') return null;
@@ -171,7 +173,7 @@ export const checks = [
         const hit = lostCheck(list);
         if (hit) {
           const how = hit.lost.startsWith('|') ? `the pipe into \`${hit.lost.slice(2)}\` keeps its status, not the check's` : `\`${hit.lost}\` drops its status`;
-          return `\`${hit.target}\` runs even when \`${hit.check}\` fails: ${how}. Check that it passed; next time join with \`&&\`, or \`set -o pipefail\` before a pipe`;
+          return `\`${hit.target}\` would run even when \`${hit.check}\` fails: ${how}. Run it again joined with \`&&\`, or with \`set -o pipefail\` before a pipe`;
         }
       }
       return null;

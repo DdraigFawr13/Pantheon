@@ -38,14 +38,14 @@ Not for one CSS fix: fix it and follow the existing style doc.
 
 Morgan picks a look before any style is written: one project took four mock-up rounds before a taste board came first (Vulcan VR-56).
 
-1. Build a form page with the `planning-interview` skill's template, as its "Building a form" says (in a synced project `.claude/skills/planning-interview/assets/form.html`; in the master `core/skills/planning-interview/assets/form.html`). Use collection `taste`.
+1. Send a round on the project's inbox, as the `planning-interview` skill's "Building a form" says. Form type: `taste-board`. Use round `taste-board-1`.
 2. Show 3-4 looks that differ in feel, not in one colour. For each look:
-   - an `info` card holding its sample: a small canvas (`onRender`) or CSS sample with the look's colours, faces and one control, plus a name and one line on the feel;
+   - an `info` card holding its sample: a small inline SVG or CSS sample (no script: a round is data, D-099) with the look's colours, faces and one control, plus a name and one line on the feel;
    - followed by one `keep` item for it: Keep / After / Cut, as brainstorm's concept reactions (D-049).
 3. Samples are your own drawing. No copied product: no names, logos or screenshots of real products (SAFE-05). Use the project's real words in the samples, not lorem ipsum.
 4. None of the looks may be an Avoid-list stock look (`references/avoid.md`).
-5. Say on the page that a phone screen is not the target device when the project targets something else.
-6. Read the answers with one `ArtifactData` `list`. If several looks get Keep, ask Morgan in chat which leads (one question). Notes can combine looks ("this colour with that type"); follow them. If none gets Keep, make one new board from the notes, with collection `taste2` and so on; after 3 boards, ask Morgan in chat.
+5. Say in the round's intro that a phone screen is not the target device when the project targets something else.
+6. Read the answers with one `ArtifactData` `list`. If several looks get Keep, ask Morgan in chat which leads (one question). Notes can combine looks ("this colour with that type"); follow them. If none gets Keep, make one new board from the notes, as round `taste-board-2` and so on; after 3 boards, ask Morgan in chat.
 
 ## Write the style
 

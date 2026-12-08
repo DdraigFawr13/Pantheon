@@ -1,0 +1,412 @@
+<title>Forms</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<!--
+  planning-interview inbox (D-098, docs/specs/form-templates.md J2): one form page per project. Published once with
+  capabilities {"db": {"rules": [{"path": "rounds", "read": "view", "write": "owner"}]}, "user": {}} and
+  files {"form-types.json": <.claude/hooks/guards/forms/form-types.json>}. A round is a document in collection
+  "rounds": id = the round id, data = { config, status: "open" | "closed", at: <ms> }, written with ArtifactData
+  after form-check.mjs passes. Answers save to the collection named after the round, one document per answer id:
+  { v: <value>, at: <ms> }. Read them back with ArtifactData "list". Never edit this page per round.
+  Look B (D-100, docs/mockups/form-look-b.html): a step list with one question open at a time, Back and Next pinned
+  at the bottom. A recommended answer shows filled; it is saved when Morgan taps it or taps Next past its step.
+-->
+<style>
+/* Colours: Forest and ember (D-101). Layout: one phone column; sticky header with step meter, a list of steps (one open), Back/Next dock at the bottom. */
+:root {
+  --bg: #f1f4f1; --surface: #ffffff; --ink: #16261f; --muted: #4c5c54; --line: #d2dcd5;
+  --accent: #2f6650; --accent-ink: #ffffff; --rec: #a8520f; --rec-bg: #fdeee0; --done: #1f7a5a; --soft: #e5ece7;
+  --soon: #3d6a96; --later: #7a6a52; --no: #8a8f8b; --bad: #a8452f;
+  --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1813; --surface: #17241d; --ink: #e4ede7; --muted: #a2b3a9; --line: #2a3b31;
+  --accent: #7fcca8; --accent-ink: #0b1510; --rec: #f0a868; --rec-bg: #2e2116; --done: #7fcca8; --soft: #1d2c24;
+  --soon: #7fa8d6; --later: #bba57f; --no: #7d8582; --bad: #e07f66; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1813; --surface: #17241d; --ink: #e4ede7; --muted: #a2b3a9; --line: #2a3b31;
+  --accent: #7fcca8; --accent-ink: #0b1510; --rec: #f0a868; --rec-bg: #2e2116; --done: #7fcca8; --soft: #1d2c24;
+  --soon: #7fa8d6; --later: #bba57f; --no: #7d8582; --bad: #e07f66; color-scheme: dark }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 var(--font); overflow-x: hidden; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding-block: 12px 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar, .meter, .stepl, main { max-width: 640px; margin-inline: auto; }
+.bar { display: flex; align-items: center; gap: 10px; }
+.bar h1 { font-size: 19px; line-height: 1.25; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rbtn { flex: none; font: 700 14px var(--font); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 14px; min-height: 44px; cursor: pointer; }
+.rbtn[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.meter { display: flex; gap: 4px; margin-top: 12px; }
+.meter[hidden] { display: none; }
+.meter i { flex: 1; min-width: 0; height: 6px; border-radius: 3px; background: var(--line); }
+.meter i.done { background: var(--done); } .meter i.cur { background: var(--accent); }
+.stepl { font-size: 14px; color: var(--muted); margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+#save { margin-left: auto; }
+main { padding-block: 12px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 10px; }
+.intro { font-size: 15px; color: var(--muted); display: grid; gap: 4px; }
+.intro p { margin: 0; }
+#content { display: grid; gap: 10px; min-width: 0; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.step.closed { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 16px; min-height: 56px; font: 400 15px var(--font); color: var(--ink); text-align: left; cursor: pointer; }
+.step.closed .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--soft); flex: none; }
+.step.closed.done .n { background: var(--done); color: var(--accent-ink); }
+.step.closed .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.step.closed .a { font-size: 14px; color: var(--muted); white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.step.open { padding: 18px 16px; border: 2px solid var(--accent); display: grid; gap: 4px; scroll-margin-top: 130px; scroll-margin-bottom: 100px; }
+.lab { font-size: 14px; color: var(--muted); font-weight: 700; }
+.step.open h3 { font-size: 21px; line-height: 1.25; margin: 4px 0 2px; text-wrap: balance; overflow-wrap: anywhere; }
+.why { font-size: 15px; color: var(--muted); margin: 0 0 6px; }
+.info { display: grid; gap: 8px; font-size: 16px; overflow-wrap: anywhere; }
+.info + .info { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.info p, .info ul, .info ol { margin: 0; } .info ul, .info ol { padding-left: 20px; display: grid; gap: 4px; }
+.info img, .info svg { max-width: 100%; height: auto; }
+.choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; margin-top: 10px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 400 17px var(--font); text-align: left; cursor: pointer; }
+.choice.rec { border: 2px solid var(--rec); background: var(--rec-bg); }
+.badge { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--rec); white-space: nowrap; }
+.choice[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.choice[aria-pressed="true"] .badge { color: var(--accent-ink); }
+.choice .tick { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 15px; line-height: 1; }
+.tog { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 400 15px var(--font); text-align: left; padding: 8px 0; cursor: pointer; }
+.tog:first-of-type { border-top: 0; }
+.tog > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sw { flex: none; font-size: 13px; font-weight: 700; color: var(--done); border: 1.5px solid currentColor; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.tog[aria-pressed="true"] .sw { color: var(--rec); background: var(--rec-bg); }
+.row { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
+.lab + .row, .lab + .why + .row { border-top: 0; padding-top: 4px; }
+.row .name { font-weight: 700; overflow-wrap: anywhere; } .row .desc { color: var(--muted); font-size: 15px; }
+.tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--rec); font-weight: 700; margin-left: 6px; }
+.grid4, .grid3 { display: grid; gap: 6px; } .grid4 { grid-template-columns: repeat(4, 1fr); } .grid3 { grid-template-columns: repeat(3, 1fr); }
+.seg { font: 700 15px var(--font); min-height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0 4px; }
+.seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.seg[aria-pressed="true"][data-v="keep"], .seg[aria-pressed="true"][data-v="agree"] { background: var(--done); border-color: var(--done); }
+.seg[aria-pressed="true"][data-v="soon"] { background: var(--soon); border-color: var(--soon); }
+.seg[aria-pressed="true"][data-v="later"], .seg[aria-pressed="true"][data-v="discuss"], .seg[aria-pressed="true"][data-v="after"] { background: var(--later); border-color: var(--later); color: #fff; }
+.seg[aria-pressed="true"][data-v="no"] { background: var(--no); border-color: var(--no); color: #fff; }
+.seg[aria-pressed="true"][data-v="disagree"], .seg[aria-pressed="true"][data-v="cut"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; border: 1px solid currentColor; color: var(--muted); }
+.pill.high { color: var(--bad); } .pill.medium { color: var(--rec); }
+.take { background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: 16px; margin: 4px 0 8px; }
+.take b { color: var(--rec); }
+textarea { width: 100%; min-height: 96px; font: 17px/1.4 var(--font); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; margin-top: 8px; }
+textarea.qnote { min-height: 64px; font-size: 16px; }
+.notebtn { justify-self: start; margin-top: 8px; font: 700 15px var(--font); color: var(--accent); background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--rec); outline-offset: 2px; }
+.choice:disabled, .seg:disabled, .tog:disabled { cursor: default; opacity: .7; }
+.choice[aria-pressed="true"]:disabled, .seg[aria-pressed="true"]:disabled, .tog[aria-pressed="true"]:disabled { opacity: 1; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px; }
+.sheet h2 { font-size: 16px; margin: 10px 0 2px; }
+.sheet .sub { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
+.rl { display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink); text-decoration: none; padding: 6px 0; }
+.rl:first-of-type { border-top: 0; }
+.rl > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rl .d { font-size: 13px; color: var(--muted); }
+.rl[aria-current="true"] > div > div:first-child { font-weight: 700; }
+.rl .pill { margin-left: auto; flex: none; border: 0; background: var(--soft); text-transform: none; letter-spacing: 0; font-size: 13px; padding: 3px 10px; }
+.rl .pill.open { background: var(--accent); color: var(--accent-ink); }
+.closed-note { font-weight: 700; color: var(--ink); }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+.empty b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+.finish { border: 2px solid var(--done); padding: 16px; display: grid; gap: 4px; }
+.finish b { font-size: 18px; }
+.dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 2fr; gap: 10px;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px), calc((100% - 640px) / 2)) max(18px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px), calc((100% - 640px) / 2)); }
+.dock button { min-height: 52px; border-radius: 12px; font: 700 17px var(--font); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.dock button:disabled { opacity: .45; cursor: default; }
+.dock .go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+code { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header>
+  <div class="bar"><h1 id="heading">Forms</h1><button class="rbtn" id="roundsBtn" type="button" aria-expanded="false" aria-controls="rounds">Rounds</button></div>
+  <div class="meter" id="meter" hidden></div>
+  <div class="stepl"><span id="count"></span><span id="save">Loading…</span></div>
+</header>
+<main>
+  <section class="sheet" id="rounds" hidden></section>
+  <div class="intro" id="intro" hidden></div>
+  <div id="content"></div>
+</main>
+<nav class="dock" id="dock" hidden><button type="button" id="back">Back</button><button type="button" id="next" class="go">Next</button></nav>
+
+<script id="inbox-logic">
+/* Pure logic, no DOM: tests/forms/inbox.test.mjs runs this block in node:vm. A doc is { id, data: { config, status, at } }. */
+{
+  const isOpen = d => !!d && !!d.data && d.data.status === "open";
+  const atOf = d => { const a = d && d.data ? d.data.at : 0; return typeof a === "number" && isFinite(a) ? a : 0; };
+  const tail = id => { const m = /-(\d+)$/.exec(String(id)); return m ? Number(m[1]) : -1; };
+  /* Newest first: larger at, then larger trailing number, then the id as a string, larger first. */
+  const newer = (a, b) => (atOf(b) - atOf(a)) || (tail(b.id) - tail(a.id)) || (String(b.id) < String(a.id) ? -1 : String(b.id) > String(a.id) ? 1 : 0);
+  const pickRound = (docs, hash) => {
+    const all = Array.isArray(docs) ? docs.filter(d => d && d.id) : [];
+    if (hash) { const hit = all.find(d => d.id === hash); if (hit) return hit; }
+    return all.filter(isOpen).sort(newer)[0] || null;
+  };
+  const listRounds = docs => {
+    const all = Array.isArray(docs) ? docs.filter(d => d && d.id) : [];
+    const row = d => ({ id: d.id, heading: (d.data && d.data.config && typeof d.data.config.heading === "string" && d.data.config.heading) || d.id, at: atOf(d), open: isOpen(d) });
+    return [...all.filter(isOpen).sort(newer), ...all.filter(d => !isOpen(d)).sort(newer)].map(row);
+  };
+  const readOnly = d => !isOpen(d);
+  /* true when the round must show the failure card: unknown type, broken sections, or an item without type. */
+  const backstop = (config, typeIds) => {
+    if (!config || typeof config !== "object" || !Array.isArray(config.sections)) return true;
+    if (Array.isArray(typeIds) && !typeIds.includes(config.type)) return true;
+    if (typeof config.round !== "string" || !Array.isArray(config.intro)) return true;
+    return config.sections.some(s => !s || !Array.isArray(s.items) || s.items.some(it => !it || typeof it.type !== "string" || !it.type));
+  };
+  /* Look B (D-100): split a round into steps, one question each. An info run is one step, or one pair with the keep
+     row after it; priority and keep rows share a step; the veto list (multi with id "veto") is its own step. */
+  const strip = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  const headOf = h => { const m = /<(h[1-6]|b|strong)\b[^>]*>([\s\S]*?)<\/\1>/i.exec(String(h || "")); return m ? strip(m[2]) : ""; };
+  const buildSteps = config => {
+    const steps = [];
+    (config && Array.isArray(config.sections) ? config.sections : []).forEach((s, si) => {
+      const stitle = (s && s.title) || "Section " + (si + 1);
+      let info = null, rows = null;
+      for (const it of s.items) {
+        if (it.type === "info") {
+          if (!info) { info = { kind: "info", section: si, items: [], title: "" }; steps.push(info); }
+          info.items.push(it); if (!info.title) info.title = headOf(it.html); rows = null; continue;
+        }
+        if (it.type === "keep" && info && steps[steps.length - 1] === info) {
+          info.kind = "pair"; info.items.push(it); if (!info.title) info.title = it.name || stitle; info = null; rows = null; continue;
+        }
+        info = null;
+        if (it.type === "priority" || it.type === "keep") {
+          if (!rows || rows.type !== it.type) { rows = { kind: "rows", section: si, items: [], title: stitle, type: it.type }; steps.push(rows); }
+          rows.items.push(it); continue;
+        }
+        rows = null;
+        if (it.type === "multi" && it.id === "veto") steps.push({ kind: "veto", section: si, items: [it], title: it.q || stitle });
+        else if (it.type === "reply") steps.push({ kind: "reply", section: si, items: [it], title: it.title || stitle });
+        else steps.push({ kind: "question", section: si, items: [it], title: it.q || stitle });
+      }
+    });
+    for (const st of steps) { if (!st.title) st.title = (config.sections[st.section] && config.sections[st.section].title) || "Read"; delete st.type; }
+    return steps;
+  };
+  const move = (i, delta, n) => Math.max(0, Math.min(n - 1, i + delta));
+  const filled = v => Array.isArray(v) ? v.length > 0 : !!v;
+  const recOf = it => (Array.isArray(it.opts) ? it.opts : []).filter(o => o && typeof o === "object" && o.rec).map(o => o.t);
+  /* The recommended answer for each unanswered single or multi question (never the veto list). */
+  const prefill = (config, state) => {
+    const out = {};
+    for (const s of (config && config.sections) || []) for (const it of (s && s.items) || []) {
+      if (!it || !it.id || filled(state && state[it.id])) continue;
+      const r = recOf(it);
+      if (!r.length) continue;
+      if (it.type === "single") out[it.id] = r[0];
+      else if (it.type === "multi" && it.id !== "veto") out[it.id] = r;
+    }
+    return out;
+  };
+  const toggle = (list, opt) => { const c = Array.isArray(list) ? list.slice() : []; const i = c.indexOf(opt); if (i >= 0) c.splice(i, 1); else c.push(opt); return c; };
+  globalThis.InboxLogic = { pickRound, listRounds, readOnly, backstop, buildSteps, move, prefill, toggle };
+}
+</script>
+
+<script>
+{
+const { pickRound, listRounds, readOnly, backstop, buildSteps, move, prefill, toggle } = globalThis.InboxLogic;
+let CONFIG = null, RO = false, docs = [], types = null, typeIds = null, db = null, active = 0, KEY = "", loadSeq = 0, STEPS = [], finished = false;
+const state = {}, pre = new Set(), seen = new Set(), openNotes = new Set();
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const k in attrs) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } kids.flat().forEach(k => k != null && e.append(k)); return e; }
+const answered = v => Array.isArray(v) ? v.length > 0 : !!v;
+const counted = it => ["single", "multi", "priority", "keep", "reply"].includes(it.type);
+const confirmed = id => answered(state[id]) && !pre.has(id);
+const optT = o => typeof o === "string" ? o : o.t;
+const day = ms => ms ? new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "No date";
+function progress() {
+  if (!CONFIG) { $("#count").textContent = ""; $("#meter").hidden = true; return; }
+  const ks = CONFIG.sections.flatMap(s => s.items.filter(counted).map(i => i.id));
+  const n = ks.filter(confirmed).length;
+  $("#count").textContent = "Step " + (active + 1) + " of " + STEPS.length + (ks.length ? " · " + n + " of " + ks.length + " answered" : "");
+  $("#meter").hidden = STEPS.length < 2;
+  $("#meter").replaceChildren(...STEPS.map((st, i) => el("i", { class: i === active && !finished ? "cur" : stepDone(st, i) ? "done" : "" })));
+}
+function keepLocal() { try { const o = {}; for (const k in state) if (!pre.has(k)) o[k] = state[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+const timers = {};
+function put(key, value) {
+  if (RO || !CONFIG) return;
+  pre.delete(key); state[key] = value; progress(); keepLocal();
+  if (!db) { $("#save").textContent = "Saved on this device only"; return; }
+  clearTimeout(timers[key]); $("#save").textContent = "Saving…";
+  timers[key] = setTimeout(async () => {
+    try { await db.collection(CONFIG.round).doc(key).set({ v: value, at: Date.now() }); $("#save").textContent = "Saved"; }
+    catch (e) { $("#save").textContent = "Couldn't save (" + (e && e.code || "error") + "). Kept on this device."; }
+  }, 500);
+}
+/* Passing a step with Next accepts its filled-in recommendations, saved like a tap. */
+function accept(st) { if (!RO) for (const it of st.items) if (pre.has(it.id)) put(it.id, state[it.id]); }
+function textBox(key, label, ph, cls) { const ta = el("textarea", { id: key, "aria-label": label, placeholder: RO ? "" : (ph || "") }); if (cls) ta.className = cls; ta.value = state[key] || ""; ta.readOnly = RO; ta.addEventListener("input", () => put(key, ta.value)); return ta; }
+/* An optional note hides behind "+ Add a note" until opened or written. */
+function noteBox(key, label, ph, btn) {
+  if (RO && !state[key]) return null;
+  if (state[key] || openNotes.has(key)) return textBox(key, label, ph, "qnote");
+  return el("button", { class: "notebtn", type: "button", onclick: () => { openNotes.add(key); render(); const t = document.getElementById(key); if (t) t.focus(); } }, btn || "+ Add a note");
+}
+const lock = b => { if (RO) b.disabled = true; return b; };
+function choices(it) {
+  const multi = it.type === "multi";
+  return it.opts.map(o => { const t = optT(o), rec = typeof o === "object" && o.rec;
+    const on = multi ? (state[it.id] || []).includes(t) : state[it.id] === t;
+    return lock(el("button", { class: "choice" + (rec ? " rec" : ""), type: "button", "aria-pressed": on ? "true" : "false", onclick: () => {
+      if (RO) return;
+      if (pre.has(it.id)) put(it.id, multi ? toggle(state[it.id], t) : t);
+      else if (multi) put(it.id, toggle(state[it.id], t)); else put(it.id, state[it.id] === t ? "" : t);
+      render(); } }, multi ? el("span", { class: "tick", "aria-hidden": "true" }, on ? "✓" : "") : null, el("span", {}, t), rec ? el("span", { class: "badge" }, "Recommended") : null)); });
+}
+function vetoes(it) {
+  return it.opts.map(o => { const t = optT(o), off = (state[it.id] || []).includes(t);
+    return lock(el("button", { class: "tog", type: "button", "aria-pressed": off ? "true" : "false", onclick: () => { if (RO) return; put(it.id, toggle(state[it.id], t)); render(); } },
+      el("span", {}, t), el("span", { class: "sw" }, off ? "Vetoed" : "Stands"))); });
+}
+function seg(id, cls, values, label) {
+  return el("div", { class: cls }, ...values.map(([v, txt]) => lock(el("button", { class: "seg", type: "button", "data-v": v, "aria-pressed": state[id] === v ? "true" : "false", "aria-label": label + ": " + txt, onclick: () => { if (RO) return; put(id, state[id] === v ? "" : v); render(); } }, txt))));
+}
+const SETS = { priority: [["now", "Now"], ["soon", "Soon"], ["later", "Later"], ["no", "No"]], keep: [["keep", "Keep"], ["after", "After"], ["cut", "Cut"]] };
+const LABEL = Object.fromEntries([...SETS.priority, ...SETS.keep, ["agree", "Agree"], ["disagree", "Disagree"], ["discuss", "Discuss"]]);
+function rowEl(it) {
+  return el("div", { class: "row" }, el("div", {}, el("span", { class: "name" }, it.name), it.tag ? el("span", { class: "tag" }, it.tag) : null), it.desc ? el("div", { class: "desc" }, it.desc) : null,
+    seg(it.id, it.type === "priority" ? "grid4" : "grid3", SETS[it.type], it.name), it.note === false ? null : noteBox("note_" + it.id, "Notes on " + it.name, "Note (optional)", "+ Note"));
+}
+/* info cards are static HTML from a round that passed form-check (F10: no render hooks). */
+const infoEl = it => { const d = el("div", { class: "info" }); d.innerHTML = it.html; return d; };
+function stepBody(st) {
+  const out = [], it = st.items[0];
+  if (st.kind === "info") out.push(...st.items.map(infoEl));
+  else if (st.kind === "pair") st.items.forEach(x => out.push(x.type === "info" ? infoEl(x) : rowEl(x)));
+  else if (st.kind === "rows") {
+    if (st.items[0].type === "priority") out.push(el("p", { class: "why" }, "Now = first usable version. Soon = right after. Later = someday. No = drop it."));
+    out.push(...st.items.map(rowEl));
+  } else if (st.kind === "reply") {
+    out.push(el("div", { class: "pills" }, it.sev ? el("span", { class: "pill " + it.sev }, it.sev) : null, it.src ? el("span", { class: "pill" }, it.src) : null),
+      el("h3", {}, it.title), it.body ? el("p", { class: "why" }, it.body) : null, it.take ? el("div", { class: "take" }, el("b", {}, "My take: "), it.take) : null,
+      seg(it.id, "grid3", [["agree", "Agree"], ["disagree", "Disagree"], ["discuss", "Discuss"]], it.title), noteBox("c_" + it.id, "Comment on " + it.title, "Comment (optional)", "+ Add a comment"));
+  } else if (st.kind === "veto") {
+    out.push(el("h3", {}, it.q), el("p", { class: "why" }, (it.why ? it.why + " " : "") + "Tap one to veto it."), ...vetoes(it));
+  } else {
+    out.push(el("h3", {}, it.q), it.why ? el("p", { class: "why" }, it.why) : null);
+    if (it.type === "text" || !Array.isArray(it.opts)) out.push(textBox(it.id, it.q, "Type here"));
+    else out.push(...choices(it), it.note === false ? null : noteBox("note_" + it.id, "Notes on " + it.q, "Notes (optional): thoughts, doubts, reasons"));
+  }
+  /* The section's notes box sits on its last step. */
+  const s = CONFIG.sections[st.section], last = STEPS.filter(x => x.section === st.section).pop() === st;
+  if (last && s.notes !== false) out.push(noteBox("n_" + s.id, "Notes on " + s.title, "Anything the options missed", "+ Add a note on " + (s.title || "this section").toLowerCase()));
+  return out.filter(Boolean);
+}
+function stepDone(st, i) {
+  const ask = st.items.filter(it => it.type !== "info" && !(it.type === "multi" && it.id === "veto") && !(it.type === "text" && it.id === "missed"));
+  if (!ask.length) return seen.has(i);
+  return ask.every(it => confirmed(it.id));
+}
+function summary(st, i) {
+  const it = st.items.find(x => x.type !== "info") || st.items[0], v = state[it.id];
+  if (st.kind === "info") return seen.has(i) ? "Read" : "";
+  if (st.kind === "veto") { const n = (v || []).length, all = it.opts.length; return n ? n + " vetoed" : all + " stand"; }
+  if (st.kind === "rows" || st.kind === "pair") { const rs = st.items.filter(x => x.type !== "info"); const n = rs.filter(x => answered(state[x.id])).length; return rs.length === 1 ? (LABEL[state[rs[0].id]] || "Not yet") : n + " of " + rs.length; }
+  if (pre.has(it.id)) return "Recommended";
+  if (st.kind === "reply") return LABEL[v] || "Not yet";
+  if (it.type === "text") return answered(v) ? "Written" : it.id === "missed" ? "Optional" : "Not yet";
+  if (Array.isArray(v)) return v.length ? v.length + " picked" : "Not yet";
+  return v || "Not yet";
+}
+function render() {
+  const y = window.scrollY;
+  const kids = STEPS.map((st, i) => {
+    if (i !== active || finished) return el("button", { class: "step closed" + (stepDone(st, i) ? " done" : ""), type: "button", onclick: () => go(i) },
+      el("span", { class: "n" }, String(i + 1)), el("span", { class: "t" }, st.title), el("span", { class: "a" }, summary(st, i)));
+    const s = CONFIG.sections[st.section];
+    return el("section", { class: "step open", id: "open-step", "aria-label": st.title }, el("div", { class: "lab" }, "Step " + (i + 1) + " of " + STEPS.length + (s.title && st.kind !== "question" && st.kind !== "veto" ? " · " + s.title : "")), ...stepBody(st));
+  });
+  if (finished) {
+    const done = types && types[CONFIG.type] && types[CONFIG.type].done;
+    kids.push(el("section", { class: "step finish", id: "open-step" }, el("b", {}, RO ? "This round is closed." : "All done."), el("span", {}, RO ? "Its answers are shown above." : done ? "Say “" + done + "” in chat." : "Tell Claude in chat.")));
+  }
+  $("#content").replaceChildren(...kids);
+  $("#back").disabled = active === 0 && !finished;
+  $("#next").textContent = finished ? "Edit answers" : active === STEPS.length - 1 ? "Finish" : "Next";
+  progress(); window.scrollTo(0, y);
+}
+function focusStep() { const o = document.getElementById("open-step"); if (o) o.scrollIntoView({ block: "start" }); }
+function go(i) {
+  if (STEPS[active] && !finished) { accept(STEPS[active]); seen.add(active); }
+  finished = false; active = i; render(); focusStep();
+  try { localStorage.setItem(KEY + "-tab", i); } catch (e) {}
+}
+$("#back").addEventListener("click", () => { if (finished) { finished = false; render(); focusStep(); } else go(move(active, -1, STEPS.length)); });
+$("#next").addEventListener("click", () => {
+  if (finished) { go(0); return; }
+  if (active < STEPS.length - 1) { go(move(active, 1, STEPS.length)); return; }
+  accept(STEPS[active]); seen.add(active); finished = true; render(); focusStep();
+});
+
+function showList(currentId) {
+  const list = listRounds(docs), box = $("#rounds");
+  $("#roundsBtn").textContent = "Rounds " + list.length;
+  const link = r => el("a", { class: "rl", href: "#" + encodeURIComponent(r.id), "aria-current": r.id === currentId ? "true" : "false" },
+    el("div", {}, el("div", {}, r.heading), el("div", { class: "d" }, day(r.at))), el("span", { class: "pill" + (r.open ? " open" : "") }, r.open ? "Open" : "Closed"));
+  const open = list.filter(r => r.open).length;
+  box.replaceChildren(el("h2", {}, "Rounds"), el("p", { class: "sub" }, (open ? open + " open" : "None open") + (list.length - open ? ", " + (list.length - open) + " closed" : "")), ...list.map(link));
+}
+function sheet(show) { $("#rounds").hidden = !show; $("#roundsBtn").setAttribute("aria-expanded", show ? "true" : "false"); }
+$("#roundsBtn").addEventListener("click", () => { const show = $("#rounds").hidden; sheet(show); if (show) window.scrollTo(0, 0); });
+function clearRound(msg, sub) {
+  CONFIG = null; RO = false; STEPS = []; finished = false; progress();
+  $("#heading").textContent = "Forms"; $("#intro").hidden = true; $("#dock").hidden = true;
+  $("#content").replaceChildren(el("section", { class: "step empty" }, el("b", {}, msg), sub ? el("span", {}, sub) : null));
+}
+async function openRound() {
+  const seq = ++loadSeq, hash = decodeURIComponent(location.hash.slice(1));
+  const d = pickRound(docs, hash);
+  showList(d && d.id); sheet(!d && docs.length > 0);
+  if (db) $("#save").textContent = "Synced with Claude";
+  if (!d) { clearRound("Nothing to answer right now.", docs.length ? "Earlier rounds are listed above." : ""); return; }
+  const config = d.data && d.data.config;
+  if (backstop(config, typeIds)) {
+    clearRound("This round failed its check. Tell Claude: " + d.id); $("#heading").textContent = "Forms"; return;
+  }
+  CONFIG = JSON.parse(JSON.stringify(config)); RO = readOnly(d);
+  /* A section with no id gets s<index>, from 1, so its notes save under their own key (D-090). */
+  CONFIG.sections.forEach((s, i) => { if (!s.id) s.id = "s" + (i + 1); });
+  KEY = "pi-" + CONFIG.round; STEPS = buildSteps(CONFIG); finished = false;
+  for (const k in state) delete state[k];
+  pre.clear(); seen.clear(); openNotes.clear(); active = 0;
+  try { if (!RO) Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); active = Math.min(+localStorage.getItem(KEY + "-tab") || 0, STEPS.length - 1); } catch (e) {}
+  for (let i = 0; i < active; i++) seen.add(i);
+  $("#heading").textContent = CONFIG.heading;
+  $("#intro").hidden = false; $("#dock").hidden = false;
+  $("#intro").innerHTML = (RO ? ["<span class=\"closed-note\">This round is closed. Answers are read-only.</span>"] : []).concat(CONFIG.intro).map(p => "<p>" + p + "</p>").join("");
+  render(); window.scrollTo(0, 0);
+  if (!db) return;
+  try {
+    const snap = await db.collection(CONFIG.round).get(); if (seq !== loadSeq) return; const local = { ...state };
+    snap.docs.forEach(x => { const v = x.data(); if (v && "v" in v) state[x.id] = v.v; });
+    if (!RO) for (const k in local) if (answered(local[k]) && !answered(state[k])) put(k, local[k]);
+    if (!RO) { const p = prefill(CONFIG, state); for (const k in p) { state[k] = p[k]; pre.add(k); } }
+    $("#save").textContent = RO ? "Closed round" : "Synced with Claude"; render();
+  } catch (e) { $("#save").textContent = "Couldn't load saved answers (" + (e && e.code || "error") + ")"; }
+}
+window.addEventListener("hashchange", () => { if (db) { sheet(false); openRound(); } });
+
+clearRound("Loading forms…");
+(async () => {
+  const fail = setTimeout(() => { if (!db) { $("#save").textContent = "Couldn't connect"; clearRound("Couldn't reach the forms.", "Open this page while signed in to claude.ai."); } }, 10000);
+  try { db = window.claude ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  clearTimeout(fail);
+  if (!db) { $("#save").textContent = "Not connected"; clearRound("Sign in to see your forms.", "Answers are kept in this page's database, which needs a signed-in view."); return; }
+  try { const r = await fetch("form-types.json"); if (r.ok) { types = (await r.json()).types || {}; typeIds = Object.keys(types); } } catch (e) { typeIds = null; }
+  try {
+    const snap = await db.collection("rounds").get();
+    docs = snap.docs.map(x => ({ id: x.id, data: x.data() || {} }));
+    $("#save").textContent = "Synced with Claude";
+  } catch (e) { $("#save").textContent = "Couldn't load rounds (" + (e && e.code || "error") + ")"; docs = []; }
+  openRound();
+})();
+}
+</script>

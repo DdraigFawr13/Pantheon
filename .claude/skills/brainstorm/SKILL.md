@@ -7,12 +7,12 @@ description: "Start a new project, or a big change of direction, by comparing co
 
 Morgan often starts with something they want, not a clear concept. This skill compares 3-5 concepts before any design work, so the project commits to one on purpose. The flow is brainstorm → design (`planning-interview`) → plan (`write-spec`) → build (slice sessions).
 
-Files in this skill's folder: `assets/CONCEPT.md` (the brief template). Forms use the `planning-interview` skill's template, as its "Building a form" says. Read it from the master as `core/skills/planning-interview/assets/form.html`: a new repo has nothing synced until bootstrap. Read answers back the same way: one `ArtifactData` `list` on the page's collection.
+Files in this skill's folder: `assets/CONCEPT.md` (the brief template). Forms are rounds on the new repo's inbox, sent as the `planning-interview` skill's "Building a form" says. Read that skill, `inbox.html` and `form-check.mjs` from the master (`core/skills/planning-interview/`, `core/hooks/guards/forms/`): a new repo has nothing synced until bootstrap, and session B runs no hooks, so the `form-check` run is the only gate. Read answers back the same way: one `ArtifactData` `list` on the round's collection.
 
 Terms:
 - A **concept** is one distinct answer to "what is this project": a pitch, a core loop or idea, and its main risk.
 - The **brief** is the project's `docs/CONCEPT.md`.
-- A **round** is one combine-and-kill page. The open-questions page and the concepts page are not rounds. At most 3 rounds.
+- A **round** here is one combine-and-kill form (`brainstorm-round-<n>`). The open questions and the concepts forms are not counted. At most 3 rounds.
 - The **trial measures** (D-048): (1) the brief has 3+ concepts, with a reason for each dropped one, and kill criteria; (2) `planning-interview` round 1 on that project asks nothing the brief answered; (3) after design, Morgan says the concept survived unchanged.
 
 ## When to use
@@ -20,20 +20,23 @@ Terms:
 This skill is on trial until the pilot meets D-048's three measures.
 
 - New projects and big direction changes only. Not for a feature or a phase of an existing concept; use `planning-interview` for those.
-- **Skip test:** if Morgan states the pitch, who it's for, the core loop and what it isn't in chat, skip the pages. Write a short brief from that (Concepts dropped says `None: skipped`) and go to "The brief". A skipped brainstorm doesn't count toward the trial.
+- **Skip test:** if Morgan states the pitch, who it's for, the core loop and what it isn't in chat, skip the forms. Write a short brief from that (Concepts dropped says `None: skipped`) and go to "The brief". A skipped brainstorm doesn't count toward the trial.
 - The trial ends when the pilot, the first full (not skipped) brainstorm on Morgan's next new idea, meets all three measures. A combined concept counts as the chosen one; the concepts merged into it are listed under Concepts dropped as "merged into the chosen concept".
 
 ## Before you start
 
-Two sessions start a new project, because the new repo is empty and has no rules of its own:
+Three sessions start a new project, because the new repo is empty and has no rules or hooks of its own:
 
 1. **Session A** (AI-Master-Instructions attached; Morgan says "brainstorm: <idea>"):
+   - First, before any other question or file write, ask the project's mode (WS-09): Rapid, Prototype or Full, one line each from the master's `core/skills/change-mode/SKILL.md` "The modes", with your recommendation marked.
    - Ask Morgan for a short repo name.
    - Get `<owner>` from the owner part of the master's `git remote get-url origin` (for example `https://github.com/<owner>/AI-Master-Instructions`). Don't write an account name from memory.
    - Give Morgan the link `https://github.com/new?owner=<owner>&name=<name>&visibility=private` to create the empty repo.
-   - End by giving Morgan, ready to paste, the first message for session B: `brainstorm: <idea>`.
-2. **Session B**: Morgan starts it with the new repo and AI-Master-Instructions attached, and its first message names the skill. Read this skill from the master (`core/skills/brainstorm/SKILL.md`), then run everything from "Open questions" on.
-3. Until the pick, the concepts and answers live in the session's scratchpad and on the published pages. The brief is the new repo's first commit, on its default branch: the repo is empty, so there is nothing to review.
+   - End by giving Morgan, ready to paste, the first message for session B: `brainstorm (<mode>): <idea>`.
+2. **Session B**: Morgan starts it with the new repo and AI-Master-Instructions attached, and its first message names the skill and the mode. Read this skill from the master (`core/skills/brainstorm/SKILL.md`). Publish the new repo's inbox before the open questions ("Building a form" step 4; keep its link in the scratchpad until HANDOFF exists), then run everything from "Open questions" on.
+3. **Session C**: Morgan starts it with the new repo alone attached, so the repo's hooks run (a session with more than one repo runs none, D-090). It continues from the new repo's HANDOFF with `planning-interview`.
+
+Until the pick, the concepts and answers live in the session's scratchpad and on the inbox. The brief is the new repo's first commit, on its default branch: the repo is empty, so there is nothing to review.
 
 **Parked idea:** still write and commit the brief, with `Parked: <reason>` as the first line of its Pitch section. Morgan may delete the repo later.
 
@@ -49,7 +52,7 @@ In either case:
 
 ## Open questions
 
-The first page is a form with only `text` questions, answered in Morgan's own words. No options on this page: options asked first frame the idea too early.
+Form type: `brainstorm-open`. The first form has only `text` questions, answered in Morgan's own words. No options here: options asked first frame the idea too early.
 
 Ask, one card each:
 - the problem or itch
@@ -60,7 +63,7 @@ Ask, one card each:
 - the hard limits (time, money, platform, device)
 - how we'll know it worked
 
-Each `text` card is its own answer box (the template gives `text` items no separate notes box). Keep the section's notes box, and end the page with a free-text "anything else" section. Use collection `open`. Tell Morgan the phrase to say when done (`open done`).
+Each `text` card is its own answer box (the inbox gives `text` items no separate notes box). Keep the section's notes box; the type ends with "What did I miss?". Use round `brainstorm-open-1`. Tell Morgan the phrase to say when done (`open done`).
 
 ## Research
 
@@ -73,14 +76,14 @@ If Morgan agrees, start a `general-purpose` agent with web search. It lists 3-8 
 Make 3-5 concepts that differ in their core, not in polish. A concept that is another one with a feature added is not distinct.
 
 1. Write them first to the scratchpad as `<name>-concepts.md`, where `<name>` is the repo name. This is the file the critique reads.
-2. Build a form page (collection `concepts`). Each concept is an `info` card with:
+2. Send a form, round `brainstorm-concepts-1`. Form type: `brainstorm-concepts`. Each concept is an `info` card with:
    - name and one-line pitch
    - the core loop or idea, in 3-5 lines
    - who it's for
    - the main risk
    - the closest similar work
-3. Each concept also gets a `keep` item: Keep = pursue, After = park, Cut = drop. Its notes box is for "combine with".
-4. Make no recommendation on this page (D-048). The pick comes later, in "Combine and kill".
+3. Each concept's `info` card is followed by its `keep` item: Keep = pursue, After = park, Cut = drop. Its notes box is for "combine with".
+4. Make no recommendation on this form (D-048). The pick comes later, in "Combine and kill".
 
 ## Critique
 
@@ -96,11 +99,11 @@ The kind comes from Morgan's open answers; if it's unclear, ask. For a kind not 
 
 ## Combine and kill
 
-Each round is one form page (collections `round1`, `round2`, `round3`):
+Each round is one form, rounds `brainstorm-round-1` to `brainstorm-round-3`. Form type: `brainstorm-round`.
 
 1. An `info` recap of the critique's ratings, and of the concepts' Keep/After/Cut answers and "combine with" notes read back.
-2. One `reply` card per critique finding, with your take.
-3. A `single` question listing the remaining concepts and any combination Morgan's notes suggest, with your recommended one marked `rec: 1` and the reason in `why`. Here the session recommends; the concepts page did not.
+2. One `reply` card per critique finding, with your take (at most 10).
+3. One `single` question, id `pick`, listing the remaining concepts and any combination Morgan's notes suggest (2-6 options), with your recommended one marked `rec: 1` and the reason in `why`. Here the session recommends; the concepts form did not.
 
 Each later round only narrows: drop what Morgan cut, and offer nothing new unless Morgan asked for it. After round 3, ask one `single` question: pick one concept, or park the idea (D-048).
 
@@ -122,20 +125,20 @@ Each later round only narrows: drop what Morgan cut, and offer nothing new unles
 ## Handover
 
 1. Commit the brief as the repo's first commit (or on the direction-change branch).
-2. Run `bootstrap-project` on a branch, as that skill says, choosing layers from the brief.
-3. Once bootstrap creates DECISIONS, record "Concept chosen" there, linking the brief, not copying it (SRC-01).
-4. HANDOFF gets the links to every brainstorm page.
-5. Then run `planning-interview`; it reads the brief first.
+2. For a new repo, run `bootstrap-project` on a branch, as that skill says, passing session A's mode to `--init <mode>`, and choosing layers from the brief. A direction change keeps the repo's mode (`.ai-master.json` `profile`, changed only with `change-mode`) and runs no `--init`.
+3. Once bootstrap creates DECISIONS, record "Concept chosen" there, linking the brief, not copying it (SRC-01). In Rapid, NOTES.md `## Decisions` holds it.
+4. HANDOFF (in Rapid, NOTES.md) gets the `- Form inbox: <link>` line and the brainstorm's round ids, and its next step is `planning-interview`, which reads the brief first; in Rapid, the first build ask.
+5. Commit and push, then end session B by giving Morgan, ready to paste, the first message for session C, attached to the new repo alone: `continue: <name> — read HANDOFF and go on`. Session B doesn't start the planning itself.
 
 ## Measure
 
-During the trial, write one dated list entry (CTX-04) per brainstorm in the brief's Open questions, under `Brainstorm trial`. Each entry holds:
+During the trial, write one dated list entry (CTX-02) per brainstorm in the brief's Open questions, under `Brainstorm trial`. Each entry holds:
 - concepts made
 - dropped with reasons (yes/no)
 - kill criteria (yes/no)
 - rounds
 - measured agent cost
-- later, trial measures 2 and 3
+- later, trial measures 2 and 3. The design session asks Morgan measure 3 on a trial round (`trial-brainstorm-1`, each measure's `check` `D-048`). Form type: `trial`.
 
 A skipped brainstorm records `skipped` and doesn't count toward the trial.
 

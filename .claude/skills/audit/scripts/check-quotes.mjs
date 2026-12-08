@@ -7,7 +7,7 @@ import fs from 'node:fs'; import path from 'node:path';
 
 // Keep PATH and EXT in step with audit-shape.mjs (tests/audit/quotes.test.mjs checks they match).
 const PATH = '[\\w./-]+';
-const EXT = 'md|js|mjs|cjs|ts|tsx|jsx|json|py|toml|yml|yaml|sh|css|scss|html|vue|svelte|txt|xml|svg|ini|cfg|rs|go|java|kt|c|h|cpp|cs|rb|php|swift|lua|gd';
+const EXT = 'md|js|mjs|cjs|ts|tsx|jsx|json|py|toml|yml|yaml|sh|css|scss|html|vue|svelte|txt|xml|svg|ini|cfg|rs|go|java|kt|c|h|cpp|cs|rb|php|swift|lua|gd|sql|csv|example';
 
 const args = process.argv.slice(2); let expect = null; const pos = [];
 for (let i = 0; i < args.length; i++) {

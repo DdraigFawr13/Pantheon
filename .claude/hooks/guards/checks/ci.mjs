@@ -29,7 +29,9 @@ export const checks = [
     tools: [...SCHEDULERS, ...CHECK_READERS, READY],
     test(input, facts) {
       const event = ciEvent(input?.tool_name, input?.tool_input);
-      if (event && facts) updateSession(facts, { [KEYS[event]]: Math.floor(Date.now() / 1000) });
+      if (!event || !facts) return null;
+      // coordChecked records order, not time: a check in the same second as create_session is not after it (audit F14).
+      updateSession(facts, { [KEYS[event]]: Math.floor(Date.now() / 1000), ...(event === 'scheduled' && { coordChecked: true }) });
       return null;
     },
   },

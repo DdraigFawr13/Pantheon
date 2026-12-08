@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "fixed": {
+    "depth": { "type": "single", "q": "How deep should the research go?", "optsPrefix": ["Quick", "Standard", "Deep"], "optsMatch": "\\$[0-9]" },
+    "premortem": { "type": "text", "q": "It's a year from now and this failed. Why?" },
+    "approve": { "type": "single", "q": "Approve the spec?", "opts": ["Approved, start building", "Approved with the changes I wrote", "Not yet"] },
+    "approve-one-page": { "type": "single", "q": "Approve the spec?", "opts": ["Approve", "Change"] },
+    "approve-mockup": { "type": "single", "q": "Approve the mock-up?", "opts": ["Approve", "Change (say what)", "Rethink"] },
+    "approve-deploy": { "type": "single", "q": "Approve the first deploy?", "opts": ["Approve the first deploy", "Fix first", "Not deployed (library or private)"] },
+    "tedious": { "type": "single", "q": "Did this make developing ideas more tedious?", "opts": ["Yes", "A little", "No"] },
+    "tedious-what": { "type": "text", "q": "What made it tedious?" },
+    "audit-when": { "type": "single", "q": "Run the audit now or at phase end?", "opts": ["Now", "At phase end"] }
+  },
+  "types": {
+    "research-depth": {
+      "skills": ["research"], "done": "research done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "question", "items": [{ "type": "info", "count": [1, 2] }] },
+        { "id": "depth", "fixed": ["depth"], "rec": { "depth": "required" } }
+      ]
+    },
+    "questions": {
+      "skills": ["planning-interview", "write-spec"], "done": "round done", "flags": ["opening"], "counted": [1, 5],
+      "sections": [
+        { "id": "recap", "optional": true, "items": [{ "type": "info", "count": [1, 3] }] },
+        { "id": "open", "when": "opening", "items": [{ "type": "text", "count": [0, 3] }], "fixed": ["premortem"] },
+        { "id": "decide", "view": true, "items": [{ "type": ["single", "multi"], "count": [1, 5] }] },
+        { "id": "features", "optional": true, "when": "opening", "items": [{ "type": "priority", "count": [1, 30] }] },
+        { "id": "veto", "optional": true, "veto": { "title": "Veto any default", "opts": [1, 12] } }
+      ]
+    },
+    "review": {
+      "skills": ["planning-interview"], "done": "review done", "flags": [], "counted": [0, 5],
+      "sections": [
+        { "id": "verdict", "items": [{ "type": "info", "count": [1, 1] }] },
+        { "id": "keep", "items": [{ "type": "keep", "count": [1, 30] }] },
+        { "id": "findings", "items": [{ "type": "reply", "count": [1, 12] }] },
+        { "id": "order", "optional": true, "items": [{ "type": "info", "count": [1, 1] }] },
+        { "id": "next", "optional": true, "items": [{ "type": ["single", "multi"], "count": [1, 5] }] }
+      ]
+    },
+    "spec-approval": {
+      "skills": ["planning-interview", "write-spec", "change-mode"], "done": "approval done", "flags": ["onePage"], "counted": [0, 5],
+      "sections": [
+        { "id": "plan", "items": [{ "type": "info", "count": [1, 8] }] },
+        { "id": "questions", "optional": true, "items": [{ "type": ["single", "multi"], "count": [1, 5] }] },
+        { "id": "veto", "optional": true, "veto": { "title": "Veto any default", "opts": [1, 12] } },
+        { "id": "approve", "fixed": ["approve"], "fixedWith": { "onePage": ["approve-one-page"] }, "rec": { "approve": "none", "approve-one-page": "none" } }
+      ]
+    },
+    "mockup-approval": {
+      "skills": ["ui-mockups"], "done": "mock-up done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "mockup", "items": [{ "type": "info", "count": [1, 3] }], "firstLink": true },
+        { "id": "approve", "fixed": ["approve-mockup"], "rec": { "approve-mockup": "none" } }
+      ]
+    },
+    "first-deploy": {
+      "skills": ["security-check"], "done": "first deploy done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "findings", "optional": true, "items": [{ "type": "reply", "count": [1, 20] }] },
+        { "id": "approve", "fixed": ["approve-deploy"], "rec": { "approve-deploy": "required" } }
+      ]
+    },
+    "milestone-close": {
+      "skills": ["ledger"], "done": "close-out done", "flags": ["prototype"], "counted": [0, 0],
+      "sections": [
+        { "id": "walkthrough", "items": [{ "type": "info", "count": [1, 10] }] },
+        { "id": "close", "fixed": ["tedious", "tedious-what", "audit-when"], "unless": { "audit-when": "prototype" }, "rec": { "audit-when": "required", "tedious": "none" } }
+      ]
+    },
+    "audit-veto": {
+      "skills": ["audit"], "done": "audit replies done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "veto", "veto": { "title": "Veto any fix", "opts": [1, 40] } },
+        { "id": "replies", "optional": true, "items": [{ "type": "reply", "count": [1, 5] }] }
+      ]
+    },
+    "trial": {
+      "skills": ["autonomous-run", "brainstorm"], "done": "trial done", "flags": [], "counted": [1, 3],
+      "sections": [
+        { "id": "what", "items": [{ "type": "info", "count": [1, 3] }] },
+        { "id": "measures", "items": [{ "type": "single", "count": [1, 3], "check": true, "rec": "none" }] },
+        { "id": "close", "fixed": ["tedious", "tedious-what"], "rec": { "tedious": "none" } }
+      ]
+    },
+    "brainstorm-open": {
+      "skills": ["brainstorm"], "done": "open done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "open", "items": [{ "type": "text", "count": [3, 7] }] }
+      ]
+    },
+    "brainstorm-concepts": {
+      "skills": ["brainstorm"], "done": "concepts done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "concepts", "pairs": ["info", "keep"], "count": [3, 5] }
+      ]
+    },
+    "brainstorm-round": {
+      "skills": ["brainstorm"], "done": "brainstorm round done", "flags": [], "counted": [1, 1],
+      "sections": [
+        { "id": "recap", "items": [{ "type": "info", "count": [1, 1] }] },
+        { "id": "findings", "optional": true, "items": [{ "type": "reply", "count": [1, 10] }] },
+        { "id": "pick", "items": [{ "type": "single", "id": "pick", "count": [1, 1], "opts": [2, 6], "rec": "required" }] }
+      ]
+    },
+    "taste-board": {
+      "skills": ["ui-style"], "done": "taste done", "flags": [], "counted": [0, 0],
+      "sections": [
+        { "id": "looks", "pairs": ["info", "keep"], "count": [3, 4] }
+      ]
+    }
+  }
+}

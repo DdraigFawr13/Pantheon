@@ -2,6 +2,7 @@
 // A session becomes a design session when it runs `node .claude/hooks/guards/design-session.mjs`
 // (its brief says so), or when, before any build edit, it creates a spec, phase plan or mock-up file.
 // From then on, edits to build paths (code and tests) are denied for the rest of the session.
+// Off in Rapid mode; in Prototype mode, off once docs/specs/first.md is approved (D-089, D-091 E2).
 // Synced from AI-Master-Instructions (hook/guards); edit it there.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,20 @@ import { operands } from '../parse.mjs';
 import { written } from './synced.mjs';
 
 export const DECLARE = '.claude/hooks/guards/design-session.mjs';
+/** Prototype's one spec, and the line that marks it approved. */
+export const FIRST_SPEC = 'docs/specs/first.md';
+const APPROVED = /^- \*\*Status:\*\* Approved\b/m;
+
+/**
+ * True when a Prototype project's first spec is approved: from then on it builds in any session. The marker is read
+ * from the last commit, not the working file, so a design session cannot open the gate by editing the spec (audit F9).
+ * Limit: a session that commits the Approved line itself still opens it.
+ */
+function prototypeApproved(facts) {
+  if (facts.projectMode !== 'prototype') return false;
+  const text = facts.git(['show', `HEAD:${FIRST_SPEC}`]);
+  return typeof text === 'string' && APPROVED.test(text);
+}
 /** A mock-up file or folder anywhere, inside the project or outside it (a shared project folder). */
 const MOCKUP = /mock-?ups?/i;
 
@@ -53,7 +68,9 @@ export const checks = [
     rule: 'WS-02',
     tools: ['Edit', 'Write', 'NotebookEdit', 'Bash'],
     mode: 'deny',
+    projectModes: ['prototype', 'full'],
     test(input, facts) {
+      if (prototypeApproved(facts)) return null;
       const state = facts.session;
       if (!state) return null;
       const now = Math.floor(Date.now() / 1000);
