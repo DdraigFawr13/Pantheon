@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-08. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-11. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,12 +12,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-11 **M4 Branching structure: draft spec** (`docs/specs/branching.md`, owner said skip playtests for now, so M4 planning starts while M3.5's owner playtest waits). Three design questions on form round `questions-m4-1` (say "round done"): who writes the arcs and whether the owner reads them, how much story ships in M4, what a filled clock does. Nothing is built before the answers.
 - 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
-- 2026-12-08 **Playtest to Tier 2** (D-133, `docs/playtests/2026-12-08-tier2-bot.md`): a scripted narrator played 6 Sellswords on their own saves. Careful runs (one foe a fight) reached Level 10 by turn 204 to 208 and Tier 2 on the second Trial (turns 257, 303); all 4 runs fighting groups of 2 to 3 died for good before Tier 2. Fixed: `craft`, `gather`, `buy_shard` never offered; shard names; Trial offered while recovering. Owner questions on form round `questions-t2play-1` (say "round done"): no-evolution safety net (the Sellsword's Swordmaster needs Agility 40), rift group sizes, Tier 2 pace.
-- 2026-12-08 **Tier 2 class skills, batch 5, the last** (PR #117, D-132, owner form `t2s5`: all approved, 6 renamed): 60 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright (72 own effects), every Rare with a Rare-only kind. `RULES_VERSION` 2026.12.34. Batch 4 merged before it (D-131, PR #115). Every base class now has Tier 2 skills. Next (owner's pick): the playtest up to Tier 2.
 
 ## Next
 
+0. **M4**: after round `questions-m4-1` is answered, write D-135, mark the spec approved and build S1 (hooks the engine can read) in a fresh thread.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
