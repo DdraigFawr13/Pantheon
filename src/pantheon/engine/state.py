@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -189,7 +189,12 @@ class GameState(BaseModel):
     profession_level: int = 0  # 1 on choosing a profession; levels separately to 70 (D-121).
     profession_xp: int = 0  # Toward the next profession level.
     free_points: int = 0
-    affinities: dict[str, int] = Field(default_factory=dict)
+    affinities: dict[str, int] = Field(
+        default_factory=dict
+    )  # Ranks; on the affinity ruleset, awake ones only.
+    ruleset: Literal["classes", "affinity"] = "classes"  # Chosen at creation (MA.S1, D-136).
+    affinity_values: dict[str, int] = Field(default_factory=dict)  # Affinity ruleset: 19 values, 0 to 100.
+    affinity_start: dict[str, int] = Field(default_factory=dict)  # The rite's values; aptitude reads them.
     skills: dict[str, int] = Field(default_factory=dict)
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
@@ -342,6 +347,8 @@ class GameState(BaseModel):
 
     @property
     def needs_class(self) -> bool:
+        if self.ruleset == "affinity":  # No class on the affinity ruleset (MA.S1).
+            return False
         return self.level >= 1 and self.class_id is None
 
     @property
@@ -389,6 +396,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.skills = dict(payload["skills"])
             state.standing = dict(payload["standing"])
             state.keepsakes = list(payload.get("keepsakes", []))
+            state.ruleset = payload.get("ruleset", "classes")
+        case "affinity_values_set":  # The rite (MA.S1): hidden values live only here and in state.
+            state.affinity_values = dict(payload["values"])
+            state.affinity_start = dict(payload["start"])
+        case "affinity_woke":
+            state.affinities[payload["affinity"]] = payload["rank"]
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel
 
-from pantheon.engine import rival, talents
+from pantheon.engine import affinity, rival, talents
 from pantheon.engine.progression import (
     offer_missed_picks,
     offer_skills,
@@ -27,6 +29,7 @@ class CharacterChoices(BaseModel):
     people_stat: str | None = None
     innate_affinity: str | None = None
     unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
+    ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
 
 
 def innate_affinity_options(sim: Simulation, people_id: str) -> tuple[str, ...]:
@@ -46,6 +49,11 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         raise Rejected("the character already exists")
     if not choices.name.strip():
         raise Rejected("a character needs a name")
+    on_affinity = affinity.named(choices.ruleset)
+    if on_affinity and choices.unwritten:
+        raise Rejected("the affinity ruleset has no Unwritten road yet")
+    if on_affinity and sim.state.opening_gods:
+        raise Rejected("a timeline from before D-059 keeps the class rules")
     if not 16 <= choices.age <= 30:
         raise Rejected("age must be 16 to 30")
     if set(choices.stats) != set(STATS) or sorted(choices.stats.values()) != sorted(data.origins.stat_array):
@@ -76,10 +84,11 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "debt": choices.debt,
             "coin": data.origins.start_coin_silver,
             "stats": stats,
-            "affinities": {innate: 1},
+            "affinities": {} if on_affinity else {innate: 1},
             "skills": {origin.skill: 1},
             "standing": dict(origin.standing),
             "keepsakes": list(origin.keepsakes),
+            **({"ruleset": choices.ruleset} if on_affinity else {}),
         },
     )
     if sim.state.opening_gods:
@@ -89,6 +98,10 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         sim.emit("flag_set", {"key": "unwritten_path", "value": True, "reason": "closed the Ledger"})
     else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
+    if on_affinity:  # The rite, then one Common pick for each awake affinity (MA.S1).
+        affinity.rite(sim, innate)
+        for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
+            offer_taught_skill(sim, element)
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
         item = data.item_of(item_id)

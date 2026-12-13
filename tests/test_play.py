@@ -685,3 +685,17 @@ def test_d119_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: 
     assert state.unwritten and state.level == 0 and not state.awakened and state.skill_offers
     out = capsys.readouterr().out
     assert "The harder road" in out
+
+
+def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any) -> None:
+    """MA.S1 end to end: the third road reads the Ledger on the affinity rules (D-136): the rite, two skill
+    picks, no class, then a turn."""
+    lines = [*OLD_GAME, "3", "1", "1", "1", "1", "", "/sheet", "/quit"]
+    code, state, _ = play(tmp_path, lines, talk())
+    assert code == 0
+    assert state.ruleset == "affinity" and state.class_id is None and state.level == 1
+    assert len(state.affinities) == 2 and not state.skill_offers and state.profession is not None
+    assert len(state.skills) == 3  # The Origin skill and one pick for each awake affinity.
+    out = capsys.readouterr().out
+    assert "The Ledger reads:" in out and "Your affinities offer a skill" in out
+    assert PROSE[:20] in out

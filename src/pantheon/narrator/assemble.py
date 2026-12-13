@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import rifts, rival, talents
+from pantheon.engine import affinity, rifts, rival, talents
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -111,7 +111,14 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "tier": state.tier,
         "level": state.level,
         **({"unwritten": True, "renown": state.renown} if state.unwritten else {}),
-        "class": state.class_id or ("(none: Unwritten)" if state.unwritten else "(none yet)"),
+        "class": state.class_id
+        or (
+            "(none: Unwritten)"
+            if state.unwritten
+            else "(none: affinity rules)"
+            if affinity.on(state)
+            else "(none yet)"
+        ),
         "profession": state.profession or "(none yet)",
         **({"profession_level": state.profession_level} if state.profession else {}),
         "stats": state.stats,
@@ -129,6 +136,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         else 0,
         "downed": state.downed,
         "affinities": state.affinities,
+        **({"ruleset": "affinity", "affinity_values": affinity.awake(state)} if affinity.on(state) else {}),
         "skills": state.skills,
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
         "oaths": oath_view(state, data) if data else state.oaths,

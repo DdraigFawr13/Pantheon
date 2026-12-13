@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import talents
+from pantheon.engine import affinity, talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -173,6 +173,11 @@ UNWRITTEN_WARNING = (
 )
 
 
+AFFINITY_NOTE = (
+    "Experimental rules with no class: a rite reads your affinities, and you grow by what wakes in you."
+)
+
+
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     console.print(Panel("[bold]Who were you, before the fall?[/bold]"))
@@ -202,7 +207,13 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     road = "awaken"
     if not sim.state.opening_gods:  # A timeline from before D-059 stays Unwritten by refusing both Oaths.
         console.print(f"\n[dim]Close it: {UNWRITTEN_WARNING}[/dim]")
-        road = _pick(ask, console, "The Ledger opens", [("awaken", "Read it"), ("unwritten", "Close it")])
+        console.print(f"[dim]Affinities: {AFFINITY_NOTE}[/dim]")
+        road = _pick(
+            ask,
+            console,
+            "The Ledger opens",
+            [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
+        )
     create_character(
         sim,
         CharacterChoices(
@@ -216,8 +227,17 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             people_stat=people_stat,
             innate_affinity=innate,
             unwritten=road == "unwritten",
+            ruleset="affinity" if road == "affinity" else "classes",
         ),
     )
+    if affinity.on(sim.state):  # The rite's Ledger line, before the first pick (MA.S1).
+        for line in ledger_lines(sim.events, data):
+            console.print(line)
+
+
+def skill_offer_title(state: GameState) -> str:
+    """Who offers a skill: the class, or on the affinity rules the awake affinities (MA.S1)."""
+    return "Your affinities offer a skill" if affinity.on(state) else "Your class offers a skill"
 
 
 def trial_name(state: GameState) -> str:
@@ -311,12 +331,20 @@ def _path_text(state: GameState, data: GameData) -> str:
     return f" · Path: {path_name(data, state.path)} ({path_style(data, state.path)})"
 
 
+def _affinity_text(state: GameState, element: str, rank: int) -> str:
+    """An affinity on the sheet: its rank, and on the affinity ruleset its value too (awake ones only, J2)."""
+    if affinity.on(state) and element in state.affinity_values:
+        return f"{element} {state.affinity_values[element]} (rank {rank})"
+    return f"{element} {rank}"
+
+
 def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
     lines = [
         f"[bold]{state.name}[/bold], {state.age}, {state.people}",
-        f"Class: {current.name if current else 'none'}{_path_text(state, world.data)}"
+        f"Class: {current.name if current else 'none (affinity rules)' if affinity.on(state) else 'none'}"
+        f"{_path_text(state, world.data)}"
         f" · Profession: {f'{state.profession} {state.profession_level}' if state.profession else 'none'}",
         f"Tier {state.tier} · {f'Level {state.level}' if state.level else f'Renown {state.renown}'}"
         f" · {format_date(date_of(state.day))}",
@@ -326,7 +354,8 @@ def sheet(state: GameState, world: World) -> Panel:
         *([_bar("XP", *bar)] if (bar := progress_bar(state)) else []),
         f"Purse: {format_cp(state.purse_cp)}",
         " · ".join(f"{s.capitalize()} {state.stats[s]}" for s in STATS),
-        "Affinities: " + (", ".join(f"{a} {r}" for a, r in state.affinities.items()) or "none"),
+        "Affinities: "
+        + (", ".join(_affinity_text(state, a, r) for a, r in state.affinities.items()) or "none"),
         *_skill_lines(state, world),
         "Oaths: " + ("; ".join(_oath_summary(o) for o in oath_list(state, world)) or "none"),
         "Standing: " + (", ".join(f"{e} {v:+d}" for e, v in state.standing.items()) or "none"),
@@ -657,6 +686,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Path:[/bold] choose {' or '.join(named)}, yours for good")
             case "path_chosen":
                 lines.append(f"[bold]Path:[/bold] {path_name(data, p['path'])}")
+            case "affinity_values_set":  # The rite (MA.S1): awake values only, never the hidden ones (J2).
+                rite = next((q.rite for q in data.peoples if q.id == p.get("people")), "") if data else ""
+                read = ", ".join(f"{_element(data, a)} {v}" for a, v in p["awake"].items())
+                lines.append(f"{rite} The Ledger reads: {read}.".strip())
+            case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
+                lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
             case "affinity_raised":
                 lines.append(
                     f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
@@ -874,7 +909,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     names = known_skills(sim.state, data)
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
-        pick_skill(sim, _pick(ask, console, "Your class offers a skill", options))
+        pick_skill(sim, _pick(ask, console, skill_offer_title(sim.state), options))
     if sim.state.discovery_offer is not None:
         found = names[sim.state.discovery_offer]
         options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]
