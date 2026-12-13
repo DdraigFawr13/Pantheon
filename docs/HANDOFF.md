@@ -13,8 +13,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-13 **Affinity magic (experimental, milestone MA), draft spec** (`docs/specs/affinity-magic.md`, draft PR; owner rounds `questions-affinity-1`, `review-affinity-1` on the form inbox): a classless ruleset chosen at creation beside classes; values 0-100 revealed by a rite, weaves from each affinity's signatures; classes retire only after the owner plays it to Tier 2. Waits on the owner's approval round `spec-approval-affinity-1`. D-136 reserved (M4 PR #120 holds D-135).
-- 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
-- 2026-12-08 **Playtest to Tier 2** (D-133, `docs/playtests/2026-12-08-tier2-bot.md`): a scripted narrator played 6 Sellswords on their own saves. Careful runs (one foe a fight) reached Level 10 by turn 204 to 208 and Tier 2 on the second Trial (turns 257, 303); all 4 runs fighting groups of 2 to 3 died for good before Tier 2. Fixed: `craft`, `gather`, `buy_shard` never offered; shard names; Trial offered while recovering. Owner questions on form round `questions-t2play-1` (say "round done"): no-evolution safety net (the Sellsword's Swordmaster needs Agility 40), rift group sizes, Tier 2 pace.
+- 2026-12-13 **Master v10.5.0 synced** (from v10.1.0): new `ledger`, `brainstorm`, `security-check` skill text and sync script; no rule text changed for this project. `docs/CLAUDE-PROJECT.md` rewritten from the v10.4.0 template (coordinator steps in full, D-107 in the master) with the right progress page link; Morgan pastes it into the project's instructions.
 
 ## Next
 
@@ -34,6 +33,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Pages
 
+- Progress page (`ledger` skill; the coordinator owns it): https://claude.ai/artifact/1yhCna2WLvDyZhvQvRSwej
 - Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03).
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
