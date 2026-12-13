@@ -180,6 +180,7 @@ _TABLES = (
     "oaths",
     "classes",
     "peoples",
+    "affinity_rules",
     "professions",
     "origins",
     "rewards",
@@ -578,6 +579,8 @@ def _check_references(data: GameData, folder: Path) -> None:
                 for k in ("weapon", "shield")
                 if gift.kind == "item" and k in gift.params and gift.params[k] not in item_ids
             ]
+    if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).
+        problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [

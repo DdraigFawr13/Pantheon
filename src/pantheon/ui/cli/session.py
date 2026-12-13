@@ -25,7 +25,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import effects, talents
+from pantheon.engine import affinity, effects, talents
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
@@ -105,6 +105,7 @@ from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, s
 from pantheon.storage.db import Database, SaveError, Summary, TurnRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
+    AFFINITY_NOTE,
     OPENING_INPUT,
     UNWRITTEN_WARNING,
     create_timeline,
@@ -125,6 +126,7 @@ from pantheon.ui.cli.app import (
     shard_label,
     sheet,
     show_fight,
+    skill_offer_title,
     status_line,
     trial_name,
 )
@@ -921,7 +923,7 @@ class Session:
             names = known_skills(state, data)
             group(
                 "skill",
-                "Your class offers a skill",
+                skill_offer_title(state),
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
             for option in groups[-1]["options"]:
@@ -1325,6 +1327,8 @@ class Session:
             "coin": state.coin,
             "stats": {s: state.stats[s] for s in STATS},
             "affinities": {data.affinities.label(a): r for a, r in state.affinities.items()},
+            "ruleset": state.ruleset,
+            "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
@@ -1587,6 +1591,7 @@ class Session:
             "stats": list(STATS),
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
+            "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
         }
 
     # A new character.
@@ -1608,6 +1613,7 @@ class Session:
         out("  age 16 to 30; a debt: a sum, a favour or a name owed, and to whom")
         out("  People with a choice of affinity or stat: `session create` lists them if needed.")
         out(f"  --unwritten to close the Ledger at the Awakening. {UNWRITTEN_WARNING}")
+        out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
 
     def create(self, args: argparse.Namespace) -> None:
         tid = self.db.latest_timeline()
@@ -1642,6 +1648,7 @@ class Session:
             people_stat=args.people_stat,
             innate_affinity=args.affinity or affinities[0],
             unwritten=args.unwritten,
+            ruleset=args.ruleset,
         )
         try:
             create_character(sim, choices)
@@ -1762,6 +1769,9 @@ def add_parser(sub: Any) -> None:
     create.add_argument("--fresh", action="store_true", help="a new timeline beside the existing one")
     create.add_argument(
         "--unwritten", action="store_true", help="close the Ledger at the Awakening: the harder road (D-119)"
+    )
+    create.add_argument(
+        "--ruleset", choices=("classes", "affinity"), default="classes", help="affinity: no class (D-136)"
     )
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")

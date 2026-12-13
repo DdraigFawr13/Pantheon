@@ -5,7 +5,7 @@ Each command validates first, then emits events. A refusal changes nothing and u
 
 from __future__ import annotations
 
-from pantheon.engine import talents
+from pantheon.engine import affinity, talents
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
@@ -121,7 +121,8 @@ def _offer_class_skills(sim: Simulation) -> None:
 
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
-    someone from the origin's story, not the Ledger (D-119)."""
+    someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
+    once for each awake affinity (MA.S1)."""
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -145,6 +146,8 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
 
 def _absorb_affinity(sim: Simulation, target: str) -> None:
     listed = sim.rules.data.affinities
+    if affinity.on(sim.state):  # Values, not ranks, rise on this ruleset; MA.S2 builds it (D-136).
+        raise Rejected("affinity shards do not work on the affinity rules yet")
     if target not in (*listed.basic, *listed.rare):  # No command takes an unlisted affinity (D-012).
         raise Rejected(f"{target} is not an affinity the Ledger lists")
     rank = sim.state.affinities.get(target, 0)
@@ -345,6 +348,8 @@ def level_up(sim: Simulation) -> None:
     gains = (
         {cls.primary: table.level_gains.primary, cls.secondary: table.level_gains.secondary} if cls else {}
     )
+    if affinity.on(state):  # The top two awake affinities' stats (MA.S1).
+        gains = affinity.stat_gains(state, sim.rules.data)
     sim.emit(
         "level_up",
         {

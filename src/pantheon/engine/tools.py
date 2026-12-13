@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import effects, magic, professions, rifts, rival, talents
+from pantheon.engine import affinity, effects, magic, professions, rifts, rival, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -666,6 +666,9 @@ def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
         raise Rejected(f"a Trial check is hard at challenge_tier {state.tier + 1}")
     if cls is not None and args.stat != cls.primary:
         raise Rejected(f"a Trial check uses the class's primary stat, {cls.primary}")
+    top = affinity.primary_stat(state, data) if affinity.on(state) else None
+    if top is not None and args.stat != top:  # The top awake affinity's stat (MA.S1).
+        raise Rejected(f"a Trial check uses your strongest affinity's stat, {top}")
 
 
 def _roll_check(
@@ -819,12 +822,15 @@ def attempt_trial(sim: Simulation) -> dict[str, Any]:
     if state.trial_recovery:
         raise Rejected("the character must recover before trying again")
     cls = sim.rules.data.class_of(state.class_id)
-    if cls is None:
+    stat = cls.primary if cls is not None else None
+    if affinity.on(state):  # No class: the strongest affinity's stat (MA.S1).
+        stat = affinity.primary_stat(state, sim.rules.data)
+    if stat is None:
         raise Rejected("a character needs a class to attempt a Trial")
     checked = _roll_check(
         sim,
         RequestCheck(
-            stat=cls.primary,
+            stat=stat,
             difficulty=Difficulty.ROUTINE,
             challenge_tier=state.tier + 1,
             stakes="the Ascension Trial",

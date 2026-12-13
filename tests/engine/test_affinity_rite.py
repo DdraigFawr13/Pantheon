@@ -1,0 +1,220 @@
+"""MA.S1: the rite and the affinity ruleset (docs/specs/affinity-magic.md J1, J2; D-136)."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pantheon.engine import affinity, talents
+from pantheon.engine.combat import _die
+from pantheon.engine.commands import CharacterChoices, choose_class, create_character
+from pantheon.engine.progression import level_up, offer_skills, pick_skill
+from pantheon.engine.rng import RngStreams
+from pantheon.engine.state import GameState, apply_event, xp_to_next
+from pantheon.engine.timeline import Rejected, Rules, Simulation
+from pantheon.engine.tools import attempt_trial
+from pantheon.narrator.assemble import state_view
+from pantheon.ui.cli.app import ledger_lines, main
+from tests.conftest import WORLD
+
+assert WORLD.data is not None
+DATA = WORLD.data
+RULES = Rules(DATA, {k: f.set_by for k, f in WORLD.flags.items()})
+STATS = {"vigor": 30, "agility": 27, "intellect": 24, "resolve": 20, "presence": 18}
+NAMED = set(DATA.affinities.all_named())
+SKILLS = {s.id: s for s in DATA.skills}
+
+
+def _choices(**changes: Any) -> CharacterChoices:
+    base: dict[str, Any] = {
+        "name": "Wren",
+        "people": "saltborn",
+        "origin": "toll_ferry_orphan",
+        "age": 20,
+        "flaw": "Hoards small objects",
+        "debt": "A name owed",
+        "stats": STATS,
+        "ruleset": "affinity",
+    }
+    return CharacterChoices(**(base | changes))
+
+
+def made(seed: int = 1, **changes: Any) -> Simulation:
+    sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 0)
+    create_character(sim, _choices(**changes))
+    return sim
+
+
+def _awake(state: GameState) -> set[str]:
+    return set(state.affinities)
+
+
+def test_mas1_rite_wakes_two_affinities() -> None:
+    sim = made()
+    state, rules = sim.state, DATA.affinity_rules
+    assert state.ruleset == "affinity" and affinity.on(state)
+    assert set(state.affinity_values) == NAMED  # 19 named affinities; never the sealed slot.
+    assert len(state.affinity_values) == 19 and state.affinity_start == state.affinity_values
+    low, high = rules.rite.innate
+    assert low <= state.affinity_values["tide"] <= high  # Saltborn: Water is innate.
+    others = {a: v for a, v in state.affinity_values.items() if a != "tide" and v >= rules.awake_at}
+    assert len(others) == 1
+    (second,) = others
+    assert second in DATA.affinities.basic
+    assert rules.rite.second[0] <= others[second] <= rules.rite.second[1]
+    assert _awake(state) == {"tide", second}
+    for rare in DATA.affinities.rare:
+        assert state.affinity_values[rare] <= rules.rite.hidden_rare[1]
+    # One offer of up to three Common skills for each awake affinity.
+    assert len(state.skill_offers) == 2
+    for offer in state.skill_offers:
+        assert 1 <= len(offer) <= 3
+        for skill_id in offer:
+            skill = SKILLS[skill_id]
+            assert skill.rarity == "common" and skill.affinity in {"tide", second}
+    assert {SKILLS[o[0]].affinity for o in state.skill_offers} == {"tide", second}
+    pick_skill(sim, state.skill_offers[0][0])
+    assert len(state.skill_offers) == 1
+
+
+def test_mas1_no_class_due() -> None:
+    sim = made()
+    state = sim.state
+    assert state.level == 1 and state.class_id is None
+    assert not state.needs_class
+    with pytest.raises(Rejected):
+        choose_class(sim, "wayfinder")
+    while state.skill_offers:
+        pick_skill(sim, state.skill_offers[0][0])
+    offer_skills(sim)
+    assert state.skill_offers == []  # No class offer at Level 1, 3, 5, 7 or 9.
+    sim.emit("xp_gained", {"amount": xp_to_next(1), "kind": "milestone", "reason": "setup"})
+    level_up(sim)
+    assert state.level == 2 and not state.path_offers and not state.skill_offers
+
+
+def test_mas1_level_gains_follow_the_top_affinities() -> None:
+    sim = made()
+    state, rules = sim.state, DATA.affinity_rules
+    top = sorted(affinity.awake(state).items(), key=lambda kv: (-kv[1], kv[0]))
+    gains = affinity.stat_gains(state, DATA)
+    table = DATA.rewards.level_gains
+    first, second = rules.stat_of[top[0][0]], rules.stat_of[top[1][0]]
+    if first == second:
+        assert gains == {first: table.primary + table.secondary}
+    else:
+        assert gains == {first: table.primary, second: table.secondary}
+    before = dict(state.stats)
+    sim.emit("xp_gained", {"amount": xp_to_next(1), "kind": "milestone", "reason": "setup"})
+    level_up(sim)
+    assert {s: state.stats[s] - before[s] for s in gains} == gains
+
+
+def test_mas1_unwritten_refused() -> None:
+    sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
+    with pytest.raises(Rejected, match="no Unwritten road"):
+        create_character(sim, _choices(unwritten=True))
+    assert sim.events == []
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_mas1_ranks_follow_values(seed: int) -> None:
+    sim = made(seed, people="humans", people_stat="vigor", innate_affinity="flame")
+    rules = DATA.affinity_rules
+    state = GameState()
+    for type_, payload in sim.events:
+        apply_event(state, type_, payload)
+        for a, value in state.affinity_values.items():
+            if value < rules.awake_at:
+                assert a not in state.affinities
+            elif a in state.affinities:
+                assert state.affinities[a] == affinity.band(rules, value)
+    assert state.affinities and set(state.affinities) == _awake(sim.state)
+
+
+def test_mas1_rite_same_seed_same_values() -> None:
+    assert made(5).state.affinity_values == made(5).state.affinity_values
+
+
+def test_mas1_hidden_values_not_shown(tmp_path: Path, capsys: Any) -> None:
+    sim = made(3)
+    state = sim.state
+    awake = _awake(state)
+    hidden = NAMED - awake
+    assert len(hidden) >= 17
+    view = state_view(state, DATA)
+    assert set(view["affinities"]) == awake
+    assert set(view["affinity_values"]) == awake
+    assert view["affinity_values"] == {a: state.affinity_values[a] for a in awake}
+    rite = [p for t, p in sim.events if t == "affinity_values_set"]
+    (line,) = [ln for ln in ledger_lines([("affinity_values_set", rite[0])], DATA) if "Ledger reads" in ln]
+    for a in hidden:
+        assert DATA.affinities.label(a) not in line
+    for a in awake:
+        assert f"{DATA.affinities.label(a)} {state.affinity_values[a]}" in line
+    # The screen JSON, through `session create` and `session screen`.
+    db, cfg, out = tmp_path / "g.db", tmp_path / "none.toml", tmp_path / "screen.json"
+    base = ["session", "--db", str(db), "--config", str(cfg)]
+    create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
+    assert main([*base, *create, "--seed", "3", "--ruleset", "affinity"]) == 0
+    assert main([*base, "screen", str(out)]) == 0
+    capsys.readouterr()
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    labels = {DATA.affinities.label(a) for a in awake}
+    assert set(screen["affinities"]) == labels and set(screen["affinity_values"]) == labels
+    assert screen["ruleset"] == "affinity"
+
+
+def test_mas1_class_ruleset_is_unchanged() -> None:
+    sim = made(ruleset="classes")
+    state = sim.state
+    assert state.ruleset == "classes" and not affinity.on(state)
+    assert state.affinity_values == {} and state.affinities == {"tide": 1}
+    assert state.needs_class
+    assert "affinity_values_set" not in [t for t, _ in sim.events]
+
+
+# Readers of `class_id` that change behaviour on the affinity ruleset (spec, Build rules).
+
+
+def test_mas1_talent_tags_use_awake_affinities() -> None:
+    sim = made()
+    tags = talents._tags(sim.state, DATA)
+    assert _awake(sim.state) <= tags and {"saltborn", "toll_ferry_orphan"} <= tags
+
+
+def test_mas1_reckoning_takes_back_affinity_gains() -> None:
+    sim = made()
+    state = sim.state
+    sim.emit("xp_gained", {"amount": xp_to_next(1), "kind": "milestone", "reason": "setup"})
+    level_up(sim)
+    gains = affinity.stat_gains(state, DATA)
+    sim.emit("reckoning", {"count": 2})
+    _die(sim)  # The third Reckoning takes a level back.
+    (lost,) = [p for t, p in sim.events if t == "level_lost"]
+    assert lost["losses"] == gains
+
+
+def test_mas1_trial_uses_the_top_affinity_stat() -> None:
+    sim = made()
+    state = sim.state
+    while state.level < 10:
+        sim.emit("xp_gained", {"amount": xp_to_next(state.level), "kind": "milestone", "reason": "setup"})
+        level_up(sim)
+        while state.skill_offers:
+            pick_skill(sim, state.skill_offers[0][0])
+    sim.emit("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "setup"})
+    assert state.trial_ready
+    result = attempt_trial(sim)
+    checks = [p for t, p in sim.events if t == "check_resolved"]
+    assert checks[-1]["stat"] == affinity.primary_stat(state, DATA)
+    assert result["evolution_due"] is False and not state.needs_evolution
+
+
+def test_mas1_event_fold_round_trip() -> None:
+    sim = made()
+    replayed = GameState()
+    for type_, payload in sim.events:
+        apply_event(replayed, type_, payload)
+    assert replayed == sim.state

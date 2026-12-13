@@ -24,3 +24,13 @@ Five peoples, all born of Caldrenne itself. Humans are about 85 % of the populat
 - **Saltborn** have salt-pale hair from birth and are prized as pilots. Most Harbor-Houses have Saltborn blood somewhere in the line.
 - **Stonekin** are short, dense-boned and grey-flecked. Kaulgard's forges depend on them; the Ironmarch Moot rarely gives them a vote.
 - **Humans** are the realms' default, and they write most of the laws.
+
+## The rite (affinity rules, experimental)
+
+On the affinity rules (D-136) there is no class; a rite shows which affinities are awake in a character. Each people keeps its own:
+
+- **Humans:** A village elder sets your palm on a rift-touched stone and waits to see what answers.
+- **Riftborn:** You walk to the edge of your birth rift and let its current read you back.
+- **Fenfolk:** The clan moot sinks you to the shoulders in the fen and listens for what stirs.
+- **Saltborn:** A pilot pours seawater over your head at the tide's turn and names what rises.
+- **Stonekin:** In the deep mine you hold your breath in the dark until the stone hums.
