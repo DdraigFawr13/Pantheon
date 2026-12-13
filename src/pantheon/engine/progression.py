@@ -44,10 +44,24 @@ def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
 
 
 def offer_skills(sim: Simulation) -> None:
-    """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll."""
+    """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll. On the
+    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 (MA.S2)."""
+    if affinity.on(sim.state):
+        _offer_affinity_skills(sim)
+        return
     if sim.state.level % 10 not in _OFFER_LEVELS or sim.state.class_id is None:
         return
     _offer_class_skills(sim)
+
+
+def _offer_affinity_skills(sim: Simulation) -> None:
+    state, data = sim.state, sim.rules.data
+    if not data.affinity_rules.ledger_offers or state.level % 10 not in _OFFER_LEVELS - {1}:
+        return
+    pool = [s.id for s in data.skills if affinity.learnable(state, data, s)]
+    if pool:
+        options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
+        sim.emit("skill_offered", {"level": state.level, "options": list(options)})
 
 
 def _class_ids(state: GameState, data: GameData) -> set[str]:
@@ -146,10 +160,14 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
 
 def _absorb_affinity(sim: Simulation, target: str) -> None:
     listed = sim.rules.data.affinities
-    if affinity.on(sim.state):  # Values, not ranks, rise on this ruleset; MA.S2 builds it (D-136).
-        raise Rejected("affinity shards do not work on the affinity rules yet")
     if target not in (*listed.basic, *listed.rare):  # No command takes an unlisted affinity (D-012).
         raise Rejected(f"{target} is not an affinity the Ledger lists")
+    if affinity.on(sim.state):  # Values, not ranks, rise on this ruleset, awake or hidden (MA.S2).
+        refusal = affinity.cap_refusal(sim.state, sim.rules.data, target)
+        if refusal:
+            raise Rejected(refusal)
+        affinity.raise_value(sim, target, sim.rules.data.affinity_rules.shard_points * 10, "shard")
+        return
     rank = sim.state.affinities.get(target, 0)
     if rank >= affinity_cap(sim.state):
         raise Rejected(f"{target} is at its cap of {affinity_cap(sim.state)}")
@@ -161,6 +179,10 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     skill = _skill(sim.state, sim.rules.data, target)
     if skill.cut and target not in state.skills:
         raise Rejected(f"{skill.name} is no longer taught")
+    if affinity.on(state) and target not in state.skills:  # The value gate (MA.S2).
+        refusal = affinity.learn_refusal(state, sim.rules.data, skill, rarity)
+        if refusal:
+            raise Rejected(refusal)
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
         raise Rejected(f"this needs rank 1 in the affinity {sim.rules.data.affinities.label(skill.affinity)}")
     rank = state.skills.get(target)

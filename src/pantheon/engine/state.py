@@ -195,6 +195,10 @@ class GameState(BaseModel):
     ruleset: Literal["classes", "affinity"] = "classes"  # Chosen at creation (MA.S1, D-136).
     affinity_values: dict[str, int] = Field(default_factory=dict)  # Affinity ruleset: 19 values, 0 to 100.
     affinity_start: dict[str, int] = Field(default_factory=dict)  # The rite's values; aptitude reads them.
+    affinity_tenths: dict[str, int] = Field(default_factory=dict)  # Growth below one point (MA.S2).
+    affinity_grown: dict[str, int] = Field(default_factory=dict)  # Tenths grown today by use and rifts.
+    affinity_day: int = 0  # The day `affinity_grown` counts.
+    teachers: dict[str, list[str]] = Field(default_factory=dict)  # NPC id to the skill ids they teach.
     skills: dict[str, int] = Field(default_factory=dict)
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
@@ -402,6 +406,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinity_start = dict(payload["start"])
         case "affinity_woke":
             state.affinities[payload["affinity"]] = payload["rank"]
+        case "affinity_value_changed":  # MA.S2: the engine computed the rank (null while hidden).
+            name = payload["affinity"]
+            state.affinity_values[name] = payload["value"]
+            state.affinity_tenths[name] = payload["tenths"]
+            if payload["rank"] is not None:
+                state.affinities[name] = payload["rank"]
+            if payload["day"] != state.affinity_day:
+                state.affinity_grown, state.affinity_day = {}, payload["day"]
+            state.affinity_grown[name] = payload["grown"]
+        case "teacher_named":
+            state.teachers[payload["npc"]] = list(payload["skills"])
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])

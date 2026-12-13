@@ -114,6 +114,7 @@ SCRIBE_TOOLS = (
     "record_beat",
     "travel_to",
     "train",
+    "name_teacher",
     "cure_injury",
     "sell_shard",
     "buy_shard",
