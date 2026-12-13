@@ -11,6 +11,8 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from pantheon.engine import effects, talents
+from pantheon.engine.affinity import on as affinity_on
+from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import pay_kills, victory_loot
@@ -740,6 +742,8 @@ def _die(sim: Simulation) -> None:
             cls = sim.rules.data.class_of(state.class_id)
             gains = sim.rules.data.rewards.level_gains
             wanted = {cls.primary: gains.primary, cls.secondary: gains.secondary} if cls else {}
+            if affinity_on(state):  # What a level gave on the affinity ruleset (MA.S1).
+                wanted = affinity_gains(state, sim.rules.data)
             losses = {s: min(amount, state.stats[s]) for s, amount in wanted.items()}
             sim.emit("level_lost", {"level": state.level - 1, "losses": losses})
         injure(sim, f"Reckoning {count}")

@@ -434,6 +434,58 @@ class People(_Strict):
     name: str
     innate_affinity: tuple[str, ...]
     stat: Stat | Literal["any"]
+    rite: str = Field(min_length=1)  # The affinity ruleset's rite, one spoiler-light sentence (MA.S1, D-136).
+
+
+class AffinityRite(_Strict):
+    """The rite's value ranges, inclusive (MA.S1)."""
+
+    innate: tuple[int, int]
+    second: tuple[int, int]
+    hidden_basic: tuple[int, int]
+    hidden_rare: tuple[int, int]
+
+
+class AwakeCap(_Strict):
+    base: int = Field(ge=0)
+    per_tier: int = Field(ge=0)
+
+
+class AffinityGrowth(_Strict):
+    tenths_per_clean_use: int = Field(ge=0)
+    daily_cap_tenths: int = Field(ge=0)
+
+
+class WeaveTerms(_Strict):
+    cost_percent_per_change: int = Field(ge=0)
+    risk_percent_per_change: int = Field(ge=0, le=100)
+    max_bonus_kind: int = Field(ge=0)
+    cast_bonus_per_change: int = Field(ge=0)
+
+
+class TeacherTerms(_Strict):
+    fee_silver_per_day: dict[Rarity, int]
+    max_skills: int = Field(ge=1)
+    max_rarity_by_npc_tier: tuple[Rarity, ...]
+
+
+class AffinityRules(_Strict):
+    """The affinity ruleset's numbers (`world/data/affinity_rules.yaml`, docs/specs/affinity-magic.md; Assumed)."""
+
+    bands: tuple[int, ...]
+    rarity_gate: dict[Rarity, int]
+    awake_at: int = Field(ge=1)
+    awake_cap: AwakeCap
+    value_cap_by_tier: tuple[int, ...]
+    rite: AffinityRite
+    aptitude_percent_per_start_point: int = Field(ge=0)
+    growth: AffinityGrowth
+    shard_points: int = Field(ge=0)
+    rift_floor_points: int = Field(ge=0)
+    ledger_offers: bool = False
+    stat_of: dict[str, Stat]
+    weave: WeaveTerms
+    teacher: TeacherTerms
 
 
 class Professions(_Strict):
@@ -985,6 +1037,7 @@ class GameData(_Strict):
     oaths: tuple[Oath, ...]
     classes: tuple[BaseClass, ...]
     peoples: tuple[People, ...]
+    affinity_rules: AffinityRules
     professions: Professions
     origins: Origins
     rewards: Rewards

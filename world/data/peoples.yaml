@@ -1,6 +1,6 @@
-# world/peoples.md. innate_affinity "any_basic" means the player chooses.
-- {id: humans, name: Humans, innate_affinity: [any_basic], stat: any}
-- {id: riftborn, name: Riftborn, innate_affinity: [birth_rift], stat: intellect}
-- {id: fenfolk, name: Fenfolk, innate_affinity: [beast, growth], stat: agility}
-- {id: saltborn, name: Saltborn, innate_affinity: [tide], stat: presence}
-- {id: stonekin, name: Stonekin, innate_affinity: [stone, iron], stat: vigor}
+# world/peoples.md. innate_affinity "any_basic" means the player chooses. `rite`: the affinity ruleset's rite (MA.S1, D-136).
+- {id: humans, name: Humans, innate_affinity: [any_basic], stat: any, rite: "A village elder sets your palm on a rift-touched stone and waits to see what answers."}
+- {id: riftborn, name: Riftborn, innate_affinity: [birth_rift], stat: intellect, rite: "You walk to the edge of your birth rift and let its current read you back."}
+- {id: fenfolk, name: Fenfolk, innate_affinity: [beast, growth], stat: agility, rite: "The clan moot sinks you to the shoulders in the fen and listens for what stirs."}
+- {id: saltborn, name: Saltborn, innate_affinity: [tide], stat: presence, rite: "A pilot pours seawater over your head at the tide's turn and names what rises."}
+- {id: stonekin, name: Stonekin, innate_affinity: [stone, iron], stat: vigor, rite: "In the deep mine you hold your breath in the dark until the stone hums."}

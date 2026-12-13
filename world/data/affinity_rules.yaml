@@ -1,0 +1,21 @@
+# The affinity ruleset (experimental, milestone MA; docs/specs/affinity-magic.md, D-136). Every number is
+# Assumed and lives here so play can tune it. Values run 0 to 100; rank 0 to 5 is the band a value sits in.
+bands: [10, 25, 50, 75, 100]          # value where rank 1..5 starts; rank = count of bands at or below value
+rarity_gate: {common: 10, uncommon: 25, rare: 50}   # Epic and above: not learnable in phase A
+awake_at: 10
+awake_cap: {base: 2, per_tier: 1}     # tier + 2: 3 at Tier 1
+value_cap_by_tier: [49, 74, 99, 100]  # index = tier - 1; tier 4 and above 100 (rank cap tier + 1, as today)
+rite: {innate: [18, 30], second: [10, 17], hidden_basic: [0, 9], hidden_rare: [0, 4]}
+aptitude_percent_per_start_point: 2   # growth x (1 + start x 2 %): start 30 gives x1.6, start 5 x1.1
+growth: {tenths_per_clean_use: 10, daily_cap_tenths: 30}
+shard_points: 10
+rift_floor_points: 2
+ledger_offers: false                  # true: one Common skill offer of an awake affinity at Levels 3, 5, 7, 9
+stat_of: {stone: vigor, iron: vigor, beast: vigor, blood: vigor,
+          wind: agility, storm: agility, shadow: agility, space: agility,
+          flame: intellect, frost: intellect, tide: intellect, mind: intellect, binding: intellect,
+          life: resolve, death: resolve, light: resolve, spirit: resolve,
+          song: presence, growth: presence}
+weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
+teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, max_skills: 3,
+          max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare

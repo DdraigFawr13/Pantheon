@@ -771,7 +771,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       }), ""));
     });
     const aff = card("Affinities");
-    aff.append(list(words(s.affinities).map(([a, r]) => `${a[0].toUpperCase() + a.slice(1)} · rank ${r}`), "None yet."));
+    const values = s.affinity_values || {};
+    aff.append(list(words(s.affinities).map(([a, r]) => `${a[0].toUpperCase() + a.slice(1)}${a in values ? " · " + values[a] : ""} · rank ${r}`), "None yet."));
     const titles = card("Titles");
     titles.append(list(s.titles || [], "No titles yet."));
     const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
@@ -966,6 +967,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const flaw = select("c-flaw", [...setup.flaws.map((f) => [f, f]), ["", "My own…"]]);
     const ownFlaw = el("input"); ownFlaw.id = "c-ownflaw"; ownFlaw.placeholder = "Your own flaw"; ownFlaw.hidden = true;
     const debt = el("input"); debt.id = "c-debt"; debt.placeholder = "A sum, a favour or a name owed, and to whom";
+    const rules = select("c-rules", setup.rulesets || [["classes", "Classes"]]);
+    const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
     const err = el("p", "err");
     const go = el("button", "primary go", "Begin"); go.type = "button"; go.style.padding = "10px 16px";
     function sync() {
@@ -988,12 +991,13 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
         ...(p.stat === "any" ? [`people_stat=${peopleStat.value}`] : []),
         ...(p.affinities.length > 1 ? [`affinity=${affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
-        `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`];
+        `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
+        ...(rules.value === "affinity" ? ["ruleset=affinity"] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, err, go);
   }
 
   async function start() {

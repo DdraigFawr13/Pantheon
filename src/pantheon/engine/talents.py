@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from pantheon.engine import affinity
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import Evolution, GameData, Skill, Talent
@@ -67,8 +68,8 @@ def kind(state: GameState, data: GameData) -> str | None:
 def _tags(state: GameState, data: GameData) -> set[str]:
     """What a Talent's tags are matched against (A3); the Unwritten have only people and origin."""
     tags = {state.people, state.origin}
-    if state.class_id is None:
-        return tags
+    if state.class_id is None:  # The affinity ruleset adds its awake affinities (MA.S1, D-076 (4)).
+        return tags | set(state.affinities) if affinity.on(state) else tags
     cls = data.class_of(state.class_id)
     base = cls.from_class if isinstance(cls, Evolution) else state.class_id
     return tags | {state.class_id, base} | {a for a, rank in state.affinities.items() if rank >= 1}
