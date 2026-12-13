@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-08. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-13. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,9 +12,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-13 **Affinity magic (experimental, milestone MA), draft spec** (`docs/specs/affinity-magic.md`, draft PR; owner rounds `questions-affinity-1`, `review-affinity-1` on the form inbox): a classless ruleset chosen at creation beside classes; values 0-100 revealed by a rite, weaves from each affinity's signatures; classes retire only after the owner plays it to Tier 2. Waits on the owner's approval round `spec-approval-affinity-1`. D-136 reserved (M4 PR #120 holds D-135).
 - 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
 - 2026-12-08 **Playtest to Tier 2** (D-133, `docs/playtests/2026-12-08-tier2-bot.md`): a scripted narrator played 6 Sellswords on their own saves. Careful runs (one foe a fight) reached Level 10 by turn 204 to 208 and Tier 2 on the second Trial (turns 257, 303); all 4 runs fighting groups of 2 to 3 died for good before Tier 2. Fixed: `craft`, `gather`, `buy_shard` never offered; shard names; Trial offered while recovering. Owner questions on form round `questions-t2play-1` (say "round done"): no-evolution safety net (the Sellsword's Swordmaster needs Agility 40), rift group sizes, Tier 2 pace.
-- 2026-12-08 **Tier 2 class skills, batch 5, the last** (PR #117, D-132, owner form `t2s5`: all approved, 6 renamed): 60 skills for the Wildkin, Skinchanger, Hearthwright, Runesmith and Gearwright (72 own effects), every Rare with a Rare-only kind. `RULES_VERSION` 2026.12.34. Batch 4 merged before it (D-131, PR #115). Every base class now has Tier 2 skills. Next (owner's pick): the playtest up to Tier 2.
 
 ## Next
 
