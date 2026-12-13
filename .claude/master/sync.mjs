@@ -99,7 +99,7 @@ const NEVER = ' (never override)';
  * Render RULES.md: headings demoted, why/source comments and superseded rules stripped, overridden rules
  * replaced by a pointer, and " (never override)" dropped from rules a synced hook enforces (D-034).
  */
-export function renderRules(ruleFiles, { version, overrides = [], enforced = new Set(), profile }) {
+export function renderRules(ruleFiles, { version, overrides = [], enforced = new Set(), profile, replaced = new Map() }) {
   const overridden = new Set(overrides.map((o) => o.id));
   const out = [
     `# Shared rules (AI-Master-Instructions ${version}${profile && profile !== 'full' ? `, ${profile} profile` : ''})`,
@@ -110,13 +110,63 @@ export function renderRules(ruleFiles, { version, overrides = [], enforced = new
     out.push('', `## ${file.title}`, '');
     for (const rule of file.rules.filter((r) => !r.superseded)) {
       out.push(
-        overridden.has(rule.id)
+        replaced.has(rule.id)
+          ? `- **${rule.id}** Replaced in this setup by ${replaced.get(rule.id)}.`
+          : overridden.has(rule.id)
           ? `- **${rule.id}** Overridden by this project: see AGENTS.md "Overrides".`
           : `- **${rule.id}** ${enforced.has(rule.id) && rule.text.trimEnd().endsWith(NEVER) ? rule.text.trimEnd().slice(0, -NEVER.length) : rule.text}`,
       );
     }
   }
   return out.join('\n') + '\n';
+}
+
+/**
+ * Platform layers (D-105): a layer listed in catalog.json "platforms" replaces some core rules with its own
+ * (`replaces`: old id -> new id) and drops items that only work elsewhere (`drops`). They are picked like any
+ * layer, in the manifest's `layers`, with any mode; profileRules keeps a platform rule only with the rule it replaces.
+ */
+export function platformLayers(catalog, layers) {
+  return layers.filter((l) => catalog.platforms?.[l]);
+}
+
+/** The rule replacements of the selected platform layers, old id -> new id. */
+export function platformReplacements(catalog, layers) {
+  const out = new Map();
+  for (const l of platformLayers(catalog, layers)) for (const [from, to] of Object.entries(catalog.platforms[l].replaces ?? {})) out.set(from, to);
+  return out;
+}
+
+/** The item ids the selected platform layers drop. */
+export function platformDrops(catalog, layers) {
+  return new Set(platformLayers(catalog, layers).flatMap((l) => catalog.platforms[l].drops ?? []));
+}
+
+/** Problems with catalog.json "platforms": known platform layers, live overridable rules, known items. */
+export function platformProblems(catalog, ruleFiles) {
+  const out = [];
+  const rules = new Map(ruleFiles.flatMap((f) => f.rules.map((r) => [r.id, { ...r, file: f.path }])));
+  const ids = new Set(catalog.items.map((i) => i.id));
+  const seen = new Map();
+  for (const [layer, p] of Object.entries(catalog.platforms ?? {})) {
+    if (!catalog.layers.includes(layer)) out.push(`catalog: platform ${layer} is not a layer`);
+    if (!layer.startsWith('platforms/')) out.push(`catalog: platform ${layer} must be under platforms/`);
+    for (const [from, to] of Object.entries(p.replaces ?? {})) {
+      const old = rules.get(from);
+      const neu = rules.get(to);
+      if (!old || !old.file.startsWith('core/')) out.push(`catalog: platform ${layer} replaces ${from}, which is not a core rule`);
+      else if (old.superseded) out.push(`catalog: platform ${layer} replaces superseded rule ${from}`);
+      else if (old.neverOverride || catalog.floor?.includes(from)) out.push(`catalog: platform ${layer} replaces ${from}, which can't be overridden`);
+      if (!neu || !neu.file.startsWith(`${layer}/`)) out.push(`catalog: platform ${layer} replaces ${from} with ${to}, which is not a rule in ${layer}`);
+      else if (neu.superseded) out.push(`catalog: platform ${layer} replaces ${from} with superseded rule ${to}`);
+      if (seen.has(from)) out.push(`catalog: ${from} is replaced by both ${seen.get(from)} and ${layer}`);
+      seen.set(from, layer);
+    }
+    for (const id of p.drops ?? []) {
+      if (!ids.has(id)) out.push(`catalog: platform ${layer} drops unknown item ${id}`);
+    }
+  }
+  return out;
 }
 
 /** Problems with catalog items' `enforces`: each id must exist, be live and be marked "(never override)" (J8). */
@@ -183,16 +233,19 @@ export function profileOf(catalog, manifest) {
   const profile = catalog.profiles?.[name];
   if (!profile) throw new SyncError(`unknown profile "${name}"; known: full, ${Object.keys(catalog.profiles ?? {}).join(', ')}`);
   if (profile.drop) return { name, drop: new Set(profile.drop) };
-  const extra = manifest.layers.filter((l) => l !== 'core');
+  const extra = manifest.layers.filter((l) => l !== 'core' && !catalog.platforms?.[l]);
   if (extra.length) throw new SyncError(`profile "${name}" takes the core layer only, not ${extra.join(', ')}; use "full" for stacks and project types`);
   return { name, rules: new Set(profile.rules), items: new Set(profile.items) };
 }
 
 /** Rule files cut down to a profile's rules; files left with no rules are dropped. */
-export function profileRules(ruleFiles, profile) {
+export function profileRules(ruleFiles, profile, replaced = new Map()) {
   if (!profile) return ruleFiles;
-  const keep = profile.drop ? (r) => !profile.drop.has(r.id) : (r) => profile.rules.has(r.id);
-  return ruleFiles.map((f) => ({ ...f, rules: f.rules.filter(keep) })).filter((f) => f.rules.length);
+  const keepCore = profile.drop ? (id) => !profile.drop.has(id) : (id) => profile.rules.has(id);
+  // A platform rule follows the core rule it replaces; one that replaces none goes with every mode (D-105).
+  const replaces = new Map([...replaced].map(([from, to]) => [to, from]));
+  const keep = (f) => (r) => (f.path.startsWith('platforms/') ? !replaces.has(r.id) || keepCore(replaces.get(r.id)) : keepCore(r.id));
+  return ruleFiles.map((f) => ({ ...f, rules: f.rules.filter(keep(f)) })).filter((f) => f.rules.length);
 }
 
 /** Validate the manifest against the catalog and rules; return the items to sync. */
@@ -221,7 +274,7 @@ export function select(catalog, ruleFiles, manifest) {
     if (!ov.reason) throw new SyncError(`override "${ov.id}": a reason is required`);
   }
 
-  const excluded = new Set(manifest.exclude.map((e) => e.id));
+  const excluded = new Set([...manifest.exclude.map((e) => e.id), ...platformDrops(catalog, manifest.layers)]);
   const profile = profileOf(catalog, manifest);
   // Layer order decides precedence: a later layer's item with the same dest wins.
   const byDest = new Map();
@@ -238,7 +291,7 @@ export function select(catalog, ruleFiles, manifest) {
 /** Build { relPath: Buffer } for everything sync writes, plus the executable set. */
 export function plan(sourceDir, catalog, manifest, scriptSource) {
   const allRules = loadRules(sourceDir, catalog.layers.filter((l) => manifest.layers.includes(l)), catalog.ruleOrder);
-  const ruleFiles = profileRules(allRules, profileOf(catalog, manifest));
+  const ruleFiles = profileRules(allRules, profileOf(catalog, manifest), platformReplacements(catalog, manifest.layers));
   const items = select(catalog, ruleFiles, manifest);
   const files = new Map();
   const executable = new Set();
@@ -254,7 +307,7 @@ export function plan(sourceDir, catalog, manifest, scriptSource) {
   }
   const enforced = new Set(items.flatMap((i) => i.enforces ?? []));
   // A hook may enforce a rule the profile leaves out; only rendered rules matter here.
-  files.set(RULES_OUT, Buffer.from(renderRules(ruleFiles, { ...manifest, profile: modeName(manifest.profile), enforced })));
+  files.set(RULES_OUT, Buffer.from(renderRules(ruleFiles, { ...manifest, profile: modeName(manifest.profile), enforced, replaced: platformReplacements(catalog, manifest.layers) })));
   files.set(SCRIPT_OUT, fs.readFileSync(scriptSource));
   executable.add(SCRIPT_OUT);
   return { files, executable, items };

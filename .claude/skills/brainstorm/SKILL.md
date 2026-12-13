@@ -31,7 +31,7 @@ Three sessions start a new project, because the new repo is empty and has no rul
    - First, before any other question or file write, ask the project's mode (WS-09): Rapid, Prototype or Full, one line each from the master's `core/skills/change-mode/SKILL.md` "The modes", with your recommendation marked.
    - Ask Morgan for a short repo name.
    - Get `<owner>` from the owner part of the master's `git remote get-url origin` (for example `https://github.com/<owner>/AI-Master-Instructions`). Don't write an account name from memory.
-   - Give Morgan the link `https://github.com/new?owner=<owner>&name=<name>&visibility=private` to create the empty repo.
+   - Give Morgan the link `https://github.com/new?owner=<owner>&name=<name>&visibility=private` to create the empty repo. On GitLab (`platforms/gitlab`), give `https://<gitlab-host>/projects/new` with the name to type in, the host taken from the master's remote, never from memory.
    - End by giving Morgan, ready to paste, the first message for session B: `brainstorm (<mode>): <idea>`.
 2. **Session B**: Morgan starts it with the new repo and AI-Master-Instructions attached, and its first message names the skill and the mode. Read this skill from the master (`core/skills/brainstorm/SKILL.md`). Publish the new repo's inbox before the open questions ("Building a form" step 4; keep its link in the scratchpad until HANDOFF exists), then run everything from "Open questions" on.
 3. **Session C**: Morgan starts it with the new repo alone attached, so the repo's hooks run (a session with more than one repo runs none, D-090). It continues from the new repo's HANDOFF with `planning-interview`.
