@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-13 **Affinity magic (experimental, milestone MA), draft spec** (`docs/specs/affinity-magic.md`, draft PR; owner rounds `questions-affinity-1`, `review-affinity-1` on the form inbox): a classless ruleset chosen at creation beside classes; values 0-100 revealed by a rite, weaves from each affinity's signatures; classes retire only after the owner plays it to Tier 2. Waits on the owner's approval round `spec-approval-affinity-1`. D-136 reserved (M4 PR #120 holds D-135).
+- 2026-12-13 **Affinity magic (experimental, milestone MA), spec approved** (D-136, `docs/specs/affinity-magic.md`, PR #122; owner rounds `questions-affinity-1`, `review-affinity-1`, `spec-approval-affinity-1`, all as recommended): a classless ruleset chosen at creation beside classes. Next: **MA.S1** (the rite and the ruleset) in a fresh build thread; S3 and S4 start with a content form and a mock-up; S6 waits on the playtest hold.
 - 2026-12-13 **Master v10.5.0 synced** (from v10.1.0): new `ledger`, `brainstorm`, `security-check` skill text and sync script; no rule text changed for this project. `docs/CLAUDE-PROJECT.md` rewritten from the v10.4.0 template (coordinator steps in full, D-107 in the master) with the right progress page link; Morgan pastes it into the project's instructions.
 
 ## Next

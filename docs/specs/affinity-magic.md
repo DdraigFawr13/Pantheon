@@ -1,7 +1,7 @@
 # Affinity magic, phase A: the classless prototype (experimental)
 
-- **Status:** Draft
-- **Planned in:** form inbox (https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT) rounds `questions-affinity-1` and `review-affinity-1`, 2026-12-13. **Decisions:** D-136 (reserved; the open M4 spec PR #120 holds D-135).
+- **Status:** Approved 2026-12-13
+- **Planned in:** form inbox (https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT) rounds `questions-affinity-1` and `review-affinity-1`, 2026-12-13. **Decisions:** D-136.
 - **Milestone id:** `MA` (experimental, outside `docs/roadmap.md`). Slices `MA.S1` to `MA.S6`.
 
 ## Terms
@@ -209,7 +209,7 @@ Schema: `AffinityRules` in `world/schemas.py`, loaded by `world/loader.py` as a 
 - **Morgan tries:** start a new character on the affinity rules, read the rite's Ledger line, pick two skills, play a fight.
 - **Checks that fail now:** J1, J2.
 - **Files:** `world/data/affinity_rules.yaml` (new, `canon:`); `world/data/peoples.yaml` and `world/peoples.md`: the rite line (`canon:`); `world/schemas.py`, `world/loader.py`: `AffinityRules`; `engine/affinity.py` (new: `on`, `band`, `rite`, `awake`, `stat_gains`); `engine/state.py`: fields, events, folds, `needs_class`; `engine/commands.py`: `ruleset`, refusal, order; `engine/progression.py`: class offers, paths and evolution offers return early, stat gains; `engine/talents.py`: tags; every other `class_id` reader listed and handled; `narrator/assemble.py`, `ui/cli/session.py`, `ui/cli/app.py`, `docs/play/pantheon-table.html`: awake values only, the rules choice; `engine/version.py`; tests.
-- **Waits on:** this spec's approval.
+- **Waits on:** this spec's approval (given 2026-12-13).
 
 ### MA.S2 Learning by shard and teacher
 
@@ -253,5 +253,4 @@ Schema: `AffinityRules` in `world/schemas.py`, loaded by `world/loader.py` as a 
 
 ## Open questions
 
-- Morgan marked every item on the review's keep list "Keep", including the five described as phase B. Read here as "keep in the plan, in the build order given", since Morgan also said to follow the recommended order. On the approval form.
-- The `stat_of` map and every number in Bands and gates are first guesses. On the approval form as defaults.
+- None. Settled on the approval form: phase B items stay in phase B; the weave price stands; no default vetoed (D-136).
