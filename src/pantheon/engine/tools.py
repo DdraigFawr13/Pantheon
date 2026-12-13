@@ -236,6 +236,20 @@ class Train(_Args):
         description="A skill on the sheet, or an everyday skill or speciality to learn from nothing."
     )
     days: int = Field(ge=1, description="Whole days spent training.")
+    teacher: str | None = Field(
+        default=None,
+        description="Affinity rules only: a person named by name_teacher. They can teach one of their skills "
+        "from nothing; the engine sets the fee, paid up front.",
+    )
+    reason: str
+
+
+class NameTeacher(_Args):
+    """Affinity rules only: a known person will teach the character 1 to 3 skills, once per person. The
+    engine checks each skill and the person's Tier; the character learns them with train and teacher."""
+
+    npc: str = Field(description="A known person, by name.")
+    skills: list[str] = Field(min_length=1, description="Skill ids the person knows and will teach.")
     reason: str
 
 
@@ -1273,6 +1287,37 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     return {"place": place, "region": region_id}
 
 
+def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
+    """A named teacher's fee for the whole call in copper, after checking they teach the skill and, for one
+    not held, the value gate (MA.S2). The fee is paid up front."""
+    state, data = sim.state, sim.rules.data
+    if not affinity.on(state):
+        raise Rejected("teachers are for the affinity rules")
+    npc = _known_npc(state, args.teacher or "")
+    taught = state.teachers.get(npc.id)
+    if taught is None:
+        raise Rejected(f"{npc.name} is not a teacher; name_teacher them first")
+    if skill not in taught:
+        raise Rejected(f"{npc.name} does not teach {skill}")
+    row = skill_data(state, data, skill)
+    assert row is not None  # name_teacher checked every id.
+    if skill not in state.skills:
+        refusal = affinity.learn_refusal(state, data, row, row.rarity)
+        if refusal:
+            raise Rejected(refusal)
+    rarity = cast(Rarity, state.skill_rarity.get(skill, row.rarity))
+    per_day = data.affinity_rules.teacher.fee_silver_per_day.get(rarity)
+    if per_day is None:
+        raise Rejected(f"a {rarity} skill cannot be taught on the affinity rules yet")
+    fee = per_day * args.days * 12
+    if state.purse_cp < fee:
+        raise Rejected(
+            f"{args.days} days with {npc.name} cost {format_cp(fee)}; "
+            f"the character has {format_cp(state.purse_cp)}"
+        )
+    return fee
+
+
 def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     """G-27: whole days of training give progress toward one skill's next rank, and a little XP."""
     state, data = sim.state, sim.rules.data
@@ -1283,11 +1328,12 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     if args.days > terms.max_days:
         raise Rejected(f"at most {terms.max_days} days of training in one call")
     skill = args.skill.strip().lower()
+    fee = 0 if args.teacher is None else _teacher_fee(sim, args, skill)
     is_speciality = (
         data.speciality_of(skill) is not None
     )  # No Skill row: its rank lives in state.specialities.
     held = state.specialities if is_speciality else state.skills
-    if skill not in held and skill not in data.everyday_ids() and not is_speciality:
+    if fee == 0 and skill not in held and skill not in data.everyday_ids() and not is_speciality:
         raise Rejected(
             f"{args.skill} is not on the sheet, and only everyday skills and specialities "
             "are learned from nothing"
@@ -1298,6 +1344,8 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     if rank >= cap:
         raise Rejected(f"{skill} is at its cap of {cap} for now")
     _count(sim, "train", 1, "training happens once a turn")
+    if fee:
+        sim.emit("currency_changed", {"delta_cp": -fee, "reason": f"{args.days} days with {args.teacher}"})
     progress = state.skill_progress.get(skill, 0) + args.days
     new_rank = rank
     while new_rank < cap and progress >= terms.points_per_rank * (new_rank + 1):
@@ -1323,7 +1371,41 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         "progress": progress,
         "next_rank_at": terms.points_per_rank * (new_rank + 1),
         "xp": xp,
+        **({"paid": format_cp(fee)} if fee else {}),
     }
+
+
+def _name_teacher(sim: Simulation, args: NameTeacher) -> dict[str, Any]:
+    """MA.S2: once per person, 1 to `max_skills` learnable skills no rarer than the person's Tier allows."""
+    state, data = sim.state, sim.rules.data
+    terms = data.affinity_rules.teacher
+    if not affinity.on(state):
+        raise Rejected("teachers are for the affinity rules")
+    npc = _known_npc(state, args.npc)
+    if npc.id in state.teachers:
+        raise Rejected(f"{npc.name} is already a teacher")
+    if len(args.skills) > terms.max_skills:
+        raise Rejected(f"a teacher teaches at most {terms.max_skills} skills")
+    ladder = terms.max_rarity_by_npc_tier
+    top = ladder[min(max(npc.tier, 1), len(ladder)) - 1]
+    ids: list[str] = []
+    for given in args.skills:
+        skill = skill_data(state, data, given.strip().lower())
+        if skill is None:
+            raise Rejected(f"unknown skill: {given}")
+        if skill.cut:
+            raise Rejected(f"{skill.name} is no longer taught")
+        if skill.path is not None or skill.evolution is not None:
+            raise Rejected(f"{skill.name} is not learnable on the affinity rules")
+        if RARITIES.index(skill.rarity) > RARITIES.index(top):
+            raise Rejected(
+                f"a Tier {npc.tier} teacher teaches {top} skills at most; {skill.name} is {skill.rarity}"
+            )
+        if skill.id not in ids:
+            ids.append(skill.id)
+    names = [skill_data(state, data, i).name for i in ids]  # type: ignore[union-attr]
+    sim.emit("teacher_named", {"npc": npc.id, "name": npc.name, "skills": ids, "reason": args.reason})
+    return {"teacher": npc.name, "skills": names}
 
 
 def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
@@ -2268,6 +2350,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "record_beat": (RecordBeat, _record_beat),
     "travel_to": (TravelTo, _travel_to),
     "train": (Train, _train),
+    "name_teacher": (NameTeacher, _name_teacher),
     "cure_injury": (CureInjury, _cure_injury),
     "invent_skill": (InventSkill, _invent_skill),
     "sell_shard": (SellShard, _sell_shard),

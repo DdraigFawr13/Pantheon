@@ -692,6 +692,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{rite} The Ledger reads: {read}.".strip())
             case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
                 lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
+            case "affinity_value_changed" if (
+                p["reason"] != "use" and p["rank"] is not None
+            ):  # Awake only (J2).
+                lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+            case "teacher_named":
+                taught = ", ".join(skills.get(s, s) for s in p["skills"])
+                lines.append(f"{p['name']} will teach {taught}.")
             case "affinity_raised":
                 lines.append(
                     f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"

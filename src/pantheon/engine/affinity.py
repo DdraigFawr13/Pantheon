@@ -7,9 +7,11 @@ Engine rules branch on `on(state)`; the ruleset is compared by name only here an
 
 from __future__ import annotations
 
+from typing import cast
+
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.world.schemas import AffinityRules, GameData, Stat
+from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
 
 AFFINITY = "affinity"
 
@@ -89,3 +91,95 @@ def stat_gains(state: GameState, data: GameData) -> dict[Stat, int]:
         stat = stat_of[affinity]
         gains[stat] = gains.get(stat, 0) + amount
     return gains
+
+
+def value_cap(state: GameState, rules: AffinityRules) -> int:
+    """The highest value an affinity may reach at the character's tier (Tier 1: 49)."""
+    caps = rules.value_cap_by_tier
+    return caps[min(max(1, state.tier), len(caps)) - 1]
+
+
+def awake_cap(state: GameState, rules: AffinityRules) -> int:
+    """How many affinities may be awake: the tier plus 2 (3 at Tier 1)."""
+    return rules.awake_cap.base + rules.awake_cap.per_tier * max(1, state.tier)
+
+
+def cap_refusal(state: GameState, data: GameData, name: str) -> str | None:
+    """Why an affinity's value cannot rise now, or None."""
+    rules = data.affinity_rules
+    cap = value_cap(state, rules)
+    if state.affinity_values.get(name, 0) >= cap:
+        return f"{data.affinities.label(name)} is at its Tier {max(1, state.tier)} cap of {cap}"
+    return None
+
+
+def raise_value(sim: Simulation, name: str, tenths: int, reason: str) -> None:
+    """Add tenths to an affinity, awake or hidden: whole points move to the value up to the tier cap, the
+    rank follows for an awake one, and any hidden value that reaches `awake_at` wakes while there is room.
+    Use (`use`) and rift (`rift`) growth count toward the day's cap; shards don't (Build rules)."""
+    state, rules = sim.state, sim.rules.data.affinity_rules
+    cap = value_cap(state, rules)
+    points, rest = divmod(state.affinity_tenths.get(name, 0) + tenths, 10)
+    value = min(cap, state.affinity_values.get(name, 0) + points)
+    if value == cap:
+        rest = 0
+    grown = state.affinity_grown.get(name, 0) if state.affinity_day == state.day else 0
+    grown += tenths if reason in ("use", "rift") else 0
+    rank = band(rules, value) if name in state.affinities else None
+    sim.emit(
+        "affinity_value_changed",
+        {
+            "affinity": name,
+            "value": value,
+            "tenths": rest,
+            "rank": rank,
+            "reason": reason,
+            "day": state.day,
+            "grown": grown,
+        },
+    )
+    maybe_wake(sim, reason)
+
+
+def maybe_wake(sim: Simulation, reason: str) -> None:
+    """Every hidden value at `awake_at` or more wakes, lowest id first, while the awake count is under the
+    cap; the rest wait for a tier rise (MA.S5)."""
+    state, rules = sim.state, sim.rules.data.affinity_rules
+    waiting = sorted(
+        a for a, v in state.affinity_values.items() if v >= rules.awake_at and a not in state.affinities
+    )
+    for name in waiting:
+        if len(state.affinities) >= awake_cap(state, rules):
+            return
+        value = state.affinity_values[name]
+        sim.emit(
+            "affinity_woke", {"affinity": name, "value": value, "rank": band(rules, value), "reason": reason}
+        )
+
+
+def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -> str | None:
+    """Why a character on the affinity ruleset may not learn a skill it does not hold, or None. The gate is
+    the value `rarity_gate` names for the rarity; a skill's `classes` are ignored; `cut`, `path` and
+    `evolution` skills are never learnable; Epic and above wait for a later phase (Design, Learning)."""
+    if skill.cut:
+        return f"{skill.name} is no longer taught"
+    if skill.path is not None or skill.evolution is not None:
+        return f"{skill.name} is not learnable on the affinity rules"
+    gate = data.affinity_rules.rarity_gate.get(cast(Rarity, rarity))
+    if gate is None:
+        return f"a {rarity} skill cannot be learned on the affinity rules yet"
+    if skill.affinity is None:  # Until MA.S3 maps them: anyone, Common only.
+        return None if rarity == "common" else f"{skill.name} is taught at Common only for now"
+    if skill.affinity not in state.affinities or state.affinity_values.get(skill.affinity, 0) < gate:
+        return f"needs {data.affinities.label(skill.affinity)} {gate}"
+    return None
+
+
+def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
+    """A Common skill of an awake affinity the character can learn now, for `ledger_offers`."""
+    return (
+        skill.rarity == "common"
+        and skill.affinity in state.affinities
+        and skill.id not in state.skills
+        and learn_refusal(state, data, skill, skill.rarity) is None
+    )

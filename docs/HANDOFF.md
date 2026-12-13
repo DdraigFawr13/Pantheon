@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-13 **MA.S1 the rite and the affinity ruleset** (D-137, PR on branch `claude/project-thread-5y3j29`): `ruleset: affinity` at creation (`session create --ruleset affinity`, the Table page's Rules field, the third road in `pantheon play`); the rite rolls 19 values, wakes two, offers one Common pick per awake affinity; only awake values show (sheet, screen, Ledger). New canon `world/data/affinity_rules.yaml` and a rite line per people. Next: **MA.S2** (shard and teacher learning); S4's mock-up may start beside it.
-- 2026-12-13 **Affinity magic (experimental, milestone MA), spec approved** (D-136, `docs/specs/affinity-magic.md`, PR #122; owner rounds `questions-affinity-1`, `review-affinity-1`, `spec-approval-affinity-1`, all as recommended): a classless ruleset chosen at creation beside classes. Next: **MA.S1** (the rite and the ruleset) in a fresh build thread; S3 and S4 start with a content form and a mock-up; S6 waits on the playtest hold.
+- 2026-12-13 **MA.S2 learning by shard and teacher** (D-138, PR on branch `claude/project-thread-1yfas2`): on the affinity rules a skill shard or teacher needs the value gate (Common 10, Uncommon 25, Rare 50); an affinity shard adds 10 to any value, awake or hidden, up to the tier cap (Tier 1: 49) and wakes a hidden one with room (3 awake at Tier 1); new tool `name_teacher` and `train teacher=` (fee paid up front); `ledger_offers` switch built, off. Next: **MA.S3** needs a content form (martial mapping and new skill names) first; **MA.S4** needs a mock-up first.
+- 2026-12-13 **MA.S1 the rite and the affinity ruleset** (D-137, PR #123, b102834): `ruleset: affinity` at creation (`session create --ruleset affinity`, the Table page's Rules field, the third road in `pantheon play`); the rite rolls 19 values, wakes two, offers one Common pick per awake affinity; only awake values show (sheet, screen, Ledger). New canon `world/data/affinity_rules.yaml` and a rite line per people. Next: **MA.S2** (shard and teacher learning); S4's mock-up may start beside it.
 
 ## Next
 
