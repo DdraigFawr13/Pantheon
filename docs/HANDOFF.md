@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-13 **Affinity magic (experimental, milestone MA), spec approved** (D-136, `docs/specs/affinity-magic.md`, PR #122; owner rounds `questions-affinity-1`, `review-affinity-1`, `spec-approval-affinity-1`, all as recommended): a classless ruleset chosen at creation beside classes. Next: **MA.S1** (the rite and the ruleset) in a fresh build thread; S3 and S4 start with a content form and a mock-up; S6 waits on the playtest hold.
 - 2026-12-13 **Master v10.5.0 synced** (from v10.1.0): new `ledger`, `brainstorm`, `security-check` skill text and sync script; no rule text changed for this project. `docs/CLAUDE-PROJECT.md` rewritten from the v10.4.0 template (coordinator steps in full, D-107 in the master) with the right progress page link; Morgan pastes it into the project's instructions.
-- 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
 
 ## Next
 
