@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-11. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-13. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-13 **Master v10.5.0 synced** (from v10.1.0): new `ledger`, `brainstorm`, `security-check` skill text and sync script; no rule text changed for this project. `docs/CLAUDE-PROJECT.md` rewritten from the v10.4.0 template (coordinator steps in full, D-107 in the master) with the right progress page link; Morgan pastes it into the project's instructions.
 - 2026-12-11 **M4 Branching structure: draft spec** (`docs/specs/branching.md`, owner said skip playtests for now, so M4 planning starts while M3.5's owner playtest waits). Three design questions on form round `questions-m4-1` (say "round done"): who writes the arcs and whether the owner reads them, how much story ships in M4, what a filled clock does. Nothing is built before the answers.
-- 2026-12-08 **Playtest answers** (D-134, owner round `questions-t2play-1`, all as recommended): the open evolution is always offered; each rift floor names its group size (Stair: 2, 2, then 1); from Tier 2 every level takes the same time (`loot.xp_scale`) and the turn XP limit grows with it; the pacing sim covers Tier 2 (1.51 times Tier 1). `RULES_VERSION` 2026.12.35.
 
 ## Next
 
@@ -23,17 +23,17 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
 0. **M2.5 S1 merged** (D-085). Left: J4, the owner plays the opening on the phone page. G-44/G-45 built (D-070): `cure_injury healer=shrine_priest|physician` (5 gp, 3 days), `last_shrine` set by a full rest at a shrine, Reckonings wake there.
 1. **Owner plays again** on the Table page once PR #56 (D-082: move rule lines, extras below choices, spell and stat descriptions, Talent card first) merges. Then M3.5.
-2. Known gaps: foe tables (G-33), more Tier 1 items (G-34), Codex descriptions (G-35); Attuned does not require the element's affinity.
 
 ## Open questions
 
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
-- Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)?
+- Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages
 
+- Progress page (`ledger` skill; the coordinator owns it): https://claude.ai/artifact/1yhCna2WLvDyZhvQvRSwej
 - Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03).
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
