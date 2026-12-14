@@ -8,7 +8,8 @@
     value      := path | number | string | "true" | "false"
     OP         := >= <= > < == !=
 
-A bare path is true when its value is set and truthy. A missing path compares as false.
+A bare path is true when its value is set and truthy. A missing path compares as false. A path segment after a
+dot may start with a digit (`hook.3.resolved`, M4.S1).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import Any
 
 _TOKEN = re.compile(
     r"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<str>\"[^\"]*\")|(?P<op>>=|<=|==|!=|>|<)"
-    r"|(?P<paren>[()])|(?P<name>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*))"
+    r"|(?P<paren>[()])|(?P<name>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*))"
 )
 _KEYWORDS = {"and", "or", "not", "true", "false"}
 

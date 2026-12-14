@@ -38,6 +38,7 @@ from pantheon.engine.commands import (
     create_character,
     innate_affinity_options,
 )
+from pantheon.engine.due import mark_due
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -301,6 +302,7 @@ class Session:
         return Simulation(self.db.load_state(tid), rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
+        mark_due(sim)
         release(sim)
         if sim.events:
             self.db.commit_events(self.timeline(), sim.turn, sim.events, sim.rng.state())
@@ -704,6 +706,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored

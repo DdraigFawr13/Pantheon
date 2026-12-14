@@ -44,6 +44,10 @@ class Hook(BaseModel):
     oath_request: str | None = None  # favour or trial: a petition to raise the main Oath (S4).
     petition_template: str | None = None  # The petitions.yaml template it was drawn from (M3.5 item 4).
     closed_day: int | None = None  # The day a petition closed, granted, refused or lapsed.
+    due: str | None = (
+        None  # A precondition the engine reads (M4.S1, `engine/due.py`); None for free text only.
+    )
+    due_day: int | None = None  # The day `due` first held (`hook_due`); None while not due.
 
     @property
     def oath_hook(self) -> bool:
@@ -799,6 +803,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.tested_on[payload["burden_test"]] = state.day
         case "hook_closed":
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
+        case "hook_due":
+            next(h for h in state.hooks if h.id == payload["hook_id"]).due_day = payload["day"]
         case "petition_resolved":
             closed = next(h for h in state.hooks if h.id == payload["hook_id"])
             closed.resolved, closed.closed_day = True, state.day
