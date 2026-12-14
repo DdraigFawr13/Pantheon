@@ -33,6 +33,7 @@ from pantheon.engine.commands import (
     create_character,
     innate_affinity_options,
 )
+from pantheon.engine.due import mark_due
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -1186,6 +1187,7 @@ class Game:
         return Simulation(self.state, rng, self.rules, self.db.last_turn(self.tid) + 1)
 
     def _commit_commands(self, sim: Simulation) -> None:
+        mark_due(sim)
         release(sim)
         if sim.events:
             self.db.commit_events(self.tid, sim.turn, sim.events, sim.rng.state())

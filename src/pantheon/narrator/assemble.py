@@ -116,6 +116,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
         "date": date_of(state.day).view(),
+        "day_count": state.day,  # Days since play began: what a hook's `due` reads as `day` (M4.S1).
         "name": state.name,
         "people": state.people,
         "origin": state.origin,
@@ -266,9 +267,16 @@ def due_material(state: GameState, world: World) -> str:
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
     open_hooks = [h for h in state.hooks if not h.resolved]
+    shown = open_hooks[-_MAX_HOOKS_SHOWN:]
+    due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
+    lines += [
+        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}."
+        for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
+    ]
     lines += [
         f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}."
-        for h in open_hooks[-_MAX_HOOKS_SHOWN:]
+        for h in shown
+        if h.due_day is None
     ]
     residents = [n for n in world.data.regions.notables if n.place is not None and n.place == state.place]
     if residents:

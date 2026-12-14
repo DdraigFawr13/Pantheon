@@ -38,6 +38,7 @@ from pantheon.engine.checks import (
     resolve_check,
 )
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
+from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
 from pantheon.engine.oaths import (
@@ -64,6 +65,7 @@ from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, Gam
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.sealed import trace
+from pantheon.world.gates import GateError
 from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat, Trade
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
@@ -209,6 +211,15 @@ class RegisterHook(_Args):
     description: str
     due_condition: str = Field(description="When this should come due, in plain words.")
     source_choice: str = ""
+    due: str = Field(
+        default="",
+        description=(
+            "Optional: when the engine should mark it due, as a condition it can read, e.g. day >= 12, "
+            'place == "cinder_ford", clock.rift_tide >= 5, hook.3.resolved, beat.<id>, level >= 4. '
+            "day counts days since play began (day_count in the sheet). Text values in quotes; join with "
+            "and, or, not."
+        ),
+    )
 
 
 class AdvanceTime(_Args):
@@ -1606,7 +1617,14 @@ def _set_flag(sim: Simulation, args: SetFlag) -> dict[str, Any]:
 
 
 def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
-    return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice)}
+    extra: dict[str, Any] = {}
+    if args.due.strip():
+        try:
+            parse_due(args.due, sim.state, sim.rules.data)
+        except GateError as exc:
+            raise Rejected(str(exc)) from exc
+        extra["due"] = args.due.strip()
+    return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)}
 
 
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
