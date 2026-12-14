@@ -78,7 +78,11 @@ def test_m4_a_filled_clock_runs_its_written_effects_once() -> None:
     assert state.standing["hale"] == -DATA.rewards.standing["slight"]
     assert "hale" not in sim.standing_causes  # No deed of the player's: nothing witnessed.
     assert "Test: the toll war is open." in state.rumours
-    assert state.hooks[-1].description.startswith("Test: the war reaches the ford")
+    # The Toll War's hook, then the Seat Vote's own canon hook (G-46), since it filled in the same pass.
+    assert [h.description.split(" (")[0] for h in state.hooks[-2:]] == [
+        "Test: the war reaches the ford",
+        "The vote on an Heir: whose side are you seen on?",
+    ]
     assert state.clocks["seat_vote"] == 6 and set(state.clocks_filled) == {"grain_war", "seat_vote"}
     moved = [p for p in _payloads(sim, "clock_advanced") if p["clock"] == "seat_vote"]
     assert moved[0]["cause"] == "clock:grain_war"
@@ -132,6 +136,24 @@ def test_m4_bad_written_effects_are_refused_at_load(effects: BeatEffects, proble
 def test_m4_canon_clocks_load() -> None:
     assert WORLD.data is not None
     assert clock_problems(WORLD.data, FLAGS) == []
+
+
+def test_g46_every_canon_clock_changes_the_world_when_full() -> None:
+    """G-46 (owner's round questions-clocks-1): each canon clock sets a story flag and a rumour when it fills;
+    the Rift Tide's Overflow moves the Ember Fever one segment."""
+    assert WORLD.data is not None
+    assert all(c.on_filled.flags and c.on_filled.rumour for c in WORLD.data.clocks)
+    sim = _sim(WORLD.data)
+    sim.emit(
+        "clock_advanced",
+        {"clock": "rift_tide", "name": "The Rift Tide", "value": 8, "segments": 8, "neglected": False,
+         "filled": True},
+    )  # fmt: skip
+    fever = sim.state.clocks.get("ember_fever", 0)
+    mark_due(sim)
+    assert [p["clock"] for p in _payloads(sim, "clock_filled")] == ["rift_tide"]
+    assert sim.state.flags.get("story.overflow") is True
+    assert sim.state.clocks["ember_fever"] == fever + 1
 
 
 def _turn(db: Database, tid: str, sim: Simulation, text: str) -> None:
