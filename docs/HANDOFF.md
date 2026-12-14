@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-13. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-14. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-13 **MA.S4 weaves mock-up** (draft, waits on the owner): https://claude.ai/artifact/BEfeHuHrTBZNGKzrvNwwyw (source `mockups/ma-s4-weaves.html`, drawn by `mockups/ma-s4-weaves-table.html`); round `mockup-approval-weaves-1` on the form inbox. Its four choices (WOVEN rows under fight moves; typed weaves outside fights, D-050; backlash risk as a word, D-080 (18); a signature the skill's form can't carry is refused, a spec change) are approved with it. Build after the answer.
+- 2026-12-14 **MA.S4 weaves and weave changes** (D-139, PR #125, draft until CI is green): on the affinity rules `fight_move` and `cast` take `weave` (change ids of the skill's own affinity, up to its rank, one boost at most); unconfirmed returns the price, confirmed adds +50 % cost a change and a 5 % light backlash risk a change; outside fights +5 a change ("Woven"). Known weaves (12 newest) are WOVEN one-tap rows in fights (`session begin "weave N"`); the sheet lists weave ids. Mock-up approved: https://claude.ai/artifact/BEfeHuHrTBZNGKzrvNwwyw. Next: MA.S5 (needs S2 and S3).
 - 2026-12-13 **MA.S2 learning by shard and teacher** (D-138, PR #124): on the affinity rules a skill shard or teacher needs the value gate (Common 10, Uncommon 25, Rare 50); an affinity shard adds 10 to any value, awake or hidden, up to the tier cap (Tier 1: 49) and wakes a hidden one with room (3 awake at Tier 1); new tool `name_teacher` and `train teacher=` (fee paid up front); `ledger_offers` switch built, off. Next: **MA.S3** needs a content form (martial mapping and new skill names) first; **MA.S4** needs a mock-up first.
 
 ## Next

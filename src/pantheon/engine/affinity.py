@@ -183,3 +183,73 @@ def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
         and skill.id not in state.skills
         and learn_refusal(state, data, skill, skill.rarity) is None
     )
+
+
+# MA.S4: weaves. A weave adds signatures of the skill's own affinity to one cast (spec J6, Design "Weaves").
+
+
+HIT_FORMS = ("bolt", "strike")
+
+
+def own_signatures(data: GameData, skill: Skill) -> tuple[str, ...]:
+    """The signatures a skill already carries. A Bolt or Strike with none puts its element's plain condition
+    on a clean hit (`magic.hit_conditions`); that counts as the matching signature, so a weave adds to it
+    instead of replacing it (D-139)."""
+    if skill.effects or skill.form not in HIT_FORMS or skill.affinity is None:
+        return tuple(skill.effects)
+    plain = {c.id for c in data.conditions if skill.affinity in c.applied_by}
+    found = next(
+        (
+            e.id
+            for e in data.effects
+            if e.affinity == skill.affinity
+            and not e.id.startswith("own_")
+            and e.kind == "condition"
+            and e.params.get("condition") in plain
+            and not e.params.get("when")
+        ),
+        None,
+    )
+    return (found,) if found else ()
+
+
+def weave_refusal(state: GameState, data: GameData, skill: Skill, ids: list[str]) -> str | None:
+    """Why these change ids cannot be woven into this skill, or None. `tools` adds the form check, since
+    which kinds a form carries lives in `effects`, which this module cannot import (it imports `talents`)."""
+    if not on(state):
+        return "a weave needs the affinity rules"
+    if skill.affinity is None:
+        return f"{skill.name} has no affinity to weave"
+    label = data.affinities.label(skill.affinity)
+    if len(set(ids)) != len(ids):
+        return "each change can be woven once"
+    rows = []
+    for effect_id in ids:
+        row = data.effect_of(effect_id)
+        if row is None or effect_id.startswith("own_"):
+            return f"{effect_id} is not a change {label} can weave"
+        if row.affinity != skill.affinity:
+            return (
+                f"{row.name} is {data.affinities.label(row.affinity)}'s; {skill.name} weaves only {label}'s"
+            )
+        if effect_id in own_signatures(data, skill):
+            return f"{skill.name} already has {row.name}"
+        rows.append(row)
+    rank = state.affinities.get(skill.affinity, 0)
+    if len(ids) > rank:
+        return f"{label} at rank {rank} weaves at most {rank} change{'s' if rank != 1 else ''} at once"
+    terms = data.affinity_rules.weave
+    if sum(1 for r in rows if r.kind == "bonus") > terms.max_bonus_kind:
+        most = "one" if terms.max_bonus_kind == 1 else str(terms.max_bonus_kind)
+        return f"a weave takes at most {most} boost (bonus kind)"
+    return None
+
+
+def weave_extra(rules: AffinityRules, cost: int, changes: int) -> int:
+    """The weave's added cost: a share of the cost per change, rounded up once (Build rules, Integer math)."""
+    return -(-cost * rules.weave.cost_percent_per_change * changes // 100)
+
+
+def weave_risk(rules: AffinityRules, changes: int) -> int:
+    """The chance, in percent, that the weave lands a light backlash row."""
+    return min(100, rules.weave.risk_percent_per_change * changes)

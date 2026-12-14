@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine import talents
+from pantheon.engine import affinity, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import Evolution, GameData, Skill, Trait
@@ -34,7 +34,12 @@ def needs_attunement(state: GameState, data: GameData) -> bool:
 def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | None:
     """A skill's row: `data.skills` first (a canon row wins), then the skills invented in play (S7, D-107)."""
     name = (skill or "").lower()
-    return next((s for s in data.skills if s.id == name), None) or state.invented.get(name)
+    found = next((s for s in data.skills if s.id == name), None) or state.invented.get(name)
+    fight = state.fight
+    if found is not None and fight is not None and fight.weave_skill == name and fight.weave:
+        # A woven move (MA.S4): every reader of the skill's effects sees the weave through this one lookup.
+        return found.model_copy(update={"effects": (*affinity.own_signatures(data, found), *fight.weave)})
+    return found
 
 
 def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:

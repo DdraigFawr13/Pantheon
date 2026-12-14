@@ -266,6 +266,11 @@ def _when_words(params: dict[str, Any]) -> str:
     return f", if {' and '.join(said)}" if said else ""
 
 
+def carries(skill: Skill, kind: str) -> bool:
+    """Whether a skill's form acts on a signature of this kind; a weave of one it cannot carry is refused."""
+    return _carries(skill, kind)
+
+
 def _carries(skill: Skill, kind: str) -> bool:
     """Whether a skill's form acts on a signature of this kind (the others have no fight effect)."""
     form = skill.form
