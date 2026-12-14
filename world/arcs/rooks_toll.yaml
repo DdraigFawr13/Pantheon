@@ -1,0 +1,163 @@
+# The Rooks' Toll: the first story arc (M4.S6, D-135, owner round questions-arc-1, 2026-12-14: outline A, early start).
+# Kept from the owner like sealed canon (AGENTS.md, D-135 (1)): describe it to the owner only by the outline
+# (name, 6 beats, the Ford Reaches, Veshra and Kaul, Hale, the Ironmarch and the Tallyhouse, the Toll War clock).
+# Rules (D-135 (2)): every beat has at least two ways through with different lasting effects; an ignored beat
+# runs out off-screen and moves the Toll War clock, so the world changes whether or not the player takes part.
+# Canon only: people from world/data/regions.yaml, nobody above Tier 3 (the Reaches cap), no new items or skills.
+id: rooks_toll
+name: "The Rooks' Toll"
+region: ford_reaches
+beats:
+  - id: rt_landing
+    when: day >= 2
+    expires: 5
+    brief: >-
+      On the Cinder Ford toll landing, Hild Varga's Ironmarch drivers catch the reeve's toll-scales weighing
+      short, under the scales-mark of Veshra, and Reeve Aldric Thorne's toll-men will not give ground. A
+      toll-clerk set the weights for his own purse, not the reeve's order; a sharp eye or a fair test proves it.
+    ways:
+      - id: expose
+        text: prove the weights false in front of both sides, clerk and all
+        effects:
+          flags: {story.rooks_weights_exposed: true}
+          standing: {veshra: "+notable", ironmarch: "+slight", hale: "-slight"}
+      - id: settle
+        text: settle it quietly, Varga paid the difference and the reeve's face kept
+        effects:
+          flags: {story.rooks_quiet_deal: true}
+          standing: {hale: "+notable", ironmarch: "-slight", veshra: "-slight"}
+    on_missed:
+      clocks: {grain_war: 1}
+      rumour: "Toll-men and Ironmarch drivers came to blows on the Cinder Ford landing; the scales went in the river."
+  - id: rt_copyist
+    when: day >= 6 and (beat.rt_landing == "done" or beat.rt_landing == "failed" or beat.rt_landing == "missed")
+    expires: 6
+    brief: >-
+      Registrar Edric Pell asks, quietly, for someone to find who at the Tallyhouse of Brannock copies the
+      Rooks' Road toll books for Ironmarch coin and sends them east to Kaulgard, where they are read as proof of
+      Hale theft.
+    ways:
+      - id: unmask
+        text: bring the copyist before Pell, and the Tallyhouse keeps its name for neutrality
+        effects:
+          flags: {story.rooks_copyist_caught: true}
+          standing: {tallyhouse: "+notable", ironmarch: "-slight"}
+      - id: true_count
+        text: let the copies go east, but with honest figures, so Kaulgard reads a true count
+        effects:
+          flags: {story.rooks_true_count: true}
+          standing: {kaul: "+notable", veshra: "+slight", tallyhouse: "-slight"}
+          clocks: {grain_war: -1}
+    on_missed:
+      clocks: {grain_war: 1}
+      rumour: "In Kaulgard they read Cinder Ford's toll books aloud and call them theft."
+  - id: rt_riders
+    when: day >= 12
+    expires: 4
+    brief: >-
+      A half-company of Hale riders from the Long Wall, under a Tier 2 captain, comes to take the Cinder Ford
+      toll landing into the crown's hand; Hild Varga swears her caravans will not pay soldiers. It happens
+      whether or not anyone stands in the way.
+    ways:
+      - id: broker
+        text: broker terms; the riders keep the landing, the caravans keep the road, the Tallyhouse holds the takings
+        effects:
+          flags: {story.rooks_landing_shared: true}
+          standing: {tallyhouse: "+slight", hale: "+slight", ironmarch: "+slight"}
+          clocks: {grain_war: -1}
+      - id: turn_back
+        text: stand with Varga's caravans and turn the riders back at the ford
+        effects:
+          flags: {story.rooks_riders_turned: true}
+          standing: {ironmarch: "+notable", kaul: "+slight", hale: "-notable", veshra: "-slight"}
+      - id: hold_post
+        text: stand with the riders and the reeve, and the landing becomes a Hale post
+        effects:
+          flags: {story.rooks_hale_post: true}
+          standing: {hale: "+notable", veshra: "+slight", ironmarch: "-notable"}
+          clocks: {grain_war: 1}
+    on_missed:
+      flags: {story.rooks_hale_post: true}
+      clocks: {grain_war: 1}
+      rumour: "Hale riders hold the Cinder Ford toll landing now; Ironmarch caravans wait on the far bank."
+  - id: rt_burned_wagon
+    when: day >= 16
+    expires: 4
+    brief: >-
+      A day out on the Rooks' Road, a Hale toll-wagon lies burned, with Ironmarch caravan nails left in the
+      ruts, too neat to be true. A few hired road-thieves did it for a purse; who paid them is the question.
+    ways:
+      - id: trace
+        text: follow the trail to the burners and lay the proof before both sides
+        effects:
+          flags: {story.rooks_wagon_traced: true}
+          standing: {veshra: "+notable", tallyhouse: "+slight"}
+          clocks: {grain_war: -1}
+      - id: iron_justice
+        text: catch the burners and hand them to the Ironmarch for their own justice
+        effects:
+          flags: {story.rooks_burners_given_up: true}
+          standing: {kaul: "+notable", ironmarch: "+slight", hale: "-slight", veshra: "-slight"}
+    on_missed:
+      flags: {story.rooks_wagon_blamed: true}
+      rumour: "A Hale toll-wagon burned on the Rooks' Road, and Hale blames the Ironmarch caravans."
+      hook: "The burned toll-wagon: Hale still blames the Ironmarch caravans."
+  - id: rt_hearing
+    when: day >= 22
+    expires: 5
+    brief: >-
+      Registrar Edric Pell calls a hearing at the Tallyhouse of Brannock on the Rooks' Road tolls; Reeve Thorne
+      and Hild Varga each make their case, sworn on Veshra's scales as the Assize does, and witnesses and proof
+      sway the Registrar's ruling.
+    ways:
+      - id: for_reeve
+        text: speak for the reeve; the tolls stay, counted honestly under Hale's charter
+        effects:
+          flags: {story.rooks_ruling_hale: true}
+          standing: {hale: "+notable", veshra: "+slight", ironmarch: "-slight"}
+          clocks: {grain_war: -1}
+      - id: for_varga
+        text: speak for Varga; the tolls are cut for caravans that carry for the Tallyhouse
+        effects:
+          flags: {story.rooks_ruling_ironmarch: true}
+          standing: {ironmarch: "+notable", kaul: "+slight", hale: "-slight"}
+          clocks: {grain_war: -1}
+      - id: for_tally
+        text: propose that the Tallyhouse holds and counts the tolls itself
+        effects:
+          flags: {story.rooks_ruling_tallyhouse: true}
+          standing: {tallyhouse: "+notable", hale: "-slight", ironmarch: "-slight"}
+          clocks: {grain_war: -1}
+    on_failed:
+      clocks: {grain_war: 1}
+      rumour: "The Brannock toll hearing broke up in shouting, and no ruling came."
+    on_missed:
+      clocks: {grain_war: 1}
+      rumour: "The Brannock toll hearing ended with no ruling; both sides went home to arm."
+  - id: rt_iron_answer  # Never comes once the Toll War has begun: the war is Kaulgard's answer.
+    when: (beat.rt_hearing == "done" or beat.rt_hearing == "failed" or beat.rt_hearing == "missed") and clock.grain_war < 6
+    expires: 6
+    brief: >-
+      A Tier 3 envoy of Kaulgard's Anvil Court rides into Cinder Ford with the Iron Father's answer to the toll
+      quarrel: an open hand if the Reaches deal fairly with iron, a thrown gauntlet if not.
+    ways:
+      - id: accord
+        text: bring the envoy, the reeve and the Registrar to one table and seal a Rooks' Road accord
+        effects:
+          flags: {story.rooks_accord: true}
+          standing: {tallyhouse: "+notable", kaul: "+slight", veshra: "+slight"}
+          clocks: {grain_war: -2}
+          rumour: "A Rooks' Road accord was sealed at Cinder Ford; caravans and toll-men drink at the same landing."
+      - id: endurance
+        text: answer as the Ironwrit settles its own quarrels, a trial of endurance at the ford to decide the tolls
+        effects:
+          flags: {story.rooks_endurance_trial: true}
+          standing: {kaul: "+notable", ironmarch: "+notable", hale: "-slight"}
+          clocks: {grain_war: -1}
+          rumour: "The Rooks' Road tolls were settled by a trial of endurance at the ford, the Ironwrit's way."
+    on_failed:
+      clocks: {grain_war: 2}
+      rumour: "Kaulgard's envoy left Cinder Ford insulted, and the Anvil Court is counting spears."
+    on_missed:
+      clocks: {grain_war: 2}
+      rumour: "Kaulgard's envoy left Cinder Ford with no answer, and the Anvil Court is counting spears."

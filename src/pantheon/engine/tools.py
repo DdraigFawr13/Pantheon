@@ -402,6 +402,9 @@ class RecordBeat(_Args):
     beat_id: str = Field(description="The bounty's id, or a due beat's id from the due material.")
     outcome: Literal["done", "failed"]
     reason: str = Field(min_length=1, max_length=200)
+    way: str | None = Field(
+        default=None, description="For a story beat done that lists ways through: the id of the way taken."
+    )
 
 
 class FoeArg(_Args):
@@ -1162,6 +1165,8 @@ def _paid_off(sim: Simulation) -> bool:
 
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
+    if args.way is not None and sim.rules.data.beat_of(args.beat_id) is None:
+        raise Rejected("only a story beat that lists ways through takes a way")
     if rival.is_scene(sim.rules.data, args.beat_id):
         if state.fight is not None:
             raise Rejected("end the fight first")
@@ -1175,7 +1180,7 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
             raise Rejected("end the fight first")
         if args.outcome == "done" and not _paid_off(sim):
             raise Rejected("a beat is done only after a check that paid off or a won fight this turn")
-        return arcs.record(sim, args.beat_id, args.outcome, args.reason)
+        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way)
     hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
     if hook is None:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty")

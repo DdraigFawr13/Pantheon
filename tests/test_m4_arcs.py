@@ -51,8 +51,10 @@ def _due_toll() -> Simulation:
     return _next(sim)
 
 
-def test_canon_has_no_arcs_yet_and_the_fixture_loads() -> None:
-    assert WORLD.data is not None and WORLD.data.arcs == ()  # The first arc lands in M4.S6.
+def test_the_fixture_loads_in_place_of_canon_arcs() -> None:
+    assert [a.id for a in DATA.arcs] == [
+        "test_ferry"
+    ]  # Canon's arcs (M4.S6) are tested in test_m4_first_arc.
     assert [b.id for b in ARCS[0].beats] == ["test_toll", "test_road", "test_ashes"]
     assert DATA.beat_of("test_road") == (ARCS[0], ARCS[0].beats[1])
     assert DATA.beat_of("stair_mouth") is None  # A bounty is not an arc beat.

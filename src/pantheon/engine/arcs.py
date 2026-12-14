@@ -48,9 +48,12 @@ def due_beats(state: GameState, data: GameData) -> list[tuple[Arc, Beat]]:
     return [(arc, beat) for *_, arc, beat in sorted(found, key=lambda f: f[:3])]
 
 
-def record(sim: Simulation, beat_id: str, outcome: str, reason: str) -> dict[str, Any]:
-    """`record_beat` for an arc beat: only a due, open one. The caller checks the fight and the evidence
-    first; the call counts last, so a rejected one spends none of the turn's limit."""
+def record(
+    sim: Simulation, beat_id: str, outcome: str, reason: str, way: str | None = None
+) -> dict[str, Any]:
+    """`record_beat` for an arc beat: only a due, open one; done names one of its ways when it has them
+    (M4.S6). The caller checks the fight and the evidence first; the call counts last, so a rejected one
+    spends none of the turn's limit."""
     found = sim.rules.data.beat_of(beat_id)
     assert found is not None
     arc, beat = found
@@ -58,9 +61,19 @@ def record(sim: Simulation, beat_id: str, outcome: str, reason: str) -> dict[str
         raise Rejected(f"{beat_id} is already recorded {sim.state.beats[beat_id]}")
     if beat_id not in sim.state.beats_due:
         raise Rejected(f"{beat_id} is not due")
+    ways = [w.id for w in beat.ways]
+    if way is not None and (outcome != "done" or way not in ways):
+        raise Rejected(
+            f"{beat_id} has no way {way} for {outcome}; ways when done: {', '.join(ways) or 'none'}"
+        )
+    if outcome == "done" and ways and way is None:
+        raise Rejected(f"say which way {beat_id} was done: {', '.join(ways)}")
     sim.count_call("record_beat", 1)
-    close(sim, arc, beat, outcome, reason)
-    return {"beat": beat_id, "outcome": outcome}
+    close(sim, arc, beat, outcome, reason, way)
+    result: dict[str, Any] = {"beat": beat_id, "outcome": outcome}
+    if way is not None:
+        result["way"] = way
+    return result
 
 
 def lapse(sim: Simulation) -> None:
@@ -72,12 +85,19 @@ def lapse(sim: Simulation) -> None:
             close(sim, arc, beat, "missed", "left too long; it happened off-screen")
 
 
-def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str) -> None:
-    """Record the outcome, then run its effects: on_done, on_failed (else on_missed) or on_missed."""
-    sim.emit(
-        "beat_recorded",
-        {"beat": beat.id, "arc": arc.id, "name": arc.name, "outcome": outcome, "reason": reason},
-    )
+def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str, way: str | None = None) -> None:
+    """Record the outcome, then run its effects: on_done (then the way's), on_failed (else on_missed) or
+    on_missed."""
+    payload: dict[str, Any] = {
+        "beat": beat.id,
+        "arc": arc.id,
+        "name": arc.name,
+        "outcome": outcome,
+        "reason": reason,
+    }
+    if way is not None:
+        payload["way"] = way
+    sim.emit("beat_recorded", payload)
     if outcome == "done":
         effects = beat.on_done
     elif outcome == "failed":
@@ -85,6 +105,9 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str) -> N
     else:
         effects = beat.on_missed
     run_effects(sim, effects, f"beat:{beat.id}", arc.name, witnessed=outcome != "missed")
+    for taken in beat.ways:
+        if taken.id == way:
+            run_effects(sim, taken.effects, f"beat:{beat.id}", arc.name, witnessed=True)
 
 
 def run_effects(sim: Simulation, effects: BeatEffects, cause: str, reason: str, *, witnessed: bool) -> None:
