@@ -80,9 +80,12 @@ from pantheon.engine.tools import (
     check_preview,
     check_tool,
     equip_item,
+    known_weave_rows,
     tool_definition,
     unequip_item,
     use_item,
+    weavable,
+    weave_move,
 )
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
@@ -138,6 +141,7 @@ PLAYING = ".playing"
 _RECENT_SHOWN = 2
 
 
+WEAVE_TAP = re.compile(r"weave (\d+)", re.I)  # The page's WOVEN row: "Pantheon move: weave 2" (MA.S4).
 _CODEX_LINE = re.compile(r"^- \*\*(?P<name>[^,*]+),[^*]*:\*\* (?P<line>.+)$")
 
 
@@ -440,6 +444,15 @@ class Session:
         chosen = None
         breaks = None
         preview_only = False
+        tap = WEAVE_TAP.fullmatch(player_input.strip()) if option is None and data else None
+        if tap is not None:  # A known weave's row: its price and odds were on it, so it rolls (MA.S4).
+            assert data is not None
+            try:
+                chosen = weave_move(state, data, int(tap.group(1)))
+            except Rejected as exc:
+                raise SessionError(f"No weave: {exc}.") from exc
+            label = next(r["label"] for r in known_weave_rows(state, data) if r["n"] == int(tap.group(1)))
+            player_input = f"{label} (woven)"
         if option is not None:
             if not 1 <= option <= len(state.suggested):
                 raise SessionError(f"There is no option {option}.")
@@ -571,6 +584,9 @@ class Session:
             raise SessionError(note) from exc
         if name not in names:
             raise SessionError(f"{name} is not available now. Tools now: {', '.join(names) or 'none'}.")
+        if name in ("fight_move", "cast") and isinstance(args, dict) and args.get("weave"):
+            self.weave_tool(pending, run, name, args)  # The price waits for the player's go (MA.S4).
+            return
         if (
             name in ("request_check", "cast")
             and not run.fighting
@@ -607,6 +623,29 @@ class Session:
         for line in ledger_lines(run.sim.events[before:], self.world.data):
             self.console.print(f"  {line}")
         self.next_step(pending, self.replay(pending))
+
+    def weave_tool(self, pending: Pending, run: Replay, name: str, args: dict[str, Any]) -> None:
+        """A weave never rolls on the narrator's word: its price and odds wait for the player's go, so it is
+        the turn's first check and comes without `confirmed` (MA.S4, D-050)."""
+        reason = None
+        if args.get("confirmed"):
+            reason = (
+                "the player confirms a weave: send it without confirmed, and its price waits for `session go`"
+            )
+        elif pending.calls or pending.chosen_check is not None:
+            reason = "a weave waits for the player's go, so it must be the turn's first check"
+        if reason is None:
+            seen = apply_tool(run.sim, name, args)  # Unconfirmed: validated and priced, nothing emitted.
+            reason = None if seen.accepted else seen.reason
+        if reason is not None:
+            self.console.print(f"[yellow]{escape(self.reject(pending, name, reason, args))}[/yellow]")
+            return
+        locked = {**args, "confirmed": True}
+        if name == "cast":
+            locked = {**self._locked(pending, args), "confirmed": True}
+        pending.preview = locked
+        self.save_pending(pending)
+        self.next_step(pending, run)
 
     def narrate(self, path: Path) -> None:
         pending = self.need_pending()
@@ -1346,6 +1385,8 @@ class Session:
             "choice_groups": self.choice_groups(state),
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
+            "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
+            "known_weaves": known_weave_rows(state, data) if affinity.on(state) else [],
         }
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:

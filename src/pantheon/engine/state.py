@@ -124,6 +124,16 @@ class Foe(BaseModel):
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
 
 
+class KnownWeave(BaseModel):
+    """A weave already cast (MA.S4): the skill and the change ids it added, sorted; ids only."""
+
+    skill: str
+    effects: list[str]
+
+
+MAX_KNOWN_WEAVES = 12  # The cast-weave list keeps the newest 12 (docs/specs/affinity-magic.md, Parts).
+
+
 class SelfEffect(BaseModel):
     """A timed signature on the character; `left` counts exchanges (blows for a slip)."""
 
@@ -164,6 +174,10 @@ class Fight(BaseModel):
     self_effects: list[SelfEffect] = Field(default_factory=list)  # Signatures up on the character (D-102).
     sustain_used: bool = False  # Sustain's one use this fight is spent; tried after an Unfallen save (D-103).
     extra_move: bool = False  # A Surge gave a second move: the exchange's blows wait for it (D-102).
+    weave_skill: str | None = (
+        None  # The skill woven for the move in progress (MA.S4); cleared once it resolves.
+    )
+    weave: list[str] = Field(default_factory=list)  # The change ids that move added.
 
     @property
     def standing(self) -> list[Foe]:
@@ -199,6 +213,7 @@ class GameState(BaseModel):
     affinity_grown: dict[str, int] = Field(default_factory=dict)  # Tenths grown today by use and rifts.
     affinity_day: int = 0  # The day `affinity_grown` counts.
     teachers: dict[str, list[str]] = Field(default_factory=dict)  # NPC id to the skill ids they teach.
+    known_weaves: list[KnownWeave] = Field(default_factory=list)  # Weaves cast, oldest first (MA.S4).
     skills: dict[str, int] = Field(default_factory=dict)
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
@@ -417,6 +432,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinity_grown[name] = payload["grown"]
         case "teacher_named":
             state.teachers[payload["npc"]] = list(payload["skills"])
+        case "weave_cast":  # MA.S4: in a fight the move's skill carries the changes until it resolves.
+            if state.fight is not None:
+                state.fight.weave_skill, state.fight.weave = payload["skill"], list(payload["effects"])
+            known = KnownWeave(skill=payload["skill"], effects=sorted(payload["effects"]))
+            kept = [w for w in state.known_weaves if w != known]
+            state.known_weaves = [*kept[max(0, len(kept) - MAX_KNOWN_WEAVES + 1) :], known]
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])
@@ -510,6 +531,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("from_discovery"):
                 state.discovery_offer = None
         case "skill_resolved":
+            if state.fight is not None:  # A woven move has resolved: the next use of the skill is plain.
+                state.fight.weave_skill, state.fight.weave = None, []
             if payload["clean"]:  # Only clean uses count toward a discovery (A6).
                 key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
                 state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
@@ -699,6 +722,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
                 state.fight.extra_move = False
+                state.fight.weave_skill, state.fight.weave = None, []
                 if "self_left" in payload:
                     state.fight.self_effects = [
                         e.model_copy(update={"left": payload["self_left"][e.effect]})

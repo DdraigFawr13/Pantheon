@@ -34,6 +34,7 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
+    odds_band,
     resolve_check,
 )
 from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
@@ -431,6 +432,14 @@ class FightMove(_Args):
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
+    weave: list[str] = Field(
+        default_factory=list,
+        description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
+        "added to this one use. Without confirmed nothing happens: the engine returns the price to show.",
+    )
+    confirmed: bool = Field(
+        default=False, description="True once the player saw the weave's price and goes on."
+    )
 
 
 class EnterRift(_Args):
@@ -510,6 +519,14 @@ class Cast(_Args):
     challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
     pay_with_stamina: bool = Field(
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
+    )
+    weave: list[str] = Field(
+        default_factory=list,
+        description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
+        "added to this one use. Without confirmed nothing happens: the engine returns the price to show.",
+    )
+    confirmed: bool = Field(
+        default=False, description="True once the player saw the weave's price and goes on."
     )
 
 
@@ -640,7 +657,9 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
     if "purpose" in check:
         cast = Cast.model_validate(check)  # The purpose rides as the move, for a purpose_bonus Talent.
         request = _cast_terms(state, data, cast)[0]
-        return check_odds(_check_request(state, data, request, cast.purpose.lower()))
+        return check_odds(
+            _check_request(state, data, request, cast.purpose.lower(), extra=_woven(data, cast))
+        )
     return check_odds(_check_request(state, data, RequestCheck.model_validate(check)))
 
 
@@ -1631,6 +1650,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("the Downed cannot act")
     if args.move == "item":
         raise Rejected("using an item does not roll")
+    if args.weave:
+        _weave_skill(state, data, args.skill, args.weave)
     used = skill_data(state, data, args.skill)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
     if used is not None and used.form == "mend" and not state.wounds:
@@ -1687,6 +1708,7 @@ def _pool_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str |
     cost = skill_cost(state, data, skill)
     if talents.free_cast(state, data, skill):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
+    cost += affinity.weave_extra(data.affinity_rules, cost, len(args.weave))  # A weave's price (MA.S4).
     if cost and effects.blood_price(state, data, skill) is not None:
         if args.pay_with_stamina:
             raise Rejected(f"{skill.name} is paid in HP")
@@ -1776,11 +1798,156 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
     return row
 
 
+def _weave_skill(state: GameState, data: GameData, name: str | None, ids: list[str]) -> Skill:
+    """The skill a weave changes, or Rejected: the affinity's rules (`affinity.weave_refusal`) and whether
+    the skill's form carries each change's kind at all (MA.S4; a change with no effect costs nothing)."""
+    skill = skill_data(state, data, name)
+    if name is None or skill is None or (name or "").lower() not in state.skills:
+        raise Rejected("a weave changes a skill on the sheet")
+    refusal = affinity.weave_refusal(state, data, skill, ids)
+    if refusal is not None:
+        raise Rejected(refusal)
+    for effect_id in ids:
+        row = data.effect_of(effect_id)
+        assert row is not None  # weave_refusal checked it.
+        if skill.form is None or not effects.carries(skill, row.kind):
+            raise Rejected(f"{skill.name} ({skill.form or 'no form'}) cannot carry {row.name}")
+    return skill
+
+
+def _odds_word(odds: CheckOdds) -> str:
+    """The odds as the player sees them (D-080 (18)), as `preview.chance` words them."""
+    if odds.shown is not None:
+        return odds_band(odds.shown)
+    return "certain" if odds.outcome is Outcome.SUCCESS else "no chance"
+
+
+def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> str:
+    """A weave's price and odds before anything rolls (MA.S4, J6): the same sums as the cast."""
+    skill = _weave_skill(state, data, args.skill, args.weave)
+    names = " + ".join(row.name for i in sorted(args.weave) if (row := data.effect_of(i)) is not None)
+    if isinstance(args, FightMove):
+        pool, cost, _ = _skill_cost(state, data, args)
+        request = _fight_terms(state, data, args)
+        odds = check_preview(state, data, args.model_dump())
+    else:
+        request, _, _ = _cast_terms(state, data, args)
+        pool = "stamina" if args.pay_with_stamina else skill.pool
+        cost = _cast_cost(state, data, skill, args)
+        odds = check_preview(state, data, args.model_dump())
+    risk = affinity.weave_risk(data.affinity_rules, len(args.weave))
+    price = f"{cost} {pool}" if pool and cost else "no cost"
+    return (
+        f"{skill.name} + {names}: {price}. {request.stat.capitalize()} check, {request.difficulty.value}: "
+        f"{_odds_word(odds)}. Light backlash: {odds_band(risk)}."
+    )
+
+
+def weave_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    """`weave_preview` for a stored fight move or cast with a weave (the session's preview, D-050)."""
+    return weave_preview(
+        state, data, FightMove.model_validate(check) if "move" in check else Cast.model_validate(check)
+    )
+
+
+def _weave_cast(sim: Simulation, skill: Skill, args: FightMove | Cast, cost: int, pool: str | None) -> str:
+    """Record a confirmed weave before its cost is spent, then its one risk roll (MA.S4). Returns the row."""
+    rules = sim.rules.data.affinity_rules
+    risk = affinity.weave_risk(rules, len(args.weave))
+    roll = sim.rng.roll("combat", 100)
+    row = magic.weave_row(sim.rules.data, risk, roll)
+    sim.emit("weave_cast", {"skill": skill.id, "effects": sorted(args.weave), "cost": cost, "risk": risk,
+                            "roll": roll, "row": row})  # fmt: skip
+    return magic.weave_backlash(sim, skill.id, pool, args.stat, risk, roll)
+
+
+def weavable(state: GameState, data: GameData) -> dict[str, list[tuple[str, str, str]]]:
+    """Each awake affinity's label and the changes it can weave, as (id, name, rule) (MA.S4, the sheet)."""
+    if not affinity.on(state):
+        return {}
+    found: dict[str, list[tuple[str, str, str]]] = {}
+    for name in affinity.awake(state):
+        rows = [e for e in data.effects if e.affinity == name and not e.id.startswith("own_")]
+        if rows:
+            found[data.affinities.label(name)] = [(e.id, e.name, effects.tag(e, e.params)) for e in rows]
+    return found
+
+
+def weave_move(state: GameState, data: GameData, n: int) -> dict[str, Any]:
+    """The fight move for known weave `n`, newest first from 1 (the page's WOVEN row), confirmed: the row
+    showed its price and odds. Rejected if there is no such weave or no fight to use it in."""
+    known = state.known_weaves[::-1]
+    if state.fight is None:
+        raise Rejected("a known weave is one tap in a fight; outside fights, say how the spell changes")
+    if not 1 <= n <= len(known):
+        raise Rejected(f"there is no known weave {n}")
+    woven = known[n - 1]
+    skill = skill_data(state, data, woven.skill)
+    rule = data.form_rule(skill.form) if skill is not None else None
+    if skill is None or rule is None or rule.move in ("none", "flee"):
+        raise Rejected(f"{woven.skill} cannot be woven in a fight")
+    stat = data.affinity_rules.stat_of[skill.affinity] if skill.affinity else None
+    target = state.fight.standing[0].id if rule.move in ("attack", "cast") and state.fight.standing else None
+    return {
+        "move": rule.move,
+        "stat": stat,
+        "skill": skill.id,
+        **({"target": target} if target else {}),
+        "weave": list(woven.effects),
+        "confirmed": True,
+    }
+
+
+def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
+    """The weaves this character has cast, newest first, as the page lists them (MA.S4, mock-up approved):
+    a usable one in a fight carries its odds; `n` is the number `weave_move` takes."""
+    rows: list[dict[str, Any]] = []
+    for n, woven in enumerate(state.known_weaves[::-1], start=1):
+        skill = skill_data(state, data, woven.skill)
+        if skill is None or woven.skill not in state.skills:
+            continue
+        names = [
+            (row.name, effects.tag(row, row.params)) for i in woven.effects if (row := data.effect_of(i))
+        ]
+        risk = odds_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
+        base = skill_cost(state, data, skill) if skill.pool else 0
+        cost = base + affinity.weave_extra(data.affinity_rules, base, len(woven.effects))
+        price = f"{cost} {skill.pool} · backlash {risk}" if skill.pool and cost else f"backlash {risk}"
+        odds = ""
+        if state.fight is not None:
+            try:
+                move = FightMove.model_validate(weave_move(state, data, n))
+                _skill_cost(state, data, move)
+                odds = _odds_word(check_preview(state, data, move.model_dump()))
+            except (Rejected, ValueError):
+                odds = ""
+        rows.append(
+            {
+                "n": n,
+                "label": " + ".join([skill.name, *(name for name, _ in names)]),
+                "odds": odds,
+                "price": price,
+                "rule": f"{price} · " + "; ".join(f"{name}: {tag}" for name, tag in names),
+            }
+        )
+    return rows
+
+
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
     if args.move == "item":
+        if args.weave:
+            raise Rejected("an item takes no weave")
         return _fight_item(sim, args)
+    if args.weave and not args.confirmed:
+        return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
+    woven = None
+    if args.weave:
+        pool, cost, _ = _skill_cost(state, sim.rules.data, args)
+        skill = skill_data(state, sim.rules.data, args.skill)
+        assert skill is not None
+        woven = _weave_cast(sim, skill, args, cost, pool)
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
         kind = trait.once_per_fight
@@ -1808,6 +1975,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         "check_id": checked["check_id"],
         "outcome": outcome.value,
         **({"backlash": backlash} if backlash else {}),
+        **({"weave_backlash": woven} if woven and woven != "none" else {}),
         **resolved,
     }
 
@@ -1841,10 +2009,12 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         if skill.pool is None:
             raise Rejected(f"{skill.name} costs nothing to pay")
         _swap_pool(state, data, skill)
+    if args.weave:
+        _weave_skill(state, data, name, args.weave)
     if skill.pool is not None:
         pool = "stamina" if args.pay_with_stamina else skill.pool
         left = state.mana if pool == "mana" else state.stamina
-        if skill_cost(state, data, skill) > left:
+        if _cast_cost(state, data, skill, args) > left:
             raise Rejected(
                 f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight"
             )
@@ -1871,6 +2041,19 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         stakes=f"{purpose.id}: {args.target}",
     )
     return request, skill, purpose
+
+
+def _cast_cost(state: GameState, data: GameData, skill: Skill, args: Cast) -> int:
+    """A cast's cost outside a fight, with a weave's price on top (MA.S4)."""
+    cost = skill_cost(state, data, skill) if skill.pool else 0
+    return cost + affinity.weave_extra(data.affinity_rules, cost, len(args.weave))
+
+
+def _woven(data: GameData, args: Cast) -> tuple[tuple[str, int], ...]:
+    """Outside fights a weave helps the check: +`cast_bonus_per_change` a change, shown as "Woven"."""
+    if not args.weave:
+        return ()
+    return (("Woven", data.affinity_rules.weave.cast_bonus_per_change * len(args.weave)),)
 
 
 GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
@@ -1935,14 +2118,20 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     if args.skill.lower() == GIFT:
         return _gift(sim, args)
     state, data = sim.state, sim.rules.data
+    if args.weave and not args.confirmed:
+        return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
     request, skill, purpose = _cast_terms(state, data, args)
     npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    pool = "stamina" if args.pay_with_stamina else skill.pool
+    cost = _cast_cost(state, data, skill, args)
+    if args.weave:
+        _weave_cast(sim, skill, args, cost, pool)
     sim.emit(
         "skill_spent",
         {
             "skill": skill.id,
-            "pool": "stamina" if args.pay_with_stamina else skill.pool,
-            "cost": skill_cost(state, data, skill) if skill.pool else 0,
+            "pool": pool,
+            "cost": cost,
             **({"swapped": True} if args.pay_with_stamina else {}),
             "cooldown": 0,
             "affinity": skill.affinity,
@@ -1951,7 +2140,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
             **({"npc": npc.id} if npc else {}),
         },
     )
-    checked = _roll_check(sim, request, purpose.id)
+    checked = _roll_check(sim, request, purpose.id, extra=_woven(data, args))
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
     result = {"check_id": checked["check_id"], "outcome": outcome.value}
