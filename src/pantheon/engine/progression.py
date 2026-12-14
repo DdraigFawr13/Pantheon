@@ -146,8 +146,10 @@ def _offer_class_skills(sim: Simulation) -> None:
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
-    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit (MA.S3b)."""
+    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit,
+    and the cheap basics (MA.S3b)."""
     held = sim.state.skills if on_affinity_rules(sim.state) else {}
+    basics = sim.rules.data.basic_ids()  # Cheap basics are taught later, never offered (D-142).
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -157,6 +159,7 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and not s.cut
         and s.path is None
         and s.id not in held
+        and s.id not in basics
     ]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))

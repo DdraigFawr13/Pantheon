@@ -67,3 +67,56 @@ def test_mas3b_every_affinity_needs_a_kit(tmp_path: Path) -> None:
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     with pytest.raises(CanonError, match="affinity_kits: spirit has no kit"):
         load_data(folder)
+
+
+# The cheap learnable basics (owner's rounds questions-core-2 and -3, 2026-12-14: two per affinity, 3 mana, half fee).
+BASICS = {
+    "flame": ("ember_keep", "Ember Keep", "shape"), "frost": ("rime_sign", "Rime Sign", "shape"),
+    "tide": ("dowse", "Dowse", "sense"), "storm": ("weather_eye", "Weatherwise", "sense"),
+    "wind": ("gust", "Gust", "shape"), "stone": ("stone_flick", "Stone Flick", "shape"),
+    "iron": ("assayers_touch", "Assayer's Touch", "sense"), "growth": ("greenfind", "Greenfind", "sense"),
+    "beast": ("wolfs_ear", "Wolf's Ear", "sense"), "light": ("sun_clock", "Sun Clock", "sense"),
+    "shadow": ("shadecloak", "Shadecloak", "shape"), "life": ("freshen", "Freshen", "shape"),
+    "death": ("deaths_tale", "Death's Tale", "sense"), "mind": ("clear_mind", "Clear Mind", "shape"),
+    "song": ("bellcall", "Bellcall", "shape"), "binding": ("thread_seal", "Thread Seal", "shape"),
+    "space": ("waymark", "Waymark", "sense"), "blood": ("bloodread", "Bloodread", "sense"),
+    "spirit": ("spiritward", "Spiritward", "shape"),
+}  # fmt: skip
+
+
+SECOND = {
+    "flame": ("smoulder", "Smoulder", "shape"), "frost": ("snowstride", "Snowstride", "shape"),
+    "tide": ("fish_call", "Fish Call", "shape"), "storm": ("charged_grip", "Charged Grip", "shape"),
+    "wind": ("scentscatter", "Scentscatter", "shape"), "stone": ("firm_ground", "Firm Ground", "shape"),
+    "iron": ("lockfeel", "Lockfeel", "sense"), "growth": ("green_remedy", "Green Remedy", "shape"),
+    "beast": ("beastcalm", "Beastcalm", "shape"), "light": ("glimmer", "Glimmer", "shape"),
+    "shadow": ("shutter_shade", "Shutter Shade", "shape"), "life": ("small_mending", "Small Mending", "shape"),
+    "death": ("gravecalm", "Gravecalm", "shape"), "mind": ("mindnote", "Mindnote", "shape"),
+    "song": ("worksong", "Worksong", "shape"), "binding": ("knotread", "Knotread", "sense"),
+    "space": ("lightpack", "Lightpack", "shape"), "blood": ("blood_bar", "Blood Bar", "shape"),
+    "spirit": ("spirit_offering", "Spirit Offering", "shape"),
+}  # fmt: skip
+
+
+def test_mas3b_basics_as_approved() -> None:
+    skills = {s.id: s for s in DATA.skills}
+    assert {a: ids[0] for a, ids in DATA.affinity_basics.items()} == {a: b[0] for a, b in BASICS.items()}
+    assert {a: ids[1] for a, ids in DATA.affinity_basics.items()} == {a: b[0] for a, b in SECOND.items()}
+    for name, (skill_id, label, form) in [*BASICS.items(), *SECOND.items()]:
+        s = skills[skill_id]
+        assert (s.name, s.affinity, s.form, s.rarity, s.pool, s.cost, s.classes) == (
+            label, name, form, "common", "mana", 3, ()
+        )
+        assert s.effects == () and s.fx
+        assert skill_id not in DATA.shard_skills(name, "common")  # Class loot and shard draws are unchanged.
+        assert skill_id not in DATA.affinity_kits[name]
+
+
+def test_mas3b_basics_are_checked(tmp_path: Path) -> None:
+    folder = tmp_path / "data"
+    shutil.copytree(WORLD / "data", folder)
+    path = folder / "affinity_basics.yaml"
+    rows = [r for r in path.read_text(encoding="utf-8").splitlines() if not r.startswith("tide:")]
+    path.write_text("\n".join([*rows, "tide: [y_make_water]"]) + "\n", encoding="utf-8")
+    with pytest.raises(CanonError, match="affinity_basics: tide names y_make_water, not a cheap basic of tide"):
+        load_data(folder)
