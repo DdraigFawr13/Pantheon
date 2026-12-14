@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-14 **MA.S5 growth by use and rift floors** (D-141, PR #127): on the affinity rules a clean skill use grows its affinity by aptitude (start 18: 1.3 points), a cleared rift floor by 2 points, together at most 3 points an affinity a day and never past the tier cap; a value that waited for room wakes at the next tier. MA.S6 (scripted run to Level 10) waits on the owner lifting the playtest hold; MA.S3b core kits is the open slice.
+- 2026-12-14 **MA.S5 growth by use and rift floors** (D-141, PR #127, merged): on the affinity rules a clean skill use grows its affinity by aptitude (start 18: 1.3 points), a cleared rift floor by 2 points, together at most 3 points an affinity a day and never past the tier cap; a value that waited for room wakes at the next tier. MA.S6 (scripted run to Level 10) waits on the owner lifting the playtest hold; MA.S3b core kits is the open slice.
 - 2026-12-14 **MA.S3 martial skills on every affinity** (D-140, PR #126): on the affinity rules the 59 learnable plain Strike, Guard and Move skills are gated by 1 or 2 mapped affinities (`world/data/martial_affinities.yaml`); 11 new elemental martial skills (Frostbite Cut, Bloodletting Cut and so on). Next: slice **MA.S3b core kits** (owner's round `questions-core-1`, 2026-12-14: each affinity's 2 listed basics come free when it wakes, kits as listed, all four defaults stand; note: also add a few cheap learnable Common basics that are not innate).
 
 ## Next
