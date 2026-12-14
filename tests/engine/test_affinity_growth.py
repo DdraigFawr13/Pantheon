@@ -100,6 +100,9 @@ def test_mas5_martial_growth_goes_to_the_highest_mapped_awake() -> None:
     assert affinity.growth_affinity(state, DATA, SKILLS[skill_id]) == low  # The only awake mapped one.
     (changed,) = _use(sim, skill_id)
     assert changed[1]["affinity"] == low
+    _set(sim, high, 30)  # Higher, but hidden (three awake fill Tier 1): it never takes the growth.
+    assert high not in state.affinities
+    assert affinity.growth_affinity(state, DATA, SKILLS[skill_id]) == low
     # Hidden mapped affinities never grow from a martial skill; with none awake, nothing grows.
     other = next(
         k
