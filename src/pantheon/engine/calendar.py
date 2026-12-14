@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import rival
+from pantheon.engine import arcs, rival
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -165,6 +165,7 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
         _season_turns(sim, season * SEASON_DAYS)
     _lapse_petitions(sim)
     _lapse_bounties(sim)
+    arcs.lapse(sim)  # M4.S2: a due beat left past its expiry is missed off-screen.
     if sim.state.profession is not None:
         rival.introduce(sim)  # A save from before D-124 meets the rival the next time time passes.
     rival.rumour(sim)

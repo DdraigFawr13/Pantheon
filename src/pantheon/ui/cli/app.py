@@ -583,6 +583,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
                 )
+            case "beat_recorded" if p.get("arc") and p["outcome"] == "missed":
+                pass  # It happened off-screen (M4.S2); its rumour, if any, carries the news.
+            case "beat_recorded" if p.get("arc"):
+                lines.append(f"[bold]Story {p['outcome']}:[/bold] {p['name']}")
             case "beat_recorded":
                 kind = "Bounty" if "hook_id" in p else "Scene"  # A rival scene has no hook (D-124).
                 lines.append(f"[bold]{kind} {p['outcome']}:[/bold] {p['name']}")

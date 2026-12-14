@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, rifts, rival, talents
+from pantheon.engine import affinity, arcs, rifts, rival, talents
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -190,6 +190,23 @@ def _beat_line(world: World, beat_id: str) -> str:
     )
 
 
+def _beat_lines(state: GameState, data: GameData) -> list[str]:
+    """Due arc beats, most urgent first (M4.S2, spec branching.md D2). Offered, never forced."""
+    found = arcs.due_beats(state, data)
+    if not found:
+        return []
+    lines = [
+        "Story beats due, most urgent first. Offer each when the scene allows and never force one; the "
+        "player may walk away. When one plays out, call record_beat with its id: done after a check that "
+        "paid off or a won fight this turn, or failed. One left past its time happens off-screen."
+    ]
+    for arc, beat in found:
+        left = arcs.days_left(state, beat)
+        when = "no end" if left is None else {0: "last day", 1: "1 day left"}.get(left, f"{left} days left")
+        lines.append(f"- Beat {beat.id} ({arc.name}, DUE, {when}): {beat.brief}")
+    return lines
+
+
 def _rival_lines(state: GameState, data: GameData) -> list[str]:
     """The rival's card and a due scene (D-124). Their Level is engine data and may be told."""
     found = rival.rival_of(data, state)
@@ -266,6 +283,7 @@ def due_material(state: GameState, world: World) -> str:
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
+    lines += _beat_lines(state, world.data)
     open_hooks = [h for h in state.hooks if not h.resolved]
     shown = open_hooks[-_MAX_HOOKS_SHOWN:]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.

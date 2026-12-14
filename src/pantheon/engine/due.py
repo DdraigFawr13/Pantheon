@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine.arcs import mark_beats_due
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.reveal import gate_view
 from pantheon.engine.state import GameState
@@ -71,12 +72,14 @@ def parse_due(text: str, state: GameState, data: GameData) -> Node:
 
 
 def mark_due(sim: Simulation) -> None:
-    """Emit `hook_due` for each open hook whose `due` now holds and was not due before, in id order."""
+    """Emit `hook_due` for each open hook whose `due` now holds and was not due before, in id order; then
+    `beat_due` for each arc beat whose `when` now holds (M4.S2, `engine/arcs.py`)."""
     waiting = [h for h in sim.state.hooks if h.due and h.due_day is None and not h.resolved]
-    if not waiting:
+    if not waiting and not sim.rules.data.arcs:
         return
     view = precondition_view(sim.state, sim.rules.data)
     for hook in waiting:
         assert hook.due is not None
         if evaluate(parse(hook.due), view):
             sim.emit("hook_due", {"hook_id": hook.id, "day": sim.state.day})
+    mark_beats_due(sim, view)

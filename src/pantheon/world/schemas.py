@@ -836,6 +836,38 @@ class Rival(_Strict):
     rumours: tuple[str, ...] = ()
 
 
+class BeatEffects(_Strict):
+    """What a beat's outcome does to the world (M4.S2, spec branching.md D1). Standing reads like `+notable`;
+    a clock moves by whole segments, held between 0 and full; `hook` is a hook the engine registers."""
+
+    flags: dict[str, bool | int] = Field(default_factory=dict)
+    standing: dict[str, str] = Field(default_factory=dict)
+    clocks: dict[str, int] = Field(default_factory=dict)
+    rumour: str | None = None
+    hook: str | None = None
+
+
+class Beat(_Strict):
+    """One authored beat of an arc: due when `when` holds, missed `expires` days later (None: never)."""
+
+    id: str = Field(pattern=_ID)
+    when: str  # A precondition in the M4 language (`engine/due.py`), checked by `world/arcs.py`.
+    expires: int | None = Field(default=None, gt=0)
+    brief: str = Field(min_length=1)  # One line for the narrator while the beat is due.
+    on_done: BeatEffects = Field(default_factory=BeatEffects)
+    on_failed: BeatEffects | None = None  # None: a failed beat runs `on_missed`.
+    on_missed: BeatEffects = Field(default_factory=BeatEffects)
+
+
+class Arc(_Strict):
+    """A story arc from `world/arcs/` (M4, D-135): kept from the owner like sealed canon (WLD-04)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    region: str
+    beats: tuple[Beat, ...] = Field(min_length=1)
+
+
 class Region(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -1075,6 +1107,11 @@ class GameData(_Strict):
     crafts: Crafts = Field(default_factory=Crafts)
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
+    arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
+
+    def beat_of(self, beat_id: str) -> tuple[Arc, Beat] | None:
+        """The arc beat with this id, and its arc; None for bounties, rival scenes and unknown ids."""
+        return next(((a, b) for a in self.arcs for b in a.beats if b.id == beat_id), None)
 
     def shard_skills(self, element: str, rarity: str) -> tuple[str, ...]:
         """The skills a skill shard of this element and rarity can teach: every class's list, but no path

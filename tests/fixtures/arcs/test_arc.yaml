@@ -1,0 +1,26 @@
+# A test arc for M4.S2 (spec branching.md D1, D2). Not canon: the first real arc lands in world/arcs/ in M4.S6.
+id: test_ferry
+name: Trouble at the test ferry
+region: ford_reaches
+beats:
+  - id: test_toll
+    when: day >= 1
+    expires: 2
+    brief: The test ferry crew argue over a raised toll.
+    on_done:
+      flags: {story.test_toll_settled: true}
+      standing: {tallyhouse: "+notable"}
+      rumour: The test toll is settled.
+    on_failed:
+      standing: {tallyhouse: "-slight"}
+    on_missed:
+      clocks: {grain_war: 1}
+      rumour: The test ferry burned while no one watched.
+      hook: The test ferry's ashes
+  - id: test_road
+    when: beat.test_toll == "done"
+    brief: The test road opens.
+  - id: test_ashes
+    when: beat.test_toll == "missed" or beat.test_toll == "failed"
+    expires: 5
+    brief: The test ferry's ashes are still warm.

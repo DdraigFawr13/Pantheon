@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import affinity, effects, magic, professions, rifts, rival, talents
+from pantheon.engine import affinity, arcs, effects, magic, professions, rifts, rival, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -385,10 +385,10 @@ class TakeBounty(_Args):
 
 
 class RecordBeat(_Args):
-    """Record how a taken bounty ended (done after a passed check or a won fight this turn, or failed),
-    or that a due beat from the due material happened (done)."""
+    """Record how a taken bounty or a due story beat ended (done after a passed check or a won fight this
+    turn, or failed), or that a due quiet or rival beat from the due material happened (done)."""
 
-    beat_id: str = Field(description="The bounty's id, or a due beat's id.")
+    beat_id: str = Field(description="The bounty's id, or a due beat's id from the due material.")
     outcome: Literal["done", "failed"]
     reason: str = Field(min_length=1, max_length=200)
 
@@ -1133,6 +1133,12 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
     return {"hook_id": hook_id, "days": bounty.days}
 
 
+def _paid_off(sim: Simulation) -> bool:
+    """A check this turn that did not fail, or a won fight: the evidence a bounty or a beat is done."""
+    won = ("fight_ended", {"result": "victory"}) in sim.events
+    return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
+
+
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
     if rival.is_scene(sim.rules.data, args.beat_id):
@@ -1143,13 +1149,18 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         trace.check(sim, args.outcome)
         sim.count_call("record_beat", 1)
         return trace.record(sim)
+    if sim.rules.data.beat_of(args.beat_id) is not None:  # An arc beat (M4.S2): same evidence as a bounty.
+        if state.fight is not None:
+            raise Rejected("end the fight first")
+        if args.outcome == "done" and not _paid_off(sim):
+            raise Rejected("a beat is done only after a check that paid off or a won fight this turn")
+        return arcs.record(sim, args.beat_id, args.outcome, args.reason)
     hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
     if hook is None:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty")
     if state.fight is not None:
         raise Rejected("end the fight first")
-    won = ("fight_ended", {"result": "victory"}) in sim.events
-    if args.outcome == "done" and not won and not any(o is not Outcome.FAILURE for o in sim.checks.values()):
+    if args.outcome == "done" and not _paid_off(sim):
         raise Rejected("a bounty is done only after a check that paid off or a won fight this turn")
     sim.count_call("record_beat", 1)
     bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)

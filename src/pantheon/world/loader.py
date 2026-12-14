@@ -12,6 +12,7 @@ from typing import Literal, get_args
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from pantheon.world.arcs import ArcError, load_arcs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
 
@@ -132,6 +133,12 @@ def load_world(root: Path) -> World:
                 if flag.key in world.flags:
                     raise CanonError(f"{folder / 'flags.yaml'}: flag {flag.key!r} is registered twice")
                 world.flags[flag.key] = flag
+    if world.data is not None and (root / "arcs").is_dir():  # M4.S2: kept from the owner (D-135).
+        try:
+            arcs = load_arcs(root / "arcs", world.data, set(world.flags))
+        except ArcError as exc:
+            raise CanonError(str(exc)) from exc
+        world.data = world.data.model_copy(update={"arcs": arcs})
     return world
 
 
