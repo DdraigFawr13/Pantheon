@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-14 **MA.S3b core kits** (D-141, branch claude/project-thread-9ewf0k, draft PR): on the affinity rules each affinity's 2 everyday basics (`world/data/affinity_kits.yaml`) come free at rank 1 when it wakes; the rite's pick skips held skills. Round `questions-core-2` (19 cheap learnable basics, one per affinity, 3 mana and half the teacher fee) is on the form inbox; build those in this PR once answered.
 - 2026-12-14 **MA.S3 martial skills on every affinity** (D-140, PR #126): on the affinity rules the 59 learnable plain Strike, Guard and Move skills are gated by 1 or 2 mapped affinities (`world/data/martial_affinities.yaml`); 11 new elemental martial skills (Frostbite Cut, Bloodletting Cut and so on). Next: slice **MA.S3b core kits** (owner's round `questions-core-1`, 2026-12-14: each affinity's 2 listed basics come free when it wakes, kits as listed, all four defaults stand; note: also add a few cheap learnable Common basics that are not innate); **MA.S5** can start (S2, S3 and S4 merged).
-- 2026-12-14 **MA.S4 weaves and weave changes** (D-139, PR #125, merged): on the affinity rules `fight_move` and `cast` take `weave` (change ids of the skill's own affinity, up to its rank, one boost at most); unconfirmed returns the price, confirmed adds +50 % cost a change and a 5 % light backlash risk a change; outside fights +5 a change ("Woven"). Known weaves (12 newest) are WOVEN one-tap rows in fights (`session begin "weave N"`); the sheet lists weave ids. Mock-up approved: https://claude.ai/artifact/BEfeHuHrTBZNGKzrvNwwyw. Next: MA.S5 (needs S2 and S3).
 
 ## Next
 

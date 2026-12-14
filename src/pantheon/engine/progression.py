@@ -6,6 +6,7 @@ Each command validates first, then emits events. A refusal changes nothing and u
 from __future__ import annotations
 
 from pantheon.engine import affinity, talents
+from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
@@ -145,7 +146,8 @@ def _offer_class_skills(sim: Simulation) -> None:
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
-    once for each awake affinity (MA.S1)."""
+    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit (MA.S3b)."""
+    held = sim.state.skills if on_affinity_rules(sim.state) else {}
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -154,6 +156,7 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and s.pool is not None
         and not s.cut
         and s.path is None
+        and s.id not in held
     ]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))

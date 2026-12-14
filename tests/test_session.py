@@ -1296,7 +1296,9 @@ def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Pa
             offers = db.load_state(db.latest_timeline() or "").skill_offers
         if offers:
             assert main([*base, "choose", "skill", offers[0][0]]) == 0
-    assert main([*base, "choose", "talent", "cornered_wolf"]) == 0
+    with Database.open(db_path) as db:  # Whichever Talent is offered first: the kits move the draws (MA.S3b).
+        talent = db.load_state(db.latest_timeline() or "").talent_offers[0]
+    assert main([*base, "choose", "talent", talent]) == 0
     assert main([*base, "choose", "talent_name", "Salt Luck"]) == 0
     with Database.open(db_path) as db:
         tid = db.latest_timeline()

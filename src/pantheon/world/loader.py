@@ -206,8 +206,8 @@ _TABLES = (
     "branches",
 )
 
-_LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map (MA.S3); optional.
-    "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities",
+_LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
+    "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
 )
 
 
@@ -240,6 +240,26 @@ def _martial_problems(data: GameData, affinities: set[str]) -> list[str]:
         if not 1 <= len(names) <= 2 or len(set(names)) != len(names):
             problems.append(f"martial_affinities: {skill_id} must name 1 or 2 different affinities")
         problems += [f"martial_affinities: {skill_id} names unknown affinity {a}" for a in names if a not in affinities]
+    return problems
+
+
+def _kit_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every named affinity has a kit of 2 different Common skills of its own, none cut, path or
+    evolution (MA.S3b). A world with no kits file has none to check."""
+    if not data.affinity_kits:
+        return []
+    skills = {s.id: s for s in data.skills}
+    problems = [f"affinity_kits: {a} has no kit" for a in sorted(affinities - set(data.affinity_kits))]
+    for name, ids in data.affinity_kits.items():
+        if name not in affinities:
+            problems.append(f"affinity_kits: {name} is not a named affinity")
+            continue
+        if len(ids) != 2 or len(set(ids)) != 2:
+            problems.append(f"affinity_kits: {name} must name 2 different skills")
+        for skill_id in ids:
+            s = skills.get(skill_id)
+            if s is None or (s.affinity, s.rarity, s.path, s.evolution, s.cut) != (name, "common", None, None, False):
+                problems.append(f"affinity_kits: {name} names {skill_id}, not a Common skill of {name}")
     return problems
 
 
@@ -599,6 +619,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     problems += _martial_problems(data, affinities)
+    problems += _kit_problems(data, affinities)
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [
