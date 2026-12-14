@@ -36,6 +36,15 @@ def skill_rank_cap(state: GameState, affinity: str | None) -> int:
     return cap if affinity is None else min(cap, state.affinities.get(affinity, 0))
 
 
+def rank_cap(state: GameState, data: GameData, skill: Skill | None) -> int:
+    """A skill's rank cap: `skill_rank_cap` by its affinity, or for a mapped martial skill on the affinity
+    ruleset by its highest awake mapped rank, at least 1 (MA.S3)."""
+    mapped = affinity.mapped_rank(state, data, skill) if skill is not None else None
+    if mapped is not None:
+        return min(skill_rank_cap(state, None), mapped)
+    return skill_rank_cap(state, skill.affinity if skill is not None else None)
+
+
 def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
     skill = skill_data(state, data, skill_id)
     if skill is None:
@@ -199,8 +208,9 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
             raise Rejected(f"{next_rarity} needs Tier {_MIN_TIER_FOR_RARITY[next_rarity]}")
         sim.emit("skill_gained", {"skill": target, "rank": 1, "rarity": next_rarity})
         return
-    if rank >= skill_rank_cap(state, skill.affinity):
-        raise Rejected(f"{target} is at its cap of {skill_rank_cap(state, skill.affinity)}")
+    cap = rank_cap(state, sim.rules.data, skill)
+    if rank >= cap:
+        raise Rejected(f"{target} is at its cap of {cap}")
     sim.emit("skill_gained", {"skill": target, "rank": rank + 1, "rarity": rarity})
 
 

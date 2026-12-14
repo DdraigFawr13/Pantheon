@@ -70,10 +70,7 @@ def test_mas2_shard_gate_refusals() -> None:
     path = next(s for s in DATA.skills if s.path and not s.cut)
     assert "not learnable on the affinity rules" in _refused(sim, _shard(sim, "skill", path.id, path.rarity))
     assert "cannot be learned" in _refused(sim, _shard(sim, "skill", COMMON_FLAME, "epic"))
-    # Before MA.S3 a skill with no affinity is learnable by anyone, Common rarity only.
-    assert "Common" in _refused(sim, _shard(sim, "skill", "hew", "uncommon"))
-    absorb_shard(sim, _shard(sim, "skill", "iron_guard"))
-    assert sim.state.skills["iron_guard"] == 1
+    # Since MA.S3 a martial skill with no affinity is gated by its mapped affinities (test_mas3_martial_gate).
     # A hidden affinity's skill names only the gate, never the hidden value.
     hidden = next(a for a in DATA.affinities.basic if a not in sim.state.affinities)
     skill = next(s for s in DATA.skills if s.affinity == hidden and s.rarity == "common" and not s.cut)
@@ -275,3 +272,78 @@ def test_mas2_session_absorb_affinity_shard(tmp_path: Path, capsys: Any) -> None
     assert f"Water rises to {start + 10}." in capsys.readouterr().out
     with Database.open(db_path) as db:
         assert db.load_state(db.latest_timeline()).affinity_values["tide"] == start + 10  # type: ignore[arg-type]
+
+
+# J5: martial skills are gated by their mapped affinities (MA.S3).
+
+
+def _wake(sim: Simulation, name: str, value: int) -> Simulation:
+    """Wake a hidden affinity at `value` through its events, so the timeline replays."""
+    assert name not in sim.state.affinities
+    _set(sim, name, value)
+    sim.emit("affinity_woke", {"affinity": name, "value": value, "rank": 1, "reason": "shard"})
+    _set(sim, name, value)
+    return sim
+
+
+def _hidden_pair(sim: Simulation, rarity: str) -> str:
+    """A mapped martial skill of a rarity whose every mapped affinity is hidden."""
+    return next(
+        k
+        for k, names in DATA.martial_affinities.items()
+        if len(names) == 2 and SKILLS[k].rarity == rarity and not set(names) & set(sim.state.affinities)
+    )
+
+
+def test_mas3_martial_gate() -> None:
+    sim = made()
+    skill = _hidden_pair(sim, "common")
+    first, second = DATA.martial_affinities[skill]
+    label = DATA.affinities.label
+    index = _shard(sim, "skill", skill)
+    assert _refused(sim, index) == f"needs {label(first)} or {label(second)} 10"
+    _wake(sim, second, 12)  # Either mapped affinity opens it.
+    absorb_shard(sim, index)
+    assert sim.state.skills[skill] == 1
+    # Its rank cap follows the highest awake mapped rank: rank 1 at 12, rank 2 at 25.
+    assert "cap of 1" in _refused(sim, _shard(sim, "skill", skill))
+    _set(sim, second, 25)
+    absorb_shard(sim, len(sim.state.shards) - 1)
+    assert sim.state.skills[skill] == 2
+    # An Uncommon mapped skill needs 25 in one of its affinities.
+    uncommon = _hidden_pair(sim, "uncommon")
+    names = [label(a) for a in DATA.martial_affinities[uncommon]]
+    assert _refused(sim, _shard(sim, "skill", uncommon, "uncommon")) == f"needs {names[0]} or {names[1]} 25"
+    assert_replays(sim)
+
+
+def test_mas3_mapped_rank_cap_without_an_awake_affinity() -> None:
+    """A held mapped skill with no awake mapped affinity keeps rank cap 1 (Build rules)."""
+    from pantheon.engine.progression import rank_cap
+
+    sim = made()
+    skill = _hidden_pair(sim, "common")
+    sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
+    assert rank_cap(sim.state, DATA, SKILLS[skill]) == 1
+    assert "cap of 1" in _refused(sim, _shard(sim, "skill", skill))
+    # On the class rules a skill with no affinity keeps today's tier cap.
+    cls = make()
+    assert rank_cap(cls.state, DATA, SKILLS[skill]) == rank_cap(cls.state, DATA, None)
+
+
+def test_mas3_song_learns_a_strike_from_a_teacher() -> None:
+    """Morgan tries: a Song character learns a Strike skill from a teacher."""
+    sim = made()
+    if "song" not in sim.state.affinities:
+        _wake(sim, "song", 12)
+    strike = next(
+        k for k, names in DATA.martial_affinities.items()
+        if "song" in names and SKILLS[k].form == "strike" and SKILLS[k].rarity == "common"
+    )  # fmt: skip
+    sim.emit("currency_changed", {"delta_cp": 20 * 12 - sim.state.purse_cp, "reason": "setup"})
+    call(sim, "introduce_npc", name="Ilse Varrow", role="drillmaster", tier=1, disposition="friendly")
+    call(sim, "name_teacher", npc="Ilse Varrow", skills=[strike], reason="she drilled the militia")
+    sim = turn(sim)
+    result = call(sim, "train", skill=strike, days=3, teacher="Ilse Varrow", reason="in the yard")
+    assert result["rank"] == 1 and sim.state.skills[strike] == 1
+    assert_replays(sim)
