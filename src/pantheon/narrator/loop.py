@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from pantheon.engine import wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -511,6 +512,8 @@ def take_turn(
         run.log.append(f"stored the template {owed.level} summary")
     if narration is not None and not sim.suggested:
         sim.emit("actions_suggested", {"actions": []})  # Old actions would no longer fit this scene.
+    if narration is None or not sim.suggested:
+        wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
     if narration is not None:
         assert world.data is not None
         narration, _, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.

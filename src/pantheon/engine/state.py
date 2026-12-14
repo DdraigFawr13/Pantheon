@@ -87,6 +87,7 @@ class Action(BaseModel):
     tag: str | None = None
     check: dict[str, Any] | None = None
     breaks: str | None = None  # The sworn Oath this action breaks; picking it is a Breach (Oath S5).
+    leads_to: str | None = None  # The due thread this action leads back to (M4.S3, `engine/wayback.py`).
 
 
 class Shard(BaseModel):

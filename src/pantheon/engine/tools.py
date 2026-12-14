@@ -64,6 +64,7 @@ from pantheon.engine.progression import (
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
+from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
 from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat, Trade
@@ -560,6 +561,11 @@ class SuggestedAction(_Args):
         default=None,
         description="The id of a sworn Oath this action would break (at most one such action). The game "
         "shows its price, and picking it is a Breach.",
+    )
+    leads_to: str | None = Field(
+        default=None,
+        description="Only on the one action that leads back to the due material's `Way back:` thread: that "
+        "thread's id, as given there.",
     )
 
 
@@ -2377,6 +2383,21 @@ def _settled_action(
     return Action(**{**action.model_dump(mode="json"), "tag": tag})
 
 
+def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
+    """While a thread is due, exactly one action leads back to it, and none leads anywhere else (D-145)."""
+    thread = way_back(sim.state, sim.rules.data)
+    leads = [a.leads_to for a in actions if a.leads_to is not None]
+    if thread is None:
+        if leads:
+            raise Rejected("nothing is due, so no action takes leads_to")
+        return
+    if leads != [thread.id]:
+        raise Rejected(
+            f"one action, and only one, must lead back to the due thread ({thread.line}) in the scene's own "
+            f"terms, with leads_to {thread.id!r}"
+        )
+
+
 def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     actions = args.actions
     minimum = 3
@@ -2392,6 +2413,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("at most one action may break an Oath")
     for oath_id in breaking:
         breakable(sim.state, sim.rules.data, oath_id)
+    _check_way_back(sim, actions)
     tags = _character_tags(sim)
     settled = []
     for suggested in actions:
