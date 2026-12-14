@@ -61,7 +61,7 @@ Retries (NAR-06, NAR-07): each tool and the prose get a first try and 2 retries 
 - Player commands without a turn: `session use <item>`, `session equip <item>`, `session unequip weapon|armour`. A page comment `Pantheon gear: use|equip|unequip <id>` runs the same command.
 - LitRPG tone (D-046): the Ledger lines are the genre's notices. Let the character read them on the page (hits left, HP, a trait firing) in the D-033 voice, and keep exchanges quick. Show the owner the committed prose and menu.
 
-A rejected tool call changes nothing; fix it or move on. `session abandon` drops a broken turn. `session sheet`, `hooks` and `inspect N` answer the owner's questions without using a turn.
+A rejected tool call changes nothing; fix it or move on. `session abandon` drops a broken turn. `session sheet`, `hooks` and `inspect N` answer the owner's questions without using a turn. Only when the owner asks to go back and choose again: `session fork N` branches from the end of turn N and play continues the branch; `session timelines` lists every timeline and marks the live one (D-146).
 
 ## The game page
 

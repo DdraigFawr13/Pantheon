@@ -84,22 +84,25 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str) -> N
         effects = beat.on_failed or beat.on_missed
     else:
         effects = beat.on_missed
-    _run(sim, arc, beat, effects, witnessed=outcome != "missed")
+    run_effects(sim, effects, f"beat:{beat.id}", arc.name, witnessed=outcome != "missed")
 
 
-def _run(sim: Simulation, arc: Arc, beat: Beat, effects: BeatEffects, *, witnessed: bool) -> None:
+def run_effects(sim: Simulation, effects: BeatEffects, cause: str, reason: str, *, witnessed: bool) -> None:
+    """Run written effects: a beat's outcome (cause `beat:<id>`) or a filled clock's (`clock:<id>`, M4.S4).
+    A filled clock stays full (D-135 (3)): an effect never moves it again."""
     state, data = sim.state, sim.rules.data
-    cause = f"beat:{beat.id}"
     for key, value in effects.flags.items():
         sim.emit("flag_set", {"key": key, "value": value, "reason": cause})
     for entity, change in effects.standing.items():
         delta = data.rewards.standing[change[1:]] * (1 if change[0] == "+" else -1)
-        change_standing(sim, entity, delta, arc.name)
+        change_standing(sim, entity, delta, reason)
         if witnessed:  # A deed the player took part in, as a bounty's poster witnesses one.
             sim.standing_causes.add(entity)
     for clock_id, step in effects.clocks.items():
         clock = next(c for c in data.clocks if c.id == clock_id)
         value = state.clocks.get(clock.id, clock.start)
+        if value >= clock.segments or clock.id in state.clocks_filled:
+            continue
         new_value = max(0, min(clock.segments, value + step))
         if new_value != value:
             sim.emit(

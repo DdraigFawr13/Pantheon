@@ -340,6 +340,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     const meta = $("meta"); meta.replaceChildren();
     meta.append(el("span", "chip", [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ")));
     meta.append(el("span", null, `${s.date} · Turn ${s.turn}`));
+    if (s.branch) meta.append(el("span", null, s.branch));
     const bars = $("bars"); bars.replaceChildren(
       meter("HP", s.hp, s.max_hp, "var(--blood)"),
       ...(s.level ? [meter("XP", s.xp, s.xp_next, "var(--brass)")] : [meter("Mana", s.mana ?? s.max_mana, s.max_mana, "var(--mana)")]),

@@ -718,6 +718,18 @@ class Faction(_Strict):
     highest_tier: int = Field(ge=0, le=8)
 
 
+class BeatEffects(_Strict):
+    """What a beat's outcome or a filled clock does to the world (M4.S2, M4.S4, spec branching.md D1, D5).
+    Standing reads like `+notable`; a clock moves by whole segments, held between 0 and full (a filled clock
+    never moves again); `hook` is a hook the engine registers."""
+
+    flags: dict[str, bool | int] = Field(default_factory=dict)
+    standing: dict[str, str] = Field(default_factory=dict)
+    clocks: dict[str, int] = Field(default_factory=dict)
+    rumour: str | None = None
+    hook: str | None = None
+
+
 class Clock(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -725,6 +737,7 @@ class Clock(_Strict):
     start: int = Field(ge=0)
     filled: str
     causes: tuple[str, ...] = Field(min_length=1)  # standing:<god or faction> or beat:<this clock's id>.
+    on_filled: BeatEffects = Field(default_factory=BeatEffects)  # Runs once, when it fills (M4.S4, D-135 (3)).
 
     @model_validator(mode="after")
     def _starts_within_its_segments(self) -> Clock:
@@ -834,17 +847,6 @@ class Rival(_Strict):
     protected_below_tier: int = Field(ge=0)
     scenes: tuple[RivalScene, ...] = ()
     rumours: tuple[str, ...] = ()
-
-
-class BeatEffects(_Strict):
-    """What a beat's outcome does to the world (M4.S2, spec branching.md D1). Standing reads like `+notable`;
-    a clock moves by whole segments, held between 0 and full; `hook` is a hook the engine registers."""
-
-    flags: dict[str, bool | int] = Field(default_factory=dict)
-    standing: dict[str, str] = Field(default_factory=dict)
-    clocks: dict[str, int] = Field(default_factory=dict)
-    rumour: str | None = None
-    hook: str | None = None
 
 
 class Beat(_Strict):

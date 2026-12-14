@@ -106,7 +106,7 @@ from pantheon.narrator.loop import (
 )
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
-from pantheon.storage.db import Database, SaveError, Summary, TurnRecord
+from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
@@ -306,6 +306,42 @@ class Session:
         release(sim)
         if sim.events:
             self.db.commit_events(self.timeline(), sim.turn, sim.events, sim.rng.state())
+
+    def fork(self, turn: int) -> None:
+        """`session fork N`: branch the live timeline at the end of turn N; play goes on from there (D7)."""
+        self.no_pending()
+        parent = self.timeline()
+        try:
+            tid = self.db.fork(parent, turn)
+        except ForkError as exc:
+            raise SessionError(str(exc)) from exc
+        self.console.print(
+            f"New timeline {tid[:8]} from turn {turn} of {parent[:8]}. Session play continues it now; "
+            "`session timelines` lists them all."
+        )
+
+    def timelines(self) -> None:
+        """`session timelines`: every timeline, where each branched from, and which one play continues."""
+        rows = self.db.timelines()
+        if not rows:
+            raise SessionError("There is no game yet. Run `session create` first.")
+        live = self.timeline()
+        for tid, parent, turn in rows:
+            mark = "*" if tid == live else " "
+            source = f", from turn {turn} of {parent[:8]}" if parent else ""
+            self.console.print(
+                f"{mark} {tid[:8]}: turns 0 to {self.db.last_turn(tid)}{source}",
+                markup=False,
+                highlight=False,
+            )
+        self.console.print(f"* live: session play continues {live[:8]}.", markup=False, highlight=False)
+
+    def branch_label(self, tid: str) -> str:
+        """Words for the phone page when the live timeline is a branch, else empty (M4.S4, D7)."""
+        row = next((r for r in self.db.timelines() if r[0] == tid), None)
+        if row is None or row[1] is None:
+            return ""
+        return f"Branch {tid[:8]} · from turn {row[2]}"
 
     def no_pending(self) -> None:
         if self.pending_path.exists():
@@ -1318,6 +1354,7 @@ class Session:
             "clocks": clocks,
             "story": phone.story_so_far(self.db.summaries(tid), scenes.owed_spans(self.db, tid)),
             "timeline": tid[:8],
+            "branch": self.branch_label(tid),
             "turn": last,
             "version": len(logged),  # Grows with every saved change, so the page knows its move was taken.
             "in_progress": self.pending_path.exists(),
@@ -1833,6 +1870,9 @@ def add_parser(sub: Any) -> None:
     backfill.add_argument("--file", help="the JSON summary {span_start, span_end, text} for the owed span")
     backfill.add_argument("--engine", action="store_true", help="store the engine's summaries instead")
     steps.add_parser("abandon", help="drop the turn in progress")
+    fork = steps.add_parser("fork", help="branch the live timeline from a turn and play on from there")
+    fork.add_argument("turn", type=int)
+    steps.add_parser("timelines", help="every timeline and which one play continues")
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     choose = steps.add_parser(
@@ -1936,6 +1976,10 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.backfill(args.file, args.engine)
         case "abandon":
             session.abandon()
+        case "fork":
+            session.fork(args.turn)
+        case "timelines":
+            session.timelines()
         case "go":
             session.go()
         case "reroll":

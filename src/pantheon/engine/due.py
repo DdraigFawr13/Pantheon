@@ -13,6 +13,7 @@ from typing import Any
 
 from pantheon.engine.arcs import mark_beats_due
 from pantheon.engine.calendar import clock_value
+from pantheon.engine.clocks import fill_clocks
 from pantheon.engine.reveal import gate_view
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
@@ -72,8 +73,10 @@ def parse_due(text: str, state: GameState, data: GameData) -> Node:
 
 
 def mark_due(sim: Simulation) -> None:
-    """Emit `hook_due` for each open hook whose `due` now holds and was not due before, in id order; then
-    `beat_due` for each arc beat whose `when` now holds (M4.S2, `engine/arcs.py`)."""
+    """First fill each clock that came full (`clock_filled` and its written effects, M4.S4); then emit
+    `hook_due` for each open hook whose `due` now holds and was not due before, in id order; then `beat_due`
+    for each arc beat whose `when` now holds (M4.S2, `engine/arcs.py`)."""
+    fill_clocks(sim)
     waiting = [h for h in sim.state.hooks if h.due and h.due_day is None and not h.resolved]
     if not waiting and not sim.rules.data.arcs:
         return
