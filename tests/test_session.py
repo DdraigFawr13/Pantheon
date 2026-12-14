@@ -1372,3 +1372,30 @@ def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -
     assert main([*base, "begin", "Weave 1"]) == 0  # The row showed price and odds: it rolls at once.
     said = capsys.readouterr().out
     assert '"skill": "y_douse"' in said and "Engine fight" in said, said
+
+
+def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any) -> None:
+    """MA.S5 end to end: a clean Douse in a fight raises Water by its aptitude, and the save keeps it (J7)."""
+    base, db_path = _affinity_fight(tmp_path)
+    with Database.open(db_path) as db:
+        before = db.load_state(db.latest_timeline() or "")
+    start = before.affinity_start["tide"]
+    assert main([*base, "begin", "I douse the hound"]) == 0
+    move = {"move": "attack", "stat": "intellect", "target": "f1", "skill": "y_douse"}
+    capsys.readouterr()
+    assert main([*base, "tool", "fight_move", json.dumps(move)]) == 0
+    said = capsys.readouterr().out
+    assert '"outcome": "triumph"' in said or '"outcome": "success"' in said, said  # Seed 3 rolls clean.
+    prose = tmp_path / "narration.md"
+    prose.write_text(
+        "You call the water.\n\n<<CHECK>>\n\nThe hound staggers back, soaked and snarling.", "utf-8"
+    )
+    assert main([*base, "narrate", str(prose)]) == 0
+    assert main([*base, "tool", "suggest_actions", FIGHT_SUGGEST]) == 0
+    assert main([*base, "commit"]) == 0, capsys.readouterr().out
+    with Database.open(db_path) as db:
+        after = db.load_state(db.latest_timeline() or "")
+    tenths = 10 * (100 + start * 2) // 100
+    grown = 10 * after.affinity_values["tide"] + after.affinity_tenths["tide"]
+    assert grown - 10 * before.affinity_values["tide"] == tenths
+    assert after.affinity_grown == {"tide": tenths}
