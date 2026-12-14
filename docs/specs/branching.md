@@ -1,7 +1,7 @@
 # M4 Branching structure: the story has a shape
 
-- **Status:** Draft 2026-12-11. Design questions on form round `questions-m4-1` (inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Nothing here is built before the owner answers.
-- **Planned in:** roadmap M4 (approved scope) and `docs/architecture.md` section 1 (option C, the hybrid: authored beats with preconditions, the narrator improvises between them). **Decisions:** D-135 (to write once the round is answered).
+- **Status:** Approved 2026-12-14 (form round `questions-m4-1`, inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT: every decision as recommended, no default vetoed).
+- **Planned in:** roadmap M4 (approved scope) and `docs/architecture.md` section 1 (option C, the hybrid: authored beats with preconditions, the narrator improvises between them). **Decisions:** D-135.
 
 ## Problem
 
@@ -30,7 +30,7 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 ## Design (proposals; the form decides the marked ones)
 
 ### D1 Arcs and beats as data
-- `world/data/arcs.yaml` (or a hidden folder, form question 1): an arc has `id`, `name`, `region`, `beats`. A beat has `id`, `when` (a precondition in the reveal-gate language, `world/gates.py`, widened with `clock.<id>`, `day`, `place`, `hook.<id>.resolved`, `beat.<id>`), `expires` (days after it becomes due, or never), `on_done` and `on_missed` effects (flags, Standing, clock moves, rumours, a hook), and a one-line `brief` for the narrator.
+- `world/arcs/` (D-135 (1): kept from the owner like sealed canon; the owner sees only an outline): an arc has `id`, `name`, `region`, `beats`. A beat has `id`, `when` (a precondition in the reveal-gate language, `world/gates.py`, widened with `clock.<id>`, `day`, `place`, `hook.<id>.resolved`, `beat.<id>`), `expires` (days after it becomes due, or never), `on_done` and `on_missed` effects (flags, Standing, clock moves, rumours, a hook), and a one-line `brief` for the narrator.
 - A beat never forces a scene. It is offered; the player may walk away.
 
 ### D2 The scheduler
@@ -46,10 +46,11 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 - The engine picks the most urgent due thread (beat first, then hook, then a filled or moving clock) and puts it in the turn's material as `Way back: <thread>`. `suggest_actions` is accepted only if one action carries `leads_to: <thread id>` while something is due (NAR-07 retry, then the fallback turn adds a template action). This replaces D-048's prompt rule with an engine check. Never labelled "main quest".
 
 ### D5 Clocks that matter
-- A clock that fills runs its `on_filled` effects from data (form question 3) and records `clock_filled`. A beat's effects may move a clock (`clock_moved` with cause `beat:<id>`), which joins today's causes.
+- A clock that fills runs its `on_filled` effects from data and records `clock_filled`; it then stays full (D-135 (3)). A beat's effects may move a clock (`clock_moved` with cause `beat:<id>`), which joins today's causes.
 - The seasonal tick stays as it is (D-038).
 
 ### D6 Oath conflicts
+- Applies to both rulesets (D-136).
 - New tool `raise_oath_conflict {kept_a, kept_b, situation}`: both Oaths sworn and not breached, at most once a turn. The engine records `oath_conflict_raised` and the turn's options become a forced choice: honour one, the other is breached (`oath_conflict_resolved`, then today's `oath_breached {by: "conflict"}` path with its Standing loss and atonement hook). Canon as written; no third way.
 
 ### D7 Forks in session play
@@ -62,10 +63,10 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 - **S3** One way back every turn (D4). Check: `test_m4_five_turns_off_thread_still_offer_way_back`.
 - **S4** Clocks that matter (D5) and session forks (D7). Check: `test_m4_forks_diverge_in_clocks_and_beats`.
 - **S5** Oath conflicts (D6), with a mock-up of the forced-choice menu for the owner first (VER-06).
-- **S6** The first arc's content as a `canon:` change, handled as form question 1 says.
+- **S6** The first arc: a spoiler-free outline on a form for the owner, then the beats in `world/arcs/` as a `canon:` change checked by a reviewer agent (one short arc in the Ford Reaches, 5 to 8 beats; each beat has at least two ways through with different lasting effects, and at least one beat moves the world whether or not the player engages, D-135 (2)).
 
-## Open (on the form)
+## Answered (form round `questions-m4-1`, D-135)
 
-1. Who writes the arcs, and does the owner read them? (spoilers)
-2. How much story ships in M4: one short arc, or one per region or god?
-3. What happens when a clock fills?
+1. Claude writes the arcs; the owner approves a spoiler-free outline only, and a reviewer checks the rest.
+2. One short arc in the starting region, 5 to 8 beats.
+3. A filled clock runs written effects and stays full.
