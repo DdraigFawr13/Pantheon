@@ -59,7 +59,7 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 ## Slices (each one session, estimate)
 
 - **S1** Hooks the engine can read (D3) and the widened precondition language. Check: `test_m4_hook_due_from_turn5`. Built (D-143).
-- **S2** Arc format, scheduler, due and missed beats, `record_beat` for arcs (D1, D2), with a test arc in `tests/fixtures/`.
+- **S2** Arc format, scheduler, due and missed beats, `record_beat` for arcs (D1, D2), with a test arc in `tests/fixtures/`. Built (D-144).
 - **S3** One way back every turn (D4). Check: `test_m4_five_turns_off_thread_still_offer_way_back`.
 - **S4** Clocks that matter (D5) and session forks (D7). Check: `test_m4_forks_diverge_in_clocks_and_beats`.
 - **S5** Oath conflicts (D6), with a mock-up of the forced-choice menu for the owner first (VER-06).
