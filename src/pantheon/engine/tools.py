@@ -51,6 +51,7 @@ from pantheon.engine.oaths import (
     oath_of,
     petition_templates,
     petition_wait,
+    raise_clash,
     raise_level,
 )
 from pantheon.engine.progression import (
@@ -351,6 +352,15 @@ class BurdenTest(_Args):
     oath_id: str
     situation: Annotated[str, StringConstraints(min_length=10, max_length=300)]
     kept: bool
+
+
+class RaiseOathConflict(_Args):
+    """Two sworn Oaths' Burdens cannot both be kept in this situation: the player must keep one, and the
+    other is breached (canon, no third way). Outside fights only, once a turn. The player answers next."""
+
+    kept_a: str
+    kept_b: str
+    situation: Annotated[str, StringConstraints(min_length=10, max_length=200)]
 
 
 class ResolvePetition(_Args):
@@ -1101,6 +1111,11 @@ def _test_burden(sim: Simulation, args: BurdenTest) -> dict[str, Any]:
     if not args.kept:
         result["atonement_hook"] = breach(sim, oath.id, "test", f"broke the {oath.name}: {args.situation}")
     return result
+
+
+def _raise_oath_conflict(sim: Simulation, args: RaiseOathConflict) -> dict[str, Any]:
+    oaths = raise_clash(sim, args.kept_a, args.kept_b, args.situation)
+    return {"clash": oaths, "next": "the player keeps one Oath; the turn after waits for that choice"}
 
 
 def _engage_clock(sim: Simulation, args: EngageClock) -> dict[str, Any]:
@@ -2587,6 +2602,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "send_petition": (SendPetition, _send_petition),
     "resolve_petition": (ResolvePetition, _resolve_petition),
     "test_burden": (BurdenTest, _test_burden),
+    "raise_oath_conflict": (RaiseOathConflict, _raise_oath_conflict),
     "engage_clock": (EngageClock, _engage_clock),
     "advance_clock": (AdvanceClock, _advance_clock),
     "take_bounty": (TakeBounty, _take_bounty),

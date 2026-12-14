@@ -78,7 +78,9 @@ SCRIBE_PROMPT = (
     "material offers some), or with oath_request when the player "
     "asks their god's favour or a Trial; resolve_petition when one was done or refused (a Trial: after its "
     "trial_hook check). test_burden when a scene tested a sworn Oath's Burden: kept or broken (a broken "
-    "Burden is a Breach). engage_clock if a tested deed touched a global clock's threads; advance_clock "
+    "Burden is a Breach). raise_oath_conflict only when two sworn Oaths' Burdens truly cannot both "
+    "be kept here, outside fights: the player then keeps one. engage_clock if a tested deed touched a "
+    "global clock's threads; advance_clock "
     "only for a witnessed Standing change this turn with a god or faction the clock turns on, or "
     "beat:<clock> after a bounty tied to it failed. take_bounty when the character takes one from the "
     "Tallyhouse board; record_beat when a taken bounty is done or failed, or when a due beat happens in "
@@ -110,6 +112,7 @@ SCRIBE_TOOLS = (
     "send_petition",
     "resolve_petition",
     "test_burden",
+    "raise_oath_conflict",
     "engage_clock",
     "advance_clock",
     "take_bounty",

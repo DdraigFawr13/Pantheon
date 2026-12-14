@@ -451,3 +451,70 @@ def petition_due(state: GameState, data: GameData, god_id: str) -> bool:
     if any(not h.resolved for h in _small_petitions(state, god_id)):
         return False
     return petition_wait(state, data, god_id) == 0
+
+
+# Oath clashes (M4.S5, spec branching.md D6, canon power_tiers.md "Oath conflict"): the narrator declares that
+# two sworn Burdens cannot both be kept; the player keeps one and the other is breached. No third way.
+
+
+def raise_clash(sim: Simulation, first: str, second: str, situation: str) -> list[str]:
+    """Open a clash between two sworn, unbreached Oaths: outside fights, once a turn, one at a time."""
+    state, data = sim.state, sim.rules.data
+    if first == second:
+        raise Rejected("a clash needs two different Oaths")
+    for oath_id in (first, second):
+        oath = oath_of(data, oath_id)
+        if oath is None or oath_id not in state.oaths:
+            raise Rejected(f"{oath_id!r} is not a sworn Oath")
+        if oath_id in state.breached:
+            raise Rejected(f"the {oath.name} is already breached, so it cannot clash")
+    if state.fight is not None:
+        raise Rejected("an Oath clash waits until the fight ends; in a fight, a move may carry `breaks`")
+    if any(t == "oath_conflict_raised" for t, _ in sim.events):
+        raise Rejected("an Oath clash can be raised only once a turn")
+    if state.clash is not None:
+        raise Rejected("an Oath clash is already open; the player answers it first")
+    sim.emit("oath_conflict_raised", {"oaths": [first, second], "situation": situation})
+    return [first, second]
+
+
+def clash_choices(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """The open clash's two choices, each priced with the other Oath's Breach (the approved mock-up)."""
+    if state.clash is None:
+        return []
+    from pantheon.engine.calendar import date_of, format_date
+
+    due = format_date(date_of(state.day + data.rewards.oath.atonement_days))
+    choices = []
+    for kept_id in state.clash:
+        other_id = next(o for o in state.clash if o != kept_id)
+        kept, other = oath_of(data, kept_id), oath_of(data, other_id)
+        assert kept is not None and other is not None
+        god, other_god = god_of(data, kept.god), god_of(data, other.god)
+        choices.append(
+            {
+                "id": kept_id,
+                "label": f"Honour the {kept.name} ({god.name})",
+                "rule": breaking_price(data, other_id),
+                "terms": f"Then atone to {other_god.name} by {due}, or the {other.name} stays broken.",
+            }
+        )
+    return choices
+
+
+def settle_clash(sim: Simulation, kept_id: str) -> str:
+    """The player keeps one Oath; the other goes through today's Breach. Returns the line for the narrator."""
+    state, data = sim.state, sim.rules.data
+    if state.clash is None:
+        raise Rejected("no Oath clash is open")
+    if kept_id not in state.clash:
+        raise Rejected(f"the clash is between {' and '.join(state.clash)}; keep one of them")
+    other_id = next(o for o in state.clash if o != kept_id)
+    kept, other = oath_of(data, kept_id), oath_of(data, other_id)
+    assert kept is not None and other is not None
+    sim.emit("oath_conflict_resolved", {"kept": kept_id, "breached": other_id})
+    breach(sim, other_id, "conflict", f"kept the {kept.name} over the {other.name}")
+    return (
+        f"[I honour the {kept.name} over the {other.name}. Narrate what keeping it costs, "
+        f"and how {god_of(data, other.god).name} takes the Breach.]"
+    )

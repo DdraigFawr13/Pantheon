@@ -240,6 +240,8 @@ class GameState(BaseModel):
     sworn_day: dict[str, int] = Field(default_factory=dict)  # Oath id to the day it was sworn.
     tested_on: dict[str, int] = Field(default_factory=dict)  # Oath id to the day its last test hook came.
     breached: list[str] = Field(default_factory=list)  # Oaths whose gifts are suspended until atoned.
+    clash: list[str] | None = None  # Two sworn Oaths in an open clash; the player keeps one (M4.S5).
+    clash_situation: str | None = None  # The narrator's line on why they clash.
     boon_choice: str | None = None  # weapon or shield: Kaul's forged boon.
     rerolls_on: dict[int, int] = Field(default_factory=dict)  # Day to Fair Wager rerolls used that day.
     trial_after: int | None = None  # No Chosen Trial may be sent before this day (a failed or lapsed one).
@@ -490,6 +492,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
         case "gift_gained" | "burden_tested":
             pass  # Ledger lines; gifts are derived from the Oath's level (D-059).
+        case "oath_conflict_raised":
+            state.clash = list(payload["oaths"])
+            state.clash_situation = payload["situation"]
+        case "oath_conflict_resolved":
+            state.clash = None
+            state.clash_situation = None
         case "oath_breached":
             state.breached.append(payload["oath"])
         case "oath_restored":
