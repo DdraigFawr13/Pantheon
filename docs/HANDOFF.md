@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-14 **MA.S3b core kits and cheap basics** (D-142, PR #128): on the affinity rules each affinity's 2 everyday basics (`world/data/affinity_kits.yaml`) come free at rank 1 when it wakes; the rite's pick skips held skills. 38 cheap learnable basics (`affinity_basics.yaml`, two per affinity, rounds `questions-core-2`/`-3`; mana 3, teacher 1 silver a day; never free or drawn). Next: MA.S6 waits on the playtest hold.
+- 2026-12-14 **MA.S3b core kits and cheap basics** (D-142, PR #128, merged): on the affinity rules each affinity's 2 everyday basics (`world/data/affinity_kits.yaml`) come free at rank 1 when it wakes; the rite's pick skips held skills. 38 cheap learnable basics (`affinity_basics.yaml`, two per affinity, rounds `questions-core-2`/`-3`; mana 3, teacher 1 silver a day; never free or drawn). Next: MA.S6 waits on the playtest hold.
 - 2026-12-14 **MA.S5 growth by use and rift floors** (D-141, PR #127, merged): on the affinity rules a clean skill use grows its affinity by aptitude (start 18: 1.3 points), a cleared rift floor by 2 points, together at most 3 points an affinity a day and never past the tier cap; a value that waited for room wakes at the next tier. MA.S6 (scripted run to Level 10) waits on the owner lifting the playtest hold; MA.S3b core kits is the open slice.
 
 ## Next
