@@ -112,12 +112,12 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     }
     six = ("flame", "frost", "tide", "storm", "wind", "stone")
     # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers;
-    # step 4b (D-106) mapped the pending skills of these six elements.
+    # step 4b (D-106) mapped the pending skills of these six elements; MA.S3 (D-140) added 1 Frost, 1 Storm.
     assert {a: len(mapped[a]) for a in six} == {
         "flame": 15,
-        "frost": 6,
+        "frost": 7,
         "tide": 7,
-        "storm": 19,
+        "storm": 20,
         "wind": 12,
         "stone": 13,
     }

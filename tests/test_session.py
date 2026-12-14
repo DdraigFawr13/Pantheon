@@ -1273,3 +1273,131 @@ def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Gam
     assert game("screen", str(screen_file))[0] == 0
     assert json.loads(screen_file.read_text(encoding="utf-8"))["trial_ready"] is False
     assert game("trial")[0] == 1  # The engine still refuses it.
+
+
+# MA.S4: weaves on the page (mock-up approved, round mockup-approval-weaves-1).
+
+
+def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Path]:
+    """An affinity character with Water at rank 2 and Douse, in a fight with two hounds, saved; `before`
+    are events from before the fight."""
+    from pantheon.engine.rng import RngStreams
+    from pantheon.engine.timeline import Simulation
+    from pantheon.engine.tools import apply_tool
+    from pantheon.ui.cli.app import rules_for
+
+    db_path, cfg = tmp_path / "g.db", tmp_path / "none.toml"
+    base = ["session", "--db", str(db_path), "--config", str(cfg)]
+    create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
+    assert main([*base, *create, "--seed", "3", "--ruleset", "affinity"]) == 0
+    assert main([*base, "choose", "profession", "hunter"]) == 0
+    for _ in range(3):  # One Level 1 pick for each awake affinity.
+        with Database.open(db_path) as db:
+            offers = db.load_state(db.latest_timeline() or "").skill_offers
+        if offers:
+            assert main([*base, "choose", "skill", offers[0][0]]) == 0
+    with Database.open(db_path) as db:  # Whichever Talent is offered first: the kits move the draws (MA.S3b).
+        talent = db.load_state(db.latest_timeline() or "").talent_offers[0]
+    assert main([*base, "choose", "talent", talent]) == 0
+    assert main([*base, "choose", "talent_name", "Salt Luck"]) == 0
+    with Database.open(db_path) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        turn = db.last_turn(tid) + 1
+        rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
+        sim = Simulation(db.load_state(tid), rng, rules_for(WORLD), turn)
+        grow = {
+            "affinity": "tide",
+            "value": 30,
+            "tenths": 0,
+            "rank": 2,
+            "reason": "shard",
+            "day": 0,
+            "grown": 0,
+        }
+        sim.emit("affinity_value_changed", grow)
+        sim.emit("skill_gained", {"skill": "y_douse", "rank": 1, "rarity": "common"})
+        for kind, payload in before:
+            sim.emit(kind, payload)
+        hound = {"name": "Ash Hound", "tier": 0, "threat": "standard"}
+        assert apply_tool(sim, "start_fight", {"foes": [hound, hound], "reason": "they come"}).accepted
+        db.commit_events(tid, turn, sim.events, sim.rng.state())
+    return base, db_path
+
+
+def test_mas4_known_weaves_in_screen_and_one_tap(tmp_path: Path, capsys: Any) -> None:
+    base, db_path = _affinity_fight(tmp_path)
+    out = tmp_path / "screen.json"
+    assert main([*base, "screen", str(out)]) == 0
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    assert screen["known_weaves"] == []
+    assert "Water" in screen["weavable"] and "Cleanse" in screen["weavable"]["Water"]
+    capsys.readouterr()
+    # A typed weave: the narrator's unconfirmed call waits as a preview with its price; go casts it.
+    assert main([*base, "begin", "I douse the hound and sweep its legs out"]) == 0
+    move = {
+        "move": "attack",
+        "stat": "intellect",
+        "target": "f1",
+        "skill": "y_douse",
+        "weave": ["tide_undertow"],
+    }
+    capsys.readouterr()
+    code = main([*base, "tool", "fight_move", json.dumps(move)])
+    said = capsys.readouterr().out
+    assert code == 0 and "Douse + Undertow: 8 mana" in said and "backlash: unlikely" in said, said
+    assert main([*base, "screen", str(out)]) == 0
+    assert "Douse + Undertow" in json.loads(out.read_text(encoding="utf-8"))["preview"]["text"]
+    assert main([*base, "go"]) == 0
+    said = capsys.readouterr().out
+    assert '"skill": "y_douse"' in said and "is prone" in said, said  # The woven Undertow landed.
+    with Database.open(db_path) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        assert [w.effects for w in db.load_state(tid).known_weaves] == []  # Nothing saved before commit.
+    assert main([*base, "abandon"]) == 0
+
+
+def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -> None:
+    cast = {"skill": "y_douse", "effects": ["tide_undertow"], "cost": 8, "risk": 5, "roll": 90, "row": "none"}
+    base, _ = _affinity_fight(tmp_path, ("weave_cast", cast))  # Cast in an earlier fight.
+    out = tmp_path / "screen.json"
+    assert main([*base, "screen", str(out)]) == 0
+    (row,) = json.loads(out.read_text(encoding="utf-8"))["known_weaves"]
+    assert (
+        row["n"] == 1 and row["label"] == "Douse + Undertow" and row["price"] == "8 mana · backlash unlikely"
+    )
+    assert row["odds"] in ("unlikely", "possible", "likely", "certain")
+    capsys.readouterr()
+    assert main([*base, "begin", "weave 2"]) == 1
+    assert "no known weave 2" in capsys.readouterr().out
+    assert main([*base, "begin", "Weave 1"]) == 0  # The row showed price and odds: it rolls at once.
+    said = capsys.readouterr().out
+    assert '"skill": "y_douse"' in said and "Engine fight" in said, said
+
+
+def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any) -> None:
+    """MA.S5 end to end: a clean Douse in a fight raises Water by its aptitude, and the save keeps it (J7)."""
+    base, db_path = _affinity_fight(tmp_path)
+    with Database.open(db_path) as db:
+        before = db.load_state(db.latest_timeline() or "")
+    start = before.affinity_start["tide"]
+    assert main([*base, "begin", "I douse the hound"]) == 0
+    move = {"move": "attack", "stat": "intellect", "target": "f1", "skill": "y_douse"}
+    capsys.readouterr()
+    assert main([*base, "tool", "fight_move", json.dumps(move)]) == 0
+    said = capsys.readouterr().out
+    assert '"outcome": "triumph"' in said or '"outcome": "success"' in said, said  # Seed 3 rolls clean.
+    prose = tmp_path / "narration.md"
+    prose.write_text(
+        "You call the water.\n\n<<CHECK>>\n\nThe hound staggers back, soaked and snarling.", "utf-8"
+    )
+    assert main([*base, "narrate", str(prose)]) == 0
+    assert main([*base, "tool", "suggest_actions", FIGHT_SUGGEST]) == 0
+    assert main([*base, "commit"]) == 0, capsys.readouterr().out
+    with Database.open(db_path) as db:
+        after = db.load_state(db.latest_timeline() or "")
+    tenths = 10 * (100 + start * 2) // 100
+    grown = 10 * after.affinity_values["tide"] + after.affinity_tenths["tide"]
+    assert grown - 10 * before.affinity_values["tide"] == tenths
+    assert after.affinity_grown == {"tide": tenths}

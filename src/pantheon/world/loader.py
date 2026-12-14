@@ -206,7 +206,10 @@ _TABLES = (
     "branches",
 )
 
-_LATER_TABLES = ("titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival")  # M3.5 canon batches; optional.
+_LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
+    "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
+    "affinity_basics",
+)
 
 
 def load_data(folder: Path) -> GameData:
@@ -224,6 +227,61 @@ def load_data(folder: Path) -> GameData:
         raise CanonError(f"{folder}: {exc}") from exc
     _check_references(data, folder)
     return data
+
+
+def _martial_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every mapped skill is a martial skill with no affinity, naming 1 or 2 named affinities (MA.S3)."""
+    skills = {s.id: s for s in data.skills}
+    problems: list[str] = []
+    for skill_id, names in data.martial_affinities.items():
+        skill = skills.get(skill_id)
+        if skill is None or skill.affinity is not None or skill.form not in _MARTIAL_FORMS or skill.cut:
+            problems.append(f"martial_affinities: {skill_id} is not a martial skill with no affinity")
+            continue
+        if not 1 <= len(names) <= 2 or len(set(names)) != len(names):
+            problems.append(f"martial_affinities: {skill_id} must name 1 or 2 different affinities")
+        problems += [f"martial_affinities: {skill_id} names unknown affinity {a}" for a in names if a not in affinities]
+    return problems
+
+
+def _kit_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every named affinity has a kit of 2 different Common skills of its own, none cut, path or
+    evolution (MA.S3b). A world with no kits file has none to check."""
+    if not data.affinity_kits:
+        return []
+    skills = {s.id: s for s in data.skills}
+    problems = [f"affinity_kits: {a} has no kit" for a in sorted(affinities - set(data.affinity_kits))]
+    for name, ids in data.affinity_kits.items():
+        if name not in affinities:
+            problems.append(f"affinity_kits: {name} is not a named affinity")
+            continue
+        if len(ids) != 2 or len(set(ids)) != 2:
+            problems.append(f"affinity_kits: {name} must name 2 different skills")
+        for skill_id in ids:
+            s = skills.get(skill_id)
+            if s is None or (s.affinity, s.rarity, s.path, s.evolution, s.cut) != (name, "common", None, None, False):
+                problems.append(f"affinity_kits: {name} names {skill_id}, not a Common skill of {name}")
+    return problems
+
+
+def _basic_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every cheap basic is a mana Common skill of its own affinity, no class, no path, not in a kit (MA.S3b)."""
+    skills = {s.id: s for s in data.skills}
+    problems: list[str] = []
+    for name, ids in data.affinity_basics.items():
+        if name not in affinities:
+            problems.append(f"affinity_basics: {name} is not a named affinity")
+            continue
+        for skill_id in ids:
+            s = skills.get(skill_id)
+            if (
+                s is None
+                or (s.affinity, s.rarity, s.pool, s.classes, s.path, s.evolution, s.cut)
+                != (name, "common", "mana", (), None, None, False)
+                or skill_id in data.affinity_kits.get(name, ())
+            ):
+                problems.append(f"affinity_basics: {name} names {skill_id}, not a cheap basic of {name}")
+    return problems
 
 
 def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
@@ -581,6 +639,9 @@ def _check_references(data: GameData, folder: Path) -> None:
             ]
     if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
+    problems += _martial_problems(data, affinities)
+    problems += _kit_problems(data, affinities)
+    problems += _basic_problems(data, affinities)
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [

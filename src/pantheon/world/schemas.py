@@ -465,6 +465,7 @@ class WeaveTerms(_Strict):
 
 class TeacherTerms(_Strict):
     fee_silver_per_day: dict[Rarity, int]
+    basic_fee_silver_per_day: int = Field(default=1, ge=0)  # MA.S3b: the cheap learnable basics.
     max_skills: int = Field(ge=1)
     max_rarity_by_npc_tier: tuple[Rarity, ...]
 
@@ -1038,6 +1039,12 @@ class GameData(_Strict):
     classes: tuple[BaseClass, ...]
     peoples: tuple[People, ...]
     affinity_rules: AffinityRules
+    # MA.S3 (D-140): martial skill id to the 1 or 2 affinities that gate it on the affinity ruleset.
+    martial_affinities: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    # MA.S3b (D-142): each named affinity's 2 everyday Common skills, free when it wakes on that ruleset.
+    affinity_kits: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    # MA.S3b (D-142): each named affinity's cheap learnable basics (taught, never free, never drawn).
+    affinity_basics: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     professions: Professions
     origins: Origins
     rewards: Rewards
@@ -1072,9 +1079,17 @@ class GameData(_Strict):
     def shard_skills(self, element: str, rarity: str) -> tuple[str, ...]:
         """The skills a skill shard of this element and rarity can teach: every class's list, but no path
         skill and no retired one (owner's form prof1, D-123)."""
+        basics = self.basic_ids()  # MA.S3b: taught, never drawn (D-142).
         return tuple(
-            s.id for s in self.skills if s.affinity == element and s.rarity == rarity and not s.path and not s.evolution and not s.cut
+            s.id
+            for s in self.skills
+            if s.affinity == element and s.rarity == rarity and not s.path and not s.evolution and not s.cut
+            and s.id not in basics
         )
+
+    def basic_ids(self) -> frozenset[str]:
+        """Every cheap learnable basic (MA.S3b, D-142)."""
+        return frozenset(i for ids in self.affinity_basics.values() for i in ids)
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import affinity, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -387,38 +387,60 @@ def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, perc
     At or below D-009's Injury chance the row is `injury`, and the caller runs `injure`; the next
     `lesser_band` points read `backlash.yaml`'s rows by `roll - chance`; above them, `none`. Returns the row.
     """
-    state, data = sim.state, sim.rules.data
+    data = sim.rules.data
     table = data.backlash
     assert table is not None
     chance = percent * data.combat.injury_chance_per_percent
     roll = sim.rng.roll("combat", 100)
     found = table.row_at(roll - chance) if roll > chance else None
     row = "injury" if roll <= chance else (found.id if found else "none")
+    _land_backlash(sim, found, {"skill": skill, "pool": pool, "stat": stat, "percent": percent,
+                                "chance": chance, "roll": roll, "row": row})  # fmt: skip
+    return row
+
+
+def _land_backlash(sim: Simulation, found: Any, head: dict[str, Any]) -> None:
+    """Record a backlash roll and its lesser row's toll; overspending and weaves share it (MA.S4)."""
+    state = sim.state
     amount = 0
     extra: dict[str, int] = {}
     if found is not None and found.id == "hp_loss":
         amount = min(math.ceil(state.max_hp * found.percent / 100), max(state.hp - 1, 0))
     elif found is not None and found.id == "strain":
-        extra["strain"] = max(state.strains.get(stat, 0) - found.amount, found.floor)
-    sim.emit(
-        "backlash_rolled",
-        {
-            "skill": skill,
-            "pool": pool,
-            "stat": stat,
-            "percent": percent,
-            "chance": chance,
-            "roll": roll,
-            "row": row,
-            "amount": amount,
-            **extra,
-        },
-    )
+        extra["strain"] = max(state.strains.get(head["stat"], 0) - found.amount, found.floor)
+    sim.emit("backlash_rolled", {**head, "amount": amount, **extra})
     if amount:
         sim.emit(
             "effect_applied",
-            {"kind": "damage", "amount": amount, "source": "backlash", "reason": f"backlash from {skill}"},
+            {
+                "kind": "damage",
+                "amount": amount,
+                "source": "backlash",
+                "reason": f"backlash from {head['skill']}",
+            },
         )
+
+
+def weave_row(data: GameData, risk: int, roll: int) -> str:
+    """The lesser row a weave's roll lands, spread over the whole band, or `none` above the risk (MA.S4)."""
+    table = data.backlash
+    assert table is not None
+    if roll > risk or risk <= 0:
+        return "none"
+    found = table.row_at(1 + (roll - 1) * table.lesser_band // risk)
+    return found.id if found is not None else "none"
+
+
+def weave_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, risk: int, roll: int) -> str:
+    """A weave's risk roll (MA.S4): at or below `risk`, a lesser row lands, spread over the whole band;
+    never an Injury. Returns the row, or `none` with nothing emitted."""
+    table = sim.rules.data.backlash
+    assert table is not None
+    row = weave_row(sim.rules.data, risk, roll)
+    found = next((r for r in table.rows if r.id == row), None)
+    if found is not None:
+        _land_backlash(sim, found, {"skill": skill, "pool": pool, "stat": stat, "percent": 0, "chance": 0,
+                                    "roll": roll, "row": row, "source": "weave"})  # fmt: skip
     return row
 
 
@@ -445,6 +467,7 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
     )
     if outcome in CLEAN:
         grant_insight(sim, skill)
+        affinity.grow(sim, skill)  # The affinity ruleset only (MA.S5, J7).
     maybe_offer_discovery(sim)
 
 

@@ -1,0 +1,22 @@
+# Core kits (MA.S3b, D-142; owner's round questions-core-1, 2026-12-14). On the affinity ruleset an affinity's
+# two everyday Common skills come free, at rank 1, when it wakes (the rite or later); a skill already held is
+# not given again. The rite's pick never offers a held skill. The class ruleset ignores this file.
+flame: [y_candle, kindle]
+frost: [y_chill_drink, ice_bridge]
+tide: [y_make_water, y_clean_water]
+storm: [call_the_spark, y_static_hair]
+wind: [y_breeze, y_whisper]
+stone: [masons_touch, feel_the_footfall]
+iron: [bend_the_bar, y_compass_needle]
+growth: [listen_to_the_leaves, y_quicken]
+beast: [keen_nose, y_animal_call]
+light: [y_light, lantern_eye]
+shadow: [y_dim, y_night_eyes]
+life: [count_the_pulse, y_soothe]
+death: [grave_sense, y_preserve]
+mind: [y_remember, quiet_word]
+song: [y_hum, y_echo]
+binding: [y_tie_off, y_promise_thread]
+space: [y_pocket, y_measure]
+blood: [red_mist, y_blood_trail]
+spirit: [y_spirit_sight, y_call_a_spirit]

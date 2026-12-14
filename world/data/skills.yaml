@@ -805,3 +805,59 @@
 - {id: t2_gearwright_siegeworks, name: Siegeworks, form: wall, rarity: rare, pool: mana, cost: 12, classes: [gearwright], evolution: mechanist, tier: 2, fx: "Set up the engines, 3 turns: every foe is Sundered each exchange; you +15 attack", blurb: "Every wall has a gear somewhere. Find it, and wind.", effects: [own_t2_gearwright_siegeworks]}
 - {id: t2_gearwright_hair_trigger, name: Hair Trigger, affinity: shadow, form: guard, rarity: rare, pool: mana, cost: 12, classes: [gearwright], evolution: saboteur, tier: 2, fx: "Block · for 3 turns, the first foe to strike you sets off a hidden charge: 2 hits and Blinded 2 turns", blurb: "Nobody saw it there. That's the point.", effects: [own_t2_gearwright_hair_trigger]}
 - {id: t2_gearwright_sprung, name: Sprung, form: strike, rarity: rare, pool: stamina, cost: 12, classes: [gearwright], evolution: mastermind, tier: 2, fx: "A foe already Confused walks into the plan: +2 hits per turn of Confused left (up to 4)", blurb: You watched it once. That was all you needed., effects: [own_t2_gearwright_sprung]}
+# MA.S3 (D-140; owner's round questions-martial-1 and chat 2026-12-14): one Common martial skill with an element
+# signature for each affinity with fewer than 2 Common martial skills of its own, built as invent_skill builds them
+# (stamina, cost 5). No class lists them; they join the shard pools of their affinity.
+- {id: frostbite_cut, name: Frostbite Cut, affinity: frost, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Chill", blurb: "The blade frosts over in the swing and leaves the wound numb.", effects: [frost_chill]}
+- {id: thunderclap_kick, name: Thunderclap Kick, affinity: storm, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Shock", blurb: "A kick that lands with a crack and a smell of rain.", effects: [storm_shock]}
+- {id: ironhand_wrench, name: Ironhand Wrench, affinity: iron, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Disarm, 2 turns", blurb: "Catch their blade on yours and wrench it from the hand.", effects: [iron_disarm]}
+- {id: thornbark_guard, name: Thornbark Guard, affinity: growth, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Block · Thorns: whoever hits you takes 1 hit, 3 turns", blurb: "Thorns push out along the forearm where the blow will land.", effects: [growth_thorns]}
+- {id: lifebloom_guard, name: Lifebloom Guard, affinity: life, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Block · Balm: heal a little each turn, 3 turns", blurb: "Breathe through the blow and feel the body knit behind it.", effects: [life_balm]}
+- {id: witherhand_blow, name: Witherhand Blow, affinity: death, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Wither, 2 turns", blurb: "Where it lands, the flesh greys and weakens.", effects: [death_wither]}
+- {id: mindsight_parry, name: Mindsight Parry, affinity: mind, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Block · Foresee: +20 defence, 1 turn", blurb: "You saw the blow before they chose it.", effects: [mind_foresee]}
+- {id: bellsong_blow, name: Bellsong Blow, affinity: song, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Shaken, 1 turn", blurb: "A blow pitched like a struck bell that rattles the nerve.", effects: [song_shatter]}
+- {id: chainbound_parry, name: Chainbound Parry, affinity: binding, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Block · Debt: the next foe to hit you takes 1 hit, 2 turns", blurb: "Every blow they land is written down, and paid back.", effects: [binding_debt]}
+- {id: bloodletting_cut, name: Bloodletting Cut, affinity: blood, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit + Bleed, 2 turns", blurb: "A shallow cut that will not close.", effects: [blood_bleed]}
+- {id: ghostpalm_strike, name: Ghostpalm Strike, affinity: spirit, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit · +1 hit on dead or shadow foes", blurb: "An open hand that strikes the thing behind the body.", effects: [spirit_banish]}
+
+# MA.S3b (D-142; owner's rounds questions-core-2 and -3, 2026-12-14): two cheap learnable everyday basics per affinity,
+# listed in affinity_basics.yaml. Mana 3; a teacher charges half the Common fee. No class lists them and they stay out
+# of shard draws, the Tallyhouse and the rite's pick.
+- {id: ember_keep, name: Ember Keep, affinity: flame, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Carry a live coal in your palm all day; relight any fire"}
+- {id: rime_sign, name: Rime Sign, affinity: frost, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Leave a frost mark only you can see; it lasts a day"}
+- {id: dowse, name: Dowse, affinity: tide, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Find the nearest fresh water, above or below ground"}
+- {id: weather_eye, name: Weatherwise, affinity: storm, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Know the weather for the next day"}
+- {id: gust, name: Gust, affinity: wind, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A puff of wind at range: blow out a candle, scatter papers"}
+- {id: stone_flick, name: Stone Flick, affinity: stone, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Flick a pebble hard: break a window, ring a bell, knock down a key"}
+- {id: assayers_touch, name: "Assayer's Touch", affinity: iron, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Tell true metal from false: coins, rings, a weak lock"}
+- {id: greenfind, name: Greenfind, affinity: growth, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Find edible plants and common herbs nearby"}
+- {id: wolfs_ear, name: "Wolf's Ear", affinity: beast, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Hear like a hound for a scene: whispers through a wall"}
+- {id: sun_clock, name: Sun Clock, affinity: light, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Always know the hour; wake when you choose"}
+- {id: shadecloak, name: Shadecloak, affinity: shadow, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Blend into shadow while still: +10 Stealth for a scene"}
+- {id: freshen, name: Freshen, affinity: life, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Shake off a bad night: one person rests as if they slept well"}
+- {id: deaths_tale, name: "Death's Tale", affinity: death, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Learn how and when this body died"}
+- {id: clear_mind, name: Clear Mind, affinity: mind, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "+10 on one patient check (study, aim, pick a lock)"}
+- {id: bellcall, name: Bellcall, affinity: song, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A note only your allies hear, up to a mile off"}
+- {id: thread_seal, name: Thread Seal, affinity: binding, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Seal a letter, door or box: you know if it was opened"}
+- {id: waymark, name: Waymark, affinity: space, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Mark a spot; always know the way back to it"}
+- {id: bloodread, name: Bloodread, affinity: blood, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Taste a drop: the owner's people, kin and health"}
+- {id: spiritward, name: Spiritward, affinity: spirit, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Keep minor spirits away from your camp for a night"}
+- {id: smoulder, name: Smoulder, affinity: flame, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Keep a fire burning low all night with no more fuel"}
+- {id: snowstride, name: Snowstride, affinity: frost, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Walk on snow and ice without sinking or slipping"}
+- {id: fish_call, name: Fish Call, affinity: tide, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Draw fish to your line or net"}
+- {id: charged_grip, name: Charged Grip, affinity: storm, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Your hands cling to rock and rope: +10 climbing"}
+- {id: scentscatter, name: Scentscatter, affinity: wind, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Blow your scent away: hounds and beasts lose your trail"}
+- {id: firm_ground, name: Firm Ground, affinity: stone, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Turn mud, sand or a bog firm enough to walk on"}
+- {id: lockfeel, name: Lockfeel, affinity: iron, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Feel the inside of a lock: +10 to pick it"}
+- {id: green_remedy, name: Green Remedy, affinity: growth, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Make a simple remedy from wild plants: eases a mild poison or fever"}
+- {id: beastcalm, name: Beastcalm, affinity: beast, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Calm one frightened or angry animal"}
+- {id: glimmer, name: Glimmer, affinity: light, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Make a small thing glow softly for a day"}
+- {id: shutter_shade, name: Shutter Shade, affinity: shadow, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Darken a window or lantern so no light gets out"}
+- {id: small_mending, name: Small Mending, affinity: life, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A small cut or bruise heals in a minute"}
+- {id: gravecalm, name: Gravecalm, affinity: death, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A restless ghost or body settles for a night"}
+- {id: mindnote, name: Mindnote, affinity: mind, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Leave a short thought in someone's mind for them to recall later"}
+- {id: worksong, name: Worksong, affinity: song, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A group works faster while you sing: dig, row, build"}
+- {id: knotread, name: Knotread, affinity: binding, form: sense, rarity: common, pool: mana, cost: 3, classes: [], fx: "Know who tied a knot or set a seal, and when"}
+- {id: lightpack, name: Lightpack, affinity: space, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Your pack weighs half as much"}
+- {id: blood_bar, name: Blood Bar, affinity: blood, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A drop of your blood on a door: no one else opens it for a night"}
+- {id: spirit_offering, name: Spirit Offering, affinity: spirit, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A small gift wins a local spirit's goodwill for a day"}

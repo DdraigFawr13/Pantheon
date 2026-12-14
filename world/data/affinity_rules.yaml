@@ -17,5 +17,5 @@ stat_of: {stone: vigor, iron: vigor, beast: vigor, blood: vigor,
           life: resolve, death: resolve, light: resolve, spirit: resolve,
           song: presence, growth: presence}
 weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
-teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, max_skills: 3,
+teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, basic_fee_silver_per_day: 1, max_skills: 3,
           max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare

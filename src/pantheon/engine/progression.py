@@ -6,6 +6,7 @@ Each command validates first, then emits events. A refusal changes nothing and u
 from __future__ import annotations
 
 from pantheon.engine import affinity, talents
+from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
@@ -36,6 +37,15 @@ def skill_rank_cap(state: GameState, affinity: str | None) -> int:
     return cap if affinity is None else min(cap, state.affinities.get(affinity, 0))
 
 
+def rank_cap(state: GameState, data: GameData, skill: Skill | None) -> int:
+    """A skill's rank cap: `skill_rank_cap` by its affinity, or for a mapped martial skill on the affinity
+    ruleset by its highest awake mapped rank, at least 1 (MA.S3)."""
+    mapped = affinity.mapped_rank(state, data, skill) if skill is not None else None
+    if mapped is not None:
+        return min(skill_rank_cap(state, None), mapped)
+    return skill_rank_cap(state, skill.affinity if skill is not None else None)
+
+
 def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
     skill = skill_data(state, data, skill_id)
     if skill is None:
@@ -44,10 +54,24 @@ def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
 
 
 def offer_skills(sim: Simulation) -> None:
-    """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll."""
+    """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll. On the
+    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 (MA.S2)."""
+    if affinity.on(sim.state):
+        _offer_affinity_skills(sim)
+        return
     if sim.state.level % 10 not in _OFFER_LEVELS or sim.state.class_id is None:
         return
     _offer_class_skills(sim)
+
+
+def _offer_affinity_skills(sim: Simulation) -> None:
+    state, data = sim.state, sim.rules.data
+    if not data.affinity_rules.ledger_offers or state.level % 10 not in _OFFER_LEVELS - {1}:
+        return
+    pool = [s.id for s in data.skills if affinity.learnable(state, data, s)]
+    if pool:
+        options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
+        sim.emit("skill_offered", {"level": state.level, "options": list(options)})
 
 
 def _class_ids(state: GameState, data: GameData) -> set[str]:
@@ -122,7 +146,10 @@ def _offer_class_skills(sim: Simulation) -> None:
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
-    once for each awake affinity (MA.S1)."""
+    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit,
+    and the cheap basics (MA.S3b)."""
+    held = sim.state.skills if on_affinity_rules(sim.state) else {}
+    basics = sim.rules.data.basic_ids()  # Cheap basics are taught later, never offered (D-142).
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -131,6 +158,8 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and s.pool is not None
         and not s.cut
         and s.path is None
+        and s.id not in held
+        and s.id not in basics
     ]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
@@ -146,10 +175,14 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
 
 def _absorb_affinity(sim: Simulation, target: str) -> None:
     listed = sim.rules.data.affinities
-    if affinity.on(sim.state):  # Values, not ranks, rise on this ruleset; MA.S2 builds it (D-136).
-        raise Rejected("affinity shards do not work on the affinity rules yet")
     if target not in (*listed.basic, *listed.rare):  # No command takes an unlisted affinity (D-012).
         raise Rejected(f"{target} is not an affinity the Ledger lists")
+    if affinity.on(sim.state):  # Values, not ranks, rise on this ruleset, awake or hidden (MA.S2).
+        refusal = affinity.cap_refusal(sim.state, sim.rules.data, target)
+        if refusal:
+            raise Rejected(refusal)
+        affinity.raise_value(sim, target, sim.rules.data.affinity_rules.shard_points * 10, "shard")
+        return
     rank = sim.state.affinities.get(target, 0)
     if rank >= affinity_cap(sim.state):
         raise Rejected(f"{target} is at its cap of {affinity_cap(sim.state)}")
@@ -161,6 +194,10 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     skill = _skill(sim.state, sim.rules.data, target)
     if skill.cut and target not in state.skills:
         raise Rejected(f"{skill.name} is no longer taught")
+    if affinity.on(state) and target not in state.skills:  # The value gate (MA.S2).
+        refusal = affinity.learn_refusal(state, sim.rules.data, skill, rarity)
+        if refusal:
+            raise Rejected(refusal)
     if skill.affinity is not None and state.affinities.get(skill.affinity, 0) < 1:
         raise Rejected(f"this needs rank 1 in the affinity {sim.rules.data.affinities.label(skill.affinity)}")
     rank = state.skills.get(target)
@@ -177,8 +214,9 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
             raise Rejected(f"{next_rarity} needs Tier {_MIN_TIER_FOR_RARITY[next_rarity]}")
         sim.emit("skill_gained", {"skill": target, "rank": 1, "rarity": next_rarity})
         return
-    if rank >= skill_rank_cap(state, skill.affinity):
-        raise Rejected(f"{target} is at its cap of {skill_rank_cap(state, skill.affinity)}")
+    cap = rank_cap(state, sim.rules.data, skill)
+    if rank >= cap:
+        raise Rejected(f"{target} is at its cap of {cap}")
     sim.emit("skill_gained", {"skill": target, "rank": rank + 1, "rarity": rarity})
 
 
@@ -360,6 +398,8 @@ def level_up(sim: Simulation) -> None:
         },
     )
     talents.gain_facets(sim, old_tier)
+    if affinity.on(state) and state.tier > old_tier:  # The awake cap grew: a waiting value wakes (MA.S5).
+        affinity.maybe_wake(sim, "tier")
     offer_paths(sim)  # Before the skill offer, as the spec orders.
     if not sim.state.path_offers:
         offer_skills(sim)  # With a path offer open, `choose_path` makes this offer (D-101 (3)).

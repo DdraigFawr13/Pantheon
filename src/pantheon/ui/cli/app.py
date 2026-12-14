@@ -498,8 +498,11 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     """Overspending's cost (magic S4): the roll, then the body's toll in the skill's affinity's words."""
     skill = next((s for s in data.skills if s.id == p["skill"]), None) if data is not None else None
     name = skill.name if skill is not None else p["skill"].replace("_", " ")
-    odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
-    head = f"[bold]Backlash[/bold] from {name} ({odds})"
+    if p.get("source") == "weave":  # A weave's light risk (MA.S4): no overspend, never an Injury.
+        head = f"[bold]Backlash[/bold] from the weave on {name}"
+    else:
+        odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
+        head = f"[bold]Backlash[/bold] from {name} ({odds})"
     if p["row"] == "none":
         return f"{head}: no harm done"
     table = data.backlash if data is not None else None
@@ -655,6 +658,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 ]
             case "skill_gained":
                 found = ", your own discovery" if p.get("from_discovery") else ""
+                if p.get("kit") and data:  # MA.S3b: a core kit skill came with its waking affinity.
+                    found = f", comes with {data.affinities.label(p['kit'])}"
                 lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
@@ -692,6 +697,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{rite} The Ledger reads: {read}.".strip())
             case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
                 lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
+            case "affinity_value_changed" if (
+                p["reason"] != "use" and p["rank"] is not None
+            ):  # Awake only (J2).
+                lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+            case "teacher_named":
+                taught = ", ".join(skills.get(s, s) for s in p["skills"])
+                lines.append(f"{p['name']} will teach {taught}.")
             case "affinity_raised":
                 lines.append(
                     f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
@@ -815,6 +827,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Overspent {p['skill']}: Injury risk {odds_band(p['chance'])}")
             case "backlash_rolled":
                 lines.append(_backlash_line(p, data))
+            case "weave_cast":  # MA.S4: the changes woven into this one use.
+                rows = [data.effect_of(i) for i in p["effects"]] if data is not None else []
+                changes = [row.name for row in rows if row is not None] or list(p["effects"])
+                woven = skills.get(p["skill"]) or str(p["skill"])
+                lines.append(f"Woven: {' + '.join([woven, *changes])}.")
             case "form_applied" if _form_line(p, skills):
                 lines.append(_form_line(p, skills) or "")
             case "condition_applied" if p.get(

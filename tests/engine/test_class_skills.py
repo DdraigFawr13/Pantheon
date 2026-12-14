@@ -107,8 +107,9 @@ def test_d087_every_batch_skill_has_a_blurb_and_the_pick_shows_it() -> None:
     batch = [
         s for s in RULES.data.skills if s.blurb and s.tier == 1
     ]  # Tier 2 counts: test_tier2_skills (D-128)
-    # Batches 1 (50, D-087), 2 (36, D-090), 3 (26, D-093), 4 (26, D-095) and 5 (21, D-097).
-    assert len(batch) == 159
+    # Batches 1 (50, D-087), 2 (36, D-090), 3 (26, D-093), 4 (26, D-095) and 5 (21, D-097), plus the
+    # affinity ruleset's 11 elemental martial skills (MA.S3, D-140).
+    assert len(batch) == 170
     shown = skill_words(_new("cutpurse").state, RULES.data, "pick_the_dark")
     assert shown.endswith("Shadow slides into a lock or under a latch and turns it from inside.")
     assert "Outside fights: open, cross." in shown

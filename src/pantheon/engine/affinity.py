@@ -7,9 +7,11 @@ Engine rules branch on `on(state)`; the ruleset is compared by name only here an
 
 from __future__ import annotations
 
+from typing import cast
+
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.world.schemas import AffinityRules, GameData, Stat
+from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
 
 AFFINITY = "affinity"
 
@@ -67,6 +69,18 @@ def rite(sim: Simulation, innate: str) -> None:
             "affinity_woke",
             {"affinity": a, "value": values[a], "rank": band(rules, values[a]), "reason": "rite"},
         )
+    for a in (innate, second):
+        grant_kit(sim, a)
+
+
+def grant_kit(sim: Simulation, name: str) -> None:
+    """An affinity's core kit comes with it when it wakes: each of its 2 everyday skills not already held, at
+    rank 1 (MA.S3b, D-142). The class ruleset never calls this."""
+    skills = {s.id: s for s in sim.rules.data.skills}
+    for skill_id in sim.rules.data.affinity_kits.get(name, ()):
+        if skill_id not in sim.state.skills:
+            rarity = skills[skill_id].rarity
+            sim.emit("skill_gained", {"skill": skill_id, "rank": 1, "rarity": rarity, "kit": name})
 
 
 def _top_two(state: GameState) -> list[str]:
@@ -89,3 +103,232 @@ def stat_gains(state: GameState, data: GameData) -> dict[Stat, int]:
         stat = stat_of[affinity]
         gains[stat] = gains.get(stat, 0) + amount
     return gains
+
+
+def value_cap(state: GameState, rules: AffinityRules) -> int:
+    """The highest value an affinity may reach at the character's tier (Tier 1: 49)."""
+    caps = rules.value_cap_by_tier
+    return caps[min(max(1, state.tier), len(caps)) - 1]
+
+
+def awake_cap(state: GameState, rules: AffinityRules) -> int:
+    """How many affinities may be awake: the tier plus 2 (3 at Tier 1)."""
+    return rules.awake_cap.base + rules.awake_cap.per_tier * max(1, state.tier)
+
+
+def cap_refusal(state: GameState, data: GameData, name: str) -> str | None:
+    """Why an affinity's value cannot rise now, or None."""
+    rules = data.affinity_rules
+    cap = value_cap(state, rules)
+    if state.affinity_values.get(name, 0) >= cap:
+        return f"{data.affinities.label(name)} is at its Tier {max(1, state.tier)} cap of {cap}"
+    return None
+
+
+def raise_value(sim: Simulation, name: str, tenths: int, reason: str) -> None:
+    """Add tenths to an affinity, awake or hidden: whole points move to the value up to the tier cap, the
+    rank follows for an awake one, and any hidden value that reaches `awake_at` wakes while there is room.
+    Use (`use`) and rift (`rift`) growth count toward the day's cap; shards don't (Build rules)."""
+    state, rules = sim.state, sim.rules.data.affinity_rules
+    cap = value_cap(state, rules)
+    points, rest = divmod(state.affinity_tenths.get(name, 0) + tenths, 10)
+    value = min(cap, state.affinity_values.get(name, 0) + points)
+    if value == cap:
+        rest = 0
+    grown = grown_today(state, name)
+    grown += tenths if reason in ("use", "rift") else 0
+    rank = band(rules, value) if name in state.affinities else None
+    sim.emit(
+        "affinity_value_changed",
+        {
+            "affinity": name,
+            "value": value,
+            "tenths": rest,
+            "rank": rank,
+            "reason": reason,
+            "day": state.day,
+            "grown": grown,
+        },
+    )
+    maybe_wake(sim, reason)
+
+
+def maybe_wake(sim: Simulation, reason: str) -> None:
+    """Every hidden value at `awake_at` or more wakes, lowest id first, while the awake count is under the
+    cap; the rest wait for a tier rise, when `level_up` calls this again (MA.S5)."""
+    state, rules = sim.state, sim.rules.data.affinity_rules
+    waiting = sorted(
+        a for a, v in state.affinity_values.items() if v >= rules.awake_at and a not in state.affinities
+    )
+    for name in waiting:
+        if len(state.affinities) >= awake_cap(state, rules):
+            return
+        value = state.affinity_values[name]
+        sim.emit(
+            "affinity_woke", {"affinity": name, "value": value, "rank": band(rules, value), "reason": reason}
+        )
+        grant_kit(sim, name)
+
+
+def grown_today(state: GameState, name: str) -> int:
+    """Tenths an affinity has grown today by use and rift floors (the daily cap's count)."""
+    return state.affinity_grown.get(name, 0) if state.affinity_day == state.day else 0
+
+
+def raise_daily(sim: Simulation, name: str, tenths: int, reason: str) -> None:
+    """Raise a value by use or a rift floor, cut to what is left of the day's cap (MA.S5). Nothing happens
+    once the cap is reached or the value is at its tier cap; a gain the tier cap clips still counts."""
+    state, rules = sim.state, sim.rules.data.affinity_rules
+    tenths = min(tenths, rules.growth.daily_cap_tenths - grown_today(state, name))
+    if tenths <= 0 or state.affinity_values.get(name, 0) >= value_cap(state, rules):
+        return
+    raise_value(sim, name, tenths, reason)
+
+
+def aptitude_tenths(state: GameState, rules: AffinityRules, name: str) -> int:
+    """Tenths one clean use grows: the base times 1 + start x 2 % (start 18: 13), in integers."""
+    start = state.affinity_start.get(name, 0)
+    base = rules.growth.tenths_per_clean_use
+    return base * (100 + start * rules.aptitude_percent_per_start_point) // 100
+
+
+def growth_affinity(state: GameState, data: GameData, skill: Skill) -> str | None:
+    """The affinity a clean use grows: the skill's own, or a mapped martial skill's highest awake mapped
+    value (ties: lower id); None when it has neither."""
+    if skill.affinity is not None:
+        return skill.affinity if skill.affinity in state.affinity_values else None
+    mapped = [a for a in data.martial_affinities.get(skill.id, ()) if a in state.affinities]
+    if not mapped:
+        return None
+    return min(mapped, key=lambda a: (-state.affinity_values.get(a, 0), a))
+
+
+def grow(sim: Simulation, skill: Skill) -> None:
+    """A clean use of a skill on this ruleset grows its affinity (J7); other rulesets are untouched."""
+    state = sim.state
+    if not on(state):
+        return
+    name = growth_affinity(state, sim.rules.data, skill)
+    if name is not None:
+        raise_daily(sim, name, aptitude_tenths(state, sim.rules.data.affinity_rules, name), "use")
+
+
+def rift_floor(sim: Simulation, rift_affinity: str | None) -> None:
+    """A cleared rift floor raises the rift's affinity, within the same daily cap as use (MA.S5)."""
+    if not on(sim.state) or rift_affinity is None or rift_affinity not in sim.state.affinity_values:
+        return
+    raise_daily(sim, rift_affinity, sim.rules.data.affinity_rules.rift_floor_points * 10, "rift")
+
+
+def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -> str | None:
+    """Why a character on the affinity ruleset may not learn a skill it does not hold, or None. The gate is
+    the value `rarity_gate` names for the rarity; a skill's `classes` are ignored; `cut`, `path` and
+    `evolution` skills are never learnable; Epic and above wait for a later phase (Design, Learning)."""
+    if skill.cut:
+        return f"{skill.name} is no longer taught"
+    if skill.path is not None or skill.evolution is not None:
+        return f"{skill.name} is not learnable on the affinity rules"
+    gate = data.affinity_rules.rarity_gate.get(cast(Rarity, rarity))
+    if gate is None:
+        return f"a {rarity} skill cannot be learned on the affinity rules yet"
+    names = gating(data, skill)
+    if not names:  # A skill with no affinity and no mapping: anyone, Common only.
+        return None if rarity == "common" else f"{skill.name} is taught at Common only"
+    if any(a in state.affinities and state.affinity_values.get(a, 0) >= gate for a in names):
+        return None
+    return f"needs {' or '.join(data.affinities.label(a) for a in names)} {gate}"
+
+
+def gating(data: GameData, skill: Skill) -> tuple[str, ...]:
+    """The affinities that gate a skill on this ruleset: its own, or a martial skill's mapped ones (MA.S3)."""
+    if skill.affinity is not None:
+        return (skill.affinity,)
+    return data.martial_affinities.get(skill.id, ())
+
+
+def mapped_rank(state: GameState, data: GameData, skill: Skill) -> int | None:
+    """For a mapped martial skill on this ruleset, the highest awake mapped rank, at least 1 so a held one
+    keeps rank cap 1 (Build rules); None for any other skill or ruleset."""
+    if not on(state) or skill.affinity is not None or skill.id not in data.martial_affinities:
+        return None
+    return max(1, max(state.affinities.get(a, 0) for a in data.martial_affinities[skill.id]))
+
+
+def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
+    """A Common skill of an awake affinity the character can learn now, for `ledger_offers`."""
+    return (
+        skill.rarity == "common"
+        and skill.affinity in state.affinities
+        and skill.id not in state.skills
+        and learn_refusal(state, data, skill, skill.rarity) is None
+    )
+
+
+# MA.S4: weaves. A weave adds signatures of the skill's own affinity to one cast (spec J6, Design "Weaves").
+
+
+HIT_FORMS = ("bolt", "strike")
+
+
+def own_signatures(data: GameData, skill: Skill) -> tuple[str, ...]:
+    """The signatures a skill already carries. A Bolt or Strike with none puts its element's plain condition
+    on a clean hit (`magic.hit_conditions`); that counts as the matching signature, so a weave adds to it
+    instead of replacing it (D-139)."""
+    if skill.effects or skill.form not in HIT_FORMS or skill.affinity is None:
+        return tuple(skill.effects)
+    plain = {c.id for c in data.conditions if skill.affinity in c.applied_by}
+    found = next(
+        (
+            e.id
+            for e in data.effects
+            if e.affinity == skill.affinity
+            and not e.id.startswith("own_")
+            and e.kind == "condition"
+            and e.params.get("condition") in plain
+            and not e.params.get("when")
+        ),
+        None,
+    )
+    return (found,) if found else ()
+
+
+def weave_refusal(state: GameState, data: GameData, skill: Skill, ids: list[str]) -> str | None:
+    """Why these change ids cannot be woven into this skill, or None. `tools` adds the form check, since
+    which kinds a form carries lives in `effects`, which this module cannot import (it imports `talents`)."""
+    if not on(state):
+        return "a weave needs the affinity rules"
+    if skill.affinity is None:
+        return f"{skill.name} has no affinity to weave"
+    label = data.affinities.label(skill.affinity)
+    if len(set(ids)) != len(ids):
+        return "each change can be woven once"
+    rows = []
+    for effect_id in ids:
+        row = data.effect_of(effect_id)
+        if row is None or effect_id.startswith("own_"):
+            return f"{effect_id} is not a change {label} can weave"
+        if row.affinity != skill.affinity:
+            return (
+                f"{row.name} is {data.affinities.label(row.affinity)}'s; {skill.name} weaves only {label}'s"
+            )
+        if effect_id in own_signatures(data, skill):
+            return f"{skill.name} already has {row.name}"
+        rows.append(row)
+    rank = state.affinities.get(skill.affinity, 0)
+    if len(ids) > rank:
+        return f"{label} at rank {rank} weaves at most {rank} change{'s' if rank != 1 else ''} at once"
+    terms = data.affinity_rules.weave
+    if sum(1 for r in rows if r.kind == "bonus") > terms.max_bonus_kind:
+        most = "one" if terms.max_bonus_kind == 1 else str(terms.max_bonus_kind)
+        return f"a weave takes at most {most} boost (bonus kind)"
+    return None
+
+
+def weave_extra(rules: AffinityRules, cost: int, changes: int) -> int:
+    """The weave's added cost: a share of the cost per change, rounded up once (Build rules, Integer math)."""
+    return -(-cost * rules.weave.cost_percent_per_change * changes // 100)
+
+
+def weave_risk(rules: AffinityRules, changes: int) -> int:
+    """The chance, in percent, that the weave lands a light backlash row."""
+    return min(100, rules.weave.risk_percent_per_change * changes)
