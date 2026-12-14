@@ -56,8 +56,8 @@ from pantheon.engine.progression import (
     evolution_options,
     gain_xp,
     level_up,
+    rank_cap,
     settle_levels,
-    skill_rank_cap,
 )
 from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
@@ -1340,7 +1340,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
         )
     rank = held.get(skill, 0)
     used = skill_data(state, data, skill)
-    cap = skill_rank_cap(state, used.affinity if used else None)
+    cap = rank_cap(state, data, used)
     if rank >= cap:
         raise Rejected(f"{skill} is at its cap of {cap} for now")
     _count(sim, "train", 1, "training happens once a turn")
@@ -1465,7 +1465,7 @@ def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict
     amount = injury.amount
     if injury.skill:
         used = skill_data(state, sim.rules.data, injury.skill)
-        cap = skill_rank_cap(state, used.affinity if used else None)
+        cap = rank_cap(state, sim.rules.data, used)
         amount = max(0, min(amount, cap - state.skills.get(injury.skill, 0)))
     payload = {
         "index": args.injury,

@@ -206,7 +206,9 @@ _TABLES = (
     "branches",
 )
 
-_LATER_TABLES = ("titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival")  # M3.5 canon batches; optional.
+_LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map (MA.S3); optional.
+    "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities",
+)
 
 
 def load_data(folder: Path) -> GameData:
@@ -224,6 +226,21 @@ def load_data(folder: Path) -> GameData:
         raise CanonError(f"{folder}: {exc}") from exc
     _check_references(data, folder)
     return data
+
+
+def _martial_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every mapped skill is a martial skill with no affinity, naming 1 or 2 named affinities (MA.S3)."""
+    skills = {s.id: s for s in data.skills}
+    problems: list[str] = []
+    for skill_id, names in data.martial_affinities.items():
+        skill = skills.get(skill_id)
+        if skill is None or skill.affinity is not None or skill.form not in _MARTIAL_FORMS or skill.cut:
+            problems.append(f"martial_affinities: {skill_id} is not a martial skill with no affinity")
+            continue
+        if not 1 <= len(names) <= 2 or len(set(names)) != len(names):
+            problems.append(f"martial_affinities: {skill_id} must name 1 or 2 different affinities")
+        problems += [f"martial_affinities: {skill_id} names unknown affinity {a}" for a in names if a not in affinities]
+    return problems
 
 
 def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
@@ -581,6 +598,7 @@ def _check_references(data: GameData, folder: Path) -> None:
             ]
     if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
+    problems += _martial_problems(data, affinities)
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [

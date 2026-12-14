@@ -168,11 +168,27 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
     gate = data.affinity_rules.rarity_gate.get(cast(Rarity, rarity))
     if gate is None:
         return f"a {rarity} skill cannot be learned on the affinity rules yet"
-    if skill.affinity is None:  # Until MA.S3 maps them: anyone, Common only.
-        return None if rarity == "common" else f"{skill.name} is taught at Common only for now"
-    if skill.affinity not in state.affinities or state.affinity_values.get(skill.affinity, 0) < gate:
-        return f"needs {data.affinities.label(skill.affinity)} {gate}"
-    return None
+    names = gating(data, skill)
+    if not names:  # A skill with no affinity and no mapping: anyone, Common only.
+        return None if rarity == "common" else f"{skill.name} is taught at Common only"
+    if any(a in state.affinities and state.affinity_values.get(a, 0) >= gate for a in names):
+        return None
+    return f"needs {' or '.join(data.affinities.label(a) for a in names)} {gate}"
+
+
+def gating(data: GameData, skill: Skill) -> tuple[str, ...]:
+    """The affinities that gate a skill on this ruleset: its own, or a martial skill's mapped ones (MA.S3)."""
+    if skill.affinity is not None:
+        return (skill.affinity,)
+    return data.martial_affinities.get(skill.id, ())
+
+
+def mapped_rank(state: GameState, data: GameData, skill: Skill) -> int | None:
+    """For a mapped martial skill on this ruleset, the highest awake mapped rank, at least 1 so a held one
+    keeps rank cap 1 (Build rules); None for any other skill or ruleset."""
+    if not on(state) or skill.affinity is not None or skill.id not in data.martial_affinities:
+        return None
+    return max(1, max(state.affinities.get(a, 0) for a in data.martial_affinities[skill.id]))
 
 
 def learnable(state: GameState, data: GameData, skill: Skill) -> bool:

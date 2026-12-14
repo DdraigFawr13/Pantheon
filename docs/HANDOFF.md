@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-14 **MA.S3 martial skills on every affinity** (D-140, PR pending): on the affinity rules the 59 learnable plain Strike, Guard and Move skills are gated by 1 or 2 mapped affinities (`world/data/martial_affinities.yaml`); 11 new elemental martial skills (Frostbite Cut, Bloodletting Cut and so on). Next: slice **MA.S3b core kits** (owner's round `questions-core-1`, 2026-12-14: each affinity's 2 listed basics come free when it wakes, kits as listed, all four defaults stand; note: also add a few cheap learnable Common basics that are not innate); **MA.S4** weaves runs beside it; **MA.S5** can start.
 - 2026-12-13 **MA.S2 learning by shard and teacher** (D-138, PR #124): on the affinity rules a skill shard or teacher needs the value gate (Common 10, Uncommon 25, Rare 50); an affinity shard adds 10 to any value, awake or hidden, up to the tier cap (Tier 1: 49) and wakes a hidden one with room (3 awake at Tier 1); new tool `name_teacher` and `train teacher=` (fee paid up front); `ledger_offers` switch built, off. Next: **MA.S3** needs a content form (martial mapping and new skill names) first; **MA.S4** needs a mock-up first.
-- 2026-12-13 **MA.S1 the rite and the affinity ruleset** (D-137, PR #123, b102834): `ruleset: affinity` at creation (`session create --ruleset affinity`, the Table page's Rules field, the third road in `pantheon play`); the rite rolls 19 values, wakes two, offers one Common pick per awake affinity; only awake values show (sheet, screen, Ledger). New canon `world/data/affinity_rules.yaml` and a rite line per people. Next: **MA.S2** (shard and teacher learning); S4's mock-up may start beside it.
 
 ## Next
 
