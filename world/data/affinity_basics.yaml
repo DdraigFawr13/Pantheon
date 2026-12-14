@@ -1,0 +1,23 @@
+# Cheap learnable basics (MA.S3b, D-142; owner's rounds questions-core-2 and -3, 2026-12-14). On the affinity ruleset each is
+# a Common skill of its affinity taught by a named teacher at `teacher.basic_fee_silver_per_day`, or absorbed from a
+# skill shard that names it; it is never free, never in the rite's pick, and never in random or bought shard draws.
+# The class ruleset can't learn them.
+flame: [ember_keep, smoulder]
+frost: [rime_sign, snowstride]
+tide: [dowse, fish_call]
+storm: [weather_eye, charged_grip]
+wind: [gust, scentscatter]
+stone: [stone_flick, firm_ground]
+iron: [assayers_touch, lockfeel]
+growth: [greenfind, green_remedy]
+beast: [wolfs_ear, beastcalm]
+light: [sun_clock, glimmer]
+shadow: [shadecloak, shutter_shade]
+life: [freshen, small_mending]
+death: [deaths_tale, gravecalm]
+mind: [clear_mind, mindnote]
+song: [bellcall, worksong]
+binding: [thread_seal, knotread]
+space: [waymark, lightpack]
+blood: [bloodread, blood_bar]
+spirit: [spiritward, spirit_offering]
