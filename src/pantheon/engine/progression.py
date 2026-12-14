@@ -395,6 +395,8 @@ def level_up(sim: Simulation) -> None:
         },
     )
     talents.gain_facets(sim, old_tier)
+    if affinity.on(state) and state.tier > old_tier:  # The awake cap grew: a waiting value wakes (MA.S5).
+        affinity.maybe_wake(sim, "tier")
     offer_paths(sim)  # Before the skill offer, as the spec orders.
     if not sim.state.path_offers:
         offer_skills(sim)  # With a path offer open, `choose_path` makes this offer (D-101 (3)).

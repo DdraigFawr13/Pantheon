@@ -1,4 +1,4 @@
-"""MA.S3b: each affinity's core kit (owner's round questions-core-1, 2026-12-14; D-141)."""
+"""MA.S3b: each affinity's core kit (owner's round questions-core-1, 2026-12-14; D-142)."""
 
 import shutil
 from pathlib import Path

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import affinity, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -467,6 +467,7 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
     )
     if outcome in CLEAN:
         grant_insight(sim, skill)
+        affinity.grow(sim, skill)  # The affinity ruleset only (MA.S5, J7).
     maybe_offer_discovery(sim)
 
 

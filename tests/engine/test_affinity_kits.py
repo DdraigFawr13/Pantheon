@@ -1,4 +1,4 @@
-"""MA.S3b: an affinity's core kit comes free when it wakes (owner's round questions-core-1; D-141)."""
+"""MA.S3b: an affinity's core kit comes free when it wakes (owner's round questions-core-1; D-142)."""
 
 from pantheon.engine.progression import absorb_shard
 from pantheon.engine.state import GameState, apply_event
