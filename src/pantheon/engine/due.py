@@ -33,6 +33,7 @@ def precondition_view(state: GameState, data: GameData) -> dict[str, Any]:
         "clock": {c.id: clock_value(state, data, c.id) for c in data.clocks},
         "hook": {str(h.id): {"resolved": h.resolved} for h in state.hooks},
         "beat": dict(state.beats),
+        "way": dict(state.beat_ways),
     }
 
 
@@ -46,7 +47,7 @@ def _path_problem(path: str, state: GameState, data: GameData, own_id: int) -> s
         return None if rest in data.god_ids() or rest in data.faction_ids() else f"no god or faction {rest}"
     if head == "clock":
         return None if rest in {c.id for c in data.clocks} else f"no clock {rest}"
-    if head == "beat" and rest and "." not in rest:
+    if head in ("beat", "way") and rest and "." not in rest:
         return None
     if head == "hook":
         number, _, field = rest.partition(".")
@@ -55,7 +56,8 @@ def _path_problem(path: str, state: GameState, data: GameData, own_id: int) -> s
         return None if 1 <= int(number) < own_id else f"no hook {number}"
     return (
         f"{path} is not a path a due can read (tier, level, day, place, region, flags.<key>, standing.<id>, "
-        'clock.<id>, hook.<id>.resolved, beat.<id>); write text values in quotes, as place == "cinder_ford"'
+        "clock.<id>, hook.<id>.resolved, beat.<id>, way.<id>); write text values in quotes, "
+        'as place == "cinder_ford"'
     )
 
 

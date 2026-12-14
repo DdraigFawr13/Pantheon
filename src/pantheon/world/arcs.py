@@ -47,12 +47,19 @@ def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[st
     arc_ids = [a.id for a in arcs]
     problems += [f"arc {i}: id used twice" for i in sorted({i for i in arc_ids if arc_ids.count(i) > 1})]
     known_beats = set(beat_ids) | others
+    with_ways = {b.id for a in arcs for b in a.beats if b.ways}
     regions = {r.id for r in data.regions.regions}
     for arc in arcs:
         if arc.region not in regions:
             problems.append(f"arc {arc.id}: unknown region {arc.region}")
         for beat in arc.beats:
-            problems += [f"beat {beat.id}: {p}" for p in _when_problems(beat.when, data, known_beats)]
+            problems += [f"beat {beat.id}: {p}" for p in _when_problems(beat.when, data, known_beats, with_ways)]
+            way_ids = [w.id for w in beat.ways]
+            problems += [f"beat {beat.id}: way {i} used twice" for i in sorted({i for i in way_ids if way_ids.count(i) > 1})]
+            if len(way_ids) == 1:
+                problems.append(f"beat {beat.id}: one way is no choice; give two or more, or none")
+            for taken in beat.ways:
+                problems += [f"beat {beat.id} way {taken.id}: {p}" for p in _effect_problems(taken.effects, data, registered_flags)]
             named = (("on_done", beat.on_done), ("on_failed", beat.on_failed), ("on_missed", beat.on_missed))
             for name, effects in named:
                 if effects is not None:
@@ -76,7 +83,7 @@ def clock_problems(data: GameData, registered_flags: set[str]) -> list[str]:
     return problems
 
 
-def _when_problems(text: str, data: GameData, beats: set[str]) -> list[str]:
+def _when_problems(text: str, data: GameData, beats: set[str], with_ways: set[str]) -> list[str]:
     try:
         node = parse(text)
     except GateError as exc:
@@ -94,9 +101,11 @@ def _when_problems(text: str, data: GameData, beats: set[str]) -> list[str]:
             continue
         if head == "beat" and rest in beats:
             continue
+        if head == "way" and rest in with_ways:
+            continue
         problems.append(
             f"when reads {path}, which is not tier, level, day, place, region, flags.<key>, a known "
-            "standing.<id>, clock.<id> or beat.<id>"
+            "standing.<id>, clock.<id>, beat.<id> or way.<id> of a beat with ways"
         )
     return problems
 

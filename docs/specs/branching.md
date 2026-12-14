@@ -63,7 +63,7 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 - **S3** One way back every turn (D4). Check: `test_m4_five_turns_off_thread_still_offer_way_back`. Built (D-145).
 - **S4** Clocks that matter (D5) and session forks (D7). Check: `test_m4_forks_diverge_in_clocks_and_beats`. Built (D-146).
 - **S5** Oath conflicts (D6), with a mock-up of the forced-choice menu for the owner first (VER-06). Built (D-147).
-- **S6** The first arc: a spoiler-free outline on a form for the owner, then the beats in `world/arcs/` as a `canon:` change checked by a reviewer agent (one short arc in the Ford Reaches, 5 to 8 beats; each beat has at least two ways through with different lasting effects, and at least one beat moves the world whether or not the player engages, D-135 (2)).
+- **S6** The first arc: a spoiler-free outline on a form for the owner, then the beats in `world/arcs/` as a `canon:` change checked by a reviewer agent (one short arc in the Ford Reaches, 5 to 8 beats; each beat has at least two ways through with different lasting effects, and at least one beat moves the world whether or not the player engages, D-135 (2)). Built (D-148).
 
 ## Answered (form round `questions-m4-1`, D-135)
 

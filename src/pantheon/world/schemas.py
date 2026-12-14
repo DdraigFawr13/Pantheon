@@ -849,6 +849,15 @@ class Rival(_Strict):
     rumours: tuple[str, ...] = ()
 
 
+class BeatWay(_Strict):
+    """One way through a beat (M4.S6, D-135 (2)): `record_beat` done with this way runs `on_done`, then these
+    effects. A later beat may read the way taken as `way.<beat id>`."""
+
+    id: str = Field(pattern=_ID)
+    text: str = Field(min_length=1)  # One line for the narrator: what the player does.
+    effects: BeatEffects = Field(default_factory=BeatEffects)
+
+
 class Beat(_Strict):
     """One authored beat of an arc: due when `when` holds, missed `expires` days later (None: never)."""
 
@@ -859,6 +868,7 @@ class Beat(_Strict):
     on_done: BeatEffects = Field(default_factory=BeatEffects)
     on_failed: BeatEffects | None = None  # None: a failed beat runs `on_missed`.
     on_missed: BeatEffects = Field(default_factory=BeatEffects)
+    ways: tuple[BeatWay, ...] = ()  # With ways, done needs one of them (M4.S6).
 
 
 class Arc(_Strict):

@@ -199,12 +199,15 @@ def _beat_lines(state: GameState, data: GameData) -> list[str]:
     lines = [
         "Story beats due, most urgent first. Offer each when the scene allows and never force one; the "
         "player may walk away. When one plays out, call record_beat with its id: done after a check that "
-        "paid off or a won fight this turn, or failed. One left past its time happens off-screen."
+        "paid off or a won fight this turn, with the way the player took when it lists ways, or failed. "
+        "One left past its time happens off-screen."
     ]
     for arc, beat in found:
         left = arcs.days_left(state, beat)
         when = "no end" if left is None else {0: "last day", 1: "1 day left"}.get(left, f"{left} days left")
         lines.append(f"- Beat {beat.id} ({arc.name}, DUE, {when}): {beat.brief}")
+        if beat.ways:
+            lines.append("  Ways through: " + "; ".join(f"{w.id} ({w.text})" for w in beat.ways))
     return lines
 
 

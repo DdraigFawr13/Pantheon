@@ -1,11 +1,12 @@
 """M4.S3 (D-135, D-145, spec branching.md D4): one way back every turn, checked by the engine."""
 
+import dataclasses
 from typing import Any
 
 from pantheon.engine import wayback
 from pantheon.engine.due import mark_due
 from pantheon.engine.state import GameState
-from pantheon.engine.timeline import Simulation
+from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.wayback import way_back
 from pantheon.llm.client import LLMReply
@@ -18,7 +19,10 @@ from tests.narrator.test_loop import ACTIONS, WORDS, call, sworn_state, tools
 from tests.test_m4_arcs import ARC_WORLD, DATA, _due_toll, _sim
 
 assert WORLD.data is not None
-CANON = WORLD.data
+# The hook tests run in canon without its arcs: a due canon beat would lead the way back (beat before hook).
+CANON = WORLD.data.model_copy(update={"arcs": ()})
+HOOK_WORLD = dataclasses.replace(WORLD, data=CANON)
+HOOK_RULES = Rules(CANON, RULES.flag_setters)
 
 
 def _play(state: GameState, rng: dict[str, Any], turn: int, *scribe: LLMReply) -> Any:
@@ -27,7 +31,7 @@ def _play(state: GameState, rng: dict[str, Any], turn: int, *scribe: LLMReply) -
         LLMReply(text=f"The road runs on under a grey sky; the {WORDS[turn]} mile marker leans in the mud."),
         *scribe,
     ]
-    return take_turn(MockClient(script), WORLD, RULES, state, rng, [], f"Action {turn}", turn)
+    return take_turn(MockClient(script), HOOK_WORLD, HOOK_RULES, state, rng, [], f"Action {turn}", turn)
 
 
 def _due_hook() -> tuple[GameState, dict[str, Any], str]:
@@ -72,7 +76,7 @@ def test_m4_five_turns_off_thread_still_offer_way_back() -> None:
     state, rng, thread = _due_hook()
     led = [*ACTIONS[:2], {"label": "Go and find the ferryman", "leads_to": thread}]
     for turn in range(3, 8):  # Five turns spent on other things.
-        material = due_material(state, WORLD)
+        material = due_material(state, HOOK_WORLD)
         assert f"Way back: {thread}" in material
         outcome = _play(
             state,
@@ -94,7 +98,7 @@ def test_m4_five_turns_off_thread_still_offer_way_back() -> None:
 def test_an_outage_keeps_the_old_menu_and_adds_the_way_back() -> None:
     state, rng, thread = _due_hook()
     old = [a.label for a in state.suggested]
-    outcome = take_turn(MockClient([None] * 6), WORLD, RULES, state, rng, [], "Action 3", 3)
+    outcome = take_turn(MockClient([None] * 6), HOOK_WORLD, HOOK_RULES, state, rng, [], "Action 3", 3)
     assert outcome.is_fallback
     assert [a.label for a in outcome.state.suggested][:3] == old[:3]
     assert outcome.state.suggested[-1].leads_to == thread and len(outcome.state.suggested) == 4
