@@ -17,6 +17,7 @@ from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.engine.tools import known_weave_rows, weavable
 from pantheon.engine.traits import trait_of
+from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
 from pantheon.sealed import trace
 from pantheon.world.loader import World
@@ -284,6 +285,12 @@ def due_material(state: GameState, world: World) -> str:
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
     lines += _beat_lines(state, world.data)
+    thread = way_back(state, world.data)
+    if thread is not None:  # The engine checks that one action leads here (M4.S3, D-145).
+        lines.append(
+            f"Way back: {thread.id}, {thread.line}. Exactly one suggested action leads toward it in the "
+            f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
+        )
     open_hooks = [h for h in state.hooks if not h.resolved]
     shown = open_hooks[-_MAX_HOOKS_SHOWN:]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
