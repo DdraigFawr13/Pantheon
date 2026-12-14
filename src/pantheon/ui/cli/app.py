@@ -498,8 +498,11 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     """Overspending's cost (magic S4): the roll, then the body's toll in the skill's affinity's words."""
     skill = next((s for s in data.skills if s.id == p["skill"]), None) if data is not None else None
     name = skill.name if skill is not None else p["skill"].replace("_", " ")
-    odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
-    head = f"[bold]Backlash[/bold] from {name} ({odds})"
+    if p.get("source") == "weave":  # A weave's light risk (MA.S4): no overspend, never an Injury.
+        head = f"[bold]Backlash[/bold] from the weave on {name}"
+    else:
+        odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
+        head = f"[bold]Backlash[/bold] from {name} ({odds})"
     if p["row"] == "none":
         return f"{head}: no harm done"
     table = data.backlash if data is not None else None
@@ -822,6 +825,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Overspent {p['skill']}: Injury risk {odds_band(p['chance'])}")
             case "backlash_rolled":
                 lines.append(_backlash_line(p, data))
+            case "weave_cast":  # MA.S4: the changes woven into this one use.
+                rows = [data.effect_of(i) for i in p["effects"]] if data is not None else []
+                changes = [row.name for row in rows if row is not None] or list(p["effects"])
+                woven = skills.get(p["skill"]) or str(p["skill"])
+                lines.append(f"Woven: {' + '.join([woven, *changes])}.")
             case "form_applied" if _form_line(p, skills):
                 lines.append(_form_line(p, skills) or "")
             case "condition_applied" if p.get(

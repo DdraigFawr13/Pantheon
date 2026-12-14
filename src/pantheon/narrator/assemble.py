@@ -15,6 +15,7 @@ from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.tools import known_weave_rows, weavable
 from pantheon.engine.traits import trait_of
 from pantheon.memory import budget
 from pantheon.sealed import trace
@@ -99,6 +100,18 @@ def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
     return {"trade": view}
 
 
+def _weave_view(state: GameState, data: GameData) -> dict[str, Any]:
+    """What a weave may add, per awake affinity, and the weaves already cast (MA.S4): the ids `fight_move`
+    and `cast` take in `weave`. A skill weaves only its own affinity's changes, up to that affinity's rank."""
+    return {
+        "weaves": {
+            label: {i: f"{name}: {rule}" for i, name, rule in rows}
+            for label, rows in weavable(state, data).items()
+        },
+        "known_weaves": [row["label"] for row in known_weave_rows(state, data)],
+    }
+
+
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
@@ -137,6 +150,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "downed": state.downed,
         "affinities": state.affinities,
         **({"ruleset": "affinity", "affinity_values": affinity.awake(state)} if affinity.on(state) else {}),
+        **(_weave_view(state, data) if data and affinity.on(state) else {}),
         "skills": state.skills,
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
         "oaths": oath_view(state, data) if data else state.oaths,

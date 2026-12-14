@@ -231,6 +231,7 @@ Schema: `AffinityRules` in `world/schemas.py`, loaded by `world/loader.py` as a 
 - **Checks that fail now:** J6.
 - **Files:** the cast-weave list mock-up (`ui-mockups`) first; `engine/affinity.py`: `weave_check`, `weave_price`; `engine/tools.py`: `weave`, `confirmed`, the preview; `engine/traits.py`: `skill_data`'s woven copy; `engine/magic.py`: the shared backlash row helper, the "Woven" bonus; `engine/combat.py`: clear the fight's weave in `_end_exchange`; `engine/state.py`: `known_weaves`, `Fight` fields; `narrator/assemble.py`: signature lists; `ui/cli/session.py`, `ui/cli/app.py`, `docs/play/pantheon-table.html`: the list and `session weave <n>`; tests.
 - **Waits on:** MA.S1 (independent of S2 and S3).
+- **Mock-up (approved 2026-12-14):** https://claude.ai/artifact/BEfeHuHrTBZNGKzrvNwwyw. Built as D-139: the tap is `session begin "weave <n>"` (the page sends `Pantheon move: weave <n>`), not a new `session weave` command.
 
 ### MA.S5 Growth by use and rift floors
 

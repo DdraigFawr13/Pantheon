@@ -12,7 +12,7 @@ from typing import Any
 
 from pantheon.engine.checks import Outcome, odds_band
 from pantheon.engine.state import GameState
-from pantheon.engine.tools import check_preview
+from pantheon.engine.tools import check_preview, weave_text
 from pantheon.world.schemas import GameData
 
 ODDS_MARKER = re.compile(r"<<ODDS (\d+)>>")  # Where the engine prints an approach's odds (D-050).
@@ -21,8 +21,9 @@ _LOCKED = ("difficulty", "challenge_tier")
 
 
 def needs_preview(check: dict[str, Any]) -> bool:
-    """Only Hard checks or harder wait for the player to go ahead; Routine ones roll at once (D-051)."""
-    return check.get("difficulty") != "routine"
+    """Only Hard checks or harder wait for the player to go ahead; Routine ones roll at once (D-051).
+    A weave always waits: its price is shown first (MA.S4)."""
+    return bool(check.get("weave")) or check.get("difficulty") != "routine"
 
 
 def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
@@ -53,6 +54,8 @@ def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    if check.get("weave"):
+        return weave_text(state, data, check)  # Price, odds and the backlash risk, as words (MA.S4).
     return f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
 
 

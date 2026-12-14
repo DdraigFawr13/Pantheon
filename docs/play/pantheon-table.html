@@ -418,11 +418,15 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", tag: "TRIAL", odds: "", n: null }, "Pantheon trial"));
+      // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
+      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer, blocked);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
     $("actions").hidden = blocked || naming || !choices.children.length;
+    // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
+    $("own").querySelector("input").placeholder = s.ruleset === "affinity" && s.fight ? "What do you do? Or reshape a spell." : "What do you do?";
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
       preview.append(el("div", "label", "Before you act"), el("div", "pwhat", s.preview.text));
@@ -772,7 +776,17 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     });
     const aff = card("Affinities");
     const values = s.affinity_values || {};
-    aff.append(list(words(s.affinities).map(([a, r]) => `${a[0].toUpperCase() + a.slice(1)}${a in values ? " · " + values[a] : ""} · rank ${r}`), "None yet."));
+    const weavable = s.weavable || {};
+    aff.append(list(words(s.affinities).map(([a, r]) => {
+      const li = el("li", null, `${a[0].toUpperCase() + a.slice(1)}${a in values ? " · " + values[a] : ""} · rank ${r}`);
+      // MA.S4: what this affinity can add to its own skills, and how many at once (its rank).
+      if (weavable[a]) li.append(el("div", "sub", `Weave up to ${r} at once: ${weavable[a].join(", ")}`));
+      return li;
+    }), "None yet."));
+    const weaves = s.ruleset === "affinity" ? card("Weaves you have cast", "Newest first, up to 12. In a fight each is one tap.") : null;
+    if (weaves) weaves.append(list((s.known_weaves || []).map((w) => {
+      const li = el("li", null, w.label); li.append(el("div", "sub", w.price)); return li;
+    }), "None yet. In a fight, type how a spell should change, such as \"make the fire spread\"."));
     const titles = card("Titles");
     titles.append(list(s.titles || [], "No titles yet."));
     const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
@@ -781,7 +795,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
     }
     const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
-    box.append(...[big, who, talent, stats, skills, aff, titles].filter(Boolean));
+    box.append(...[big, who, talent, stats, skills, aff, weaves, titles].filter(Boolean));
     box.classList.toggle("draw", drawBars);
     drawBars = false; // The bars grow once, on the render that opened the sheet.
   }
