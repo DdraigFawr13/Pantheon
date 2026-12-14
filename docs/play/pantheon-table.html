@@ -247,6 +247,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 @keyframes grow { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .roll .rresult, .panel.draw .fill { animation: none !important; } .story { transition: none; } }
 
+/* M4.S5: an Oath clash (mock-up approved 2026-12-14). Two rows, tap one, then confirm; the other Oath's price is red. */
+.clash .choice .rule { color: var(--blood); }
+.clash .choice[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
+.clash .choice[aria-pressed="true"] .label::before { content: "● "; color: var(--brass); }
+.clash .confirm { padding: 10px 16px; justify-self: start; min-height: 44px; }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -275,6 +280,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
   <section class="offer" id="offer" hidden></section>
+  <section class="offer clash" id="clash" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -414,7 +420,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     due.hidden = !groups.length;
 
     const choices = $("choices"); choices.replaceChildren();
-    const blocked = groups.length > 0;
+    const blocked = groups.length > 0 || !!s.oath_clash; // M4.S5: a clash blocks every other move.
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
@@ -424,6 +430,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     }
     if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer, blocked);
+    renderClash(s.oath_clash, groups.length > 0);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
     $("actions").hidden = blocked || naming || !choices.children.length;
     // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
@@ -475,6 +482,30 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     return row;
   }
 
+
+  // M4.S5: an Oath clash (spec D6, canon power_tiers.md "Oath conflict", mock-up approved 2026-12-14).
+  // Keep one Oath, the other is breached; the text box stays hidden, since there is no third way.
+  let clashPick = null;
+  function renderClash(c, blocked) {
+    const box = $("clash"); box.replaceChildren(); box.hidden = !c || blocked;
+    if (!c || blocked) { clashPick = null; return; }
+    if (!c.choices.some((o) => o.id === clashPick)) clashPick = null;
+    box.append(el("h2", null, "Your Oaths clash"), el("div", "gl", c.situation || ""),
+      el("div", "sub", "You can't keep both. Choose the Oath you honour; the other is breached. There is no third way."));
+    const rows = el("div", "choices");
+    c.choices.forEach((o) => {
+      const row = choiceRow({ ...o, n: null, oath: true }, `Pantheon choose: clash ${o.id}`);
+      row.setAttribute("aria-pressed", String(clashPick === o.id));
+      const b = row.querySelector("button.go"); const tap = b.cloneNode(true); b.replaceWith(tap);
+      tap.addEventListener("click", () => { clashPick = o.id; render(); });
+      rows.append(row);
+    });
+    const pick = c.choices.find((o) => o.id === clashPick);
+    const confirm = el("button", "primary confirm", pick ? pick.label.replace(/ \(.*\)$/, "") : "Choose one first");
+    confirm.type = "button"; confirm.disabled = !pick;
+    confirm.addEventListener("click", () => send(`Pantheon choose: clash ${pick.id}`, confirm, pick.label));
+    box.append(rows, confirm);
+  }
 
   // An Oath offer: what the god gives at Sworn, the Burden, and the date it lapses. Only the player swears (D-059).
   function renderOffer(o, blocked) {
@@ -614,7 +645,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (sentAt === null) sentMsg = null;
     const on = sentMsg !== null;
     document.querySelectorAll(".choice[data-msg]").forEach((r) => r.classList.toggle("chosen", on && r.dataset.msg === sentMsg));
-    ["choices", "offer"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
+    ["choices", "offer", "clash"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
     const choosing = on && sentMsg.startsWith("Pantheon choose:") && !$("due").hidden;
     $("due").classList.toggle("locked", choosing);
     $("due").querySelectorAll("button").forEach((b) => { if (choosing) b.disabled = true; });

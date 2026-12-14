@@ -40,9 +40,11 @@ from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
     breaking_price,
+    clash_choices,
     oath_of,
     reached_gifts,
     refuse,
+    settle_clash,
     swear,
 )
 from pantheon.engine.paths import choose_path, path_name, path_style
@@ -647,6 +649,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     lines.append(f"First strike ({p.get('struck_by', 'Oath gift')}): hits doubled")
             case "burden_tested" if p["kept"]:
                 lines.append(f"Burden kept: the {p['oath']}")
+            case "oath_conflict_raised":
+                both = " and the ".join(names["oath"].get(o, o) for o in p["oaths"])
+                lines.append(f"[bold]Your Oaths clash:[/bold] the {both}. Keep one; the other is breached")
+            case "oath_conflict_resolved":
+                kept, lost = (
+                    names["oath"].get(p["kept"], p["kept"]),
+                    names["oath"].get(p["breached"], p["breached"]),
+                )
+                lines.append(f"Clash: you honoured the {kept} over the {lost}.")
             case "oath_breached":
                 lines.append(
                     f"[red bold]Breach:[/red bold] you broke the {p['oath']}. Its gifts are suspended"
@@ -1004,6 +1015,9 @@ def menu_price(world: World, action: Action) -> str:
     return f" [red]({escape(breaking_price(world.data, action.breaks))})[/red]"
 
 
+_CLASH_FIRST = "[yellow]Your Oaths clash: keep one by its number first. There is no third way.[/yellow]"
+
+
 def offer_start(state: GameState) -> int:
     """The Dual Offer's first number: after a fight's moves, or 1 when no list is shown (D-050)."""
     return len(state.suggested) + 1 if state.fight is not None else 1
@@ -1046,7 +1060,9 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
-    choices: list[tuple[str, str]] = []
+    choices: list[tuple[str, str]] = [
+        (f"clash:{c['id']}", c["label"]) for c in clash_choices(state, world.data)
+    ]  # An open Oath clash (M4.S5): keep one, the other is breached.
     if not state.offer_resolved:
         choices += [
             (g, f"Swear the {oaths[gods[g].first_oath].name} to {gods[g].name}") for g in state.opening_gods
@@ -1074,6 +1090,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
     gods = {g.id: g for g in data.gods}
     oaths = {o.id: o for o in data.oaths}
     terms = {"refuse": _REFUSE_TERMS}
+    terms |= {f"clash:{c['id']}": f"{c['rule']}. {c['terms']}" for c in clash_choices(state, data)}
     for god in state.opening_gods:
         oath = oaths[gods[god].first_oath]
         terms[god] = f"Gift: {oath.perk}. Burden: {oath.burden}."
@@ -1122,6 +1139,8 @@ def item_detail(item: Item, growth: int = 0) -> str:
 def settle_offer(sim: Simulation, choice: str) -> str:
     """Make one Oath choice from `offer_choices` and return the line the narrator is told."""
     data = sim.rules.data
+    if choice.startswith("clash:"):
+        return settle_clash(sim, choice.removeprefix("clash:"))
     if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
         result = resolve_offer(sim, choice)
         if result["sworn"]:
@@ -1423,6 +1442,9 @@ class Game:
             if line.lower() == "/quit":
                 self.console.print(_SAVED)
                 return
+            if self.state.clash is not None and not line.startswith("/"):
+                self.console.print(_CLASH_FIRST)  # No third way: the clash is answered first (M4.S5).
+                continue
             chosen_check, breaks = None, None
             if line.isdecimal() and not fighting and breaking_option(self.state) != int(line):
                 self.console.print(_NO_LIST)  # Only the option that breaks an Oath is picked by number.

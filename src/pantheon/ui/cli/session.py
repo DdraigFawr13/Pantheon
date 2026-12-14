@@ -44,6 +44,7 @@ from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
+    clash_choices,
     has_gift,
     reroll,
     rerollable,
@@ -950,6 +951,8 @@ class Session:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         if state.talent_offers:
             due.append("talent: " + ", ".join(_talent_option(data, o) for o in state.talent_offers))
+        if state.clash is not None:  # No third way: the next turn waits for the clash (M4.S5).
+            due.append("clash: " + ", ".join(state.clash))
         return due  # A Talent's name is optional and never due (D-080 (11)).
 
     def choice_groups(self, state: GameState) -> list[dict[str, Any]]:
@@ -1106,9 +1109,14 @@ class Session:
             assert self.world.data is not None
             lapses = format_date(date_of(day + self.world.data.rewards.oath.offer_days))
             out(f"[bold]An Oath is offered.[/bold] Answer by {lapses}, or it lapses ({escape(oath_id)}).")
+        if state.clash is not None:
+            out(f"[bold]Your Oaths clash.[/bold] {escape(state.clash_situation or '')}")
         for number, (choice_id, label) in enumerate(offers, offer_start(state)):
             out(f"  {number}. [bold]{label}[/bold] ({_offer_command(state, choice_id)})")
             out(f"     [dim]{escape(terms[choice_id])}[/dim]")
+        if state.clash is not None:
+            out("  [dim]Keep one Oath first; there is no third way.[/dim]")
+            return
         out("  [dim]Type what you do.[/dim]" if state.fight is None else "  [dim]Or type your own.[/dim]")
 
     def status(self) -> None:
@@ -1157,11 +1165,13 @@ class Session:
         try:
             if kind == "offer":
                 text = settle_offer(sim, choice)
+            elif kind == "clash":  # An Oath clash (M4.S5): keep one Oath, the other is breached.
+                text = settle_offer(sim, f"clash:{choice}")
             elif kind in handlers:
                 handlers[kind](sim, choice)
                 text = ""
             else:
-                raise SessionError(f"Unknown choice {kind}; use offer, {', '.join(handlers)}.")
+                raise SessionError(f"Unknown choice {kind}; use offer, clash, {', '.join(handlers)}.")
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
@@ -1270,7 +1280,11 @@ class Session:
             )
         offers = [
             {"n": n, "id": cid, "label": label, "terms": terms[cid]}
-            for n, (cid, label) in enumerate(offer_choices(state, self.world), offer_start(state))
+            for n, (cid, label) in enumerate(
+                # The clash has its own box on the page (M4.S5).
+                [c for c in offer_choices(state, self.world) if not c[0].startswith("clash:")],
+                offer_start(state),
+            )
         ]
         data = self.world.data
         trait = trait_of(state, data)
@@ -1423,6 +1437,11 @@ class Session:
             "moment": phone.big_moment(events),
             "options": options,
             "offers": offers,
+            "oath_clash": (
+                {"situation": state.clash_situation, "choices": clash_choices(state, self.world.data)}
+                if state.clash is not None
+                else None
+            ),
             "choices_due": self.choices_due(state),
             "choice_groups": self.choice_groups(state),
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
@@ -2044,6 +2063,8 @@ def _talent_option(data: GameData, talent_id: str) -> str:
 def _offer_command(state: GameState, choice_id: str) -> str:
     """The command for one Oath choice: an old save's Dual Offer is `session choose offer`; an earned
     Oath is `session swear` or `session refuse` (D-059)."""
+    if choice_id.startswith("clash:"):
+        return f"`session choose clash {choice_id.removeprefix('clash:')}`"
     if choice_id == "refuse" or choice_id in state.opening_gods:
         return f"`session choose offer {choice_id}`"
     if choice_id.startswith("refuse:"):
