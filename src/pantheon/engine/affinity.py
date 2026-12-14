@@ -69,6 +69,18 @@ def rite(sim: Simulation, innate: str) -> None:
             "affinity_woke",
             {"affinity": a, "value": values[a], "rank": band(rules, values[a]), "reason": "rite"},
         )
+    for a in (innate, second):
+        grant_kit(sim, a)
+
+
+def grant_kit(sim: Simulation, name: str) -> None:
+    """An affinity's core kit comes with it when it wakes: each of its 2 everyday skills not already held, at
+    rank 1 (MA.S3b, D-142). The class ruleset never calls this."""
+    skills = {s.id: s for s in sim.rules.data.skills}
+    for skill_id in sim.rules.data.affinity_kits.get(name, ()):
+        if skill_id not in sim.state.skills:
+            rarity = skills[skill_id].rarity
+            sim.emit("skill_gained", {"skill": skill_id, "rank": 1, "rarity": rarity, "kit": name})
 
 
 def _top_two(state: GameState) -> list[str]:
@@ -155,6 +167,7 @@ def maybe_wake(sim: Simulation, reason: str) -> None:
         sim.emit(
             "affinity_woke", {"affinity": name, "value": value, "rank": band(rules, value), "reason": reason}
         )
+        grant_kit(sim, name)
 
 
 def grown_today(state: GameState, name: str) -> int:

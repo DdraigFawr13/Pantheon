@@ -658,6 +658,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 ]
             case "skill_gained":
                 found = ", your own discovery" if p.get("from_discovery") else ""
+                if p.get("kit") and data:  # MA.S3b: a core kit skill came with its waking affinity.
+                    found = f", comes with {data.affinities.label(p['kit'])}"
                 lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")

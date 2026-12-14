@@ -1325,7 +1325,10 @@ def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
         if refusal:
             raise Rejected(refusal)
     rarity = cast(Rarity, state.skill_rarity.get(skill, row.rarity))
-    per_day = data.affinity_rules.teacher.fee_silver_per_day.get(rarity)
+    terms = data.affinity_rules.teacher
+    per_day = terms.fee_silver_per_day.get(rarity)
+    if rarity == "common" and skill in data.basic_ids():  # A cheap basic: half the fee (MA.S3b, D-142).
+        per_day = terms.basic_fee_silver_per_day
     if per_day is None:
         raise Rejected(f"a {rarity} skill cannot be taught on the affinity rules yet")
     fee = per_day * args.days * 12
