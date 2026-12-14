@@ -63,6 +63,19 @@ def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[st
     return problems
 
 
+def clock_problems(data: GameData, registered_flags: set[str]) -> list[str]:
+    """Each clock's `on_filled` effects against canon (M4.S4). A filled clock stays full, so its effects may
+    not move the clock itself."""
+    problems = []
+    for clock in data.clocks:
+        problems += [
+            f"clock {clock.id} on_filled: {p}" for p in _effect_problems(clock.on_filled, data, registered_flags)
+        ]
+        if clock.id in clock.on_filled.clocks:
+            problems.append(f"clock {clock.id} on_filled: moves its own clock, which stays full")
+    return problems
+
+
 def _when_problems(text: str, data: GameData, beats: set[str]) -> list[str]:
     try:
         node = parse(text)

@@ -262,6 +262,7 @@ class GameState(BaseModel):
     clocks: dict[str, int] = Field(default_factory=dict)
     clocks_engaged: dict[str, int] = Field(default_factory=dict)
     clocks_story_advanced: dict[str, int] = Field(default_factory=dict)  # Clock id to the counted day.
+    clocks_filled: dict[str, int] = Field(default_factory=dict)  # Clock id to the day it filled (M4.S4).
     beats: dict[str, str] = Field(default_factory=dict)  # Beat id to its outcome (M2d).
     beats_due: dict[str, int] = Field(default_factory=dict)  # Arc beat id to the day it came due (M4.S2).
     fight: Fight | None = None
@@ -854,6 +855,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for hook in state.hooks:
                 if hook.id == payload.get("hook_id"):
                     hook.resolved = True
+        case "clock_filled":
+            state.clocks_filled[payload["clock"]] = payload["day"]
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
         case "npc_introduced":

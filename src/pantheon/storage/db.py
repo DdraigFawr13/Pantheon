@@ -311,6 +311,13 @@ class Database:
         ).fetchone()
         return str(row[0]) if row else None
 
+    def timelines(self) -> list[tuple[str, str | None, int | None]]:
+        """Every timeline as (id, parent id, fork turn), oldest first; the last one is the latest."""
+        rows = self.conn.execute(
+            "SELECT id, parent_id, fork_turn FROM timeline ORDER BY created_at, rowid"
+        ).fetchall()
+        return [(str(i), p, f) for i, p, f in rows]
+
     def last_turn(self, timeline_id: str) -> int:
         (turn,) = self.conn.execute(
             "SELECT COALESCE(MAX(turn), 0) FROM turn WHERE timeline_id = ?", (timeline_id,)
