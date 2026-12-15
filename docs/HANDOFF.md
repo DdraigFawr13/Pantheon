@@ -13,8 +13,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-15 **M5.S1 one Table page for every run** (D-152): `main`'s page shows a run switcher (`game/runs`, each run's screen at `game/<run>`; Switch and New run send `Pantheon run: <name>` / `Pantheon new run: <name>`); `saves.sh pull` writes `data/runs.json`; the play skill's "One Table page for every run" has the table thread's steps. Next: a table thread republishes `main`'s page and plays (confirms comments reach it, D-152 (6)), then S2 Full screen.
+- 2026-12-15 **Windows save-script tests**: `tests/test_saves_script.py` runs `saves.sh` through PATH's bash (Git Bash on Windows; System32's WSL bash comes first otherwise). The manual Windows job failed these 12 tests since D-149.
 - 2026-12-15 **M5 web interface approved** (D-151, spec `docs/specs/web-app.md`, PR #138): the cloud Table page, one page for every run with a switcher played by one table thread, a Full screen button (Android), a cleaner look from a mock-up. Both Table pages pinned. Next: S1 one page for every run, in a fresh thread.
-- 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137, round `questions-coins-1` answered): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
+- 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137 merged): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
 
 ## Next
 
@@ -48,8 +49,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Oath S2 mock-up https://claude.ai/artifact/WMjwajnmjpW78VAoHfCq8v, approval form https://claude.ai/artifact/R7DEesy53PzsFNCdkoyx87 (approved, D-066)
 - Oath S4 mock-up https://claude.ai/artifact/Svo87pimxQJTfndiwBjT9w, approval form https://claude.ai/artifact/Nvmkw9Nxz8tqhLN13hyFxN (approved, D-068)
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
-- M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
-- M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
+- M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA; review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
 - Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ; review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
 - Round 3 (the System): https://claude.ai/artifact/BwmhqfG5VXYAoR2hd4QwfC
 - Final plan (approved): https://claude.ai/artifact/4uyMuu6Xa6dHD2Y9fXQa1s
