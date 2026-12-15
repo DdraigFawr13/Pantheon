@@ -110,6 +110,48 @@ def _upgrade_2_to_3(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start)")
 
 
+def _new_cp(old_cp: int) -> int:
+    """Old copper (12 to the silver) as new copper (100 to the silver), rounded half up (D-150)."""
+    return (old_cp * 25 + 1) // 3
+
+
+def _upgrade_3_to_4(conn: sqlite3.Connection) -> None:
+    """The x10 coin ladder (D-150): a silver keeps its worth and now holds 100 copper, not 12. Each timeline's
+    purse is re-counted as a running total, so every rounding lands once and the purse after any event is
+    its old worth in new copper; snapshots get the same total. A cure's listed cost is re-counted alone."""
+    for (tid,) in conn.execute("SELECT id FROM timeline").fetchall():
+        purse = 0  # Old copper.
+        rows = conn.execute(
+            "SELECT seq, type, payload_json FROM event WHERE timeline_id = ? ORDER BY seq", (tid,)
+        ).fetchall()
+        for seq, type_, payload_json in rows:
+            payload = json.loads(payload_json)
+            if type_ == "character_created":
+                purse += int(payload["coin"]) * 12
+                continue
+            if type_ == "currency_changed":
+                after = purse + int(payload["delta_cp"])
+                payload["delta_cp"] = _new_cp(after) - _new_cp(purse)
+                purse = after
+            elif type_ == "injury_cured" and payload.get("cost_cp"):
+                payload["cost_cp"] = _new_cp(int(payload["cost_cp"]))
+            else:
+                continue
+            conn.execute(
+                "UPDATE event SET payload_json = ? WHERE timeline_id = ? AND seq = ?",
+                (json.dumps(payload), tid, seq),
+            )
+        snaps = conn.execute("SELECT turn, state_json FROM snapshot WHERE timeline_id = ?", (tid,)).fetchall()
+        for turn, state_json in snaps:
+            state = json.loads(state_json)
+            old = int(state.get("coin", 0)) * 12 + int(state.get("coin_cp", 0))
+            state["coin"], state["coin_cp"] = divmod(_new_cp(old), 100)
+            conn.execute(
+                "UPDATE snapshot SET state_json = ? WHERE timeline_id = ? AND turn = ?",
+                (json.dumps(state), tid, turn),
+            )
+
+
 _FORK_COPIES = (  # Fixed names, never input: table, columns, and the column that limits the copy.
     ("event", "seq, turn, type, payload_json", "turn"),
     ("snapshot", "turn, state_json", "turn"),
@@ -118,7 +160,11 @@ _FORK_COPIES = (  # Fixed names, never input: table, columns, and the column tha
     ("rng_checkpoint", "turn, stream, state", "turn"),
 )
 # One step per schema version. Each runs in one transaction, so a failure leaves the save as it was (ENG-10).
-UPGRADES: dict[int, Callable[[sqlite3.Connection], None]] = {1: _upgrade_1_to_2, 2: _upgrade_2_to_3}
+UPGRADES: dict[int, Callable[[sqlite3.Connection], None]] = {
+    1: _upgrade_1_to_2,
+    2: _upgrade_2_to_3,
+    3: _upgrade_3_to_4,
+}
 
 
 class Database:

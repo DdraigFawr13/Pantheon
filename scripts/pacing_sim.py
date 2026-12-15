@@ -309,7 +309,7 @@ def main() -> None:
     coin = statistics.median(r.coin_cp for r in runs) / sessions
     items = statistics.median(r.items for r in runs) / sessions
     session = f"{args.session_minutes:g}-minute session"
-    print(f"Per {session}: about {coin / 12:.0f} sp of loot coin, {items:.1f} items.")
+    print(f"Per {session}: about {coin / 100:.0f} sp of loot coin, {items:.1f} items.")
     fights = [n for r in runs for n in r.fight_turns]
     print(f"Fight length: median {statistics.median(fights):.0f} exchanges, {_share(fights, 4):.0%} over 4.")
     plain = parse_args(["--skill-share", "0"])

@@ -84,7 +84,7 @@ def test_eng13_trait_text_numbers_match_combat_data() -> None:
     assert mismatched == {}
 
 
-_COIN_CP = {"cp": 1, "sp": 12, "gp": 240}
+_COIN_CP = {"cp": 1, "sp": 100, "gp": 10_000}  # The x10 coin ladder (D-150).
 
 
 def _price_list() -> dict[str, int]:

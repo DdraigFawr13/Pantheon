@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, branch `claude/project-thread-mlp745`, waits on the veto list of round `questions-coins-1`): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent variety: same round decides (20 Talents; tag weighting favours a people's own).
 - 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start). First new run: `fresh`, page https://claude.ai/artifact/KJd4JjMFmXSQFCpQ6F9FtP (owner's restart from the opening, 2026-12-15).
 - 2026-12-14 **M4.S6 the first arc** (D-148): canon gets "The Rooks' Toll" (`world/arcs/rooks_toll.yaml`, kept from the owner; outline only: 6 beats in the Ford Reaches, Veshra and Kaul, Hale, the Ironmarch and the Tallyhouse, the Toll War clock; first beat on day 2). A beat may list ways through; `record_beat` done names the way (`way`), later beats read `way.<id>`. **M4 is built**; next: the M4 close-out round on the form inbox.
 
@@ -48,8 +49,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
 - M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
-- Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ
-- Review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
+- Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ; review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
 - Round 3 (the System): https://claude.ai/artifact/BwmhqfG5VXYAoR2hd4QwfC
 - Final plan (approved): https://claude.ai/artifact/4uyMuu6Xa6dHD2Y9fXQa1s
 - Style round 1: https://claude.ai/artifact/5fnPKcTrTudPap9ozbqjTV

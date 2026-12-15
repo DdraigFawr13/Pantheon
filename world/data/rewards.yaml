@@ -15,9 +15,9 @@ short_rest: {hp_percent: 10, mana_percent: 25, stamina_percent: 25, per_full_res
 training: {points_per_rank: 3, xp: minor, max_days: 30}
 # What the Tallyhouse buys (G-37, D-063): list prices from world/economy.md, in copper; it pays buy_percent.
 # Shards above Rare and fragments other than Common have no list price, so nobody buys them openly.
-# A healer met in the story cures one Injury (G-44, D-069): 5 gp from world/economy.md, plus 3 days' rest.
-healer_cure: {cost_cp: 1200, days: 3}
-shard_sale: {buy_percent: 50, shard_cp: {common: 1200, uncommon: 6000, rare: 28800}, fragment_cp: {common: 240}}
+# A healer met in the story cures one Injury (G-44, D-069): 1 gp from world/economy.md (100 cp = 1 sp, D-150), plus 3 days' rest.
+healer_cure: {cost_cp: 10000, days: 3}
+shard_sale: {buy_percent: 50, shard_cp: {common: 10000, uncommon: 50000, rare: 240000}, fragment_cp: {common: 2000}}
 # M1e, approved by the owner (D-047): XP scales with tier so each tier takes about tier_time_growth times
 # the last (D-014); foes give XP when brought down; loot tables pay coin, items and shard fragments.
 tier_time_growth: 1.5
@@ -28,21 +28,21 @@ foe_drop_percent: 50  # A fallen foe kind leaves one of its drops this often (fo
 elite_shard_percent: 5  # A fallen elite leaves an Uncommon skill shard (owner's form prof1, D-123; first guess).
 core_shard_rarity: uncommon  # Closing a rift's core also gives a skill shard of its element (prof1, D-123).
 rift_skill_fragment_percent: 50  # Inside a rift every table's fragments are half skill fragments (prof1, D-123).
-coin_gain_cp_per_turn: 360
+coin_gain_cp_per_turn: 3000
 items_per_turn: 3
 loot:
   foe:minion:
     rolls: 1
     skill_fragment_percent: 25  # prof1 (D-123): a quarter outside rifts
     entries:
-      - {weight: 60, coin_cp: [2, 12]}
+      - {weight: 60, coin_cp: [17, 100]}
       - {weight: 25, item: healing_tonic}
       - {weight: 15, fragment: true}
   foe:standard:
     rolls: 2  # D-080 (9): a standard foe is searched twice; minions keep one roll.
     skill_fragment_percent: 25  # prof1 (D-123): a quarter outside rifts
     entries:
-      - {weight: 45, coin_cp: [12, 48]}
+      - {weight: 45, coin_cp: [100, 400]}
       - {weight: 25, item: healing_tonic}
       - {weight: 8, item: dagger}
       - {weight: 22, fragment: true}
@@ -50,7 +50,7 @@ loot:
     rolls: 2
     skill_fragment_percent: 25  # prof1 (D-123): a quarter outside rifts
     entries:
-      - {weight: 45, coin_cp: [36, 180]}
+      - {weight: 45, coin_cp: [300, 1500]}
       - {weight: 20, item: healing_tonic}
       - {weight: 8, item: sword}
       - {weight: 4, item: chain_shirt}
@@ -59,7 +59,7 @@ loot:
     rolls: 1
     skill_fragment_percent: 25  # prof1 (D-123): a quarter outside rifts
     entries:
-      - {weight: 50, coin_cp: [12, 120]}
+      - {weight: 50, coin_cp: [100, 1000]}
       - {weight: 25, item: healing_tonic}
       - {weight: 10, item: rope}
       - {weight: 15, fragment: true}
@@ -68,7 +68,7 @@ loot:
     rolls: 2
     skill_fragment_percent: 50  # prof1 (D-123): half in rifts
     entries:
-      - {weight: 40, coin_cp: [12, 120]}
+      - {weight: 40, coin_cp: [100, 1000]}
       - {weight: 30, fragment: true}
       - {weight: 15, item: stairglass}
       - {weight: 15, item: healing_tonic}
@@ -76,9 +76,9 @@ loot:
     rolls: 3
     skill_fragment_percent: 50  # prof1 (D-123): half in rifts
     entries:
-      - {weight: 50, coin_cp: [120, 600]}
+      - {weight: 50, coin_cp: [1000, 5000]}
       - {weight: 50, fragment: true}
   bounty:
     rolls: 1
     entries:
-      - {weight: 1, coin_cp: [60, 360]}  # A Tier 1 bounty pays 5 to 30 sp (world/economy.md).
+      - {weight: 1, coin_cp: [500, 3000]}  # A Tier 1 bounty pays 5 to 30 sp (world/economy.md).

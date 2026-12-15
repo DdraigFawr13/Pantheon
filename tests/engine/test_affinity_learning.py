@@ -5,7 +5,7 @@ from typing import Any
 
 from pantheon.engine import affinity
 from pantheon.engine.progression import absorb_shard, level_up, offer_skills
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import CP_PER_SP, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.narrator.loop import SCRIBE_TOOLS
 from pantheon.storage.db import Database
@@ -157,7 +157,7 @@ def test_mas2_raise_value_replays() -> None:
 
 def _with_teacher(skills: list[str], tier: int = 1, coin: int = 20) -> Simulation:
     sim = _flame(made(), 18)
-    sim.emit("currency_changed", {"delta_cp": coin * 12 - sim.state.purse_cp, "reason": "setup"})
+    sim.emit("currency_changed", {"delta_cp": coin * CP_PER_SP - sim.state.purse_cp, "reason": "setup"})
     call(sim, "introduce_npc", name="Ilse Varrow", role="smith", tier=tier, disposition="friendly")
     call(sim, "name_teacher", npc="Ilse Varrow", skills=skills, reason="she owes the family")
     return turn(sim)
@@ -171,14 +171,14 @@ def test_mas2_teacher_teaches_known_skill() -> None:
     purse = sim.state.purse_cp
     result = call(sim, "train", skill=COMMON_FLAME, days=3, teacher="Ilse Varrow", reason="at the forge")
     assert result["rank"] == 1 and sim.state.skills[COMMON_FLAME] == 1
-    assert purse - sim.state.purse_cp == 3 * 2 * 12  # 3 days at 2 silver.
+    assert purse - sim.state.purse_cp == 3 * 2 * CP_PER_SP  # 3 days at 2 silver.
     assert result["paid"] == "6 sp"
     # A held skill trains on toward its cap at the same fee.
     sim = turn(sim)
     _set(sim, "flame", 25)
     purse = sim.state.purse_cp
     call(sim, "train", skill=COMMON_FLAME, days=1, teacher="Ilse Varrow", reason="more")
-    assert purse - sim.state.purse_cp == 24
+    assert purse - sim.state.purse_cp == 2 * CP_PER_SP
     assert_replays(sim)
 
 
@@ -340,7 +340,7 @@ def test_mas3_song_learns_a_strike_from_a_teacher() -> None:
         k for k, names in DATA.martial_affinities.items()
         if "song" in names and SKILLS[k].form == "strike" and SKILLS[k].rarity == "common"
     )  # fmt: skip
-    sim.emit("currency_changed", {"delta_cp": 20 * 12 - sim.state.purse_cp, "reason": "setup"})
+    sim.emit("currency_changed", {"delta_cp": 20 * CP_PER_SP - sim.state.purse_cp, "reason": "setup"})
     call(sim, "introduce_npc", name="Ilse Varrow", role="drillmaster", tier=1, disposition="friendly")
     call(sim, "name_teacher", npc="Ilse Varrow", skills=[strike], reason="she drilled the militia")
     sim = turn(sim)

@@ -59,7 +59,7 @@ Retries (NAR-06, NAR-07): each tool and the prose get a first try and 2 retries 
 
 ## Loot, coin and gear (D-047)
 
-- Scribe tools: `grant_loot` for a stash searched (`cache:<what>`) or a bounty paid (`bounty:<who>`) after a check that did not fail; `adjust_currency` (`amount_cp`, 12 cp = 1 sp) and `adjust_inventory` (an item id from the brief's list) when coin or items change hands at the price list. Never invent an item that is not on the list.
+- Scribe tools: `grant_loot` for a stash searched (`cache:<what>`) or a bounty paid (`bounty:<who>`) after a check that did not fail; `adjust_currency` (`amount_cp`, 100 cp = 1 sp; coins go up in tens: cp, lcp, sp, lsp, gp, lgp) and `adjust_inventory` (an item id from the brief's list) when coin or items change hands at the price list. Never invent an item that is not on the list.
 - Player commands without a turn: `session use <item>`, `session equip <item>`, `session unequip weapon|armour`. A page comment `Pantheon gear: use|equip|unequip <id>` runs the same command.
 - LitRPG tone (D-046): the Ledger lines are the genre's notices. Let the character read them on the page (hits left, HP, a trait firing) in the D-033 voice, and keep exchanges quick. Show the owner the committed prose and menu.
 
