@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-15 **M5 web app spec drafted** (`docs/specs/web-app.md`, draft): a local app on the owner's PC, narrated by `claude -p --resume` on the owner's plan, with a Runs page; S1 is a turn-time spike on the PC. Waits on form round `questions-web-1` on the inbox.
+- 2026-12-15 **M5 web interface spec** (`docs/specs/web-app.md`, draft, PR #138): owner chose the cloud Table page over a PC app (round `questions-web-1`); proposal: one Table page for every run with a run switcher, played by one table thread; full screen; mock-up for a cleaner look. Both Table pages pinned. Research `docs/research/2026-12-15-web-play.md`. Waits on round `questions-web-2`.
 - 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137, round `questions-coins-1` answered): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
 - 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start). First new run: `fresh`, page https://claude.ai/artifact/KJd4JjMFmXSQFCpQ6F9FtP (owner's restart from the opening, 2026-12-15).
 
