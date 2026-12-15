@@ -1,6 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
 # One per character, picked from three the engine offers, each Talent as likely as any other (D-150 (5); tags
-# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. `name` is a suggestion: the
+# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
 # wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.
@@ -9,6 +9,12 @@
 # Rule kinds (docs/specs/talent-kinds.md, D-079): second_element {from, also, both_ways}, rider {forms, adds,
 # size_step} (forms may be `spell`: any skill with an affinity), innate {purpose, words, uses},
 # turncoat {skills}. Every offer's first pick is one of featured_kinds.
+# New kinds (D-156), `affinities` [] = any skill, else only skills of those count (and they decide fit):
+# momentum {per, cap, affinities} (clean hits in a row: +per on checks that fight, up to cap; a miss resets),
+# riposte {bonus, affinities} (a guard that stops every blow: +bonus on the next attack), echo {percent,
+# affinities} (after a clean skill, the next of its form costs percent less, rounded down, never below 1),
+# windfall {rolls, affinities} (extra loot rolls after a won fight; tied: one of its skills felled a foe),
+# tradecraft {bonus, works} (+bonus on the profession's craft and/or gather checks).
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
@@ -55,6 +61,16 @@ talents:
   - {id: blood_price, name: Blood Price, rarity: rare, kind: turncoat, params: {skills: 1}, tags: [blood, spirit]}
   - {id: unbowed, name: Unbowed, rarity: uncommon, kind: last_stand, params: {saves: 1}}
   - {id: hard_breath, name: Hard Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}}
+  - {id: rolling_stone, name: Rolling Stone, rarity: uncommon, kind: momentum, params: {per: 5, cap: 15, affinities: [stone, beast]}}
+  - {id: follow_through, name: Follow Through, rarity: uncommon, kind: momentum, params: {per: 5, cap: 10, affinities: []}}
+  - {id: iron_answer, name: Iron Answer, rarity: uncommon, kind: riposte, params: {bonus: 15, affinities: [iron, stone]}}
+  - {id: turned_edge, name: Turned Edge, rarity: uncommon, kind: riposte, params: {bonus: 10, affinities: []}}
+  - {id: second_chorus, name: Second Chorus, rarity: uncommon, kind: echo, params: {percent: 50, affinities: [song, wind]}}
+  - {id: practised_form, name: Practised Form, rarity: uncommon, kind: echo, params: {percent: 25, affinities: []}}
+  - {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: windfall, params: {rolls: 1, affinities: [death, spirit]}}
+  - {id: lucky_pockets, name: Lucky Pockets, rarity: rare, kind: windfall, params: {rolls: 1, affinities: []}}
+  - {id: green_thumb, name: Green Thumb, rarity: uncommon, kind: tradecraft, params: {bonus: 15, works: [gather]}, tags: [growth, life]}
+  - {id: sure_hands, name: Sure Hands, rarity: uncommon, kind: tradecraft, params: {bonus: 10, works: [craft, gather]}}
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
@@ -68,3 +84,8 @@ growth:
   turncoat: [{tiers: [2, 4, 6], add: {skills: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
   last_stand: [{tiers: [4], add: {saves: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
   pool_swap: [{tiers: [3], add: {no_backlash: 1}}, {tiers: [2, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  momentum: [{tiers: [2, 3, 4, 5, 6, 7], add: {cap: 5}}]
+  riposte: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
+  echo: [{tiers: [2, 4, 6], add: {percent: 5}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  windfall: [{tiers: [3, 5, 7], add: {rolls: 1}}]
+  tradecraft: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]

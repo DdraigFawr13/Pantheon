@@ -184,6 +184,10 @@ class Fight(BaseModel):
         None  # The skill woven for the move in progress (MA.S4); cleared once it resolves.
     )
     weave: list[str] = Field(default_factory=list)  # The change ids that move added.
+    streak: int = 0  # A `momentum` Talent's bonus from clean hits in a row (D-156).
+    riposte: bool = False  # A `riposte` Talent's guard stopped every blow: the next attack gets its bonus.
+    echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
+    gleaned: bool = False  # A tied `windfall` Talent: one of its affinities' skills felled a foe.
 
     @property
     def standing(self) -> list[Foe]:
@@ -733,6 +737,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.fight is not None:
                 state.fight.exchange += 1
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
+                talent = payload.get("talent", {})  # The new Talent kinds' fight marks (D-156).
+                state.fight.streak = talent.get("streak", state.fight.streak)
+                state.fight.riposte = talent.get("riposte", state.fight.riposte)
+                state.fight.echo_form = talent.get("echo_form", state.fight.echo_form)
+                state.fight.gleaned = talent.get("gleaned", state.fight.gleaned)
                 state.fight.opened = state.fight.opened or payload.get("attacked", False)
                 state.fight.struck = state.fight.struck or payload.get("struck", False)
                 if "wall" in payload:

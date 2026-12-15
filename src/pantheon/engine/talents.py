@@ -54,6 +54,78 @@ def discount_percent(state: GameState, data: GameData, skill: Skill) -> int:
     return int(p["percent"]) if p["target"] in (skill.form, skill.affinity) else 0
 
 
+def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
+    """A new-kind Talent's skill filter (D-156): any skill, or with `affinities`, only a skill of one of them.
+    No skill (a plain attack or guard) counts only for a Talent with no affinities."""
+    wanted = params(state, data).get("affinities") or []
+    if not wanted:
+        return True
+    return skill is not None and skill.affinity in wanted
+
+
+def echo_cost(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
+    """`echo` (D-156): a skill of the last clean skill's form costs `percent` less in this fight, rounded
+    down, never below 1; it comes after every other discount."""
+    fight = state.fight
+    if fight is None or not cost or kind(state, data) != "echo" or fight.echo_form != skill.form:
+        return cost
+    return max(1, cost * (100 - int(params(state, data)["percent"])) // 100)
+
+
+def fight_marks(
+    state: GameState,
+    data: GameData,
+    move: str,
+    skill: Skill | None,
+    clean: bool,
+    stopped: bool,
+    felled: bool,
+) -> dict[str, Any]:
+    """What an exchange leaves for the new kinds (D-156), as `exchange_ended`'s `talent` payload.
+
+    `momentum`: a clean hit that counts adds `per`, up to `cap`; any attack that is not clean resets it.
+    `riposte`: a guard that counts and stopped every blow readies the bonus; any attack spends it.
+    `echo`: a costed skill sets the form a clean one that counts leaves, or clears it.
+    `windfall`: a felling attack with a skill that counts marks the fight for a tied Talent."""
+    fight, chosen = state.fight, kind(state, data)
+    if fight is None or chosen is None:
+        return {}
+    p = params(state, data)
+    if chosen == "momentum" and move == "attack":
+        if not clean:
+            return {"streak": 0}
+        if counts(state, data, skill):
+            return {"streak": min(int(p["cap"]), fight.streak + int(p["per"]))}
+    if chosen == "riposte":
+        if move == "attack" and fight.riposte:
+            return {"riposte": False}
+        if move == "guard" and stopped and counts(state, data, skill):
+            return {"riposte": True}
+    if chosen == "echo" and skill is not None and skill.pool is not None:
+        return {"echo_form": skill.form if clean and counts(state, data, skill) else None}
+    if chosen == "windfall" and felled and p.get("affinities") and counts(state, data, skill):
+        return {"gleaned": True}
+    return {}
+
+
+def extra_loot_rolls(state: GameState, data: GameData) -> int:
+    """`windfall` (D-156): more loot rolls after a won fight; a tied Talent only when one of its affinities'
+    skills felled a foe."""
+    fight = state.fight
+    if fight is None or kind(state, data) != "windfall":
+        return 0
+    p = params(state, data)
+    return int(p["rolls"]) if not p.get("affinities") or fight.gleaned else 0
+
+
+def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] | None:
+    """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather)."""
+    if kind(state, data) != "tradecraft" or state.profession is None:
+        return None
+    p = params(state, data)
+    return (label(state, data), int(p["bonus"])) if work in p["works"] else None
+
+
 def label(state: GameState, data: GameData) -> str:
     """The Talent as a bonus is labelled: the player's name for it, else its own."""
     chosen = talent(state, data)
@@ -85,8 +157,8 @@ FITTING = 2  # At least this many of an offer's three fit the character's affini
 
 def fits(state: GameState, data: GameData, talent_id: str) -> bool:
     """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
-    second element's `from`, an affinity discount's `target`) needs it; one tagged with affinities needs one
-    of them; one with no affinity fits anyone."""
+    second element's `from`, an affinity discount's `target`) needs it; one tagged with affinities, or a new
+    kind's `affinities` (D-156), needs one of them; one with no affinity fits anyone."""
     chosen = data.talent_of(talent_id)
     if chosen is None:
         return False
@@ -95,7 +167,8 @@ def fits(state: GameState, data: GameData, talent_id: str) -> bool:
     needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
     if needed:
         return needed <= mine
-    tagged = set(chosen.tags) & named
+    tied = chosen.params.get("affinities")
+    tagged = (set(chosen.tags) | (set(tied) if isinstance(tied, list) else set())) & named
     return not tagged or bool(tagged & mine)
 
 
@@ -288,7 +361,40 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 + safe
                 + _plus(p, "on mana skills")
             )
+        case "momentum":
+            per, cap = p["per"], p["cap"]
+            return (
+                f"Each clean hit in a row{_with(p)} adds +{per} to your checks in that fight, up to +{cap}."
+                + (" A miss resets it.")
+            )
+        case "riposte":
+            guard = f"{_or(p)} guard" if p["affinities"] else "guard"
+            return f"When your {guard} stops every blow, your next attack gets +{p['bonus']}."
+        case "echo":
+            what = f"{_or(p)} skill" if p["affinities"] else "skill"
+            cut = "half" if int(p["percent"]) == 50 else f"{p['percent']} % less"
+            return (
+                f"After a clean {what}, the next skill of the same form in that fight costs {cut}."
+                + _plus(p, "on that skill")
+            )
+        case "windfall":
+            n = int(p["rolls"])
+            more = "one extra loot roll" if n == 1 else f"{n} extra loot rolls"
+            if p["affinities"]:
+                return f"When a {_or(p)} skill fells a foe, {more} after the fight is won."
+            return f"After a won fight, {more}."
+        case "tradecraft":
+            works = " and ".join({"craft": "crafting", "gather": "gathering"}[str(w)] for w in p["works"])
+            return f"+{p['bonus']} on your profession's {works} checks."
     return ""
+
+
+def _or(p: dict[str, Any]) -> str:
+    return " or ".join(str(a).capitalize() for a in p["affinities"])
+
+
+def _with(p: dict[str, Any]) -> str:
+    return f" with a {_or(p)} skill" if p["affinities"] else ""
 
 
 _FORM_WORDS = ("bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike", "guard", "move")
@@ -323,6 +429,8 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "skills": lambda n: "one more skill",
     "saves": lambda n: "one more save a fight",
     "no_backlash": lambda n: "no backlash from overspending it",
+    "cap": lambda n: f"+{n} higher cap",
+    "rolls": lambda n: "one more loot roll" if n == 1 else f"{n} more loot rolls",
 }
 
 

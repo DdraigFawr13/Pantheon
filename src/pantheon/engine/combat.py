@@ -245,8 +245,10 @@ def _end_exchange(
     walled: bool = False,
     hitters: Sequence[Foe] = (),
     hurt: int = 0,
+    talent: dict[str, Any] | None = None,
 ) -> int:
-    """Close the exchange; returns the HP a `regrow` mended at its end."""
+    """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
+    marks (D-156)."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
@@ -279,6 +281,7 @@ def _end_exchange(
             "intents": intents,
             "momentum": momentum,
             "attacked": attacked,
+            **({"talent": talent} if talent else {}),
             **({"oath_regen": oath_regen} if oath_regen else {}),
             **ticked,
             **wall,
@@ -635,7 +638,18 @@ def resolve_exchange(
         [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
     )
     hp = state.hp
-    regrown = _end_exchange(sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage)
+    marks = talents.fight_marks(
+        state,
+        sim.rules.data,
+        move,
+        skill,
+        outcome in CLEAN,
+        move == "guard" and ended is None and bool(hitters) and not damage,
+        move == "attack" and bool(dropped),
+    )
+    regrown = _end_exchange(
+        sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage, marks
+    )
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
     words.append(_mended(sim, hp + regrown))

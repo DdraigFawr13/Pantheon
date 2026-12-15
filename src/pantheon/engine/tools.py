@@ -1559,9 +1559,10 @@ def record_shrine(sim: Simulation) -> None:
 
 
 def _work_check(
-    sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str
+    sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str, work: str
 ) -> tuple[Outcome, dict[str, Any]]:
-    """The one check a profession's work rolls, with the profession level's bonus (D-121)."""
+    """The one check a profession's work rolls, with the profession level's bonus (D-121) and a
+    `tradecraft` Talent's (D-156)."""
     args = RequestCheck(
         stat=trade.stat,
         difficulty=Difficulty(difficulty),
@@ -1569,7 +1570,9 @@ def _work_check(
         category=trade.category,
         stakes=stakes,
     )
-    result = _roll_check(sim, args, extra=(professions.level_bonus(sim.state, sim.rules.data),))
+    extra = [professions.level_bonus(sim.state, sim.rules.data)]
+    extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
+    result = _roll_check(sim, args, extra=tuple(extra))
     return Outcome(result["outcome"]), result
 
 
@@ -1577,7 +1580,12 @@ def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
     recipe, trade = professions.plan_craft(sim, args.recipe)
     _count(sim, "craft", 1, "crafting happens once a turn")
     outcome, check = _work_check(
-        sim, trade, recipe.difficulty, professions.challenge_tier(sim, recipe.output), f"crafting {recipe.id}"
+        sim,
+        trade,
+        recipe.difficulty,
+        professions.challenge_tier(sim, recipe.output),
+        f"crafting {recipe.id}",
+        "craft",
     )
     paid = professions.finish_craft(sim, recipe, outcome, args.reason)
     pass_time(sim, recipe.hours * 60, "crafting", args.reason)
@@ -1587,7 +1595,7 @@ def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
 def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
     gathering, trade = professions.plan_gather(sim)
     _count(sim, "gather", 1, "gathering happens once a turn")
-    outcome, check = _work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering")
+    outcome, check = _work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather")
     paid = professions.finish_gather(sim, gathering, outcome, args.reason)
     pass_time(sim, gathering.hours * 60, "gathering", args.reason)
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
