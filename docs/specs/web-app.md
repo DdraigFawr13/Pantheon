@@ -1,6 +1,6 @@
 # M5 Web interface: one Table page for every run
 
-- **Status:** Draft 2026-12-15. Rounds `questions-web-1` and `questions-web-2` answered (below); approval round `spec-approval-web-1` open on the inbox (https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Nothing is built before the owner approves (WS-02).
+- **Status:** Approved 2026-12-15 (D-151): rounds `questions-web-1`, `questions-web-2`, then "Approved, start building" on `spec-approval-web-1` (inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT).
 - **Planned in:** roadmap M5 ("Web UI"). **Research:** `docs/research/2026-12-15-web-play.md`. **Background:** D-041 (Claude Code narrates on the plan), D-069 (the Table page is the phone page), D-149 (named runs, one page per run).
 
 ## What the owner said (round `questions-web-1`)
