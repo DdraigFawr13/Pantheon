@@ -180,7 +180,7 @@ def test_d056_discovery_shows_on_the_ledger(force: Any) -> None:
     sim = walling()
     force(Outcome.SUCCESS)
     lines = ledger_lines(uses(sim, 5), DISCOVERING.data)
-    assert any("Discovery" in line and "cordon" in line for line in lines)
+    assert any("Discovery" in line and "Cordon" in line for line in lines)  # By name, as the sheet shows it.
     start = len(sim.events)
     magic.choose_discovery(sim, "cordon")
     assert any("your own discovery" in line for line in ledger_lines(sim.events[start:], DISCOVERING.data))
