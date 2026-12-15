@@ -43,6 +43,9 @@ INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',36,4,'npc_introduc
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',37,4,'hook_registered','{"description": "Hobb, a crew Rifter, was dug out alive with a pinned leg; he keeps asking for Maud, who carried the crew lamp oil and was beside him when the steps gave.", "due_condition": "when Sarina searches past Hobb for Maud, asks Hobb more, or leaves the hole", "id": 5, "source_choice": "Direct the diggers and keep the buried man talking", "turn": 4}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',38,4,'time_advanced','{"minutes": 30, "reason": "digging Hobb out from under the beam", "span": "minutes"}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',39,4,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Stay with Hobb and ask what Maud carried and where she fell", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "force", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "dropping Hobb or wrenching the bad arm", "stat": "vigor", "trial_hook": null, "wilds": false}, "cost": "strain on a hurt arm", "label": "Help lift Hobb onto the rope ladder yourself", "leads_to": null, "tag": "vigor", "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": true, "skill": "y_static_hair", "speciality": null, "stakes": "missing her, or the charge biting back", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "another jolt through the arm", "label": "Reach for the iron again and search past Hobb for Maud", "leads_to": null, "tag": "y_static_hair", "violent": false}]}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',40,5,'hook_registered','{"description": "The Stair goes on down past where Hobb lay; Maud likely fell with the left wall, carrying lamp oil and the crew chalk and string. A Tallyhouse man at the mill wants the names of everyone who went down, before anyone else goes down.", "due_condition": "when Sarina goes down the slant, meets the Tallyhouse man, or leaves the mill", "id": 6, "source_choice": "Stay with Hobb and ask what Maud carried and where she fell", "turn": 5}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',41,5,'time_advanced','{"minutes": 15, "reason": "splinting Hobb and talking", "span": "minutes"}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',42,5,'actions_suggested','{"actions": [{"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": true, "skill": "y_static_hair", "speciality": null, "stakes": "missing Maud, or the charge biting back", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "another shock through the arm", "label": "Feel down the slant with Static Sense for anything moving", "leads_to": null, "tag": "y_static_hair", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Climb up and give the Tallyhouse man his names", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "a fall down the slant", "stat": "agility", "trial_hook": null, "wilds": false}, "cost": "bad footing in the dark", "label": "Take a lantern down the broken steps yourself", "leads_to": null, "tag": "agility", "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -147,5 +150,24 @@ Sorrel was already looking at the rubble past Hobb''s feet, where the steps had 
 Sarina could stay with Hobb and ask him what Maud carried and where she fell (no roll). She could help lift him onto the rope ladder herself, which would take a strong back and both arms (Vigor possible). Or she could reach for the iron again and search past Hobb''s feet for another small ring that moved, at the cost of another jolt through her arm (Intellect possible).
 
 Behind her, the argument up on the mill floor went quiet all at once.',0,5108,0,0);
+INSERT INTO "turn" VALUES('9ba600e5f394425b9efcc692796f5db9',5,'Stay with Hobb and ask what Maud carried and where she fell','Sarina sat on a block of fallen brick beside Hobb while the two diggers splinted his leg with a broken prop.
+
+"What was Maud carrying?" she asked.
+
+"Two jugs of lamp oil, corked and wrapped in sacking," Hobb said. "And the crew''s chalk and string, for marking the way down. She liked carrying the string. Said whoever holds the string can''t get left."
+
+"Where was she when it gave?"
+
+He thought about it with his eyes shut. "Two steps under me. On the wall side, the left. She had her hand on the wall. Then the wall wasn''t there."
+
+Sarina looked where he meant. Past his boots the steps did not stop. They went on down into the dark at a broken slant, the brick on the left side folded outward like a torn page. A cold draught came up out of it and smelled of wet stone. If Maud had gone with the wall, she had gone down there.
+
+Sorrel crouched at the edge of the slant and dropped a pebble. They both counted. It clicked twice, then nothing.
+
+Up the hole, Pell''s voice came, low and careful now. "Sarina. There''s a man from the Tallyhouse up here. He wants the names of everyone who went down, and he wants them before anyone else goes down."
+
+She could reach for the iron once more and feel down the slant for anything that moved, at the price of another shock through her arm (Intellect possible). She could climb up and give the Tallyhouse man his names, and see what he wants with them (no roll). Or she could take a lantern and climb down the broken steps herself before anyone stops her, which would mean bad footing in the dark (Agility possible).
+
+Below, very faintly, something scraped on stone.',0,5535,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
