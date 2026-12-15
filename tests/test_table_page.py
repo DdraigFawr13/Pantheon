@@ -81,3 +81,25 @@ def test_d151_full_screen_button_asks_only_from_a_tap() -> None:
     assert listener < request < html.index("start();", listener)
     assert "document.fullscreenEnabled" in html  # The button shows only where full screen works.
     assert '"fullscreenchange"' in html  # Back on Android leaves full screen; the label follows.
+
+
+def test_d155_a_sent_move_survives_leaving_the_page() -> None:
+    """D-155: a Go or move sent before leaving still shows as sent on return, until a new screen arrives."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    keep = html.index("function keepSent()")
+    assert "sessionStorage.setItem(SENT_KEY" in html[keep : keep + 300]
+    assert "if (sentAt === mine) keepSent();" in html  # Stored only once the send went through.
+    render = html.index("function render() {")
+    assert "restoreSent(s);" in html[render : render + 120]  # Restored before anything is drawn.
+    restore = html.index("function restoreSent(s)")
+    assert "kept.version !== s.version" in html[restore : restore + 500]  # A new screen ends it.
+
+
+def test_d155_an_optional_talent_rename_can_be_kept_and_put_away() -> None:
+    """D-155: the optional rename card (D-080 (11)) has a Keep this name button the page remembers."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    naming = html.index("function renderNaming(t, blocked)")
+    body = html[naming : html.index("\n  }\n", naming)]
+    assert '"Keep this name"' in body
+    assert "const show = !!t && !blocked && !kept;" in body
+    assert "pantheon-keepname:${screenPath}:${t.id}" in body  # Per run and per Talent.
