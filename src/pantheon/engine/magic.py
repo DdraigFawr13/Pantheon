@@ -117,8 +117,14 @@ def _talent_bonuses(
 ) -> list[tuple[str, int]]:
     """`wounded_power` below half HP on any check that uses a skill; `purpose_bonus` on a `cast` of its
     purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
-    checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`)."""
+    checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`). In a
+    fight, `momentum`'s streak on every check and `riposte` after a full stop (D-155)."""
     kind = talents.kind(state, data)
+    fight = state.fight
+    if fight is not None and kind == "momentum" and fight.streak:  # Every check while it lasts (D-155).
+        return [(talents.label(state, data), fight.streak)]
+    if fight is not None and kind == "riposte" and fight.riposte and move == "attack":
+        return [(talents.label(state, data), int(talents.params(state, data)["bonus"]))]
     if kind == "last_stand" and state.fight is not None and move in ("guard", "flee"):
         bonus = int(talents.params(state, data).get("check_bonus", 0))  # Unfallen: guard and flee (D-084).
         return [(talents.label(state, data), bonus)] if bonus else []
@@ -131,7 +137,6 @@ def _talent_bonuses(
         return [(label, int(p["bonus"]))] if state.fight is None and move == p["purpose"] else []
     if not p.get("check_bonus"):
         return []
-    fight = state.fight
     mine = {
         "extra_target": used.form in p.get("forms", []),
         "lingering": used.form == "bind",
@@ -142,6 +147,7 @@ def _talent_bonuses(
         "innate": fight is None and move == p.get("purpose"),
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
+        "echo": fight is not None and fight.echo_form == used.form and used.pool is not None,
     }.get(kind, False)
     return [(label, int(p["check_bonus"]))] if mine else []
 

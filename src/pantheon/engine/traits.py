@@ -50,7 +50,8 @@ def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     """A skill's cost after the class trait's and the Talent's discounts, rounded in the player's favour.
 
-    Discounts add up, capped at 50 % (A5). A `first_cast_free` Talent makes the fight's first uses free.
+    Discounts add up, capped at 50 % (A5). A `first_cast_free` Talent makes the fight's first uses free. An
+    `echo` Talent's cut comes last, outside the cap (D-155).
     """
     if skill.pool is None:
         return skill.cost
@@ -62,7 +63,8 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
         percent += trait.pool_discount_percent.get(skill.pool, 0)
         if skill.affinity is not None and skill.affinity == state.attunement and skill.pool == "mana":
             percent += trait.attuned_discount_percent
-    return skill.cost - skill.cost * min(percent, _DISCOUNT_CAP) // 100
+    cost = skill.cost - skill.cost * min(percent, _DISCOUNT_CAP) // 100
+    return talents.echo_cost(state, data, skill, cost)  # After the capped discounts (D-155).
 
 
 def defence_stat(state: GameState, data: GameData, stat: str, move: str) -> str:

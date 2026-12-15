@@ -322,6 +322,11 @@ TalentKind = Literal[
     "turncoat",
     "last_stand",
     "pool_swap",
+    "momentum",
+    "riposte",
+    "echo",
+    "windfall",
+    "tradecraft",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -338,6 +343,13 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     # The Soon kinds (D-084): Unfallen and Iron Breath.
     "last_stand": frozenset({"saves"}),
     "pool_swap": frozenset({"pays_from", "no_backlash"}),
+    # New rule kinds (D-155). `affinities` ([] for anyone): only skills of these count, and the Talent fits
+    # only a character with one of them awake.
+    "momentum": frozenset({"per", "cap", "affinities"}),
+    "riposte": frozenset({"bonus", "affinities"}),
+    "echo": frozenset({"percent", "affinities"}),
+    "windfall": frozenset({"rolls", "affinities"}),
+    "tradecraft": frozenset({"bonus", "works"}),
 }
 RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).
 

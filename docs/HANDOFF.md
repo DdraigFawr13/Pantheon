@@ -12,7 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-15 **Ledger lines name skills** (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
+- 2026-12-15 **Five new Talent rule kinds** (D-155, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
+- 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Talents batch 2** (D-153): 22 more Talents on existing rule kinds, 42 in all.
 - 2026-12-15 **M5.S2 Full screen button** (D-154): top right of the Table page; hidden where the browser forbids full screen; Back or the button leaves it. Live once the table thread republishes `main`'s page. Left: the owner's one-tap check on Android (VER-07). Next: S3 cleaner look, mock-up first.
 - 2026-12-15 **M5.S1 one Table page for every run** (D-152): `main`'s page shows a run switcher (`game/runs`, each run's screen at `game/<run>`; Switch and New run send `Pantheon run: <name>` / `Pantheon new run: <name>`); `saves.sh pull` writes `data/runs.json`; the play skill's "One Table page for every run" has the table thread's steps. Next: a table thread republishes `main`'s page and plays (confirms comments reach it, D-152 (6)), then S2 Full screen.
@@ -20,8 +21,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **New Talent rule kinds** (owner, `questions-talents-1`): draft 3 to 5 new kinds on a spoiler-light form, then build them.
-0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148); M4 closes when the owner answers its close-out round. Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
+0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
 0. **M3 is built** (S1 to S5, D-089, D-091, D-092, D-094, D-096). The manual Windows CI run is done (run 46932978348, 2026-12-02: its Windows job passed, so FTS5 works on Windows); left: the owner's long phone session. M3.5 skills batches 1 to 4 merged (D-087, D-090, D-093, D-095); batch 5 merged (D-097); next is a skills workshop over every skill.
