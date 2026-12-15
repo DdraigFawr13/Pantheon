@@ -109,3 +109,16 @@ def test_d150_old_save_keeps_its_worth_in_the_new_coins(tmp_path: Path) -> None:
     backup = sqlite3.connect(tmp_path / "pantheon.db.schema3.bak")
     assert backup.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()[0] == "3"
     backup.close()
+
+
+def test_d150_talent_offers_ignore_people_and_origin() -> None:
+    """D-150 (5): every Talent is as likely as any other; a shared people or origin tag adds no weight."""
+    from pantheon.engine import talents
+
+    picks = []
+    for people, origin in (("stonekin", "ledger_clerk"), ("humans", "toll_ferry_orphan")):
+        sim = Simulation(GameState(), RngStreams.from_seed(9), RULES, 0)
+        sim.state.people, sim.state.origin, sim.state.affinities = people, origin, {"stone": 1}
+        talents.offer_talents(sim)
+        picks.append(sim.state.talent_offers)
+    assert picks[0] == picks[1] and len(picks[0]) == 3
