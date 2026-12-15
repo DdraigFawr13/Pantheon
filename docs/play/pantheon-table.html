@@ -269,10 +269,55 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .runs form button { min-height: 44px; }
 .runs .hint { font: .82rem/1.45 var(--mono); color: var(--muted); margin: 0; }
 .runs .err { color: var(--blood); }
+
+/* M5.S3 (D-151 (4)): a cleaner look. One-line header with all four bars; a slim roll line; the move box docked
+   at the thumb; plain-word tags; help lines behind "?"; empty sections folded into one "Not yet" card; the
+   mono face kept for the Ledger's own voice (Ledger lines, check notices, numbers). */
+header .wrap { padding-block: 10px 0; gap: 8px; }
+.who { align-items: center; }
+.who h1 { font-size: 1.15rem; }
+.meta { font-size: .72rem; }
+.bars { grid-template-columns: repeat(4, 1fr); gap: 6px 10px; }
+.bars.three { grid-template-columns: repeat(3, 1fr); }
+.meter { gap: 2px 4px; }
+.meter > span:first-child { letter-spacing: .08em; }
+.meter .track { height: 6px; }
+.earlier { border: 0; background: none; }
+.earlier summary { font: 600 .8rem var(--mono); letter-spacing: 0; padding: 4px 0; min-height: 44px; color: var(--muted); }
+.earlier summary::before { content: "↑"; color: var(--brass); margin-right: 6px; }
+.earlier[open] { border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.earlier[open] summary { padding: 4px 12px; }
+.roll { padding: 8px 12px; grid-template-columns: 1fr auto; box-shadow: none; }
+.roll .rlabel { font: 600 .8rem/1.3 var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.roll .rchance { font: .76rem/1.3 var(--mono); color: var(--muted); }
+.roll .rresult { font-size: 1.05rem; }
+.dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
+.dock .state { border-top: 0; padding-top: 0; }
+.dock form.own input, .dock form.own button { min-height: 44px; }
+.tag { font: 600 .74rem var(--prose); letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 0 8px; }
+.choice .rule, .choice .terms, .choice .odds { font-family: var(--prose); font-size: .86rem; }
+.card .sub, .offer .sub, .sent .swait, .state, .list, .kv, .create .hint, .runs .hint, .moment .msub, .lvl, .oathrow .next { font-family: var(--prose); }
+.card .sub, .offer .sub { font-size: .88rem; }
+.list { font-size: .95rem; }
+.list .sub { font-size: .85rem; }
+.kv { font-size: .92rem; }
+.card h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card h3::after { flex-basis: 100%; }
+.card h3 .helpbtn { font: 600 .78rem var(--mono); color: var(--muted); background: radial-gradient(circle, transparent 15px, var(--line) 15.5px, var(--line) 16px, transparent 16.5px); border: 0; border-radius: 999px; width: 44px; height: 44px; margin: -6px -6px -6px 0; cursor: pointer; letter-spacing: 0; }
+.card .help { font: .88rem/1.45 var(--prose); color: var(--muted); }
+.notyet .row { font: .92rem/1.45 var(--prose); color: var(--muted); border-top: 1px dashed var(--line); padding-top: 6px; }
+.notyet .row:first-of-type { border-top: 0; padding-top: 0; }
+.notyet .row b { color: var(--ink); font-weight: 600; }
+.tabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-left: 5px; vertical-align: .2em; }
+#tab-character .offer { order: 0; }
+/* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
+#themeBtn { position: relative; z-index: 1; min-width: 52px; }
+#themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
+
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
+  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="themeBtn"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
   <div class="meta" id="meta">Waiting for the Ledger…</div>
   <div class="bars" id="bars"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -303,15 +348,17 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
   </section>
-  <form class="own" id="own" autocomplete="off">
-    <input id="ownText" maxlength="300" placeholder="What do you do?" aria-label="Your own action">
-    <button type="submit" id="ownBtn">Do it</button>
-  </form>
   <section class="sent" id="sent" hidden aria-live="polite"></section>
   <section class="offer" id="naming" hidden></section>
+  <div class="dock" id="dock">
+    <form class="own" id="own" autocomplete="off">
+      <input id="ownText" maxlength="300" placeholder="What do you do?" aria-label="Your own action">
+      <button type="submit" id="ownBtn">Do it</button>
+    </form>
+    <p class="state" id="state">Connecting…</p>
+  </div>
   <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   </div>
-  <p class="state" id="state">Connecting…</p>
 </main>
 
 <script>
@@ -382,12 +429,15 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     $("name").textContent = s.name || "Pantheon";
     const meta = $("meta"); meta.replaceChildren();
     meta.append(el("span", "chip", [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ")));
-    meta.append(el("span", null, `${s.date} · Turn ${s.turn}`));
+    meta.append(el("span", null, `Turn ${s.turn} · ${s.date}`));
     if (s.branch) meta.append(el("span", null, s.branch));
     const bars = $("bars"); bars.replaceChildren(
       meter("HP", s.hp, s.max_hp, "var(--blood)"),
-      ...(s.level ? [meter("XP", s.xp, s.xp_next, "var(--brass)")] : [meter("Mana", s.mana ?? s.max_mana, s.max_mana, "var(--mana)")]),
+      meter("Mana", s.mana ?? s.max_mana, s.max_mana, "var(--mana)"),
+      meter("Stam", s.stamina ?? s.max_stamina, s.max_stamina, "var(--stam)"),
+      ...(s.level ? [meter("XP", s.xp, s.xp_next, "var(--brass)")] : []),
     );
+    bars.classList.toggle("three", !s.level);
     renderFight(s.fight);
 
     const story = $("story"); story.replaceChildren();
@@ -491,6 +541,9 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     status();
   }
 
+  // The engine's tag (CINDER_SHOT, RESOLVE, WOVEN) in plain words; display only (GAME-02).
+  function tagWords(tag) { return tag.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "); }
+
   function choiceRow(o, message) {
     const row = el("div", "choice" + (o.oath ? " oath" : ""));
     row.dataset.msg = message;
@@ -502,7 +555,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     go.append(head);
     if (o.tag || o.odds) {
       const odds = el("span", "odds");
-      if (o.tag) odds.append(el("span", "tag", o.tag));
+      if (o.tag) odds.append(el("span", "tag", tagWords(o.tag)));
       if (o.odds) odds.append(document.createTextNode(o.odds));
       go.append(odds);
     }
@@ -559,14 +612,22 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
   // Naming a chosen Talent (magic S2, D-056): the field starts with the suggested name, so one tap keeps it.
   // The engine checks the name (2 to 40 letters, spaces, apostrophes, hyphens); the page checks it first.
+  const namingBox = $("naming");
   function renderNaming(t, blocked) {
-    const box = $("naming");
+    const box = namingBox;
     // D-155: an optional rename can be put away for good with "Keep this name"; the page remembers it per run.
     const keepKey = t ? `pantheon-keepname:${screenPath}:${t.id}` : "";
     let kept = false;
     if (t && t.optional) { try { kept = localStorage.getItem(keepKey) === "1"; } catch {} }
     const show = !!t && !blocked && !kept;
+    // M5.S3: an optional rename waits on the Character tab, under the Talent; a required one stays here.
+    const dot = $("tabs").querySelector('[data-tab="character"]');
+    dot.querySelectorAll(".dot").forEach((d) => d.remove());
+    if (show && t.optional) dot.append(el("span", "dot"));
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
+    // The Character tab is rebuilt every render, so the box (and what is typed in it) is put back each time.
+    if (t.optional) { const tc = $("tab-character").querySelector(".card.talent"); if (tc) { if (tc.nextSibling !== box) tc.after(box); } else if (box.parentNode !== $("tab-character")) $("tab-character").prepend(box); }
+    else if ($("sent").nextSibling !== box) $("sent").after(box);
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
     const sub = t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
@@ -589,6 +650,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       keep.addEventListener("click", () => {
         try { localStorage.setItem(keepKey, "1"); } catch {}
         box.replaceChildren(); box.hidden = true;
+        $("tabs").querySelectorAll(".dot").forEach((d) => d.remove());
       });
       box.append(keep);
     }
@@ -633,7 +695,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (box.dataset.key === key) return box.classList.contains("rolling");
     box.dataset.key = key; box.replaceChildren();
     const good = r.result.startsWith("success") || r.result.startsWith("triumph");
-    box.append(el("div", "rlabel", r.label), el("div", "rchance", `Odds: ${r.chance}`),
+    box.append(el("div", "rlabel", r.label), el("div", "rchance", `odds ${r.chance}`),
       el("div", "rresult " + (good ? "good" : "bad"), r.result[0].toUpperCase() + r.result.slice(1) + (r.rerolled ? " (rerolled)" : "")));
     if (seen("roll", key) || calm()) return false;
     mark("roll", key);
@@ -684,12 +746,22 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
     st.classList.toggle("busy", waiting);
     st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
-    if (note) { st.textContent = note; return; }
+    st.classList.toggle("writing", !note && waiting);
+    if (note) { st.textContent = note; fitDock(); return; }
     if (waiting) st.textContent = "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then reload.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
     else st.textContent = "Sending from this page is not available here. Type your move in the Claude Code chat instead.";
+    fitDock();
+  }
+
+  // M5.S3: the dock at the thumb shows the move box and the status line. After a send the Sent card already
+  // says the narrator is writing, so that line steps aside; with nothing left to show, the dock hides.
+  function fitDock() {
+    const st = $("state"), quiet = sentMsg !== null && st.classList.contains("writing");
+    st.style.display = quiet ? "none" : "";
+    $("dock").hidden = $("own").hidden && (st.hidden || quiet);
   }
 
   // What was last sent, so every redraw can keep showing it until the next turn (sentMsg is cleared with sentAt).
@@ -713,6 +785,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     if (on && !own.hidden) { own.hidden = true; own.dataset.sentHid = "1"; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
+
     if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
@@ -769,10 +842,26 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
-  function card(title, sub) {
+  function card(title, sub, help) {
     const c = el("section", "card");
-    c.append(el("h3", null, title));
+    const h = el("h3", null, title);
+    c.append(h);
     if (sub) c.append(el("div", "sub", sub));
+    if (help) {
+      // M5.S3: what a section is for stays one tap away instead of under every heading.
+      const b = el("button", "helpbtn", "?"); b.type = "button"; b.setAttribute("aria-label", `About ${title}`); b.setAttribute("aria-expanded", "false");
+      const p = el("div", "help", help); p.hidden = true;
+      b.addEventListener("click", () => { p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden)); });
+      h.append(b); c.append(p);
+    }
+    return c;
+  }
+  // Sections with nothing in them yet: one line each on a single card at the end of the tab.
+  function notYet(rows) {
+    if (!rows.length) return null;
+    const c = card("Not yet");
+    rows.forEach(([name, why]) => { const r = el("div", "row"); r.append(el("b", null, name)); if (why) r.append(document.createTextNode(" · " + why)); c.append(r); });
+    c.classList.add("notyet");
     return c;
   }
   function kv(pairs) {
@@ -826,16 +915,13 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     });
   }
 
+  let charEmpty = [];
   function renderCharacter(s) {
     const box = $("tab-character"); box.replaceChildren();
     const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}`);
     who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
       ...(s.trait ? [["Trait", s.trait + (s.attunement ? ` (${s.attunement})` : "")]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
-    const pools = el("div", "bars");
-    pools.append(meter("HP", s.hp, s.max_hp, "var(--blood)"), meter("Mana", s.mana ?? s.max_mana, s.max_mana, "var(--mana)"), meter("Stam", s.stamina ?? s.max_stamina, s.max_stamina, "var(--stam)"));
-    if (s.level) pools.append(meter("XP", s.xp, s.xp_next, "var(--brass)"));
-    who.append(pools);
     const stats = card("Stats");
     const top = Math.max(40, ...Object.values(s.stats || {}));
     words(s.stats).forEach(([k, v]) => {
@@ -844,7 +930,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       r.append(el("span", null, k[0].toUpperCase() + k.slice(1)), t, el("span", null, String(v))); stats.append(r);
     });
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Injuries: " + s.injuries.join(", ")));
-    const skills = card("Skills and spells", "Ranks from the Ledger. Spells are skills tied to an affinity.");
+    const skills = card("Skills and spells", "", "Ranks from the Ledger. Spells are skills tied to an affinity.");
     skills.append(list((s.skill_list || []).map((k) => {
       const li = el("li", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
       if (k.rarity) li.append(el("span", "pill", k.rarity));
@@ -869,19 +955,24 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       if (weavable[a]) li.append(el("div", "sub", `Weave up to ${r} at once: ${weavable[a].join(", ")}`));
       return li;
     }), "None yet."));
-    const weaves = s.ruleset === "affinity" ? card("Weaves you have cast", "Newest first, up to 12. In a fight each is one tap.") : null;
+    const weaves = s.ruleset === "affinity" && (s.known_weaves || []).length ? card("Weaves you have cast", "", "Newest first, up to 12. In a fight each is one tap.") : null;
     if (weaves) weaves.append(list((s.known_weaves || []).map((w) => {
       const li = el("li", null, w.label); li.append(el("div", "sub", w.price)); return li;
     }), "None yet. In a fight, type how a spell should change, such as \"make the fire spread\"."));
-    const titles = card("Titles");
-    titles.append(list(s.titles || [], "No titles yet."));
+    const titles = (s.titles || []).length ? card("Titles") : null;
+    if (titles) titles.append(list(s.titles, ""));
     const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
+    if (talent) talent.classList.add("talent");
     if (talent) {
       talent.append(el("div", "talentrule", s.talent.rule));
       if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
     }
     const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
     box.append(...[big, who, talent, stats, skills, aff, weaves, titles].filter(Boolean));
+    charEmpty = [
+      ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
+      ...(!(s.titles || []).length ? [["Titles", ""]] : []),
+    ];
     box.classList.toggle("draw", drawBars);
     drawBars = false; // The bars grow once, on the render that opened the sheet.
   }
@@ -889,7 +980,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
     const story = s.story || { entries: [], waiting: "" };
-    const tale = card("Story so far", "What has happened, a scene at a time, from the narrator's summaries.");
+    const tale = card("Story so far", "", "What has happened, a scene at a time, from the narrator's summaries.");
     const scenes = el("ol", "tale");
     if (!story.entries.length && !story.waiting) scenes.append(el("li", "empty", "No scene has ended yet. One ends when you arrive somewhere new, a fight ends, you rest, four hours pass, or 8 turns go by."));
     story.entries.forEach((e) => {
@@ -903,7 +994,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
     tale.append(link);
     box.append(tale);
-    const oaths = card("Oaths", "What you swore, what it gives, and what it costs you.");
+    const oaths = card("Oaths", "", "What you swore, what it gives, and what it costs you.");
     oaths.append(list((s.oath_list || []).map((o) => {
       const li = el("li", "oathrow" + (o.suspended ? " breached" : ""));
       const head = el("div");
@@ -917,15 +1008,15 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       if (o.next) li.append(el("div", "next", o.next));
       return li;
     }), s.oath_empty || "No Oath sworn."));
-    const hooks = card("Threads", "Debts, promises and people who may come back.");
+    const hooks = card("Threads", "", "Debts, promises and people who may come back.");
     hooks.append(list(s.hooks || [], "Nothing owed yet."));
-    const people = card("People", "Everyone the story has introduced.");
+    const people = card("People", "", "Everyone the story has introduced.");
     people.append(list((s.cast || []).map((n) => {
       const li = el("li");
       li.append(el("strong", null, n.name), el("div", "sub", `${n.role} · Tier ${n.tier} · ${n.disposition} · turn ${n.turn}`));
       return li;
     }), "No one met yet."));
-    const places = card("Places", "Places the story has named.");
+    const places = card("Places", "", "Places the story has named.");
     places.append(list((s.places || []).map((p) => {
       const li = el("li");
       li.append(el("strong", null, `${p.name} · ${p.region}`), el("div", "sub", p.description));
@@ -935,7 +1026,16 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     standing.append(list(words(s.standing).map(([e, v]) => `${e[0].toUpperCase() + e.slice(1)} ${v > 0 ? "+" : ""}${v}`), "No one knows your name yet."));
     const rumours = card("Rumours");
     rumours.append(list(s.rumours || [], "No rumours heard."));
-    box.append(oaths, hooks, people, places, standing, rumours);
+    const empty = [];
+    const keep = (c, items, name, why) => { if ((items || []).length) return c; empty.push([name, why]); return null; };
+    box.append(...[
+      keep(oaths, s.oath_list, "Oaths", s.oath_empty || ""),
+      keep(hooks, s.hooks, "Threads", ""),
+      keep(people, s.cast, "People", ""),
+      keep(places, s.places, "Places", ""),
+      keep(standing, words(s.standing), "Standing", ""),
+      keep(rumours, s.rumours, "Rumours", ""),
+    ].filter(Boolean));
     if ((s.clocks || []).length) {
       const clocks = card("What is moving in the world");
       (s.clocks || []).forEach((c) => {
@@ -949,13 +1049,15 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       });
       box.append(clocks);
     }
+    const ny = notYet(empty);
+    if (ny) box.append(ny);
   }
 
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
-    const purse = card("Purse", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
+    const purse = card("Purse", "", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
-    const items = card("Carried", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");
+    const items = card("Carried", "", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");
     items.append(list((s.gear || []).map((g) => {
       const li = el("li", "gear");
       const head = el("div");
@@ -972,9 +1074,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       }
       return li;
     }), "Nothing carried yet. Loot comes from won fights, caches and bounties."));
-    const shards = card("Shards", "Absorb a shard to grow a skill or affinity. Three fragments fuse into one.");
-    shards.append(list(s.shards || [], "No shards yet."));
-    box.append(purse, items, shards);
+    const shards = (s.shards || []).length ? card("Shards", "", "Absorb a shard to grow a skill or affinity. Three fragments fuse into one.") : null;
+    if (shards) shards.append(list(s.shards, ""));
+    const empty = [...charEmpty, ...(shards ? [] : [["Shards", "absorb one to grow a skill or affinity"]])];
+    box.append(...[purse, items, shards, notYet(empty)].filter(Boolean));
   }
 
   // The Codex keeps its own sub-tab and search, so a new screen from the game never clears what you typed.
@@ -1241,6 +1344,26 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     fsBtn.hidden = false;
     label();
   }
+  // D-157 (2): a light/dark toggle, cycling Auto, Light and Dark, remembered on this device. Auto follows the
+  // phone's setting; Light and Dark set data-theme on the root, which the colour tokens already read.
+  const THEMES = ["auto", "light", "dark"], THEME_KEY = "pantheon-theme";
+  const themeBtn = $("themeBtn");
+  function applyTheme(t) {
+    if (!THEMES.includes(t)) t = "auto";
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    themeBtn.dataset.theme = t;
+    themeBtn.textContent = t[0].toUpperCase() + t.slice(1);
+    themeBtn.setAttribute("aria-label", `Colour theme: ${themeBtn.textContent}. Tap to change.`);
+  }
+  let theme = "auto";
+  try { theme = localStorage.getItem(THEME_KEY) || "auto"; } catch {}
+  applyTheme(theme);
+  themeBtn.addEventListener("click", () => {
+    const next = THEMES[(THEMES.indexOf(themeBtn.dataset.theme) + 1) % THEMES.length];
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
+    applyTheme(next);
+  });
   start();
 })();
 </script>

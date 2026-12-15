@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-15 **M5.S3 cleaner Table page: mock-up approved** (D-157, round `mockup-approval-table-look-1`, plus the owner's light/dark toggle). Mock-up https://claude.ai/artifact/Sk5Q3HhHmSnPEB9p3Bse43. Next: a fresh thread builds it from D-157 (4)'s recipe; the table thread then republishes `main`'s page.
+- 2026-12-15 **M5.S3 cleaner Table page built** (D-157): the ten mock-up changes plus a header Auto/Light/Dark toggle (`pantheon-theme` in localStorage, 44 px tap); tests in `tests/test_table_page.py`; flows checked with the recipe's `flows.cjs` on run ashes. Live once the table thread republishes `main`'s page. Left: the owner's look on the phone (VER-07). Note: full pytest took 122 s on a cloud container (budget 60 s); the 3 new tests only read the page, so the time is elsewhere: find the slow tests (`--durations=10`) next.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Table page fixes** (D-155): a sent Go or move now survives leaving the page (kept in `sessionStorage` until a new screen arrives), and the optional Talent rename card has "Keep this name". Owner-reported in play. `main`'s page republished by the table thread.
