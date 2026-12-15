@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start).
+- 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start). First new run: `fresh`, page https://claude.ai/artifact/KJd4JjMFmXSQFCpQ6F9FtP (owner's restart from the opening, 2026-12-15).
 - 2026-12-14 **M4.S6 the first arc** (D-148): canon gets "The Rooks' Toll" (`world/arcs/rooks_toll.yaml`, kept from the owner; outline only: 6 beats in the Ford Reaches, Veshra and Kaul, Hale, the Ironmarch and the Tallyhouse, the Toll War clock; first beat on day 2). A beat may list ways through; `record_beat` done names the way (`way`), later beats read `way.<id>`. **M4 is built**; next: the M4 close-out round on the form inbox.
 
 ## Next
