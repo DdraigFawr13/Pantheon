@@ -25,6 +25,9 @@ INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',18,1,'profession_c
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',19,1,'rival_introduced','{"class_id": "skinchanger"}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',20,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "role": "rival, Skinchanger", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',21,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "feel_the_charge"}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',22,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "y_snowball"}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',23,1,'hook_registered','{"description": "Rifters of the crew are buried under the fallen Stair; someone under the brick is alive.", "due_condition": "When Sarina digs, leaves, or reaches Cinder Ford with the news", "id": 3, "source_choice": "The Stair collapsed", "turn": 1}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',24,1,'actions_suggested','{"actions": [{"breaks": null, "check": {"approach": "other", "category": "athletics", "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "a fall back onto the rubble", "stat": "agility", "trial_hook": null, "wilds": false}, "cost": "Leaves the buried behind", "label": "Climb Pell''s rope out before the roof gives", "leads_to": null, "tag": "agility", "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "more brick coming down on her", "stat": "vigor", "trial_hook": null, "wilds": false}, "cost": "Time under a roof that may fall", "label": "Dig for the missing Rifters under the brick", "leads_to": null, "tag": "vigor", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Sorrel what he saw on the way down", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "routine", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "the brick shifting onto them both", "stat": "vigor", "trial_hook": null, "wilds": false}, "cost": null, "label": "Grab the hand and pull whoever it is free", "leads_to": null, "tag": "vigor", "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -57,5 +60,18 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
+INSERT INTO "turn" VALUES('9ba600e5f394425b9efcc692796f5db9',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','Sarina was counting rope coils at the mill wall when the floor of the Sunken Stair dropped. She had the crew''s tally-book open on a crate, writing down what the Rifters took below: lanterns, a crowbar, coils of line. Then the boards under the crate tipped, the mill''s back wall leaned in, and the whole top flight of the Stair went down with her on it.
+
+She fell in the dark for what felt like a long time. She hit a slope of wet stone and loose brick, rolled, and stopped against something soft. It was a sack of the crew''s flour. Dust came down for a while after that, then dripping water, then nothing.
+
+A page opened behind her eyes. It was written in her own small clerk''s hand, and she had never written it. Sarina, human. Level 1. Storm, Frost. Thief of Weather. Enchanter. It read like one of her master''s account sheets.
+
+Above her, a lantern swung on a rope through the hole. "Anyone breathing down there?" It was Registrar Edric Pell of the Tallyhouse. "The rope holds one at a time."
+
+Across the rubble someone coughed and laughed. Sorrel Calloway, the other porter, sat up holding his arm. "I was down here first," he said. "Write that in your book."
+
+Sarina could climb Pell''s rope now and get out before the rest of the roof came down (Agility possible). She could dig for the Rifters still missing under the brick, which would take time the roof might not give her (Vigor possible). Or she could ask Sorrel what he saw on the way down (no roll).
+
+Then the brick beside the flour sack moved, and a hand pushed out of it.',0,3431,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
