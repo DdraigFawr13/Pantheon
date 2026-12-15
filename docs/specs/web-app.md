@@ -1,6 +1,6 @@
 # M5 Web interface: one Table page for every run
 
-- **Status:** Draft 2026-12-15. Round `questions-web-1` answered (below); round `questions-web-2` open on the inbox (https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Nothing is built before the owner approves (WS-02).
+- **Status:** Draft 2026-12-15. Rounds `questions-web-1` and `questions-web-2` answered (below); approval round `spec-approval-web-1` open on the inbox (https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Nothing is built before the owner approves (WS-02).
 - **Planned in:** roadmap M5 ("Web UI"). **Research:** `docs/research/2026-12-15-web-play.md`. **Background:** D-041 (Claude Code narrates on the plan), D-069 (the Table page is the phone page), D-149 (named runs, one page per run).
 
 ## What the owner said (round `questions-web-1`)
@@ -8,6 +8,8 @@
 - **Route:** "Keep the cloud Table page, add a Runs page to it (no PC app)", with the note: "Unless the previous needs cannot be met by the form then I guess we have to do the pc app but I'd really like to have something better".
 - **What bothers them today:** "No ability to like change games easily and the interface could just be better and cleaner. I also don't really know where the game is and it can get lost in older forms. Also it is not full screen".
 - Access: home Wi-Fi first. Saves: keep the `saves` branch. Wait: 30 to 60 s a turn is fine if the page shows it is working. No default vetoed. Asked for more research (done, see the note).
+
+Round `questions-web-2` (2026-12-15): every recommendation. Switching: "One page for every run, with a switcher (one thread plays them in turn)". Phone: "Android", so S2 builds the Full screen button. Look: "Mock-up first: I propose what to cut, merge or move, you approve". No default vetoed.
 
 So M5 changes from roadmap's local FastAPI app to the cloud Table page. The PC app (an earlier draft of this spec, PR #138's first commit) stays a later option if this falls short.
 
@@ -32,7 +34,7 @@ So M5 changes from roadmap's local FastAPI app to the cloud Table page. The PC a
 ## Slices
 
 - **S1 One page for every run.** Run switcher and New run on the Table page; `runs` collection and `game/<run>` screen docs; the play skill's switch steps; link at the top of the progress page; the "writing" line. Check: switch from `main` to `fresh` and back on the page, and each shows its own last turn.
-- **S2 Full screen** (form: phone decides whether it is worth it).
+- **S2 Full screen.** A Full screen button (the owner plays on Android). Check: on the owner's phone, one tap fills the screen and Back leaves it (owner's evidence, VER-07).
 - **S3 Cleaner look.** Mock-up first on the inbox, then the build.
 
 ## Non-goals
