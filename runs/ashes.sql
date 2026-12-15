@@ -39,6 +39,10 @@ INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',32,3,'effect_appli
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',33,3,'xp_gained','{"amount": 69, "kind": "minor", "reason": "found the buried Rifter with Static Sense"}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',34,3,'hook_registered','{"description": "Sarina located the buried Rifter under the beam end with Static Sense; Pell sent two men with crowbars, and someone on the mill floor is arguing with Pell over who pays for the props. Under the brick the man said a name that was not his own.", "due_condition": "when the man is dug out, dies, or Sarina asks about the name", "id": 4, "source_choice": "Call for help, then Static Sense", "turn": 3}');
 INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',35,3,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Direct the diggers and keep the buried man talking", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "force", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "her hurt arm, and the slope above the beam", "stat": "vigor", "trial_hook": null, "wilds": false}, "cost": null, "label": "Take a crowbar and lift the beam end yourself", "leads_to": null, "tag": "vigor", "violent": false}, {"breaks": null, "check": {"approach": "other", "category": "persuasion", "challenge_tier": 1, "difficulty": "routine", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "the props, and time", "stat": "presence", "trial_hook": null, "wilds": false}, "cost": "Leaves the digging to others", "label": "Climb up and settle the props argument with Pell", "leads_to": null, "tag": "presence", "violent": false}]}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',36,4,'npc_introduced','{"disposition": "friendly", "id": "hobb", "name": "Hobb", "role": "rifter", "tier": 1, "turn": 4}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',37,4,'hook_registered','{"description": "Hobb, a crew Rifter, was dug out alive with a pinned leg; he keeps asking for Maud, who carried the crew lamp oil and was beside him when the steps gave.", "due_condition": "when Sarina searches past Hobb for Maud, asks Hobb more, or leaves the hole", "id": 5, "source_choice": "Direct the diggers and keep the buried man talking", "turn": 4}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',38,4,'time_advanced','{"minutes": 30, "reason": "digging Hobb out from under the beam", "span": "minutes"}');
+INSERT INTO "event" VALUES('9ba600e5f394425b9efcc692796f5db9',39,4,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Stay with Hobb and ask what Maud carried and where she fell", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "force", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "dropping Hobb or wrenching the bad arm", "stat": "vigor", "trial_hook": null, "wilds": false}, "cost": "strain on a hurt arm", "label": "Help lift Hobb onto the rope ladder yourself", "leads_to": null, "tag": "vigor", "violent": false}, {"breaks": null, "check": {"approach": "other", "category": null, "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": true, "skill": "y_static_hair", "speciality": null, "stakes": "missing her, or the charge biting back", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "another jolt through the arm", "label": "Reach for the iron again and search past Hobb for Maud", "leads_to": null, "tag": "y_static_hair", "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -122,5 +126,26 @@ A rope ladder came down the hole, and two men with crowbars came down it. Behind
 Sarina could direct the diggers from where she knelt and keep the buried man talking (no roll), take a crowbar and help lift the beam end herself (Vigor possible), or climb up and settle the argument about the props with Pell (Presence possible).
 
 Under the brick, the man said a name. It was not his own.',0,5070,0,0);
+INSERT INTO "turn" VALUES('9ba600e5f394425b9efcc692796f5db9',4,'Direct the diggers and keep the buried man talking','"Left of the beam," Sarina told the two men. "A hand''s width more. No, don''t lever there, it''s carrying the brick above you."
+
+They grumbled, but they shifted their crowbars. She leaned close to the gap where the dust still drifted out.
+
+"What''s your name?" she called down.
+
+"Maud," said the voice. "Is Maud with you?"
+
+"I don''t know a Maud yet. Tell me about her."
+
+He did, in pieces. Maud was small and quick and owed him two coppers from a dice game. Maud had been carrying the crew''s lamp oil. Maud had been beside him on the steps when they gave. Sarina kept asking questions, about the dice, about the oil, about anything, so that he had to keep answering.
+
+The beam end came up with a groan. Underneath was a man of forty with a grey beard full of brick dust and one leg pinned at a wrong angle. He blinked at the lantern light.
+
+"I''m Hobb," he said, as if he had just remembered. "Where''s Maud?"
+
+Sorrel was already looking at the rubble past Hobb''s feet, where the steps had gone down.
+
+Sarina could stay with Hobb and ask him what Maud carried and where she fell (no roll). She could help lift him onto the rope ladder herself, which would take a strong back and both arms (Vigor possible). Or she could reach for the iron again and search past Hobb''s feet for another small ring that moved, at the cost of another jolt through her arm (Intellect possible).
+
+Behind her, the argument up on the mill floor went quiet all at once.',0,5108,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
