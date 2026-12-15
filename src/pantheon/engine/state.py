@@ -14,6 +14,7 @@ STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
 START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
 START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
+CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silver, gold, large gold (D-150).
 
 type EventRecord = tuple[str, dict[str, Any]]
 
@@ -248,7 +249,7 @@ class GameState(BaseModel):
     tracked_on: int | None = None  # The day a tracked fight last started; one a day (A10).
     standing: dict[str, int] = Field(default_factory=dict)
     coin: int = 0  # Whole silver.
-    coin_cp: int = 0  # Copper beyond the silver, 0 to 11 (12 cp = 1 sp).
+    coin_cp: int = 0  # Copper beyond the silver, 0 to 99 (100 cp = 1 sp, D-150).
     inventory: dict[str, int] = Field(default_factory=dict)  # Item id to count.
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     wounds: int = 0
@@ -323,7 +324,7 @@ class GameState(BaseModel):
 
     @property
     def purse_cp(self) -> int:
-        return self.coin * 12 + self.coin_cp
+        return self.coin * CP_PER_SP + self.coin_cp
 
     @property
     def mana(self) -> int:
@@ -609,7 +610,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("tracked"):
                 state.tracked_on = state.day
         case "currency_changed":
-            state.coin, state.coin_cp = divmod(state.purse_cp + payload["delta_cp"], 12)
+            state.coin, state.coin_cp = divmod(state.purse_cp + payload["delta_cp"], CP_PER_SP)
         case "item_changed":
             count = state.inventory.get(payload["item"], 0) + payload["quantity"]
             if count > 0:

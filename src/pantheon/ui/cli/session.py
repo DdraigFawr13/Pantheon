@@ -1734,7 +1734,7 @@ class Session:
         except Rejected as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         if args.affinity is None and len(affinities) > 1:
-            raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}.")
+            raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}, or random.")
         if tid is None or args.fresh:
             tid = create_timeline(self.db, self.world, self.config, args.seed, self.console)
         rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
@@ -1866,7 +1866,7 @@ def add_parser(sub: Any) -> None:
     create.add_argument("--flaw", default="")
     create.add_argument("--debt", default="")
     create.add_argument("--people-stat", dest="people_stat")
-    create.add_argument("--affinity")
+    create.add_argument("--affinity", help="one of the people's affinities, or random (D-150)")
     create.add_argument("--seed", type=int, default=0)
     create.add_argument("--fresh", action="store_true", help="a new timeline beside the existing one")
     create.add_argument(

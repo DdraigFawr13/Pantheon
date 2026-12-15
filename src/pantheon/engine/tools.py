@@ -62,7 +62,7 @@ from pantheon.engine.progression import (
     rank_cap,
     settle_levels,
 )
-from pantheon.engine.state import DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
+from pantheon.engine.state import CP_PER_SP, DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -521,7 +521,9 @@ class AdjustInventory(_Args):
 class AdjustCurrency(_Args):
     """Coin changes hands in the story: a price paid, wages, a sale. Prices follow the economy list."""
 
-    amount_cp: int = Field(description="Copper, plus to gain or minus to pay; 12 cp is 1 sp, 240 cp is 1 gp.")
+    amount_cp: int = Field(
+        description="Copper, plus to gain or minus to pay; 100 cp is 1 sp (10 cp make a large copper)."
+    )
     reason: str
 
 
@@ -1379,7 +1381,7 @@ def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
         per_day = terms.basic_fee_silver_per_day
     if per_day is None:
         raise Rejected(f"a {rarity} skill cannot be taught on the affinity rules yet")
-    fee = per_day * args.days * 12
+    fee = per_day * args.days * CP_PER_SP
     if state.purse_cp < fee:
         raise Rejected(
             f"{args.days} days with {npc.name} cost {format_cp(fee)}; "

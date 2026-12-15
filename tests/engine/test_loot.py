@@ -140,7 +140,7 @@ def test_a_bounty_pays_five_to_thirty_silver_at_tier_one() -> None:
         passed_check(sim)
         apply_tool(sim, "grant_loot", {"source": "bounty:the Tallyhouse", "reason": "the rats"})
         paid = events(sim, "currency_changed")[-1]["delta_cp"]
-        assert 60 <= paid <= 360
+        assert 500 <= paid <= 3000  # 5 to 30 sp at 100 cp to the silver (D-150).
 
 
 def test_loot_fragments_take_the_places_affinity_or_a_drawn_basic_one() -> None:
@@ -180,15 +180,22 @@ def test_eng09_adjust_currency_bounds() -> None:
     assert not apply_tool(sim, "adjust_currency", {"amount_cp": 1, "reason": "more"}).accepted
 
 
-def test_coin_folds_copper_into_silver() -> None:
+def test_d150_coin_folds_copper_into_silver_by_hundreds() -> None:
+    """D-150: the x10 coin ladder; 100 copper make a silver, so the purse folds at 100, not 12."""
     sim = sworn()
-    sim.emit("currency_changed", {"delta_cp": 13, "reason": "x"})
+    sim.emit("currency_changed", {"delta_cp": 101, "reason": "x"})
     start = DATA.origins.start_coin_silver
     assert (sim.state.coin, sim.state.coin_cp) == (start + 1, 1)
     sim.emit("currency_changed", {"delta_cp": -2, "reason": "x"})
-    assert (sim.state.coin, sim.state.coin_cp) == (start, 11)
+    assert (sim.state.coin, sim.state.coin_cp) == (start, 99)
     assert replay(sim.events).purse_cp == sim.state.purse_cp
-    assert format_cp(253) == "1 gp 1 sp 1 cp" and format_cp(0) == "0 cp"
+
+
+def test_d150_format_cp_reads_the_ladder_largest_coin_first() -> None:
+    assert format_cp(0) == "0 cp" and format_cp(7) == "7 cp" and format_cp(10) == "1 lcp"
+    assert format_cp(142) == "1 sp 4 lcp 2 cp" and format_cp(1200) == "1 lsp 2 sp"
+    assert format_cp(10_000) == "1 gp" and format_cp(123_456) == "1 lgp 2 gp 3 lsp 4 sp 5 lcp 6 cp"
+    assert format_cp(2_000_000) == "20 lgp"  # Nothing above large gold.
 
 
 def test_a_weapon_adds_to_attacks_and_armour_softens_blows() -> None:

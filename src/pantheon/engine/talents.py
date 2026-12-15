@@ -100,18 +100,18 @@ def fits(state: GameState, data: GameData, talent_id: str) -> bool:
 
 
 def offer_talents(sim: Simulation, swap: bool = False) -> None:
-    """Three distinct Talents, drawn by weight (1 + shared tags) on the `world` stream, walking the weights
-    in id order and removing each pick. A Talent that duplicates the class trait (`excludes_trait`) is left
-    out. The first pick comes from the featured kinds only (D-079); a swap offer draws all three from them
-    and leaves out the Talent already held. Once the slots left are only enough for the `FITTING` count, the
-    draw keeps to Talents that fit, while any are left (D-080 (12))."""
+    """Three distinct Talents, each as likely as any other (D-150 (5): tags add no weight), drawn on the
+    `world` stream in id order, removing each pick. A Talent duplicating the class trait (`excludes_trait`)
+    is left out. The first pick comes from the featured kinds only (D-079); a swap offer draws all three from
+    them and leaves out the Talent already held. Once the slots left are only enough for the `FITTING` count,
+    the draw keeps to Talents that fit, while any are left (D-080 (12))."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
-    mine, base = _tags(state, data), _base_class(state, data)
+    base = _base_class(state, data)
     featured = set(data.talents.featured_kinds)
     pool = {
-        t.id: 1 + len(mine & set(t.tags))
+        t.id: 1
         for t in sorted(data.talents.talents, key=lambda t: t.id)
         if (t.excludes_trait is None or t.excludes_trait != base) and t.id != state.talent
     }

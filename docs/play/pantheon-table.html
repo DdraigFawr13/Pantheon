@@ -899,7 +899,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
-    const purse = card("Purse", "12 copper make a silver; 20 silver make a gold.");
+    const purse = card("Purse", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const items = card("Carried", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");
     items.append(list((s.gear || []).map((g) => {
@@ -1021,6 +1021,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       const p = setup.peoples.find((x) => x.id === people.value);
       pstatField.hidden = p.stat !== "any";
       affinity.replaceChildren(...p.affinities.map((a) => { const o = el("option", null, cap(a)); o.value = a; return o; }));
+      // Random: the engine rolls one of these at creation (questions-coins-1).
+      if (p.affinities.length > 1) { const r = el("option", null, "Random"); r.value = "random"; affinity.append(r); }
       affField.hidden = p.affinities.length < 2;
       originText.textContent = setup.origins.find((o) => o.id === origin.value).text;
     }

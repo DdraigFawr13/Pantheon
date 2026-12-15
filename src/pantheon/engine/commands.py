@@ -27,9 +27,12 @@ class CharacterChoices(BaseModel):
     debt: str
     stats: dict[str, int]
     people_stat: str | None = None
-    innate_affinity: str | None = None
+    innate_affinity: str | None = None  # An option of the people, or "random" (D-150).
     unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
     ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
+
+
+RANDOM = "random"  # An innate affinity choice that the engine rolls from the people's options (D-150).
 
 
 def innate_affinity_options(sim: Simulation, people_id: str) -> tuple[str, ...]:
@@ -67,8 +70,10 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     if people_stat not in STATS:
         raise Rejected(f"{people.name} choose one stat for their +3")
     innate = choices.innate_affinity or (options[0] if len(options) == 1 else None)
+    if innate == RANDOM:  # The player leaves it to the dice: one of the people's options (D-150).
+        innate = options[sim.rng.roll("world", len(options)) - 1]
     if innate not in options:
-        raise Rejected(f"innate affinity must be one of {list(options)}")
+        raise Rejected(f"innate affinity must be one of {list(options)} or {RANDOM}")
 
     stats = dict(choices.stats)
     stats[people_stat] += 3

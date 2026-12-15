@@ -7,85 +7,85 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 
 # Coin and prices
 
-**Currency:** 12 copper (cp) = 1 silver (sp); 20 silver = 1 gold (gp). Hale mints the silver; Ironmarch mints most copper; gold is rare outside Saltmere and the courts.
+**Currency:** a ladder of tens (owner, 2026-12-15): 10 copper (cp) = 1 large copper (lcp); 10 large copper = 1 silver (sp); 10 silver = 1 large silver (lsp); 10 large silver = 1 gold (gp); 10 gold = 1 large gold (lgp). So 100 copper make a silver and 100 silver make a gold. Hale mints the silver; Ironmarch mints most copper; gold is rare outside Saltmere and the courts.
 
 | Item or service | Price |
 |---|---|
-| Ale, a mug | 1 cp |
-| Bread, a loaf | 2 cp |
-| A hot meal | 6 cp |
+| Ale, a mug | 8 cp |
+| Bread, a loaf | 17 cp |
+| A hot meal | 50 cp |
 | A bed at an inn, one night | 1 sp |
-| Rope, 15 m | 4 cp |
+| Rope, 15 m | 33 cp |
 | Dagger | 3 sp |
 | Sword | 15 sp |
-| Chain shirt | 3 gp |
+| Chain shirt | 60 sp |
 | Healing tonic (Common) | 2 sp |
-| Curing one Injury (a shrine priest or a Tallyhouse physician, plus 3 days' rest) | 5 gp |
+| Curing one Injury (a shrine priest or a Tallyhouse physician, plus 3 days' rest) | 1 gp |
 | Tallyhouse registration | 5 sp |
 | Tier 1 bounty, typical reward | 5 to 30 sp |
-| Shard fragment (Common) | 1 gp |
-| Skill or affinity shard (Common) | 5 gp |
-| Skill or affinity shard (Uncommon) | 25 gp |
-| Skill or affinity shard (Rare) | about 120 gp; rarely sold openly |
-| Rat pelt | 4 cp |
+| Shard fragment (Common) | 20 sp |
+| Skill or affinity shard (Common) | 1 gp |
+| Skill or affinity shard (Uncommon) | 5 gp |
+| Skill or affinity shard (Rare) | about 24 gp; rarely sold openly |
+| Rat pelt | 33 cp |
 | Crawler plate | 1 sp |
 | Moth dust (vial) | 2 sp |
-| Eel skin | 30 cp |
+| Eel skin | 250 cp |
 | Drowned iron | 5 sp |
 | A drowned rifter's tally-book | 0 cp |
 | Stairglass | 10 sp |
-| Warden scale | 1 gp |
-| Core glass | 5 gp |
+| Warden scale | 20 sp |
+| Core glass | 1 gp |
 | Hooded lantern | 2 sp |
-| Crowbar | 18 cp |
+| Crowbar | 150 cp |
 | Oilskin satchel | 2 sp |
 | Hand axe | 4 sp |
 | Spear | 6 sp |
-| Padded jerkin | 1 gp |
-| Eelskin coat | 2 gp |
-| Healing herbs | 4 cp |
+| Padded jerkin | 20 sp |
+| Eelskin coat | 40 sp |
+| Healing herbs | 33 cp |
 | Pale glowcap | 2 sp |
-| Iron ore | 6 cp |
+| Iron ore | 50 cp |
 | Silver ore | 3 sp |
-| Rough gem | 1 gp |
-| Raw hide | 8 cp |
-| Game meat | 3 cp |
-| Fresh fish | 2 cp |
-| River pearl | 1 gp |
+| Rough gem | 20 sp |
+| Raw hide | 67 cp |
+| Game meat | 25 cp |
+| Fresh fish | 17 cp |
+| River pearl | 20 sp |
 | Bolt of linen | 2 sp |
 | Ink and vellum | 1 sp |
 | Focus draught | 3 sp |
-| Strong tonic | 1 gp |
+| Strong tonic | 20 sp |
 | Hide vest | 6 sp |
 | Rifter's cloak | 10 sp |
 | Silver ring | 10 sp |
-| Pearl pendant | 2 gp |
+| Pearl pendant | 40 sp |
 | Stairglass lens | 30 sp |
-| Keen sword | 2 gp |
-| Warded chain shirt | 6 gp |
+| Keen sword | 40 sp |
+| Warded chain shirt | 120 sp |
 | Ward charm | 15 sp |
 | Rune slip of lore | 5 sp |
 | Hand-drawn map | 5 sp |
 | Rune slip of the street | 10 sp |
-| Trail rations | 4 cp |
-| Hot stew | 8 cp |
+| Trail rations | 33 cp |
+| Hot stew | 67 cp |
 | Rifter's supper | 5 sp |
 | Fine healing tonic | 6 sp |
 | Fine focus draught | 9 sp |
-| Fine strong tonic | 3 gp |
+| Fine strong tonic | 60 sp |
 | Fine dagger | 9 sp |
 | Fine hand axe | 12 sp |
 | Fine sword | 45 sp |
 | Fine hide vest | 18 sp |
-| Fine eelskin coat | 6 gp |
-| Fine padded jerkin | 3 gp |
+| Fine eelskin coat | 120 sp |
+| Fine padded jerkin | 60 sp |
 | Fine rifter's cloak | 30 sp |
 | Fine silver ring | 30 sp |
 | Fine stairglass lens | 90 sp |
-| Fine pearl pendant | 6 gp |
+| Fine pearl pendant | 120 sp |
 | Fine ward charm | 45 sp |
-| Fine keen sword | 6 gp |
-| Fine warded chain shirt | 18 gp |
+| Fine keen sword | 120 sp |
+| Fine warded chain shirt | 360 sp |
 | Fine rune slip of lore | 15 sp |
 | Fine hand-drawn map | 15 sp |
 | Fine rune slip of the street | 30 sp |
