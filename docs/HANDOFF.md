@@ -12,9 +12,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-15 **M5 web interface approved** (D-151, spec `docs/specs/web-app.md`, PR #138): the cloud Table page, one page for every run with a switcher played by one table thread, a Full screen button (Android), a cleaner look from a mock-up. Both Table pages pinned. Next: S1 one page for every run, in a fresh thread.
 - 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137, round `questions-coins-1` answered): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
 - 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start). First new run: `fresh`, page https://claude.ai/artifact/KJd4JjMFmXSQFCpQ6F9FtP (owner's restart from the opening, 2026-12-15).
-- 2026-12-14 **M4.S6 the first arc** (D-148): canon gets "The Rooks' Toll" (`world/arcs/rooks_toll.yaml`, kept from the owner; outline only: 6 beats in the Ford Reaches, Veshra and Kaul, Hale, the Ironmarch and the Tallyhouse, the Toll War clock; first beat on day 2). A beat may list ways through; `record_beat` done names the way (`way`), later beats read `way.<id>`. **M4 is built**; next: the M4 close-out round on the form inbox.
 
 ## Next
 
