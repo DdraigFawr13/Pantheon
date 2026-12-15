@@ -15,6 +15,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+# Windows can't run a .sh file by itself, and its process search finds System32's WSL bash before PATH,
+# so the script runs under the bash that PATH names first (Git Bash on the Windows runner).
+BASH = shutil.which("bash") or "bash"
 
 FAKE_UV = """#!/usr/bin/env bash
 # uv run -q pantheon session export|import FILE
@@ -39,7 +42,7 @@ class Clone:
 
     def run(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["scripts/saves.sh", *args],
+            [BASH, "scripts/saves.sh", *args],
             cwd=self.path,
             env=self.env,
             capture_output=True,
