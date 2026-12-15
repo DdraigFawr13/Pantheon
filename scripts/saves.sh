@@ -1,17 +1,34 @@
 #!/usr/bin/env bash
-# Keep the save on the `saves` branch as one text file, pantheon.sql (D-041). Cloud containers are wiped,
-# so `push` runs after every committed turn. `pull` loads the branch's save; an existing local save is
-# moved aside as a .bak first, never overwritten (GAME-05). Never touches the working branch.
+# Keep saves on the `saves` branch as text files (D-041). Cloud containers are wiped, so `push` runs after
+# every committed turn. Each named run (D-149) is its own file, so several games can play at once from
+# different threads: the run `main` is pantheon.sql (Ddraig's game), any other run is runs/<run>.sql, and
+# a run's game page link, data/page.url, travels beside it as pantheon.url or runs/<run>.url.
+#
+#   scripts/saves.sh pull [--run <name>]   load a run's save (default: the run loaded here, else main)
+#   scripts/saves.sh push [--run <name>]   save this run; only its own files change on the branch
+#   scripts/saves.sh list                  every run on the branch, its last save and its page
+#
+# `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
+# overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
+# Never touches the working branch.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DUMP=data/pantheon.sql
+DB=data/pantheon.db
+RUN_FILE=data/.run
+PAGE=data/page.url
 mkdir -p data
+
+usage() {
+  echo "usage: scripts/saves.sh pull|push [--run <name>] | list" >&2
+  exit 2
+}
 
 # Returns 0 when fetched, 1 when the remote has no saves branch, 3 when the remote could not be reached.
 fetch() {
   local code
   for wait in 2 4 8 16; do
-    git fetch -q origin saves 2>/dev/null && return 0
+    git fetch -q origin "+refs/heads/saves:refs/remotes/origin/saves" 2>/dev/null && return 0
     code=0
     git ls-remote --exit-code --heads origin saves >/dev/null 2>&1 || code=$?
     [ "$code" = 2 ] && return 1  # ls-remote exits 2 only when the branch is missing.
@@ -20,45 +37,107 @@ fetch() {
   return 3
 }
 
-case "${1:-}" in
+# The branch path of a run's save (.sql) or page link (.url).
+path_of() {
+  if [ "$1" = main ]; then echo "pantheon.$2"; else echo "runs/$1.$2"; fi
+}
+
+# Write the run's file to stdout, or fail when the branch does not have it.
+show() {
+  git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null && git show "refs/remotes/origin/saves:$1"
+}
+
+step="${1:-}"
+[ $# -gt 0 ] && shift
+run=""
+if [ "$step" = pull ] || [ "$step" = push ]; then
+  if [ $# -gt 0 ]; then
+    [ $# = 2 ] && [ "$1" = --run ] || usage
+    run="$2"
+  fi
+  [ $# = 0 ] || [[ "$run" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || usage
+  loaded=""
+  [ -f "$RUN_FILE" ] && loaded="$(cat "$RUN_FILE")"
+  [ -n "$run" ] || run="${loaded:-main}"
+elif [ "$step" != list ] || [ $# != 0 ]; then
+  usage
+fi
+
+case "$step" in
   pull)
     status=0
     fetch || status=$?
-    if [ "$status" = 1 ]; then
-      echo "No saves branch yet: a new game starts here."
-      exit 0
-    elif [ "$status" != 0 ]; then
+    if [ "$status" = 3 ]; then
       echo "Could not reach the saves branch (network or login). Not starting a new game; try again." >&2
       exit 1
     fi
-    git show origin/saves:pantheon.sql > "$DUMP.new"
-    mv "$DUMP.new" "$DUMP"
-    uv run -q pantheon session import "$DUMP"
+    if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
+      mv "$DUMP.new" "$DUMP"
+      uv run -q pantheon session import "$DUMP"
+      if show "$(path_of "$run" url)" > "$PAGE.new"; then mv "$PAGE.new" "$PAGE"; else rm -f "$PAGE.new" "$PAGE"; fi
+    else
+      rm -f "$DUMP.new" "$PAGE"
+      if [ -f "$DB" ]; then
+        aside="$DB.$(date -u +%Y%m%d-%H%M%S).bak"
+        mv "$DB" "$aside"
+        echo "Moved the local save aside to $aside."
+      fi
+      echo "No save for run $run yet: a new game starts here."
+    fi
+    echo "$run" > "$RUN_FILE"
+    echo "Run: $run"
     ;;
   push)
-    uv run -q pantheon session export "$DUMP"
-    fetch || true
-    blob=$(git hash-object -w "$DUMP")
-    tree=$(printf '100644 blob %s\tpantheon.sql\n' "$blob" | git mktree)
-    parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
-    if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
-      echo "Save unchanged."
-      exit 0
+    if [ -n "$loaded" ] && [ "$loaded" != "$run" ]; then
+      echo "This save is run $loaded, not $run; push without --run, or pull $run first." >&2
+      exit 1
     fi
-    commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "save: $(date -u +%Y-%m-%dT%H:%MZ)")
+    [ -f "$DB" ] || { echo "No local save to push." >&2; exit 1; }
+    uv run -q pantheon session export "$DUMP"
+    echo "$run" > "$RUN_FILE"
+    sql_blob=$(git hash-object -w "$DUMP")
+    url_blob=""
+    [ -f "$PAGE" ] && url_blob=$(git hash-object -w "$PAGE")
+    # Each try starts from the branch as it is now and changes only this run's files, so a push racing
+    # another run's push is rebuilt on top of it instead of replacing it.
     for wait in 2 4 8 16 0; do
-      if git push -q origin "$commit:refs/heads/saves"; then
+      fetch || true
+      parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
+      export GIT_INDEX_FILE
+      GIT_INDEX_FILE="$(mktemp -u "${TMPDIR:-/tmp}/saves-index.XXXXXX")"
+      if [ -n "$parent" ]; then git read-tree "$parent"; else git read-tree --empty; fi
+      git update-index --add --cacheinfo "100644,$sql_blob,$(path_of "$run" sql)"
+      [ -n "$url_blob" ] && git update-index --add --cacheinfo "100644,$url_blob,$(path_of "$run" url)"
+      tree=$(git write-tree)
+      rm -f "$GIT_INDEX_FILE"
+      unset GIT_INDEX_FILE
+      if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+        echo "Save unchanged (run $run)."
+        exit 0
+      fi
+      commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "save $run: $(date -u +%Y-%m-%dT%H:%MZ)")
+      if git push -q origin "$commit:refs/heads/saves" 2>/dev/null; then
         git update-ref refs/remotes/origin/saves "$commit"
-        echo "Saved to the saves branch."
+        echo "Saved run $run to the saves branch."
         exit 0
       fi
       [ "$wait" = 0 ] || sleep "$wait"
     done
-    echo "Push failed: the save is still in data/pantheon.db and $DUMP." >&2
+    echo "Push failed: the save is still in $DB and $DUMP." >&2
     exit 1
     ;;
-  *)
-    echo "usage: scripts/saves.sh pull|push" >&2
-    exit 2
+  list)
+    status=0
+    fetch || status=$?
+    [ "$status" = 3 ] && { echo "Could not reach the saves branch." >&2; exit 1; }
+    [ "$status" = 1 ] && { echo "No saves yet."; exit 0; }
+    git ls-tree -r --name-only refs/remotes/origin/saves | grep -E '^(pantheon|runs/[a-z0-9-]+)\.sql$' | while read -r file; do
+      name="${file%.sql}"
+      name="${name#runs/}"
+      [ "$name" = pantheon ] && name=main
+      when=$(git log -1 --format=%cs refs/remotes/origin/saves -- "$file")
+      page=$(show "$(path_of "$name" url)" 2>/dev/null || echo "no page yet")
+      echo "$name  last saved $when  $page"
+    done
     ;;
 esac

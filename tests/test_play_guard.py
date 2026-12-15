@@ -116,6 +116,9 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session backfill --file data/summary.json",
         "scripts/saves.sh pull",
         "scripts/saves.sh push",
+        "scripts/saves.sh pull --run tier2",  # Named runs (D-149).
+        "scripts/saves.sh push --run tier2",
+        "scripts/saves.sh list",
     ],
 )
 def test_nar02_bash_runs_the_session_steps(guard: Guard, command: str) -> None:
@@ -145,6 +148,11 @@ def test_nar02_bash_runs_the_session_steps(guard: Guard, command: str) -> None:
         "uv run pantheon play",
         "cat world/pantheon.md",
         "scripts/saves.sh pull extra",
+        "scripts/saves.sh pull --run ../x",
+        "scripts/saves.sh pull --run a b",
+        "scripts/saves.sh push --run",
+        "scripts/saves.sh list --run x",
+        "scripts/saves.sh pull --db data/x",
         "uv run pantheon session status > data/x",
         "uv run pantheon session status\ncat world/x.md",
     ],
