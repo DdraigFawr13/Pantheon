@@ -63,3 +63,21 @@ def test_d080_the_talent_is_asked_before_class(world: World, game: Game) -> None
     state.talent_offers = [t.id for t in world.data.talents.talents[:3]]  # type: ignore[union-attr]
     kinds = [g["kind"] for g in _groups(world, state)]
     assert kinds[0] == "talent" and "class" in kinds
+
+
+TABLE_PAGE = Path(__file__).resolve().parents[1] / "docs" / "play" / "pantheon-table.html"
+
+
+def test_d151_full_screen_button_asks_only_from_a_tap() -> None:
+    """M5.S2: a Full screen button, hidden where the page cannot go full screen.
+
+    Browsers grant full screen only inside a tap's handler, so the request lives in the click listener.
+    """
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert '<button type="button" class="fsbtn" id="fsBtn" hidden' in html
+    listener = html.index('$("fsBtn").addEventListener("click"')
+    request = html.index("requestFullscreen")
+    assert html.count("requestFullscreen(") == 0  # Called through `req.call`, never on page load.
+    assert listener < request < html.index("start();", listener)
+    assert "document.fullscreenEnabled" in html  # The button shows only where full screen works.
+    assert '"fullscreenchange"' in html  # Back on Android leaves full screen; the label follows.
