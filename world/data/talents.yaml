@@ -1,6 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
-# One per character, picked from three the engine offers (A3: weight 1 + tags shared with the character's
-# affinities, people, origin and class; the Unwritten: people and origin only). `name` is a suggestion: the
+# One per character, picked from three the engine offers, each Talent as likely as any other (D-150 (5); tags
+# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-152): 22 more. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
 # wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.
@@ -33,6 +33,28 @@ talents:
   - {id: stubborn_heart, name: Stubborn Heart, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [stonekin, warden, sellsword, humans]}
   - {id: spite, name: Spite, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [reaver, wildblood, hexer, toll_ferry_orphan]}
   - {id: iron_breath, name: Iron Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}, tags: [spellblade, fistsworn, sellsword, stonekin]}
+  - {id: iron_thrift, name: Iron Thrift, rarity: common, kind: discount, params: {target: iron, percent: 20}, tags: [iron]}
+  - {id: sap_thrift, name: Sap Thrift, rarity: common, kind: discount, params: {target: growth, percent: 20}, tags: [growth]}
+  - {id: light_feet, name: Light Feet, rarity: common, kind: discount, params: {target: move, percent: 20}}
+  - {id: patient_hands, name: Patient Hands, rarity: common, kind: discount, params: {target: mend, percent: 20}}
+  - {id: lockpickers_ear, name: Lockpicker's Ear, rarity: common, kind: purpose_bonus, params: {purpose: open, bonus: 10}}
+  - {id: steady_mender, name: Steady Mender, rarity: common, kind: purpose_bonus, params: {purpose: mend, bonus: 10}, tags: [life, growth]}
+  - {id: split_shot, name: Split Shot, rarity: uncommon, kind: extra_target, params: {forms: [strike], count: 1}}
+  - {id: lasting_mark, name: Lasting Mark, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [blood, death, shadow]}
+  - {id: second_wind, name: Second Wind, rarity: uncommon, kind: wounded_power, params: {bonus: 10}}
+  - {id: ready_hands, name: Ready Hands, rarity: uncommon, kind: first_cast_free, params: {casts: 1}}
+  - {id: bright_iron, name: Bright Iron, rarity: uncommon, kind: second_element, params: {from: iron, also: light, both_ways: 0}, tags: [iron, light]}
+  - {id: night_bloom, name: Night Bloom, rarity: uncommon, kind: second_element, params: {from: growth, also: shadow, both_ways: 0}, tags: [growth, shadow]}
+  - {id: storm_choir, name: Storm Choir, rarity: uncommon, kind: second_element, params: {from: song, also: storm, both_ways: 0}, tags: [song, storm]}
+  - {id: kind_hands, name: Kind Hands, rarity: uncommon, kind: rider, params: {forms: [mend], adds: ward, size_step: 0}, tags: [life, song]}
+  - {id: watchful_step, name: Watchful Step, rarity: uncommon, kind: rider, params: {forms: [move], adds: sense, size_step: 0}}
+  - {id: lockwhisper, name: Lockwhisper, rarity: rare, kind: innate, params: {purpose: open, words: "ask a lock, knot or seal to give way", uses: 1}, tags: [iron, binding]}
+  - {id: shadowstep, name: Shadowstep, rarity: rare, kind: innate, params: {purpose: cross, words: "step from one shadow into another you can see", uses: 1}, tags: [shadow]}
+  - {id: beast_tongue, name: Beast Tongue, rarity: rare, kind: innate, params: {purpose: persuade, words: "talk an animal round: calm it, or ask it a favour", uses: 1}, tags: [beast]}
+  - {id: folded_step, name: Folded Step, rarity: rare, kind: innate, params: {purpose: cross, words: "go in at one door and out of another you touched today", uses: 1}, tags: [space]}
+  - {id: blood_price, name: Blood Price, rarity: rare, kind: turncoat, params: {skills: 1}, tags: [blood, spirit]}
+  - {id: unbowed, name: Unbowed, rarity: uncommon, kind: last_stand, params: {saves: 1}}
+  - {id: hard_breath, name: Hard Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}}
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]

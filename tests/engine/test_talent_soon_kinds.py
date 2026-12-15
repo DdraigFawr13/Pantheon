@@ -178,7 +178,7 @@ def test_d084_pool_swap_outside_fights_and_its_check_bonus() -> None:
 def test_d084_soon_kinds_are_in_canon_and_featured() -> None:
     assert DATA.talents is not None
     counts = {k: sum(t.kind == k for t in DATA.talents.talents) for k in ("last_stand", "pool_swap")}
-    assert counts == {"last_stand": 2, "pool_swap": 1}
+    assert counts == {"last_stand": 3, "pool_swap": 2}  # D-152 added Unbowed and Hard Breath.
     assert {"last_stand", "pool_swap"} <= set(DATA.talents.featured_kinds)
     for kind_, p in (("last_stand", {"saves": 1}), ("pool_swap", {"pays_from": "stamina", "no_backlash": 0})):
         assert talents.rule(kind_, p)
