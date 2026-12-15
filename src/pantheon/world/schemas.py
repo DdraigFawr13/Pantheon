@@ -343,7 +343,7 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     # The Soon kinds (D-084): Unfallen and Iron Breath.
     "last_stand": frozenset({"saves"}),
     "pool_swap": frozenset({"pays_from", "no_backlash"}),
-    # New rule kinds (D-155). `affinities` ([] for anyone): only skills of these count, and the Talent fits
+    # New rule kinds (D-156). `affinities` ([] for anyone): only skills of these count, and the Talent fits
     # only a character with one of them awake.
     "momentum": frozenset({"per", "cap", "affinities"}),
     "riposte": frozenset({"bonus", "affinities"}),

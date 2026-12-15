@@ -248,7 +248,7 @@ def _end_exchange(
     talent: dict[str, Any] | None = None,
 ) -> int:
     """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
-    marks (D-155)."""
+    marks (D-156)."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None

@@ -1562,7 +1562,7 @@ def _work_check(
     sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str, work: str
 ) -> tuple[Outcome, dict[str, Any]]:
     """The one check a profession's work rolls, with the profession level's bonus (D-121) and a
-    `tradecraft` Talent's (D-155)."""
+    `tradecraft` Talent's (D-156)."""
     args = RequestCheck(
         stat=trade.stat,
         difficulty=Difficulty(difficulty),

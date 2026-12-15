@@ -1,4 +1,4 @@
-"""Five new Talent rule kinds and their 10 Talents (D-155): momentum, riposte, echo, windfall, tradecraft.
+"""Five new Talent rule kinds and their 10 Talents (D-156): momentum, riposte, echo, windfall, tradecraft.
 
 Canon Talents from `world/data/talents.yaml`; a few local skills of the tied affinities join the magic
 fixtures. Outcomes are forced where a move rolls, so each rule is tested, not the dice.
@@ -86,7 +86,7 @@ def _intent(sim: Simulation, intent: str) -> None:
 # Data ------------------------------------------------------------------------------------------------------
 
 
-def test_d155_ten_talents_on_five_new_kinds_each_with_growth() -> None:
+def test_d156_ten_talents_on_five_new_kinds_each_with_growth() -> None:
     data = RULES.data
     assert data.talents is not None
     by_kind = {k: [t.id for t in data.talents.talents if t.kind == k] for k in NEW}
@@ -102,7 +102,7 @@ def test_d155_ten_talents_on_five_new_kinds_each_with_growth() -> None:
     assert not set(NEW) & set(data.talents.featured_kinds)  # Not first-pick kinds (veto default).
 
 
-def test_d155_a_tied_talent_fits_only_its_affinities() -> None:
+def test_d156_a_tied_talent_fits_only_its_affinities() -> None:
     sim = _character()
     sim.state.affinities = {"stone": 1}
     data = RULES.data
@@ -116,7 +116,7 @@ def test_d155_a_tied_talent_fits_only_its_affinities() -> None:
     assert talents.fits(sim.state, data, "sure_hands")
 
 
-def test_d155_rules_read_as_the_form_said() -> None:
+def test_d156_rules_read_as_the_form_said() -> None:
     data = RULES.data
     assert data.talents is not None
     words = {t.id: talents.rule(t.kind, t.params) for t in data.talents.talents if t.kind in NEW}
@@ -139,7 +139,7 @@ def test_d155_rules_read_as_the_form_said() -> None:
 # Momentum --------------------------------------------------------------------------------------------------
 
 
-def test_d155_momentum_builds_on_clean_hits_caps_and_a_miss_resets(force: Any) -> None:
+def test_d156_momentum_builds_on_clean_hits_caps_and_a_miss_resets(force: Any) -> None:
     """Follow Through: +5 a clean hit, up to +10, on every check in the fight; a costly hit resets it."""
     sim = _fight(_character(talent="follow_through"), "strike")
     force(Outcome.SUCCESS)
@@ -164,7 +164,7 @@ def test_d155_momentum_builds_on_clean_hits_caps_and_a_miss_resets(force: Any) -
     assert marks == [{"streak": 5}, {"streak": 10}, {"streak": 10}, {"streak": 0}]
 
 
-def test_d155_a_tied_momentum_builds_only_on_its_affinities_skills(force: Any) -> None:
+def test_d156_a_tied_momentum_builds_only_on_its_affinities_skills(force: Any) -> None:
     sim = _fight(_character("rock_fist", "iron_strike", talent="rolling_stone"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="attack", target="f1", skill="iron_strike")
@@ -174,7 +174,7 @@ def test_d155_a_tied_momentum_builds_only_on_its_affinities_skills(force: Any) -
     assert sim.state.fight is not None and sim.state.fight.streak == 5
 
 
-def test_d155_momentum_grows_its_cap_each_tier() -> None:
+def test_d156_momentum_grows_its_cap_each_tier() -> None:
     sim = _character(talent="follow_through")
     while sim.state.level < 11:
         level_up(sim)
@@ -184,7 +184,7 @@ def test_d155_momentum_grows_its_cap_each_tier() -> None:
 # Riposte ---------------------------------------------------------------------------------------------------
 
 
-def test_d155_riposte_after_a_guard_that_stops_every_blow(force: Any) -> None:
+def test_d156_riposte_after_a_guard_that_stops_every_blow(force: Any) -> None:
     """Turned Edge: a guard that stops every blow readies +10 on the next attack, which spends it."""
     sim = _fight(_character(talent="turned_edge"), "strike")
     force(Outcome.SUCCESS)
@@ -199,7 +199,7 @@ def test_d155_riposte_after_a_guard_that_stops_every_blow(force: Any) -> None:
     assert _bonus(_move(sim, move="attack", target="f1")["events"]) == []
 
 
-def test_d155_riposte_waits_for_a_full_stop(force: Any) -> None:
+def test_d156_riposte_waits_for_a_full_stop(force: Any) -> None:
     """A guard that lets damage through readies nothing; so does a guard when no blow came."""
     sim = _fight(_character(talent="turned_edge"), "strike")
     force(Outcome.FAILURE)
@@ -211,7 +211,7 @@ def test_d155_riposte_waits_for_a_full_stop(force: Any) -> None:
     assert sim.state.fight is not None and not sim.state.fight.riposte
 
 
-def test_d155_a_tied_riposte_needs_its_affinities_guard(force: Any) -> None:
+def test_d156_a_tied_riposte_needs_its_affinities_guard(force: Any) -> None:
     sim = _fight(_character("iron_wall", talent="iron_answer"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="guard")
@@ -224,7 +224,7 @@ def test_d155_a_tied_riposte_needs_its_affinities_guard(force: Any) -> None:
 # Echo ------------------------------------------------------------------------------------------------------
 
 
-def test_d155_echo_cuts_the_next_same_form_skill_rounded_down_never_below_one(force: Any) -> None:
+def test_d156_echo_cuts_the_next_same_form_skill_rounded_down_never_below_one(force: Any) -> None:
     """Second Chorus: after a clean Song Bolt the next Bolt costs half of 5, rounded down: 2."""
     sim = _fight(_character("song_bolt", "spark_bolt", "tideward", talent="second_chorus"), "strike")
     data = RULES.data
@@ -244,7 +244,7 @@ def test_d155_echo_cuts_the_next_same_form_skill_rounded_down_never_below_one(fo
     assert talents.echo_cost(sim.state, data, spark, 1) == 1
 
 
-def test_d155_echo_a_costly_skill_clears_it(force: Any) -> None:
+def test_d156_echo_a_costly_skill_clears_it(force: Any) -> None:
     sim = _fight(_character("spark_bolt", talent="practised_form"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="attack", target="f1", skill="spark_bolt")
@@ -263,7 +263,7 @@ def _loot(events: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
     return of(events, "loot_granted")
 
 
-def test_d155_windfall_rolls_once_more_after_a_won_fight(force: Any) -> None:
+def test_d156_windfall_rolls_once_more_after_a_won_fight(force: Any) -> None:
     force(Outcome.TRIUMPH)
     plain = _fight(_character(), "strike", foes=(HOUND,), tough=False)
     base = len(_loot(_move(plain, move="attack", target="f1")["events"]))
@@ -274,7 +274,7 @@ def test_d155_windfall_rolls_once_more_after_a_won_fight(force: Any) -> None:
     assert replay(lucky.events) == lucky.state
 
 
-def test_d155_a_tied_windfall_needs_its_affinities_skill_to_fell_a_foe(force: Any) -> None:
+def test_d156_a_tied_windfall_needs_its_affinities_skill_to_fell_a_foe(force: Any) -> None:
     force(Outcome.TRIUMPH)
     plain = _fight(_character("spark_bolt", talent="grave_gleaner"), "strike", foes=(HOUND,), tough=False)
     base = len(_loot(_move(plain, move="attack", target="f1", skill="spark_bolt")["events"]))
@@ -285,7 +285,7 @@ def test_d155_a_tied_windfall_needs_its_affinities_skill_to_fell_a_foe(force: An
 # Tradecraft ------------------------------------------------------------------------------------------------
 
 
-def test_d155_tradecraft_adds_to_its_works_only(force: Any) -> None:
+def test_d156_tradecraft_adds_to_its_works_only(force: Any) -> None:
     force(Outcome.SUCCESS)
     sure = _character(talent="sure_hands", profession="herbalist")
     done = apply_tool(sure, "gather", {"reason": "herbs"})
@@ -298,8 +298,8 @@ def test_d155_tradecraft_adds_to_its_works_only(force: Any) -> None:
     assert talents.work_bonus(green.state, RULES.data, "gather") is None
 
 
-def test_d155_old_exchange_events_replay_without_marks(force: Any) -> None:
-    """An `exchange_ended` with no `talent` payload (every save before D-155) leaves the marks at rest."""
+def test_d156_old_exchange_events_replay_without_marks(force: Any) -> None:
+    """An `exchange_ended` with no `talent` payload (every save before D-156) leaves the marks at rest."""
     sim = _fight(_character(), "strike", foes=(WOLF,), tough=False)
     force(Outcome.SUCCESS)
     _move(sim, move="guard")

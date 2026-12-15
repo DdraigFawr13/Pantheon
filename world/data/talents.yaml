@@ -1,6 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
 # One per character, picked from three the engine offers, each Talent as likely as any other (D-150 (5); tags
-# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. Batch 3 (D-155): 10 on five new kinds. `name` is a suggestion: the
+# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
 # wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.
@@ -9,7 +9,7 @@
 # Rule kinds (docs/specs/talent-kinds.md, D-079): second_element {from, also, both_ways}, rider {forms, adds,
 # size_step} (forms may be `spell`: any skill with an affinity), innate {purpose, words, uses},
 # turncoat {skills}. Every offer's first pick is one of featured_kinds.
-# New kinds (D-155), `affinities` [] = any skill, else only skills of those count (and they decide fit):
+# New kinds (D-156), `affinities` [] = any skill, else only skills of those count (and they decide fit):
 # momentum {per, cap, affinities} (clean hits in a row: +per on checks that fight, up to cap; a miss resets),
 # riposte {bonus, affinities} (a guard that stops every blow: +bonus on the next attack), echo {percent,
 # affinities} (after a clean skill, the next of its form costs percent less, rounded down, never below 1),

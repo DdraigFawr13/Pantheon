@@ -160,7 +160,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
             sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{foe.name}'s remains"})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
     fallen = [f for f in fight.foes if f.hits_left <= 0 and f"foe:{f.threat}" in data.rewards.loot]
-    for _ in range(talents.extra_loot_rolls(sim.state, data) if fallen else 0):  # Windfall (D-155).
+    for _ in range(talents.extra_loot_rolls(sim.state, data) if fallen else 0):  # Windfall (D-156).
         paid.append(roll_loot(sim, f"foe:{fallen[0].threat}", talents.label(sim.state, data)))
     chance = data.rewards.elite_shard_percent
     for foe in fight.foes:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).

@@ -55,7 +55,7 @@ def discount_percent(state: GameState, data: GameData, skill: Skill) -> int:
 
 
 def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
-    """A new-kind Talent's skill filter (D-155): any skill, or with `affinities`, only a skill of one of them.
+    """A new-kind Talent's skill filter (D-156): any skill, or with `affinities`, only a skill of one of them.
     No skill (a plain attack or guard) counts only for a Talent with no affinities."""
     wanted = params(state, data).get("affinities") or []
     if not wanted:
@@ -64,7 +64,7 @@ def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
 
 
 def echo_cost(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
-    """`echo` (D-155): a skill of the last clean skill's form costs `percent` less in this fight, rounded
+    """`echo` (D-156): a skill of the last clean skill's form costs `percent` less in this fight, rounded
     down, never below 1; it comes after every other discount."""
     fight = state.fight
     if fight is None or not cost or kind(state, data) != "echo" or fight.echo_form != skill.form:
@@ -81,7 +81,7 @@ def fight_marks(
     stopped: bool,
     felled: bool,
 ) -> dict[str, Any]:
-    """What an exchange leaves for the new kinds (D-155), as `exchange_ended`'s `talent` payload.
+    """What an exchange leaves for the new kinds (D-156), as `exchange_ended`'s `talent` payload.
 
     `momentum`: a clean hit that counts adds `per`, up to `cap`; any attack that is not clean resets it.
     `riposte`: a guard that counts and stopped every blow readies the bonus; any attack spends it.
@@ -109,7 +109,7 @@ def fight_marks(
 
 
 def extra_loot_rolls(state: GameState, data: GameData) -> int:
-    """`windfall` (D-155): more loot rolls after a won fight; a tied Talent only when one of its affinities'
+    """`windfall` (D-156): more loot rolls after a won fight; a tied Talent only when one of its affinities'
     skills felled a foe."""
     fight = state.fight
     if fight is None or kind(state, data) != "windfall":
@@ -119,7 +119,7 @@ def extra_loot_rolls(state: GameState, data: GameData) -> int:
 
 
 def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] | None:
-    """`tradecraft` (D-155): a bonus on the profession's `works` (craft, gather)."""
+    """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather)."""
     if kind(state, data) != "tradecraft" or state.profession is None:
         return None
     p = params(state, data)
@@ -158,7 +158,7 @@ FITTING = 2  # At least this many of an offer's three fit the character's affini
 def fits(state: GameState, data: GameData, talent_id: str) -> bool:
     """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
     second element's `from`, an affinity discount's `target`) needs it; one tagged with affinities, or a new
-    kind's `affinities` (D-155), needs one of them; one with no affinity fits anyone."""
+    kind's `affinities` (D-156), needs one of them; one with no affinity fits anyone."""
     chosen = data.talent_of(talent_id)
     if chosen is None:
         return False

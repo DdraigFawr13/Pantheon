@@ -118,10 +118,10 @@ def _talent_bonuses(
     """`wounded_power` below half HP on any check that uses a skill; `purpose_bonus` on a `cast` of its
     purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
     checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`). In a
-    fight, `momentum`'s streak on every check and `riposte` after a full stop (D-155)."""
+    fight, `momentum`'s streak on every check and `riposte` after a full stop (D-156)."""
     kind = talents.kind(state, data)
     fight = state.fight
-    if fight is not None and kind == "momentum" and fight.streak:  # Every check while it lasts (D-155).
+    if fight is not None and kind == "momentum" and fight.streak:  # Every check while it lasts (D-156).
         return [(talents.label(state, data), fight.streak)]
     if fight is not None and kind == "riposte" and fight.riposte and move == "attack":
         return [(talents.label(state, data), int(talents.params(state, data)["bonus"]))]

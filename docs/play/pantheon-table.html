@@ -242,7 +242,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .moment .mlabel { font: 700 .72rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .moment .mtitle { font: 700 1.5rem/1.15 var(--display); color: var(--brass); }
 .moment .msub { font: .86rem/1.45 var(--mono); }
-.moment .back { justify-self: start; min-height: 44px; margin-top: 4px; font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
+.moment .back, #naming .back { justify-self: start; min-height: 44px; margin-top: 4px; font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
 .panel.draw .fill { animation: grow .9s ease-out both; }
 @keyframes grow { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .roll .rresult, .panel.draw .fill { animation: none !important; } .story { transition: none; } }
@@ -348,9 +348,24 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
     return p;
   }
 
+  // D-155: a sent move outlives leaving the page. Until the narrator writes a new screen, a reload or a
+  // return shows "Sent ✓" again instead of asking for the same Go or move twice.
+  const SENT_KEY = "pantheon-sent";
+  function keepSent() {
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
+  }
+  function restoreSent(s) {
+    if (sentAt !== null) return;
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(SENT_KEY) || "null"); } catch {}
+    if (!kept || kept.path !== screenPath || kept.version !== s.version || Date.now() - kept.at > 600000) return;
+    sentAt = kept.version; sentMsg = kept.msg; sentLabel = kept.label || "";
+  }
+
   function render() {
     const s = screen;
     if (!s) return;
+    restoreSent(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
     note.hidden = !s.note;
@@ -545,7 +560,12 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   // Naming a chosen Talent (magic S2, D-056): the field starts with the suggested name, so one tap keeps it.
   // The engine checks the name (2 to 40 letters, spaces, apostrophes, hyphens); the page checks it first.
   function renderNaming(t, blocked) {
-    const box = $("naming"); const show = !!t && !blocked;
+    const box = $("naming");
+    // D-155: an optional rename can be put away for good with "Keep this name"; the page remembers it per run.
+    const keepKey = t ? `pantheon-keepname:${screenPath}:${t.id}` : "";
+    let kept = false;
+    if (t && t.optional) { try { kept = localStorage.getItem(keepKey) === "1"; } catch {} }
+    const show = !!t && !blocked && !kept;
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
@@ -564,6 +584,14 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       send(`Pantheon choose: talent_name "${name}"`, go);
     });
     row.append(input, go); box.append(row, el("div", "sub", "2 to 40 letters; spaces, apostrophes and hyphens are fine."), err);
+    if (t.optional) {
+      const keep = el("button", "back", "Keep this name"); keep.type = "button"; keep.id = "keepName";
+      keep.addEventListener("click", () => {
+        try { localStorage.setItem(keepKey, "1"); } catch {}
+        box.replaceChildren(); box.hidden = true;
+      });
+      box.append(keep);
+    }
     return true;
   }
 
@@ -707,6 +735,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       }
       threadId = result.threadId;
       try { localStorage.setItem("pantheon-thread", threadId); } catch {}
+      if (sentAt === mine) keepSent();
       status();
     } catch (e) {
       sentAt = null;
