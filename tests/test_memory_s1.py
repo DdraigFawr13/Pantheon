@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine.state import GameState
+from pantheon.engine.version import SCHEMA_VERSION
 from pantheon.llm.client import LLMReply
 from pantheon.llm.mock import MockClient
 from pantheon.memory import budget, scenes
@@ -250,13 +251,13 @@ def _schema2_save(path: Path) -> None:
 
 
 def test_mem_old_save_upgrades(tmp_path: Path) -> None:
-    """J8: a schema 2 save opens as schema 3, keeps a backup and its play, and one row per span."""
+    """J8: a schema 2 save opens at the current schema, keeps a backup and its play, and one row per span."""
     path = tmp_path / "pantheon.db"
     _schema2_save(path)
     with Database.open(path) as db:
         tid = db.latest_timeline()
         assert tid is not None
-        assert db.schema_version() == 3 and db.last_turn(tid) == 1
+        assert db.schema_version() == SCHEMA_VERSION and db.last_turn(tid) == 1
         assert [s.text for s in db.summaries(tid)] == ["kept"]
         with pytest.raises(SaveError):
             db.add_summary(tid, Summary("scene", 1, 1, "again"))

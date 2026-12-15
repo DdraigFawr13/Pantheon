@@ -13,10 +13,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-15 **M5 web app spec drafted** (`docs/specs/web-app.md`, draft): a local app on the owner's PC, narrated by `claude -p --resume` on the owner's plan, with a Runs page; S1 is a turn-time spike on the PC. Waits on form round `questions-web-1` on the inbox.
+- 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137, round `questions-coins-1` answered): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
 - 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start). First new run: `fresh`, page https://claude.ai/artifact/KJd4JjMFmXSQFCpQ6F9FtP (owner's restart from the opening, 2026-12-15).
 
 ## Next
 
+0. **New Talents batch** (owner, `questions-coins-1`): draft new Talents from existing rule kinds on a spoiler-light form (names and one-line effects), then build them; widens the 20-Talent pool so offers repeat less.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148); M4 closes when the owner answers its close-out round. Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
@@ -48,12 +50,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Oaths (D-059): round 1 https://claude.ai/artifact/RbMcZNsWk8x6KKEkyunjw7, round 2 https://claude.ai/artifact/CtPKTDpKjTjKdFVBw9vXB1, gifts https://claude.ai/artifact/BAT9cyeDapfY3eb8bymjiu, final plan https://claude.ai/artifact/SRmHscWjv5hDxyfDUNzxqR, spec approval https://claude.ai/artifact/PxBrcbqQp1EbadVBt2YjvH (approved, D-060).
 - M2 round 1: https://claude.ai/artifact/S1M8kTeHdi6pX1njM7FXvA
 - M2 review and round 2 (approved in chat): https://claude.ai/artifact/LcHA2Zu4vbVaX4jYuhdBEP
-- Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ
-- Review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
+- Round 1: https://claude.ai/artifact/JSEqjnAXHhNCrWkR4fXdwQ; review and round 2: https://claude.ai/artifact/RcPLtGKcnpqMVpqvQLtUtQ
 - Round 3 (the System): https://claude.ai/artifact/BwmhqfG5VXYAoR2hd4QwfC
 - Final plan (approved): https://claude.ai/artifact/4uyMuu6Xa6dHD2Y9fXQa1s
-- Style round 1: https://claude.ai/artifact/5fnPKcTrTudPap9ozbqjTV
-- Style round 2 (approved): https://claude.ai/artifact/3yHuM5FmjjJ7Pee81qzgnc
+- Style round 1: https://claude.ai/artifact/5fnPKcTrTudPap9ozbqjTV; round 2 (approved): https://claude.ai/artifact/3yHuM5FmjjJ7Pee81qzgnc
 
 ## Decisions since the last plan update
 

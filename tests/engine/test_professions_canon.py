@@ -99,7 +99,7 @@ def test_d123_the_merchant_sells_shards_at_sixty_percent() -> None:
     sim.emit("shard_gained", {"kind": "affinity", "target": "flame", "rarity": "common", "fragment": False})
     purse = sim.state.purse_cp
     call(sim, "sell_shard", index=0, reason="the Tallyhouse")
-    assert sim.state.purse_cp - purse == 1200 * 60 // 100
+    assert sim.state.purse_cp - purse == 10_000 * 60 // 100
 
 
 def test_d123_the_catalogue_has_no_path_or_retired_skill() -> None:
@@ -173,17 +173,17 @@ def test_d123_a_pick_outside_the_offer_is_refused() -> None:
 def test_d123_the_tallyhouse_sells_common_skill_shards_only() -> None:
     sim = turn(make(profession="smith"))
     skill = DATA.shard_skills("flame", "common")[0]
-    sim.emit("currency_changed", {"delta_cp": 2000, "reason": "test"})
+    sim.emit("currency_changed", {"delta_cp": 20_000, "reason": "test"})
     purse = sim.state.purse_cp
     call(sim, "buy_shard", skill=skill, reason="the Tallyhouse")
-    assert purse - sim.state.purse_cp == 1200 and sim.state.shards[-1].target == skill
+    assert purse - sim.state.purse_cp == 10_000 and sim.state.shards[-1].target == skill
     later = turn(sim)
     uncommon = DATA.shard_skills("flame", "uncommon")[0]
     assert "sells no shard" in refused(later, "buy_shard", skill=uncommon, reason="x")
     assert "sells no shard" in refused(later, "buy_shard", skill="flame", reason="x")
     poor = turn(make(profession="smith"))
     poor.emit("currency_changed", {"delta_cp": -poor.state.purse_cp, "reason": "test"})
-    assert "costs 5 gp" in refused(poor, "buy_shard", skill=skill, reason="x")
+    assert "costs 1 gp" in refused(poor, "buy_shard", skill=skill, reason="x")
 
 
 def test_d123_uncommon_skill_shards_fall_back_to_any_element() -> None:

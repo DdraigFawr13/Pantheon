@@ -63,7 +63,7 @@ def test_d009_skill_rank_injury_a_cure_gives_the_rank_back(
 ) -> None:
     sim, _ = _overspent_bolt(monkeypatch, force, 2)
     apply_tool(sim, "end_fight", {"reason": "they fled"})
-    sim.emit("currency_changed", {"delta_cp": 2000, "reason": "set the purse"})
+    sim.emit("currency_changed", {"delta_cp": 20_000, "reason": "set the purse"})
     result = apply_tool(sim, "cure_injury", {"healer": "shrine_priest", "reason": "poultices"})
     assert result.accepted, result.reason
     assert result.data["skill"] == "spark_bolt" and result.data["restored"] == 1
@@ -79,7 +79,7 @@ def test_d009_skill_rank_injury_a_cure_never_lifts_a_rank_past_its_cap(
     sim.emit(
         "skill_gained", {"skill": "spark_bolt", "rank": 2, "rarity": "common"}
     )  # Trained back meanwhile.
-    sim.emit("currency_changed", {"delta_cp": 2000, "reason": "set the purse"})
+    sim.emit("currency_changed", {"delta_cp": 20_000, "reason": "set the purse"})
     result = apply_tool(sim, "cure_injury", {"healer": "shrine_priest", "reason": "poultices"})
     assert result.accepted, result.reason
     assert result.data["restored"] == 0 and sim.state.skills["spark_bolt"] == 2  # Tier 1's cap is 2.

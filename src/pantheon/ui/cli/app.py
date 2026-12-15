@@ -196,7 +196,9 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     options = innate_affinity_options(sim, people)
     innate = options[0]
     if len(options) > 1:
-        innate = _pick(ask, console, "Your innate affinity", [(a, a) for a in options])
+        innate = _pick(
+            ask, console, "Your innate affinity", [*((a, a) for a in options), ("random", "random")]
+        )
     origin = _pick(
         ask,
         console,

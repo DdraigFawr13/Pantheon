@@ -165,9 +165,14 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     return paid
 
 
+COINS = ("lgp", "gp", "lsp", "sp", "lcp", "cp")  # Largest first; each is 10 of the next (D-150).
+
+
 def format_cp(amount: int) -> str:
-    """Copper as a player reads it: 1 gp 3 sp 4 cp."""
-    gold, rest = divmod(amount, 240)
-    silver, copper = divmod(rest, 12)
-    parts = [f"{gold} gp" if gold else "", f"{silver} sp" if silver else "", f"{copper} cp" if copper else ""]
-    return " ".join(p for p in parts if p) or "0 cp"
+    """Copper as a player reads it, largest coin first: 1 sp 4 lcp 2 cp (100 cp = 1 sp, D-150)."""
+    parts = []
+    for place, coin in enumerate(COINS):
+        count, amount = divmod(amount, 10 ** (len(COINS) - 1 - place))
+        if count:
+            parts.append(f"{count} {coin}")
+    return " ".join(parts) or "0 cp"

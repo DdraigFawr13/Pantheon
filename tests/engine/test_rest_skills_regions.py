@@ -442,10 +442,10 @@ def _with_shards(*shards: dict[str, Any]) -> Simulation:
 @pytest.mark.parametrize(
     ("shard", "paid_cp"),
     [
-        ({"fragment": True}, 120),  # A fragment lists at 1 gp.
-        ({}, 600),  # A Common shard lists at 5 gp.
-        ({"rarity": "uncommon"}, 3000),
-        ({"rarity": "rare"}, 14400),  # About 120 gp; larger than a turn's coin, and still paid.
+        ({"fragment": True}, 1000),  # A fragment lists at 20 sp (D-150).
+        ({}, 5000),  # A Common shard lists at 1 gp.
+        ({"rarity": "uncommon"}, 25_000),
+        ({"rarity": "rare"}, 120_000),  # About 24 gp; larger than a turn's coin, and still paid.
     ],
 )
 def test_g37_tallyhouse_pays_half_the_list_price(shard: dict[str, Any], paid_cp: int) -> None:

@@ -102,10 +102,10 @@ def test_g45_an_old_reckoning_event_still_replays() -> None:
     assert state.reckonings == 1 and state.place is None
 
 
-# G-44: a shrine priest or a Tallyhouse physician cures one Injury for 5 gp and 3 days' rest (D-069 (3)).
+# G-44: a shrine priest or a Tallyhouse physician cures one Injury for 1 gp and 3 days' rest (D-069, D-150).
 
 
-def _injured_at(place: str, coin_cp: int = 1200) -> Simulation:
+def _injured_at(place: str, coin_cp: int = 10_000) -> Simulation:
     sim = _at(make(), place)
     sim.emit("injury_gained", {"stat": "agility", "amount": 10, "reason": "overspent"})
     sim.emit("currency_changed", {"delta_cp": coin_cp - sim.state.purse_cp, "reason": "set the purse"})
@@ -113,26 +113,28 @@ def _injured_at(place: str, coin_cp: int = 1200) -> Simulation:
 
 
 def test_g44_terms_come_from_data() -> None:
-    assert DATA.rewards.healer_cure.cost_cp == 1200  # 5 gp at 240 cp a gold piece (world/economy.md).
+    assert (
+        DATA.rewards.healer_cure.cost_cp == 10_000
+    )  # 1 gp at 100 cp a silver, 100 sp a gold (world/economy.md, D-150).
     assert DATA.rewards.healer_cure.days == 3
     text = (WORLD_DIR / "economy.md").read_text(encoding="utf-8")
-    assert "Curing one Injury" in text and "| 5 gp |" in text
+    assert "Curing one Injury" in text and "| 1 gp |" in text
 
 
 @pytest.mark.parametrize(
     ("place", "healer"), [("greywater_shrine", "shrine_priest"), ("tallyhouse_of_brannock", "physician")]
 )
-def test_g44_a_healer_cures_for_five_gold_and_three_days(place: str, healer: str) -> None:
-    sim = _injured_at(place, coin_cp=1500)
+def test_g44_a_healer_cures_for_one_gold_and_three_days(place: str, healer: str) -> None:
+    sim = _injured_at(place, coin_cp=12_500)
     agility, minutes = sim.state.stats["agility"], sim.state.minutes
     call(sim, "cure_injury", healer=healer, reason="three days of poultices")
     state = sim.state
     assert state.injuries == [] and state.stats["agility"] == agility + 10
-    assert state.purse_cp == 300
+    assert state.purse_cp == 2_500
     assert state.minutes - minutes == 3 * MINUTES_PER_DAY
     cured = next(p for t, p in sim.events if t == "injury_cured")
-    assert cured["healer"] == healer and cured["cost_cp"] == 1200
-    assert any("Injury cured" in line and "5 gp" in line for line in ledger_lines(sim.events))
+    assert cured["healer"] == healer and cured["cost_cp"] == 10_000
+    assert any("Injury cured" in line and "1 gp" in line for line in ledger_lines(sim.events))
     assert_replays(sim)
 
 
@@ -145,9 +147,9 @@ def test_g44_a_shrine_priest_rest_also_records_the_shrine() -> None:
 @pytest.mark.parametrize(
     ("place", "healer", "coin", "why"),
     [
-        ("sunken_stair", "shrine_priest", 1200, "shrine"),
-        ("greywater_shrine", "physician", 1200, "Tallyhouse"),
-        ("greywater_shrine", "shrine_priest", 1199, "5 gp"),
+        ("sunken_stair", "shrine_priest", 10_000, "shrine"),
+        ("greywater_shrine", "physician", 10_000, "Tallyhouse"),
+        ("greywater_shrine", "shrine_priest", 9_999, "1 gp"),
     ],
 )
 def test_g44_wrong_place_or_too_little_coin_is_refused(place: str, healer: str, coin: int, why: str) -> None:
