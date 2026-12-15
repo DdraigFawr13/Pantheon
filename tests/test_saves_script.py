@@ -179,3 +179,41 @@ def test_d149_the_page_link_travels_with_the_run_and_list_shows_it(setup) -> Non
     listed = b.run("list")
     assert listed.returncode == 0
     assert "tier2" in listed.stdout and "https://claude.ai/artifact/abc" in listed.stdout
+
+
+def test_m5_s1_pull_lists_every_run_for_the_table_page(setup) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    clone, _ = setup
+    a, b = clone("a"), clone("b")
+    for run, text in (("main", "ddraig"), ("zeta", "z"), ("ashes", "a")):
+        a.save(text)
+        assert a.run("pull", "--run", run).returncode == 0
+        a.save(text)
+        assert a.run("push", "--run", run).returncode == 0
+    assert b.run("pull", "--run", "ashes").returncode == 0
+    runs = json.loads((b.path / "data" / "runs.json").read_text())
+    assert runs == {"current": "ashes", "runs": ["main", "ashes", "zeta"]}
+    # A run with no save yet is listed too, so the page can show the new run at once.
+    assert b.run("pull", "--run", "new-1").returncode == 0
+    runs = json.loads((b.path / "data" / "runs.json").read_text())
+    assert runs == {"current": "new-1", "runs": ["main", "ashes", "new-1", "zeta"]}
+
+
+def test_m5_s1_the_first_pull_with_no_saves_branch_lists_one_run(setup) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    clone, _ = setup
+    a = clone("a")
+    assert a.run("pull").returncode == 0
+    assert json.loads((a.path / "data" / "runs.json").read_text()) == {"current": "main", "runs": ["main"]}
+
+
+@pytest.mark.parametrize("name", ["runs", "screen"])
+def test_m5_s1_the_table_pages_doc_names_are_not_run_names(setup, name: str) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = clone("a")
+    a.save("x")
+    assert a.run("pull", "--run", name).returncode == 2
+    assert a.run("push", "--run", name).returncode == 2
+    assert remote_file(f"runs/{name}.sql") is None
