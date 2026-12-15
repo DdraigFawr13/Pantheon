@@ -122,3 +122,21 @@ def test_d150_talent_offers_ignore_people_and_origin() -> None:
         talents.offer_talents(sim)
         picks.append(sim.state.talent_offers)
     assert picks[0] == picks[1] and len(picks[0]) == 3
+
+
+def test_d153_new_talents_batch_spreads_offers() -> None:
+    """D-153: 22 more Talents on existing rule kinds; across 40 characters no Talent fills half the offers."""
+    from pantheon.engine import talents
+
+    assert DATA.talents is not None and len(DATA.talents.talents) == 42
+    batch = {"iron_thrift", "unbowed", "hard_breath", "folded_step", "storm_choir", "blood_price"}
+    assert batch <= {t.id for t in DATA.talents.talents}
+    seen: Counter[str] = Counter()
+    for seed in range(1, 41):
+        sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 0)
+        sim.state.people, sim.state.origin, sim.state.affinities = "stonekin", "ledger_clerk", {"stone": 1}
+        talents.offer_talents(sim)
+        seen.update(sim.state.talent_offers)
+    assert len(seen) >= 15 and max(seen.values()) < 20
+    for t in DATA.talents.talents:
+        assert talents.rule(t.kind, {**t.params, "check_bonus": 0})  # Every Talent reads as a rule line.
