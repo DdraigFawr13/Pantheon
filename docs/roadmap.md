@@ -86,9 +86,9 @@ Built in M1.5 to M1.7: the `LLMClient` protocol, the Anthropic adapter, `MockCli
 
 ## M5: Web UI
 
-- FastAPI app, server-sent event streaming, HTMX status panel, Ledger view (character sheet), Journal view (chronicle), timeline picker with fork.
+- The cloud Table page becomes the web UI (D-151, `docs/specs/web-app.md`): one page for every run with a run switcher and New run, a Full screen button, and a cleaner look from an approved mock-up. Narrated by a Claude Code thread on the owner's plan; no local server for now (a PC app driving `claude -p` stays a later option). Journal view and timeline picker with fork come later.
 
-**Acceptance:** playable on a phone browser on the local network; a session resumes after a server restart at the exact turn.
+**Acceptance:** on the owner's Android phone, switch between two runs on one page and each shows its own last turn; one tap goes full screen.
 
 ## M6: Polish and export
 
