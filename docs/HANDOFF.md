@@ -12,10 +12,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-15 **M5.S2 Full screen button** (D-154): top right of the Table page; hidden where the browser forbids full screen; Back or the button leaves it. Live once the table thread republishes `main`'s page. Left: the owner's one-tap check on Android (VER-07). Next: S3 cleaner look, mock-up first.
 - 2026-12-15 **M5.S1 one Table page for every run** (D-152): `main`'s page shows a run switcher (`game/runs`, each run's screen at `game/<run>`; Switch and New run send `Pantheon run: <name>` / `Pantheon new run: <name>`); `saves.sh pull` writes `data/runs.json`; the play skill's "One Table page for every run" has the table thread's steps. Next: a table thread republishes `main`'s page and plays (confirms comments reach it, D-152 (6)), then S2 Full screen.
 - 2026-12-15 **Windows save-script tests**: `tests/test_saves_script.py` runs `saves.sh` through PATH's bash (Git Bash on Windows; System32's WSL bash comes first otherwise). The manual Windows job failed these 12 tests since D-149.
 - 2026-12-15 **M5 web interface approved** (D-151, spec `docs/specs/web-app.md`, PR #138): the cloud Table page, one page for every run with a switcher played by one table thread, a Full screen button (Android), a cleaner look from a mock-up. Both Table pages pinned. Next: S1 one page for every run, in a fresh thread.
-- 2026-12-15 **Coins on a ladder of tens, random affinity** (D-150, PR #137 merged): cp, lcp, sp, lsp, gp, lgp, each 10 of the one below; a silver keeps its worth, copper amounts re-counted at 100/12; saves go to schema 4 and keep their worth. `--affinity random` and a Random choice on the creation form. Run pages are copies of `docs/play/pantheon-table.html`; republish them. Talent offers draw evenly now.
 
 ## Next
 
