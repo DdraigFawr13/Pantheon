@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-14. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-15. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-15 **Named runs** (D-149): several games can play at once, one thread each. `scripts/saves.sh pull|push --run <name>` keeps each run's save (`runs/<run>.sql`; Ddraig's game is run `main`, `pantheon.sql`) and its Table page link on the `saves` branch; `saves.sh list` shows them. A new run gets its own copy of the Table page (play skill, Start).
 - 2026-12-14 **M4.S6 the first arc** (D-148): canon gets "The Rooks' Toll" (`world/arcs/rooks_toll.yaml`, kept from the owner; outline only: 6 beats in the Ford Reaches, Veshra and Kaul, Hale, the Ironmarch and the Tallyhouse, the Toll War clock; first beat on day 2). A beat may list ways through; `record_beat` done names the way (`way`), later beats read `way.<id>`. **M4 is built**; next: the M4 close-out round on the form inbox.
-- 2026-12-14 **M4.S5 Oath clashes** (D-147, PR #133): `raise_oath_conflict` opens a clash between two sworn Oaths (outside fights, once a turn); `session choose clash <oath>` keeps one and breaches the other; the Table page shows the approved box (mock-up https://claude.ai/artifact/UvbxkoMRvRSNSipaG1LLTu); G-46 resolved, every canon clock has `on_filled` effects. Next: M4.S6 (first arc, spoiler-free outline form first).
 
 ## Next
 

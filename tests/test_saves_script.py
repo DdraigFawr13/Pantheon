@@ -1,0 +1,178 @@
+"""scripts/saves.sh keeps each named run's save as its own file on the `saves` branch (D-041, D-149).
+
+The script runs in a throwaway clone of a throwaway remote. A fake `uv` stands in for `pantheon session
+export|import`: export copies data/pantheon.db to the dump, import copies the dump back.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+FAKE_UV = """#!/usr/bin/env bash
+# uv run -q pantheon session export|import FILE
+set -e
+step="$5"; file="$6"
+case "$step" in
+  export) cp data/pantheon.db "$file" ;;
+  import) [ -f data/pantheon.db ] && mv data/pantheon.db data/pantheon.db.bak; cp "$file" data/pantheon.db ;;
+  *) exit 9 ;;
+esac
+"""
+
+
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+class Clone:
+    def __init__(self, path: Path, env: dict[str, str]) -> None:
+        self.path = path
+        self.env = env
+
+    def run(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["scripts/saves.sh", *args],
+            cwd=self.path,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def save(self, text: str) -> None:
+        (self.path / "data").mkdir(exist_ok=True)
+        (self.path / "data" / "pantheon.db").write_text(text)
+
+    def local(self) -> str:
+        return (self.path / "data" / "pantheon.db").read_text()
+
+
+@pytest.fixture
+def setup(tmp_path: Path):  # type: ignore[no-untyped-def]
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    uv = bin_dir / "uv"
+    uv.write_text(FAKE_UV)
+    uv.chmod(uv.stat().st_mode | stat.S_IEXEC)
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    }
+
+    def clone(name: str) -> Clone:
+        path = tmp_path / name
+        (path / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "saves.sh", path / "scripts" / "saves.sh")
+        git(path, "init", "-q")
+        git(path, "remote", "add", "origin", str(remote))
+        return Clone(path, env)
+
+    def remote_file(name: str) -> str | None:
+        found = subprocess.run(["git", "show", f"saves:{name}"], cwd=remote, capture_output=True, text=True)
+        return found.stdout if found.returncode == 0 else None
+
+    return clone, remote_file
+
+
+def test_d149_runs_keep_separate_files_and_main_stays_pantheon_sql(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("ddraig")
+    assert a.run("push").returncode == 0
+    b.save("tier2")
+    assert b.run("push", "--run", "tier2").returncode == 0
+    assert remote_file("pantheon.sql") == "ddraig"
+    assert remote_file("runs/tier2.sql") == "tier2"
+
+
+def test_d149_pushes_from_two_clones_keep_both_runs(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("first")
+    assert a.run("push", "--run", "one").returncode == 0
+    b.save("second")
+    assert b.run("push", "--run", "two").returncode == 0
+    a.save("first, later")
+    assert a.run("push").returncode == 0
+    assert remote_file("runs/one.sql") == "first, later"
+    assert remote_file("runs/two.sql") == "second"
+    assert remote_file("pantheon.sql") is None
+
+
+def test_d149_pull_loads_the_named_run_and_push_remembers_it(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b, c = clone("a"), clone("b"), clone("c")
+    a.save("ddraig")
+    assert a.run("push").returncode == 0
+    c.save("tier2")
+    assert c.run("push", "--run", "tier2").returncode == 0
+    done = b.run("pull", "--run", "tier2")
+    assert done.returncode == 0, done.stderr
+    assert b.local() == "tier2"
+    b.save("tier2, turn 5")
+    assert b.run("push").returncode == 0
+    assert remote_file("runs/tier2.sql") == "tier2, turn 5"
+    assert remote_file("pantheon.sql") == "ddraig"
+
+
+def test_d149_a_new_run_sets_the_old_local_save_aside(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = clone("a")
+    a.save("ddraig")
+    a.run("push")
+    done = a.run("pull", "--run", "fresh")
+    assert done.returncode == 0, done.stderr
+    assert "new game" in done.stdout
+    assert not (a.path / "data" / "pantheon.db").exists()
+    assert any(p.name.startswith("pantheon.db.") for p in (a.path / "data").iterdir())  # Kept, never deleted.
+    a.save("fresh game")
+    assert a.run("push").returncode == 0
+    assert remote_file("runs/fresh.sql") == "fresh game"
+    assert remote_file("pantheon.sql") == "ddraig"
+
+
+def test_d149_push_refuses_a_run_other_than_the_one_loaded(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = clone("a")
+    a.save("tier2")
+    a.run("push", "--run", "tier2")
+    a.save("tier2 again")
+    done = a.run("push", "--run", "other")
+    assert done.returncode != 0
+    assert remote_file("runs/other.sql") is None
+
+
+@pytest.mark.parametrize("name", ["../x", "Main", "a b", "a/b", "", "x" * 33])
+def test_d149_bad_run_names_are_refused(setup, name: str) -> None:  # type: ignore[no-untyped-def]
+    clone, _ = setup
+    a = clone("a")
+    a.save("x")
+    assert a.run("push", "--run", name).returncode == 2
+
+
+def test_d149_the_page_link_travels_with_the_run_and_list_shows_it(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("tier2")
+    (a.path / "data" / "page.url").write_text("https://claude.ai/artifact/abc\n")
+    assert a.run("push", "--run", "tier2").returncode == 0
+    assert remote_file("runs/tier2.url") == "https://claude.ai/artifact/abc\n"
+    assert b.run("pull", "--run", "tier2").returncode == 0
+    assert (b.path / "data" / "page.url").read_text() == "https://claude.ai/artifact/abc\n"
+    listed = b.run("list")
+    assert listed.returncode == 0
+    assert "tier2" in listed.stdout and "https://claude.ai/artifact/abc" in listed.stdout
