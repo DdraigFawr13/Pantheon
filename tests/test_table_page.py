@@ -103,3 +103,45 @@ def test_d155_an_optional_talent_rename_can_be_kept_and_put_away() -> None:
     assert '"Keep this name"' in body
     assert "const show = !!t && !blocked && !kept;" in body
     assert "pantheon-keepname:${screenPath}:${t.id}" in body  # Per run and per Talent.
+
+
+def test_d157_the_move_box_and_status_line_share_a_dock_at_the_thumb() -> None:
+    """D-157 (1): the move box and status line share one sticky dock that steps aside when idle."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    dock = html.index('<div class="dock" id="dock">')
+    own = html.index('<form class="own" id="own"', dock)
+    assert dock < own < html.index('<p class="state" id="state">', dock)
+    assert html.index('<section class="sent" id="sent"') < dock < html.index('<section class="ledgerbox"')
+    assert ".dock { position: sticky; bottom: 0;" in html
+    fit = html.index("function fitDock()")
+    body = html[fit : html.index("\n  }\n", fit)]
+    assert 'sentMsg !== null && st.classList.contains("writing")' in body  # Sent ✓ already says it.
+    assert '$("dock").hidden = $("own").hidden && (st.hidden || quiet);' in body  # Nothing to show: hidden.
+
+
+def test_d157_an_optional_talent_rename_waits_on_the_character_tab() -> None:
+    """D-157 (1), amending D-082 (7): an optional rename sits under the Talent with a dot on the tab;
+    a required one stays on the Story tab after Sent."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    naming = html.index("function renderNaming(t, blocked)")
+    body = html[naming : html.index("\n  }\n", naming)]
+    assert "if (show && t.optional) dot.append(" in body
+    assert '$("tab-character").querySelector(".card.talent")' in body and "tc.after(box)" in body
+    assert 'else if ($("sent").nextSibling !== box) $("sent").after(box);' in body  # Required: Story tab.
+    assert '$("tabs").querySelectorAll(".dot").forEach((d) => d.remove());' in body  # Keep clears the dot.
+    assert "const box = namingBox;" in body  # Kept by handle while the Character tab is rebuilt.
+
+
+def test_d157_the_theme_toggle_cycles_auto_light_dark_and_is_remembered() -> None:
+    """D-157 (2): a header button cycles Auto, Light and Dark, saved per device, as data-theme on the root."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert '<button type="button" class="fsbtn" id="themeBtn"></button>' in html
+    assert 'const THEMES = ["auto", "light", "dark"], THEME_KEY = "pantheon-theme";' in html
+    apply = html.index("function applyTheme(t)")
+    body = html[apply : html.index("\n  }\n", apply)]
+    assert 'document.documentElement.removeAttribute("data-theme")' in body  # Auto follows the phone.
+    assert 'document.documentElement.setAttribute("data-theme", t)' in body
+    assert "localStorage.getItem(THEME_KEY)" in html and "localStorage.setItem(THEME_KEY, next)" in html
+    assert html.index("applyTheme(theme);") < html.index("  start();\n})();")  # Set before the first screen.
+    # The tokens read data-theme both ways: Light wins over a dark phone, Dark over a light one.
+    assert ':root:not([data-theme="light"])' in html and ':root[data-theme="dark"]' in html
