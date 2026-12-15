@@ -254,6 +254,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .clash .confirm { padding: 10px 16px; justify-self: start; min-height: 44px; }
 
 /* M5.S1 (D-151): one page for every run. The run switcher sits at the top right; its list opens under the bar. */
+.who .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.fsbtn { font: 600 .78rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; min-height: 32px; cursor: pointer; white-space: nowrap; }
 .runbtn { font: 600 .78rem var(--mono); color: var(--brass); background: var(--brass-soft); border: 1px solid var(--brass); border-radius: 999px; padding: 4px 12px; min-height: 32px; cursor: pointer; white-space: nowrap; }
 .runs { gap: 10px; }
 .runs h2 { font: 700 .82rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
@@ -270,7 +272,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button></div>
+  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
   <div class="meta" id="meta">Waiting for the Ledger…</div>
   <div class="bars" id="bars"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -1180,6 +1182,36 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   }
 
   $("runBtn").addEventListener("click", () => { runsOpen = !runsOpen; renderRuns(); if (runsOpen) window.scrollTo({ top: 0 }); });
+
+  // M5.S2 (D-151 (3)): Full screen for the owner's Android phone. Browsers grant it only inside a tap's
+  // handler; Back or the button leaves it. Hidden where the page cannot go full screen (an iPhone, or a
+  // frame that forbids it), so it never shows a button that does nothing.
+  const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+    const fsBtn = $("fsBtn"), root = document.documentElement;
+    const label = (text) => {
+      const on = Boolean(fsOn());
+      fsBtn.textContent = text || (on ? "Exit full screen" : "Full screen");
+      fsBtn.setAttribute("aria-pressed", String(on));
+    };
+    $("fsBtn").addEventListener("click", () => {
+      const refused = () => label("Full screen not allowed here");
+      if (fsOn()) {
+        const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        if (p && p.catch) p.catch(() => {});
+        return;
+      }
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      try {
+        const p = req.call(root, { navigationUI: "hide" });
+        if (p && p.catch) p.catch(refused);
+      } catch { refused(); }
+    });
+    document.addEventListener("fullscreenchange", () => label());
+    document.addEventListener("webkitfullscreenchange", () => label());
+    fsBtn.hidden = false;
+    label();
+  }
   start();
 })();
 </script>
