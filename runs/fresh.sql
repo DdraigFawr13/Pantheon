@@ -25,6 +25,9 @@ INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',18,1,'profession_c
 INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',19,1,'rival_introduced','{"class_id": "gravewalker"}');
 INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',20,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "role": "rival, Gravewalker", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',21,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "y_seed_pod"}');
+INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',22,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "tailwind"}');
+INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',23,1,'npc_introduced','{"disposition": "neutral", "id": "edric_pell", "name": "Edric Pell", "role": "Tallyhouse Registrar", "tier": 3, "turn": 1}');
+INSERT INTO "event" VALUES('898f6981918e41bd8afe959d51fa5505',24,1,'actions_suggested','{"actions": [{"breaks": null, "check": {"approach": "other", "category": "medicine", "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "the rifter''s leg, and the slide above", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "the slide may come down while you work", "label": "Free the pinned rifter and bind his leg", "leads_to": null, "tag": "intellect", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Take Pell''s rope and climb out now", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": {"approach": "other", "category": "perception", "challenge_tier": 1, "difficulty": "hard", "overcome": null, "search": true, "skill": null, "speciality": null, "stakes": "the books, and being caught by the slide", "stat": "intellect", "trial_hook": null, "wilds": false}, "cost": "time under a shifting slope", "label": "Dig through the rubble for the crew''s tally-books", "leads_to": null, "tag": "intellect", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Sorrel what she saw before the floor gave", "leads_to": null, "tag": null, "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','3');
 CREATE TABLE rng_checkpoint (
@@ -57,5 +60,16 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
+INSERT INTO "turn" VALUES('898f6981918e41bd8afe959d51fa5505',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','The mill floor gave way an hour after noon. Ddraig Fawr was at the edge of the rift with the crew''s tally-book open, writing down a crate of crawler plate, when the boards under the rifters split and the whole floor tipped toward the Stair. He dropped the pen and grabbed a beam. The beam came with him.
+
+He fell through dust and breaking timber and hit water, then stone. Something heavy landed beside him and rolled away. When the noise stopped he was lying on a slope of rubble with a pale square of daylight far above, and one lantern still burning on its side.
+
+Then a page opened behind his eyes. It was written in his own cramped clerk''s hand, and he had never written it. Ddraig Fawr. Level 1. Growth and Wind, the same marks the elder''s stone had shown him. Below them were lines for skills he had never used.
+
+"You''re alive too? Typical," said Sorrel Calloway from the dark. The other porter was sitting up, grey with dust, counting her fingers out loud.
+
+A rope came down. A broad man in a Tallyhouse coat followed it hand over hand: Registrar Edric Pell. "Two breathing," he called up. "Hold the line."
+
+Beyond Pell, a rifter lay pinned under a fallen beam, groaning. Ddraig could try to free and bind him before the next slide (Intellect possible), climb out now with Pell''s rope (no roll), or dig for the crew''s dropped tally-books in the rubble (Intellect possible). Above them, the slope shifted and a stone the size of a cart wheel began to slide.',0,3335,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
