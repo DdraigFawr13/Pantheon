@@ -35,7 +35,7 @@ So M5 changes from roadmap's local FastAPI app to the cloud Table page. The PC a
 
 - **S1 One page for every run.** Run switcher and New run on the Table page; `runs` collection and `game/<run>` screen docs; the play skill's switch steps; link at the top of the progress page; the "writing" line. Check: switch from `main` to `fresh` and back on the page, and each shows its own last turn.
 - **S2 Full screen.** A Full screen button (the owner plays on Android). Check: on the owner's phone, one tap fills the screen and Back leaves it (owner's evidence, VER-07).
-- **S3 Cleaner look.** Mock-up first on the inbox, then the build.
+- **S3 Cleaner look.** Mock-up first on the inbox, then the build. Approved 2026-12-15 (D-157): https://claude.ai/artifact/Sk5Q3HhHmSnPEB9p3Bse43, plus a light/dark toggle.
 
 ## Non-goals
 

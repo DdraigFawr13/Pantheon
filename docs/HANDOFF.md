@@ -12,10 +12,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-15 **M5.S3 cleaner Table page: mock-up approved** (D-157, round `mockup-approval-table-look-1`, plus the owner's light/dark toggle). Mock-up https://claude.ai/artifact/Sk5Q3HhHmSnPEB9p3Bse43. Next: a fresh thread builds it from D-157 (4)'s recipe; the table thread then republishes `main`'s page.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Table page fixes** (D-155): a sent Go or move now survives leaving the page (kept in `sessionStorage` until a new screen arrives), and the optional Talent rename card has "Keep this name". Owner-reported in play. `main`'s page republished by the table thread.
-- 2026-12-15 **Talents batch 2** (D-153): 22 more Talents on existing rule kinds, 42 in all.
 - 2026-12-15 **M5.S2 Full screen button** (D-154): top right of the Table page; hidden where the browser forbids full screen; Back or the button leaves it. Live once the table thread republishes `main`'s page. Left: the owner's one-tap check on Android (VER-07). Next: S3 cleaner look, mock-up first.
 - 2026-12-15 **M5.S1 one Table page for every run** (D-152): `main`'s page shows a run switcher (`game/runs`, each run's screen at `game/<run>`; Switch and New run send `Pantheon run: <name>` / `Pantheon new run: <name>`); `saves.sh pull` writes `data/runs.json`; the play skill's "One Table page for every run" has the table thread's steps. Next: a table thread republishes `main`'s page and plays (confirms comments reach it, D-152 (6)), then S2 Full screen.
 
