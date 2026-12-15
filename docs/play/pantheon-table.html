@@ -252,10 +252,25 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .clash .choice[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
 .clash .choice[aria-pressed="true"] .label::before { content: "● "; color: var(--brass); }
 .clash .confirm { padding: 10px 16px; justify-self: start; min-height: 44px; }
+
+/* M5.S1 (D-151): one page for every run. The run switcher sits at the top right; its list opens under the bar. */
+.runbtn { font: 600 .78rem var(--mono); color: var(--brass); background: var(--brass-soft); border: 1px solid var(--brass); border-radius: 999px; padding: 4px 12px; min-height: 32px; cursor: pointer; white-space: nowrap; }
+.runs { gap: 10px; }
+.runs h2 { font: 700 .82rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.runs .run { display: grid; gap: 2px; text-align: left; width: 100%; min-height: 48px; font: 1rem var(--prose); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.runs .run[aria-current="true"] { border-color: var(--brass); background: var(--brass-soft); cursor: default; color: var(--ink); opacity: 1; }
+.runs .run .rname { font: 600 .82rem var(--mono); color: var(--brass); }
+.runs .run .rwho { font-size: .9rem; color: var(--muted); }
+.runs .run:disabled:not([aria-current="true"]) { opacity: .55; cursor: not-allowed; }
+.runs form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.runs form input { font: 1rem var(--mono); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; }
+.runs form button { min-height: 44px; }
+.runs .hint { font: .82rem/1.45 var(--mono); color: var(--muted); margin: 0; }
+.runs .err { color: var(--blood); }
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1></div>
+  <div class="who"><h1 id="name">Pantheon</h1><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button></div>
   <div class="meta" id="meta">Waiting for the Ledger…</div>
   <div class="bars" id="bars"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -267,6 +282,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 </div></header>
 
 <main class="wrap">
+  <section class="runs card" id="runs" hidden aria-label="Runs"></section>
   <aside class="note" id="note" hidden></aside>
   <section class="create card" id="create" hidden></section>
   <div id="tab-character" class="panel" hidden></div>
@@ -302,6 +318,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   let picks = {};
   let screen = null, comments = null, sendState = "off", sentAt = null, threadId = null;
+  // M5.S1: the run list (`game/runs`), the screen doc being shown, and a switch waiting for the narrator.
+  const RUN_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
+  let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false;
+  const runInfo = {};
   try { threadId = localStorage.getItem("pantheon-thread"); } catch {}
 
   function meter(label, value, max, color) {
@@ -626,6 +646,9 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
   function status(note) {
     showSent();
+    // A switch the narrator did not make (refused, or the move failed) stops waiting once the turn wait ends.
+    if (switching && sentAt === null && !(runIndex && runIndex.current === switching)) switching = null;
+    if (runIndex) renderRuns();
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
@@ -1058,13 +1081,105 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
       setInterval(async () => { if (!busy()) { try { const n = await comments.canSendToClaude(); if (n !== sendState) { sendState = n; status(); } } catch {} } }, 20000);
     }
     if (!db) { status("This page cannot read the game here. Sign in on claude.ai and reload."); return; }
+    database = db;
     const timer = setTimeout(() => status("The game has not answered yet. Ask the narrator in chat to refresh the page."), 10000);
-    db.doc("game/screen").onSnapshot((snap) => {
+    // M5.S1 (D-151): `game/runs` lists every run and the one being played, whose screen is `game/<run>`.
+    // A page with no run list (a playtest run's own page) shows `game/screen`, as before.
+    db.doc("game/runs").onSnapshot((snap) => {
       clearTimeout(timer);
-      if (snap.exists) { screen = snap.data(); render(); } else status();
-    }, () => { clearTimeout(timer); status("Lost the connection to the game. Reload the page."); });
+      runIndex = snap.exists ? snap.data() : null;
+      const valid = runIndex && typeof runIndex.current === "string" && RUN_NAME.test(runIndex.current);
+      const path = valid ? `game/${runIndex.current}` : "game/screen";
+      if (!valid) runIndex = null;
+      if (switching && runIndex && runIndex.current === switching) { switching = null; runsOpen = false; }
+      renderRuns();
+      if (path !== screenPath) watchScreen(path);
+      status();
+    }, () => { clearTimeout(timer); watchScreen("game/screen"); });
     status();
   }
+
+  // One subscription at a time: a switch drops the old run's screen before it shows the new one.
+  function watchScreen(path) {
+    if (typeof stopScreen === "function") stopScreen();
+    screenPath = path; screen = null; sentAt = null; momentOn = null;
+    $("story").replaceChildren(el("p", "empty", "Loading this run…"));
+    stopScreen = database.doc(path).onSnapshot((snap) => {
+      if (path !== screenPath) return;
+      if (snap.exists) { screen = snap.data(); render(); }
+      else { $("name").textContent = "Pantheon"; $("meta").textContent = "This run has no scene on the page yet."; status(); }
+    }, () => status("Lost the connection to the game. Reload the page."));
+  }
+
+  // The run switcher (M5.S1). A tap sends a comment; the narrator saves this run, loads the other and
+  // updates `game/runs`, which moves the page across. The page decides nothing about the game (GAME-02).
+  function runNames() {
+    const list = runIndex && Array.isArray(runIndex.runs) ? runIndex.runs.filter((n) => typeof n === "string" && RUN_NAME.test(n)) : [];
+    if (runIndex && !list.includes(runIndex.current)) list.unshift(runIndex.current);
+    return list;
+  }
+
+  function renderRuns() {
+    const btn = $("runBtn"), box = $("runs");
+    btn.hidden = !runIndex;
+    if (!runIndex) { box.hidden = true; return; }
+    btn.textContent = switching ? `Switching to ${switching}…` : `Run: ${runIndex.current} ▾`;
+    btn.setAttribute("aria-expanded", String(runsOpen));
+    box.hidden = !runsOpen;
+    if (!runsOpen) return;
+    const typed = box.querySelector("input"), kept = typed ? typed.value : "", focused = typed && document.activeElement === typed;
+    box.replaceChildren(el("h2", null, "Your runs"));
+    const locked = busy() || sendState !== "available";
+    runNames().forEach((name) => {
+      const b = el("button", "run"); b.type = "button";
+      const here = name === runIndex.current;
+      b.setAttribute("aria-current", String(here));
+      const who = el("span", "rwho", here && screen ? runLine(screen) : (runInfo[name] || " "));
+      b.append(el("span", "rname", here ? `${name} · playing` : name), who);
+      b.disabled = here || locked;
+      if (!here) b.addEventListener("click", () => switchTo(name, `Pantheon run: ${name}`));
+      box.append(b);
+      if (!here && !(name in runInfo)) {
+        runInfo[name] = " ";
+        database.doc(`game/${name}`).get().then((snap) => {
+          runInfo[name] = snap.exists ? runLine(snap.data()) : "Not on this page yet: the narrator loads its save.";
+          if (runsOpen) renderRuns();
+        }).catch(() => {});
+      }
+    });
+    const form = el("form"); form.autocomplete = "off";
+    const input = el("input"); input.maxLength = 32; input.placeholder = "new-run-name"; input.setAttribute("aria-label", "New run name");
+    const go = el("button", "primary", "New run"); go.type = "submit"; go.disabled = locked;
+    input.value = kept;
+    form.append(input, go);
+    const hint = el("p", "hint", "A new run starts a new character from the opening. Lowercase letters, digits and hyphens.");
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const name = input.value.trim();
+      const why = !RUN_NAME.test(name) || RESERVED.includes(name) ? "Use lowercase letters, digits and hyphens, up to 32, starting with a letter or digit."
+        : runNames().includes(name) ? `There is already a run called ${name}; pick it above.` : "";
+      if (why) { hint.textContent = why; hint.classList.add("err"); return; }
+      switchTo(name, `Pantheon new run: ${name}`);
+    });
+    box.append(form, hint);
+    if (focused) input.focus();
+    if (locked) box.append(el("p", "hint", busy() ? "Wait for this turn to finish before you switch." : "Switching needs a Claude Code session watching this page."));
+  }
+
+  function runLine(s) {
+    if (!s || !s.created) return "No character yet";
+    return [s.name, s.level != null ? `Level ${s.level}` : "", s.turn != null ? `turn ${s.turn}` : ""].filter(Boolean).join(" · ");
+  }
+
+  async function switchTo(name, message) {
+    if (busy()) return;
+    switching = name;
+    renderRuns();
+    await send(message, null, name);
+    if (sentAt === null) { switching = null; renderRuns(); } // Not sent: the switcher stays where it was.
+  }
+
+  $("runBtn").addEventListener("click", () => { runsOpen = !runsOpen; renderRuns(); if (runsOpen) window.scrollTo({ top: 0 }); });
   start();
 })();
 </script>
