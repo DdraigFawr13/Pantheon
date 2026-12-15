@@ -558,6 +558,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     skills = {s.id: s.name for s in data.skills} if data is not None else {}
     skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
+
+    def skill(skill_id: str) -> str:
+        """A skill as the sheet names it; an id the data doesn't know reads with spaces."""
+        return skills.get(skill_id, skill_id.replace("_", " "))
+
     lines = []
     for type_, p in events:
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
@@ -678,24 +683,22 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 found = ", your own discovery" if p.get("from_discovery") else ""
                 if p.get("kit") and data:  # MA.S3b: a core kit skill came with its waking affinity.
                     found = f", comes with {data.affinities.label(p['kit'])}"
-                lines.append(f"[bold]Skill:[/bold] {p['skill']} rank {p['rank']} ({p['rarity']}{found})")
+                lines.append(
+                    f"[bold]Skill:[/bold] {skill(p['skill'])} rank {p['rank']} ({p['rarity']}{found})"
+                )
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained":
-                lines.append(
-                    f"[bold]Insight:[/bold] {skills.get(p['skill'], p['skill'])} reached insight {p['level']}"
-                )
+                lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
             case "skill_invented":
                 made = p["skill"]
                 lines.append(f"[bold]Invented:[/bold] {made['name']} ({made['rarity']} {made['form']})")
             case "discovery_offered" if "tier" not in p:
-                lines.append(
-                    f"[bold]Offered:[/bold] your own new skill, {skills.get(p['skill'], p['skill'])}"
-                )
+                lines.append(f"[bold]Offered:[/bold] your own new skill, {skill(p['skill'])}")
             case "discovery_offered":
-                lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {p['skill']}")
+                lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {skill(p['skill'])}")
             case "discovery_declined":
-                lines.append(f"Discovery declined: {p['skill']}")
+                lines.append(f"Discovery declined: {skill(p['skill'])}")
             case "branch_offered":
                 named = [_branch_name(data, b) for b in p["options"]]
                 lines.append(
@@ -769,11 +772,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "arrived":
                 lines.append(f"[bold]Arrived:[/bold] {p['name']} ({p['region_name']})")
             case "trained":
-                lines.append(f"Trained {p['skill']} for {p['days']} day{'s' if p['days'] > 1 else ''}")
+                lines.append(f"Trained {skill(p['skill'])} for {p['days']} day{'s' if p['days'] > 1 else ''}")
             case "injury_cured":
-                by = p["skill"] or f"a {p['healer'].replace('_', ' ')}, {format_cp(p['cost_cp'])}"
+                by = (
+                    skill(p["skill"])
+                    if p["skill"]
+                    else f"a {p['healer'].replace('_', ' ')}, {format_cp(p['cost_cp'])}"
+                )
                 lifted = (
-                    f"{p['injured_skill']} +{p['amount']} rank"
+                    f"{skill(p['injured_skill'])} +{p['amount']} rank"
                     if p.get("injured_skill")
                     else f"{p['stat']} +{p['amount']}"
                 )
@@ -813,9 +820,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 target = f" on {p['foe']}" if p.get("foe") else ""
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "skill_spent" if p["cost"]:
-                lines.append(f"{p['skill']}: -{p['cost']} {p['pool']}")
+                lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
             case "skill_spent" if p.get("free"):
-                lines.append(f"{p['skill']}: free (Talent)")
+                lines.append(f"{skill(p['skill'])}: free (Talent)")
             case "talent_offered" if p.get("swap"):
                 lines.append("[bold]New Talent kinds.[/bold] Swap yours for one, once, or keep it")
             case "talent_offered":
@@ -842,7 +849,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p)}"
                 )
             case "overspend_rolled":
-                lines.append(f"Overspent {p['skill']}: Injury risk {odds_band(p['chance'])}")
+                lines.append(f"Overspent {skill(p['skill'])}: Injury risk {odds_band(p['chance'])}")
             case "backlash_rolled":
                 lines.append(_backlash_line(p, data))
             case "weave_cast":  # MA.S4: the changes woven into this one use.
@@ -1570,6 +1577,7 @@ def _log(args: argparse.Namespace, console: Console) -> int:
         if tid is None:
             return 1
         logged = db.events(tid)
+    data = load_world(config.world_dir).data  # Skills, gods and Oaths by name, as the sheet shows them.
     if args.turn is not None:
         logged = [e for e in logged if e["turn"] == args.turn]
     if args.type:
@@ -1577,7 +1585,7 @@ def _log(args: argparse.Namespace, console: Console) -> int:
     shown = logged[-args.last :] if args.last else logged
     console.print(f"[dim]Timeline {tid[:8]}: {len(shown)} of {len(logged)} events[/dim]")
     for event in shown:
-        lines = ledger_lines([(event["type"], event["payload"])])
+        lines = ledger_lines([(event["type"], event["payload"])], data)
         text = lines[0] if lines else escape(json.dumps(event["payload"], separators=(",", ":")))
         console.print(f"[dim]t{event['turn']:<4}{event['type']:<22}[/dim] {text}")
     return 0
