@@ -262,7 +262,7 @@ def test_d079_no_featured_kinds_means_no_swap_and_a_plain_draw() -> None:
 
 
 def test_d079_rule_kinds_are_in_canon() -> None:
-    """Two of each in D-079's batch; D-152's batch adds 3 second_element, 2 rider, 4 innate, 1 turncoat."""
+    """Two of each in D-079's batch; D-153's batch adds 3 second_element, 2 rider, 4 innate, 1 turncoat."""
     assert DATA.talents is not None
     counts = {k: sum(t.kind == k for t in DATA.talents.talents) for k in TK}
     assert counts == {"second_element": 5, "rider": 4, "innate": 6, "turncoat": 3}

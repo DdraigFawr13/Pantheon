@@ -1,6 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
 # One per character, picked from three the engine offers, each Talent as likely as any other (D-150 (5); tags
-# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-152): 22 more. `name` is a suggestion: the
+# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
 # wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.

@@ -8,6 +8,10 @@
 #   scripts/saves.sh push [--run <name>]   save this run; only its own files change on the branch
 #   scripts/saves.sh list                  every run on the branch, its last save and its page
 #
+# `pull` also writes data/runs.json, {"current": <run>, "runs": [every run, main first]}, which the table
+# thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
+# own doc names, so no run may take them.
+#
 # `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
 # overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
 # Never touches the working branch.
@@ -17,6 +21,7 @@ DUMP=data/pantheon.sql
 DB=data/pantheon.db
 RUN_FILE=data/.run
 PAGE=data/page.url
+RUNS_JSON=data/runs.json
 mkdir -p data
 
 usage() {
@@ -42,6 +47,15 @@ path_of() {
   if [ "$1" = main ]; then echo "pantheon.$2"; else echo "runs/$1.$2"; fi
 }
 
+# Every run's name, one a line: main first, then the rest in order. Run names never need JSON escaping.
+run_names() {
+  {
+    git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^(pantheon|runs/[a-z0-9-]+)\.sql$' |
+      sed -e 's#^runs/##' -e 's#\.sql$##' -e 's#^pantheon$#main#' || true
+    echo "$1"
+  } | sort -u | awk '$0 == "main" { print; next } { rest[++n] = $0 } END { for (i = 1; i <= n; i++) print rest[i] }'
+}
+
 # Write the run's file to stdout, or fail when the branch does not have it.
 show() {
   git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null && git show "refs/remotes/origin/saves:$1"
@@ -56,6 +70,7 @@ if [ "$step" = pull ] || [ "$step" = push ]; then
     run="$2"
   fi
   [ $# = 0 ] || [[ "$run" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || usage
+  [ "$run" != runs ] && [ "$run" != screen ] || usage
   loaded=""
   [ -f "$RUN_FILE" ] && loaded="$(cat "$RUN_FILE")"
   [ -n "$run" ] || run="${loaded:-main}"
@@ -85,6 +100,8 @@ case "$step" in
       echo "No save for run $run yet: a new game starts here."
     fi
     echo "$run" > "$RUN_FILE"
+    names=$(run_names "$run" | sed 's/.*/"&"/' | paste -sd, -)
+    printf '{"current": "%s", "runs": [%s]}\n' "$run" "$names" > "$RUNS_JSON"
     echo "Run: $run"
     ;;
   push)
