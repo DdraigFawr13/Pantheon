@@ -14,10 +14,11 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.evals.calibration import load_transcript
-from pantheon.evals.grade import grade, read, scene_words
+from pantheon.evals.grade import grade, read
 from pantheon.evals.scenario import ScenarioError, known_event, load_suite
 from pantheon.llm.client import LLMReply
 from pantheon.memory.scenes import SECRET_LINE, hidden_lines
+from pantheon.narrator.notices import scene_words
 from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.ui.cli.app import main
 from pantheon.world.yamlio import read_yaml

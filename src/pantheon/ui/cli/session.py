@@ -96,11 +96,11 @@ from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
 from pantheon.narrator.assemble import (
-    REMINDER,
     VIOLENCE,
     assemble,
     due_material,
     latest_rest,
+    reminder,
     state_view,
     violence_line,
 )
@@ -637,7 +637,7 @@ class Session:
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world))}]")
         out(escape(violence_line(state, self.config.violence)))
-        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(REMINDER)}")
+        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
             cap = self.config.max_input_tokens_per_turn
@@ -652,7 +652,7 @@ class Session:
         """
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
-        rest = latest_rest(state, self.world, pending.player_input, self.config.violence)
+        rest = latest_rest(state, self.world, pending.player_input, self.config.violence, recent)
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
