@@ -12,12 +12,11 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **The five audit choices built** (D-159, owner's "Do all as recommended"): extra hits land on skills with no element, one-exchange boosts reach the next exchange, a Vigor Injury leaves 1 HP, a roll the player has seen stands when a turn is backed off, and `saves.sh push` refuses over another thread's newer turns. Rules 2026.12.52. No regraded path left its role bar (`docs/playtests/roles-2026-12-22-d159.md`). F20, F23 and F24 stay. Left: the table thread updates to `main` and rereads the play skill.
 - 2026-12-22 **Master v10.7.0 synced** (from v10.5.0): cost figures in the `audit` and `research` skills; no rule or project instructions text changed.
 - 2026-12-22 **Faster turns** (D-160): the owner waited 54 to 124 s from tap to page on 2026-12-15 (4 turns timed). One turn's commands took 23.2 s then and 1.4 s now on the same copied save. New `session finish` (prose, calls and commit in one), every step writes `data/screen.json`, the page goes out before the save push, the page starts a new comment thread every 10 moves. Left: the table thread updates to `main`, rereads the play skill and republishes the page; then time the owner's next real turns.
-- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed and merged as PR #148 (owner's yes on a decision card, 2026-12-22), 8 are the owner's choices (round `questions-audit-1`). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.
+- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed and merged as PR #148 (owner's yes on a decision card, 2026-12-22), 8 were the owner's choices (round `questions-audit-1`, answered; see D-159). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.
 - 2026-12-15 **M5.S3 cleaner Table page built** (D-157): the ten mock-up changes plus a header Auto/Light/Dark toggle (`pantheon-theme` in localStorage, 44 px tap); tests in `tests/test_table_page.py`; flows checked with the recipe's `flows.cjs` on run ashes. Live once the table thread republishes `main`'s page. Left: the owner's look on the phone (VER-07). Note: full pytest took 122 s on a cloud container (budget 60 s); the 3 new tests only read the page, so the time is elsewhere: find the slow tests (`--durations=10`) next.
-- 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
-- 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 
 ## Next
 
