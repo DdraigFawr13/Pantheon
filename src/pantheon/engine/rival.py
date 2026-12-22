@@ -115,13 +115,20 @@ def rumour(sim: Simulation) -> None:
     sim.emit("rival_rumoured", {"day": state.day, "text": text})
 
 
+def named(data: GameData, name: str) -> bool:
+    """Whether a foe's name is the rival's, by full name or first name."""
+    if data.rival is None:
+        return False
+    full = data.rival.name.lower()
+    return full.split()[0] in name.lower().split() or full in name.lower()
+
+
 def protect(state: GameState, data: GameData, names: list[str]) -> None:
     """Refuse a fight against the rival before their protected Tier: they cannot be brought down yet."""
     rival = rival_of(data, state)
     if rival is None or state.tier >= rival.protected_below_tier:
         return
-    first = rival.name.split()[0].lower()
-    if any(first in n.lower().split() or rival.name.lower() in n.lower() for n in names):
+    if any(named(data, n) for n in names):
         raise Rejected(
             f"{rival.name} cannot be brought down before Tier {rival.protected_below_tier}; "
             "settle a rivalry with checks, not a fight"

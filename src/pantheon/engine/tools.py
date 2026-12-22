@@ -19,6 +19,7 @@ from pantheon.engine import (
     bestiary,
     companion,
     effects,
+    grudges,
     jobs,
     magic,
     professions,
@@ -163,6 +164,12 @@ class RequestCheck(_Args):
     job: str | None = Field(
         default=None,
         description="A held job's id, when this check does the job's next step from the due material.",
+    )
+
+    grudge: int | None = Field(
+        default=None,
+        description="A grudge's number from the due material, when this check talks, pays or tricks a way "
+        "out of it without a fight.",
     )
 
     asks: str | None = Field(
@@ -549,7 +556,11 @@ class FoeArg(_Args):
 class StartFight(_Args):
     """Foes attack, or the player attacks them: a fight begins. The engine shows what each foe intends."""
 
-    foes: list[FoeArg]
+    foes: list[FoeArg] = Field(default_factory=list, description="1 to 4 foes; none with grudge.")
+    grudge: int | None = Field(
+        default=None,
+        description="A grudge's number from the due material: that foe comes back, alone.",
+    )
     reason: str
     ambush: bool = Field(default=False, description="True if the character strikes first, unseen.")
     tracked: bool = Field(
@@ -561,6 +572,11 @@ class EndFight(_Args):
     """End a fight for a story reason, such as a surrender or foes breaking off. Never for the Downed."""
 
     reason: str
+    got_away: bool = Field(
+        default=False,
+        description="True when a foe escaped or broke off and is still an enemy, so it may come back; false "
+        "when it yielded, was spared or made peace.",
+    )
 
 
 class FightMove(_Args):
@@ -760,6 +776,8 @@ def _check_request(
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
         jobs.check_terms(state, args.job, args.difficulty, args.challenge_tier)
+    if args.grudge is not None:
+        grudges.check_talk(state, args.grudge, args.difficulty, args.challenge_tier)
     category = _category(data, args)
     return CheckRequest(
         difficulty=args.difficulty,
@@ -817,6 +835,8 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
             return CheckOdds(Outcome.SUCCESS, 0, False, None)  # A step never rolls (D-112).
         if move.move == "flee" and effects.sure_flee(state, data, skill_data(state, data, move.skill)):
             return CheckOdds(Outcome.TRIUMPH, 0, False, None)  # Nor does a sure flight (D-103 (8)).
+        if move.move == "flee" and grudges.in_fight(state) is not None:
+            return CheckOdds(Outcome.TRIUMPH, 0, False, None)  # Nor running from a grudge (MF.S7).
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return check_odds(_check_request(state, data, request, move.move, move.target, activating))
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
@@ -851,9 +871,13 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one job check a turn")
     if args.find_companion:
         companion.check_search(sim, args.difficulty, args.challenge_tier)
+    if args.grudge is not None and sim.grudge_checks:
+        raise Rejected("one try a turn to end a grudge")
     result = _roll_check(sim, args)
     if args.job is not None:
         sim.job_checks[result["check_id"]] = args.job
+    if args.grudge is not None:
+        sim.grudge_checks[result["check_id"]] = args.grudge
     if args.study is not None:
         sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
         result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
@@ -1914,6 +1938,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} is a bounty; paying it closes it")
     if hook.job:
         raise Rejected(f"hook {hook.id} is a job; record_beat closes {hook.job}")
+    if hook.grudge:
+        raise Rejected(f"hook {hook.id} is a grudge; a fight or a check with grudge {hook.grudge} settles it")
     if not args.reason.strip():
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
@@ -1930,6 +1956,18 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
     data = sim.rules.data
+    if args.grudge is not None:
+        back = grudges.rematch(sim, args.grudge, len(args.foes))
+        return start_fight(
+            sim,
+            [(back.name, back.tier, back.threat)],
+            args.ambush,
+            args.tracked,
+            [back.affinity],
+            [back.kind],
+            [back.creature],
+            back,
+        )
     affinities = []
     creatures: list[str | None] = []
     for foe in args.foes:
@@ -1947,6 +1985,8 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         creatures.append(named or None)
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
+    grudges.protect(sim.state, [f.name for f in args.foes if f.person])
+    companion.protect(sim.state, [f.name for f in args.foes if f.person])
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],
@@ -1959,7 +1999,8 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
 
 
 def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
-    if sim.state.fight is None:
+    fight = sim.state.fight
+    if fight is None:
         raise Rejected("there is no fight to end")
     if sim.state.downed:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
@@ -1967,6 +2008,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
+    grudges.fight_over(sim, fight, "got_away" if args.got_away else "story")
     settle_levels(sim)
     return {"fight_over": True}
 
@@ -2314,6 +2356,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             {"effect": blink.effect.id, "name": blink.effect.name, "skill": used.id, "tag": blink.tag},
         )
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+    elif args.move == "flee" and grudges.in_fight(state) is not None:
+        checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
     else:
         checked = _roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])

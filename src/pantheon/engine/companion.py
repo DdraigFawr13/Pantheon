@@ -10,7 +10,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import trust
+from pantheon.engine import grudges, trust
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.state import Ally, EventRecord, Foe, GameState, Npc
@@ -72,6 +72,8 @@ def _check_offer(sim: Simulation, person: Npc) -> None:
         raise Rejected(f"{person.name} speaks for a god and cannot be a companion")
     if person.betrayed:
         raise Rejected(f"{person.name} holds a betrayal not made right")
+    if grudges.held_by(state, person.name) is not None:
+        raise Rejected(f"{person.name} holds a grudge that is not settled")
     if person.disposition not in ("friendly", "trusted"):
         raise Rejected(f"{person.name} is {person.disposition}; only someone Friendly or Trusted comes along")
     if person.tier > state.tier + MAX_TIERS_ABOVE:
@@ -157,6 +159,13 @@ def fighter(state: GameState, data: GameData) -> dict[str, Any] | None:
         "hits_left": style.hits,
         "act": next(iter(style.acts)),
     }
+
+
+def protect(state: GameState, people: Sequence[str]) -> None:
+    """Nobody fights the person at their side as a foe, whatever the story says (D-170)."""
+    person = with_you(state)
+    if person is not None and person.name.casefold() in [name.strip().casefold() for name in people]:
+        raise Rejected(f"{person.name} is the character's companion and never fights against them")
 
 
 def one_more(threats: Sequence[str], room: int) -> int | None:

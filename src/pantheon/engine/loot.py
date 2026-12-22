@@ -168,6 +168,9 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     paying = [f for f in fallen if f"foe:{f.threat}" in data.rewards.loot]
     for _ in range(talents.extra_loot_rolls(sim.state, data) if paying else 0):  # Windfall (D-156).
         paid.append(roll_loot(sim, f"foe:{paying[0].threat}", talents.label(sim.state, data)))
+    for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
+        if foe.grudge:
+            paid.append(roll_loot(sim, f"foe:{foe.threat}", f"{foe.name}'s remains"))
     chance = data.rewards.elite_shard_percent
     for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
         if chance and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:

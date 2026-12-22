@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import effects
+from pantheon.engine import effects, grudges
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import skill_data
@@ -54,7 +54,7 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         return f"Blocks every blow on a success, {cost} % at a cost.{bonus}{_signatures(state, data, skill)}"
     if move == "flee":
         got = "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
-        if effects.sure_flee(state, data, skill):
+        if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
             got = "Gets you out of the fight with no roll."
         return got + _signatures(state, data, skill)
     if move == "study":

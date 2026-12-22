@@ -188,6 +188,7 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
         and not n.gone
         and (state.companion is None or n.id != state.companion.npc)
         and n.disposition != "neutral"
+        and not any(g.person and g.name.casefold() == n.name.casefold() for g in state.grudges)
         and any(d.up == (n.trust > 0) and d.day < state.day for d in n.deeds)
     ]
     if not ready:

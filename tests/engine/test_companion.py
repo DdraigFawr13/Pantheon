@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import companion, trust
+from pantheon.engine import companion, grudges, trust
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import downed_exchange, resolve_exchange
-from pantheon.engine.state import Fight, GameState, Npc
+from pantheon.engine.state import Fight, GameState, Grudge, Npc
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import due_material
@@ -579,3 +579,46 @@ def test_mf_s6_every_companion_event_reads_plainly_in_the_ledger() -> None:
         assert line in told
     choice = [("companion_declined", {"npc": "x", "name": "Tam", "reason": "refused"})]
     assert ledger_lines(choice) == ["Tam goes their own way"]
+
+
+# Foes with a grudge (D-171) met with a companion along.
+
+
+def test_mf_s6_the_one_more_foe_never_holds_a_grudge() -> None:
+    sim = battle("blade", WOLF, WOLF)
+    now(sim).foes[-1].hits_left = 9  # Else the strongest foe standing.
+    resolve_exchange(sim, "flee", None, Outcome.SUCCESS)
+    assert [g.name for g in sim.state.grudges] == ["the scarred wolf"]
+
+
+def test_mf_s6_a_foe_that_comes_back_is_tougher_and_still_comes_alone() -> None:
+    sim = battle("blade", WOLF, WOLF)
+    resolve_exchange(sim, "flee", None, Outcome.SUCCESS)
+    sim = next_day(sim, 12)
+    grudges.refresh(sim)
+    held = sim.state.grudges[0]
+    assert (held.threat, held.extra_hits) == ("elite", 0)
+    held.extra_hits = 1  # The step above an elite.
+    call(sim, "start_fight", grudge=held.id, reason="it found them")
+    assert [f.hits_left for f in now(sim).foes] == [(3 + 1) * 2]
+
+
+def test_mf_s6_nobody_with_a_grudge_joins_and_no_companion_is_a_foe() -> None:
+    sim = joined()
+    tam = {"name": "tam", "tier": 1, "threat": "standard", "person": True}
+    assert "never fights against" in refused(sim, "start_fight", foes=[tam], reason="x")
+    companion.part(sim)
+    sim = turn(sim)
+    sim.state.grudges.append(
+        Grudge(
+            id=1,
+            name="Tam",
+            tier=1,
+            threat="standard",
+            person=True,
+            cause="fled",
+            day=0,
+            returns_on=9,
+        )
+    )
+    assert "grudge" in refused(sim, "offer_companion", npc="Tam", style="blade")
