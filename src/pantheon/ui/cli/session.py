@@ -26,7 +26,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, effects, talents, wayback
+from pantheon.engine import affinity, effects, talents, titles, wayback
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
@@ -335,6 +335,7 @@ class Session:
         return Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
+        titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
         if sim.events:
@@ -868,6 +869,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
         self.db.commit_turn(
@@ -1616,7 +1618,7 @@ class Session:
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
-            "titles": list(state.titles),
+            "titles": [titles.label(data, t) for t in state.titles],
             "injuries": [injury_text(i) for i in state.injuries],
             "hooks": [h.description for h in state.hooks if not h.resolved],
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),

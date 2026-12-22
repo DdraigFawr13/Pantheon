@@ -198,6 +198,35 @@ class Fight(BaseModel):
         return [f for f in self.foes if f.hits_left > 0]
 
 
+class FightDeeds(BaseModel):
+    """What the running fight has seen so far, for feats (MF.S1, D-163, `engine/deeds.py`)."""
+
+    foes: int
+    above: int  # The highest foe's tier less the character's, at the start.
+    elites: int
+    above_elites: int = 0  # Elites of a higher tier than the character.
+    injuries: int = 0  # Injuries carried into it.
+    ambush: bool = False
+    attacks: int = 0  # Exchanges in which the character attacked.
+    damage: int = 0
+    low: int = 100  # The lowest HP reached, as a percent of max HP.
+    downed: int = 0
+    felled: int = 0
+    burst: int = 0  # Foes felled in the exchange in progress.
+    best_burst: int = 0
+    skills: list[str] = Field(default_factory=list)  # Different skills used.
+
+
+class Deeds(BaseModel):
+    """The engine's own tally of deeds that a hidden title may read (MF.S1, D-163). It starts empty, so in a
+    save from before it only later deeds count. The `deeds_noted` payload is exactly these fields."""
+
+    fight: FightDeeds | None = None
+    offers_refused: int = 0
+    reckoned: bool = False  # A Reckoning, with no other fight ended since.
+    waiting: list[str] = Field(default_factory=list)  # Titles earned and not yet announced, oldest first.
+
+
 class GameState(BaseModel):
     created: bool = False
     name: str = ""
@@ -234,6 +263,7 @@ class GameState(BaseModel):
     shards: list[Shard] = Field(default_factory=list)
     shard_offer: ShardOffer | None = None  # Fused skill fragments waiting for a pick (D-123).
     titles: list[str] = Field(default_factory=list)
+    deeds: Deeds = Field(default_factory=Deeds)
     injuries: list[Injury] = Field(default_factory=list)
     needs_evolution: bool = False
     trial_recovery: bool = False
@@ -602,6 +632,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.titles.append(payload["title"])
             if payload.get("stat"):
                 state.stats[payload["stat"]] += payload["bonus"]
+        case "deeds_noted":
+            state.deeds = Deeds(**payload)
         case "injury_gained":
             state.injuries.append(Injury(**payload))
             if payload.get("skill"):

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from pantheon.engine import deeds
 from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STANDING_MAX, STANDING_MIN, EventRecord, GameState, apply_event
@@ -53,6 +54,8 @@ class Simulation:
         self.rules = rules
         self.turn = turn
         self.events: list[EventRecord] = []
+        self.deeds = state.deeds.model_copy(deep=True)  # Tallied as events happen; saved by `titles.settle`.
+        self.claims: dict[str, str | None] = {}  # Hidden titles this turn earned, each with its check id.
         self.checks: dict[str, Outcome] = {}
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
@@ -82,6 +85,7 @@ class Simulation:
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         apply_event(self.state, type_, payload)
         self.events.append((type_, payload))
+        deeds.note(self, type_, payload)
 
 
 def change_standing(sim: Simulation, entity: str, delta: int, reason: str) -> None:

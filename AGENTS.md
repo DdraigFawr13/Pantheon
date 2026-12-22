@@ -33,6 +33,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - Text from `world/secret/` and `world/sealed/` never appears in a prompt, log line or fixture except a test of the reveal gate (NAR-02).
 - Sealed canon (`world/sealed/`, `src/pantheon/sealed/`) is not shown to the owner: describe it only by file name and outline item; a reviewer agent checks every change (WLD-04).
 - Arc beats (`world/arcs/`) are kept from the owner the same way: show only the spoiler-free outline (arc name, beat count, region, gods and factions); a reviewer agent checks every change (owner, 2026-12-14, D-135).
+- Hidden titles (`world/feats/`, `tests/engine/test_feats_canon.py`) are kept from the owner too: give only their count; a reviewer agent checks changes (D-163).
 - No model identifier or API key in source; they come from `config.toml` or the environment (OPS-02).
 - Write the failing test first for every ENG requirement and put the requirement ID in the test name and commit message.
 - `docs/SPEC.md` and `docs/roadmap.md` are approved scope: build them without asking, and record each assumption in `docs/DECISIONS.md` with Status "Assumed". Anything outside them follows WS-02.

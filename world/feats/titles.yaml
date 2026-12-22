@@ -1,0 +1,188 @@
+# Hidden titles for feats (MF.S1, D-163). KEPT FROM THE OWNER like sealed canon and arcs (AGENTS.md): in
+# chat, commits, PRs and docs say only how many there are, never a name, a deed or a condition.
+# Ceiling: at most one title here helps any one stat (+2, rare +4) or kind of check (+5, rare +10); the rest
+# are name and story only. `event` is an engine event type, `when` a condition on it (`engine/deeds.py`, `view`).
+# Tone: mostly serious, some with a dry joke. None rewards cruelty, repetition or failing on purpose.
+
+# One for each stat.
+- id: still_standing
+  name: Still Standing
+  rare: true
+  stat: vigor
+  stat_bonus: 4
+  needs_witness: false
+  deed: winning against a stronger tier with almost nothing left
+  event: fight_ended
+  when: event.result == "victory" and fight.above >= 1 and fight.low <= 10 and fight.downed == 0
+- id: gone_like_smoke
+  name: Gone Like Smoke
+  stat: agility
+  stat_bonus: 2
+  needs_witness: false
+  deed: knowing when to leave, and still being able to
+  event: fight_ended
+  when: event.result == "fled" and state.hp_percent <= 25 and fight.damage > 0 and fight.downed == 0
+- id: every_tool_in_the_box
+  name: Every Tool in the Box
+  stat: intellect
+  stat_bonus: 2
+  needs_witness: false
+  deed: winning one fight with four different skills
+  event: fight_ended
+  when: event.result == "victory" and fight.skills >= 4
+- id: above_your_station
+  name: Above Your Station
+  stat: resolve
+  stat_bonus: 2
+  needs_witness: false
+  deed: bringing down an elite foe of a higher tier
+  event: fight_ended
+  when: event.result == "victory" and fight.above_elites >= 1
+- id: the_room_went_quiet
+  name: The Room Went Quiet
+  stat: presence
+  stat_bonus: 2
+  needs_witness: false
+  deed: standing your ground when no one should have listened
+  event: check_resolved
+  when: event.stat == "presence" and not event.category == "persuasion" and event.odds <= 30 and event.passed
+
+# One for each everyday skill.
+- id: against_the_fall
+  name: Against the Fall
+  check_kind: athletics
+  check_bonus: 5
+  needs_witness: false
+  deed: a feat of the body that should have ended badly
+  event: check_resolved
+  when: event.category == "athletics" and event.odds <= 30 and event.passed
+- id: never_there_at_all
+  name: Never There at All
+  rare: true
+  check_kind: stealth
+  check_bonus: 10
+  needs_witness: false
+  deed: striking first at three or more foes and never once being touched
+  event: fight_ended
+  when: event.result == "victory" and fight.ambush and fight.foes >= 3 and fight.damage == 0
+- id: read_like_a_page
+  name: Read Like a Page
+  check_kind: perception
+  check_bonus: 5
+  needs_witness: false
+  deed: a long fight in which no blow landed on you
+  event: fight_ended
+  when: event.result == "victory" and fight.attacks >= 5 and fight.damage == 0
+- id: up_from_the_dark
+  name: Up from the Dark
+  check_kind: survival
+  check_bonus: 5
+  needs_witness: false
+  deed: walking out of a rift barely alive
+  event: rift_left
+  when: event.from_floor >= 2 and state.hp_percent <= 25 and not state.downed
+- id: the_buried_answer
+  name: The Buried Answer
+  check_kind: lore
+  check_bonus: 5
+  needs_witness: false
+  deed: knowing what few could have known
+  event: check_resolved
+  when: event.category == "lore" and event.odds <= 30 and event.passed
+- id: a_friend_of_a_friend
+  name: A Friend of a Friend
+  check_kind: streetwise
+  check_bonus: 5
+  needs_witness: false
+  deed: finding a way through streets that had closed to you
+  event: check_resolved
+  when: event.category == "streetwise" and event.odds <= 30 and event.passed
+- id: answered_anyway
+  name: Answered Anyway
+  rare: true
+  check_kind: ritual
+  check_bonus: 10
+  needs_witness: false
+  deed: a rite that should have met only silence
+  event: check_resolved
+  when: event.category == "ritual" and event.odds <= 15 and event.passed
+- id: a_word_uphill
+  name: A Word Uphill
+  check_kind: persuasion
+  check_bonus: 5
+  needs_witness: false
+  deed: moving someone who had every reason not to listen
+  event: check_resolved
+  when: event.category == "persuasion" and event.odds <= 30 and event.passed
+- id: better_than_it_had_any_right_to_be
+  name: Better Than It Had Any Right to Be
+  check_kind: craft
+  check_bonus: 5
+  needs_witness: false
+  deed: good work done against poor odds
+  event: check_resolved
+  when: event.category == "craft" and event.odds <= 30 and event.passed
+- id: twice_risen
+  name: Twice Risen
+  check_kind: medicine
+  check_bonus: 5
+  needs_witness: false
+  deed: going down in a fight, getting up, and winning it
+  event: fight_ended
+  when: event.result == "victory" and fight.downed >= 1 and not state.downed
+
+# Name and story only.
+- id: that_should_not_have_worked
+  name: That Should Not Have Worked
+  needs_witness: false
+  deed: something that, by every measure the Ledger has, should not have worked
+  event: check_resolved
+  when: event.odds <= 10 and event.passed
+- id: nothing_could_go_wrong
+  name: Nothing Could Go Wrong
+  needs_witness: false
+  deed: finding the trouble in a sure thing
+  event: check_resolved
+  when: event.odds >= 95 and event.complication
+- id: bare_hands_bad_idea
+  name: Bare Hands, Bad Idea
+  needs_witness: false
+  deed: beating an elite foe with no weapon and no skill to speak of
+  event: fight_ended
+  when: event.result == "victory" and fight.elites >= 1 and fight.skills == 0 and not state.armed
+- id: no_thank_you
+  name: No, Thank You
+  needs_witness: false
+  deed: turning down two offers that people pray for
+  event: oath_refused
+  when: event.reason == "refused" and deeds.offers_refused >= 2
+- id: one_breath
+  name: One Breath
+  needs_witness: false
+  deed: felling three foes in the space of a breath
+  event: fight_ended
+  when: event.result == "victory" and fight.best_burst >= 3
+- id: the_long_quarrel
+  name: The Long Quarrel
+  needs_witness: false
+  deed: outlasting a foe that would not end
+  event: fight_ended
+  when: event.result == "victory" and fight.attacks >= 12
+- id: the_last_drop
+  name: The Last Drop
+  needs_witness: false
+  deed: winning with nothing left to spend
+  event: fight_ended
+  when: event.result == "victory" and state.mana_percent <= 10 and state.stamina_percent <= 10
+- id: the_debt_answered
+  name: The Debt Answered
+  needs_witness: false
+  deed: dying, coming back, and winning the next one
+  event: fight_ended
+  when: event.result == "victory" and deeds.reckoned
+- id: walking_wounded
+  name: Walking Wounded
+  needs_witness: false
+  deed: beating a stronger tier while carrying an old Injury
+  event: fight_ended
+  when: event.result == "victory" and fight.injuries >= 1 and fight.above >= 1

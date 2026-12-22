@@ -1,3 +1,4 @@
 # Titles (world/power_tiers.md, Titles): +2 to a stat or +5 on one kind of check (an everyday skill).
 # Closing a rift's core grants its title; the Ledger records the clear, so no other witness is needed.
-- {id: stairbreaker, name: Stairbreaker, check_kind: athletics, check_bonus: 5, needs_witness: false}
+- {id: stairbreaker, name: Stairbreaker, check_kind: athletics, check_bonus: 5, needs_witness: false, deed: "closing the Sunken Stair"}
+# Hidden titles for feats live in world/feats/, kept from the owner (D-163).

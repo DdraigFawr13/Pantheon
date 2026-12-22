@@ -423,6 +423,10 @@ class Title(_Strict):
     check_kind: str | None = None
     check_bonus: int = Field(default=0, ge=0)
     needs_witness: bool = True
+    deed: str = ""  # What earned it, as the Ledger tells the player: "for <deed>".
+    rare: bool = False  # A hidden title with a larger bonus (D-163).
+    event: str | None = None  # Hidden titles only: the event that can earn it, and the condition on it.
+    when: str | None = None
 
 
 class Evolution(_Strict):
