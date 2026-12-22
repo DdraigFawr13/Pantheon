@@ -39,7 +39,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest --cov --cov-report=term --cov-fail-under=90
+      - run: uv run pytest -n auto --cov --cov-report=term --cov-fail-under=90
 
   windows:
     if: github.event_name == 'workflow_dispatch'
