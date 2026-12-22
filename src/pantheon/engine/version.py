@@ -1,6 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = (
-    "2026.12.58"  # D-167: people remember deeds, trust moves both ways, promises and unasked visits
-)
+RULES_VERSION = "2026.12.59"  # D-169: a turn records how often the narrator was refused
 SCHEMA_VERSION = 4

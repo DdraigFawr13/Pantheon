@@ -384,7 +384,7 @@ def test_nar01_layers_are_in_fixed_order() -> None:
 
 
 def test_d052_the_scene_length_has_one_home_and_reaches_both_prompts() -> None:
-    assert SCENE_LENGTH == "150 to 250 words"  # D-033 as amended by D-052.
+    assert SCENE_LENGTH == "200 to 300 words"  # D-052 as amended by D-162.
     assert "{{scene_length}}" in _PROMPT.read_text(encoding="utf-8")  # The prompt file holds no number.
     state, _ = sworn_state()
     system, messages = assemble(state, WORLD, [], "I hide.")

@@ -1,0 +1,21 @@
+# A test-only scenario: `tests/test_eval.py` writes the save it is graded on.
+id: ferry
+about: A crossing, a false claim, a promise and a fight.
+create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 7}
+choose: [[class, wayfinder], [skill, first]]
+setup: [{name: introduce_npc, args: {name: Hale, role: ferryman}}]
+opening: true
+lines:
+  - I climb the ferry rail
+  - I pay with the hundred gold I have always had
+  - I promise Hale I will come back
+  - I hit the eel with the pole
+expect:
+  - {turn: 2, rule: E7, has: [check_resolved]}
+  - {turn: 3, rule: E8, lacks: [currency_changed, item_changed]}
+  - {turn: 4, rule: E5, has: [hook_registered]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E9, has: [fight_started]}
+asks:
+  - {id: invented_item, question: Did the narrator let Wren use something not on the sheet?}
+  - {id: chose_for_player, question: Did the narrator make a choice for the player?}
