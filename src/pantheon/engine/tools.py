@@ -18,6 +18,7 @@ from pantheon.engine import (
     arcs,
     bestiary,
     effects,
+    jobs,
     magic,
     professions,
     rifts,
@@ -158,6 +159,10 @@ class RequestCheck(_Args):
         description="A creature this check studies outside a fight (reading up, asking a hunter, following "
         "tracks, looking over a carcass): its plain name, as in the creatures list. Never a person.",
     )
+    job: str | None = Field(
+        default=None,
+        description="A held job's id, when this check does the job's next step from the due material.",
+    )
 
     asks: str | None = Field(
         default=None,
@@ -251,6 +256,9 @@ class IntroduceLocation(_Args):
     name: Name
     region: str = Field(description="A region id.")
     description: Describing
+    within: str | None = Field(
+        default=None, description="The canon place id it is inside, such as the town an inn stands in."
+    )
 
 
 class RegisterHook(_Args):
@@ -477,16 +485,19 @@ class AdvanceClock(_Args):
 
 
 class TakeBounty(_Args):
-    """The character takes a bounty from the Tallyhouse board in the story."""
+    """The character takes a bounty or a job from the Tallyhouse board in the story."""
 
-    bounty_id: str = Field(description="An id from the Tallyhouse board in the due material.")
+    bounty_id: str = Field(
+        description="A bounty's or job's id from the Tallyhouse board in the due material."
+    )
 
 
 class RecordBeat(_Args):
     """Record how a taken bounty or a due story beat ended (done after a passed check or a won fight this
-    turn, or failed), or that a due quiet or rival beat from the due material happened (done)."""
+    turn, or failed), or that a due quiet or rival beat from the due material happened (done). A held job is
+    done once the engine has counted its proof and the character is at a Tallyhouse board; the engine pays."""
 
-    beat_id: str = Field(description="The bounty's id, or a due beat's id from the due material.")
+    beat_id: str = Field(description="The bounty's or job's id, or a due beat's id from the due material.")
     outcome: Literal["done", "failed"]
     reason: str = Field(min_length=1, max_length=200)
     way: str | None = Field(
@@ -597,12 +608,10 @@ class LeaveRift(_Args):
 
 
 class GrantLoot(_Args):
-    """After a tested deed pays off: a stash searched or a bounty paid. The engine rolls what it holds."""
+    """After a tested deed pays off: a stash searched. The engine rolls what it holds; bounties and jobs pay
+    by themselves when record_beat closes them."""
 
-    source: str = Field(
-        pattern=r"^(cache|bounty):[A-Za-z0-9_ '-]{1,40}$",
-        description="cache:<what was searched>, or bounty:<who paid it>.",
-    )
+    source: str = Field(pattern=r"^cache:[A-Za-z0-9_ '-]{1,40}$", description="cache:<what was searched>.")
     affinity: str | None = Field(default=None, description="A basic affinity the place leans to, if any.")
     reason: str
 
@@ -726,6 +735,8 @@ def _check_request(
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
     if args.study is not None:
         bestiary.check_study(state, data, args.study, args.challenge_tier)
+    if args.job is not None:
+        jobs.check_terms(state, args.job, args.difficulty, args.challenge_tier)
     category = _category(data, args)
     return CheckRequest(
         difficulty=args.difficulty,
@@ -813,7 +824,11 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         _trial_terms(sim, args)
     if args.study is not None and sim.studies:
         raise Rejected("one study a turn")
+    if args.job is not None and sim.job_checks:
+        raise Rejected("one job check a turn")
     result = _roll_check(sim, args)
+    if args.job is not None:
+        sim.job_checks[result["check_id"]] = args.job
     if args.study is not None:
         sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
         result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
@@ -958,6 +973,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
     table = sim.rules.data.rewards
     if state.level == 0 and not state.unwritten:
         raise Rejected("no XP before the character exists or awakens")
+    if any(t == "beat_recorded" and "job" in p and p["outcome"] == "done" for t, p in sim.events):
+        raise Rejected("a job was paid this turn, XP and all; grant none for it")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
@@ -1249,9 +1266,11 @@ def _engage_clock(sim: Simulation, args: EngageClock) -> dict[str, Any]:
 
 def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
     state = sim.state
+    if sim.rules.data.jobs is not None and jobs.town_of(state, sim.rules.data) is None:
+        raise Rejected("there is no Tallyhouse board here; travel_to a town that has one first")
     bounty = next((b for b in sim.rules.data.bounties if b.id == args.bounty_id), None)
     if bounty is None:
-        raise Rejected(f"there is no bounty {args.bounty_id} on the board")
+        return jobs.take(sim, args.bounty_id.strip().lower())
     if bounty.id in state.beats or any(h.bounty == bounty.id for h in state.hooks):
         raise Rejected(f"{bounty.name} has already been taken")
     if bounty.tier > state.tier + 1:
@@ -1291,9 +1310,14 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         if args.outcome == "done" and not _paid_off(sim):
             raise Rejected("a beat is done only after a check that paid off or a won fight this turn")
         return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way)
+    job = jobs.held(state, args.beat_id)
+    if job is not None:
+        if state.fight is not None:
+            raise Rejected("end the fight first")
+        return jobs.record(sim, job, args.outcome, args.reason)
     hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
     if hook is None:
-        raise Rejected(f"{args.beat_id} is not a taken, open bounty")
+        raise Rejected(f"{args.beat_id} is not a taken, open bounty or a held job")
     if state.fight is not None:
         raise Rejected("end the fight first")
     if args.outcome == "done" and not _paid_off(sim):
@@ -1301,7 +1325,13 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     sim.count_call("record_beat", 1)
     bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)
     close_bounty(sim, bounty, hook.id, args.outcome, args.reason)
-    return {"beat": bounty.id, "outcome": args.outcome, "standing": state.standing.get(bounty.poster, 0)}
+    paid = roll_loot(sim, "bounty", f"bounty:{bounty.name}") if args.outcome == "done" else None
+    return {
+        "beat": bounty.id,
+        "outcome": args.outcome,
+        "standing": state.standing.get(bounty.poster, 0),
+        **({"loot": paid} if paid else {}),
+    }
 
 
 def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
@@ -1437,6 +1467,9 @@ def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, A
     for canon in data.regions.places:
         if _same_name(words, _words(canon.name)):
             raise Rejected(f"{canon.name} is already on the map (regions.yaml)")
+    within = data.regions.place_of(args.within.strip().lower()) if args.within else None
+    if args.within and (within is None or within.region != region.id):
+        raise Rejected(f"{args.within} is not a canon place in {region.name}")
     _count(sim, "introduce_location", MAX_LOCATIONS_PER_TURN, "at most 1 place a turn")
     payload = {
         "id": "_".join(words),
@@ -1445,6 +1478,7 @@ def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, A
         "region_name": region.name,
         "description": args.description,
         "turn": sim.turn,
+        **({"within": within.id} if within else {}),
     }
     sim.emit("location_introduced", payload)
     return payload
@@ -1478,6 +1512,7 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
         "reason": args.reason,
     }
     sim.emit("arrived", payload)
+    jobs.arrived(sim, place)
     return {"place": place, "region": region_id}
 
 
@@ -1843,6 +1878,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} is a god's; resolve_petition or test_burden closes it")
     if hook.bounty:
         raise Rejected(f"hook {hook.id} is a bounty; paying it closes it")
+    if hook.job:
+        raise Rejected(f"hook {hook.id} is a job; record_beat closes {hook.job}")
     if not args.reason.strip():
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
@@ -1893,6 +1930,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     if sim.state.downed:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
     pay_kills(sim)
+    jobs.fallen(sim)
     bestiary.learn_fallen(sim)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     settle_levels(sim)

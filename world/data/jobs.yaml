@@ -1,0 +1,58 @@
+# Repeatable jobs and small rifts: the rules and numbers (MF.S4, D-166; first guesses set from scripts/jobs_sim.py).
+# What the engine deals (job texts, rift pieces, foes) is in world/jobs/, kept from the owner.
+poster: tallyhouse
+towns: [halewick, kaulgard, saltmere, halcyr, sorrowfield, cinder_ford, tallyhouse_of_brannock]
+# A rank measures the task, not the character. Coin is before the tier's own scale (about x2.9 at Tier 2), so a
+# Tier 1 job pays 5 to 30 sp (world/economy.md). XP is what the task pays a character of its own tier; the foe rule
+# for tiers above and below applies (rewards.yaml foe_xp_above_percent, foe_xp_below_percent).
+ranks:
+  - {id: F, tier: 0, coin_cp: [100, 400], xp: 45, standing: 1}
+  - {id: D, tier: 1, coin_cp: [500, 1500], xp: 45, standing: 2}
+  - {id: C, tier: 1, hard: true, coin_cp: [1500, 3000], xp: 90, standing: 3}
+  - {id: B, tier: 2, coin_cp: [1100, 1800], xp: 90, standing: 3}
+  - {id: A, tier: 2, hard: true, coin_cp: [1800, 3000], xp: 140, standing: 4}
+  - {id: S, tier: 3, hard: true, coin_cp: [2500, 4000], xp: 190, standing: 5}
+# The board: one row a slot, by the character's tier; each slot draws one of its ranks.
+slots:
+  0: [[F], [F, D], [D]]
+  1: [[F, D], [D, C], [C, B]]
+  2: [[D, C], [B], [B, A, S]]
+  3: [[B, A], [A, S], [S]]
+renew_days: 7
+hold: 2
+misses: 3
+miss_standing: 2
+checks: {ordinary: 2, hard: 3}
+foes: {minion: 4, standard: 2, elite: 1}
+rift_job_percent: 50  # How often a board with an open small rift near it posts the job to close it.
+# Where road work from each region's boards leads, and the days on foot one way: from world/geography.md where it
+# says (Cinder Ford to Brannock, Saltmere and Kaulgard), estimates for the rest.
+roads:
+  ford_reaches: {cinder_ford: 1, tallyhouse_of_brannock: 1, greywater_shrine: 2}
+  hale_plains: {long_wall: 5, cinder_ford: 7}
+  ironmarch_hills: {long_wall: 11, cinder_ford: 14}
+  southern_coast: {cinder_ford: 9}
+  barrow_lands: {halewick: 12}
+  candle_peaks: {kaulgard: 12}
+rifts:
+  max_open: 2
+  first_day: 3
+  gap_days: [11, 17]
+  floors: [2, 4]
+  max_floors: 6
+  max_tier: 2  # No Tier 3 foes are written yet.
+  hard_percent: 40
+  floor_xp: minor
+  refill_days: 7
+  minion_group: 2
+  grow_days: 30
+  grows: 2
+  clock: rift_tide
+  finds:
+    D: {rare: 12, very_rare: 3}
+    C: {rare: 20, very_rare: 5}
+    B: {rare: 15, very_rare: 4}
+    A: {rare: 25, very_rare: 7}
+  find_rarities:
+    1: [common, uncommon]
+    2: [uncommon, rare]

@@ -838,6 +838,110 @@ class Rift(_Strict):
         return next((f for f in self.floors if f.n == n), None)
 
 
+class JobRank(_Strict):
+    """One rank of a job or small rift (D-166): how hard the task is and what it pays (`jobs.yaml`)."""
+
+    id: str
+    tier: int = Field(ge=0, le=8)  # The task's tier; the top rank also grows with the character.
+    hard: bool = False
+    coin_cp: tuple[int, int]  # Before the tier's own scale (`loot.tier_scale`).
+    xp: int = Field(ge=0)  # At the task's own tier, before the gap rule of `loot.gap_xp`.
+    standing: int = Field(ge=0)
+
+
+class RiftFinds(_Strict):
+    """The chance in 100 that closing a small rift of this rank turns up a rare or a very rare find."""
+
+    rare: int = Field(ge=0, le=100)
+    very_rare: int = Field(ge=0, le=100)
+
+
+class SmallRiftRules(_Strict):
+    max_open: int = Field(gt=0)
+    first_day: int = Field(ge=0)  # None before this day of a run.
+    gap_days: tuple[int, int]  # From one opening or closing to the next opening.
+    floors: tuple[int, int]
+    max_floors: int = Field(gt=0)
+    max_tier: int = Field(ge=1)  # The deepest tier the written foes reach.
+    hard_percent: int = Field(ge=0, le=100)
+    floor_xp: str
+    refill_days: int = Field(gt=0)
+    minion_group: int = Field(ge=1)
+    grow_days: int = Field(gt=0)
+    grows: int = Field(ge=0)  # Growths before the rift feeds the clock instead.
+    clock: str
+    finds: dict[str, RiftFinds]  # By rank id.
+    find_rarities: dict[int, tuple[str, str]]  # By the rift's tier: the rare find, then the very rare one.
+
+
+class JobRules(_Strict):
+    """The numbers behind repeatable jobs and small rifts (`jobs.yaml`, MF.S4, D-166)."""
+
+    poster: str
+    towns: tuple[str, ...]  # Places with a Tallyhouse board.
+    ranks: tuple[JobRank, ...]  # Easiest first.
+    slots: dict[int, tuple[tuple[str, ...], ...]]  # Character tier to the ranks each slot on the board draws.
+    renew_days: int = Field(gt=0)
+    hold: int = Field(gt=0)
+    misses: int = Field(gt=0)  # Failed job checks that end the job.
+    miss_standing: int = Field(ge=0)
+    checks: dict[Literal["ordinary", "hard"], int]
+    foes: dict[str, int]  # Threat to how many a hunt asks for.
+    rift_job_percent: int = Field(ge=0, le=100)
+    roads: dict[str, dict[str, int]]  # Region id to where its road work leads, and the days there on foot.
+    rifts: SmallRiftRules
+
+    def rank(self, rank_id: str) -> JobRank:
+        return next(r for r in self.ranks if r.id == rank_id)
+
+    def rank_of(self, tier: int, hard: bool) -> JobRank:
+        """The rank of a task of this tier; above the table's top tier it is the top rank."""
+        found = next((r for r in self.ranks if r.tier == tier and r.hard == hard), None)
+        return found or next((r for r in self.ranks if r.tier == tier), self.ranks[-1])
+
+
+JobKind = Literal["hunt", "rift", "find", "road", "puzzle"]
+
+
+class JobTemplate(_Strict):
+    """A written job the engine deals again and again (`world/jobs/`). Its texts may use {town}, {place}
+    (road work's far end), {rift}, {foe} and {count}."""
+
+    id: str = Field(pattern=_ID)
+    kind: JobKind
+    name: str
+    task: str
+    client: str  # Who waits on the character.
+    days: int = Field(gt=0)  # Road work's are spare days, on top of the way there and back.
+    ranks: tuple[str, ...] = ()  # A hunt's rank follows its foe, a rift job's its rift.
+    regions: tuple[str, ...] = ()  # Empty: anywhere.
+    foe: str | None = None  # A hunt's quarry.
+    steps: tuple[str, ...] = ()  # What each job check does; an ordinary job skips the ones before the last.
+    rumour_done: str
+    rumour_failed: str
+
+
+class FloorPiece(_Strict):
+    name: str
+    text: str
+    feature: str = ""
+
+
+class RiftTheme(_Strict):
+    """The pieces small rifts of one element are dealt from (`world/jobs/`)."""
+
+    id: str = Field(pattern=_ID)
+    affinity: str
+    names: tuple[str, ...]
+    text: str  # The mouth, as a place on the map.
+    rumour_opened: str  # These four may use {name} and {town}.
+    rumour_grown: str
+    rumour_feeds: str
+    rumour_closed: str
+    floors: tuple[FloorPiece, ...]
+    foes: tuple[str, ...]
+
+
 class RivalScene(_Strict):
     """A set scene with the rival (D-124): fires once when `when` holds, first_oath, stair_floor_<n> or level_<n>."""
 
@@ -1136,6 +1240,9 @@ class GameData(_Strict):
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
+    jobs: JobRules | None = None
+    job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
+    rift_themes: tuple[RiftTheme, ...] = ()
 
     def beat_of(self, beat_id: str) -> tuple[Arc, Beat] | None:
         """The arc beat with this id, and its arc; None for bounties, rival scenes and unknown ids."""

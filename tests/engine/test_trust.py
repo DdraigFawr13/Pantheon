@@ -295,5 +295,10 @@ def test_mf_s5_the_narrator_is_told_who_is_missing_from_the_people_list() -> Non
     assert "introduce_npc each one" in due_material(sim.state, WORLD) and "Senna Brask." in due_material(
         sim.state, WORLD
     )
+    sim.emit(
+        "hook_registered",
+        {"id": 9, "turn": 1, "description": "x", "due_condition": "y", "who": "The mill", "job": "job_1"},
+    )
+    assert "The mill" not in next(x for x in due_material(sim.state, WORLD).splitlines() if "Not in the" in x)
     call(sim, "introduce_npc", name="Senna Brask", role="crew leader", tier=1, disposition="neutral")
     assert "Not in the known people" not in due_material(sim.state, WORLD)

@@ -65,9 +65,14 @@ def xp_cap(state: GameState, data: GameData) -> int:
 
 def foe_xp(state: GameState, data: GameData, foe: Foe) -> int:
     """XP for one foe brought down: more above the character's tier, very little below (power_tiers.md)."""
+    return gap_xp(state, data, data.rewards.foe_xp.get(foe.threat, 0), foe.tier)
+
+
+def gap_xp(state: GameState, data: GameData, base: int, tier: int) -> int:
+    """XP for a task of this tier, a foe or a job: scaled to the character, then by the tiers between them."""
     table = data.rewards
-    amount = scaled_xp(table.foe_xp.get(foe.threat, 0), state, data)
-    gap = foe.tier - state.tier
+    amount = scaled_xp(base, state, data)
+    gap = tier - state.tier
     if gap > 0:
         amount = amount * (100 + gap * table.foe_xp_above_percent) // 100
     for _ in range(-gap):
