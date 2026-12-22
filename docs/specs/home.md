@@ -119,14 +119,14 @@ Recorded as D-176.
 | 200 | all | 14.5 (92 %) | 17.8 (44 %) | 20.0 (5 %) | 21.2 (under 1 %) |
 | 60, no jobs or rifts taken | all | 11.4 (96 %) | 17.6 (8 %) | not in Tier 1 | |
 
-So a home is mostly a Tier 2 project. Job pay before other effects is about 2.9 times higher there (`loot.tier_scale`), which this simulation does not play out.
+The owner chose 200 (2026-12-22). So a home is a Tier 2 project: a character who puts half their coin toward it almost never gets one in Tier 1. Job pay before other effects is about 2.9 times higher there (`loot.tier_scale`), which this simulation does not play out.
 
 **Wages.** Canon names no wage. Nearest prices: a teacher of a Common skill 2 sp a day (`affinity_rules.yaml`), a Tier 0 job 1 to 4 sp (`jobs.yaml`), an inn bed 1 sp and a hot meal 50 cp (`world/economy.md`). An ordinary worker's 2 sp a day is an estimate from these (assumed), so 60, 120 and 200 sp are about 30, 60 and 100 days' pay.
 
 ### Data: `world/data/home.yaml` (`canon:` commit; first guesses)
 
 ```yaml
-place_cp: 12000         # not settled: the owner's answer sets it (6000, 12000 or 20000)
+place_cp: 20000         # owner, 2026-12-22 (offered 6000, 12000 or 20000)
 place_percent: {halewick: 200, kaulgard: 200, saltmere: 200}  # any other town 100 (assumed)
 max_housemates: 1       # slice B adds it; more may open later
 sell_percent: 50
@@ -194,4 +194,4 @@ As in the mock-up (`mockups/home.html`): a "Your home" card on the Character tab
 
 ## Open questions
 
-- What the place costs in Cinder Ford: 60, 120 (recommended) or 200 sp.
+- None. The owner set the place's price in Cinder Ford on 2026-12-22: 200 sp.

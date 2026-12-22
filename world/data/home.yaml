@@ -1,5 +1,5 @@
 # A place of your own (MF.S8, D-176; docs/specs/home.md). Prices in copper; the effects are first guesses to tune.
-place_cp: 12000  # Cinder Ford and every town not listed below. Not settled: the owner's answer sets it (D-176).
+place_cp: 20000  # Cinder Ford and every town not listed below (owner, 2026-12-22, D-176).
 place_percent: {halewick: 200, kaulgard: 200, saltmere: 200}  # The two capitals and the largest port (assumed).
 sell_percent: 50
 rested_bonus: 5  # The first rest at home on a day, on the next check outside a fight.
