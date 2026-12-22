@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import talents
+from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.progression import gain_xp, random_skill_shard
 from pantheon.engine.state import Foe, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
@@ -119,7 +120,7 @@ def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | Non
             sim.emit("item_changed", {"item": entry.item, "quantity": 1, "reason": source})
             paid["items"].append(entry.item)
         else:
-            target = affinity or sim.rng.choose_distinct("loot", tuple(data.affinities.basic), 1)[0]
+            target = affinity or sim.rng.choose_distinct("loot", _shard_affinities(sim), 1)[0]
             share = table.skill_fragment_percent
             if sim.state.rift is not None:  # Half in rifts, foes' remains included (D-123).
                 share = max(share, data.rewards.rift_skill_fragment_percent)
@@ -135,6 +136,14 @@ def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | Non
             )
             paid["fragments"].append(target)
     return paid
+
+
+def _shard_affinities(sim: Simulation) -> tuple[str, ...]:
+    """The affinities a found fragment may be of: the basic ones, and on the affinity ruleset a rare one the
+    character chose and woke (MP.S2)."""
+    state, data = sim.state, sim.rules.data
+    chosen = data.affinity_rules.choosable_second if on_affinity_rules(state) else ()
+    return (*data.affinities.basic, *(a for a in chosen if a in state.affinities))
 
 
 def _running(entries: tuple[Any, ...]) -> list[tuple[int, Any]]:

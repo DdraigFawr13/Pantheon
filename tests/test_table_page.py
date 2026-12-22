@@ -198,6 +198,17 @@ def test_table_page_sends_settings() -> None:
         assert words in skill
 
 
+def test_second_affinity_field() -> None:
+    """MP.S2 (D-180): the create form offers a second affinity on the affinity rules only, and sends a chosen
+    one."""
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert 'select("c-second", setup.second_affinities || [["", "Rolled"]])' in page
+    assert 'secondField.hidden = !setup.second_affinities || rules.value !== "affinity"' in page
+    assert "second.value ? [`second=${second.value}`] : []" in page
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "`second=spirit` as `--second spirit`" in skill
+
+
 def test_table_page_links_to_the_novel_and_the_record() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert '["Read it as a novel", ""], ["Every turn in full", "#turns"]' in page

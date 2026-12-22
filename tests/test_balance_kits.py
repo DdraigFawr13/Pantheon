@@ -27,11 +27,22 @@ def test_frost_kits_hold(kits: Any) -> None:
     rules = kits.bench.load_rules()
     rows = {k.name: kits.measure(rules, k, SEEDS) for k in kits.KITS if k.affinity == "frost"}
     assert set(rows) == {"Frost today", "Icebreaker", "Icicle Rack", "Long Freeze"}
-    wrong = {k.name: kits.problems(k, rows[k.name], rows["Frost today"]) for k in kits.KITS}
+    frost = [k for k in kits.KITS if k.name in rows]
+    wrong = {k.name: kits.problems(k, rows[k.name], rows["Frost today"]) for k in frost}
     assert wrong["Icebreaker"] == wrong["Long Freeze"] == [], rows
     # The Icicle Rack's one lead over today is about 2 points against an elite (1,000 seeds), too small for 20
     # seeds to show, so only its wins are held here; the 200-seed report holds the rest.
     assert [w for w in wrong["Icicle Rack"] if w.startswith("wins")] == [], rows
+
+
+def test_water_and_spirit_kits_hold(kits: Any) -> None:
+    rules = kits.bench.load_rules()
+    mine = [k for k in kits.KITS if k.affinity in ("tide", "spirit") and not k.aside]
+    rows = {k.name: kits.measure(rules, k, SEEDS) for k in mine}
+    today = {k.affinity: rows[k.name] for k in mine if k.today}
+    assert set(today) == {"tide", "spirit"} and len(mine) == 13
+    wrong = {k.name: kits.problems(k, rows[k.name], today[k.affinity]) for k in mine}
+    assert {name: w for name, w in wrong.items() if w} == {}, rows
 
 
 def test_a_weak_kit_is_named(kits: Any) -> None:

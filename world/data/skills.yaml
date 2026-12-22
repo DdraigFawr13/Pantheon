@@ -868,3 +868,16 @@
 - {id: hairline, name: Hairline, affinity: frost, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a frozen or held foe", effects: [frost_brittle]}
 - {id: grow_a_fang, name: Grow a Fang, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and grow an icicle (up to 3)", effects: [own_grow_a_fang]}
 - {id: all_teeth, name: All Teeth, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit, +1 hit for each icicle you need", effects: [own_all_teeth]}
+# MP.S2 (D-180): Water and Spirit play types for fights.
+- {id: lungful, name: Lungful, affinity: tide, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; the foe drowns and takes 1 more hit as the exchange ends", effects: [own_lungful]}
+- {id: clear_spring, name: Clear Spring, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Guard, and heal a little each turn, 3 turns", effects: [own_clear_spring]}
+- {id: backwash, name: Backwash, affinity: tide, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Guard; every foe that strikes you is knocked over: its blows are halved, 2 turns", effects: [tide_undertow]}
+- {id: round_again, name: Round Again, affinity: tide, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Guard; whoever strikes you takes 1 hit back, 2 turns", effects: [own_round_again]}
+- {id: turn_the_tide, name: Turn the Tide, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and change your water: Low Water gathers, High Water strikes", effects: [own_turn_the_tide]}
+- {id: floodmark, name: Floodmark, affinity: tide, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit, +1 hit for each gathered water you need", effects: [own_floodmark]}
+- {id: name_the_guest, name: Name the Guest, affinity: spirit, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit through any guard; the foe can't guard, 2 turns", effects: [own_name_the_guest, own_name_the_guest_2]}
+- {id: aunts_warning, name: Aunt's Warning, affinity: spirit, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], fx: "Guard; for 1 turn no blow lands on you", effects: [own_aunts_warning]}
+- {id: thin, name: Thin, affinity: spirit, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], fx: "For 2 turns every blow passes through you", effects: [own_thin]}
+- {id: cold_hand, name: Cold Hand, affinity: spirit, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit that passes through any guard", effects: [own_cold_hand]}
+- {id: let_the_bear_in, name: Let the Bear In, affinity: spirit, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and host the Bear: tougher and stronger, but no skill that costs mana", effects: [own_let_the_bear_in]}
+- {id: let_the_thief_in, name: Let the Thief In, affinity: spirit, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and host the Thief: surer hits and a sure escape, no guarding", effects: [own_let_the_thief_in]}

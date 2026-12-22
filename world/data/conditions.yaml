@@ -7,12 +7,12 @@
 # against it; strays loses its blow 1 in 2 (the `world` stream); ends_on_hit ends the condition when the foe
 # takes a hit. The rows below `shaken` have no applied_by: only a signature (effects.yaml) puts them on a foe.
 - {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2}
-- {id: burning, name: burning, effect: lose_hit, applied_by: [flame], hit_exchanges: 1}
+- {id: burning, name: burning, effect: lose_hit, verb: burns, applied_by: [flame], hit_exchanges: 1}
 - {id: blinded, name: blinded, effect: half_blow, applied_by: [light], hit_exchanges: 2}
 - {id: shaken, name: shaken, effect: no_guard, applied_by: [mind], hit_exchanges: 2}
 - {id: chilled, name: chilled, effect: slowed, blow_cut: 5, check_bonus: 10}
 - {id: prone, name: prone, effect: half_blow}
-- {id: bleeding, name: bleeding, effect: lose_hit}
+- {id: bleeding, name: bleeding, effect: lose_hit, verb: bleeds}
 - {id: frightened, name: frightened, effect: no_blow}
 - {id: confused, name: confused, effect: strays}
 - {id: cursed, name: cursed, effect: weakened, blow_cut: 5, check_bonus: 5}
@@ -23,3 +23,5 @@
 # Step 4b (D-106; owner, form s4bsig: keep both, same numbers, different story): Poison and a Song's Dirge.
 - {id: poisoned, name: poisoned, effect: weakened, blow_cut: 10, check_bonus: 10}
 - {id: dismayed, name: dismayed, effect: weakened, blow_cut: 10, check_bonus: 10}
+# MP.S2 (D-180): Lungful's, the same rule as burning. `verb` is what a lose_hit foe does as it costs a hit.
+- {id: drowning, name: drowning, effect: lose_hit, verb: drowns}

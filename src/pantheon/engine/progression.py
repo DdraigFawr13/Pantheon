@@ -278,9 +278,11 @@ def pick_shard_skill(sim: Simulation, skill: str) -> None:
 
 def random_skill_shard(sim: Simulation, element: str | None, rarity: str, reason: str) -> str | None:
     """A whole skill shard of a random catalogue skill (a closed core, an elite's remains; D-123). An element
-    with none at that rarity falls back to every element's."""
+    with none at that rarity falls back to every element's, and so does a rare one that is only woken by
+    choice (`choosable_second`) for a character without it (MP.S2)."""
     data = sim.rules.data
-    pool = data.shard_skills(element, rarity) if element else ()
+    closed = element in data.affinity_rules.choosable_second and not sim.state.affinities.get(element or "")
+    pool = data.shard_skills(element, rarity) if element and not closed else ()
     if not pool:
         pool = tuple(s for a in data.affinities.basic for s in data.shard_skills(a, rarity))
     if not pool:

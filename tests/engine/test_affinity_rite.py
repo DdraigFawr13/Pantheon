@@ -1,6 +1,7 @@
 """MA.S1: the rite and the affinity ruleset (docs/specs/affinity-magic.md J1, J2; D-136)."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +10,8 @@ import pytest
 from pantheon.engine import affinity, talents
 from pantheon.engine.combat import _die
 from pantheon.engine.commands import CharacterChoices, choose_class, create_character
-from pantheon.engine.progression import level_up, offer_skills, pick_skill
+from pantheon.engine.loot import roll_loot
+from pantheon.engine.progression import level_up, offer_skills, pick_skill, random_skill_shard
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, apply_event, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -218,3 +220,77 @@ def test_mas1_event_fold_round_trip() -> None:
     for type_, payload in sim.events:
         apply_event(replayed, type_, payload)
     assert replayed == sim.state
+
+
+# Spirit at creation (MP.S2, play-types.md J4; D-180) --------------------------------------------------------
+
+ROLLED = {  # Seed 1's rite before MP.S2.
+    "flame": 1, "frost": 12, "tide": 22, "storm": 9, "wind": 8, "stone": 6, "iron": 8, "growth": 3,
+    "beast": 5, "light": 2, "shadow": 8, "life": 4, "death": 7, "mind": 5, "song": 5, "binding": 1,
+    "space": 1, "blood": 0, "spirit": 2,
+}  # fmt: skip
+
+
+def test_rolled_second_is_unchanged() -> None:
+    assert made(1).state.affinity_values == ROLLED
+
+
+def test_spirit_can_be_the_second() -> None:
+    state, rules = made(1, second_affinity="spirit").state, DATA.affinity_rules
+    values = state.affinity_values
+    assert _awake(state) == {"tide", "spirit"}
+    assert rules.rite.second[0] <= values["spirit"] <= rules.rite.second[1]
+    assert values["frost"] <= rules.rite.hidden_basic[1] < rules.awake_at  # The rolled one stays hidden.
+    same = NAMED - {"spirit", "frost"}  # The dice fall the same for everything else.
+    assert {a: values[a] for a in same} == {a: ROLLED[a] for a in same}
+    assert {SKILLS[o[0]].affinity for o in state.skill_offers} == {"tide", "spirit"}
+    assert all(SKILLS[s].affinity == "spirit" for s in state.skill_offers[1])
+    assert set(DATA.affinity_kits["spirit"]) <= set(state.skills)
+
+
+@pytest.mark.parametrize(
+    ("changes", "why"),
+    [
+        ({"second_affinity": "blood"}, "rolled, or one of: spirit"),
+        ({"second_affinity": "flame"}, "rolled, or one of: spirit"),
+        ({"second_affinity": "spirit", "ruleset": "classes"}, "only on the affinity ruleset"),
+    ],
+)
+def test_a_second_affinity_is_refused(changes: dict[str, Any], why: str) -> None:
+    sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
+    with pytest.raises(Rejected, match=why):
+        create_character(sim, _choices(**changes))
+    assert sim.events == []
+
+
+def _found(sim: Simulation) -> set[str]:
+    """The affinities of 400 searches' fragments, on one seed's loot dice."""
+    table = next(t for t, e in DATA.rewards.loot.items() if any(not (x.coin_cp or x.item) for x in e.entries))
+    for _ in range(400):
+        roll_loot(sim, table, "test")
+    return {p["target"] for t, p in sim.events if t == "shard_gained"}
+
+
+def test_awake_rare_affinity_drops_shards() -> None:
+    basic = set(DATA.affinities.basic)
+    sim = made(1, second_affinity="spirit")
+    assert _found(sim) == basic | {"spirit"}
+    taught = {random_skill_shard(sim, "spirit", r, "test") for r in ("common", "uncommon") for _ in range(60)}
+    assert {SKILLS[s].affinity for s in taught if s} == {"spirit"}
+
+
+def test_loot_without_spirit_is_unchanged() -> None:
+    """The same dice find the same things as with no second affinity to choose, on either ruleset."""
+    closed = DATA.model_copy(
+        update={"affinity_rules": DATA.affinity_rules.model_copy(update={"choosable_second": ()})}
+    )
+    for ruleset in ("classes", "affinity"):
+        events = []
+        for data in (DATA, closed):
+            sim = Simulation(GameState(), RngStreams.from_seed(1), replace(RULES, data=data), 0)
+            create_character(sim, _choices(ruleset=ruleset))
+            if ruleset == "classes":  # Spirit by another road, on the class rules, finds none either.
+                sim.state.affinities["spirit"] = 1
+            assert _found(sim) == set(DATA.affinities.basic)
+            events.append([p for t, p in sim.events if t == "shard_gained"])
+        assert events[0] == events[1]
