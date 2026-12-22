@@ -1,11 +1,12 @@
-"""Element signatures in fights: 24 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
+"""Element signatures in fights: 26 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
 
 A signature is a row of `world/data/effects.yaml` (data); its `kind` is one rule here (code). A skill's
 `effects` name its signatures, and they replace its affinity's `applied_by` condition
 (`magic.hit_conditions`). Every number comes from the row, sized by rarity and insight (Sizing); the only
 die here is the `strays` check, on the `world` stream. S3 built ten kinds and S4 the other seven (`drain`,
 `regrow`, `sustain`, `cleanse`, `tether`, `blood_price`, `sure_flee`). D-128 adds seven for Rare and
-above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdrive`.
+above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdrive`. MP.S1 (D-180) adds
+`charge`, which builds a count up in a fight, and `release`, which spends it (`counts.yaml`).
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ BUILT = frozenset(
         "field",
         "summon",
         "overdrive",
+        "charge",
+        "release",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
@@ -65,11 +68,11 @@ STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
-    "detonate", "execute", "steal",
+    "detonate", "execute", "steal", "release",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
-    "trigger", "field", "summon",
+    "trigger", "field", "summon", "charge",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon",
@@ -186,6 +189,10 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: {hits} on the first foe each exchange ({_span(n['exchanges'])})"
         case "overdrive":
             return f"{name}: pay {n['hp_percent']} % HP, effects x{n['multiplier']}"
+        case "charge":
+            return f"{n['label']} +{n['add']}"
+        case "release":
+            return f"{name}: +1 hit for each of up to {n['limit']} {n['label'].lower()}"
     return f"{name}: story only"
 
 
@@ -199,6 +206,9 @@ def sized(state: GameState, data: GameData, skill: Skill, effect: Effect) -> dic
         if key in effect.grows and isinstance(value, int):
             value += effect.grows[key] * steps
         found[key] = FIGHT if key == "exchanges" and value in ("fight", "scene") else value
+    counted = data.counts.get(str(effect.params.get("count")))
+    if counted is not None:  # A `charge` or `release` carries its count's name and most, for its words.
+        found |= {"label": counted.name, "limit": counted.max}
     return found
 
 
@@ -323,7 +333,7 @@ def _where(skill: Skill, a: Active) -> str:
         )
     if a.kind in ("field", "summon"):
         return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
-    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain"):
+    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release"):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -338,12 +348,68 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
     for a in active(state, data, skill):
         if not _carries(skill, a.kind):
             continue
+        if a.kind == "charge" and _full(state.fight, a):
+            found.append((_stays(a), "on you when cast"))
+            continue
         found.append((a.tag, _where(skill, a) + (_when_words(a.params) if a.kind in WHEN_KINDS else "")))
     return found
 
 
 def preview_line(state: GameState, data: GameData, skill: Skill | None) -> str:
     return "; ".join(f"{t} {where}" for t, where in preview(state, data, skill))
+
+
+# A count (MP.S1) --------------------------------------------------------------------------------------------
+
+
+def _full(fight: Fight | None, a: Active) -> bool:
+    return fight is not None and fight.counts.get(str(a.params["count"]), 0) >= int(a.params["limit"])
+
+
+def _stays(a: Active) -> str:
+    return f"{a.params['label']} stay at {a.params['limit']}"
+
+
+def _charge(sim: Simulation, a: Active) -> str:
+    """A `charge` adds to its count, up to the most it holds; a full one changes nothing."""
+    fight = sim.state.fight
+    assert fight is not None
+    if _full(fight, a):
+        return f"{_stays(a)}."
+    count, limit = str(a.params["count"]), int(a.params["limit"])
+    to = min(limit, fight.counts.get(count, 0) + int(a.params["add"]))
+    said = f"{a.params['label']}: {to} of {limit}"
+    sim.emit("count_changed", {"count": count, "to": to, "tag": said})
+    return f"{said}."
+
+
+def released(state: GameState, acts: list[Active], base: int, hits_left: int) -> tuple[str, int] | None:
+    """What a `release` spends on a clean hit that already does `base` hits: one of its count for each hit
+    the foe still has left. None for a skill with no release; nothing when the hit itself does nothing."""
+    a = next((a for a in acts if a.kind == "release"), None)
+    if a is None or state.fight is None:
+        return None
+    count = str(a.params["count"])
+    held = state.fight.counts.get(count, 0)
+    return count, min(held, max(0, hits_left - base)) if base else 0
+
+
+def spend(sim: Simulation, skill: Skill, count: str, spent: int) -> str:
+    """Take `spent` off a count for a hit by `skill`."""
+    fight = sim.state.fight
+    assert fight is not None
+    said = f"{skill.name} spends {sim.rules.data.counts[count].said(spent)}"
+    sim.emit("count_changed", {"count": count, "to": fight.counts.get(count, 0) - spent, "tag": said})
+    return f"{said}."
+
+
+def count_chips(data: GameData, fight: Fight) -> list[str]:
+    """The fight panel's tag for each count above 0."""
+    return [
+        f"{data.counts[c].name} {n} of {data.counts[c].max}"
+        for c, n in fight.counts.items()
+        if n > 0 and c in data.counts
+    ]
 
 
 # A hit ------------------------------------------------------------------------------------------------------
@@ -533,7 +599,7 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
     """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow` and `sustain` become timed
-    effects, a `cleanse` ends backlash costs now."""
+    effects, a `cleanse` ends backlash costs now, and a `charge` adds to its count."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
@@ -542,6 +608,8 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
             words.append(f"{a.tag}.")
         elif a.kind == "cleanse":
             words += _cleanse(sim, skill, a)
+        elif a.kind == "charge":
+            words.append(_charge(sim, a))
     return words
 
 

@@ -874,6 +874,28 @@ class SuggestActions(_Args):
     actions: list[SuggestedAction]
 
 
+def _named_bonuses(
+    state: GameState,
+    data: GameData,
+    args: RequestCheck,
+    move: str | None = None,
+    target: str | None = None,
+    activating: bool = False,
+    extra: tuple[tuple[str, int], ...] = (),
+) -> list[tuple[str, int]]:
+    """Every bonus on this check, by name. The odds, the roll and the Ledger line all read this one list."""
+    category = _category(data, args)
+    return [
+        *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
+        *magic.bonuses(state, data, args.skill, move, target, args.stat),
+        *_speciality_bonus(state, data, args, category),
+        *trust.ask_bonus(state, args.asks),
+        *_lead_bonus(state, data, args),
+        *beasts.check_bonus(state, data, category),
+        *extra,
+    ]
+
+
 def _check_request(
     state: GameState,
     data: GameData,
@@ -893,7 +915,7 @@ def _check_request(
     elif args.overcome == "divine_favor":
         best = max((state.standing.get(g, 0) for g in data.god_ids()), default=0)
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
-    lead = _lead_bonus(state, data, args)  # First: it names what a lead does not go with.
+    found = _named_bonuses(state, data, args, move, target, activating, extra)  # First: a lead refuses here.
     if args.study is not None:
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
@@ -902,7 +924,6 @@ def _check_request(
         vows.check_terms(state, data, args.vow, args.difficulty, args.challenge_tier)
     if args.grudge is not None:
         grudges.check_talk(state, args.grudge, args.difficulty, args.challenge_tier)
-    category = _category(data, args)
     return CheckRequest(
         difficulty=args.difficulty,
         stat=state.stats[args.stat],
@@ -911,18 +932,7 @@ def _check_request(
         challenge_tier=args.challenge_tier,
         approach=args.approach,
         overcome=overcome,
-        bonus=sum(
-            n
-            for _, n in [
-                *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
-                *magic.bonuses(state, data, args.skill, move, target, args.stat),
-                *_speciality_bonus(state, data, args, category),
-                *trust.ask_bonus(state, args.asks),
-                *lead,
-                *beasts.check_bonus(state, data, category),
-                *extra,
-            ]
-        ),
+        bonus=sum(amount for _, amount in found),
     )
 
 
@@ -1074,16 +1084,7 @@ def roll_check(
     state = sim.state
     request = _check_request(state, sim.rules.data, args, move, target, extra=extra)
     category = _category(sim.rules.data, args)
-    found = [
-        *bonuses(
-            state, sim.rules.data, args.stat, args.skill, move, target, category=category, flags=args.flags
-        ),
-        *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
-        *_speciality_bonus(state, sim.rules.data, args, category),
-        *trust.ask_bonus(state, args.asks),
-        *_lead_bonus(state, sim.rules.data, args),
-        *extra,
-    ]
+    found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
     skill_rank = request.skill_rank
     result = resolve_check(sim.rng, request)
     check_id = f"c{state.checks_made + 1}"

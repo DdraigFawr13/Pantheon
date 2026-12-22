@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import ally_parts, effects, grudges
+from pantheon.engine.combat import would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import skill_data
@@ -90,6 +91,9 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         if form == "bolt" and sized.get("extra_targets"):
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
+        spends = would_spend(state, data, foe, skill) if foe is not None else None
+        if spends is not None:
+            text += f" A success now spends {data.counts[spends[0]].said(spends[1])}."
     return text[0].upper() + text[1:]
 
 

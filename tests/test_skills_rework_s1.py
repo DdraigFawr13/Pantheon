@@ -64,15 +64,15 @@ def test_j1_renamed_and_cut(world: World) -> None:
 
 
 MA_S3 = {s.id for s in DATA.skills if s.affinity and s.pool == "stamina" and not s.classes and s.blurb}
+# MP.S1 (D-180): the Frost play types, from no class.
+MP = {"numbing_air", "locked_joints", "hairline", "grow_a_fang", "all_teeth"}
 
 
 def test_s1_every_workshop_skill_loaded() -> None:
     assert len(MA_S3) == 11
     assert len(EXPORT) == 466
-    # Tier 2 lists: D-128; MA.S3's elemental martial skills (D-140) came after the workshop.
-    loaded = {
-        s.id: s for s in DATA.skills if s.tier == 1 and s.id not in MA_S3 and s.id not in DATA.basic_ids()
-    }
+    # Tier 2 lists: D-128; MA.S3's elemental martial skills (D-140) came after the workshop, and so did MP.
+    loaded = {s.id: s for s in DATA.skills if s.tier == 1 and s.id not in MA_S3 | MP | DATA.basic_ids()}
     for row in EXPORT:
         skill = loaded[row["id"]]
         assert (skill.name, skill.form, skill.rarity, skill.affinity) == (
