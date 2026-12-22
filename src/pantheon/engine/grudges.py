@@ -75,13 +75,15 @@ def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
 
 
 def _form(sim: Simulation, fight: Fight, cause: str) -> None:
-    """The strongest foe still standing holds it, unless two are open or this one cannot."""
+    """The strongest foe still standing holds it, unless two are open or this one cannot. The one more foe a
+    companion brings never does (D-170)."""
     state, order = sim.state, [threat for threat, _ in _STEPS]
-    if len(state.grudges) >= MAX_OPEN or not fight.standing:
+    standing = [f for f in fight.standing if not f.extra]
+    if len(state.grudges) >= MAX_OPEN or not standing:
         return
-    foe = max(fight.standing, key=lambda f: (f.tier, order.index(f.threat), f.hits_left))
+    foe = max(standing, key=lambda f: (f.tier, order.index(f.threat), f.hits_left))
     person = foe.creature is None
-    if rival.named(sim.rules.data, foe.name) or _named(state, foe.name):
+    if rival.named(sim.rules.data, foe.name) or held_by(state, foe.name):
         return
     known = trust.find(state, foe.name) if person else None
     if known is not None and known.disposition in ("friendly", "trusted"):
@@ -106,7 +108,8 @@ def _form(sim: Simulation, fight: Fight, cause: str) -> None:
     _remembered(sim, grudge)
 
 
-def _named(state: GameState, name: str) -> Grudge | None:
+def held_by(state: GameState, name: str) -> Grudge | None:
+    """The open grudge of whoever goes by this name."""
     return next((g for g in state.grudges if g.name.casefold() == name.strip().casefold()), None)
 
 
@@ -310,7 +313,7 @@ def rematch(sim: Simulation, grudge_id: int, others: int) -> Grudge:
 def protect(state: GameState, people: list[str]) -> None:
     """A person with an open grudge is fought as the engine made them, never as a fresh foe."""
     for name in people:
-        grudge = _named(state, name)
+        grudge = held_by(state, name)
         if grudge is not None and grudge.person:
             raise Rejected(
                 f"{name} holds a grudge: "

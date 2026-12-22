@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import titles, wayback
+from pantheon.engine import companion, titles, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -79,9 +79,10 @@ SCRIBE_PROMPT = (
     "never for small talk. register_hook only for a new choice or person who should matter later, with "
     "who and wants when someone now waits on the player, and promise when the character gave a known "
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
-    "kept for a promise). introduce_npc or introduce_location the first time an invented person or place "
-    "matters, and reuse the known ones; someone from the story so far who is not in the known people is "
-    "introduced when they next appear, with why. advance_time whenever the "
+    "kept for a promise). offer_companion when a known person would now travel with the character: someone "
+    "Trusted, or Friendly after a passed check with asks. introduce_npc or introduce_location the first "
+    "time an invented person or place matters, and reuse the known ones; someone from the story so far who "
+    "is not in the known people is introduced when they next appear, with why. advance_time whenever the "
     "scene took real time, such as a journey or a sleep (rest is a full rest of about six hours; "
     "short_rest is about an hour). travel_to when the character arrives at a known place. train when the "
     "character spends days training a skill; cure_injury when their own healing skill cures an Injury; "
@@ -125,6 +126,7 @@ SCRIBE_TOOLS = (
     "resolve_hook",
     "introduce_npc",
     "remember_deed",
+    "offer_companion",
     "introduce_location",
     "set_flag",
     "advance_time",
@@ -303,7 +305,7 @@ class _Turn:
         note = (
             "[The player used a reroll, and its result replaces the first: "
             f"{OUTCOME_MEANINGS[data['outcome']]}. Narrate this result only.]"
-        )
+        ) + (f" {data['summary']}" if "summary" in data else "")
         content = messages[-1]["content"]
         if isinstance(content, str):
             messages[-1] = {**messages[-1], "content": f"{content}\n\n{note}"}
@@ -554,6 +556,7 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

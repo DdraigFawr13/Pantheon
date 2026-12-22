@@ -250,12 +250,19 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
             "complication": result.complication,
         },
     )
-    studied = sim.studies.get(check_id)
+    studied, searched = sim.studies.get(check_id), sim.search_check
+    words = None
+    if studied:
+        words = bestiary.study(sim, *studied, result.outcome)
+    elif searched is not None and searched[0] == check_id:
+        from pantheon.engine.companion import search_words  # It reads the calendar, which reads this module.
+
+        words = search_words(sim, result.outcome)
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,
         "complication": result.complication,
-        **({"summary": bestiary.study(sim, *studied, result.outcome)} if studied else {}),
+        **({"summary": words} if words else {}),
     }
 
 

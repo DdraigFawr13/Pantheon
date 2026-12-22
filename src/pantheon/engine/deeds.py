@@ -64,7 +64,7 @@ def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     state, deeds, fight = sim.state, sim.deeds, sim.deeds.fight
     match type_:
         case "fight_started":
-            foes = payload["foes"]
+            foes = [f for f in payload["foes"] if not f.get("extra")]  # As it would be alone (D-170).
             elites = [f for f in foes if f["threat"] == "elite"]
             deeds.fight = FightDeeds(
                 foes=len(foes),
@@ -80,7 +80,9 @@ def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
         case "downed" if fight is not None:
             fight.downed += 1
         case "foe_hit" if fight is not None and state.fight is not None:
-            if next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left <= 0:
+            foe = next(f for f in state.fight.foes if f.id == payload["foe"])
+            # Neither what a companion fells nor the one more foe they bring is the character's deed (D-170).
+            if foe.hits_left <= 0 and not foe.extra and payload.get("source") != "companion":
                 fight.felled += 1
                 fight.burst += 1
                 fight.best_burst = max(fight.best_burst, fight.burst)
