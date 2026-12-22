@@ -26,7 +26,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, companion, effects, home, talents, titles, wayback
+from pantheon.engine import affinity, companion, effects, home, talents, titles, vows, wayback
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
@@ -126,6 +126,7 @@ from pantheon.ui.cli.app import (
     OPENING_INPUT,
     UNWRITTEN_WARNING,
     create_timeline,
+    drop_vow,
     element_id,
     home_step,
     injury_text,
@@ -175,6 +176,7 @@ SCREEN_STEPS = frozenset(
         "trial",
         "foresee",
         "companion",
+        "vow",
         "use",
         "equip",
         "unequip",
@@ -386,6 +388,7 @@ class Session:
 
     def commit_commands(self, sim: Simulation) -> None:
         companion.settle(sim, story=False)
+        vows.settle(sim, story=False)
         home.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
@@ -454,6 +457,7 @@ class Session:
         sim = Simulation(
             state, RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid)), self.rules, pending.turn
         )
+        sim.said = pending.player_input
         allowed = numbers_in(
             state_view(state, self.world.data)
         )  # Prose may quote the engine's own sheet (D-033).
@@ -937,6 +941,7 @@ class Session:
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
         companion.settle(run.sim)
+        vows.settle(run.sim)
         home.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
@@ -1427,11 +1432,13 @@ class Session:
                 text = settle_offer(sim, choice)
             elif kind == "clash":  # An Oath clash (M4.S5): keep one Oath, the other is breached.
                 text = settle_offer(sim, f"clash:{choice}")
+            elif kind == "vow":  # The player's own vow (MF.S9): swear or leave.
+                text = settle_offer(sim, f"vow:{choice}")
             elif kind in handlers:
                 handlers[kind](sim, choice)
                 text = ""
             else:
-                raise SessionError(f"Unknown choice {kind}; use offer, clash, {', '.join(handlers)}.")
+                raise SessionError(f"Unknown choice {kind}; use offer, clash, vow, {', '.join(handlers)}.")
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
@@ -1518,6 +1525,19 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def vow_step(self, words: list[str]) -> None:
+        """`session vow drop <n>` shows what giving up a vow costs; `yes` after it does it (MF.S9, D-177)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            told = drop_vow(sim, words)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        self.console.print(told, markup=False)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def companion_step(self, word: str) -> None:
         """`session companion yes|no|part`, or an order in a fight, which costs no move (MF.S6, D-170)."""
         self.no_pending()
@@ -1582,8 +1602,8 @@ class Session:
         offers = [
             {"n": n, "id": cid, "label": label, "terms": terms[cid]}
             for n, (cid, label) in enumerate(
-                # The clash has its own box on the page (M4.S5).
-                [c for c in offer_choices(state, self.world) if not c[0].startswith("clash:")],
+                # The clash and the player's own vow have boxes of their own on the page (M4.S5, MF.S9).
+                [c for c in offer_choices(state, self.world) if not c[0].startswith(("clash:", "vow:"))],
                 offer_start(state),
             )
         ]
@@ -1656,6 +1676,8 @@ class Session:
                 "and a deed for it that someone witnessed."
             ),
             "oath_offer": self.oath_offer(state, offers),
+            "vow_offer": vows.card(state, data),
+            "vows": vows.rows(state, data),
             "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],
             "rumours": list(state.rumours),
             "cast": [
@@ -2262,6 +2284,8 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("trial", help="face the Ascension Trial")
     omens = steps.add_parser("foresee", help="Omens: see a foe's next intents, once a fight (D-059)")
     omens.add_argument("foe", help="the foe's id on the fight screen, such as f1")
+    own = steps.add_parser("vow", help="give up a vow: `vow drop <n>` shows the cost, `yes` does it (MF.S9)")
+    own.add_argument("words", nargs="+")
     ally = steps.add_parser("companion", help="answer an offer to come along, part, or give an order (MF.S6)")
     ally.add_argument("word", choices=COMPANION_WORDS)
     for verb, about in (
@@ -2393,6 +2417,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.foresee(args.foe)
         case "companion":
             session.companion_step(args.word)
+        case "vow":
+            session.vow_step(args.words)
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
         case "home":
@@ -2447,6 +2473,8 @@ def _offer_command(state: GameState, choice_id: str) -> str:
     Oath is `session swear` or `session refuse` (D-059)."""
     if choice_id.startswith("clash:"):
         return f"`session choose clash {choice_id.removeprefix('clash:')}`"
+    if choice_id.startswith("vow:"):
+        return f"`session choose vow {choice_id.removeprefix('vow:')}`"
     if choice_id.startswith("companion:"):
         return f"`session companion {choice_id.removeprefix('companion:')}`"
     if choice_id.startswith("housemate:"):

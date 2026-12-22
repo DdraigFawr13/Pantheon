@@ -152,7 +152,9 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     assert turn_tools(state, "I look around") == referee
     assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
-    assert names <= set(after) and after == SCRIBE_TOOLS
+    assert names <= set(after)
+    assert after == tuple(n for n in SCRIBE_TOOLS if n != "propose_vow")  # Only when they swear (MF.S9).
+    assert turn_tools(state, "I vow to come back", narrated=True, checked=True) == SCRIBE_TOOLS
     unanswered = GameState(offers=["fair_wager", "open_hand"], created=True)
     assert turn_tools(unanswered, "I listen", narrated=True) == ("suggest_actions",)
     foe = Foe(id="f1", name="Ash Hound", tier=0, threat="standard", hits_left=2, intent="strike")
@@ -332,6 +334,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
     offered = {
         *turn_tools(state, "I work the seam"),
         *turn_tools(state, "I look around", narrated=True, checked=True),
+        *turn_tools(state, "I vow to come back", narrated=True),  # A vow is weighed only then (MF.S9).
         *turn_tools(fighting, "I strike"),
         "summarize_scene",
         "summarize_chapter",  # Offered only when the save owes a summary (M3).

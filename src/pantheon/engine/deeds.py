@@ -73,6 +73,7 @@ def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
                 above_elites=sum(f["tier"] > state.tier for f in elites),
                 injuries=len(state.injuries),
                 ambush=bool(payload.get("ambush")),
+                start=_percent(state.hp, state.max_hp),
             )
         case "effect_applied" if fight is not None and payload["kind"] == "damage":
             fight.damage += payload["amount"]

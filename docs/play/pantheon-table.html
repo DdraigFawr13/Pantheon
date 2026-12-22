@@ -357,6 +357,12 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .setting { display: grid; gap: 6px; font: .95rem/1.45 var(--prose); }
 .setting + .setting { border-top: 1px dashed var(--line); padding-top: 8px; }
 .setting p { margin: 0; }
+/* Your own vows (MF.S9): the card in the Journal. */
+.vow { display: grid; gap: 4px; }
+.vow .words { font: 1.05rem/1.45 var(--prose); }
+.vow .pips { display: flex; gap: 3px; }
+.vow .pip { width: 12px; height: 12px; border: 1px solid var(--brass); border-radius: 2px; }
+.vow .pip.on { background: var(--brass); }
 /* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
@@ -572,7 +578,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
-    renderOffer(s.oath_offer, blocked);
+    renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
     renderClash(s.oath_clash, groups.length > 0);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
     $("actions").hidden = blocked || naming || !choices.children.length;
@@ -657,6 +663,14 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   function renderOffer(o, blocked) {
     const box = $("offer"); box.replaceChildren(); box.hidden = !o || blocked;
     if (!o || blocked) return;
+    if (o.vow) { // MF.S9: a goal the player set; the terms are the engine's.
+      box.append(el("h2", null, "Swear this vow?"), el("div", "gl", o.vow));
+      o.terms.forEach(([k, t]) => { const d = el("div", "gl"); d.append(el("b", null, k + " "), document.createTextNode(t)); box.append(d); });
+      box.append(el("div", "sub", "To change it, type it again in other words. Walking away costs nothing."));
+      const rows = el("div", "choices");
+      o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: vow ${c.id}`)));
+      box.append(rows); return;
+    }
     box.append(el("h2", null, `${o.god} offers the ${o.oath}`), el("div", "sub", `Answer by ${o.lapses}, or the offer lapses. Play on meanwhile.`));
     o.gives.forEach((g) => { const d = el("div", "gl"); d.append(el("b", null, "Sworn gives "), document.createTextNode(g)); box.append(d); });
     const b = el("div", "gl"); b.append(el("b", null, "Burden "), document.createTextNode(o.burden)); box.append(b);
@@ -1158,6 +1172,16 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       if (o.next) li.append(el("div", "next", o.next));
       return li;
     }), s.oath_empty || "No Oath sworn."));
+    const vows = card("Your vows", "", "Goals you set yourself. No god gave them, and the Ledger counts them. To give one up, type it.");
+    vows.append(list((s.vows || []).map((v) => {
+      const li = el("li", "vow"), pips = el("div", "pips");
+      li.append(el("div", "words", v.words), el("div", "sub", `Kept when: ${v.needs}`));
+      for (let i = 0; i < v.of; i++) pips.append(el("span", "pip" + (i < v.done ? " on" : "")));
+      pips.setAttribute("role", "img"); pips.setAttribute("aria-label", `${v.done} of ${v.of}`);
+      li.append(pips, el("div", "sub", `${v.count} · ${v.pays}`));
+      if (v.heard) li.append(el("div", "sub", v.heard));
+      return li;
+    }), ""));
     const hooks = card("Threads", "", "Debts, promises and people who may come back.");
     hooks.append(list(s.hooks || [], "Nothing owed yet."));
     const people = card("People", "", "Everyone the story has introduced, how they see you, and why.");
@@ -1200,6 +1224,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const keep = (c, items, name, why) => { if ((items || []).length) return c; empty.push([name, why]); return null; };
     box.append(...[
       keep(oaths, s.oath_list, "Oaths", s.oath_empty || ""),
+      keep(vows, s.vows, "Your vows", "type one, such as \"I vow to\" and your goal"),
       keep(hooks, s.hooks, "Threads", ""),
       keep(people, s.cast, "People", ""),
       keep(places, s.places, "Places", ""),
