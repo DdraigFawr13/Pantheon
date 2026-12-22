@@ -1116,8 +1116,8 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-178 MF.S10: time between adventures (milestone MF)
 
-- **Status:** Proposed (2026-12-22). Waits for the owner's answers on `questions-downtime-1` and `mockup-approval-downtime-1`.
-- **Decision (proposed):** In a town with a job board, at least 10 turns apart, the player can take a week and pick two different things: train, work for pay, work at a trade, time with someone, follow up a thread, or have an Injury healed. The engine settles both, passes the days and pays one minor XP reward; the narrator tells it in one turn. Bed and board cost 7 sp, nothing where the character owns a home. It adds no new random events. Training outside a week drops from 30 days a call to 3, which would amend D-065. Spec: `docs/specs/downtime.md`.
+- **Status:** Accepted (owner, 2026-12-22, rounds `questions-downtime-1` and `mockup-approval-downtime-1`: every recommendation taken, nothing vetoed, mock-up approved). The first guesses in the spec stay Assumed.
+- **Decision:** In a town with a job board, at least 10 turns apart, the player can take a week and pick two different things: train, work for pay, work at a trade, time with someone, follow up a thread, or have an Injury healed. The engine settles both, passes the days and pays one minor XP reward; the narrator tells it in one turn. Bed and board cost 7 sp, nothing where the character owns a home. It adds no new random events. Training outside a week drops from 30 days a call to 3, which amends D-065 (8). Spec: `docs/specs/downtime.md`.
 - **Why:** days hardly pass in play, so boards, rifts, visits, grudges and clocks hardly move. Simulated, 69 XP a week keeps Level 10 within 4 turns of today's median 191 (the play pattern is an estimate).
 
 ## D-182 Test scenes for the companion, grudges, the home and vows
