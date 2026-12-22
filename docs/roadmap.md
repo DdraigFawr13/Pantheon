@@ -94,7 +94,8 @@ Built in M1.5 to M1.7: the `LLMClient` protocol, the Anthropic adapter, `MockCli
 
 - Eval harness (section 9 of the architecture doc) with a saved scenario suite.
 - Export a timeline's chronicle to a Markdown "novelization".
-- Content settings in `config.toml` (violence level, permadeath on or off).
+- Content settings (violence level, permadeath on or off) in each run's save, with `config.toml` as the default.
+- Spec: `docs/specs/polish-export.md` (approved 2026-12-22, D-162), five slices in the order S3, S1, S4, S2, S5.
 
 **Acceptance:** the eval suite runs from one command and reports pass or fail per rule; export of a 60-turn timeline produces a readable chapterized document.
 
