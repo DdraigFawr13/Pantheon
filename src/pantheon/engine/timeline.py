@@ -73,6 +73,8 @@ class Simulation:
         self.job_checks: dict[
             str, str
         ] = {}  # Check id to the job it works on, until `jobs.settle` counts it.
+        self.asked: dict[str, str] = {}  # Check id to the known person it asks for something (MF.S6).
+        self.search_check: tuple[str, int] | None = None  # A search for a companion, its day (MF.S6).
         self.grudge_checks: dict[str, int] = {}  # Check id to the grudge it tries to end (MF.S7).
         self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.

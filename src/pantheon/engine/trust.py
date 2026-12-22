@@ -47,6 +47,8 @@ def known(state: GameState, name: str) -> Npc:
     person = find(state, name)
     if person is None:
         raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
+    if person.gone:
+        raise Rejected(f"{person.name} is lost and cannot be reached")
     return person
 
 
@@ -134,6 +136,8 @@ def person_line(person: Npc) -> str:
     if person.deeds:
         told = " ".join(f"({'warmer' if d.up else 'colder'}) {d.text}" for d in person.deeds[-SHOWN:][::-1])
         line += f"; remembers, newest first: {told}"
+    if person.gone:
+        line += " Lost: left behind and never found."
     if person.betrayed:
         line += " Holds a betrayal not made right."
     return line
@@ -145,7 +149,7 @@ def person_line(person: Npc) -> str:
 def close_promise(sim: Simulation, hook_id: int, kept: bool, missed: bool = False) -> None:
     hook = next(h for h in sim.state.hooks if h.id == hook_id)
     person = find(sim.state, hook.who)
-    if person is None or not hook.promise:
+    if person is None or person.gone or not hook.promise:
         return
     end = "and kept your word" if kept else "and missed the day" if missed else "and did not"
     text = f"You promised to {hook.promise}, {end}."
@@ -169,7 +173,8 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
 
     One visit is open at a time and they start at least a week apart. The person must hold a deed from an
     earlier day that matches how they see the character. The strongest feeling comes first, and the last
-    visitor only when nobody else would. `skip` is the rival, who has scenes of their own.
+    visitor only when nobody else would. `skip` is the rival, who has scenes of their own. The companion is
+    already there, and someone lost cannot come (MF.S6).
     """
     visits = [h for h in state.hooks if h.visit]
     if state.fight is not None or state.downed or any(not h.resolved for h in visits):
@@ -180,6 +185,8 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
         n
         for n in state.npcs
         if n.id != skip
+        and not n.gone
+        and (state.companion is None or n.id != state.companion.npc)
         and n.disposition != "neutral"
         and not any(g.person and g.name.casefold() == n.name.casefold() for g in state.grudges)
         and any(d.up == (n.trust > 0) and d.day < state.day for d in n.deeds)

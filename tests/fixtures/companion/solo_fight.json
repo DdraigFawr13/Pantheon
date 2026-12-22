@@ -1,0 +1,539 @@
+[
+ [
+  "opening_gods_drawn",
+  {
+   "gods": [
+    "drovash",
+    "veshra"
+   ]
+  }
+ ],
+ [
+  "character_created",
+  {
+   "name": "Wren",
+   "people": "saltborn",
+   "origin": "toll_ferry_orphan",
+   "age": 20,
+   "flaw": "Hoards small objects",
+   "debt": "A name owed",
+   "coin": 12,
+   "stats": {
+    "vigor": 30,
+    "agility": 29,
+    "intellect": 24,
+    "resolve": 20,
+    "presence": 21
+   },
+   "affinities": {
+    "tide": 1
+   },
+   "skills": {
+    "streetwise": 1
+   },
+   "standing": {
+    "harbors": 5,
+    "underlanes": 5
+   },
+   "keepsakes": []
+  }
+ ],
+ [
+  "item_changed",
+  {
+   "item": "dagger",
+   "quantity": 1,
+   "reason": "Origin kit"
+  }
+ ],
+ [
+  "item_equipped",
+  {
+   "slot": "weapon",
+   "item": "dagger"
+  }
+ ],
+ [
+  "item_changed",
+  {
+   "item": "rope",
+   "quantity": 1,
+   "reason": "Origin kit"
+  }
+ ],
+ [
+  "item_changed",
+  {
+   "item": "healing_tonic",
+   "quantity": 1,
+   "reason": "Origin kit"
+  }
+ ],
+ [
+  "hook_registered",
+  {
+   "id": 1,
+   "turn": 1,
+   "description": "Debt: A name owed",
+   "due_condition": "when the story has room for it",
+   "source_choice": "character creation"
+  }
+ ],
+ [
+  "hook_registered",
+  {
+   "id": 2,
+   "turn": 1,
+   "description": "Complication: A pursuer in the Underlanes remembers your parent",
+   "due_condition": "when the story has room for it",
+   "source_choice": "character creation"
+  }
+ ],
+ [
+  "oath_offered",
+  {
+   "god": "drovash",
+   "oath": "fair_wager"
+  }
+ ],
+ [
+  "oath_offered",
+  {
+   "god": "veshra",
+   "oath": "open_hand"
+  }
+ ],
+ [
+  "oath_sworn",
+  {
+   "oath": "fair_wager",
+   "god": "drovash",
+   "affinity": "shadow",
+   "affinity_rank": 1,
+   "level": 1
+  }
+ ],
+ [
+  "flag_set",
+  {
+   "key": "opening.dual_offer_resolved",
+   "value": true,
+   "reason": "the Dual Offer"
+  }
+ ],
+ [
+  "rival_chosen",
+  {
+   "god": "veshra",
+   "reason": "the Dual Offer"
+  }
+ ],
+ [
+  "hook_registered",
+  {
+   "id": 3,
+   "turn": 1,
+   "description": "Drovash's answer to the Oath",
+   "due_condition": "within the next few days, through a Vessel or an omen",
+   "source_choice": "Dual Offer: drovash"
+  }
+ ],
+ [
+  "hook_registered",
+  {
+   "id": 4,
+   "turn": 1,
+   "description": "Veshra's response to being refused",
+   "due_condition": "within the next few days, through a Vessel or an omen",
+   "source_choice": "Dual Offer: drovash"
+  }
+ ],
+ [
+  "hook_registered",
+  {
+   "id": 5,
+   "turn": 1,
+   "description": "A rival who survived the fall swore Open Hand to Veshra",
+   "due_condition": "when the player next deals with Rifters or that god's people",
+   "source_choice": "Dual Offer: drovash"
+  }
+ ],
+ [
+  "class_chosen",
+  {
+   "class_id": "warden"
+  }
+ ],
+ [
+  "affinity_raised",
+  {
+   "affinity": "stone",
+   "rank": 1
+  }
+ ],
+ [
+  "skill_offered",
+  {
+   "level": 1,
+   "options": [
+    "feel_the_footfall",
+    "earthen_rampart",
+    "y_sure_footing"
+   ]
+  }
+ ],
+ [
+  "profession_chosen",
+  {
+   "profession": "merchant"
+  }
+ ],
+ [
+  "rival_introduced",
+  {
+   "class_id": "wildblood"
+  }
+ ],
+ [
+  "npc_introduced",
+  {
+   "id": "sorrel_calloway",
+   "name": "Sorrel Calloway",
+   "role": "rival, Wildblood",
+   "tier": 1,
+   "disposition": "neutral",
+   "turn": 1
+  }
+ ],
+ [
+  "fight_started",
+  {
+   "foes": [
+    {
+     "id": "f1",
+     "name": "Ash Hound",
+     "tier": 1,
+     "threat": "standard",
+     "hits_left": 2,
+     "intent": "strike"
+    },
+    {
+     "id": "f2",
+     "name": "Rift Rat",
+     "tier": 1,
+     "threat": "minion",
+     "hits_left": 1,
+     "intent": "strike"
+    },
+    {
+     "id": "f3",
+     "name": "Toll Captain",
+     "tier": 1,
+     "threat": "elite",
+     "hits_left": 3,
+     "intent": "strike"
+    }
+   ]
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c1",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "routine",
+   "challenge_tier": 1,
+   "approach": "force",
+   "stakes": "attack in the fight",
+   "tier_gap": 0,
+   "chance": 64,
+   "roll": 17,
+   "outcome": "triumph",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false,
+   "bonuses": [
+    [
+     "Dagger",
+     5
+    ]
+   ]
+  }
+ ],
+ [
+  "foe_hit",
+  {
+   "foe": "f1",
+   "name": "Ash Hound",
+   "hits": 2
+  }
+ ],
+ [
+  "effect_applied",
+  {
+   "kind": "damage",
+   "amount": 21,
+   "source": "exchange",
+   "reason": "blows in the exchange"
+  }
+ ],
+ [
+  "xp_gained",
+  {
+   "amount": 311,
+   "kind": "foes",
+   "reason": "brought down Ash Hound",
+   "foe": "f1"
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f2": "strike",
+    "f3": "strike"
+   },
+   "momentum": 0,
+   "attacked": true
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c2",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "routine",
+   "challenge_tier": 1,
+   "approach": "other",
+   "stakes": "guard in the fight",
+   "tier_gap": 0,
+   "chance": 59,
+   "roll": 4,
+   "outcome": "triumph",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f2": "strike",
+    "f3": "strike"
+   },
+   "momentum": 0,
+   "attacked": false
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c3",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "routine",
+   "challenge_tier": 1,
+   "approach": "force",
+   "stakes": "attack in the fight",
+   "tier_gap": 0,
+   "chance": 64,
+   "roll": 43,
+   "outcome": "success",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false,
+   "bonuses": [
+    [
+     "Dagger",
+     5
+    ]
+   ]
+  }
+ ],
+ [
+  "foe_hit",
+  {
+   "foe": "f2",
+   "name": "Rift Rat",
+   "hits": 1
+  }
+ ],
+ [
+  "effect_applied",
+  {
+   "kind": "damage",
+   "amount": 16,
+   "source": "exchange",
+   "reason": "blows in the exchange"
+  }
+ ],
+ [
+  "xp_gained",
+  {
+   "amount": 127,
+   "kind": "foes",
+   "reason": "brought down Rift Rat",
+   "foe": "f2"
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f3": "guard"
+   },
+   "momentum": 0,
+   "attacked": true
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c4",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "hard",
+   "challenge_tier": 1,
+   "approach": "force",
+   "stakes": "attack in the fight",
+   "tier_gap": 0,
+   "chance": 44,
+   "roll": 28,
+   "outcome": "success",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false,
+   "bonuses": [
+    [
+     "Dagger",
+     5
+    ]
+   ]
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f3": "heavy"
+   },
+   "momentum": 0,
+   "attacked": true
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c5",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "routine",
+   "challenge_tier": 1,
+   "approach": "other",
+   "stakes": "guard in the fight",
+   "tier_gap": 0,
+   "chance": 59,
+   "roll": 87,
+   "outcome": "failure",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false
+  }
+ ],
+ [
+  "effect_applied",
+  {
+   "kind": "damage",
+   "amount": 32,
+   "source": "exchange",
+   "reason": "blows in the exchange"
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f3": "strike"
+   },
+   "momentum": 0,
+   "attacked": false
+  }
+ ],
+ [
+  "check_resolved",
+  {
+   "check_id": "c6",
+   "stat": "vigor",
+   "stat_value": 30,
+   "skill": null,
+   "skill_rank": 0,
+   "difficulty": "hard",
+   "challenge_tier": 1,
+   "approach": "force",
+   "stakes": "attack in the fight",
+   "tier_gap": 0,
+   "chance": 44,
+   "roll": 63,
+   "outcome": "failure",
+   "complication": false,
+   "automatic": false,
+   "overcome_applied": false,
+   "bonuses": [
+    [
+     "Dagger",
+     5
+    ]
+   ]
+  }
+ ],
+ [
+  "effect_applied",
+  {
+   "kind": "damage",
+   "amount": 1,
+   "source": "exchange",
+   "reason": "blows in the exchange"
+  }
+ ],
+ [
+  "downed",
+  {
+   "reason": "blows in the exchange"
+  }
+ ],
+ [
+  "exchange_ended",
+  {
+   "mana_regen": 0,
+   "stamina_regen": 0,
+   "intents": {
+    "f3": "guard"
+   },
+   "momentum": 0,
+   "attacked": true
+  }
+ ]
+]

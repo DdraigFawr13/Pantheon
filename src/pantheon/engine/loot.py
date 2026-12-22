@@ -151,28 +151,29 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     if fight is None:
         return []
     data = sim.rules.data
+    fallen = [f for f in fight.foes if f.hits_left <= 0 and not f.extra]  # One more foe pays nothing (D-170).
     paid = [
         roll_loot(sim, f"foe:{f.threat}", f"{f.name}'s remains")
-        for f in fight.foes
-        if f.hits_left <= 0 and f"foe:{f.threat}" in data.rewards.loot
+        for f in fallen
+        if f"foe:{f.threat}" in data.rewards.loot
     ]
-    for foe in fight.foes:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
+    for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
-        if foe.hits_left > 0 or kind is None or not kind.drops:
+        if kind is None or not kind.drops:
             continue
         if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent:
             item = sim.rng.choose_distinct("loot", kind.drops, 1)[0]
             sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{foe.name}'s remains"})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
-    fallen = [f for f in fight.foes if f.hits_left <= 0 and f"foe:{f.threat}" in data.rewards.loot]
-    for _ in range(talents.extra_loot_rolls(sim.state, data) if fallen else 0):  # Windfall (D-156).
-        paid.append(roll_loot(sim, f"foe:{fallen[0].threat}", talents.label(sim.state, data)))
-    for foe in fallen:  # A foe that came back over a grudge is searched once more (MF.S7).
+    paying = [f for f in fallen if f"foe:{f.threat}" in data.rewards.loot]
+    for _ in range(talents.extra_loot_rolls(sim.state, data) if paying else 0):  # Windfall (D-156).
+        paid.append(roll_loot(sim, f"foe:{paying[0].threat}", talents.label(sim.state, data)))
+    for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
             paid.append(roll_loot(sim, f"foe:{foe.threat}", f"{foe.name}'s remains"))
     chance = data.rewards.elite_shard_percent
-    for foe in fight.foes:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
-        if chance and foe.hits_left <= 0 and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:
+    for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
+        if chance and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:
             random_skill_shard(sim, foe.affinity, "uncommon", f"{foe.name}'s remains")
     return paid
 

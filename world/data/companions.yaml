@@ -1,0 +1,35 @@
+# One companion (MF.S6, D-170). The owner chose a near equal, with fights that grow to match; the numbers are
+# first guesses held near a solo fight's odds by scripts/balance_sim.py --companion.
+# hit: percent chance to take 1 hit off a foe. draw: percent chance, for each foe about to land a blow, that the
+# blow goes to the companion. heal: percent of the character's max HP. A style's first act is what they do unasked.
+heavy_blow_hits: 2       # Any other blow that lands on them takes 1.
+hurt_days: 3
+search_days: 7
+tier_step: 15            # Chance to hit: + or - this for each Tier between them and the foe.
+trusted_bonus: 10        # Chance to hit while they trust the character.
+tougher: 2               # Where one more foe does not fit, each foe's hits are multiplied by this.
+styles:
+  blade:
+    label: a blade
+    fights: strikes beside you
+    hits: 3
+    acts:
+      strike: {hit: 80, draw: 35, button: Strike, next: "strikes the foe you aim at"}
+      cover: {hit: 40, draw: 55, button: Cover me, next: "covers you, and may take blows meant for you"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+  shield:
+    label: a shield
+    fights: draws blows meant for you
+    hits: 6
+    acts:
+      cover: {hit: 50, draw: 60, button: Cover me, next: "covers you, and may take blows meant for you"}
+      strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+  mender:
+    label: a mender
+    fights: heals you a little each exchange
+    hits: 3
+    acts:
+      tend: {hit: 50, draw: 20, heal: 12, button: Tend me, next: "tends your wounds and strikes when they can"}
+      strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
+      back: {button: Stay back, next: "stays back, out of reach"}

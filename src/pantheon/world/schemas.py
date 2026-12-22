@@ -1132,6 +1132,44 @@ class Combat(_Strict):
         return self
 
 
+type Act = Literal["strike", "cover", "tend", "back"]
+
+
+class CompanionAct(_Strict):
+    """What a companion does in one exchange (`companions.yaml`, D-170); chances and heal in percent."""
+
+    hit: int = Field(default=0, ge=0, le=95)
+    draw: int = Field(default=0, ge=0, le=100)
+    heal: int = Field(default=0, ge=0, le=100)
+    button: str  # The player's order, on the fight screen.
+    next: str  # What the companion shows they will do.
+
+
+class CompanionStyle(_Strict):
+    label: str
+    fights: str
+    hits: int = Field(gt=0)
+    acts: dict[Act, CompanionAct] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _acts_make_sense(self) -> CompanionStyle:
+        if next(iter(self.acts)) == "back" or "back" not in self.acts:
+            raise ValueError("a style can stay back, and never does so unasked")
+        return self
+
+
+class Companions(_Strict):
+    """One companion's rules (MF.S6, D-170)."""
+
+    heavy_blow_hits: int = Field(gt=0)
+    hurt_days: int = Field(gt=0)
+    search_days: int = Field(gt=0)
+    tier_step: int = Field(ge=0)
+    trusted_bonus: int = Field(ge=0)
+    tougher: int = Field(ge=1)
+    styles: dict[Literal["blade", "shield", "mender"], CompanionStyle] = Field(min_length=3)
+
+
 class Purpose(_Strict):
     """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
 
@@ -1239,6 +1277,7 @@ class GameData(_Strict):
     crafts: Crafts = Field(default_factory=Crafts)
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
+    companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
