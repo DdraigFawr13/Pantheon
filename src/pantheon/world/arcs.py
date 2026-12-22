@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from pantheon.world.gates import GateError, parse
 from pantheon.world.schemas import Arc, BeatEffects, GameData
+from pantheon.world.yamlio import read_yaml
 
 _PLAIN = ("tier", "level", "day", "place", "region")
 _STORY_FLAG = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
@@ -30,7 +31,7 @@ def load_arcs(folder: Path, data: GameData, registered_flags: set[str]) -> tuple
     arcs: list[Arc] = []
     for path in sorted(folder.glob("*.yaml")):
         try:
-            arcs.append(Arc.model_validate(yaml.safe_load(path.read_text(encoding="utf-8"))))
+            arcs.append(Arc.model_validate(read_yaml(path.read_text(encoding="utf-8"))))
         except (OSError, yaml.YAMLError, ValidationError) as exc:
             raise ArcError(f"{path}: {exc}") from exc
     problems = arc_problems(tuple(arcs), data, registered_flags)
