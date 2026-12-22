@@ -3,7 +3,7 @@ stories are kept from the owner, so no test names one."""
 
 import pytest
 
-from pantheon.engine import companion, home
+from pantheon.engine import companion, home, own_story
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.leftoff import left_off
@@ -30,7 +30,7 @@ def days(sim: Simulation, count: int) -> Simulation:
 
 
 def step(sim: Simulation) -> Hook | None:
-    return companion.open_step(sim.state, who(sim))
+    return own_story.open_step(sim.state, who(sim))
 
 
 def close(sim: Simulation, kept: bool) -> Simulation:
@@ -244,7 +244,7 @@ def test_mf_s6_parting_closes_the_step_and_coming_back_opens_it_again() -> None:
     companion.part(sim)
     assert step(sim) is None
     left = next(h for h in sim.state.hooks if h.companion_step)
-    assert left.resolved and companion.unfinished(sim.state, left)  # The Chronicle does not call it settled.
+    assert left.resolved and own_story.unfinished(sim.state, left)  # The Chronicle does not call it settled.
     sim = turn(sim)
     call(sim, "offer_companion", npc="Tam", style="blade")
     companion.answer(sim, yes=True)

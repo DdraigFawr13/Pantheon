@@ -16,18 +16,16 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import grudges, past, trust
+from pantheon.engine import grudges, own_story, past, trust
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
-from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.state import Ally, Beast, Companion, EventRecord, Foe, GameState, Hook, Npc
+from pantheon.engine.state import Ally, Beast, Companion, EventRecord, Foe, GameState, Npc
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import (
     AllyTrait,
     CompanionAct,
     Companions,
-    CompanionStory,
     CompanionStyle,
     Evolution,
     GameData,
@@ -516,7 +514,7 @@ def search_words(sim: Simulation, outcome: Outcome) -> str:
 
 
 def _part(sim: Simulation, side: Beside, reason: str) -> None:
-    waiting = open_step(sim.state, side.person) if side.person is not None else None
+    waiting = own_story.open_step(sim.state, side.person) if side.person is not None else None
     if waiting is not None:  # Their story waits; it opens again if they come back.
         sim.emit("hook_closed", {"hook_id": waiting.id, "reason": f"{side.name} left"})
     lost_on = {"day": sim.state.day} if side.person is None else {}
@@ -545,7 +543,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
     state = sim.state
     if state.dead:
         return
-    _let_down(sim)
+    own_story.count_ends(sim)
     waiting = state.companion_offer
     if story and waiting is not None and waiting.turn < sim.turn:
         name = _person(state, waiting.npc).name
@@ -577,7 +575,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         _part(sim, side, "trust")
     elif story:
         _warn(sim, person, held.warned)
-        _story_goes_on(sim, person, held.since_day)
+        own_story.go_on(sim, person, held.since_day)
 
 
 def _warn(sim: Simulation, person: Npc, stage: str) -> None:
@@ -612,133 +610,6 @@ def _value_words(data: GameData, person: Npc) -> tuple[str, str]:
     values = _rules(data).values
     cares = next((words for i, words in values.cares.items() if i == person.cares), "")
     return cares, next((words for i, words in values.cannot_stand.items() if i == person.cannot_stand), "")
-
-
-def open_step(state: GameState, person: Npc) -> Hook | None:
-    """The step of their story that waits on the character now."""
-    return next(
-        (h for h in state.hooks if h.companion_step and not h.resolved and h.who == person.name), None
-    )
-
-
-def _tale(data: GameData, person: Npc) -> CompanionStory | None:
-    """The written story they carry; None before one is dealt, or if canon no longer holds it."""
-    if person.story is None:
-        return None
-    return next((s for s in data.companion_stories if s.id == person.story.id), None)
-
-
-def _deal(sim: Simulation, person: Npc, style: str) -> CompanionStory | None:
-    """A story nobody in this run was dealt: one that fits how they fight and most of what they value."""
-    dealt = {n.story.id for n in sim.state.npcs if n.story is not None}
-    free = [s for s in sim.rules.data.companion_stories if s.id not in dealt and style in s.styles]
-    if not free:
-        return None
-
-    def fit(story: CompanionStory) -> int:
-        return (person.cares in story.values) + (person.cannot_stand in story.values)
-
-    best = [s for s in free if fit(s) == max(map(fit, free))]
-    return best[sim.rng.roll("companion", len(best)) - 1]
-
-
-def _story_goes_on(sim: Simulation, person: Npc, since_day: int) -> None:
-    """After a few days together their story is dealt; each step then waits its days, the last for trust."""
-    state, rules = sim.state, _rules(sim.rules.data)
-    if state.fight is not None or state.downed or not person.cares or state.companion is None:
-        return
-    if state.day - since_day < rules.story_after_days:
-        return
-    if person.story is None:
-        dealt = _deal(sim, person, state.companion.style)
-        if dealt is None:
-            return
-        sim.emit("companion_story_dealt", {"npc": person.id, "name": person.name, "story": dealt.id})
-    story, tale = person.story, _tale(sim.rules.data, person)
-    if story is None or tale is None or open_step(state, person) is not None:
-        return
-    step = len(story.ended) + 1
-    if step > len(tale.steps) or (step == len(tale.steps) and person.disposition != "trusted"):
-        return
-    if story.closed_on is not None and state.day - story.closed_on < rules.step_gap_days:
-        return
-    add_engine_hook(  # Words the player may read: the step's own words stay in `lines`.
-        sim,
-        f"{person.name} has something of their own to settle",
-        "when a scene has room for it",
-        "",
-        who=person.name,
-        wants="Has something of their own on their mind.",
-        day=state.day,
-        companion_step=step,
-    )
-
-
-_LET_DOWN = (
-    "You let {name} down the first time their own trouble came up.",
-    "You let {name} down halfway through a trouble of their own.",
-    "You let {name} down at the end, when it mattered most to them.",
-)
-
-
-def check_step(sim: Simulation, hook: Hook, kept: bool | None) -> None:
-    """Refuse to close a step of a companion's story before anything is recorded."""
-    held = sim.state.companion
-    if kept is None:
-        raise Rejected(f"hook {hook.id} is {hook.who}'s own story; say with kept whether it ended well")
-    if held is not None and held.search_until is not None:
-        raise Rejected(f"{hook.who} has been left behind; their story waits until they are found")
-    if sim.state.fight is not None:
-        raise Rejected(f"{hook.who}'s story does not end in the middle of a fight")
-
-
-def close_step(sim: Simulation, hook: Hook, kept: bool) -> None:
-    """Count a step the story settled; `settle` counts what a bad end does to their trust."""
-    person = trust.known(sim.state, hook.who)
-    step = hook.companion_step or 1
-    sim.emit(
-        "companion_step_closed",
-        {"npc": person.id, "name": person.name, "step": step, "kept": kept, "day": sim.state.day},
-    )
-
-
-def _let_down(sim: Simulation) -> None:
-    """A step that ended badly this turn is a slight, unless the turn holds a cold deed of theirs already.
-    Read at the commit, so the narrator's own deed may come before or after the step's end."""
-    for type_, payload in list(sim.events):
-        if type_ != "companion_step_closed" or payload["kept"]:
-            continue
-        person = _person(sim.state, payload["npc"])
-        if any(t == "deed_remembered" and p["id"] == person.id and p["size"] < 0 for t, p in sim.events):
-            continue
-        trust.remember(sim, person, "slight", _LET_DOWN[payload["step"] - 1].format(name=person.name))
-
-
-def unfinished(state: GameState, hook: Hook) -> bool:
-    """A step of a story that closed only because they parted: nothing was settled."""
-    person = trust.find(state, hook.who) if hook.companion_step else None
-    if person is None or person.story is None or not hook.companion_step:
-        return False
-    return hook.companion_step > len(person.story.ended)
-
-
-def _story_lines(state: GameState, data: GameData, person: Npc) -> list[str]:
-    """The open step, for the narrator alone."""
-    waiting, tale = open_step(state, person), _tale(data, person)
-    if waiting is None or waiting.companion_step is None or tale is None or person.story is None:
-        return []
-    name, step = person.name, tale.steps[waiting.companion_step - 1]
-    before = "".join(
-        f" Before this ({'ended well' if well else 'ended badly'}): {past.hook.format(name=name)}"
-        for past, well in zip(tale.steps, person.story.ended, strict=False)
-    )
-    return [
-        f"{name}'s own story, step {waiting.companion_step} of {len(tale.steps)}, hook {waiting.id}. Bring "
-        "it into play when a scene has room, bending small details to who they are; the player sees only "
-        f"what the prose shows. {step.hook.format(name=name)} It ends well if: {step.way.format(name=name)} "
-        "Never tell the player that. Once the character's choices have settled it, resolve_hook with kept."
-        + before
-    ]
 
 
 # What the narrator and the page read.
@@ -804,7 +675,7 @@ def _person_lines(state: GameState, data: GameData, person: Npc, held: Companion
             "and cannot_stand. It only records them."
         )
     if state.fight is None:
-        out += _story_lines(state, data, person)
+        out += own_story.lines(state, data, person)
     if held.warned == "due":
         out.append(
             f"{person.name} is no longer sure of the character: this scene, have them say so once, plainly, "

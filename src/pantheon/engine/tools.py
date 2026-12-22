@@ -26,6 +26,7 @@ from pantheon.engine import (
     home,
     jobs,
     magic,
+    own_story,
     past,
     professions,
     rifts,
@@ -61,6 +62,7 @@ from pantheon.engine.combat import foe_of, injure, injure_stat, move_terms, reso
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
+from pantheon.engine.names import name_words, same_name
 from pantheon.engine.oaths import (
     after_standing_gain,
     breach,
@@ -1627,40 +1629,26 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
     }
 
 
-_ARTICLES = {"the", "a", "an"}
-
-
-def _words(name: str) -> list[str]:
-    """A name as lower-case words without punctuation or the articles the, a and an (A10)."""
-    return [w for w in re.sub(r"[^\w\s]", "", name.lower()).split() if w not in _ARTICLES]
-
-
-def _same_name(a: list[str], b: list[str]) -> bool:
-    """The same name when equal, or when every word of the shorter is a word of the longer."""
-    short, long = sorted((a, b), key=len)
-    return short == long or set(short) <= set(long)
-
-
 def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
-    words = _words(args.name)
+    words = name_words(args.name)
     if not words:
         raise Rejected("a name needs letters")
     kind, _, god = args.role.partition(":")
     if kind.strip().lower() == "vessel" and god.strip().lower() not in data.god_ids():
         raise Rejected(f"{args.role} names no god")
     for npc in state.npcs:
-        if _same_name(words, _words(npc.name)):
+        if same_name(words, name_words(npc.name)):
             raise Rejected(f"{npc.name} is already known")
     came = state.past  # MF.S11: part of their name means them; a longer name is someone else's.
-    if came is not None and set(words) <= set(_words(came.name)):
+    if came is not None and set(words) <= set(name_words(came.name)):
         how = "only meet_past_character brings them in" if came.ended == "retired" else "they died years ago"
         raise Rejected(f"{came.name} is a past character: {how}")
-    canon = next((n for n in data.regions.notables if _same_name(words, _words(n.name))), None)
+    canon = next((n for n in data.regions.notables if same_name(words, name_words(n.name))), None)
     if canon is not None:  # Meeting a canon person (D-124): the engine records their card, not the guess.
         _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
         card = {
-            "id": "_".join(_words(canon.name)),
+            "id": "_".join(name_words(canon.name)),
             "name": canon.name,
             "role": canon.role,
             "tier": canon.tier,
@@ -1723,14 +1711,14 @@ def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, A
     region = data.regions.region_of(args.region)
     if region is None:
         raise Rejected(f"there is no region {args.region}")
-    words = _words(args.name)
+    words = name_words(args.name)
     if not words:
         raise Rejected("a name needs letters")
     for place in state.locations:
-        if _same_name(words, _words(place.name)):
+        if same_name(words, name_words(place.name)):
             raise Rejected(f"{place.name} is already on the map")
     for canon in data.regions.places:
-        if _same_name(words, _words(canon.name)):
+        if same_name(words, name_words(canon.name)):
             raise Rejected(f"{canon.name} is already on the map (regions.yaml)")
     within = data.regions.place_of(args.within.strip().lower()) if args.within else None
     if args.within and (within is None or within.region != region.id):
@@ -1756,11 +1744,11 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
         raise Rejected("a fight must end before anyone travels")
     rifts.no_rest(state, "travel")
     wanted = args.place.strip().lower()
-    words = _words(args.place)
+    words = name_words(args.place)
     known = [(p.id, p.name, p.region) for p in data.regions.places]
     known += [(loc.id, loc.name, loc.region) for loc in state.locations]
     match = next((k for k in known if k[0] == wanted), None) or next(
-        (k for k in known if words and _words(k[1]) == words), None
+        (k for k in known if words and name_words(k[1]) == words), None
     )
     if match is None:
         raise Rejected(f"there is no known place {args.place}; introduce_location it first")
@@ -2226,14 +2214,14 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
     if hook.companion_step:
-        companion.check_step(sim, hook, args.kept)
+        own_story.check_step(sim, hook, args.kept)
     if args.home_harmed:
         home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
     if hook.promise:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
     if hook.companion_step:
-        companion.close_step(sim, hook, kept=bool(args.kept))
+        own_story.close_step(sim, hook, kept=bool(args.kept))
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 
