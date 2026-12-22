@@ -1038,3 +1038,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   (11) **Content** in `world/jobs/` (70 foe kinds, 8 rift themes, 45 jobs) is kept from the owner; numbers are public in `world/data/jobs.yaml`. The code is `engine/jobs.py` and `engine/small_rifts.py`.
 - **Measured after the build** (`scripts/jobs_sim.py`, 1,000 runs; the play pattern is an estimate): Level 10 ends at a median turn 192 without them, 183 with jobs, 191 with jobs and small rifts, 225 on small rifts and jobs alone; coin 4.4 sp a session without, 13.1 with both; 0.25 rare and 0.07 very rare finds a run at about 2 rifts a run. Three scripted 90-turn games through `pantheon session` took and were paid for all five kinds and closed small rifts.
 - **Why:** the owner's answers. Measured before the build with a throwaway copy of `pacing_sim.py` (1,000 runs; its play pattern, one job every 20 turns and one 3-floor rift every 60, is an estimate): the end of Level 10 comes at a median 192 turns today, and with small rifts at 196, 183 or 175 turns for 0, 69 or 161 XP a job; loot coin is about 4 sp a 10-turn session today and 17 with both. 
+
+## D-168 M6.S3: what the novel does where its spec is silent
+
+- **Status:** Assumed (2026-12-22; the novel itself is approved, D-162).
+- **Decision:** `ui/novel.py` follows `docs/specs/polish-export.md` D6. Three points it leaves open: (1) a timeline whose turns are all fallbacks also prints "Nothing to tell yet."; (2) several fallback turns in a row leave one scene break, and none stands at a chapter's start or end; (3) the last date is the save's current date, and is left out when it equals the first. No engine rule changes, so RULES_VERSION stays.
+- **Why:** each keeps the engine's stand-ins from showing as story or as empty marks.
