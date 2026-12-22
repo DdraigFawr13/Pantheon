@@ -555,3 +555,7 @@
 - {id: own_t2_gearwright_siegeworks, affinity: martial, name: Siegeworks, kind: field, params: {exchanges: 3, condition: sundered, stat: attack, amount: 15}, grows: {}}
 - {id: own_t2_gearwright_hair_trigger, affinity: shadow, name: Hair Trigger, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: blinded, exchanges: 2}, grows: {}}
 - {id: own_t2_gearwright_sprung, affinity: martial, name: Sprung, kind: detonate, params: {condition: confused, hits_per: 2, max: 4}, grows: {}}
+# MP.S1 (D-180): the Frost play types' own signatures. `charge` and `release` build and spend a count (counts.yaml).
+- {id: own_numbing_air, affinity: frost, name: Numbing Air, kind: spread, params: {condition: chilled, foes: 3}, grows: {}}
+- {id: own_grow_a_fang, affinity: frost, name: Icicle, kind: charge, params: {count: icicle, add: 1}, grows: {}}
+- {id: own_all_teeth, affinity: frost, name: All Teeth, kind: release, params: {count: icicle}, grows: {}}
