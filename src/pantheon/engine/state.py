@@ -56,6 +56,7 @@ class Hook(BaseModel):
     promise: str = ""  # What the character gave `who` their word to do (MF.S5, `engine/trust.py`).
     visit: str | None = None  # help or trouble: `who` came unasked over what they remember (MF.S5).
     day: int | None = None  # The day a visit or a promise was registered.
+    grudge: int | None = None  # The foe on its way (MF.S7); the engine closes it.
 
     @property
     def oath_hook(self) -> bool:
@@ -172,6 +173,30 @@ class Foe(BaseModel):
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
     creature: str | None = None  # Its key in `GameState.creatures`; None for a person (MF.S3, D-165).
     learned: bool = False  # Its fall has counted toward what is known of its creature.
+    grudge: int | None = None  # It came back over this grudge (MF.S7).
+
+
+class Grudge(BaseModel):
+    """A foe that will come back (MF.S7, D-171); see `engine/grudges.py`. Only open ones are kept."""
+
+    id: int
+    name: str
+    tier: int
+    threat: str
+    extra_hits: int = 0  # Hits past its threat's: the step above an elite.
+    person: bool
+    creature: str | None = None  # What it is, for the bestiary.
+    kind: str | None = None
+    affinity: str | None = None
+    cause: str  # beat, fled, got_away, or lost when it never found the character.
+    day: int  # The day of the last fight, or of the lost trail.
+    returns_on: int
+    returns: int = 0  # Times it has come back.
+    comes_on: int | None = None  # Set once the character has heard of it, as is the hook.
+    hook_id: int | None = None
+    refused: bool = False  # The one try to end it without a fight failed this time.
+    rift: str | None = None  # A foe met in a rift stays there, on its floor.
+    floor: int | None = None
 
 
 class Creature(BaseModel):
@@ -477,6 +502,8 @@ class GameState(BaseModel):
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     gift_day: int = 0  # The day an Odd Gift was last used (D-079).
     gift_used: int = 0  # Its uses that day.
+    grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
+    grudges_made: int = 0
     creatures: dict[str, Creature] = Field(default_factory=dict)  # Creature key to what is known (MF.S3).
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
 
@@ -773,6 +800,26 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
+        case "grudge_formed":
+            state.grudges.append(Grudge(**payload["grudge"]))
+            state.grudges_made += 1
+        case "grudge_warned":
+            grudge = next(g for g in state.grudges if g.id == payload["grudge"])
+            for field in ("tier", "threat", "extra_hits", "comes_on", "hook_id"):
+                setattr(grudge, field, payload[field])
+            grudge.returns += 1
+            for npc in state.npcs:  # Their card shows what they have become.
+                if grudge.person and npc.name.casefold() == grudge.name.casefold():
+                    npc.tier = max(npc.tier, grudge.tier)
+        case "grudge_deferred":
+            grudge = next(g for g in state.grudges if g.id == payload["grudge"])
+            for field in ("cause", "day", "returns_on"):
+                setattr(grudge, field, payload[field])
+            grudge.comes_on, grudge.hook_id, grudge.refused = None, None, False
+        case "grudge_refused":
+            next(g for g in state.grudges if g.id == payload["grudge"]).refused = True
+        case "grudge_ended":
+            state.grudges = [g for g in state.grudges if g.id != payload["grudge"]]
         case "creature_met":
             old = state.creatures.pop(payload["creature"], None)  # Put back last: the latest met.
             state.creatures[payload["creature"]] = Creature(

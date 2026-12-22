@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import bestiary, effects, jobs, talents
+from pantheon.engine import bestiary, effects, grudges, jobs, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -39,7 +39,7 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
-from pantheon.engine.state import HP_PER_VIGOR, STATS, Fight, Foe, GameState
+from pantheon.engine.state import HP_PER_VIGOR, STATS, Fight, Foe, GameState, Grudge
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -77,8 +77,10 @@ def start_fight(
     affinities: Sequence[str | None] = (),
     kinds: Sequence[str | None] = (),
     creatures: Sequence[str | None] = (),
+    grudge: Grudge | None = None,
 ) -> dict[str, Any]:
-    """`creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3)."""
+    """`creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
+    `grudge` marks the one foe as come back, with its extra hits (MF.S7)."""
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
     named = sim.rules.data.affinities.all_named()
@@ -100,7 +102,7 @@ def start_fight(
             "name": name,
             "tier": tier,
             "threat": threat,
-            "hits_left": table.threats[threat].hits,
+            "hits_left": table.threats[threat].hits + (grudge.extra_hits if grudge else 0),
             "intent": _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
             **(
                 {"affinity": affinities[number - 1]}
@@ -113,6 +115,7 @@ def start_fight(
                 if number <= len(creatures) and creatures[number - 1]
                 else {}
             ),
+            **({"grudge": grudge.id} if grudge else {}),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
@@ -328,7 +331,9 @@ def _end_exchange(
     if result:
         if result == "victory":
             victory_loot(sim)
+        fight = state.fight
         sim.emit("fight_ended", {"result": result})
+        grudges.fight_over(sim, fight, result)
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
     return regrown
 
@@ -811,7 +816,9 @@ def _die(sim: Simulation) -> None:
     if state.rift is not None:  # The shrine is outside; the floor is left behind (D-116).
         sim.emit("rift_left", {"rift": state.rift.rift, "reason": f"Reckoning {count}"})
     if state.fight is not None:
+        fight = state.fight
         sim.emit("fight_ended", {"result": "reckoning"})
+        grudges.fight_over(sim, fight, "reckoning")
 
 
 def downed_exchange(sim: Simulation) -> dict[str, Any]:
