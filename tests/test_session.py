@@ -342,6 +342,7 @@ def test_session_screen_offers_creation_and_then_a_full_sheet(game: Game, tmp_pa
     assert setup["created"] is False
     assert {p["id"] for p in setup["setup"]["peoples"]} >= {"saltborn", "humans"}
     assert setup["setup"]["stat_array"] and setup["setup"]["origins"]
+    assert setup["setup"]["settings"] == {"permadeath": False, "violence": "moderate"}  # The config's values.
     game.started()
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))

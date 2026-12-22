@@ -88,7 +88,59 @@ def test_chronicle_html_is_a_page_written_to_a_file(game: Game, capsys: Any, tmp
     page = out_path.read_text(encoding="utf-8")
     assert page.startswith("<!doctype html>") and "<title>Wren Chronicle</title>" in page
     assert 'id="t1"' in page and "The dark took her." in page
-    assert "<script" not in page  # A reading page: nothing runs, nothing recomputes a rule (GAME-02).
+    # D-174: one script, which only turns chapters and keeps the reader's place. Nothing fetches or decides.
+    assert page.count("<script") == 1 and "fetch(" not in page and "Math.random" not in page
+
+
+def test_chronicle_page_opens_with_the_novel(tmp_path: Path) -> None:
+    """MEM-05, D-174: chapters first, without dice, odds or typed lines; the turn record folds below, shut."""
+    from pantheon.ui.chronicle import Chronicle, Entry
+    from pantheon.ui.chronicle_page import render_html
+    from pantheon.ui.novel import SCENE_BREAK, Chapter, Novel
+
+    built = Chronicle(
+        "abcd1234",
+        "Wren",
+        "Hunter",
+        ["Debt: a favour"],
+        [
+            Entry(1, "[The game begins. Open with the fall.]", "She fell.", []),
+            Entry(2, "I <climb>", "***Vigor check: likely, success***\n\nShe climbed.", ["10 XP"]),
+        ],
+        ["Find the rope"],
+        [],
+        "Purse: 3 sp",
+        [("Turns", "2")],
+    )
+    told = ("She *fell* <far>.", SCENE_BREAK, "**Wren. Human.**\n**HP 70/70.**")
+    story = Novel(
+        "Wren",
+        "1 Seedtide",
+        "3 Seedtide",
+        (Chapter(1, 1, "1 Seedtide", told, 1500), Chapter(2, 2, "3 Seedtide", ("She climbed.",), 1500)),
+    )
+    page = render_html(built, story)
+    novel, record = page.split('id="record"')
+    assert "1 Seedtide to 3 Seedtide" in novel
+    assert "<p>She <em>fell</em> &lt;far&gt;.</p>" in novel
+    assert "<strong>Wren. Human.</strong><br><strong>HP 70/70.</strong>" in novel
+    assert SCENE_BREAK not in novel and novel.index('id="chapter-1"') < novel.index('id="chapter-2"')
+    assert " hidden" not in novel.split("<main>")[1]  # With no script, every chapter still reads in order.
+    for kept_below in ("check:", "I &lt;climb&gt;", "10 XP", "Purse:"):
+        assert kept_below not in novel and kept_below in record
+    assert "The game begins" not in page  # The game's own direction to the narrator is not the player's line.
+    for fold in ("turns", "threads", "tally", "sheet"):
+        assert f'<details id="{fold}">' in record
+
+
+def test_chronicle_page_before_any_story(tmp_path: Path) -> None:
+    from pantheon.ui.chronicle import Chronicle
+    from pantheon.ui.chronicle_page import render_html
+    from pantheon.ui.novel import Novel
+
+    page = render_html(Chronicle("abcd", "Wren", "", [], [], [], [], ""), Novel("Wren", "1 S", "1 S", ()))
+    assert "Nothing to tell yet." in page and "<select" not in page and 'id="turns"' in page
+    assert 'class="chapter"' not in page  # The script takes any chapter to have a menu entry.
 
 
 def test_chronicle_escapes_prose_and_keeps_notices() -> None:

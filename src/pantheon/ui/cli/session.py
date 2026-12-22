@@ -1689,6 +1689,7 @@ class Session:
                 "permadeath": self.config.permadeath if state.permadeath is None else state.permadeath,
                 "violence": state.violence or self.config.violence,
             },
+            "dead": state.dead,
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
@@ -1967,6 +1968,7 @@ class Session:
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
+            "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
         }
 
     # A new character.
