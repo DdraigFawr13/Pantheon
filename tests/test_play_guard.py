@@ -238,4 +238,4 @@ def test_d158_every_session_step_is_allowed_or_refused_on_purpose(guard: Guard) 
     refused = {
         s for s in steps if guard.denied("Bash", command=f"uv run pantheon session {s}{args.get(s, '')}")
     }
-    assert refused == {"export", "import", "invented"}
+    assert refused == {"export", "import", "invented", "ended"}

@@ -13,6 +13,10 @@
 # thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
 # own doc names, so no run may take them.
 #
+# `pull` of a new run also writes data/past.json: the characters of the other runs who died for good or were
+# retired, which the new-character form offers (D-179). It reads text copies of their saves and changes none.
+# Every `pull` drops the old list first, so a stale one is never offered.
+#
 # `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
 # overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
 # Never touches the working branch.
@@ -31,6 +35,7 @@ BASE=data/.base
 BRANCH=data/.branch
 PAGE=data/page.url
 RUNS_JSON=data/runs.json
+PAST=data/past.json
 mkdir -p data
 
 usage() {
@@ -68,6 +73,18 @@ run_names() {
 # Write the run's file to stdout, or fail when the branch does not have it.
 show() {
   git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null && git show "refs/remotes/origin/saves:$1"
+}
+
+# List the other runs' ended characters for a new game. A run that cannot be read only leaves nobody.
+ended_characters() {
+  local name copies
+  copies=$(mktemp -d "${TMPDIR:-/tmp}/past.XXXXXX")
+  run_names "$run" | while read -r name; do
+    [ "$name" = "$run" ] || show "$(path_of "$name" sql)" > "$copies/$name.sql" || rm -f "$copies/$name.sql"
+  done
+  uv run -q pantheon session ended "$copies" ||
+    echo "The other runs' characters could not be read, so the form offers nobody from them." >&2
+  rm -rf "$copies"
 }
 
 # The save here as text, hashed; fails when it cannot be read.
@@ -130,12 +147,14 @@ case "$step" in
       echo "Could not reach the saves branch (network or login). Not starting a new game; try again." >&2
       exit 1
     fi
+    rm -f "$PAST"
     if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
       mv "$DUMP.new" "$DUMP"
       uv run -q pantheon session import "$DUMP"
       branch_hash "$run" > "$BRANCH"
       local_hash > "$BASE" || rm -f "$BASE"
       if show "$(path_of "$run" url)" > "$PAGE.new"; then mv "$PAGE.new" "$PAGE"; else rm -f "$PAGE.new" "$PAGE"; fi
+      grep -q character_created "$DUMP" || ended_characters # Pushed before anyone was made: still a new game.
     else
       rm -f "$DUMP.new" "$PAGE" "$BASE"
       if [ -f "$DB" ]; then
@@ -145,6 +164,7 @@ case "$step" in
       fi
       : > "$BRANCH"
       echo "No save for run $run yet: a new game starts here."
+      [ "$status" = 1 ] || ended_characters
     fi
     echo "$run" > "$RUN_FILE"
     names=$(run_names "$run" | sed 's/.*/"&"/' | paste -sd, -)

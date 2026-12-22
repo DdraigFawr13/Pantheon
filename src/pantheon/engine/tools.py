@@ -23,6 +23,7 @@ from pantheon.engine import (
     home,
     jobs,
     magic,
+    past,
     professions,
     rifts,
     rival,
@@ -314,6 +315,15 @@ class OfferHousemate(_Args):
 
     npc: str = Field(description="The known person's name.")
     room: str = Field(description="The id of the built room they would run, from the Home line.")
+
+
+class MeetPastCharacter(_Args):
+    """The character has found the past character the due material names: the living one, or their grave.
+
+    Only once the scene has truly brought them there. The engine records the meeting and hands over what that
+    character leaves, once: say nothing of a lesson or a keepsake it does not return."""
+
+    reason: str = Field(description="How the character came to them, in one line.")
 
 
 class IntroduceLocation(_Args):
@@ -1571,6 +1581,10 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     for npc in state.npcs:
         if _same_name(words, _words(npc.name)):
             raise Rejected(f"{npc.name} is already known")
+    came = state.past  # MF.S11: part of their name means them; a longer name is someone else's.
+    if came is not None and set(words) <= set(_words(came.name)):
+        how = "only meet_past_character brings them in" if came.ended == "retired" else "they died years ago"
+        raise Rejected(f"{came.name} is a past character: {how}")
     canon = next((n for n in data.regions.notables if _same_name(words, _words(n.name))), None)
     if canon is not None:  # Meeting a canon person (D-124): the engine records their card, not the guess.
         _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
@@ -2068,6 +2082,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} is a job; record_beat closes {hook.job}")
     if hook.grudge:
         raise Rejected(f"hook {hook.id} is a grudge; a fight or a check with grudge {hook.grudge} settles it")
+    if hook.past:
+        raise Rejected(f"hook {hook.id} is word of a past character; meet_past_character closes it")
     if not args.reason.strip():
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
@@ -2781,6 +2797,8 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
         raise Rejected("quantity must not be zero")
     if item.oath_item:
         raise Rejected(f"{item.name} is bound to your Oath")
+    if item.keepsake:
+        raise Rejected(f"{item.name} comes only from a past character's grave, and is never sold")
     if args.quantity < 0 and state.inventory.get(item.id, 0) < -args.quantity:
         raise Rejected(f"the character does not carry {-args.quantity} {item.name}")
     if args.quantity > 0:
@@ -3082,6 +3100,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "remember_deed": (RememberDeed, _remember_deed),
     "offer_companion": (OfferCompanion, _offer_companion),
     "offer_housemate": (OfferHousemate, _offer_housemate),
+    "meet_past_character": (MeetPastCharacter, lambda sim, a: past.meet(sim, a.reason)),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
     "send_petition": (SendPetition, _send_petition),
