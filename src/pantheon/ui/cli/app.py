@@ -9,6 +9,7 @@ import re
 import secrets
 import sys
 from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -2217,7 +2218,9 @@ def _chronicle(args: argparse.Namespace, console: Console) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClient | None = None) -> int:
+@cache
+def _parser() -> argparse.ArgumentParser:
+    """Every command's arguments, built once a process: the tests call `main` thousands of times."""
     parser = argparse.ArgumentParser(prog="pantheon")
     sub = parser.add_subparsers(dest="command", required=True)
     new = sub.add_parser("new", help="create a timeline")
@@ -2254,7 +2257,13 @@ def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClien
 
     session.add_parser(sub)
     evals.add_parser(sub)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClient | None = None) -> int:
+    args = _parser().parse_args(argv)
+    from pantheon.ui.cli import evals, session
+
     console = Console()
     try:
         if args.command == "session":
