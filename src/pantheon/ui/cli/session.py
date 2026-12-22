@@ -26,7 +26,19 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, companion, effects, home, past, talents, titles, vows, wayback
+from pantheon.engine import (
+    affinity,
+    ally_parts,
+    beasts,
+    companion,
+    effects,
+    home,
+    past,
+    talents,
+    titles,
+    vows,
+    wayback,
+)
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
@@ -149,6 +161,7 @@ from pantheon.ui.cli.app import (
     show_fight,
     skill_offer_title,
     status_line,
+    tell_beast,
     tell_companion,
     trial_name,
 )
@@ -159,7 +172,7 @@ from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
 PLAYING = ".playing"
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
 ORDERS = ("strike", "cover", "tend", "back")
-COMPANION_WORDS = ("yes", "no", "part", *ORDERS)
+COMPANION_WORDS = ("yes", "no", "part", "trait", "trait-off", *ORDERS)
 SCREEN_STEPS = frozenset(
     [
         "start",
@@ -178,6 +191,7 @@ SCREEN_STEPS = frozenset(
         "trial",
         "foresee",
         "companion",
+        "beast",
         "vow",
         "use",
         "equip",
@@ -390,6 +404,7 @@ class Session:
         return Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
+        beasts.settle(sim, story=False)
         companion.settle(sim, story=False)
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
@@ -585,7 +600,9 @@ class Session:
             return sim.state
         return state
 
-    def begin(self, player_input: str, option: int | None, order: str | None = None) -> None:
+    def begin(
+        self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
+    ) -> None:
         self.no_pending()
         if order is not None:  # The page sends an order with the player's next move (MF.S6).
             self.companion_step(order)
@@ -631,6 +648,13 @@ class Session:
             player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
         if not player_input:
             raise SessionError("Say what the player does, or pass --option N.")
+        if trait is not None and chosen is not None and check_tool(chosen) == "fight_move":
+            chosen = {**chosen, "ally_trait": trait == "on"}  # One move, spent or refused together (MF.S6c).
+            tried = apply_tool(self.command_sim(), "fight_move", chosen)
+            if not tried.accepted:
+                raise SessionError(f"Not with this move: {tried.reason}.")
+        elif trait is not None:
+            self.companion_step("trait" if trait == "on" else "trait-off")
         pending = Pending(tid, self.db.last_turn(tid) + 1, player_input, None if preview_only else chosen)
         if option is not None and breaks is not None:  # Always the price first, and any odds (Oath S5).
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
@@ -1579,6 +1603,20 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def beast_step(self, words: list[str]) -> None:
+        """`session beast yes|no|name <name>|trick <id>|wait|call` (MF.S6c, D-181)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            text = tell_beast(sim, words)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        if text:
+            self.console.print(f'Next: `session begin "{text}"`')
+
     def trial(self) -> None:
         self.no_pending()
         sim = self.command_sim()
@@ -1708,25 +1746,28 @@ class Session:
             "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],
             "rumours": list(state.rumours),
             "cast": [
-                {
-                    "name": n.name,
-                    "role": n.role,
-                    "tier": n.tier,
-                    "disposition": n.disposition,
-                    "turn": n.turn,
-                    **({"gone": True} if n.gone else {}),
-                    **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
-                    **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
-                    "why": [
-                        {
-                            "up": d.up,
-                            "text": f"{d.text} ({d.touches})" if d.touches else d.text,
-                            "date": day_and_month(d.day),
-                        }
-                        for d in reversed(n.deeds)
-                    ],
-                }
-                for n in sorted(state.npcs, key=lambda n: n is not companion.with_you(state))
+                *([pet] if (pet := beasts.card(state, data)) else []),
+                *(
+                    {
+                        "name": n.name,
+                        "role": n.role,
+                        "tier": n.tier,
+                        "disposition": n.disposition,
+                        "turn": n.turn,
+                        **({"gone": True} if n.gone else {}),
+                        **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
+                        **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
+                        "why": [
+                            {
+                                "up": d.up,
+                                "text": f"{d.text} ({d.touches})" if d.touches else d.text,
+                                "date": day_and_month(d.day),
+                            }
+                            for d in reversed(n.deeds)
+                        ],
+                    }
+                    for n in sorted(state.npcs, key=lambda n: n is not companion.with_you(state))
+                ),
             ],
             "places": [
                 {"name": p.name, "region": p.region_name, "description": p.description, "turn": p.turn}
@@ -1770,6 +1811,7 @@ class Session:
             "talent_naming": (  # An optional rename, never a gate (D-080 (11)).
                 {**(talents.summary(state, data) or {}), "optional": True} if talents.unnamed(state) else None
             ),
+            "beast_naming": beasts.naming(state),
             "fight": self.fight_data(state),
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
@@ -2002,7 +2044,7 @@ class Session:
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
             "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0],
-            "companion": companion.fight_card(state, self.world.data),
+            "companion": self.companion_row(state),
             "foes": [
                 {
                     "id": f.id,
@@ -2019,6 +2061,11 @@ class Session:
                 for f in fight.standing
             ],
         }
+
+    def companion_row(self, state: GameState) -> dict[str, Any] | None:
+        assert self.world.data is not None
+        row = companion.fight_card(state, self.world.data)
+        return {**row, **ally_parts.card(state, self.world.data)} if row is not None else None
 
     def _foe_magic(self, foe: Foe) -> dict[str, Any]:
         """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
@@ -2313,6 +2360,7 @@ def add_parser(sub: Any) -> None:
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
     begin.add_argument("--companion", choices=ORDERS, help="an order for the companion, before the move")
+    begin.add_argument("--ally-trait", choices=("on", "off"), help="the class trait that helps the companion")
     tool = steps.add_parser("tool", help="one narrator tool call")
     tool.add_argument("name")
     tool.add_argument("args", nargs="?", default="{}")
@@ -2349,6 +2397,8 @@ def add_parser(sub: Any) -> None:
     own.add_argument("words", nargs="+")
     ally = steps.add_parser("companion", help="answer an offer to come along, part, or give an order (MF.S6)")
     ally.add_argument("word", choices=COMPANION_WORDS)
+    pet = steps.add_parser("beast", help="yes, no, name <name>, trick <id>, wait or call (MF.S6c)")
+    pet.add_argument("words", nargs="+")
     for verb, about in (
         ("use", "use a consumable item"),
         ("equip", "wield or wear an item"),
@@ -2456,7 +2506,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "create":
             session.create(args)
         case "begin":
-            session.begin(args.text, args.option, args.companion)
+            session.begin(args.text, args.option, args.companion, args.ally_trait)
         case "tool":
             session.tool(args.name, args.args, args.file)
         case "narrate":
@@ -2491,6 +2541,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.foresee(args.foe)
         case "companion":
             session.companion_step(args.word)
+        case "beast":
+            session.beast_step(args.words)
         case "vow":
             session.vow_step(args.words)
         case "use" | "equip" | "unequip":
@@ -2553,6 +2605,10 @@ def _offer_command(state: GameState, choice_id: str) -> str:
         return f"`session choose vow {choice_id.removeprefix('vow:')}`"
     if choice_id.startswith("companion:"):
         return f"`session companion {choice_id.removeprefix('companion:')}`"
+    if choice_id in ("beast:yes", "beast:no"):
+        return f"`session beast {choice_id.removeprefix('beast:')}`"
+    if choice_id.startswith("beast:"):
+        return f"`session beast trick {choice_id.removeprefix('beast:')}`"
     if choice_id.startswith("housemate:"):
         return f"`session home welcome {choice_id.removeprefix('housemate:')}`"
     if choice_id == "refuse" or choice_id in state.opening_gods:

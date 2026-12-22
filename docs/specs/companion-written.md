@@ -96,7 +96,7 @@ In run `main`, 22 turns moved the calendar 735 minutes, about 33 a turn (sum of 
 
 ## Slices
 
-One build, one PR: J1 to J6. It waits on S6c, whose changes to `companion.py` and `state.py` overlap.
+One build, one PR: J1 to J6. S6c is merged (D-181): when a written person joins, a beast waits, as for anyone.
 
 - **The owner tries:** following word of someone, and the first step with them.
 - **Content:** **(form)** four people, one for each style and one more, all adults, from more than one of canon's peoples, written by Claude and read by a reviewer agent for quality, content limits (D-016) and conflicts with secret, sealed and arc text.

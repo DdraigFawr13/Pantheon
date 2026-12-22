@@ -237,9 +237,26 @@ def test_mf_s6_companion_row_draws_every_field_and_sends_the_order_with_the_move
     row = html[start : html.index("function renderFight(", start)]
     for field in ("a.name", "a.style", "a.hits_left", "a.state", "a.orders", "o.label", "now.next", "o.on"):
         assert field in row
-    assert "`${message}; companion: ${told}`" in html and "version: screen.version" in row
+    assert "`; companion: ${told}`" in html and "version: screen.version" in row
     people = html[html.index('const people = card("People"') :]
     assert "n.companion" in people and "n.gone" in people and '"With you"' in people
+
+
+def test_mf_s6c_the_page_draws_a_beast_and_a_class_trait() -> None:
+    """D-181: the naming card, the People entry's one button, and the trait that goes along with a move."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    row = html[html.index("function allyRow(a)") : html.index("function renderFight(")]
+    for field in ("a.up", "a.trait.label", "a.trait.does", "a.trait.on"):
+        assert field in row
+    assert "`; ally trait: ${trait}`" in html
+    assert (
+        '`Pantheon beast: name "${name}"`' in html
+        and "mustName ? s.talent_naming : s.beast_naming || s.talent_naming" in html
+    )
+    assert "CSS.escape(sentMsg)" in html  # A name is sent in quotes, which once broke the selector.
+    people = html[html.index('const people = card("People"') :]
+    for part in ("n.is_beast", "n.waiting", "`Pantheon beast: ${n.beast.do}`"):
+        assert part in people
 
 
 def test_mf_s9_the_vow_card_and_journal_draw_what_the_engine_fills_in() -> None:
