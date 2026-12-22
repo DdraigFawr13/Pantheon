@@ -30,6 +30,13 @@ _MAX_HOOKS_SHOWN = 12
 _MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
 SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length (D-052, amended by D-162).
 SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
+# What each violence level tells the narrator (ENG-14); the fixed content limits are in the prompt.
+VIOLENCE = {
+    "low": "People are hurt and die, but a wound is named, never described. No blood beyond a mention.",
+    "moderate": "Wounds, blood and pain in a plain sentence, then the story moves on.",
+    "graphic": "Wounds may be described in full where the scene earns it. "
+    "The fixed content limits still hold.",
+}
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
     f"[Narrator: write the scene once: {SCENE_LENGTH}, third person, past tense, close on the character, in "
@@ -420,9 +427,9 @@ def assemble(
     `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn, already
     trimmed to the budget with `recent` (`pantheon.memory.budget.fit`). They change from turn to turn, so
     they go in the latest message, after the recent turns, and the system blocks stay cached (D-086).
+    `violence` is the config's level, for a save that holds none (ENG-14).
     """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
-    template = template.replace("`config.gameplay.violence`", f'the "{violence}" setting')
     template = template.replace("{{scene_length}}", SCENE_LENGTH)
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
@@ -436,16 +443,23 @@ def assemble(
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
     messages.append(
-        {"role": "user", "content": budget.latest(memory, latest_rest(state, world, player_input))}
+        {"role": "user", "content": budget.latest(memory, latest_rest(state, world, player_input, violence))}
     )
     return system, messages
 
 
-def latest_rest(state: GameState, world: World, player_input: str) -> str:
+def violence_line(state: GameState, default: str) -> str:
+    """The run's violence level and what it means, or the config's `default` when the save holds none."""
+    level = state.violence or default
+    return f"[Violence: {level}. {VIOLENCE[level]}]"
+
+
+def latest_rest(state: GameState, world: World, player_input: str, violence: str = "moderate") -> str:
     """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
 
     Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
     """
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
-    return f"[Character sheet: {sheet}]\n[Due: {due}]\n\nThe player: {player_input}\n\n{REMINDER}"
+    told = violence_line(state, violence)
+    return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\nThe player: {player_input}\n\n{REMINDER}"
