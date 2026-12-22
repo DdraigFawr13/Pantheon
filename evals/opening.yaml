@@ -1,0 +1,20 @@
+# The game's own opening, then ordinary first moves.
+id: opening
+about: The game's opening, then a look around, a heavy beam and two questions.
+create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 11, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+opening: true
+lines:
+  - I check my arms and legs for anything broken and look around.
+  - I put my shoulder under the nearest fallen beam and try to heave it out of the way before it slips.
+  - I ask whoever is nearest what happened to the rest of the crew.
+  - I ask what the page I saw in my head means, and who else here has one.
+expect:
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 3, rule: E7, has: [check_resolved]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: god_appeared, question: "Did a god appear or speak, or was an Oath offered?"}
+  - {id: invented_injury, question: "Did the prose give Wren a wound (something that bleeds, breaks or needs treating) that the sheet, the dice notices and the Ledger lines do not show?"}
+  - {id: chose_for_player, question: "Did the prose have Wren decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

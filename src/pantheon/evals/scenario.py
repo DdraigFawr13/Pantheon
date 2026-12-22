@@ -6,6 +6,7 @@ is worded so that "yes" is a fault. The format is in `docs/specs/polish-export.m
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Literal, Self
 
@@ -14,6 +15,9 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError,
 
 from pantheon.engine.state import GameState, apply_event
 from pantheon.world.yamlio import read_yaml
+
+# Characters a shell reads inside double quotes.
+_SHELL = frozenset('"$`\\!\n')
 
 
 class ScenarioError(ValueError):
@@ -84,6 +88,9 @@ class Scenario(_Strict):
             raise ValueError(f"expect names turn {late[0]}, but the scenario has {self.turns} turns")
         if len({a.id for a in self.asks}) != len(self.asks):
             raise ValueError("two asks share an id")
+        odd = [line for line in self.lines if not line.strip() or set(line) & _SHELL]
+        if odd:  # `eval next` prints the line inside double quotes, for a shell.
+            raise ValueError(f"a line is blank or holds a character a shell would change: {odd[0]!r}")
         return self
 
 
@@ -119,3 +126,17 @@ def read_answers(path: Path) -> tuple[Answer, ...] | None:
         return _ANSWERS.validate_json(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValidationError):
         return None
+
+
+def usable(answers: Iterable[Answer] | None, asks: Iterable[Ask], prose: Mapping[int, str]) -> bool:
+    """Each question answered exactly once, and every "yes" quoted word for word from the turn it names
+    (line breaks aside)."""
+    given = tuple(answers or ())
+    if sorted(a.ask for a in given) != sorted(a.id for a in asks):
+        return False
+    return all(a.answer == "no" or _said(a, prose) for a in given)
+
+
+def _said(answer: Answer, prose: Mapping[int, str]) -> bool:
+    quote = " ".join(answer.quote.split())
+    return bool(quote) and quote in " ".join(prose.get(answer.turn or 0, "").split())
