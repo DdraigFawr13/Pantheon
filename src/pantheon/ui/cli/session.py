@@ -76,7 +76,7 @@ from pantheon.engine.progression import (
 )
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Creature, Foe, GameState, renown_cost, xp_to_next
+from pantheon.engine.state import STATS, VIOLENCE_LEVELS, Creature, Foe, GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -95,7 +95,15 @@ from pantheon.engine.tools import (
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
-from pantheon.narrator.assemble import REMINDER, assemble, due_material, latest_rest, state_view
+from pantheon.narrator.assemble import (
+    REMINDER,
+    VIOLENCE,
+    assemble,
+    due_material,
+    latest_rest,
+    state_view,
+    violence_line,
+)
 from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
@@ -168,6 +176,7 @@ SCREEN_STEPS = frozenset(
         "fuse",
         "pick",
         "absorb",
+        "set",
     ]
 )
 _RECENT_SHOWN = 2
@@ -621,6 +630,7 @@ class Session:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world))}]")
+        out(escape(violence_line(state, self.config.violence)))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(REMINDER)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -636,7 +646,7 @@ class Session:
         """
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
-        rest = latest_rest(state, self.world, pending.player_input)
+        rest = latest_rest(state, self.world, pending.player_input, self.config.violence)
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
@@ -1412,6 +1422,15 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def set_violence(self, level: str) -> None:
+        """`session set violence <level>`: the narrator is told from the next turn on (ENG-14)."""
+        self.no_pending()
+        sim = self.command_sim()
+        if sim.state.violence != level:
+            sim.emit("settings_set", {"violence": level})
+            self.commit_commands(sim)
+        self.console.print(f"Violence is now {level}. {VIOLENCE[level]}")
+
     def gear(self, verb: str, what: str) -> None:
         """Player commands for gear: use a consumable, equip a weapon or armour, or take one off (D-047)."""
         self.no_pending()
@@ -1660,6 +1679,10 @@ class Session:
             "stats": {s: state.stats[s] for s in STATS},
             "affinities": {data.affinities.label(a): r for a, r in state.affinities.items()},
             "ruleset": state.ruleset,
+            "settings": {  # The values in force: the run's own, or the config's for an older save.
+                "permadeath": self.config.permadeath if state.permadeath is None else state.permadeath,
+                "violence": state.violence or self.config.violence,
+            },
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
@@ -1959,6 +1982,12 @@ class Session:
         out("  age 16 to 30; a debt: a sum, a favour or a name owed, and to whom")
         out("  People with a choice of affinity or stat: `session create` lists them if needed.")
         out(f"  --unwritten to close the Ledger at the Awakening. {UNWRITTEN_WARNING}")
+        out("  --permadeath on: the first death is final. Off: a death is a Reckoning, the fourth final.")
+        out("  It is fixed once the character is created.")
+        out(
+            f"  --violence {', '.join(VIOLENCE_LEVELS)}: how wounds are told. "
+            "`session set violence` changes it."
+        )
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
 
     def create(self, args: argparse.Namespace) -> None:
@@ -2004,6 +2033,10 @@ class Session:
             create_character(sim, choices)
         except (Rejected, ValueError, KeyError) as exc:
             raise SessionError(f"Character not created: {exc}") from exc
+        permadeath = self.config.permadeath if args.permadeath is None else args.permadeath == "on"
+        sim.emit(
+            "settings_set", {"permadeath": permadeath, "violence": args.violence or self.config.violence}
+        )
         self.db.commit_events(tid, 0, sim.events, rng.state())
         self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         if args.unwritten:
@@ -2013,7 +2046,7 @@ class Session:
     # The canon prefix and tool fields, read once per session.
 
     def prompt(self) -> None:
-        system, _ = assemble(self.state(), self.world, [], "", self.config.violence)
+        system, _ = assemble(self.state(), self.world, [], "")
         for block in system:
             self.console.print(escape(block["text"]), soft_wrap=True)
 
@@ -2123,6 +2156,11 @@ def add_parser(sub: Any) -> None:
     create.add_argument(
         "--ruleset", choices=("classes", "affinity"), default="classes", help="affinity: no class (D-136)"
     )
+    create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
+    create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
+    settings = steps.add_parser("set", help="change the violence level between turns (ENG-14)")
+    settings.add_argument("setting", choices=("violence",))
+    settings.add_argument("level", choices=VIOLENCE_LEVELS)
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
@@ -2273,6 +2311,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.choose("offer", f"{args.oath}:{args.pick}" if args.pick else args.oath)
         case "refuse":
             session.choose("offer", f"refuse:{args.oath}")
+        case "set":
+            session.set_violence(args.level)
         case "trial":
             session.trial()
         case "foresee":

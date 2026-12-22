@@ -20,6 +20,7 @@ max_tool_retries = 2
 # Example: "<model id>" = { input = 0.0, cached_input = 0.0, output = 0.0 }
 
 [gameplay]
+# These two set what a new run starts with; the run then keeps its own (ENG-14).
 permadeath = false
 violence = "moderate"     # low | moderate | graphic
 seed = 0                  # 0 = random per new timeline

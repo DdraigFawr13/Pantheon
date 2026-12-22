@@ -8,7 +8,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pantheon.engine.state import VIOLENCE_LEVELS
+
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class ConfigError(ValueError):
+    """A setting in config.toml that the game does not know."""
 
 
 @dataclass(frozen=True)
@@ -54,6 +60,11 @@ def load_config(path: Path | None = None) -> Config:
     paths = raw.get("paths", {})
     gameplay = raw.get("gameplay", {})
     models = raw.get("models", {})
+    violence = str(gameplay.get("violence", "moderate"))
+    if violence not in VIOLENCE_LEVELS:
+        raise ConfigError(
+            f"violence in {path.name} is {violence!r}; use one of {', '.join(VIOLENCE_LEVELS)}."
+        )
     budget = raw.get("budget", {})
     return Config(
         world_dir=ROOT / paths.get("world_dir", "world"),
@@ -67,7 +78,7 @@ def load_config(path: Path | None = None) -> Config:
         max_tool_retries=int(budget.get("max_tool_retries", 2)),
         scenes_per_chapter=int(budget.get("scenes_per_chapter", 10)),
         max_input_tokens_per_turn=int(budget.get("max_input_tokens_per_turn", 20_000)),
-        violence=str(gameplay.get("violence", "moderate")),
+        violence=violence,
         permadeath=bool(gameplay.get("permadeath", False)),
         raw=raw,
     )

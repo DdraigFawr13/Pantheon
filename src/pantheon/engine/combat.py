@@ -780,7 +780,8 @@ def injure_stat(sim: Simulation, stat: str, reason: str) -> None:
 def _die(sim: Simulation) -> None:
     state, table = sim.state, sim.rules.data.combat
     count = state.reckonings + 1
-    if sim.rules.permadeath or count >= table.final_reckoning:
+    permadeath = sim.rules.permadeath if state.permadeath is None else state.permadeath
+    if permadeath or count >= table.final_reckoning:
         sim.emit("died", {"reckonings": state.reckonings})
         if state.fight is not None:
             sim.emit("fight_ended", {"result": "death"})

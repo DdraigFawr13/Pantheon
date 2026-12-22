@@ -333,8 +333,13 @@ class Deeds(BaseModel):
     waiting: list[str] = Field(default_factory=list)  # Titles earned and not yet announced, oldest first.
 
 
+VIOLENCE_LEVELS = ("low", "moderate", "graphic")
+
+
 class GameState(BaseModel):
     created: bool = False
+    permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
+    violence: str | None = None
     name: str = ""
     people: str = ""
     origin: str = ""
@@ -580,6 +585,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.standing = dict(payload["standing"])
             state.keepsakes = list(payload.get("keepsakes", []))
             state.ruleset = payload.get("ruleset", "classes")
+        case "settings_set":  # Either key may be missing (ENG-14).
+            state.permadeath = payload.get("permadeath", state.permadeath)
+            state.violence = payload.get("violence", state.violence)
         case "affinity_values_set":  # The rite (MA.S1): hidden values live only here and in state.
             state.affinity_values = dict(payload["values"])
             state.affinity_start = dict(payload["start"])
