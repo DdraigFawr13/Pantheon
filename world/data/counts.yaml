@@ -1,0 +1,3 @@
+# Numbers a fight builds up and spends (MP.S1, D-180; docs/specs/play-types.md). A `charge` signature adds to one
+# and a `release` spends it (effects.yaml); it holds at most `max` and ends with the fight. `one` is how one reads.
+icicle: {name: Icicles, one: icicle, max: 3}
