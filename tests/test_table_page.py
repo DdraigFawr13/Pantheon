@@ -252,3 +252,32 @@ def test_mf_s9_the_vow_card_and_journal_draw_what_the_engine_fills_in() -> None:
     journal = html[html.index('const vows = card("Your vows"') : html.index('const hooks = card("Threads"')]
     for field in ("v.words", "v.needs", "v.done", "v.of", "v.count", "v.pays", "v.heard"):
         assert field in journal
+
+
+def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
+    """D-178: the page shows the engine's strings, sends the two picks and decides nothing."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    for part in (
+        'id="week"',
+        'tag: "WEEK", odds: s.week.hint',
+        "renderWeek(s.week, blocked);",
+        '"Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; ")',
+        '"Choose two. A third tap swaps out the first."',
+        '"Take the week"',
+        '"Not now"',
+    ):
+        assert part in html
+    box = html[html.index("function renderWeek(w, blocked)") : html.index("let clashPick")]
+    for field in (
+        "w.title",
+        "w.cost",
+        "w.warns",
+        "w.picks",
+        "p.name",
+        "p.off || p.gives",
+        "p.targets",
+        "p.ask",
+    ):
+        assert field in box
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert 'Pantheon week: <picks>` (→ `session week "<picks>" --go`' in skill

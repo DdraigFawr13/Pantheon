@@ -23,8 +23,9 @@ def level_bonus(state: GameState, data: GameData) -> tuple[str, int]:
     return (f"{(state.profession or '').capitalize()} level {state.profession_level}", amount)
 
 
-def _trade(sim: Simulation, what: str) -> Trade:
-    state, crafts = sim.state, sim.rules.data.crafts
+def trade_for(state: GameState, data: GameData, what: str) -> Trade:
+    """The character's trade, or why they cannot work at it now."""
+    crafts = data.crafts
     if state.fight is not None:
         raise Rejected(f"nobody can {what} in a fight")
     rifts.no_rest(state, what)
@@ -38,8 +39,12 @@ def _trade(sim: Simulation, what: str) -> Trade:
 
 def plan_craft(sim: Simulation, recipe_id: str) -> tuple[Recipe, Trade]:
     """Every refusal before anything is rolled or spent (ENG-02)."""
-    trade = _trade(sim, "craft")
-    state, data = sim.state, sim.rules.data
+    return recipe_for(sim.state, sim.rules.data, recipe_id)
+
+
+def recipe_for(state: GameState, data: GameData, recipe_id: str) -> tuple[Recipe, Trade]:
+    """A recipe the character could make now, or why not."""
+    trade = trade_for(state, data, "craft")
     recipe = data.crafts.recipe_of(recipe_id.strip().lower())
     if recipe is None:
         own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
@@ -91,10 +96,15 @@ def finish_craft(sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str)
 
 
 def plan_gather(sim: Simulation) -> tuple[Gathering, Trade]:
-    trade = _trade(sim, "gather")
-    found = sim.rules.data.crafts.gathering_of(sim.state.profession)
+    return gathering_for(sim.state, sim.rules.data)
+
+
+def gathering_for(state: GameState, data: GameData) -> tuple[Gathering, Trade]:
+    """What the character could gather now, or why not."""
+    trade = trade_for(state, data, "gather")
+    found = data.crafts.gathering_of(state.profession)
     if found is None:
-        raise Rejected(f"a {sim.state.profession} does not gather; gathering is for gathering professions")
+        raise Rejected(f"a {state.profession} does not gather; gathering is for gathering professions")
     return found, trade
 
 

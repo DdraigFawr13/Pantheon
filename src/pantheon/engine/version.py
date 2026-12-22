@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.68"  # D-182: a foe with a grudge is never promised back
+RULES_VERSION = "2026.12.69"  # MF.S10, D-178: a week between adventures; `train` is 3 days a call
 SCHEMA_VERSION = 4

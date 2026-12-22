@@ -202,7 +202,8 @@
    "role": "rival, Wildblood",
    "tier": 1,
    "disposition": "neutral",
-   "turn": 1
+   "turn": 1,
+   "region": "ford_reaches"
   }
  ],
  [

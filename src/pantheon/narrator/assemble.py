@@ -25,12 +25,13 @@ from pantheon.engine import (
     titles,
     trust,
     vows,
+    weeks,
 )
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
-from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
 from pantheon.engine.tools import known_weave_rows, weavable
 from pantheon.engine.traits import trait_of
 from pantheon.engine.wayback import way_back
@@ -303,7 +304,14 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
     return lines
 
 
-def due_material(state: GameState, world: World) -> str:
+def _lead(hook: Hook) -> str:
+    """The lead a week left on a thread and the character has not used (MF.S10)."""
+    if not hook.lead:
+        return ""
+    return f" The character holds a lead on it: a request_check that acts on it takes follows: {hook.id}."
+
+
+def due_material(state: GameState, world: World, turn: int | None = None) -> str:
     assert world.data is not None
     lines = []
     if not state.offer_resolved:
@@ -366,15 +374,16 @@ def due_material(state: GameState, world: World) -> str:
             f"Way back: {thread.id}, {thread.line}. Exactly one suggested action leads toward it in the "
             f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
         )
+    lines += weeks.lines(state, world.data, turn)
     open_hooks = [h for h in state.hooks if not h.resolved]
-    shown = open_hooks[-_MAX_HOOKS_SHOWN:]
+    shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
-        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}."
+        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}.{_lead(h)}"
         for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
     ]
     lines += [
-        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}."
+        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}.{_lead(h)}"
         for h in shown
         if h.due_day is None
     ]
@@ -456,6 +465,7 @@ def assemble(
     violence: str = "moderate",
     *,
     memory: str = "",
+    turn: int | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
 
@@ -477,7 +487,7 @@ def assemble(
     messages: list[dict[str, Any]] = []
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
-    latest = latest_rest(state, world, player_input, violence, recent)
+    latest = latest_rest(state, world, player_input, violence, recent, turn=turn)
     messages.append({"role": "user", "content": budget.latest(memory, latest)})
     return system, messages
 
@@ -494,13 +504,15 @@ def latest_rest(
     player_input: str,
     violence: str = "moderate",
     recent: Sequence[tuple[str, str]] = (),
+    *,
+    turn: int | None = None,
 ) -> str:
     """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
 
     Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
     """
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
-    due = due_material(state, world)
+    due = due_material(state, world, turn)
     told = violence_line(state, violence)
     asked = f"The player: {player_input}\n\n{reminder(recent)}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

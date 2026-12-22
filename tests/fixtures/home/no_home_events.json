@@ -140,7 +140,8 @@
 "role": "rival, Greenwarden",
 "tier": 1,
 "disposition": "neutral",
-"turn": 0
+"turn": 0,
+"region": "ford_reaches"
 }
 ],
 [
@@ -525,7 +526,8 @@
 "role": "rival, Greenwarden",
 "tier": 1,
 "disposition": "neutral",
-"turn": 0
+"turn": 0,
+"region": "ford_reaches"
 }
 ],
 [

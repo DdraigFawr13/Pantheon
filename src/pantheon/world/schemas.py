@@ -939,6 +939,19 @@ class HomeRules(_Strict):
         return next((r for r in self.rooms if r.id == room_id), None)
 
 
+class Weeks(_Strict):
+    """Time between adventures: how long a week is and what it costs and gives (`weeks.yaml`, MF.S10, D-178)."""
+
+    gap_turns: int = Field(gt=0)  # Turns from one week to the next, and before the first.
+    days: int = Field(gt=0)
+    bed_cp: int = Field(ge=0)  # A whole week's bed and board; a cut week pays for its days.
+    work_cp_a_day: int = Field(ge=0)  # At Tier 1; rewards scale it above.
+    trade_tries: int = Field(gt=0)
+    cut_trade_tries: int = Field(gt=0)  # In a week a foe cuts short.
+    lead_bonus: int = Field(ge=0)  # On the next check that follows a thread a week led.
+    xp: str  # A reward kind of rewards.yaml, once a week.
+
+
 JobKind = Literal["hunt", "rift", "find", "road", "puzzle"]
 
 
@@ -1383,6 +1396,7 @@ class GameData(_Strict):
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
     home: HomeRules | None = None
+    weeks: Weeks | None = None  # MF.S10; None in canon without them: there is no week to take.
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
     rift_themes: tuple[RiftTheme, ...] = ()
 

@@ -133,6 +133,7 @@ def _remembered(sim: Simulation, grudge: Grudge) -> None:
                 "tier": grudge.tier,
                 "disposition": "hostile",
                 "turn": sim.turn,
+                "region": sim.state.region,
             },
         )
         person = sim.state.npcs[-1]

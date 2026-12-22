@@ -60,6 +60,7 @@ class Hook(BaseModel):
     companion_step: int | None = None  # `who`'s own story, this step of it (MF.S6b, `engine/companion.py`).
     tests_vow: int | None = None  # A chance or a temptation about this vow of the player's own (MF.S9).
     at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
+    lead: bool = False  # A week followed it up: the next check that follows it gets a bonus (MF.S10).
 
     @property
     def oath_hook(self) -> bool:
@@ -127,6 +128,7 @@ class Npc(BaseModel):
     cares: str = ""
     cannot_stand: str = ""
     story: OwnStory | None = None
+    region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
 
     @model_validator(mode="before")
     @classmethod
@@ -479,6 +481,18 @@ class Home(BaseModel):
     housemates: list[Housemate] = Field(default_factory=list)  # `max_housemates` at most.
 
 
+class Week(BaseModel):
+    """The last week the player spent (MF.S10, D-178, `engine/weeks.py`)."""
+
+    turn: int  # The turn that tells it; the next week waits `gap_turns` from here.
+    day: int  # The day it began.
+    town: str
+    days: int
+    cut_by: str | None = None  # The foe with a grudge whose arrival ended it early.
+    npc: str | None = None  # Who it was spent with.
+    lines: list[str] = Field(default_factory=list)  # What it brought, for the narrator.
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -595,6 +609,7 @@ class GameState(BaseModel):
     home: Home | None = None  # The one home owned (MF.S8, D-176).
     rested: bool = False  # Slept at home: the next check outside a fight gets its bonus.
     housemate_offer: HousemateOffer | None = None
+    week: Week | None = None  # MF.S10; absent from older saves.
     jobs_made: int = 0  # Jobs ever posted; numbers the next one.
     last_job: str | None = None  # The template of the last job closed: never the next one posted.
     small_rifts: list[SmallRift] = Field(default_factory=list)  # Open ones.
@@ -1255,6 +1270,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.hooks.append(Hook(**payload))
             if payload.get("burden_test"):  # The next test is due test_every_days from here (Oath S5).
                 state.tested_on[payload["burden_test"]] = state.day
+        case "week_spent":
+            state.week = Week(**payload)
+        case "lead_found" | "lead_spent":
+            next(h for h in state.hooks if h.id == payload["hook_id"]).lead = type_ == "lead_found"
         case "hook_closed":
             next(h for h in state.hooks if h.id == payload["hook_id"]).resolved = True
         case "hook_due":
