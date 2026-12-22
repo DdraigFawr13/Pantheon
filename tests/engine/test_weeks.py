@@ -13,7 +13,7 @@ from pantheon.engine.commands import allocate_point, choose_profession
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.preview import chance
 from pantheon.engine.progression import pick_skill, rank_cap
-from pantheon.engine.state import Companion, GameState, Grudge, Home, Housemate, Job, Npc, replay
+from pantheon.engine.state import Beast, Companion, GameState, Grudge, Home, Housemate, Job, Npc, replay
 from pantheon.engine.talents import choose_talent
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import check_preview, tool_definitions
@@ -672,6 +672,16 @@ def test_warnings_name_what_the_week_would_miss() -> None:
         assert any(words.lower() in line.lower() for line in lines), words
     assert weeks.HIDDEN not in lines
     weeks.spend(sim, "work; train lore")  # Taking it anyway is allowed.
+
+
+def test_a_lost_beast_is_named_unless_it_finds_its_own_way() -> None:
+    sim = ready()
+    sim.state.beast = Beast(kind="a grey wolf", way="x", since_day=0, name="Ash")
+    sim.state.companion = Companion(beast=True, style="x", since_day=0, search_until=6)
+    assert any("Ash can be found until" in w for w in card(sim)["warns"])
+    assert DATA.companions is not None
+    sim.state.beast.tricks = [n for n, trick in DATA.companions.tricks.items() if trick.returns]
+    assert sim.state.beast.tricks and card(sim)["warns"] == []
 
 
 def test_a_deadline_on_the_last_day_is_not_missed() -> None:

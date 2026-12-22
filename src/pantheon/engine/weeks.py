@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
-from pantheon.engine import affinity, grudges, home, jobs, professions, rifts, tools, trust
+from pantheon.engine import affinity, companion, grudges, home, jobs, professions, rifts, tools, trust
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -476,10 +476,12 @@ def warnings(state: GameState, data: GameData, days: int) -> list[str]:
         if oath is not None and lapses < end:
             god = next(g.name for g in data.gods if g.id == oath.god)
             out.append(f"{god}'s offer of the {oath.name} lapses after {day_and_month(lapses)}.")
-    held = state.companion
-    if held is not None and held.search_until is not None and held.search_until < end:
-        name = next(n.name for n in state.npcs if n.id == held.npc)
-        out.append(f"{name} can be found until {day_and_month(held.search_until)}. You would be too late.")
+    held, side = state.companion, companion.beside(state)
+    if side is not None and held is not None and held.search_until is not None and held.search_until < end:
+        returns = side.person is None and any(t.returns for t in companion.tricks_of(state, data))
+        if not returns:  # A beast that finds its way back is never lost.
+            until = day_and_month(held.search_until)
+            out.append(f"{side.name} can be found until {until}. You would be too late.")
     named, hidden = _clock_warnings(state, data, days)
     out += named
     for arc in data.arcs:

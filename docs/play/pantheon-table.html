@@ -329,6 +329,9 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .foe.ally .intent::before { content: "Next ▸ "; color: var(--stam); }
 .orders { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
 .orders button { min-height: 44px; font: 600 .95rem/1.2 var(--prose); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; }
+.orders button.wide { grid-column: 1 / -1; }
+.orders button.wide small { display: block; font: .88rem/1.3 var(--prose); color: var(--muted); }
+.person .orders { grid-template-columns: 1fr; margin-top: 8px; }
 .orders button[aria-pressed="true"] { border-color: var(--stam); box-shadow: inset 0 0 0 1px var(--stam); }
 .person .with { font: .95rem/1.45 var(--prose); }
 .person .with b { font-weight: 600; }
@@ -591,7 +594,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
-    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
+    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
       const row = choiceRow({ label: s.week.label, tag: "WEEK", odds: s.week.hint, n: null }, "week");
       const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);
@@ -601,7 +604,8 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     renderWeek(s.week, blocked);
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
     renderClash(s.oath_clash, groups.length > 0 || !!s.retired);
-    const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
+    const mustName = s.talent_naming && !s.talent_naming.optional, toName = mustName ? s.talent_naming : s.beast_naming || s.talent_naming;
+    const naming = renderNaming(toName, blocked) && mustName; // Only a Talent's first name holds up play.
     $("actions").hidden = blocked || naming || !choices.children.length;
     // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
     $("own").querySelector("input").placeholder = s.ruleset === "affinity" && s.fight ? "What do you do? Or reshape a spell." : "What do you do?";
@@ -753,11 +757,11 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     else if ($("sent").nextSibling !== box) $("sent").after(box);
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
-    const sub = t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
-    box.append(el("h2", null, t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
-    box.append(el("div", "talentrule", t.rule));
+    const sub = t.beast ? `It goes by “${t.kind}” until you name it; play on meanwhile.` : t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
+    box.append(el("h2", null, t.beast ? "Name your beast" : t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
+    if (t.rule) box.append(el("div", "talentrule", t.rule));
     const row = el("form", "namerow"); row.autocomplete = "off";
-    const input = el("input"); input.value = t.name; input.maxLength = 40; input.setAttribute("aria-label", "Your Talent's name");
+    const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : "Your Talent's name");
     const go = el("button", "primary", t.optional ? "Rename" : "Name it"); go.type = "submit"; go.classList.add("go");
     const err = el("div", "err");
     row.addEventListener("submit", (ev) => {
@@ -765,7 +769,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       const name = input.value.trim();
       if (!/^[\p{L}' -]{2,40}$/u.test(name) || !/\p{L}/u.test(name)) { err.textContent = "Use 2 to 40 letters, spaces, apostrophes or hyphens."; return; }
       err.textContent = "";
-      send(`Pantheon choose: talent_name "${name}"`, go);
+      send(t.beast ? `Pantheon beast: name "${name}"` : `Pantheon choose: talent_name "${name}"`, go);
     });
     row.append(input, go); box.append(row, el("div", "sub", "2 to 40 letters; spaces, apostrophes and hyphens are fine."), err);
     if (t.optional) {
@@ -955,7 +959,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const confirm = $("due").querySelector(".confirm");
     if (confirm && choosing) confirm.textContent = "Sent ✓";
     // A pressed Go or Back off shows "Sent ✓" and the other button goes (D-082 (9)).
-    const answer = on ? $("preview").querySelector(`button[data-msg="${sentMsg}"]`) : null;
+    const answer = on ? $("preview").querySelector(`button[data-msg="${CSS.escape(sentMsg)}"]`) : null;
     $("preview").classList.toggle("locked", !!answer);
     $("preview").querySelectorAll("button").forEach((b) => { b.classList.toggle("chosen", b === answer); if (answer) b.disabled = true; });
     if (answer) answer.textContent = sentMsg === "Pantheon go" ? "Sent ✓ Rolling" : "Sent ✓ Backing off";
@@ -969,7 +973,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 
   async function send(message, button, label) {
     if (!comments || busy()) return;
-    const told = message.startsWith("Pantheon move:") && orderNow(), text = told ? `${message}; companion: ${told}` : message;
+    const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow(), text = message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "");
     const mine = (sentAt = screen ? screen.version : 0);
     sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     status("Sending…");
@@ -1065,22 +1069,33 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   // MF.S6: an order for the companion goes along with the next move, so it never adds a wait (D-170).
   let order = null; // The act tapped, and the screen it was tapped on: a new screen forgets it.
   function orderNow() { return order && screen && screen.fight && order.version === screen.version ? order.id : null; }
+  // MF.S6c: the class trait's button beside a companion goes along with the next move too (D-181).
+  let traitTap = null;
+  function traitNow() { return traitTap && screen && screen.fight && traitTap.version === screen.version ? traitTap.id : null; }
   function allyRow(a) {
     const row = el("div", "foe ally"), next = el("span", "intent");
     row.append(el("span", "fname", a.name), el("span", "pips", "●".repeat(a.hits_left)), el("span", "fmeta", a.style), el("span", "fmeta", a.state));
+    if ((a.up || []).length) { const c = el("span", "conds"); a.up.forEach((t) => c.append(el("span", "cond", t))); row.append(c); }
     if (!a.orders.length) return row;
     const orders = el("div", "orders");
     orders.setAttribute("role", "group"); orders.setAttribute("aria-label", `Tell ${a.name}`);
     const show = () => {
       const now = a.orders.find((o) => o.id === orderNow()) || a.orders.find((o) => o.on);
       next.textContent = now.next;
-      [...orders.children].forEach((b, n) => b.setAttribute("aria-pressed", String(a.orders[n] === now)));
+      [...orders.children].forEach((b, n) => { if (a.orders[n]) b.setAttribute("aria-pressed", String(a.orders[n] === now)); });
     };
     a.orders.forEach((o) => {
       const b = el("button", null, o.label); b.type = "button";
       b.addEventListener("click", () => { order = o.on ? null : { id: o.id, version: screen.version }; show(); });
       orders.append(b);
     });
+    if (a.trait) {
+      const b = el("button", "wide", a.trait.label), on = !!a.trait.on; b.type = "button";
+      b.append(el("small", null, a.trait.does));
+      const light = () => b.setAttribute("aria-pressed", String(traitNow() ? traitNow() === "on" : on));
+      b.addEventListener("click", () => { traitTap = traitNow() ? null : { id: on ? "off" : "on", version: screen.version }; light(); });
+      light(); orders.append(b);
+    }
     show(); row.append(next, orders); return row;
   }
 
@@ -1241,13 +1256,22 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     people.append(list((s.cast || []).map((n) => {
       const li = el("li", "person"), head = el("div"), deeds = n.why || [];
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
-      head.append(el("strong", null, n.name), el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
-      if (n.companion) head.append(el("span", "pill", "With you"));
+      head.append(el("strong", null, n.name));
+      if (!n.is_beast) head.append(el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
+      if (n.companion) head.append(el("span", "pill", n.waiting ? "Waiting" : "With you"));
       if (n.past) head.append(el("span", "pill", "Once yours"));
       if (n.gone) head.append(el("span", "pill warn", "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
       if (n.past) li.append(el("div", "past", n.past));
       (n.companion || []).forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
+      if (n.is_beast) { // MF.S6c: a beast has no opinions; one button lets it wait or calls it back.
+        if (n.beast) {
+          const o = el("div", "orders"), b = el("button", null, n.beast.label); b.type = "button";
+          b.addEventListener("click", () => send(`Pantheon beast: ${n.beast.do}`, b));
+          o.append(b); li.append(o);
+        }
+        return li;
+      }
       const why = (rows) => {
         const box = el("ul", "why");
         rows.forEach((d) => {

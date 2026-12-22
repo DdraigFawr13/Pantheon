@@ -15,7 +15,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from pantheon.engine import (
     affinity,
+    ally_parts,
     arcs,
+    beasts,
     bestiary,
     companion,
     effects,
@@ -311,6 +313,18 @@ class OfferCompanion(_Args):
     )
     cannot_stand: CannotStand | None = Field(
         default=None, description="What they can't stand. Needed the first time."
+    )
+
+
+class OfferBeast(_Args):
+    """An animal in the scene would bond with the character for good; the game asks the player to say yes.
+
+    Only when the due material says a beast may bond, and with a kind that fits the place. It fights beside
+    the character as a companion does, and only one companion or beast is along at a time."""
+
+    kind: str = Field(description="What animal it is, such as marsh wolf. No name: the player names it.")
+    way: Literal["fang", "hide"] = Field(
+        description="How it fights: fang strikes, hide takes blows meant for the character."
     )
 
 
@@ -706,6 +720,11 @@ class FightMove(_Args):
         default=None,
         description="Only when the player tells their companion what to do; it lasts until changed.",
     )
+    ally_trait: bool | None = Field(
+        default=None,
+        description="Only when the player calls on the class trait that helps their companion, as the due "
+        "material names it: true uses it with this move (or turns Bulwark on), false turns Bulwark off.",
+    )
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
@@ -900,6 +919,7 @@ def _check_request(
                 *_speciality_bonus(state, data, args, category),
                 *trust.ask_bonus(state, args.asks),
                 *lead,
+                *beasts.check_bonus(state, data, category),
                 *extra,
             ]
         ),
@@ -1668,6 +1688,10 @@ def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
     return companion.offer(sim, args.npc, args.style, args.cares, args.cannot_stand)
 
 
+def _offer_beast(sim: Simulation, args: OfferBeast) -> dict[str, Any]:
+    return beasts.offer(sim, args.kind, args.way)
+
+
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
     return home.offer(sim, args.npc, args.room)
 
@@ -2266,7 +2290,12 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         _weave_skill(state, data, args.skill, args.weave)
     used = skill_data(state, data, args.skill)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
-    if used is not None and used.form == "mend" and not state.wounds:
+    if (
+        used is not None
+        and used.form == "mend"
+        and not state.wounds
+        and not ally_parts.helps(state, data, used)
+    ):
         raise Rejected("HP is full; there is nothing to mend")
     difficulty, tier = move_terms(state, data, args.move, args.target, used.form if used else None)
     if args.move == "study":
@@ -2572,12 +2601,16 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         companion.check_order(sim, args.order)
     woven = None
     price = _skill_cost(state, sim.rules.data, args) if args.skill is not None else (None, 0, 0)
+    if args.ally_trait is not None:
+        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
     plain = skill_data(state, sim.rules.data, args.skill)  # A weave never turns a flight into a step.
     if args.weave:
         assert plain is not None
         woven = _weave_cast(sim, plain, args, price[1], price[0])
     if args.order is not None:  # It costs no move, and a refused move gives no order (D-170).
         companion.order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.use_trait(sim, args.ally_trait)
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
         kind = trait.once_per_fight
@@ -2788,10 +2821,14 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     item = _held_consumable(state, sim.rules.data, args.item)
     if args.order is not None:
         companion.check_order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.check_trait(sim, args.ally_trait, args.order)
     use_consumable(sim, item)
     vows.drank(sim, item)
     if args.order is not None:
         companion.order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.use_trait(sim, args.ally_trait)
     return {"item": item.id, **resolve_exchange(sim, "item", None, None)}
 
 
@@ -3186,6 +3223,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "remember_deed": (RememberDeed, _remember_deed),
     "offer_companion": (OfferCompanion, _offer_companion),
+    "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
     "meet_past_character": (MeetPastCharacter, lambda sim, a: past.meet(sim, a.reason)),
     "introduce_location": (IntroduceLocation, _introduce_location),

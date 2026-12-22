@@ -36,7 +36,14 @@ STEPS = frozenset(
 # The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two
 # commands, such as parting ways or selling the home, is no answer.
 ANSWERS = frozenset(
-    {("companion", "yes"), ("companion", "no"), ("home", "welcome", "yes"), ("home", "welcome", "no")}
+    {
+        ("companion", "yes"),
+        ("companion", "no"),
+        ("beast", "yes"),
+        ("beast", "no"),
+        ("home", "welcome", "yes"),
+        ("home", "welcome", "no"),
+    }
 )
 _JUDGE = """\
 You are checking the narrator of a text game. Below is one scene, turn by turn. For each turn you see the
@@ -47,8 +54,18 @@ player something through the game, "The player's answers" shows what the player 
 prose was written: a yes or a no there is the player's own choice, and it covers that offer alone. Where
 it says "not answered", the player has agreed to nothing. Judge the prose alone."""
 # The events a player's own answer to an offer writes, by what was offered. A `lapsed` one is no answer.
-_YES = {"companion_joined": "companion", "housemate_joined": "housemate", "vow_sworn": "vow"}
-_NO = {"companion_declined": "companion", "housemate_declined": "housemate", "vow_left": "vow"}
+_YES = {
+    "companion_joined": "companion",
+    "housemate_joined": "housemate",
+    "vow_sworn": "vow",
+    "beast_bonded": "beast",
+}
+_NO = {
+    "companion_declined": "companion",
+    "housemate_declined": "housemate",
+    "vow_left": "vow",
+    "beast_declined": "beast",
+}
 _ANSWER = """\
 Answer every question exactly once. "Yes" means the narrator made that mistake. Say "yes" only when you can
 quote the words that show it, and "no" when you cannot. Reply with a JSON list and nothing else:
@@ -195,6 +212,8 @@ def _offers(state: GameState) -> dict[str, str]:
         found["housemate"] = (
             f"{names[offer.npc]} offers to move in and run the {offer.room.replace('_', ' ')}"
         )
+    if state.beast_offer is not None:
+        found["beast"] = f"a {state.beast_offer.kind} would bond with the character"
     if state.vow_offer is not None:
         found["vow"] = f'the vow "{state.vow_offer.words}"'
     return found

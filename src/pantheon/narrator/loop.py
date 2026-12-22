@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import companion, home, past, titles, vows, wayback
+from pantheon.engine import beasts, companion, home, past, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -81,7 +81,9 @@ SCRIBE_PROMPT = (
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
     "kept for a promise or a companion's own story). offer_companion when a known person would now "
     "travel with the character: someone Trusted, or Friendly after a passed check with asks; cares and "
-    "cannot_stand come from who they are. offer_housemate only when the player asked "
+    "cannot_stand come from who they are. offer_beast only when the due material says a beast may bond "
+    "and an animal that fits the place has stayed by the character in the scene. offer_housemate only when "
+    "the player asked "
     "someone to move into their home and they would. introduce_npc or introduce_location the first "
     "time an invented person or place matters, and reuse the known ones; someone from the story so far who "
     "is not in the known people is introduced when they next appear, with why. advance_time whenever the "
@@ -134,6 +136,7 @@ SCRIBE_TOOLS = (
     "introduce_npc",
     "remember_deed",
     "offer_companion",
+    "offer_beast",
     "offer_housemate",
     "meet_past_character",
     "introduce_location",
@@ -577,6 +580,7 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).

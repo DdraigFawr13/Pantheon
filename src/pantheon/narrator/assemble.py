@@ -12,7 +12,9 @@ from typing import Any
 
 from pantheon.engine import (
     affinity,
+    ally_parts,
     arcs,
+    beasts,
     bestiary,
     companion,
     grudges,
@@ -417,6 +419,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
+    lines += beasts.lines(state, world.data)
+    lines += ally_parts.lines(state, world.data)
     lines += vows.lines(state, world.data)
     if state.fight is None:
         lines += grudges.lines(state)
