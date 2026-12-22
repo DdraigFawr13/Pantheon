@@ -19,7 +19,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5 are merged; S6 is next and reads S5's trust.
+0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5 are merged. S6 is a draft (`docs/specs/companion.md`, D-170 reserved): builds S6a, S6b, S6c; waits on rounds `spec-approval-companion-1` and `mockup-approval-companion-1`.
 0. **M6 Polish and export** (spec `docs/specs/polish-export.md`, approved 2026-12-22, D-162): S3 (the novel) is merged; next is M6.S1 in a fresh session, then S4, S2, S5. S5 starts with a mock-up.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
