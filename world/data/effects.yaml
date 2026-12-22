@@ -559,3 +559,16 @@
 - {id: own_numbing_air, affinity: frost, name: Numbing Air, kind: spread, params: {condition: chilled, foes: 3}, grows: {}}
 - {id: own_grow_a_fang, affinity: frost, name: Icicle, kind: charge, params: {count: icicle, add: 1}, grows: {}}
 - {id: own_all_teeth, affinity: frost, name: All Teeth, kind: release, params: {count: icicle}, grows: {}}
+# MP.S2 (D-180): the Water and Spirit play types' own signatures. A `stance` has 1 or 2 sides (StanceSide, schemas.py).
+- {id: own_lungful, affinity: tide, name: Lungful, kind: condition, params: {condition: drowning, exchanges: 1}, grows: {}}
+- {id: own_clear_spring, affinity: tide, name: Clear Spring, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 1}}
+- {id: own_round_again, affinity: tide, name: Round Again, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_turn_the_tide, affinity: tide, name: Turn the Tide, kind: stance, params: {sides: [{name: Low Water, gives: {defence: 10, attack: -10}, gain: tide}, {name: High Water, gives: {attack: 5}, spend: tide}]}, grows: {}}
+- {id: own_floodmark, affinity: tide, name: Floodmark, kind: release, params: {count: tide}, grows: {}}
+- {id: own_name_the_guest, affinity: spirit, name: Name the Guest, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_name_the_guest_2, affinity: spirit, name: Name the Guest, kind: ignore_guard, grows: {}}
+- {id: own_aunts_warning, affinity: spirit, name: Aunt's Warning, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_thin, affinity: spirit, name: Thin, kind: slip, params: {blows: 2}, grows: {}}
+- {id: own_cold_hand, affinity: spirit, name: Cold Hand, kind: ignore_guard, grows: {}}
+- {id: own_let_the_bear_in, affinity: spirit, name: Let the Bear In, kind: stance, params: {sides: [{name: Bear, gives: {defence: 10, attack: 5}, bars: [mana]}]}, grows: {}}
+- {id: own_let_the_thief_in, affinity: spirit, name: Let the Thief In, kind: stance, params: {sides: [{name: Thief, gives: {attack: 10}, sure_flee: true, bars: [guard]}]}, grows: {}}

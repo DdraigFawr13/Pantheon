@@ -20,7 +20,19 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, ally_parts, beasts, companion, home, past, talents, titles, vows, weeks
+from pantheon.engine import (
+    affinity,
+    ally_parts,
+    beasts,
+    companion,
+    effects,
+    home,
+    past,
+    talents,
+    titles,
+    vows,
+    weeks,
+)
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -233,6 +245,10 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             "The Ledger opens",
             [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
         )
+    second = ""
+    if road == "affinity":
+        rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
+        second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
     create_character(
         sim,
         CharacterChoices(
@@ -247,6 +263,7 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             innate_affinity=innate,
             unwritten=road == "unwritten",
             ruleset="affinity" if road == "affinity" else "classes",
+            second_affinity=second or None,
         ),
     )
     if affinity.on(sim.state):  # The rite's Ledger line, before the first pick (MA.S1).
@@ -606,13 +623,14 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
     return []  # An order shows on the fight screen.
 
 
-def _hit_reason(p: dict[str, Any]) -> str:
+def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
     """Why a hit was more or fewer (magic S3): the element, a pair, or burning."""
+    losing = {c.id for c in data.conditions if c.effect == "lose_hit"} if data else {"burning", "bleeding"}
     element = {"weak": "weak to {}", "resists": "resists {}"}.get(p.get("element", ""), "")
     said = [
         element.format(p.get("affinity", "")) if element else "",
         p.get("pair", ""),
-        *([p["source"]] if p.get("source") in ("burning", "bleeding") else []),
+        *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
         *(["the Triumph carries on"] if p.get("source") == "carry" else []),
     ]
@@ -1103,7 +1121,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_facet_line(p, data))
             case "foe_hit":
                 lines.append(
-                    f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p)}"
+                    f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
                 )
             case "overspend_rolled":
                 lines.append(f"Overspent {skill(p['skill'])}: Injury risk {odds_band(p['chance'])}")
@@ -1126,6 +1144,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['tag']}[/bold]")
             case "count_changed":
                 lines.append(p["tag"])
+            case "self_effect_ended" if p.get("stance"):  # "The Bear leaves you" (MP.S2).
+                lines.append(f"[bold]{p['tag']}[/bold]")
             case "self_effect_ended":
                 lines.append(f"[bold]{p['tag']}[/bold]: spent")
             case "sustain_used":
@@ -1378,6 +1398,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
+    if on_you := effects.chips(world.data, state.fight):
+        console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:
         shown = f"{ally['state']}) {ally['next']}" if ally["next"] else f"{ally['state']})"

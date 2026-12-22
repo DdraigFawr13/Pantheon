@@ -17,6 +17,7 @@ from pantheon.engine import (
     beasts,
     bestiary,
     companion,
+    effects,
     grudges,
     home,
     jobs,
@@ -347,6 +348,11 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             + "."
             for f in state.fight.standing
         ]
+        stance = effects.stance_of(state.fight)
+        if stance is not None:  # So no suggested move is one it bars (MP.S2).
+            lines.append(
+                f"The character's stance: {effects.chip(world.data, stance)}. Never state its numbers."
+            )
         trait = trait_of(state, world.data)
         if trait is not None:
             spent = "spent" if state.fight.trait_used else "ready"

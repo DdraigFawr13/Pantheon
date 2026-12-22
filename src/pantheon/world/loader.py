@@ -17,7 +17,7 @@ from pantheon.world.companions import StoryError, load_companions, people_proble
 from pantheon.world.feats import FeatError, load_feats
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
+from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Effect, Flag, FlagRegistry, GameData, Stat
 from pantheon.world.yamlio import read_yaml
 
 
@@ -528,6 +528,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
         ]
         if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
+        problems += _stance_problems(data, effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -546,6 +547,27 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
                 problems.append(f"skill {skill.id}: unknown effect {effect_id}")
             elif found.affinity != (skill.affinity or MARTIAL):
                 problems.append(f"skill {skill.id}: effect {effect_id} is {found.affinity}, not its affinity")
+    return problems
+
+
+def _stance_problems(data: GameData, effect: Effect) -> list[str]:
+    """A `stance` has 1 or 2 sides, and each names counts that exist (MP.S2, D-180)."""
+    if effect.kind != "stance":
+        return []
+    sides = effect.params.get("sides")
+    if not isinstance(sides, list) or not 1 <= len(sides) <= 2:
+        return [f"effect {effect.id}: a stance has 1 or 2 sides"]
+    problems = [
+        f"effect {effect.id}: unknown count {count}"
+        for side in sides
+        for count in (side.gain, side.spend)
+        if count is not None and count not in data.counts
+    ]
+    problems += [
+        f"effect {effect.id}: count {side.gain} has no gains words"
+        for side in sides
+        if side.gain in data.counts and not data.counts[side.gain].gains
+    ]
     return problems
 
 

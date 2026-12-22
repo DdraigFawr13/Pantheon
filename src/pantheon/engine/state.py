@@ -395,6 +395,15 @@ class SelfEffect(BaseModel):
     left: int
     params: dict[str, Any] = Field(default_factory=dict)
 
+    def gives(self, stat: str) -> int:
+        """What it adds to a stat while it is up: a `bonus` or a `field` to one, a `stance` to several."""
+        if self.left <= 0:
+            return 0
+        if self.kind == "stance":
+            return int(self.params.get("gives", {}).get(stat, 0))
+        adds = self.kind in ("bonus", "field") and self.params.get("stat") == stat
+        return int(self.params["amount"]) if adds else 0
+
 
 class RiftRun(BaseModel):
     """Where the character is inside a rift (D-116): the floor, and whether a fight there was won."""

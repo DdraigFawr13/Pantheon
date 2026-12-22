@@ -29,6 +29,7 @@ from pantheon.engine.magic import (
     hit_length,
     hits_after_modifiers,
     is_held,
+    lose_hit_source,
     mend_heal,
     pair_ends,
     rider_effect,
@@ -314,6 +315,7 @@ def _end_exchange(
     dropped += effects.summoned(sim) if not ended else 0
     if not ended:
         companion.act(sim, target)  # A foe they fell is not counted in `dropped` (D-170).
+        effects.gather(sim)  # Low Water (MP.S2).
     regrown = effects.regrow(sim) if not ended else 0
     fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
@@ -523,20 +525,22 @@ def _spends(
     acts: list[effects.Active],
     hits: int,
     plus: int,
-) -> tuple[str, int] | None:
-    """What a `release` spends when this hit lands: every other bonus counts first (MP.S1)."""
-    if skill is None:
-        return None
-    base, _, _ = hits_after_modifiers(data, foe, skill, hits, skill_affinities(state, data, skill), plus)
-    return effects.released(state, acts, base, foe.hits_left)
+) -> tuple[int, list[effects.Spend]]:
+    """The hits a clean hit does with every other bonus counted, and what a `release` or the stance then
+    spends for more (MP.S1, MP.S2)."""
+    assert state.fight is not None
+    mine = skill_affinities(state, data, skill) if skill is not None else []
+    base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
+    return base, effects.spending(state.fight, skill, acts, base, foe.hits_left)
 
 
-def would_spend(state: GameState, data: GameData, foe: Foe, skill: Skill) -> tuple[str, int] | None:
-    """What a `release` would spend on this foe on a success, for the preview: the commit's own sums
-    (GAME-02)."""
-    acts = effects.active(state, data, skill) if skill.form in effects.HIT_FORMS else []
+def would_spend(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> list[effects.Spend]:
+    """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
+    acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
-    return _spends(state, data, foe, skill, acts, hits, effects.extra_hits(acts, effects.facts(data, foe)))
+    plus = effects.extra_hits(acts, effects.facts(data, foe))
+    _, spends = _spends(state, data, foe, skill, acts, hits, plus)
+    return spends
 
 
 def _attack(
@@ -555,10 +559,13 @@ def _attack(
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
-    spends = _spends(state, data, foe, skill, acts, hits, plus)
-    if spends is not None and spends[1] and skill is not None:
-        melted.append(effects.spend(sim, skill, *spends))
-        plus += spends[1]
+    if outcome in CLEAN:
+        base, spends = _spends(state, data, foe, skill, acts, hits, plus)
+        for s in spends:
+            if s.spent:
+                melted.append(effects.spend(sim, *s))
+                plus += s.spent
+        melted += effects.run_dry(sim) if base else []
     hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
@@ -755,9 +762,12 @@ def resolve_exchange(
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
-    burning = (
-        [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
-    )
+    losing = {  # Each foe a condition costs a hit at the exchange's end: burning, bleeding, drowning.
+        f.id: sim.rules.data.condition_of(lose_hit_source(sim.rules.data, f))
+        for f in state.fight.standing
+        if not ended and has_effect(sim.rules.data, f, "lose_hit")
+    }
+    foes = {f.id: f for f in state.fight.foes}
     hp = state.hp
     # Felling only the one more foe a companion brings marks nothing (D-170): its XP counts as paid.
     paying = any(not f.hits_left and not f.xp_paid for f in state.fight.foes)
@@ -776,13 +786,17 @@ def resolve_exchange(
     )
     helped = companion.told(sim.events[before:], hp)
     words += helped.words
+    words += [f"{p['tag']}." for t, p in sim.events[before:] if t == "count_changed"]  # Gathered (MP.S2).
     hp += helped.healed
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
     words.append(_mended(sim, hp + regrown))
     words += [
-        f"{f.name} burns and is down." if not f.hits_left else _taken(f.name, 1, f.hits_left, " from burning")
-        for f in burning
+        f"{foes[i].name} {c.verb} and is down."
+        if not foes[i].hits_left
+        else _taken(foes[i].name, 1, foes[i].hits_left, f" from {c.name}")
+        for i, c in losing.items()
+        if c is not None
     ]
     if state.downed:
         words.append("The character falls Downed.")

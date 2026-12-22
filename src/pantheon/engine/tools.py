@@ -2316,6 +2316,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         _weave_skill(state, data, args.skill, args.weave)
     used = skill_data(state, data, args.skill)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
+    effects.check_bars(state, data, args.move, used)
     if (
         used is not None
         and used.form == "mend"
@@ -2649,11 +2650,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     checked: dict[str, Any]
     if args.move == "flee" and effects.is_step(sim.rules.data, plain):  # A step never rolls (D-112).
         checked = {"check_id": None, "outcome": Outcome.SUCCESS.value}
-    elif blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
-        sim.emit(
-            "effect_fired",
-            {"effect": blink.effect.id, "name": blink.effect.name, "skill": used.id, "tag": blink.tag},
-        )
+    elif blink is not None:  # Blink, or the Thief: the flight skips its roll and is a Triumph (D-103).
+        sim.emit("effect_fired", blink._asdict())
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     elif args.move == "flee" and grudges.in_fight(state) is not None:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).

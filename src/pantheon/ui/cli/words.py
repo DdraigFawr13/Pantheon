@@ -53,6 +53,8 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
             bonus = f" {skill.name} adds {size_of(state, data, skill.id)['ward_bonus']} % more."
         cost = table.block_percent["success_at_cost"]
         return f"Blocks every blow on a success, {cost} % at a cost.{bonus}{_signatures(state, data, skill)}"
+    if move == "flee" and effects.is_step(data, skill):  # D-112.
+        return "A step: you stay in the fight, with no roll." + _signatures(state, data, skill)
     if move == "flee":
         got = "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
         if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
@@ -91,9 +93,9 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         if form == "bolt" and sized.get("extra_targets"):
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
-        spends = would_spend(state, data, foe, skill) if foe is not None else None
-        if spends is not None:
-            text += f" A success now spends {data.counts[spends[0]].said(spends[1])}."
+    spends = would_spend(state, data, foe, skill) if foe is not None else []
+    if spends:
+        text += f" A success now spends {' and '.join(data.counts[s.kind].said(s.spent) for s in spends)}."
     return text[0].upper() + text[1:]
 
 

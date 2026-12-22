@@ -189,6 +189,13 @@ class Condition(_Strict):
     blow_cut: int = Field(default=0, ge=0)  # Percent points off the foe's blow (`slowed`, `weakened`; D-102).
     check_bonus: int = Field(default=0, ge=0)  # Added to checks against the foe while it lasts (D-102).
     ends_on_hit: bool = False  # Ends when the foe takes a hit (`lulled`; D-102).
+    verb: str = ""  # What a `lose_hit` foe does as it costs a hit: "burns" (MP.S2).
+
+    @model_validator(mode="after")
+    def _a_lost_hit_has_a_verb(self) -> Condition:
+        if self.effect == "lose_hit" and not self.verb:
+            raise ValueError(f"condition {self.id}: lose_hit needs a verb")
+        return self
 
 
 EffectKind = Literal[
@@ -218,8 +225,21 @@ EffectKind = Literal[
     "overdrive",
     "charge",
     "release",
+    "stance",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
+
+
+class StanceSide(_Strict):
+    """One way a `stance` can stand (MP.S2, D-180): what it gives, the count it builds or spends, and the
+    moves it bars. A stance with two sides turns from one to the other; one with a single side ends."""
+
+    name: str
+    gives: dict[Literal["attack", "defence"], int] = Field(default_factory=dict)
+    gain: str | None = None  # A count that rises by 1 at each exchange's end.
+    spend: str | None = None  # A count a clean hit spends 1 of, for 1 more hit.
+    bars: tuple[Literal["mana", "guard"], ...] = ()
+    sure_flee: bool = False
 
 
 class Effect(_Strict):
@@ -231,7 +251,9 @@ class Effect(_Strict):
     affinity: str
     name: str
     kind: EffectKind
-    params: dict[str, str | int | dict[str, str | bool | list[str]]] = Field(default_factory=dict)
+    params: dict[str, str | int | dict[str, str | bool | list[str]] | list[StanceSide]] = Field(
+        default_factory=dict
+    )
     grows: dict[str, int] = Field(default_factory=dict)
 
 
@@ -241,6 +263,7 @@ class Count(_Strict):
     name: str  # How several of it read: "Icicles".
     one: str  # How one reads, in lower case: "icicle".
     max: int = Field(ge=1)
+    gains: str = ""  # What a stance that builds it does, for its words: "gathers water".
 
     def said(self, n: int) -> str:
         return f"{n or 'no'} {self.one if n == 1 else self.name.lower()}"
@@ -514,6 +537,7 @@ class AffinityRules(_Strict):
     rift_floor_points: int = Field(ge=0)
     ledger_offers: bool = False
     stat_of: dict[str, Stat]
+    choosable_second: tuple[str, ...] = ()  # Rare affinities a new character may choose to wake (MP.S2).
     weave: WeaveTerms
     teacher: TeacherTerms
 
