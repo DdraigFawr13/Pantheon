@@ -158,7 +158,7 @@ No scenario uses or names arc beats, secret or sealed canon.
 - `pantheon eval start <id>`: builds `data/eval/<id>/pantheon.db`. An older folder is moved aside as `<id>.<time>.bak`, so no turn in progress is left behind.
 - `pantheon eval play <id> <session step ...>`: runs that `pantheon session` step on the scenario's save, and no other. The narrator agent uses only this, so it cannot touch the owner's save.
 - `pantheon eval next <id>`: prints the next `eval play <id> begin "<line>"`; "commit the turn first" while one is open; "done" after the last.
-- `pantheon eval judge <id>`: prints the character sheet as it stood before each turn, then that turn's player line, prose and Ledger lines, then the asks and the answer format.
+- `pantheon eval judge <id>`: prints the character sheet as it stood before each turn, then that turn's player line, the player's answer to each open offer (D-182), prose and Ledger lines, then the asks and the answer format.
 - `pantheon eval [--out <file.md>]`: grades every scenario. The Markdown file holds the table and every transcript, and is saved as `docs/playtests/eval-<date>.md`.
 
 Judge answers are `data/eval/<id>/judge.json`: `[{"ask": id, "answer": "yes"|"no", "turn": n, "quote": "..."}]`; `turn` and `quote` are required on "yes". A missing answer or a quote not found word for word in that turn makes the Judged row FAIL with "judge answer not usable".
