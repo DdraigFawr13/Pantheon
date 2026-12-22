@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
 from pantheon.world.feats import FeatError, load_feats
+from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
 from pantheon.world.yamlio import read_yaml
@@ -149,6 +150,11 @@ def load_world(root: Path) -> World:
         except FeatError as exc:
             raise CanonError(str(exc)) from exc
         world.data = world.data.model_copy(update={"titles": (*world.data.titles, *feats)})
+    if world.data is not None and (root / "jobs").is_dir():  # MF.S4: kept from the owner (D-166).
+        try:
+            world.data = load_jobs(root / "jobs", world.data)
+        except JobError as exc:
+            raise CanonError(str(exc)) from exc
     return world
 
 
@@ -225,7 +231,7 @@ _TABLES = (
 
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
-    "affinity_basics",
+    "affinity_basics", "jobs",
 )
 
 
@@ -370,16 +376,7 @@ def _people_problems(data: GameData) -> list[str]:
 
 def _rift_problems(data: GameData, items: set[str]) -> list[str]:
     """Foes and rifts name real threats, intents, items, places and foes, and floors run 1, 2, 3 (D-116)."""
-    problems: list[str] = []
-    kinds = {i.id for i in data.combat.intents}
-    named = set(data.affinities.all_named())
-    for foe in data.foes:
-        if foe.threat not in data.combat.threats:
-            problems.append(f"foe {foe.id}: unknown threat {foe.threat}")
-        if foe.affinity is not None and foe.affinity not in named:
-            problems.append(f"foe {foe.id}: unknown affinity {foe.affinity}")
-        problems += [f"foe {foe.id}: unknown intent kind {i.kind}" for i in foe.intents if i.kind not in kinds]
-        problems += [f"foe {foe.id}: unknown drop {d}" for d in foe.drops if d not in items]
+    problems = foe_problems(data.foes, data)
     foes = {f.id for f in data.foes}
     places = {p.id for p in data.regions.places}
     for rift in data.rifts:

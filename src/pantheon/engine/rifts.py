@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, jobs, small_rifts
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled_xp
 from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
@@ -20,11 +20,17 @@ FLOOR_LOOT = "rift_floor"  # The loot table a cleared floor rolls, if rewards.ya
 CORE_LOOT = "rift_core"  # The loot table a closed core rolls, if rewards.yaml has one.
 
 
+def _rift_of(state: GameState, data: GameData, rift_id: str) -> Rift | None:
+    """A rift from canon, or an open small one from the save (MF.S4)."""
+    small = small_rifts.find(state, rift_id)
+    return small.rift if small is not None else data.rift_of(rift_id)
+
+
 def current(state: GameState, data: GameData) -> tuple[Rift, RiftFloor] | None:
     """The rift and floor the character is on, or None outside a rift."""
     if state.rift is None:
         return None
-    rift = data.rift_of(state.rift.rift)
+    rift = _rift_of(state, data, state.rift.rift)
     floor = rift.floor(state.rift.floor) if rift else None
     return (rift, floor) if rift and floor else None
 
@@ -50,13 +56,13 @@ def _floor_payload(rift: Rift, floor: RiftFloor) -> dict[str, Any]:
 
 def enter(sim: Simulation, rift_id: str, reason: str) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
-    rift = data.rift_of(rift_id.strip().lower()) or next(
-        (r for r in data.rifts if r.name.lower() == rift_id.strip().lower()), None
+    wanted = rift_id.strip().lower()
+    known = [*data.rifts, *(r.rift for r in state.small_rifts)]
+    rift = next((r for r in known if r.id == wanted), None) or next(
+        (r for r in known if r.name.lower() == wanted), None
     )
     if rift is None:
-        raise Rejected(
-            f"there is no rift {rift_id}; one of: {', '.join(r.id for r in data.rifts) or 'none yet'}"
-        )
+        raise Rejected(f"there is no rift {rift_id}; one of: {', '.join(r.id for r in known) or 'none yet'}")
     if state.fight is not None:
         raise Rejected("the fight must end first")
     if state.rift is not None:
@@ -99,8 +105,9 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         amount = scaled_xp(data.rewards.xp[rift.floor_xp], state, data)
         gain_xp(sim, amount, rift.floor_xp, f"cleared {rift.name} floor {floor.n}")
         paid["xp"] = amount
-    if FLOOR_LOOT in data.rewards.loot:
-        paid["loot"] = roll_loot(sim, FLOOR_LOOT, f"rift_floor:{rift.id}:{floor.n}", rift.affinity)
+    table = small_rifts.FLOOR_LOOT if small_rifts.find(state, rift.id) else FLOOR_LOOT
+    if table in data.rewards.loot:
+        paid["loot"] = roll_loot(sim, table, f"rift_floor:{rift.id}:{floor.n}", rift.affinity)
     return {**_floor_payload(rift, floor), **paid}
 
 
@@ -118,7 +125,8 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     rift, floor = _here(sim)
     assert state.rift is not None
-    if rift.core is None:
+    small = small_rifts.find(state, rift.id)
+    if rift.core is None and small is None:
         raise Rejected(f"{rift.name} has no core to destroy")
     if floor.n != rift.floors[-1].n:
         raise Rejected(f"the core is on floor {rift.floors[-1].n}")
@@ -126,6 +134,12 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
         raise Rejected("the core's guardian still stands; win the fight on this floor first")
     if not any(o is not Outcome.FAILURE for o in sim.checks.values()):
         raise Rejected("destroying the core takes a check that did not fail this turn")
+    if small is not None:
+        paid_small = small_rifts.close(sim, small, reason)
+        jobs.rift_closed(sim, rift.id)
+        sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
+        return paid_small
+    assert rift.core is not None
     sim.emit("rift_closed", {"rift": rift.id, "name": rift.name, "reason": reason})
     sim.emit("flag_set", {"key": "rifts_closed", "value": int(state.flags.get("rifts_closed", 0)) + 1})
     if rift.core.title not in state.titles:

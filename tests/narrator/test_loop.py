@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
+from pantheon.engine.due import mark_due
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, Npc, xp_to_next
 from pantheon.engine.timeline import Rules, Simulation
@@ -51,6 +52,7 @@ def sworn_state() -> tuple[GameState, dict[str, Any]]:
     resolve_offer(sim, "drovash")
     choose_class(sim, "wayfinder")
     choose_profession(sim, "merchant")
+    mark_due(sim)  # As the commit of creation does, so the first board is already up (MF.S4).
     return sim.state, rng.state()
 
 

@@ -70,6 +70,9 @@ class Simulation:
         self.standing_causes: set[str] = set()  # Entities whose Standing a witnessed deed changed this turn.
         self.witnessed_gains: set[str] = set()  # Gods with a direct witnessed notable or grave gain (A8).
         self.studies: dict[str, tuple[str, int]] = {}  # Check id to the creature and tier it studies (MF.S3).
+        self.job_checks: dict[
+            str, str
+        ] = {}  # Check id to the job it works on, until `jobs.settle` counts it.
         self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
         self.summary_due: SummaryDue | None = None  # The summary this turn's scribe step owes (M3).
