@@ -409,6 +409,7 @@ class FightDeeds(BaseModel):
     ambush: bool = False
     attacks: int = 0  # Exchanges in which the character attacked.
     damage: int = 0
+    start: int = 100  # HP at the start, as a percent of max HP.
     low: int = 100  # The lowest HP reached, as a percent of max HP.
     downed: int = 0
     felled: int = 0

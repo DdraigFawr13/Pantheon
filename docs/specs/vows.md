@@ -32,7 +32,7 @@ The narrator matches the player's words to one row. The engine checks that the m
 | `rolls` | 3 passed rolls made for the vow, then a last one | 5, then a last one at Severe | `check_resolved`, after any reroll |
 
 - **Tier:** fixed at swearing, to the character's tier then. Foes, jobs, rifts and rolls count at that tier or above, so growing never makes an open vow harder. A fight counts for a rule only with a standard or elite foe at that tier.
-- **Rules** (a fixed list): never run (`fled` breaks it), no tonic or draught in a fight, bring down no person. A fight counts only when it is won and the rule was tried in it: for running or tonics, the character fell below half HP; for people, one of them was worn down to half their hits and the fight then ended in the story with nobody brought down, since a won fight leaves no one standing. Someone a companion brings down breaks that rule too. A fight that did not try the rule counts for nothing and breaks nothing.
+- **Rules** (a fixed list): never run (`fled` breaks it), no tonic or draught in a fight, bring down no person. A fight counts only when it is won and the rule was tried in it: for running or tonics, the character started it at half HP or more and fell below half; for people, one of them was worn down to half their hits and the fight then ended in the story with nobody brought down, since a won fight leaves no one standing. Someone a companion brings down breaks that rule too. A fight that did not try the rule counts for nothing and breaks nothing.
 - **Rolls:** `request_check` takes an optional `vow: <id>`, Hard or tougher, at the character's tier or above. At least 3 turns pass between two that count, so an ordinary vow takes 10 turns or more. Any outcome but a failure passes, as for jobs. Failing the last roll takes one step back, and the last roll can be tried again.
 - No vow is weighed or sworn in the middle of a fight, so nothing already done in it counts.
 - **Refused:** what would come anyway: a level, a tier, a skill rank, days passing, coin held (default). The narrator says so in the story and offers a nearby goal.
@@ -50,13 +50,13 @@ The narrator matches the player's words to one row. The engine checks that the m
 
 ## Payoff (form)
 
-- An ordinary vow pays the `major` reward (161 XP at Tier 1), a great one the `milestone` reward (403), scaled by tier as every reward is (D-134). One great vow open at a time (default). `grant_xp` is refused in the turn a vow is kept, as for a paid job.
+- An ordinary vow pays the `major` reward (161 XP at Tier 1), a great one the `milestone` reward (403), scaled by tier as every reward is (D-134). One great vow open at a time (default). `grant_xp` is refused once a vow is kept in the turn, as for a paid job; XP the story granted earlier in the same turn, for something else, stands.
 - The person who heard it remembers: kept counts as a help (+10), broken as a harm (-10), through `trust.remember`, the same sizes as a promise, and under the same limit: a person warms by one deed's worth a day (D-167).
 - It is recorded in the Chronicle and the novel. No title, stat or lasting bonus: hidden titles hold that slot under a ceiling (D-163).
 
 ## Breaking one (form)
 
-Giving it up, or breaking its rule: no XP, the person who heard it trusts the character less, and the vow's place stays shut until the next level (or Renown step). Two places in all (default). After a kept vow, the same counted goal (kind and target) can't be sworn again until the next level, and no other `rolls` vow can either, whatever its words. A level the vow's own pay brings does not count.
+Giving it up, or breaking its rule: no XP, the person who heard it trusts the character less, and the vow's place stays shut until the next level (or Renown step). Giving up a vow against a kind of creature the character has never fought is free: it may not exist, or be people, whom no fight counts. Two places in all (default). After a kept vow, the same counted goal (kind and target) can't be sworn again until the next level, and no other `rolls` vow can either, whatever its words. A level gained in the turn the vow is kept does not count, since its own pay may have brought it.
 
 ## The story tests it (form)
 

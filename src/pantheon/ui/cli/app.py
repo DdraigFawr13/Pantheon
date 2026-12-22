@@ -475,7 +475,7 @@ def _vow_lines(type_: str, p: dict[str, Any]) -> list[str]:
     words = f"“{p.get('words', '')}.”"
     match type_:
         case "vow_offered":
-            return [f"A vow is on your lips: {words} Swear it, or walk away."]
+            return [f"A vow is on your lips: {words} Its terms come next."]
         case "vow_sworn":
             return [f"[bold]Vow sworn:[/bold] {words}"]
         case "vow_progressed" if p["done"] < p["need"]:
@@ -1385,7 +1385,7 @@ def drop_vow(sim: Simulation, words: list[str]) -> str:
     if vow is None:
         held = ", ".join(f"{v.id} “{v.words}”" for v in sim.state.vows) or "none"
         raise Rejected(f"there is no open vow {words[1]}; open: {held}")
-    cost = f"Giving up “{vow.words}” costs you: {vows.price(vow)}."
+    cost = f"Giving up “{vow.words}” costs you: {vows.drop_price(sim.state, vow)}."
     if len(words) == 2:
         return f"{cost} Nothing has changed yet; `vow drop {vow.id} yes` does it."
     vows.drop(sim, vow.id)
@@ -1594,7 +1594,7 @@ class Game:
             self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
             return
         self._commit_commands(sim)
-        for line in [told, *ledger_lines(sim.events, self.world.data)]:
+        for line in [escape(told), *ledger_lines(sim.events, self.world.data)]:
             self.console.print(f"  {line}")
 
     def _companion(self, word: str) -> str | None:

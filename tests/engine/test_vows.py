@@ -180,6 +180,17 @@ def test_eng01_mf_s9_goals_that_come_anyway_are_refused(said: str) -> None:
     assert "comes with time" in refused(sim, "propose_vow", words=said, kind="rolls")
 
 
+def test_mf_s9_a_name_with_silver_in_it_is_no_coin_goal() -> None:
+    propose(make(), "I swear to save the Silver Lady")
+
+
+@pytest.mark.parametrize("bare", ["I swear", "I swear it", "I vow to do so"])
+def test_eng01_mf_s9_a_vow_names_its_goal(bare: str) -> None:
+    sim = make()
+    sim.said = f"I will reach level five, {bare}."
+    assert "names no goal" in refused(sim, "propose_vow", words=bare, kind="rolls")
+
+
 def test_eng02_mf_s9_a_target_must_fit_its_kind() -> None:
     sim = tam(make())
     sim.said = FIND
@@ -363,7 +374,7 @@ def test_eng01_mf_s9_the_rift_and_job_tools_tell_the_vows(monkeypatch: pytest.Mo
     job = test_jobs.give(play, "find")
     test_jobs.prove(play, job)
     play.do("record_beat", beat_id=job.id, outcome="done", reason="paid")
-    assert play.state.vows[0].done == (1 if job.tier >= play.state.vows[0].tier else 0)
+    assert play.state.vows[0].done == 1
     closed: list[str] = []
     monkeypatch.setattr(vows, "rift_closed", lambda _sim, rift: closed.append(rift.id))
     small = test_small_rifts.opened(play)
@@ -382,6 +393,73 @@ def test_eng01_mf_s9_the_core_of_a_named_rift_keeps_a_great_vow() -> None:
     sim.checks["c1"] = Outcome.SUCCESS
     call(sim, "close_core", reason="strike the column")
     assert not sim.state.vows and ("vow_kept" in kinds(sim))
+
+
+def test_eng01_mf_s9_a_kind_never_met_can_be_let_go_free() -> None:
+    """People have no creature name, so a vow against a kind of them would never count."""
+    sim = swear(
+        tam(make()), "I vow to bring down the enforcers", kind="foes", target="enforcer", heard_by="Tam"
+    )
+    assert "nothing" in vows.drop_price(sim.state, only(sim))
+    vows.drop(sim, 1)
+    assert "vow_released" in kinds(sim) and not person(sim).deeds and not sim.state.vow_shut
+    sim = swear(commit(sim, story=False), "I vow to clear the wolves", kind="foes", target="wolves")
+    sim = fight(sim, WOLF)
+    assert only(sim).done == 1  # Wolves are the wolf the fight names.
+    vows.drop(sim, only(sim).id)
+    assert "vow_broken" in kinds(sim)
+
+
+def test_eng01_mf_s9_the_companions_extra_person_still_breaks_the_rule() -> None:
+    sim = swear(make(), "I vow I will kill no one", kind="rule", target="people")
+    call(sim, "start_fight", foes=[BOAR, MARA], reason="x")
+    assert sim.state.fight is not None
+    sim.state.fight.foes[1].extra = True
+    for foe in sim.state.fight.foes:
+        foe.hits_left = 0
+    _end_exchange(sim, None)
+    assert "vow_broken" in kinds(sim)
+
+
+def test_eng01_mf_s9_the_tier_is_the_one_at_swearing() -> None:
+    sim = make()
+    propose(sim, "I vow to clear the wolves", kind="foes", target="wolf")
+    sim.state.level = 11  # Tier 2.
+    shown = vows.card(sim.state, DATA)
+    assert shown is not None and "Tier 2" in str(shown["terms"])
+    vows.answer(sim, True)
+    assert only(sim).tier == 2
+
+
+def test_eng01_mf_s9_walking_in_hurt_tries_no_rule() -> None:
+    sim = swear(make(), "I vow I will never run", kind="rule", target="run")
+    hurt = {"kind": "damage", "amount": sim.state.max_hp * 2 // 3, "source": "exchange", "reason": "x"}
+    sim.emit("effect_applied", hurt)
+    call(sim, "start_fight", foes=[BOAR], reason="x")
+    sim.emit("effect_applied", {**hurt, "amount": 1})
+    assert sim.state.fight is not None
+    sim.state.fight.foes[0].hits_left = 0
+    _end_exchange(sim, None)
+    assert only(sim).done == 0
+
+
+def test_eng01_mf_s9_every_vow_kept_moves_the_one_who_heard() -> None:
+    """Two vows the listener remembers in the same words."""
+    sim = tam(make())
+    for number, target in ((1, "wolf"), (2, "boar")):
+        said = f"I vow to bring down 3 of the {target}s"
+        sim = swear(sim, said, kind="foes", target=target, heard_by="Tam")
+        before = len(person(sim).deeds)
+        for _ in range(3):
+            sim = fight(sim, WOLF if number == 1 else BOAR)
+        assert len(person(sim).deeds) == before + 1
+
+
+def test_mf_s9_brackets_in_a_vow_stay_plain_text() -> None:
+    from rich.text import Text
+
+    line = ledger_lines([("vow_sworn", {"vow": {}, "words": "I vow to end [/bold] this"})], DATA)[0]
+    assert "I vow to end [/bold] this" in Text.from_markup(line).plain
 
 
 def job(**more: Any) -> Job:
@@ -497,8 +575,8 @@ def test_eng01_mf_s9_a_reroll_replaces_the_roll(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr("pantheon.engine.oaths.rerollable", lambda _sim: check)
     data = reroll(sim, check)
     assert "vow" in data["summary"]
-    passed = sim.checks[check] is not Outcome.FAILURE
-    assert only(commit(sim)).done == int(passed)
+    sim.checks[check] = Outcome.SUCCESS  # The second roll stands, whatever the seed gave.
+    assert only(commit(sim)).done == 1
 
 
 def test_mf_s9_one_roll_a_turn_for_a_vow() -> None:
@@ -563,6 +641,10 @@ def test_eng01_mf_s9_nothing_before_swearing_counts() -> None:
     _end_exchange(sim, None)
     with pytest.raises(Rejected, match="finish the fight"):
         vows.answer(sim, True)
+    sim = make()
+    sim = fight(sim, WOLF, WOLF)
+    sim = swear(sim, "I vow to clear the wolves", kind="foes", target="wolf")
+    assert only(sim).done == 0
 
 
 # The story tests it.

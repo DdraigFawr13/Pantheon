@@ -30,9 +30,12 @@ _ANYWAY = re.compile(
     r"\b(?:reach|gain|hit|earn|get to|become|make it to|rise to)\b[^.]*\b(?:level|tier|rank|renown|xp)\b"
     r"|\blevel up\b"
     r"|\b(?:survive|wait|last|stay alive|live)\b[^.]*\b(?:days?|weeks?|months?|nights?|winter|summer)\b"
-    r"|\b(?:earn|save|hold|own|have|gather|make|collect)\b[^.]*\b(?:coins?|silver|gold|copper|sp|gp|cp)\b",
+    r"|\b(?:earn|save|hold|own|have|gather|make|collect)\b[^.]*\b(?:coins?|sp|gp|cp"
+    r"|(?:\d+|hundred|thousand|much|more|enough|some) (?:silver|gold|copper)"
+    r"|(?:silver|gold|copper)(?=\s*(?:$|[,;]|and\b)))\b",
     re.I,
 )
+_EMPTY = {"it", "so", "that", "this", "to", "you", "do", "will", "i"}  # "I swear it" names no goal.
 _HARDER = (Difficulty.ROUTINE, Difficulty.HARD, Difficulty.SEVERE, Difficulty.HEROIC)
 _WORTHY = ("standard", "elite")  # A fight with only minions tries no rule.
 _COUNT = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
@@ -81,6 +84,8 @@ def _own_words(said: str, words: str) -> str:
         raise Rejected("the player swore nothing this turn; only their own typed words make a vow")
     if _PHRASE.match(_plain(wanted)) is None:
         raise Rejected('words start where the player\'s vow does, such as "I vow to"')
+    if set(re.findall(r"[\w']+", _PHRASE.sub("", _plain(wanted), count=1).lower())) <= _EMPTY:
+        raise Rejected("that names no goal; ask the player to say it as one sentence, from I vow to the goal")
     for match in re.finditer(re.escape(_plain(wanted)), _plain(said), re.I):
         if _ENDS.match(said, match.end()):
             if len(wanted.split()) > MAX_WORDS:
@@ -118,6 +123,18 @@ def _can_come(state: GameState, data: GameData, vow: Vow) -> bool:
     return True
 
 
+def _creature(state: GameState, name: str) -> str:
+    """The bestiary's key; "wolves" is the wolf, unless the character has met something called a wolve."""
+    key = bestiary.key_of(name)
+    return key if key in state.creatures else re.sub(r"ve$", "f", key) if name.endswith("ves") else key
+
+
+def _unmet(state: GameState, vow: Vow) -> bool:
+    """A vow against a kind of creature the character has never fought: it may not exist, or be people, whom
+    no fight counts. Letting it go is free, since nothing was tried."""
+    return vow.kind == "foes" and not vow.target.isdigit() and vow.target not in state.creatures
+
+
 def _aim(sim: Simulation, kind: str, target: str, size: VowSize) -> tuple[str, str]:
     """The target as the engine counts it, and as the player reads it."""
     state, data = sim.state, sim.rules.data
@@ -137,7 +154,7 @@ def _aim(sim: Simulation, kind: str, target: str, size: VowSize) -> tuple[str, s
                 )
             if not bestiary.key_of(target).strip("-") or target.isdigit():
                 raise Rejected("target is a creature's plain name, such as wolf")
-            return bestiary.key_of(target), target
+            return _creature(state, target), target
         case "rift" if target:
             found = next((r for r in data.rifts if r.id == target), None)
             if found is None or size != "great":
@@ -224,7 +241,9 @@ def offer(
 def waiting(state: GameState) -> Vow | None:
     """The vow put to the player now. A god's offer, a clash or a companion's offer goes first."""
     first = state.offered_on or state.clash or state.companion_offer or not state.offer_resolved
-    return None if first else state.vow_offer
+    if first or state.vow_offer is None:
+        return None
+    return state.vow_offer.model_copy(update={"tier": state.tier})  # It may have waited through a rise.
 
 
 def answer(sim: Simulation, swear: bool) -> None:
@@ -240,6 +259,8 @@ def answer(sim: Simulation, swear: bool) -> None:
         raise Rejected("finish the fight first")
     _free_place(state, data, vow.size)
     _not_again(state, vow.kind, vow.target)
+    if not _can_come(state, data, vow):
+        raise Rejected("nothing can prove that vow any more; walk away from it, at no cost")
     proved = [j.id for j in state.jobs if not jobs.needs(j)] if vow.kind == "jobs" else []
     sworn = vow.model_copy(update={"turn": sim.turn, "paid_jobs": proved})
     sim.emit("vow_sworn", {"vow": sworn.model_dump(mode="json"), "words": vow.words})
@@ -247,7 +268,11 @@ def answer(sim: Simulation, swear: bool) -> None:
 
 def drop(sim: Simulation, vow_id: int) -> None:
     """The player gives a vow up, after seeing what it costs."""
-    _break(sim, _open(sim.state, vow_id), "given up")
+    vow = _open(sim.state, vow_id)
+    if _unmet(sim.state, vow):
+        _release(sim, vow)
+    else:
+        _break(sim, vow, "given up")
 
 
 # The proof, counted where it happens.
@@ -284,7 +309,8 @@ def _tried(sim: Simulation, vow: Vow, fight: Fight, result: str) -> bool:
     if vow.target == "people":
         return result == "story" and any(_worn(data, f) for f in worthy)
     seen = sim.deeds.fight
-    low = seen is not None and seen.low < _rules(data).tried_below
+    half = _rules(data).tried_below
+    low = seen is not None and seen.low < half <= seen.start  # Walking in hurt is no trial.
     return result == "victory" and bool(worthy) and low
 
 
@@ -298,7 +324,7 @@ def fight_ending(sim: Simulation, result: str) -> None:
     fight = sim.state.fight
     if fight is None:
         return
-    slain = any(f.creature is None and f.hits_left <= 0 and not f.extra for f in fight.foes)
+    slain = any(f.creature is None and f.hits_left <= 0 for f in fight.foes)
     for vow in list(sim.state.vows):
         if vow.kind == "foes":
             _progress(sim, vow, _bodies(sim, vow, fight))
@@ -395,7 +421,7 @@ def _swore(words: str) -> str:
 def _heard(sim: Simulation, vow: Vow, kind: str, end: str) -> None:
     person = next((n for n in sim.state.npcs if n.id == vow.npc), None)
     text = f"{_swore(vow.words)}, and {end}."
-    if person is not None and not person.gone and not any(d.text == text for d in person.deeds):
+    if person is not None and not person.gone:
         trust.remember(sim, person, kind, text)
 
 
@@ -452,8 +478,12 @@ def release(sim: Simulation) -> None:
     ended (`due.mark_due`)."""
     for vow in list(sim.state.vows):
         if not _can_come(sim.state, sim.rules.data, vow):
-            _untest(sim, vow)
-            sim.emit("vow_released", {"vow": vow.id, "words": vow.words})
+            _release(sim, vow)
+
+
+def _release(sim: Simulation, vow: Vow) -> None:
+    _untest(sim, vow)
+    sim.emit("vow_released", {"vow": vow.id, "words": vow.words})
 
 
 def check_test(sim: Simulation, vow_id: int) -> None:
@@ -504,6 +534,11 @@ def _least_tier(vow: Vow) -> str:
         if vow.tier and vow.kind not in ("rule", "rolls")
         else ""
     )
+
+
+def drop_price(state: GameState, vow: Vow) -> str:
+    """What giving this open vow up costs, in one line."""
+    return "nothing, since you have met no such creature" if _unmet(state, vow) else price(vow)
 
 
 def price(vow: Vow) -> str:
