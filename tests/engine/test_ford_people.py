@@ -225,7 +225,7 @@ def test_d124_a_rumour_of_the_rival_every_ten_days() -> None:
 
 def test_d124_the_rival_cannot_be_fought_down_before_tier_two() -> None:
     sim = next_turn(sworn())
-    foe = {"name": "Sorrel", "tier": 1, "threat": "standard"}
+    foe = {"name": "Sorrel", "tier": 1, "threat": "standard", "person": True}
     refused = apply_tool(sim, "start_fight", {"foes": [foe], "reason": "a grudge"})
     assert not refused.accepted and "before Tier 2" in refused.reason
     sim.state.level = 11

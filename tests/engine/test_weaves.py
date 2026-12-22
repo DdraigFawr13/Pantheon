@@ -16,7 +16,7 @@ from tests.engine.test_combat import fighting
 
 assert WORLD.data is not None
 DATA = WORLD.data
-HOUND = {"name": "Ash Hound", "tier": 0, "threat": "standard"}
+HOUND = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
 SHOT = "cinder_shot"  # A Common Flame bolt, 5 mana, Burn of its own.
 MOVE = {"move": "attack", "stat": "intellect", "target": "f1", "skill": SHOT}
 
@@ -76,7 +76,12 @@ def test_mas4_woven_effect_is_the_only_source() -> None:
     plain = Skill(id="test_ember", name="Test Ember", affinity="flame", form="bolt", rarity="common",
                   pool="mana", cost=5)  # fmt: skip
     data = DATA.model_copy(update={"skills": (*DATA.skills, plain)})
-    brute = {"name": "Ash Brute", "tier": 1, "threat": "elite"}  # 3 hits: a clean shot leaves it standing.
+    brute = {
+        "name": "Ash Brute",
+        "tier": 1,
+        "threat": "elite",
+        "person": True,
+    }  # 3 hits: a clean shot leaves it standing.
     move = {**MOVE, "skill": plain.id}
     assert "already has Burn" in _refusal(_woven_sim(data=data, skill=plain.id, foe=brute),
                                           {**move, "weave": ["flame_burn"], "confirmed": True})  # fmt: skip

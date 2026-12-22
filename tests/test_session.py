@@ -405,7 +405,12 @@ def _start_a_fight(game: Game, tmp_path: Path) -> None:
     assert game.narrate("An ash hound came up the bank, low and quiet.")[0] == 0
     foes = tmp_path / "tool.json"
     foes.write_text(
-        json.dumps({"foes": [{"name": "Ash Hound", "tier": 0, "threat": "standard"}], "reason": "it lunges"}),
+        json.dumps(
+            {
+                "foes": [{"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}],
+                "reason": "it lunges",
+            }
+        ),
         encoding="utf-8",
     )
     code, out = game("tool", "start_fight", "--file", str(foes))
@@ -1323,7 +1328,7 @@ def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Pa
         sim.emit("skill_gained", {"skill": "y_douse", "rank": 1, "rarity": "common"})
         for kind, payload in before:
             sim.emit(kind, payload)
-        hound = {"name": "Ash Hound", "tier": 0, "threat": "standard"}
+        hound = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
         assert apply_tool(sim, "start_fight", {"foes": [hound, hound], "reason": "they come"}).accepted
         db.commit_events(tid, turn, sim.events, sim.rng.state())
     return base, db_path

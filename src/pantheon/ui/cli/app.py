@@ -815,6 +815,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     for f in p["foes"]
                 )
                 lines.append(f"[bold]A fight begins:[/bold] {foes}")
+            case "creature_learned" if p.get("level"):
+                named = p["name"][:1].upper() + p["name"][1:]
+                lines.append(
+                    f"[bold]{named}: {p['level']}.[/bold] +{p['edge']} on attacks and spells aimed at one"
+                )
+            case "creature_learned" if p["how"] == "study":
+                lines.append(f"[bold]Studied:[/bold] {p['name']}")
             case "loot_granted":
                 lines.append(f"[bold]Loot[/bold] from {p['source']}:")
             case "currency_changed":

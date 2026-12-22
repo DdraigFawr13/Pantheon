@@ -126,7 +126,12 @@ def test_d121_crafting_happens_once_a_turn_and_never_in_a_fight() -> None:
     sim.emit("item_changed", {"item": "test_herb", "quantity": 2, "reason": "more"})
     assert "once a turn" in refused(sim, "craft", recipe="test_tonic", reason="two")
     fighting = alchemist()
-    call(fighting, "start_fight", foes=[{"name": "Rat", "tier": 1, "threat": "minion"}], reason="ambush")
+    call(
+        fighting,
+        "start_fight",
+        foes=[{"name": "Rat", "tier": 1, "threat": "minion", "person": True}],
+        reason="ambush",
+    )
     assert "in a fight" in refused(fighting, "craft", recipe="test_tonic", reason="x")
 
 

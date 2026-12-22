@@ -33,8 +33,8 @@ CHOICES = CharacterChoices(
     debt="A name owed",
     stats={"vigor": 30, "agility": 27, "intellect": 24, "resolve": 20, "presence": 18},
 )
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
-RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard", "person": True}
+RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion", "person": True}
 FIRE_BOLT = Skill(id="fire_bolt", name="Fire Bolt", rarity="common", pool="mana", cost=20, cooldown=2)
 
 

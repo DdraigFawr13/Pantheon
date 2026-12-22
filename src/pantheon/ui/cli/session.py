@@ -27,6 +27,7 @@ from rich.text import Text
 from pantheon import memory
 from pantheon.config import Config, load_config
 from pantheon.engine import affinity, effects, talents, wayback
+from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
@@ -75,7 +76,7 @@ from pantheon.engine.progression import (
 )
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Foe, GameState, renown_cost, xp_to_next
+from pantheon.engine.state import STATS, Creature, Foe, GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -174,6 +175,40 @@ _RECENT_SHOWN = 2
 
 WEAVE_TAP = re.compile(r"weave (\d+)", re.I)  # The page's WOVEN row: "Pantheon move: weave 2" (MA.S4).
 _CODEX_LINE = re.compile(r"^- \*\*(?P<name>[^,*]+),[^*]*:\*\* (?P<line>.+)$")
+
+
+def creature_entry(data: GameData, creature: Creature, met: int = 0, down: int = 0) -> dict[str, Any]:
+    """A creature's Codex entry (MF.S3): its tallies (`met` and `down` add older ones), and once it is Known
+    its line, habits, element and the character's edge."""
+    held = points(creature)
+    level = level_of(held)
+    entry: dict[str, Any] = {
+        "name": creature.name[:1].upper() + creature.name[1:],
+        "tier": creature.tier,
+        "met": creature.met + met,
+        "down": creature.down + down,
+    }
+    if level is None:
+        return {**entry, "learned": f"Learned {held} of {KNOWN_POINTS} toward knowing it"}
+    kind = data.foe_of(creature.kind)
+    row = data.elements.affinities.get(creature.affinity or "") if data.elements else None
+    element = "none"
+    if creature.affinity:
+        named = {
+            "weak to": [data.affinities.label(a).lower() for a in row.weak_to] if row else [],
+            "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
+        }
+        parts = [data.affinities.label(creature.affinity)]
+        element = "; ".join(parts + [f"{k} {', '.join(v)}" for k, v in named.items() if v])
+    more = "" if level == "mastered" else f". Mastered at {MASTERED_POINTS}, now {held}"
+    return {
+        **entry,
+        "level": level.capitalize(),
+        "line": kind.codex if kind else "",
+        "habits": habits(data, creature.kind),
+        "element": element,
+        "edge": f"+{EDGES[level]} on attacks and spells aimed at one{more}",
+    }
 
 
 def god_codex_lines(world: World) -> dict[str, str]:
@@ -1719,6 +1754,8 @@ class Session:
             if event["type"] == "fight_started":
                 hits = {f["id"]: [f["name"], f["hits_left"]] for f in payload["foes"]}
                 for foe in payload["foes"]:
+                    if foe.get("creature"):
+                        continue  # The engine keeps these itself (MF.S3).
                     entry = bestiary.setdefault(
                         foe["name"],
                         {
@@ -1732,8 +1769,12 @@ class Session:
                     entry["met"] += 1
             elif event["type"] == "foe_hit" and payload["foe"] in hits:
                 hits[payload["foe"]][1] -= payload["hits"]
-                if hits[payload["foe"]][1] <= 0:
+                if hits[payload["foe"]][1] <= 0 and hits[payload["foe"]][0] in bestiary:
                     bestiary[hits[payload["foe"]][0]]["down"] += 1
+        for key, creature in state.creatures.items():
+            old = next((n for n in bestiary if key_of(n) == key), None)  # From before MF.S3: tallies only.
+            tally = bestiary.pop(old) if old is not None else {"met": 0, "down": 0}
+            bestiary[key] = creature_entry(data, creature, tally["met"], tally["down"])
         return {
             "classes": [
                 {

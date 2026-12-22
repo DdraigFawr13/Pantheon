@@ -197,7 +197,9 @@ def test_d123_uncommon_skill_shards_fall_back_to_any_element() -> None:
 def test_d123_a_fallen_elite_can_leave_an_uncommon_skill_shard() -> None:
     sure = DATA.model_copy(update={"rewards": DATA.rewards.model_copy(update={"elite_shard_percent": 100})})
     sim = turn(make(data=sure))
-    call(sim, "start_fight", foes=[{"name": "Brute", "tier": 1, "threat": "elite"}], reason="x")
+    call(
+        sim, "start_fight", foes=[{"name": "Brute", "tier": 1, "threat": "elite", "person": True}], reason="x"
+    )
     assert sim.state.fight is not None
     sim.state.fight.foes[0].hits_left = 0
     victory_loot(sim)

@@ -269,7 +269,7 @@ def test_d128_summon_on_a_mend_can_bring_a_foe_down(force: Any) -> None:
     assert _hits(done["events"], "summon") == [2] and [f.id for f in sim.state.fight.standing] == ["f2"]  # type: ignore[union-attr]
 
 
-WOLF_FOE = {"name": "Grey Wolf", "tier": 1, "threat": "standard"}
+WOLF_FOE = {"name": "Grey Wolf", "tier": 1, "threat": "standard", "person": True}
 
 
 # overdrive ------------------------------------------------------------------------------------------------
@@ -282,7 +282,9 @@ def test_d128_overdrive_costs_hp_and_multiplies_the_other_effects(force: Any) ->
     rules = _world((skill, (drive, extra)))
     skill = next(s for s in rules.data.skills if s.id == "t_redline")
     sim = fight(
-        character("t_redline", rules=rules), "strike", foes=({"name": "Titan", "tier": 1, "threat": "elite"},)
+        character("t_redline", rules=rules),
+        "strike",
+        foes=({"name": "Titan", "tier": 1, "threat": "elite", "person": True},),
     )
     sim.state.fight.foes[0].hits_left = 9  # type: ignore[union-attr]
     shown = [t for t, _ in effects.preview(sim.state, sim.rules.data, skill)]

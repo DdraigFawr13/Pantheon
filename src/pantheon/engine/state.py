@@ -131,6 +131,21 @@ class Foe(BaseModel):
     affinity: str | None = None  # The foe's element, named in start_fight (magic S3).
     kind: str | None = None  # A foe kind from foes.yaml: its own intent words and drops (D-116).
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
+    creature: str | None = None  # Its key in `GameState.creatures`; None for a person (MF.S3, D-165).
+    learned: bool = False  # Its fall has counted toward what is known of its creature.
+
+
+class Creature(BaseModel):
+    """What the character has seen and learned of one creature (MF.S3, D-165); see `engine/bestiary.py`."""
+
+    name: str
+    tier: int
+    kind: str | None = None  # A foe kind from foes.yaml.
+    affinity: str | None = None
+    met: int = 0
+    down: int = 0
+    studies: int = 0  # Successful studies.
+    studied_on: int | None = None  # The day of the last one.
 
 
 class KnownWeave(BaseModel):
@@ -328,6 +343,7 @@ class GameState(BaseModel):
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     gift_day: int = 0  # The day an Odd Gift was last used (D-079).
     gift_used: int = 0  # Its uses that day.
+    creatures: dict[str, Creature] = Field(default_factory=dict)  # Creature key to what is known (MF.S3).
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
 
     @property
@@ -618,6 +634,35 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
+        case "creature_met":
+            old = state.creatures.pop(payload["creature"], None)  # Put back last: the latest met.
+            state.creatures[payload["creature"]] = Creature(
+                name=old.name if old else payload["name"],
+                tier=payload["tier"],
+                kind=payload["kind"] or (old.kind if old else None),
+                affinity=payload["affinity"] or (old.affinity if old else None),
+                met=(old.met if old else 0) + payload["count"],
+                down=old.down if old else 0,
+                studies=old.studies if old else 0,
+                studied_on=old.studied_on if old else None,
+            )
+        case "creature_learned":
+            if payload["how"] == "study":
+                learned = state.creatures.setdefault(
+                    payload["creature"],
+                    Creature(
+                        name=payload["name"],
+                        tier=payload["tier"],
+                        kind=payload["kind"],
+                        affinity=payload["affinity"],
+                    ),
+                )
+                learned.studies += 1
+                learned.studied_on = state.day
+            else:
+                assert state.fight is not None
+                state.creatures[payload["creature"]].down += 1
+                next(f for f in state.fight.foes if f.id == payload["foe"]).learned = True
         case "currency_changed":
             state.coin, state.coin_cp = divmod(state.purse_cp + payload["delta_cp"], CP_PER_SP)
         case "item_changed":

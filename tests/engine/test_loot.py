@@ -29,7 +29,7 @@ CHOICES = CharacterChoices(
     debt="A name owed",
     stats={"vigor": 30, "agility": 27, "intellect": 24, "resolve": 20, "presence": 18},
 )
-RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion"}
+RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion", "person": True}
 
 
 def sworn(class_id: str = "warden", seed: int = 5) -> Simulation:
