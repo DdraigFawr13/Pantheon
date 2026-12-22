@@ -27,8 +27,8 @@ from tests.engine.test_oaths import _sworn
 
 _ = force  # The fixture, re-exported for pytest.
 
-RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion"}
-BRUTE = {"name": "Pit Brute", "tier": 1, "threat": "elite"}
+RAT = {"name": "Rift Rat", "tier": 1, "threat": "minion", "person": True}
+BRUTE = {"name": "Pit Brute", "tier": 1, "threat": "elite", "person": True}
 
 
 def unarmoured(*foes: dict[str, Any]) -> Simulation:

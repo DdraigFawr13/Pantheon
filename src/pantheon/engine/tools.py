@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import affinity, arcs, effects, magic, professions, rifts, rival, talents
+from pantheon.engine import affinity, arcs, bestiary, effects, magic, professions, rifts, rival, talents
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -37,7 +37,7 @@ from pantheon.engine.checks import (
     odds_band,
     resolve_check,
 )
-from pantheon.engine.combat import injure, injure_stat, move_terms, resolve_exchange, start_fight
+from pantheon.engine.combat import foe_of, injure, injure_stat, move_terms, resolve_exchange, start_fight
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
@@ -140,6 +140,12 @@ class RequestCheck(_Args):
         default=None,
         description="An open Trial petition's hook id: this check is the god's Trial. Hard, challenge_tier "
         "one above the character's, on the class's primary stat.",
+    )
+
+    study: str | None = Field(
+        default=None,
+        description="A creature this check studies outside a fight (reading up, asking a hunter, following "
+        "tracks, looking over a carcass): its plain name, as in the creatures list. Never a person.",
     )
 
     @property
@@ -444,6 +450,14 @@ class FoeArg(_Args):
         default=None,
         description="A foe kind id from the foe list; required inside a rift; tier and threat must match.",
     )
+    creature: str | None = Field(
+        default=None,
+        description="What sort of creature it is, in the plain singular, such as wolf for a scarred wolf; "
+        "reuse a name from the creatures list when it is one of those. Not needed with kind.",
+    )
+    person: bool = Field(
+        default=False, description="True when the foe is a person of any people, not a creature."
+    )
 
 
 class StartFight(_Args):
@@ -467,12 +481,14 @@ class FightMove(_Args):
     """The player's move in this exchange of a fight. The engine sets the difficulty and rolls.
 
     A skill rides its form's move: Bolt and Strike attack; Ward, Guard and Wall guard; Move flees; Sense, Mend
-    and Bind cast (a cast spends the exchange while the foes strike). The engine sizes every effect."""
+    and Bind cast (a cast spends the exchange while the foes strike). Study watches one creature to learn its
+    ways, and the foes strike meanwhile. The engine sizes every effect."""
 
-    move: Literal["attack", "guard", "flee", "item", "cast"]
+    move: Literal["attack", "guard", "flee", "item", "cast", "study"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
-        default=None, description="For attack, Sense and Bind: the foe's id, such as f1. Mend takes none."
+        default=None,
+        description="For attack, study, Sense and Bind: the foe's id, such as f1. Mend takes none.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
@@ -652,6 +668,8 @@ def _check_request(
     elif args.overcome == "divine_favor":
         best = max((state.standing.get(g, 0) for g in data.god_ids()), default=0)
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
+    if args.study is not None:
+        bestiary.check_study(state, data, args.study, args.challenge_tier)
     category = _category(data, args)
     return CheckRequest(
         difficulty=args.difficulty,
@@ -736,7 +754,12 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one search or wilds check a turn")
     if args.trial_hook is not None:
         _trial_terms(sim, args)
+    if args.study is not None and sim.studies:
+        raise Rejected("one study a turn")
     result = _roll_check(sim, args)
+    if args.study is not None:
+        sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
+        result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
     if args.trial_hook is not None:
         sim.trial_checks[args.trial_hook] = result["check_id"]
     sim.flagged_check = sim.flagged_check or bool(args.flags)
@@ -1730,6 +1753,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         raise Rejected("one tracked fight a day")
     data = sim.rules.data
     affinities = []
+    creatures: list[str | None] = []
     for foe in args.foes:
         kind = data.foe_of(foe.kind) if foe.kind else None
         if foe.kind and kind is None:
@@ -1737,6 +1761,12 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if kind is not None and (kind.tier, kind.threat) != (foe.tier, foe.threat):
             raise Rejected(f"a {kind.name} is Tier {kind.tier} {kind.threat}")
         affinities.append(foe.affinity or (kind.affinity if kind else None))
+        if foe.person and (foe.kind or foe.creature):
+            raise Rejected(f"{foe.name} is a person or a creature, not both")
+        named = kind.name if kind else (foe.creature or "").strip()
+        if not named and not foe.person:
+            raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
+        creatures.append(named or None)
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
     return start_fight(
@@ -1746,6 +1776,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         args.tracked,
         affinities,
         [f.kind for f in args.foes],
+        creatures,
     )
 
 
@@ -1755,6 +1786,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     if sim.state.downed:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
     pay_kills(sim)
+    bestiary.learn_fallen(sim)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     settle_levels(sim)
     return {"fight_over": True}
@@ -1776,9 +1808,11 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if used is not None and used.form == "mend" and not state.wounds:
         raise Rejected("HP is full; there is nothing to mend")
     difficulty, tier = move_terms(state, data, args.move, args.target, used.form if used else None)
+    if args.move == "study":
+        bestiary.check_study_foe(state, foe_of(fight, args.target))
     trait = trait_of(state, data)
-    if args.trait and args.move == "cast":
-        raise Rejected("a cast cannot call on the class's trait")
+    if args.trait and args.move in ("cast", "study"):
+        raise Rejected(f"a {args.move} cannot call on the class's trait")
     if args.trait:
         kind = trait.once_per_fight if trait else None
         if kind is None:

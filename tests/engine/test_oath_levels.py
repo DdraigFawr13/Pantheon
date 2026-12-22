@@ -18,7 +18,7 @@ from tests.engine.test_oaths import _character, _deed, _turn, _types
 assert WORLD.data is not None
 GODS = {"held_line": "kaul", "turning_tide": "ysmere", "last_rest": "maru_ghen", "kept_light": "ilvane"}
 GODS |= {"fair_wager": "drovash", "long_hunt": "hurrow"}
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard", "person": True}
 
 
 def _sworn(oath: str, choice: str | None = None) -> GameState:
@@ -247,7 +247,7 @@ def _hurt_fight(state: GameState, seed: int, foes: list[dict[str, Any]], **extra
 def _drop_one(state: GameState) -> tuple[Simulation, dict[str, Any]]:
     """Attack a minion until a seed brings it down in one exchange; return that exchange's end."""
     for seed in range(80):
-        sim = _hurt_fight(state, seed, [{"name": "Rat", "tier": 1, "threat": "minion"}])
+        sim = _hurt_fight(state, seed, [{"name": "Rat", "tier": 1, "threat": "minion", "person": True}])
         assert apply_tool(sim, "fight_move", {"move": "attack", "target": "f1", "stat": "vigor"}).accepted
         if sim.state.fight is None and any(t == "foe_hit" for t, _ in sim.events):
             return sim, next(p for t, p in sim.events if t == "exchange_ended")

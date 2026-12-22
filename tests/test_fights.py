@@ -11,7 +11,7 @@ from pantheon.ui.cli.app import _bar, ledger_lines
 from tests.test_play import NEW_GAME, PROSE, WORLD, narration, play, talk
 
 STARTED = [*NEW_GAME, "1", "1", "1", "1", ""]  # Then class, profession, skill (D-072), Talent and its name.
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "minion"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "minion", "person": True}
 START = ToolCall("f", "start_fight", {"foes": [HOUND], "reason": "it lunges"})
 FIGHT_ACTIONS = [
     {"label": "Go for the throat", "fight": {"move": "attack", "target": "f1", "stat": "agility"}},

@@ -12,13 +12,14 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **MF.S3 A bestiary that pays off merged** (D-165, PR #156): each creature is Known at 3 points (+5 on attacks and spells aimed at it) and Mastered at 10 (+10); points come from bringing one down or studying it. `engine/bestiary.py`. Rules 2026.12.55. Left: the table thread updates to `main`, rereads the play skill and republishes the page; the 10 points and two-study limit are Assumed.
 - 2026-12-22 **MF.S1 Hidden titles for feats built and merged** (D-163): 24 titles, 3 of them rare, kept from the owner in `world/feats/`; the engine tallies deeds (`engine/deeds.py`) and announces at most one a turn (`engine/titles.py`). Rules 2026.12.54. Left: the table thread updates to `main`; the pace is unmeasured until the owner plays.
 - 2026-12-22 **MF.S2 Where you left off card built and merged** (D-164, PR #154): up to three people waiting and why, on the Story tab after a 4 hour break and first on the Journal. `engine/leftoff.py`; `register_hook` takes `who` and `wants`. Tests `tests/test_left_off.py`; page flows checked in Chromium on copies of three runs (`flow.cjs` in project files `pantheon-plan/tools/left-off/`). Left: the table thread updates to `main`, rereads the narrator prompt and republishes the page; then the owner's look on the phone (VER-07).
 - 2026-12-22 **M6 spec approved, M5 closed** (PR #153): every M6 question as recommended (D-162). M5 close-out (`milestone-close-m5-1`): not tedious, audit at phase end, no notes. Not confirmed there: the owner's Android check of the run switcher, Full screen and the light/dark switch.
 
 ## Next
 
-0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 and S2 are merged. S4 (D-166): answered 2026-12-22, waits for a build slot.
+0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S3 are merged; S4 is next (D-166). S4 (D-166) is being built on PR #155.
 0. **M6 Polish and export** (spec `docs/specs/polish-export.md`, approved 2026-12-22, D-162): next is M6.S3 (the novel) in a fresh session, then S1, S4, S2, S5. No build has started: the MF slices hold the build slots. S5 starts with a mock-up.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.

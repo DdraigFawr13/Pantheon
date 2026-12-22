@@ -72,8 +72,8 @@ CHOICES = CharacterChoices(
     stats={"vigor": 24, "agility": 27, "intellect": 30, "resolve": 20, "presence": 18},
 )
 HIT_HELD = hit_length(DATA, "held")  # A clean hit's hold: `hit_exchanges` in conditions.yaml (magic S3).
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
-WOLF = {"name": "Grey Wolf", "tier": 1, "threat": "standard"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard", "person": True}
+WOLF = {"name": "Grey Wolf", "tier": 1, "threat": "standard", "person": True}
 
 
 def character(*skills: str, rules: Rules = RULES) -> Simulation:
@@ -257,7 +257,7 @@ def test_d056_ward_wall_mend_sense_bind_mend_at_cost_heals_half_and_full_hp_is_r
 def test_d056_ward_wall_mend_sense_bind_mend_is_routine_at_own_tier() -> None:
     sim = character("mending_tide")
     sim.emit("effect_applied", {"kind": "damage", "amount": 30, "source": "exchange", "reason": "test"})
-    fight(sim, "strike", foes=({"name": "Old Bear", "tier": 2, "threat": "elite"},))
+    fight(sim, "strike", foes=({"name": "Old Bear", "tier": 2, "threat": "elite", "person": True},))
     request = tools._fight_terms(
         sim.state, sim.rules.data, tools.FightMove(move="cast", stat="intellect", skill="mending_tide")
     )
@@ -395,7 +395,11 @@ def test_d056_a_cast_cannot_call_the_class_trait() -> None:
 
 
 def test_d056_strike_ignores_guard_and_adds_a_hit_from_uncommon(force: Any) -> None:
-    sim = fight(character("iron_strike"), "guard", foes=({"name": "Old Bear", "tier": 1, "threat": "elite"},))
+    sim = fight(
+        character("iron_strike"),
+        "guard",
+        foes=({"name": "Old Bear", "tier": 1, "threat": "elite", "person": True},),
+    )
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", target="f1", stat="vigor", skill="iron_strike")
     assert of(done["events"], "foe_hit")[0]["hits"] == 2  # 1, not cut by the guard, +1 at Uncommon.

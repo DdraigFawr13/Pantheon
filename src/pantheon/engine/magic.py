@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, bestiary, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -74,6 +74,9 @@ def bonuses(
     foe = next((f for f in fight.standing if f.id == target), None)
     if foe is not None and foe.sense_bonus:
         found.append(("Sensed", foe.sense_bonus))
+    studied = bestiary.edge(state, foe, move) if foe is not None else None
+    if studied is not None:  # A creature the character knows well (MF.S3).
+        found.append(studied)
     if foe is not None:  # Chilled and cursed foes are easier to act against, while the condition lasts (S3).
         found += [
             (known.name.capitalize(), known.check_bonus)

@@ -57,6 +57,10 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         if effects.sure_flee(state, data, skill):
             got = "Gets you out of the fight with no roll."
         return got + _signatures(state, data, skill)
+    if move == "study":
+        return (
+            "Learns its ways on a success, even at a cost, toward an edge against its kind. The blows land."
+        )
     if move == "cast" and skill is not None:
         return _cast_rule(state, data, skill)
     return ""
