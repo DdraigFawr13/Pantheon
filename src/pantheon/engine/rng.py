@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-STREAMS: tuple[str, ...] = ("checks", "combat", "jobs", "loot", "opening", "rival", "world")
+STREAMS: tuple[str, ...] = ("checks", "combat", "grudge", "jobs", "loot", "opening", "rival", "world")
 
 type StreamState = dict[str, list[Any]]
 

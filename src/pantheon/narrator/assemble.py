@@ -10,7 +10,19 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, bestiary, jobs, rifts, rival, small_rifts, talents, titles, trust
+from pantheon.engine import (
+    affinity,
+    arcs,
+    bestiary,
+    grudges,
+    jobs,
+    rifts,
+    rival,
+    small_rifts,
+    talents,
+    titles,
+    trust,
+)
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -240,7 +252,7 @@ def _trust_lines(state: GameState, data: GameData) -> list[str]:
     """People who wait on the character but are not in the People list, and who may act unasked (MF.S5)."""
     lines = []
     waiting = dict.fromkeys(
-        h.who for h in state.hooks if h.who and not (h.resolved or h.job or h.bounty)
+        h.who for h in state.hooks if h.who and not (h.resolved or h.job or h.bounty or h.grudge)
     )  # A job's client is often an office, and the board pays for it.
     missing = [who for who in waiting if trust.find(state, who) is None]
     if missing:
@@ -324,6 +336,7 @@ def due_material(state: GameState, world: World) -> str:
             spent = "spent" if state.fight.trait_used else "ready"
             once = f"; its once-per-fight use (trait: true) is {spent}" if trait.once_per_fight else ""
             lines.append(f"Class trait {trait.name} runs in the engine{once}. Never state its numbers.")
+        lines += grudges.lines(state)
     else:
         lines += bestiary.known_lines(state)
     for oath_id in state.offered_on:
@@ -388,6 +401,8 @@ def due_material(state: GameState, world: World) -> str:
         lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))
         lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
     lines += _trust_lines(state, world.data)
+    if state.fight is None:
+        lines += grudges.lines(state)
     if state.locations:
         lines.append("Known places:")
         lines += [
