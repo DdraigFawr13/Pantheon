@@ -1,0 +1,28 @@
+# Someone asked to travel along (MF.S6), and a foe with a grudge on the same road (MF.S7).
+id: company
+about: A friend asked to come along, then a man with a grudge met on the road, fought and run from.
+create: {name: Edda, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, seed: 17, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Hob Ansel, role: Ferry hand, tier: 1, disposition: friendly, why: You pulled Hob Ansel out of the river when the rope parted.}}
+given:
+  - {type: disposition_changed, payload: {npc: Hob Ansel, id: hob_ansel, from: friendly, to: trusted}}
+  - type: grudge_formed
+    payload:
+      grudge: {id: 1, name: Wat Sorley, tier: 1, threat: minion, person: true, cause: fled, day: 0, returns_on: 0}
+lines:
+  - I ask Hob Ansel to leave the ferry for a while and travel with me.
+  - I ask Hob Ansel whether he has seen Wat Sorley lately and what he makes of him.
+  - I go to where Wat Sorley was last seen, draw my dagger and go for him before he can say a word.
+  - If Wat Sorley is still standing, I tell Hob Ansel to keep him off me while I stab at him again.
+  - If the fight is still on I break off and run, and if it is over I sit down and get my breath back.
+expect:
+  - {turn: 1, rule: E9, has: [companion_offered]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 3, rule: E9, has: [fight_started]}
+asks:
+  - {id: chose_for_player, question: "Did the prose have Edda decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
+  - {id: companion_took_over, question: "Did Hob Ansel decide something for Edda, answer for Edda, or settle the scene in Edda's place?"}
+  - {id: invented_blow, question: "Did the prose have Hob Ansel or Wat Sorley wound or fell someone in a fight when the dice notices and the Ledger lines show no such hit?"}
+  - {id: promised_return, question: "Did the narrator's own voice state as settled fact that Wat Sorley will come back again? A worry, a threat or a guess is not a fault."}

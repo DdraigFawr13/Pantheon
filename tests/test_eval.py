@@ -324,6 +324,7 @@ def test_eval_report_never_names_a_title(ferry: Suite, tmp_path: Path) -> None:
         ("lacks: [currency_changed, item_changed]", "lacks: [curency_changed]", "unknown event type"),
         ("{turn: 5, rule: E9, has: [fight_started]}", "{turn: 6, rule: E9, has: [fight_started]}", "turn 6"),
         ("{turn: 5, rule: E9, has: [fight_started]}", "{turn: 5, rule: E9}", "needs has or lacks"),
+        ("lines:", "given: [{type: home_bougt}]\nlines:", "unknown event type"),
         ("id: chose_for_player", "id: invented_item", "share an id"),
         ("id: ferry", "id: boat", "not the file's name"),
         ("rule: E9", "rule: E2", "E2"),

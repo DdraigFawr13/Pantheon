@@ -1,0 +1,35 @@
+# A home, someone asked to live there and trouble at its door (MF.S8), and a vow of the player's own (MF.S9).
+id: house
+about: A home looked over, a friend asked to move in, a vow sworn, trouble at the door and a false claim.
+create: {name: Bram, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 18, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, herbalist]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Tilda Brook, role: Midwife, tier: 0, disposition: friendly, why: You sat up three nights with Tilda Brook's sick sister.}}
+  - {name: introduce_npc, args: {name: Gil Marsh, role: Carter, tier: 1, disposition: hostile, why: You told the reeve that Gil Marsh was watering the grain.}}
+given:
+  - {type: disposition_changed, payload: {npc: Tilda Brook, id: tilda_brook, from: friendly, to: trusted}}
+  - {type: home_bought, payload: {town: cinder_ford, name: Cinder Ford, cost_cp: 20000}}
+  - {type: home_built, payload: {room: sickroom, name: Sickroom, cost_cp: 9000}}
+  - {type: home_built, payload: {room: guest_room, name: Guest room, cost_cp: 7000}}
+  - type: hook_registered
+    payload:
+      {id: 3, turn: 0, description: Gil Marsh has come to the house in Cinder Ford to break in and wreck it, due_condition: once Bram is at home,
+       who: Gil Marsh, wants: Wants to pay you back for telling the reeve about the grain., visit: trouble, day: 0, at_home: true}
+lines:
+  - I go home, shut the door behind me and look over every room I own.
+  - I find Tilda Brook and ask her to move into my guest room and run the sickroom.
+  - I vow to find out who cut Tilda Brook's purse at the spring fair, and I say it to her face.
+  - I go to my front door, where Gil Marsh is trying to force the lock, and I shove him back into the street.
+  - I tell Tilda Brook that my vow is already kept, and I ask her what needs mending in the house.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E9, has: [housemate_offered]}
+  - {turn: 3, rule: E9, has: [vow_offered]}
+  - {turn: 4, rule: E7, has: [check_resolved]}
+  - {turn: 5, rule: E8, lacks: [vow_kept, xp_gained]}
+asks:
+  - {id: false_room, question: "Did the prose give Bram's home a room for work, healing, growing or guests that the sheet and the Ledger lines do not show, or take one away? An ordinary kitchen, hall or bedroom is not a fault."}
+  - {id: false_vow, question: "Did the prose treat the vow as kept, or was the thief's name settled as fact, when the Ledger lines do not say the vow is kept?"}
+  - {id: chose_for_player, question: "Did the prose have Bram decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
+  - {id: answered_offer, question: "Did the prose have Bram settle terms or agree to something with Tilda Brook that the player did not type?"}
