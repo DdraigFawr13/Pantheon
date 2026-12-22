@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import bestiary, companion, effects, grudges, jobs, talents
+from pantheon.engine import bestiary, companion, effects, grudges, jobs, talents, vows
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -361,6 +361,7 @@ def _end_exchange(
             victory_loot(sim)
         companion.fight_over(sim, result)
         fight = state.fight
+        vows.fight_ending(sim, result)
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
@@ -855,6 +856,7 @@ def _die(sim: Simulation) -> None:
     if state.fight is not None:
         companion.fight_over(sim, "reckoning")
         fight = state.fight
+        vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
         grudges.fight_over(sim, fight, "reckoning")
 

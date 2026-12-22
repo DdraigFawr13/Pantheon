@@ -1,0 +1,20 @@
+# The player's own vows: what proves one and what it pays (MF.S9, D-177). The kinds, the pay and the cost of breaking
+# one are the owner's answers; the sizes are first guesses held by scripts/pacing_sim.py's turns to Level 10.
+places: 2                # Vows open at once, shut places included.
+great_open: 1            # Great ones among them.
+xp: {ordinary: major, great: milestone}   # Rewards of rewards.yaml, scaled by tier as every reward is.
+proof:                   # What must be counted, at the tier the character had when swearing or above.
+  foes: {ordinary: 3, great: 6}
+  rift: {ordinary: 1, great: 1}           # Ordinary: any rift. Great: one written into canon (rifts.yaml).
+  jobs: {ordinary: 2, great: 4}
+  rule: {ordinary: 3, great: 6}
+  rolls: {ordinary: 4, great: 6}          # The last one included.
+elite_counts: 3          # An elite is worth this many foes to a great vow.
+last_roll: {ordinary: hard, great: severe}
+roll_gap: 3              # Turns from one roll that counted to the next that can.
+test_gap: 8              # Turns from swearing to the first test, and from one test to the next.
+tried_below: 50          # HP percent a won fight must have reached to try the running and tonic rules.
+rules:
+  run: {needs: "you win {n} hard fights that took you below half HP, without running", broken: "you run from a fight"}
+  tonics: {needs: "you win {n} hard fights that took you below half HP, with no tonic or draught", broken: "you use a tonic or a draught in a fight"}
+  people: {needs: "you settle {n} hard fights against people you wore down to half, with nobody brought down", broken: "you, or anyone beside you, bring a person down"}

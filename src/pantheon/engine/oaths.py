@@ -258,6 +258,10 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
         from pantheon.engine.companion import search_words  # It reads the calendar, which reads this module.
 
         words = search_words(sim, result.outcome)
+    elif check_id in sim.vow_checks:
+        from pantheon.engine.vows import roll_words  # It reads what a vow counts, which reads this module.
+
+        words = roll_words(sim, sim.vow_checks[check_id], result.outcome)
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,

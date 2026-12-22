@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity, jobs, small_rifts
+from pantheon.engine import affinity, jobs, small_rifts, vows
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled_xp
 from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
@@ -137,6 +137,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     if small is not None:
         paid_small = small_rifts.close(sim, small, reason)
         jobs.rift_closed(sim, rift.id)
+        vows.rift_closed(sim, rift)
         sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
         return paid_small
     assert rift.core is not None
@@ -157,6 +158,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     )
     rarity = data.rewards.core_shard_rarity
     shard = random_skill_shard(sim, rift.affinity, rarity, f"{rift.name}'s core") if rarity else None
+    vows.rift_closed(sim, rift)
     sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
     return {
         "rift": rift.id,
