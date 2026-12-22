@@ -1478,11 +1478,48 @@ def _story(game: Game, said: str, prose: str, tool: str, args: dict[str, Any]) -
     return out
 
 
+def test_mf_s6_story_text_never_on_the_page(game: Game, tmp_path: Path) -> None:
+    """D-170: a companion's story step reaches the narrator's brief, and none of its words the page."""
+    _with_tam(game)
+    quiet = "Tam looked up from the rope and said nothing for a while."
+    offer = {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"}
+    _story(game, "I ask Tam to come along", quiet, "offer_companion", offer)
+    assert game("companion", "yes")[0] == 0
+    gone_by = {"span": "days", "count": 4, "reason": "the road"}
+    _story(
+        game,
+        "We take the road south",
+        "The road south ran wet and empty under the alders.",
+        "advance_time",
+        gone_by,
+    )
+    state = game.state()[0]
+    held = next(n for n in state.npcs if n.name == "Tam").story
+    data = WORLD.data
+    assert held is not None and data is not None
+    told = next(s for s in data.companion_stories if s.id == held.id)
+    screen = json.dumps(_screen(game, tmp_path), ensure_ascii=False)
+    assert "Tam has something of their own to settle" in screen
+    words = [t.format(name="Tam") for s in told.steps for t in (s.hook, s.way)]
+    leaked = any(w in screen for w in words) or told.id in screen
+    assert not leaked  # Booleans, so a failure prints no story.
+    code, brief = game("begin", "I ask Tam what is wrong")
+    flat = " ".join(brief.split())
+    reads = (words[0] in flat, words[1] in flat, words[2] in flat)
+    assert (code, reads) == (0, (True, True, False))
+
+
 def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game, tmp_path: Path) -> None:
     """D-170: the offer waits for the player, the page shows them, an order rides with the next move."""
     _with_tam(game)
     asked = "Tam looked up from the rope and said nothing for a while."
-    _story(game, "I ask Tam to come along", asked, "offer_companion", {"npc": "Tam", "style": "shield"})
+    _story(
+        game,
+        "I ask Tam to come along",
+        asked,
+        "offer_companion",
+        {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"},
+    )
     assert [o["id"] for o in _screen(game, tmp_path)["offers"]] == ["companion:yes", "companion:no"]
     code, out = game("companion", "yes")
     assert code == 0 and "Tam travels with you" in out and "comes along with me" in out
