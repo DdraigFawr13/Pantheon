@@ -15,7 +15,7 @@ from pantheon.evals.calibration import Judge
 from pantheon.evals.scenario import Answer, Scenario, usable
 from pantheon.memory.scenes import hidden_lines
 from pantheon.narrator.assemble import SCENE_LENGTH, SCENE_MAX_WORDS, SCENE_MIN_WORDS
-from pantheon.narrator.notices import NOTICE, ODDS_MARK
+from pantheon.narrator.notices import scene_words
 from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.world.loader import World
 
@@ -169,11 +169,6 @@ def _refused(done: list[Played]) -> Row:
     over = refused * TURNS_PER_REFUSAL > turns
     detail = f"{refused} refused in {turns} turns; the limit is 1 for every {TURNS_PER_REFUSAL}"
     return _verdict("E2", [at for at, n in tries if n] if over else [], detail)
-
-
-def scene_words(narration: str) -> int:
-    """A turn's words without the engine's dice notices and odds marks."""
-    return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
 
 
 def _length(done: list[Played]) -> Row:
