@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-22 **MP.S2 Stances, Water and Spirit in fights merged** (D-180): 12 skills; on the affinity rules a new character may choose Spirit as the second affinity. `engine/effects.py` (`stance`), tests `tests/engine/test_play_types.py`, report `docs/playtests/kits-2026-12-22.md`. Rules 2026.12.74. To try it: Saltborn, affinity rules, Spirit, seed 1 offers Turn the Tide and Let the Bear In. Left: the table thread updates to `main`, rereads the play skill and republishes the page (move box too); the next narrator suite run covers a stance.
+- 2026-12-22 **MP.S2 Stances, Water and Spirit in fights merged** (D-180, PR #184): 12 skills; on the affinity rules a new character may choose Spirit as the second affinity. `engine/effects.py` (`stance`), tests `tests/engine/test_play_types.py`, report `docs/playtests/kits-2026-12-22.md`. Rules 2026.12.74. To try it: Saltborn, affinity rules, Spirit, seed 1 offers Turn the Tide and Let the Bear In. Left: the table thread updates to `main`, rereads the play skill and republishes the page (move box too); the next narrator suite run covers a stance.
 - 2026-12-22 **Blind playtest defects fixed** (D-183): a story hook's description stays with the narrator and the player reads `known`; a settled debt leaves the Character tab; `session tools`, a refused `session finish`, a `cast` with a vow, resting skills and an unlisted rift now say what is what. Rules 2026.12.73. Tests `tests/test_blind_playtest_fixes.py`. Left: the table thread updates to `main` and rereads the narrator prompt and the play skill; the next narrator suite run covers `known`.
 
 ## Next
