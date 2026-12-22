@@ -233,3 +233,65 @@ def test_d158_pull_never_drops_turns_that_were_not_pushed(setup) -> None:  # typ
     a.save("turn 3")
     assert a.run("pull", "--run", "main", "--discard").returncode == 0
     assert a.local() == "turn 2" == remote_file("pantheon.sql")
+
+
+def test_d159_push_refuses_when_another_thread_has_pushed_newer_turns(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("turn 1")
+    assert a.run("push").returncode == 0
+    assert b.run("pull").returncode == 0
+    b.save("turn 2 by b")
+    assert b.run("push").returncode == 0
+    a.save("turn 2 by a")
+    refused = a.run("push")
+    assert refused.returncode == 1 and "newer turns" in refused.stderr
+    assert remote_file("pantheon.sql") == "turn 2 by b" and a.local() == "turn 2 by a"
+    assert a.run("push").returncode == 1  # Asking again does not get it through.
+    # The way out the message names: load the newer turns, with this save kept beside them.
+    assert a.run("pull", "--run", "main", "--discard").returncode == 0
+    assert a.local() == "turn 2 by b"
+    assert (a.path / "data" / "pantheon.db.bak").read_text() == "turn 2 by a"
+    a.save("turn 3 by a")
+    assert a.run("push").returncode == 0 and remote_file("pantheon.sql") == "turn 3 by a"
+
+
+def test_d159_a_new_run_two_threads_start_is_not_overwritten(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    for c in (a, b):
+        assert c.run("pull", "--run", "new").returncode == 0  # No save on the branch yet.
+    a.save("a's game")
+    assert a.run("push").returncode == 0
+    b.save("b's game")
+    assert b.run("push").returncode == 1
+    assert remote_file("runs/new.sql") == "a's game"
+
+
+def test_d159_another_runs_push_or_a_lost_reply_does_not_block_a_push(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("turn 1")
+    assert a.run("push").returncode == 0
+    b.save("other")
+    assert b.run("push", "--run", "other").returncode == 0  # The branch moved, but not this run.
+    # The branch took turn 2, but the container never heard back.
+    before = (a.path / "data" / ".branch").read_text()
+    a.save("turn 2")
+    assert a.run("push").returncode == 0
+    taken = (a.path / "data" / ".branch").read_text()
+    (a.path / "data" / ".branch").write_text(before + taken)
+    a.save("turn 3")
+    assert a.run("push").returncode == 0
+    assert remote_file("pantheon.sql") == "turn 3"
+
+
+def test_d159_a_save_pulled_before_the_check_existed_can_still_push(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = clone("a")
+    a.save("turn 1")
+    assert a.run("push").returncode == 0
+    (a.path / "data" / ".branch").unlink()  # The old script kept only data/.base.
+    a.save("turn 2")
+    assert a.run("push").returncode == 0
+    assert remote_file("pantheon.sql") == "turn 2"

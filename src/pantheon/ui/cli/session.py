@@ -101,6 +101,7 @@ from pantheon.narrator.loop import (
     NARRATE_OUTCOME,
     OUTCOME_MEANINGS,
     REFEREE_PROMPT,
+    REFEREE_TOOLS,
     SCRIBE_TOOLS,
     numbers_in,
     scribe_prompt,
@@ -857,8 +858,41 @@ class Session:
         )
 
     def abandon(self) -> None:
-        self.pending_path.unlink(missing_ok=True)
-        self.console.print("The turn in progress is dropped; nothing was saved from it.")
+        """Back off a turn nothing rolled in. Once dice have rolled the player has seen them, so the turn
+        goes back to its roll instead: the prose, later calls and refusals go, the roll stays (D-159)."""
+        kept = self.rolled_turn()
+        if kept is None:
+            self.pending_path.unlink(missing_ok=True)
+            self.console.print("The turn in progress is dropped; nothing was saved from it.")
+            return
+        self.save_pending(kept)
+        self.console.print(
+            f"The roll stands: turn {kept.turn} is back at its result, with nothing written after it."
+        )
+        self.next_step(kept, self.replay(kept))
+
+    def rolled_turn(self) -> Pending | None:
+        """The turn in progress as it stood right after its rolls, or None when no dice have rolled (or the
+        file or the save it began from is gone, so its roll no longer applies)."""
+        try:
+            pending = self.load_pending()
+            if pending is None:
+                return None
+            kept = Pending(
+                pending.timeline,
+                pending.turn,
+                pending.player_input,
+                pending.chosen_check,
+                calls=[c for c in pending.calls if c["name"] in ("fight_move", *REFEREE_TOOLS)],
+                rerolled=pending.rerolled,
+                breaks=pending.breaks if pending.break_go else None,
+                break_go=pending.break_go,
+            )
+            run = self.replay(kept)
+        except SessionError:
+            return None
+        saved = RngStreams.from_state(self.db.rng_state(kept.timeline), self.db.seed(kept.timeline))
+        return kept if run.sim.rng.state() != saved.state() else None
 
     # Odds without an option menu (D-050).
 

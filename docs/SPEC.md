@@ -35,7 +35,7 @@ Requirement IDs are stable. Reference them in commits and tests.
 - **NAR-05** Every significant choice shall register at least one downstream hook in the consequence ledger (`register_hook`). The engine shall surface due hooks to the narrator as prompt material.
 - **NAR-06** On an invalid tool call, the engine shall return the rejection reason to the narrator and permit at most 2 retries before the turn proceeds without the rejected change and logs the failure. This holds in session play too; a dropped `suggest_actions` leaves the turn with no new suggestions (D-052, D-053).
 - **NAR-07** If the model is unavailable after retries, the turn shall complete with engine-rendered text (the check result in plain words and the previous suggested actions), marked as a fallback turn.
-- **NAR-08** An action whose check is Hard or harder shall show its odds before it rolls and wait for the player to go ahead or back off. The odds shall come from the calculation the roll uses, and nothing shall roll before the player goes ahead. Within a turn, a stat's first preview shall fix that stat's difficulty and tier. Routine checks shall roll at once and show their chance and roll (D-050, D-051).
+- **NAR-08** An action whose check is Hard or harder shall show its odds before it rolls and wait for the player to go ahead or back off. The odds shall come from the calculation the roll uses, and nothing shall roll before the player goes ahead. Within a turn, a stat's first preview shall fix that stat's difficulty and tier. Routine checks shall roll at once and show their chance and roll (D-050, D-051). Once a roll has been made it stands: backing off then returns the turn to that roll, never to before it (D-159).
 
 ### 2.3 Memory (MEM)
 

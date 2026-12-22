@@ -493,6 +493,10 @@ def story_line(sim: Simulation, skill: Skill, acts: list[Active]) -> None:
 def _self(
     sim: Simulation, skill: Skill, a: Active, left: int, params: dict[str, Any], kind: str | None = None
 ) -> None:
+    """Put a timed effect on the character. A boost to attacks or checks comes after this exchange's own
+    roll, so one that lasts 1 exchange is up through the next one, where it can help (D-159)."""
+    if left == 1 and (kind or a.kind) in ("bonus", "field") and params.get("stat") in ("attack", "check"):
+        left = 2
     sim.emit(
         "self_effect_applied",
         {

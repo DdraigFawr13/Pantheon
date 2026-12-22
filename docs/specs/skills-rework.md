@@ -163,7 +163,7 @@ A signature's `params` are for a Common skill. Each rarity row above Common (`Ra
 | `regrow` | heal `percent` % of max HP at each exchange's end for `exchanges` | `percent`, `exchanges` |
 | `sustain` | once a fight, a blow that would Down the character leaves 1 HP | none |
 | `cleanse` | end `count` backlash costs now: one stat's strain, or exhaustion (`state.py:208`) | `count` |
-| `bonus` | for `exchanges`: `attack` adds `amount` to the character's attack checks; `defence` cuts each blow's percent by `amount` (after armour, like a Wall); `mend` adds `amount` to Mend percent; `check` adds `amount` to narrator checks (`exchanges: scene` lasts until the next `advance_time`) | `stat`, `amount`, `exchanges` |
+| `bonus` | for `exchanges`: `attack` adds `amount` to the character's attack checks; `defence` cuts each blow's percent by `amount` (after armour, like a Wall); `mend` adds `amount` to Mend percent; `check` adds `amount` to narrator checks (`exchanges: scene` lasts until the next `advance_time`); an `attack` or `check` bonus of 1 exchange lasts through the next exchange, since this one's roll is already made (D-159) | `stat`, `amount`, `exchanges` |
 | `extra_move` | the character takes a second move this exchange, before the foes' blows; it costs and rolls as a normal move | none |
 | `spread` | if the target has `condition`, `foes` more foes get it for the same length | `condition`, `foes` |
 | `chain` | the hit also lands on `foes` more foes that have any condition | `foes` |

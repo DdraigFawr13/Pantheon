@@ -39,7 +39,7 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
-from pantheon.engine.state import STATS, Fight, Foe, GameState
+from pantheon.engine.state import HP_PER_VIGOR, STATS, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -736,9 +736,20 @@ def injure(sim: Simulation, reason: str, skill: str | None = None) -> None:
     if skill and state.skills.get(skill, 0) >= 2:
         sim.emit("injury_gained", {"stat": "", "skill": skill, "amount": 1, "reason": reason})
         return
-    stat = sim.rng.choose_distinct("combat", STATS, 1)[0]
+    injure_stat(sim, sim.rng.choose_distinct("combat", STATS, 1)[0], reason)
+
+
+def injure_stat(sim: Simulation, stat: str, reason: str) -> None:
+    """The stat form of an Injury. Lost Vigor lowers max HP, but a character above 0 HP keeps 1: an Injury
+    never leaves them at 0 without being Downed (D-159)."""
+    state = sim.state
     amount = min(_INJURY_AMOUNT, state.stats[stat])
-    sim.emit("injury_gained", {"stat": stat, "amount": amount, "reason": reason})
+    payload: dict[str, Any] = {"stat": stat, "amount": amount, "reason": reason}
+    if stat == "vigor" and 0 < state.hp <= HP_PER_VIGOR * amount:
+        if state.max_hp <= HP_PER_VIGOR * amount:  # No level or Renown yet: keep a point, so 1 HP fits.
+            payload["amount"] = amount - 1
+        payload["hp_floor"] = 1
+    sim.emit("injury_gained", payload)
 
 
 def _die(sim: Simulation) -> None:
