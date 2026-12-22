@@ -293,6 +293,8 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .roll .rresult { font-size: 1.05rem; }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
+form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
+form.own .left.over { color: var(--blood); font-weight: 600; }
 .dock form.own input, .dock form.own button { min-height: 44px; }
 .tag { font: 600 .74rem var(--prose); letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 0 8px; }
 .choice .rule, .choice .terms, .choice .odds { font-family: var(--prose); font-size: .86rem; }
@@ -422,8 +424,9 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   <section class="offer" id="naming" hidden></section>
   <div class="dock" id="dock">
     <form class="own" id="own" autocomplete="off">
-      <input id="ownText" maxlength="300" placeholder="What do you do?" aria-label="Your own action">
+      <input id="ownText" placeholder="What do you do?" aria-label="Your own action" aria-describedby="ownLeft">
       <button type="submit" id="ownBtn">Do it</button>
+      <p class="left" id="ownLeft" aria-live="polite" hidden></p>
     </form>
     <p class="state" id="state">Connecting…</p>
   </div>
@@ -925,6 +928,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
+    ownLeft();
     syncSettings(note, sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
     st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
@@ -1009,11 +1013,24 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     if (button) button.blur();
   }
 
+  // A move travels as a comment, which holds 4 KiB: 1,000 characters fit at 3 bytes each, with the page's own
+  // words around them. The box never cuts text; near the end it counts down, and past it the move waits.
+  const OWN_MAX = 1000, OWN_WARN = 200;
+  const tooLong = () => $("ownText").value.trim().length - OWN_MAX;
+  function ownLeft() {
+    const over = tooLong(), line = $("ownLeft"), n = Math.abs(over), letters = `${n} character${n === 1 ? "" : "s"}`;
+    line.hidden = over < -OWN_WARN;
+    line.classList.toggle("over", over > 0);
+    line.textContent = line.hidden ? "" : over > 0 ? `${letters} too long to send. Nothing is cut: shorten it, or send it in two moves.` : `${letters} left`;
+    $("ownBtn").disabled = busy() || sendState !== "available" || over > 0;
+  }
+  $("ownText").addEventListener("input", ownLeft);
+
   $("own").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const text = $("ownText").value.trim();
-    if (!text) return;
-    send(`Pantheon move: ${text}`, null).then(() => { if (sentAt !== null) $("ownText").value = ""; });
+    if (!text || tooLong() > 0) return;
+    send(`Pantheon move: ${text}`, null).then(() => { if (sentAt !== null) { $("ownText").value = ""; ownLeft(); } });
   });
 
   let tab = "story";

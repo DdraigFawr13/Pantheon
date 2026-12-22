@@ -13,7 +13,7 @@ from pantheon.engine.progression import (
     offer_taught_skill,
     open_class_affinity,
 )
-from pantheon.engine.state import STATS
+from pantheon.engine.state import STATS, debt_hook
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, trait_of
 
@@ -112,7 +112,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         item = data.item_of(item_id)
         if item is not None and item.equippable and item.kind not in sim.state.equipped:
             sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
-    for description in (f"Debt: {choices.debt}", f"Complication: {origin.complication}"):
+    for description in (debt_hook(choices.debt), f"Complication: {origin.complication}"):
         sim.emit(
             "hook_registered",
             {

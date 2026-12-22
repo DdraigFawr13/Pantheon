@@ -155,7 +155,12 @@ def test_a_due_hook_outranks_a_moving_clock() -> None:
     apply_tool(
         sim,
         "register_hook",
-        {"description": "A debt of 3 crowns", "due_condition": "now", "due": "day >= 0"},
+        {
+            "description": "The reeve is short of coin",
+            "known": "A debt of 3 crowns",
+            "due_condition": "now",
+            "due": "day >= 0",
+        },
     )
     mark_due(sim)
     picked = way_back(sim.state, DATA)

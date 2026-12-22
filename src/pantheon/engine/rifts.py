@@ -62,7 +62,11 @@ def enter(sim: Simulation, rift_id: str, reason: str) -> dict[str, Any]:
         (r for r in known if r.name.lower() == wanted), None
     )
     if rift is None:
-        raise Rejected(f"there is no rift {rift_id}; one of: {', '.join(r.id for r in known) or 'none yet'}")
+        ids = ", ".join(r.id for r in known) or "none yet"
+        raise Rejected(
+            f"there is no rift {rift_id}; one of: {ids}. A rift the story names that is not listed has no "
+            "floors to go down: play finding or marking it as a scene with a request_check"
+        )
     if state.fight is not None:
         raise Rejected("the fight must end first")
     if state.rift is not None:

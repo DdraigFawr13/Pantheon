@@ -63,11 +63,23 @@ class Hook(BaseModel):
     at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
     lead: bool = False  # A week followed it up: the next check that follows it gets a bonus (MF.S10).
     past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
+    known: str | None = None  # The narrator's hook in the player's words; None: `description` (D-183).
+
+    @property
+    def shown(self) -> str:
+        """The hook as the player may read it, or empty while the character knows nothing of it. Use this,
+        never `description`, for anything the player sees (D-183)."""
+        return self.description if self.known is None else self.known
 
     @property
     def oath_hook(self) -> bool:
         """Oath hooks never move Standing when closed and skip the one-open-petition rule."""
         return bool(self.atones or self.burden_test or self.oath_request)
+
+
+def debt_hook(debt: str) -> str:
+    """The description of the hook a starting debt registers."""
+    return f"Debt: {debt}"
 
 
 DISPOSITIONS = ("hostile", "wary", "neutral", "friendly", "trusted")  # Coldest first (MF.S5, D-167).
@@ -800,6 +812,12 @@ class GameState(BaseModel):
     def renown_cap(self) -> int:
         """Renown stops at 10 at Tier 0 and 1, 20 at Tier 2 and so on, until the next Crossing (D-119)."""
         return 10 * max(1, self.renown_tier)
+
+    @property
+    def open_debt(self) -> str:
+        """The debt the character began with, or empty once the story has settled its hook (D-183)."""
+        settled = any(h.resolved and h.description == debt_hook(self.debt) for h in self.hooks)
+        return "" if settled else self.debt
 
     @property
     def trial_ready(self) -> bool:
