@@ -87,6 +87,7 @@ def test_eval_next_waits_for_commit(table: Table) -> None:
     for turn, line in enumerate(["", *lines], start=1):
         code, out = table("play", "ferry", "begin", *([line] if line else []))
         assert code == 0, out
+        assert ("[The last scene ran " in out) is (turn > 1)  # In session play too (D-175).
         assert table("next", "ferry")[1].strip() == "Commit the turn first."
         table.turn("ferry", TOLD[turn - 1])
         shown = table("next", "ferry")[1].strip()

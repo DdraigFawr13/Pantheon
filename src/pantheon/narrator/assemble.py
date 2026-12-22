@@ -6,6 +6,7 @@ Public lore only (NAR-02). Lore beyond the canon core is retrieved per turn (`pa
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from pantheon.engine.tools import known_weave_rows, weavable
 from pantheon.engine.traits import trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
+from pantheon.narrator.notices import scene_words
 from pantheon.sealed import trace
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
@@ -30,6 +32,8 @@ _MAX_HOOKS_SHOWN = 12
 _MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
 SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length (D-052, amended by D-162).
 SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
+# Told only the range, narrators write past its top, so they are given its middle to aim for (D-175).
+SCENE_AIM = f"{(SCENE_MIN_WORDS + SCENE_MAX_WORDS) // 2} words"
 # What each violence level tells the narrator (ENG-14); the fixed content limits are in the prompt.
 VIOLENCE = {
     "low": "People are hurt and die, but a wound is named, never described. No blood beyond a mention.",
@@ -39,14 +43,24 @@ VIOLENCE = {
 }
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
-    f"[Narrator: write the scene once: {SCENE_LENGTH}, third person, past tense, close on the character, in "
-    "plain everyday prose, told like a straightforward storyteller: concrete detail, and the scene's actions "
-    "carry the story. No literary flourishes, little inner monologue, no italic thoughts. Numbers only from "
-    "the sheet or this turn's results; never state dice. Invent no belongings "
-    "and no injury the result did not give. Move the scene forward with something new, and never "
-    "reuse an image or phrase from earlier turns. Say plainly what could be done next and what each choice "
-    "would cost, then end on a hook. No lists or headings. Never decide the player's next action.]"
+    f"[Narrator: write the scene once: {SCENE_LENGTH}, the closing choices included, so aim for about "
+    f"{SCENE_AIM}; third person, past tense, close on the character, in plain everyday prose, told like a "
+    "straightforward storyteller: concrete detail, and the scene's actions carry the story. No literary "
+    "flourishes, little inner monologue, no italic thoughts. Numbers only from the sheet or this turn's "
+    "results; never state dice. Invent no belongings and no injury the result did not give. Move the scene "
+    "forward with something new, and never reuse an image or phrase from earlier turns. Say plainly, in one "
+    "or two short sentences, what could be done next and what each choice would cost, then end on a "
+    "hook. No lists or headings. The character does only what the player typed: no other deed, choice, "
+    "promise or answer. When someone asks one of them, leave it open for the player.]"
 )
+
+
+def reminder(recent: Sequence[tuple[str, str]]) -> str:
+    """`REMINDER`, with the last scene's real length: a narrator cannot count its own words (D-175)."""
+    if not recent:
+        return REMINDER
+    words = scene_words(recent[-1][1])
+    return f"{REMINDER}\n[The last scene ran {words} words. Bring this one in near {SCENE_AIM}.]"
 
 
 def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
@@ -430,7 +444,7 @@ def assemble(
     `violence` is the config's level, for a save that holds none (ENG-14).
     """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
-    template = template.replace("{{scene_length}}", SCENE_LENGTH)
+    template = template.replace("{{scene_length}}", SCENE_LENGTH).replace("{{scene_aim}}", SCENE_AIM)
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
@@ -442,9 +456,8 @@ def assemble(
     messages: list[dict[str, Any]] = []
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
-    messages.append(
-        {"role": "user", "content": budget.latest(memory, latest_rest(state, world, player_input, violence))}
-    )
+    latest = latest_rest(state, world, player_input, violence, recent)
+    messages.append({"role": "user", "content": budget.latest(memory, latest)})
     return system, messages
 
 
@@ -454,7 +467,13 @@ def violence_line(state: GameState, default: str) -> str:
     return f"[Violence: {level}. {VIOLENCE[level]}]"
 
 
-def latest_rest(state: GameState, world: World, player_input: str, violence: str = "moderate") -> str:
+def latest_rest(
+    state: GameState,
+    world: World,
+    player_input: str,
+    violence: str = "moderate",
+    recent: Sequence[tuple[str, str]] = (),
+) -> str:
     """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
 
     Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
@@ -462,4 +481,5 @@ def latest_rest(state: GameState, world: World, player_input: str, violence: str
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world)
     told = violence_line(state, violence)
-    return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\nThe player: {player_input}\n\n{REMINDER}"
+    asked = f"The player: {player_input}\n\n{reminder(recent)}"
+    return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

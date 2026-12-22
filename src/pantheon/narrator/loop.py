@@ -497,7 +497,7 @@ def take_turn(
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
     fitted = budget.fit(
-        recent, memory or Memory(), latest_rest(state, world, player_input, violence), max_input
+        recent, memory or Memory(), latest_rest(state, world, player_input, violence, recent), max_input
     )
     recent = fitted.recent
     system, messages = assemble(state, world, recent, player_input, violence, memory=fitted.memory)
