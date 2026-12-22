@@ -1617,8 +1617,11 @@ def _log(args: argparse.Namespace, console: Console) -> int:
 
 
 def _chronicle(args: argparse.Namespace, console: Console) -> int:
-    """`pantheon chronicle`: the story so far as Markdown or a phone page, read from the save."""
-    from pantheon.ui import chronicle  # It builds on this module's sheet and Ledger, so it loads after them.
+    """`pantheon chronicle`: the story so far as Markdown, a phone page or a novel, read from the save."""
+    from pantheon.ui import (
+        chronicle,
+        novel,
+    )  # Chronicle builds on this module's sheet and Ledger, so it loads after them.
 
     config = load_config(Path(args.config) if args.config else None)
     world = load_world(config.world_dir)
@@ -1626,12 +1629,23 @@ def _chronicle(args: argparse.Namespace, console: Console) -> int:
         tid = _timeline(db, args.timeline, console)
         if tid is None:
             return 1
-        built = chronicle.build(db, world, tid)
-    text = chronicle.render_html(built) if args.format == "html" else chronicle.render_markdown(built)
+        if args.format == "novel":
+            story = novel.build(db, tid)
+            if not story.chapters:
+                console.print("Nothing to tell yet.")
+                return 1
+            count = len(story.chapters)
+            text, name = novel.render(story), story.name
+            size = f"{count} chapter{'' if count == 1 else 's'}"
+        else:
+            built = chronicle.build(db, world, tid)
+            page = args.format == "html"
+            text = chronicle.render_html(built) if page else chronicle.render_markdown(built)
+            size, name = f"{len(built.entries)} turns", built.name
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text, encoding="utf-8")
-        console.print(f"Wrote {args.out}: {len(built.entries)} turns of {built.name}.")
+        console.print(f"Wrote {args.out}: {size} of {name}.")
     else:
         print(text)
     return 0
@@ -1656,8 +1670,8 @@ def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClien
     roll.add_argument("--seed", type=int, default=1)
     sheet = sub.add_parser("sheet", help="show a timeline's character sheet")
     log = sub.add_parser("log", help="show a timeline's recorded events")
-    chronicle = sub.add_parser("chronicle", help="the story so far, as Markdown or a page")
-    chronicle.add_argument("--format", choices=["md", "html"], default="md")
+    chronicle = sub.add_parser("chronicle", help="the story so far, as Markdown, a page or a novel")
+    chronicle.add_argument("--format", choices=["md", "html", "novel"], default="md")
     chronicle.add_argument("--out", help="write here instead of printing")
     log.add_argument("--turn", type=int, help="only this turn")
     log.add_argument("--type", help="only this event type, such as xp_gained")
