@@ -1,0 +1,122 @@
+"""The tally of deeds, and which hidden titles they earn (MF.S1, D-163).
+
+`Simulation.emit` passes every event here after folding it, so the tally sees HP, purse and pools as they
+were at that moment. A hidden title (`world/feats/`) names one event type (`event`) and a condition (`when`)
+in the reveal-gate language, read against `view`. Only events count: the narrator has no call that earns one.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any
+
+from pantheon.engine.checks import shown_chance
+from pantheon.engine.state import FightDeeds
+from pantheon.world.gates import Node, evaluate, parse
+
+if TYPE_CHECKING:
+    from pantheon.engine.timeline import Simulation
+
+_PASSED = ("success", "triumph")
+
+
+@lru_cache(maxsize=256)
+def _parsed(when: str) -> Node:
+    return parse(when)
+
+
+def _percent(part: int, whole: int) -> int:
+    return part * 100 // whole if whole else 0
+
+
+def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
+    """Tally one event just folded into `sim.state`, then claim each hidden title it earns."""
+    hidden = [t for t in sim.rules.data.titles if t.event is not None]
+    if not hidden:
+        return
+    if type_ == "check_rerolled":  # A Fair Wager reroll replaces the check, and what it claimed (D-059).
+        type_, payload = "check_resolved", _rerolled(sim, payload)
+        sim.claims = {t: c for t, c in sim.claims.items() if c != payload["check_id"]}
+    _tally(sim, type_, payload)
+    known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims}
+    # A fight already under way when the tally began was only half seen: it earns nothing.
+    unseen = type_ == "fight_ended" and sim.deeds.fight is None
+    candidates = [t for t in hidden if t.event == type_ and t.id not in known and not unseen]
+    if candidates:
+        facts = view(sim, type_, payload)
+        for title in candidates:
+            if evaluate(_parsed(title.when or "false"), facts):
+                sim.claims[title.id] = payload.get("check_id")
+    if type_ == "fight_ended":
+        sim.deeds.fight = None
+        if payload["result"] != "reckoning":  # The fight the Reckoning itself ended is not the next one.
+            sim.deeds.reckoned = False
+
+
+def _rerolled(sim: Simulation, payload: dict[str, Any]) -> dict[str, Any]:
+    first = next(
+        (p for t, p in sim.events if t == "check_resolved" and p["check_id"] == payload["check_id"]), {}
+    )
+    return {**first, **payload}
+
+
+def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
+    state, deeds, fight = sim.state, sim.deeds, sim.deeds.fight
+    match type_:
+        case "fight_started":
+            foes = payload["foes"]
+            elites = [f for f in foes if f["threat"] == "elite"]
+            deeds.fight = FightDeeds(
+                foes=len(foes),
+                above=max(f["tier"] for f in foes) - state.tier,
+                elites=len(elites),
+                above_elites=sum(f["tier"] > state.tier for f in elites),
+                injuries=len(state.injuries),
+                ambush=bool(payload.get("ambush")),
+            )
+        case "effect_applied" if fight is not None and payload["kind"] == "damage":
+            fight.damage += payload["amount"]
+            fight.low = min(fight.low, _percent(state.hp, state.max_hp))
+        case "downed" if fight is not None:
+            fight.downed += 1
+        case "foe_hit" if fight is not None and state.fight is not None:
+            if next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left <= 0:
+                fight.felled += 1
+                fight.burst += 1
+                fight.best_burst = max(fight.best_burst, fight.burst)
+        case "skill_spent" if fight is not None and payload["skill"] not in fight.skills:
+            fight.skills.append(payload["skill"])
+        case "exchange_ended" if fight is not None:
+            fight.attacks += bool(payload.get("attacked"))
+            fight.burst = 0
+        case "oath_refused" if payload["reason"] == "refused":  # Not an offer left to lapse.
+            deeds.offers_refused += 1
+        case "reckoning":
+            deeds.reckoned = True
+
+
+def view(sim: Simulation, type_: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """What a `when` may read: `event.<field>` (a check also gives `odds` and `passed`), `fight.<tally>`,
+    `deeds.<tally>` and `state.<fact>` (`world/feats.py` lists them)."""
+    state, deeds = sim.state, sim.deeds
+    event = dict(payload)
+    if type_ == "check_resolved":
+        event["passed"] = payload["outcome"] in _PASSED
+        if payload.get("chance") is not None:  # None when the tier gap decided it.
+            event["odds"] = shown_chance(payload["chance"])
+    fight = deeds.fight.model_dump() if deeds.fight is not None else {}
+    if deeds.fight is not None:
+        fight["skills"] = len(deeds.fight.skills)
+    return {
+        "event": event,
+        "fight": fight,
+        "deeds": deeds.model_dump(include={"offers_refused", "reckoned"}),
+        "state": {
+            "tier": state.tier,
+            "hp_percent": _percent(state.hp, state.max_hp),
+            "mana_percent": _percent(state.mana, state.max_mana),
+            "stamina_percent": _percent(state.stamina, state.max_stamina),
+            "downed": state.downed,
+            "armed": "weapon" in state.equipped,
+        },
+    }

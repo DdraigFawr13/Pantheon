@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import wayback
+from pantheon.engine import titles, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -534,6 +534,7 @@ def take_turn(
         assert world.data is not None
         narration, _, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
+    titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).
     return TurnOutcome(
