@@ -34,6 +34,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.due import mark_due
+from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -625,6 +626,17 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{kind} {p['outcome']}:[/bold] {p['name']}")
             case "rumour_recorded" | "rival_rumoured":
                 lines.append(f"Rumour: {p['text']}")
+            case "grudge_formed":
+                lines.append(f"{foe_name(p['grudge']['name'])} will not forget you.")
+            case "grudge_deferred":
+                lost = p["cause"] == "lost"
+                lines.append(
+                    f"{foe_name(p['name'])} {'lost your trail, for now' if lost else 'will be back'}."
+                )
+            case "grudge_refused":
+                lines.append(f"{foe_name(p['name'])} will hear no more talk.")
+            case "grudge_ended":
+                lines.append(_grudge_end(p))
             case "npc_introduced":
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
             case "location_introduced":
@@ -823,9 +835,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "home_sold":
                 lines.append(f"[bold]Sold:[/bold] {p['name']}")
             case "home_rested":
-                lines.append(
-                    "Rested at home: a bonus on your next plain check (no fight, spell, craft, gathering or Trial)"
-                )
+                lines.append("Rested at home: a bonus on your next plain check")
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
@@ -984,6 +994,17 @@ def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
             f"  To add: {r['name']}, {r['price']} ({step} build {r['id']}): {r['gives']} {r['off']}".rstrip()
         )
     return lines
+
+
+def _grudge_end(p: dict[str, Any]) -> str:
+    """How a foe with a grudge was settled (MF.S7)."""
+    name = foe_name(p["name"])
+    match p["how"]:
+        case "sated":
+            return f"{name} has had enough of you, and lets you be."
+        case "rift":
+            return f"{name} is gone with its rift."
+    return f"Settled: {name} holds no more grudge."
 
 
 def _job_line(p: dict[str, Any]) -> str:
