@@ -1,6 +1,6 @@
 # MF.S8 A place of your own: a home that grows and uses your coin
 
-- **Status:** Approved 2026-12-22 with the owner's changes, except the price of the place, which waits on one question in the thread
+- **Status:** Approved 2026-12-22 with the owner's changes; both slices built (S8a on PR #166, then S8b)
 - **Planned in:** D-161 (feature 10 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. Answers: rounds `spec-approval-home-1` and `mockup-approval-home-1`. **Decisions:** D-176.
 - Items marked **(form)** are the owner's answers. Items marked **(assumed)** are first guesses.
 
@@ -147,7 +147,7 @@ rooms:                  # value: the room alone; kept: with the housemate runnin
 ### State and events (`engine/home.py`, `engine/state.py`)
 
 - `GameState.home: Home | None` = `{town, name, rooms: list[str], spent_cp, rested_day: int | None, tonic_day: int | None}`; `GameState.rested: bool = False`. Slice B adds `shut: str | None`, `housemates: list[Housemate]` (`{npc, room}`) to `Home`, and `housemate_offer` to the state.
-- Events: `home_bought {town, name, cost_cp}` (`name` is the town's), `home_named {name}`, `home_built {room, name, cost_cp}`, `home_sold {name, back_cp}`, `home_rested {day}` (sets `rested` and `rested_day`; only on the day's first rest), `home_tonic {day}` (sets `tonic_day`, only when a tonic was given), `rested_spent`. Slice B: `housemate_offered`, `housemate_joined`, `housemate_declined`, `housemate_left {reason}` (`choice`, `trust`, `betrayal`, `sold`), `home_harmed {room}`, `home_repaired {cost_cp}`. Coin moves only through `currency_changed` and tonics through `item_changed`, as everywhere. `spent_cp` counts the place and rooms.
+- Events: `home_bought {town, name, cost_cp}` (`name` is the town's), `home_named {name}`, `home_built {room, name, cost_cp}`, `home_sold {name, back_cp}`, `home_rested {day}` (sets `rested` and `rested_day`; only on the day's first rest), `home_tonic {day}` (sets `tonic_day`, only when a tonic was given), `rested_spent`. Slice B: `housemate_offered`, `housemate_joined`, `housemate_declined`, `housemate_left {reason}` (`choice`, `trust`, `betrayal`, `sold`, `lost`), `home_harmed {room}`, `home_repaired {cost_cp}`. Coin moves only through `currency_changed` and tonics through `item_changed`, as everywhere. `spent_cp` counts the place and rooms.
 - `home.after_rest(sim)` runs from `tools._sleep`, which both ways to rest fully (`_advance_time` and `_apply_effect` with `source: rest`) go through. `calendar.py` cannot import `home.py`: `jobs` and `small_rifts` import the calendar. Only a rest counts, not days that pass.
 - `home.rested_bonus(state, data, trial_hook)` gives `[("Rested at home", 5)]` or nothing. It gives nothing for a check with a `trial_hook`, or in a fight. Both `_request_check` and the last branch of `check_preview` pass its result as `extra`, so odds and roll agree (GAME-02). `_request_check` emits `rested_spent` after the roll. A reroll keeps the first roll's terms, as today.
 - Workshop: another entry in `_work_check`'s `extra`. Yard: added to `progress` in `_train`, where `args.days` is added; XP and fees do not change. Sickroom: `_healer_cure` skips the place check at home and uses the room's price; the player's own skill cure is unchanged. The `CureInjury` description says a healer comes to a home with a sickroom.
@@ -185,7 +185,7 @@ As in the mock-up (`mockups/home.html`): a "Your home" card on the Character tab
 - **The owner tries:** asking a Friendly person to move in, and seeing the room they run give more.
 - **Checks that fail now:** J5, J6, and `tests/test_table_page.py::test_housemate_on_home_card`.
 - **Files:** as S8a without the simulation; also `engine/rng.py` (stream `home`), `engine/trust.py` (moving out when the word falls) and `narrator/loop.py` (the tool).
-- **Waits on:** S8a.
+- **Built** 2026-12-22; what it assumed is in D-176.
 
 ## Verification
 

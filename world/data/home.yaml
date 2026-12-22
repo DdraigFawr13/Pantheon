@@ -1,12 +1,15 @@
 # A place of your own (MF.S8, D-176; docs/specs/home.md). Prices in copper; the effects are first guesses to tune.
 place_cp: 20000  # Cinder Ford and every town not listed below (owner, 2026-12-22, D-176).
 place_percent: {halewick: 200, kaulgard: 200, saltmere: 200}  # The two capitals and the largest port (assumed).
+max_housemates: 1  # Who can live there at once; more may open later (owner, D-176).
 sell_percent: 50
+repair_percent: 25  # Of the room's price, rounded up, to open a shut room.
 rested_bonus: 5  # The first rest at home on a day, on the next check outside a fight.
 tonic_item: healing_tonic
 tonic_hold: 3  # A rest never fills the pack past this many.
-rooms:
-  - {id: workshop, name: Workshop, cost_cp: 7000, gives: work_bonus, value: 5}  # On craft and gather there.
-  - {id: herb_bed, name: Herb bed, cost_cp: 7000, gives: tonics, value: 1}  # A rest, once a day.
-  - {id: yard, name: Practice yard, cost_cp: 9000, gives: training_days, value: 3}  # Days for 1 more point.
-  - {id: sickroom, name: Sickroom, cost_cp: 9000, gives: cure_cost_cp, value: 5000}  # Else 10000 (rewards.yaml).
+rooms:  # value: the room alone; kept: with a housemate running it.
+  - {id: workshop, name: Workshop, cost_cp: 7000, gives: work_bonus, value: 5, kept: 10}  # On craft and gather there.
+  - {id: herb_bed, name: Herb bed, cost_cp: 7000, gives: tonics, value: 1, kept: 2}  # A rest, once a day.
+  - {id: yard, name: Practice yard, cost_cp: 9000, gives: training_days, value: 3, kept: 2}  # Days for 1 more point.
+  - {id: sickroom, name: Sickroom, cost_cp: 9000, gives: cure_cost_cp, value: 5000, kept: 2500}  # Else 10000 (rewards.yaml).
+  - {id: guest_room, name: Guest room, cost_cp: 7000, gives: housemate}  # Someone lives there and runs a room.

@@ -3,17 +3,18 @@ stories are kept from the owner, so no test names one."""
 
 import pytest
 
-from pantheon.engine import companion
+from pantheon.engine import companion, home
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.leftoff import left_off
-from pantheon.engine.state import GameState, Hook, OwnStory
+from pantheon.engine.state import TRUST_FLOORS, GameState, Hook, OwnStory
 from pantheon.engine.timeline import Simulation
 from pantheon.narrator.assemble import due_material
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.schemas import CompanionStory
 from tests.conftest import WORLD
 from tests.engine.test_companion import VALUES, WOLF, battle, joined, now, rig, someone, types
+from tests.engine.test_home import kept as housemate
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, refused, turn
 from tests.engine.test_trust import deed, next_day, who
 
@@ -372,3 +373,33 @@ def test_mf_s6_payloads_from_before_values_still_load() -> None:
     plain = battle("blade")
     started = next(p for t, p in plain.events if t == "fight_started")
     assert "bond" not in started["ally"]
+
+
+# The companion who also lives in the character's home (MF.S8, D-176).
+
+
+def test_mf_s6_letting_a_companion_down_can_cost_the_housemate_too() -> None:
+    """Both read the one trust, and the companion settles first, so they leave both in the same turn."""
+    sim = housemate("workshop", word="trusted")
+    call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
+    companion.answer(sim, yes=True)
+    sim = days(turn(sim), 3)
+    home.settle(sim)
+    assert step(sim) is not None and sim.state.home is not None and sim.state.home.housemates
+    who(sim).trust = TRUST_FLOORS["neutral"]
+    sim = close(sim, kept=False)
+    home.settle(sim)
+    reasons = {t: p["reason"] for t, p in sim.events if t in ("companion_parted", "housemate_left")}
+    assert reasons == {"companion_parted": "trust", "housemate_left": "trust"}
+    assert sim.state.home is not None and not sim.state.home.housemates
+
+
+def test_mf_s6_a_step_of_their_story_never_harms_the_home() -> None:
+    sim = housemate("workshop", word="trusted")
+    call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
+    companion.answer(sim, yes=True)
+    sim = turn(days(turn(sim), 3))
+    waiting = step(sim)
+    assert waiting is not None
+    said = refused(sim, "resolve_hook", hook_id=waiting.id, reason="it broke", kept=False, home_harmed=True)
+    assert "only trouble" in said and step(sim) is not None and "companion_step_closed" not in types(sim)

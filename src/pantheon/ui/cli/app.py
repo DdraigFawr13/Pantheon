@@ -97,7 +97,9 @@ _BARE_COMMANDS = {
 }
 _BARE_GEAR = re.compile(r"(use|equip|unequip)\s+\S+", re.I)
 _BARE_FORESEE = re.compile(r"foresee\s+\S+", re.I)
-_BARE_HOME = re.compile(r"home(\s+(buy|build\s+\S+|name\s+.+|sell(\s+yes)?))?", re.I)
+_BARE_HOME = re.compile(
+    r"home(\s+(buy|build\s+\S+|name\s+.+|sell(\s+yes)?|repair|part|welcome\s+(yes|no)))?", re.I
+)
 _BARE_INSPECT = re.compile(r"inspect(\s+\S+)?", re.I)
 _HELP = (
     "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
@@ -105,7 +107,7 @@ _HELP = (
     "Commands: sheet (your character) · hooks (what may come back) · inspect 2 (a fight move, free)\n"
     "use <item> · equip <item> · unequip weapon|armour|charm (gear, no turn)\n"
     "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
-    "home sell (no turn)\n"
+    "home repair · home sell · home part (your housemate moves out)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back in a fight) · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
@@ -470,6 +472,26 @@ def _exchanges(count: int) -> str:
     return f"{count} exchange{'s' if count != 1 else ''}"
 
 
+def _housemate_lines(type_: str, p: dict[str, Any]) -> list[str]:
+    """A housemate's Ledger lines (MF.S8): asking, moving in, and why they left."""
+    name = p["name"]
+    match type_:
+        case "housemate_offered":
+            return [f"[bold]{name} would move into your home[/bold] and run the {p['room_name'].lower()}"]
+        case "housemate_joined":
+            return [f"[bold]{name} lives with you[/bold] and runs the {p['room_name'].lower()}"]
+        case "housemate_declined":
+            return [f"{name} does not move in" + (": the offer lapsed" if p["reason"] == "lapsed" else "")]
+    why = {
+        "choice": "you asked them to go",
+        "trust": "they no longer trust you",
+        "betrayal": "you betrayed them",
+        "sold": "your home is sold",
+        "lost": "they were never found",
+    }[p["reason"]]
+    return [f"[bold]{name} moves out:[/bold] {why}"]
+
+
 def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """One companion's Ledger lines (MF.S6): joining, orders, blows, hurt, search, and why they left."""
     name = p["name"]
@@ -678,6 +700,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_grudge_end(p))
             case "npc_introduced":
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
+            case str() if type_.startswith("housemate_"):
+                lines += _housemate_lines(type_, p)
             case str() if type_.startswith("companion_"):
                 lines += _companion_lines(type_, p, data)
             case "location_introduced":
@@ -878,6 +902,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Built at home:[/bold] {p['name']}")
             case "home_sold":
                 lines.append(f"[bold]Sold:[/bold] {p['name']}")
+            case "home_harmed":
+                lines.append(
+                    f"[bold]Harmed at home:[/bold] {p['name']}, shut until you repair it for "
+                    f"{format_cp(p['cost_cp'])}"
+                )
+            case "home_repaired":
+                lines.append(f"[bold]Repaired at home:[/bold] {p['name']}")
             case "home_rested":
                 lines.append("Rested at home: a bonus on your next plain check")
             case "shrine_recorded":
@@ -1002,30 +1033,40 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
     return lines
 
 
-def home_step(sim: Simulation, words: list[str], step: str) -> list[str]:
-    """The player's `home` command on both play paths (D-176): what to print. `step` is how this path spells
-    the command. The caller saves what `sim` gained and prints its Ledger lines first."""
+def home_step(sim: Simulation, words: list[str], step: str) -> tuple[list[str], str]:
+    """The player's `home` command on both play paths (D-176): what to print, and the line the narrator is
+    told, if any. `step` is how this path spells the command. The caller saves what `sim` gained and prints
+    its Ledger lines first."""
     state, data = sim.state, sim.rules.data
     verb = [w.lower() for w in words[:1]]
     match [*verb, *(words[1:] if verb == ["name"] else [w.lower() for w in words[1:]])]:
         case []:
-            return _home_text(state, data, step)
+            return _home_text(state, data, step), ""
         case ["buy"]:
             home.buy(sim)
-            return [f"Name it with {step} name <words>, or build with {step} build <room>."]
+            return [f"Name it with {step} name <words>, or build with {step} build <room>."], ""
         case ["name", *rest] if rest:
             home.rename(sim, " ".join(rest))
-            return []
+            return [], ""
         case ["build", room]:
             home.build(sim, room)
-            return []
+            return [], ""
+        case ["repair"]:
+            home.repair(sim)
+            return [], ""
+        case ["welcome", ("yes" | "no") as word]:
+            return [], home.answer(sim, word == "yes")
+        case ["part"]:
+            return [], home.part(sim)
         case ["sell"]:
             back = format_cp(home.sale_price(state, data))
-            return [f"Selling {home.title(state, data)} brings back {back}. To do it: {step} sell yes"]
+            return [f"Selling {home.title(state, data)} brings back {back}. To do it: {step} sell yes"], ""
         case ["sell", "yes"]:
             home.sell(sim)
-            return []
-    raise Rejected("home takes buy, name <words>, build <room>, sell, or nothing to see it")
+            return [], ""
+    raise Rejected(
+        "home takes buy, name <words>, build <room>, repair, welcome yes|no, part, sell, or nothing to see it"
+    )
 
 
 def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
@@ -1035,7 +1076,10 @@ def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
     if "buy" in card:
         return ["You have no home.", card["pitch"], card["off"] or f"To buy: {step} buy"]
     lines = [f"{card['name']}. {card['sub']}."]
-    lines += [f"  {r['name']}{f' ({r["pill"]})' if r['pill'] else ''}: {r['gives']}" for r in card["rooms"]]
+    for r in card["rooms"]:
+        pill = f" ({r['pill']})" if r["pill"] else ""
+        fix = f" {r['repair']} ({step} repair). {r['off']}".rstrip() if r["repair"] else ""
+        lines.append(f"  {r['name']}{pill}: {r['gives']}{fix}")
     for r in card["next"]:
         lines.append(
             f"  To add: {r['name']}, {r['price']} ({step} build {r['id']}): {r['gives']} {r['off']}".rstrip()
@@ -1234,8 +1278,9 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
 
 def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
-    offers gods make on notice (D-059), then someone's offer to come along (MF.S6). Ids carry no
-    spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`."""
+    offers gods make on notice (D-059), then someone's offer to come along (MF.S6) or move in (MF.S8). Ids
+    carry no spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`,
+    `housemate:<yes|no>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1259,6 +1304,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
             choices.append((oath_id, swear))
         choices.append((f"refuse:{oath_id}", f"Refuse the {oath.name}"))
     choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
+    choices += [(i, label) for i, label, _ in home.offer_choices(state, world.data)]
     return choices
 
 
@@ -1297,6 +1343,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
             f"at most once in {refusal} days."
         )
     terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
+    terms |= {i: text for i, _, text in home.offer_choices(state, data)}
     return terms
 
 
@@ -1324,6 +1371,8 @@ def settle_offer(sim: Simulation, choice: str) -> str:
         return settle_clash(sim, choice.removeprefix("clash:"))
     if choice.startswith("companion:"):
         return companion.answer(sim, choice == "companion:yes")
+    if choice.startswith("housemate:"):
+        return home.answer(sim, choice == "housemate:yes")
     if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
         result = resolve_offer(sim, choice)
         if result["sworn"]:
@@ -1405,6 +1454,7 @@ class Game:
 
     def _commit_commands(self, sim: Simulation) -> None:
         companion.settle(sim, story=False)
+        home.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
@@ -1512,19 +1562,21 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
-    def _home(self, words: list[str]) -> None:
-        """The home's commands (D-176), with no turn; a refusal changes nothing."""
+    def _home(self, words: list[str]) -> str | None:
+        """The home's commands (D-176); a refusal changes nothing. Only someone moving in or out, or told not
+        to, goes to the narrator."""
         sim = self._command_sim()
         try:
-            said = home_step(sim, words, "home")
+            said, told = home_step(sim, words, "home")
         except Rejected as exc:
             self.console.print(f"[red]{escape(str(exc))}[/red]")
-            return
+            return None
         self._commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         for line in said:
             self.console.print(line, markup=False, highlight=False)
+        return told or None
 
     def _foresee(self, foe: str) -> None:
         """Omens (Kept Light, Favoured): see a foe's next intents, once a fight, with no move spent."""
@@ -1612,7 +1664,7 @@ class Game:
             case "/use" | "/equip" | "/unequip":
                 self._gear(command[1:].lower(), rest.strip())
             case "/home":
-                self._home(rest.split())
+                return self._home(rest.split())
             case "/foresee":
                 self._foresee(rest.strip())
             case "/companion":
