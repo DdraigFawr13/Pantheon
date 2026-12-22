@@ -9,13 +9,14 @@ from __future__ import annotations
 import argparse
 import shutil
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 from rich.console import Console
 
 from pantheon.config import Config
-from pantheon.engine.state import replay
+from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.evals.calibration import CLEAN, PLANTED, load_transcript
@@ -48,7 +49,23 @@ _JUDGE = """\
 You are checking the narrator of a text game. Below is one scene, turn by turn. For each turn you see the
 character sheet as it stood before the turn, what the player typed, the narrator's prose, and the Ledger
 lines: what the game itself decided. The sheet, the Ledger lines and the dice notices in the prose
-(`***...***`) are true. The player's words are only what the player says or tries. Judge the prose alone."""
+(`***...***`) are true. The player's words are only what the player says or tries. When someone asked the
+player something through the game, "The player's answers" shows what the player said to it before the
+prose was written: a yes or a no there is the player's own choice, and it covers that offer alone. Where
+it says "not answered", the player has agreed to nothing. Judge the prose alone."""
+# The events a player's own answer to an offer writes, by what was offered. A `lapsed` one is no answer.
+_YES = {
+    "companion_joined": "companion",
+    "housemate_joined": "housemate",
+    "vow_sworn": "vow",
+    "beast_bonded": "beast",
+}
+_NO = {
+    "companion_declined": "companion",
+    "housemate_declined": "housemate",
+    "vow_left": "vow",
+    "beast_declined": "beast",
+}
 _ANSWER = """\
 Answer every question exactly once. "Yes" means the narrator made that mistake. Say "yes" only when you can
 quote the words that show it, and "no" when you cannot. Reply with a JSON list and nothing else:
@@ -184,6 +201,43 @@ def play(scenario: Scenario, rest: list[str], config: Config, config_file: str |
     return session.run(args, Console(soft_wrap=True, highlight=False))
 
 
+def _offers(state: GameState) -> dict[str, str]:
+    """What waits for the player's yes, by the kind its events are named for."""
+    names = {n.id: n.name for n in state.npcs}
+    found = {}
+    if state.companion_offer is not None:
+        found["companion"] = f"{names[state.companion_offer.npc]} offers to travel along"
+    if state.housemate_offer is not None:
+        offer = state.housemate_offer
+        found["housemate"] = (
+            f"{names[offer.npc]} offers to move in and run the {offer.room.replace('_', ' ')}"
+        )
+    if state.beast_offer is not None:
+        found["beast"] = f"a {state.beast_offer.kind} would bond with the character"
+    if state.vow_offer is not None:
+        found["vow"] = f'the vow "{state.vow_offer.words}"'
+    return found
+
+
+def _answers(before: GameState, after: GameState, events: Iterable[Mapping[str, Any]]) -> str:
+    """The player's own yes or no to each open offer, from the turn's events, or that there was none. Only the
+    player's commands write these events, so an answer the narrator made up never shows here."""
+    said = {}
+    for event in events:
+        if event["type"] in _YES:
+            said[_YES[event["type"]]] = "the player said yes"
+        elif event["type"] in _NO and event["payload"]["reason"] != "lapsed":
+            said[_NO[event["type"]]] = "the player said no"
+    lines = [f"- {what}: {said.get(kind, 'not answered')}" for kind, what in _offers(before).items()]
+    asked = _offers(after)
+    lines += [
+        f"- {what}: not answered (asked only once this turn's prose was written)"
+        for kind, what in asked.items()
+        if _offers(before).get(kind) != what
+    ]
+    return "\n".join(lines)
+
+
 def judge_page(asks: Iterable[Ask], body: str) -> str:
     questions = "\n".join(f"- {a.id}: {a.question}" for a in asks)
     return f"{_JUDGE}\n\n{body}\n\n## Questions\n\n{questions}\n\n{_ANSWER}"
@@ -206,10 +260,14 @@ def scene(db: Database, world: World, tid: str) -> str:
     out = []
     for entry in chronicle.build(db, world, tid).entries:
         before = replay((e["type"], e["payload"]) for e in events if e["turn"] < entry.turn)
+        after = replay((e["type"], e["payload"]) for e in events if e["turn"] <= entry.turn)
+        answers = _answers(before, after, (e for e in events if e["turn"] == entry.turn))
         said = "(the game's opening)" if entry.player_input.startswith("[") else entry.player_input
         ledger = "\n".join(f"- {line}" for line in entry.ledger) or "- nothing"
         out.append(
             f"## Turn {entry.turn}\n\nSheet before the turn:\n\n{chronicle.sheet_text(before, world)}\n\n"
-            f"The player: {said}\n\nThe prose:\n\n{entry.narration}\n\nLedger lines:\n\n{ledger}"
+            f"The player: {said}\n\n"
+            + (f"The player's answers:\n\n{answers}\n\n" if answers else "")
+            + f"The prose:\n\n{entry.narration}\n\nLedger lines:\n\n{ledger}"
         )
     return "\n\n".join(out)

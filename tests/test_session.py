@@ -1600,7 +1600,7 @@ def test_mf_s6c_a_beast_bonds_is_named_fights_and_waits_through_the_session(
 
 
 def test_mf_s6c_a_class_trait_goes_along_with_the_next_move(game: Game, tmp_path: Path) -> None:
-    """D-181: Bulwark is a button on the companion's row; a refused move turns nothing on."""
+    """D-181: Bulwark is a button on the companion's row, spent or refused together with a picked move."""
     _with_tam(game)
     _becomes(game, "warden")
     quiet = "Tam looked up from the rope and said nothing for a while."
@@ -1612,10 +1612,25 @@ def test_mf_s6c_a_class_trait_goes_along_with_the_next_move(game: Game, tmp_path
     _story(game, "We go down", met, "start_fight", {"foes": [hound, hound], "reason": "they come"})
     trait = _screen(game, tmp_path)["fight"]["companion"]["trait"]
     assert (trait["label"], trait["on"]) == ("Bulwark", False)
-    code, out = game("begin", "I hold the stair", "--ally-trait", "on", "--companion", "strike")
+    assert game("begin", "I look for a way past them")[0] == 0
+    assert game.narrate("The stair held its breath, and so did the two shapes on it.")[0] == 0
+    assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+    code, out = game("begin", "--option", "2", "--ally-trait", "on")
+    held = game.state()[0].fight
+    assert code == 0 and held is not None and held.ally is not None and not held.ally.guarded, out
+    code, out = game.narrate("He set his weight to the rail.\n\n<<CHECK>>\n\nIt took the weight of it.")
+    assert "Prose accepted" in out, out
+    code, out = game("tool", "suggest_actions", SUGGEST)
+    assert code == 0, out
+    assert game("commit")[0] == 0
+    held = game.state()[0].fight
+    assert held is not None and held.ally is not None and held.ally.guarded
+    code, out = game("begin", "I hold the stair", "--ally-trait", "off", "--companion", "strike")
     assert code == 0, out
     held = game.state()[0].fight
-    assert held is not None and held.ally is not None and held.ally.guarded and held.ally.act == "strike"
+    assert held is not None and held.ally is not None
+    assert not held.ally.guarded and held.ally.act == "strike"
 
 
 def test_mf_s9_a_vow_is_sworn_read_and_given_up_through_the_session(game: Game, tmp_path: Path) -> None:

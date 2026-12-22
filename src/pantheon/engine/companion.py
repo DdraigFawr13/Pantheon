@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import grudges, trust
+from pantheon.engine import grudges, past, trust
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
@@ -130,6 +130,7 @@ def _check_offer(sim: Simulation, person: Npc) -> None:
         raise Rejected("nobody joins in a fight or while the character is Downed")
     if data.rival is not None and person.id == data.rival.id:
         raise Rejected(f"{person.name} is the rival and walks their own road")
+    past.refuse_joining(state, person)
     if person.role.strip().lower().startswith("vessel"):
         raise Rejected(f"{person.name} speaks for a god and cannot be a companion")
     if person.betrayed:

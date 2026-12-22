@@ -238,7 +238,7 @@ _TABLES = (
 
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
-    "affinity_basics", "jobs", "companions", "home", "vows",
+    "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills",
 )
 
@@ -388,6 +388,14 @@ def _beast_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         f"companions: trick {i} helps unknown check {t.check}" for i, t in rules.tricks.items() if t.check and t.check not in everyday
     ]
     return problems
+
+
+def _past_problems(data: GameData) -> list[str]:
+    """A past character's grave can hold one keepsake for each everyday skill (MF.S11)."""
+    if data.past is None:
+        return []
+    kept = [i.check for i in data.items if i.keepsake]
+    return [f"past: {s} needs one keepsake, not {kept.count(s)}" for s in data.everyday_ids() if kept.count(s) != 1]
 
 
 def _people_problems(data: GameData) -> list[str]:
@@ -737,6 +745,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     problems += _craft_problems(data, items)
     problems += _people_problems(data)
     problems += _home_problems(data, items)
+    problems += _past_problems(data)
     for title in data.titles:
         if title.check_kind is not None and title.check_kind not in everyday:
             problems.append(f"title {title.id}: unknown check category {title.check_kind}")

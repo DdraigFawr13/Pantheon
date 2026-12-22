@@ -64,7 +64,7 @@ ways:
     fights: strikes beside you
     hits: 3
     acts:
-      strike: {hit: 80, draw: 35, button: Strike, next: "strikes the foe you aim at"}
+      strike: {hit: 75, draw: 35, button: Strike, next: "strikes the foe you aim at"}
       cover: {hit: 40, draw: 55, button: Cover me, next: "covers you, and may take blows meant for you"}
       back: {button: Stay back, next: "stays back, out of reach"}
   hide:
@@ -72,7 +72,7 @@ ways:
     fights: draws blows meant for you
     hits: 4
     acts:
-      cover: {hit: 35, draw: 65, button: Cover me, next: "covers you, and may take blows meant for you"}
+      cover: {hit: 40, draw: 65, button: Cover me, next: "covers you, and may take blows meant for you"}
       strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
       back: {button: Stay back, next: "stays back, out of reach"}
 beast:

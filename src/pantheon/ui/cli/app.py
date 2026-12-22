@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, ally_parts, beasts, companion, home, talents, titles, vows
+from pantheon.engine import affinity, ally_parts, beasts, companion, home, past, talents, titles, vows
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -110,6 +110,7 @@ _HELP = (
     "home repair · home sell · home part (your housemate moves out)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
+    "/retire (end this story while you live) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -117,6 +118,7 @@ _NO_LIST = "There is no list outside a fight; type what you do."
 _GO_AHEAD = "Go ahead? (y/n) "
 _INSPECT_OUTSIDE = "inspect works on fight moves; outside a fight the scene names the odds."
 _SAVED = "Saved. `pantheon play` resumes here."
+_RETIRED = "This story has ended. `pantheon play` asks whether to pick it up again."
 _FIGHT_ENDS = {
     "victory": "no foe is left standing",
     "fled": "you got away",
@@ -869,6 +871,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 found = ", your own discovery" if p.get("from_discovery") else ""
                 if p.get("kit") and data:  # MA.S3b: a core kit skill came with its waking affinity.
                     found = f", comes with {data.affinities.label(p['kit'])}"
+                if p.get("from_past"):
+                    found = f", one lesson from {p['from_past']}"
                 lines.append(
                     f"[bold]Skill:[/bold] {skill(p['skill'])} rank {p['rank']} ({p['rarity']}{found})"
                 )
@@ -973,6 +977,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Injury cured:[/bold] {lifted} ({by})")
             case "home_bought":
                 lines.append(f"[bold]Your home in {p['name']}.[/bold] The place is yours")
+            case "retired":
+                lines.append(
+                    f"[bold]Retired:[/bold] {p['name']}. This story ends here, until you pick it up again"
+                )
+            case "unretired":
+                lines.append(f"[bold]Back in play:[/bold] {p['name']}")
+            case "past_character_set":
+                lines.append(f"Someone who came before: {p['name']}")
+            case "past_visited" if p["ended"] == "dead":
+                lines.append(f"Found: the grave of {p['name']}")
             case "home_named":
                 lines.append(f"Your home is now called {p['name']}")
             case "home_built":
@@ -1108,6 +1122,38 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case _:
                 pass
     return lines
+
+
+def retire_step(sim: Simulation, words: list[str], step: str) -> str:
+    """The player's `retire` command on both play paths (MF.S11): alone it says what it means, `yes` does it
+    and `undo` takes it back. Returns the line to show."""
+    state, data = sim.state, sim.rules.data
+    match [w.lower() for w in words]:
+        case []:
+            past.refuse_retiring(state)
+            undone = f"You can pick this game up again. `{step} yes` retires them."
+            return f"{past.retire_terms(state, data)} {undone}"
+        case ["yes"]:
+            past.retire(sim)
+            return f"{state.name} is retired. No turn plays until this game is picked up again."
+        case ["undo"]:
+            past.unretire(sim)
+            return f"{state.name} is back in play."
+    raise Rejected(f"`{step}`, `{step} yes` or `{step} undo`")
+
+
+def retire_card(state: GameState, data: GameData) -> dict[str, str] | None:
+    """The page's Retire control, or None where there is nothing to end."""
+    if state.dead or data.past is None:
+        return None
+    if state.retired:
+        return {"text": f"{state.name} is retired, and this story has ended. You can pick it up again."}
+    return {
+        "text": f"End this story while {state.name} lives. A new character may meet them later. You can pick "
+        "this game up again whenever you like.",
+        "confirm": past.retire_terms(state, data),
+        "off": "Not in the middle of a fight." if state.fight is not None else "",
+    }
 
 
 def home_step(sim: Simulation, words: list[str], step: str) -> tuple[list[str], str]:
@@ -1441,9 +1487,14 @@ def item_detail(item: Item, growth: int = 0) -> str:
         f"heals {item.heal_percent}% of max HP" if item.heal_percent else "",
         f"restores {item.mana_percent}% of max mana" if item.mana_percent else "",
         f"restores {item.stamina_percent}% of max stamina" if item.stamina_percent else "",
-        f"+{item.check_bonus} on {item.check} checks while worn" if item.check else "",
+        f"+{item.check_bonus} on {item.check} checks while worn"
+        + (", outside fights" if item.keepsake else "")
+        if item.check
+        else "",
         "bound to your Oath, never sold or dropped"
         if item.oath_item
+        else "worth no coin"
+        if item.keepsake
         else f"worth {format_cp(item.value_cp)}",
     ]
     return ", ".join(p for p in parts if p)
@@ -1714,6 +1765,27 @@ class Game:
             self.console.print(line, markup=False, highlight=False)
         return told or None
 
+    def _retire(self, words: list[str]) -> None:
+        """`/retire` says what it means and `/retire yes` ends the story (MF.S11)."""
+        sim = self._command_sim()
+        try:
+            said = retire_step(sim, words, "/retire")
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return
+        self._commit_commands(sim)
+        self.console.print(said, markup=False, highlight=False)
+
+    def picks_up(self) -> bool:
+        """A retired character's game goes on only when the player says so."""
+        if not self.state.retired:
+            return True
+        self.console.print(f"{escape(self.state.name)} is retired.")
+        if self.ask("Pick this game up again? (y/n) ").strip().lower() not in ("y", "yes"):
+            return False
+        self._retire(["undo"])
+        return True
+
     def _foresee(self, foe: str) -> None:
         """Omens (Kept Light, Favoured): see a foe's next intents, once a fight, with no move spent."""
         sim = self._command_sim()
@@ -1826,6 +1898,8 @@ class Game:
                 self._gear(command[1:].lower(), rest.strip())
             case "/home":
                 return self._home(rest.split())
+            case "/retire":
+                self._retire(rest.split())
             case "/foresee":
                 self._foresee(rest.strip())
             case "/vow":
@@ -1849,6 +1923,9 @@ class Game:
         while True:
             if self.state.dead:
                 self.console.print(_DEAD)
+                return
+            if self.state.retired:
+                self.console.print(_RETIRED)
                 return
             _show_actions(self.state, self.world, self.console)
             offers = offer_choices(self.state, self.world)
@@ -1931,6 +2008,8 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
     with Database.open(Path(args.db) if args.db else config.db_path) as db:
         tid = db.find_timeline(args.timeline) if args.timeline else db.latest_timeline()
         if tid is None or args.fresh:
+            if tid is not None and (left := db.load_state(tid)).retired:
+                console.print(f"{left.name} stays retired. To pick them up again: --timeline {tid[:8]}")
             tid = create_timeline(db, world, config, args.seed, console)
         try:
             state = db.load_state(tid)
@@ -1940,7 +2019,9 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
                 _create_character(sim, ask, console)
                 sim.emit("settings_set", {"permadeath": config.permadeath, "violence": config.violence})
                 db.commit_events(tid, 0, sim.events, rng.state())
-            Game(db, tid, world, rules, config, client, ask, console).run()
+            game = Game(db, tid, world, rules, config, client, ask, console)
+            if game.picks_up():
+                game.run()
         except (EOFError, KeyboardInterrupt):
             console.print(f"\n{_SAVED}")
     return 0

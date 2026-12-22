@@ -244,7 +244,7 @@ def test_mf_s6c_quick_counts_in_the_roll() -> None:
     for tricks, left in (((), 2), (("quick",), 1)):
         sim = fight(bonded("fang", *tricks))
         intents(sim, "guard", "guard", "guard")
-        rig(sim, 85)  # Fang hits on 80.
+        rig(sim, 80)  # Fang hits on 75.
         resolve_exchange(sim, "attack", "f1", Outcome.FAILURE)
         assert now(sim).foes[0].hits_left == left
 
@@ -383,6 +383,9 @@ def test_mf_s6c_the_card_follows_the_beast() -> None:
     beasts.wait(sim)
     card = beasts.card(sim.state, DATA)
     assert card is not None and card["waiting"] and card["beast"]["do"] == "call"
+    sim.state.retired = True
+    card = beasts.card(sim.state, DATA)
+    assert card is not None and card["beast"] is None  # That story has ended.
 
 
 # J7: old saves.

@@ -212,7 +212,7 @@ def card(state: GameState, data: GameData) -> dict[str, Any] | None:
         return None
     way, held = style_of(data, beast.way), state.companion
     here = held is not None and held.beast
-    free = state.fight is None and not state.downed
+    free = state.fight is None and not (state.downed or state.dead or state.retired)
     now = shape(state, beast.hurt_until, here)
     rows = [["Fights as", f"{way.label}: {way.fights}"], ["Shape", now[:1].upper() + now[1:]]]
     known = tricks_of(state, data)

@@ -104,7 +104,8 @@ def bonuses(
             (t.name, t.check_bonus) for t in data.titles if t.id in state.titles and t.check_kind == category
         ]
         charm = data.item_of(state.equipped.get("charm", ""))  # A worn charm (D-123).
-        if charm is not None and charm.check == category:
+        in_reach = charm is not None and not (charm.keepsake and state.fight is not None)  # MF.S11.
+        if charm is not None and in_reach and charm.check == category:
             found.append((charm.name, charm.check_bonus))
         perk = data.crafts.perks.get(state.profession or "")  # The profession's signature perk (D-123).
         if perk is not None and perk.check == category:

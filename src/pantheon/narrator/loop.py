@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import beasts, companion, home, titles, vows, wayback
+from pantheon.engine import beasts, companion, home, past, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -138,6 +138,7 @@ SCRIBE_TOOLS = (
     "offer_companion",
     "offer_beast",
     "offer_housemate",
+    "meet_past_character",
     "introduce_location",
     "set_flag",
     "advance_time",
@@ -474,6 +475,10 @@ def turn_tools(
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
         names = tuple(n for n in names if n != "propose_vow")
+    if not past.waiting(
+        state
+    ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
+        names = tuple(n for n in names if n != "meet_past_character")
     return (*names, owed.tool) if owed is not None else names
 
 
@@ -576,6 +581,7 @@ def take_turn(
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
+    past.settle(sim)  # Word of a past character (MF.S11).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

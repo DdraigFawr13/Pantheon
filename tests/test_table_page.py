@@ -216,7 +216,7 @@ def test_screen_says_when_the_character_is_dead(game: Game, tmp_path: Path) -> N
     assert game("screen", str(path))[0] == 0
     assert json.loads(path.read_text(encoding="utf-8"))["dead"] is True
     page = TABLE_PAGE.read_text(encoding="utf-8")
-    assert "off = Boolean(screen.dead) ||" in page and "This run is over" in page
+    assert "off = Boolean(screen.dead || screen.retired) ||" in page and "This run is over" in page
 
 
 def test_housemate_on_home_card() -> None:
@@ -249,7 +249,10 @@ def test_mf_s6c_the_page_draws_a_beast_and_a_class_trait() -> None:
     for field in ("a.up", "a.trait.label", "a.trait.does", "a.trait.on"):
         assert field in row
     assert "`; ally trait: ${trait}`" in html
-    assert '`Pantheon beast: name "${name}"`' in html and "s.beast_naming || s.talent_naming" in html
+    assert (
+        '`Pantheon beast: name "${name}"`' in html
+        and "mustName ? s.talent_naming : s.beast_naming || s.talent_naming" in html
+    )
     assert "CSS.escape(sentMsg)" in html  # A name is sent in quotes, which once broke the selector.
     people = html[html.index('const people = card("People"') :]
     for part in ("n.is_beast", "n.waiting", "`Pantheon beast: ${n.beast.do}`"):

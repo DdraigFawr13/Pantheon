@@ -97,7 +97,8 @@ def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
     size = size_of(state, data, skill.id)
     tail = " Every foe still strikes."
     if skill.form == "mend":
-        return f"Heals you {size['mend_percent']} % of max HP, half at a cost.{_beside(state, data, skill)}{tail}"
+        gives = f"Heals you {size['mend_percent']} % of max HP, half at a cost."
+        return gives + _beside(state, data, skill) + tail
     if skill.form == "sense":
         gives = f"On a success, +{size['sense_bonus']} on every check against that foe this fight."
         return gives + _beside(state, data, skill) + tail

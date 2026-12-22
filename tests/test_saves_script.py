@@ -26,6 +26,7 @@ step="$5"; file="$6"
 case "$step" in
   export) cp data/pantheon.db "$file" ;;
   import) [ -f data/pantheon.db ] && mv data/pantheon.db data/pantheon.db.bak; cp "$file" data/pantheon.db ;;
+  ended) (cd "$file"; for f in *.sql; do [ ! -e "$f" ] || echo "$f=$(cat "$f")"; done) > data/past.json ;;
   *) exit 9 ;;
 esac
 """
@@ -295,3 +296,28 @@ def test_d159_a_save_pulled_before_the_check_existed_can_still_push(setup) -> No
     a.save("turn 2")
     assert a.run("push").returncode == 0
     assert remote_file("pantheon.sql") == "turn 2"
+
+
+def test_d179_only_a_new_run_lists_the_others_and_every_pull_drops_the_old_list(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("character_created:ddraig")
+    a.run("push")
+    b.save("sarina")
+    b.run("push", "--run", "ashes")
+    past = a.path / "data" / "past.json"
+    done = a.run("pull", "--run", "fresh")
+    assert done.returncode == 0, done.stderr
+    assert past.read_text().split() == ["ashes.sql=sarina", "main.sql=character_created:ddraig"]
+    assert (remote_file("pantheon.sql"), remote_file("runs/ashes.sql")) == (
+        "character_created:ddraig",
+        "sarina",
+    )
+    a.save("nobody made yet")
+    a.run("push", "--run", "fresh")
+    assert (
+        a.run("pull", "--run", "fresh").returncode == 0
+    )  # Pushed before a character was made: still offered.
+    assert past.read_text().split() == ["ashes.sql=sarina", "main.sql=character_created:ddraig"]
+    assert a.run("pull", "--run", "main").returncode == 0
+    assert not past.exists()

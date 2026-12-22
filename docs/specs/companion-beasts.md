@@ -22,7 +22,7 @@ The Wildkin's trait is "a beast companion that levels with the character", and H
 ## Terms
 
 - **Beast:** one animal bonded to the character: a name, a kind (free words, such as "marsh wolf"), a way to fight, and tricks. It has no trust, values or story, is not an `Npc`, and never leaves by itself.
-- **Way:** `fang` has the blade's hits and acts, `hide` the shield's acts with 5 hits instead of 6. No beast mends.
+- **Way:** `fang` has the blade's hits and acts, `hide` the shield's acts with fewer hits (numbers as built in `world/data/companions.yaml`, tuned in D-181). No beast mends.
 - **Trick:** one thing the player picks for the beast as they level.
 - **Beside you / waiting:** a beast has the companion's place, or waits safely out of play while a person has it or nobody does.
 - **Ally part:** what a skill does for the companion, on top of what it does today.
