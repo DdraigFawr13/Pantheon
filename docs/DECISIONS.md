@@ -1120,3 +1120,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision (proposed):** three new rules (a count built and spent in a fight, one stance at a time, three uses outside fights) and 20 skills that use them, on both rulesets. No stance lowers defence. Spirit opens as a chosen second affinity on the affinity rules. The spec's Decisions list has all seven.
 - **Measured** on a throwaway copy at 200 seeds: every fight kit wins at least 77 % of each fight, against 58 % against an elite with no skill. No graded class build holds a new skill, so `role-bars.yaml` stays.
 - **Why:** the owner asked for options and unique play styles in each affinity; new skills alone would reuse the same few effects.
+
+## D-182 Test scenes for the companion, grudges, the home and vows
+
+- **Status:** Assumed (2026-12-22; the coordinator asked for the run, for a few small scenes where none touched the new features, and for a small prompt fix if a check failed).
+- **Decision:** (1) Two scenes join the suite: `company` (MF.S6, S7) and `house` (MF.S8, S9). The six before them are unchanged, so they still compare with earlier runs. (2) A scene may start from events (`given`), because no narrator tool can make a home, a grudge or a Trusted friend. (3) `eval play` also takes the player's answer to someone who offers to come along or move in (`companion yes|no`, `home welcome yes|no`), and no other home or companion command. (4) When a choice is to run from a foe with a grudge, the narrator names as its price only what is true now, never that the foe will come back. RULES_VERSION 2026.12.68.
+- **Why:** none of the six scenes reached any of the four features. In the first run a closing choice promised the foe's return, which only the engine decides (D-171); played again after the fix, it did not (`docs/playtests/eval-2026-12-22-c.md`). One play is one sample.
+- **Known gap:** the judge's page does not show the player's yes or no to an offer, so the judge read the narrator telling of it as the narrator's own choice. Proposed: show those answers on the page. No scene covers a companion's own story, because it is kept from the owner.

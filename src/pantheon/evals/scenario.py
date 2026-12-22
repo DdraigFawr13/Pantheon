@@ -42,6 +42,19 @@ class ToolStep(_Strict):
     args: dict[str, Any] = {}
 
 
+class Given(_Strict):
+    """An event folded in at turn 0: what a scene needs that no narrator tool can make, such as a home."""
+
+    type: str
+    payload: dict[str, Any] = {}
+
+    @model_validator(mode="after")
+    def _is_known(self) -> Self:
+        if not known_event(self.type):
+            raise ValueError(f"unknown event type: {self.type}")
+        return self
+
+
 class Expect(_Strict):
     """What a turn's events must hold (`has`: every one) or must not (`lacks`: none of them)."""
 
@@ -71,6 +84,7 @@ class Scenario(_Strict):
     create: dict[str, str | int]  # `session create` options.
     choose: tuple[tuple[str, str], ...] = ()  # `session choose` steps; "first" takes the first offer.
     setup: tuple[ToolStep, ...] = ()  # Tool calls applied at turn 0.
+    given: tuple[Given, ...] = ()  # Events folded in at turn 0, after `setup`.
     opening: bool = False  # Turn 1 is the game's own opening, and the lines start at turn 2.
     lines: tuple[str, ...] = Field(min_length=1)
     expect: tuple[Expect, ...] = ()
