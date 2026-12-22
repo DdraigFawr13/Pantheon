@@ -9,6 +9,7 @@ import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -3341,10 +3342,17 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     return hints
 
 
+@cache
+def _schema(name: str) -> dict[str, Any]:
+    """A tool's argument schema, built once: pydantic takes over a millisecond for each. Never change it."""
+    return _TOOLS[name][0].model_json_schema()
+
+
 def tool_definition(name: str, data: GameData | None = None) -> dict[str, Any]:
     schema = _TOOLS[name][0]
-    raw = schema.model_json_schema()
+    raw = _schema(name)
     if data is not None:
+        raw = {**raw, "properties": {arg: dict(prop) for arg, prop in raw.get("properties", {}).items()}}
         for (tool, arg), hint in _canon_hints(data).items():
             if tool == name:
                 prop = raw["properties"][arg]

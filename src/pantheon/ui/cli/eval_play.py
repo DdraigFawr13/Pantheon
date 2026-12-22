@@ -10,6 +10,7 @@ import argparse
 import shutil
 import time
 from collections.abc import Iterable, Mapping
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -85,10 +86,15 @@ def find(suite: Iterable[Scenario], scenario_id: str) -> Scenario:
     return known[scenario_id]
 
 
-def session_args(rest: list[str]) -> argparse.Namespace:
+@cache
+def _session_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pantheon")
     session.add_parser(parser.add_subparsers(dest="command"))
-    return parser.parse_args(["session", *rest])
+    return parser
+
+
+def session_args(rest: list[str]) -> argparse.Namespace:
+    return _session_parser().parse_args(["session", *rest])
 
 
 class _Setup(Session):
