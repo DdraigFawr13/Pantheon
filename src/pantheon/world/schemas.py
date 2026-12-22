@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -1197,6 +1197,36 @@ class CompanionStyle(_Strict):
         return self
 
 
+type Cares = Literal[
+    "the_weak", "kept_words", "plain_truth", "good_work", "fair_shares", "old_ways", "far_places", "own_people"
+]
+type CannotStand = Literal[
+    "cruelty", "lies", "desertion", "greed", "needless_killing", "bullies", "contempt", "recklessness"
+]
+type StyleId = Literal["blade", "shield", "mender"]
+
+
+class CompanionValues(_Strict):
+    """What a companion can care about and not stand, each with the words the player reads."""
+
+    cares: dict[Cares, str] = Field(min_length=8)
+    cannot_stand: dict[CannotStand, str] = Field(min_length=8)
+
+
+class StoryStep(_Strict):
+    hook: str  # What the narrator brings into play; {name} is the companion.
+    way: str  # How it ends well.
+
+
+class CompanionStory(_Strict):
+    """A companion's own story in three steps (`world/companions/`), kept from the owner (D-170)."""
+
+    id: str = Field(pattern=_ID)
+    styles: tuple[StyleId, ...] = Field(min_length=1)
+    values: tuple[Cares | CannotStand, ...] = Field(min_length=1)
+    steps: tuple[StoryStep, ...] = Field(min_length=3, max_length=3)
+
+
 class Companions(_Strict):
     """One companion's rules (MF.S6, D-170)."""
 
@@ -1206,7 +1236,38 @@ class Companions(_Strict):
     tier_step: int = Field(ge=0)
     trusted_bonus: int = Field(ge=0)
     tougher: int = Field(ge=1)
-    styles: dict[Literal["blade", "shield", "mender"], CompanionStyle] = Field(min_length=3)
+    value_bonus: int = Field(gt=0)
+    story_after_days: int = Field(gt=0)
+    step_gap_days: int = Field(gt=0)
+    values: CompanionValues
+    styles: dict[StyleId, CompanionStyle] = Field(min_length=3)
+
+
+VowKind = Literal["foes", "rift", "jobs", "rule", "rolls"]
+VowSize = Literal["ordinary", "great"]
+VowRuleId = Literal["run", "tonics", "people"]
+
+
+class VowRule(_Strict):
+    """A rule a vow may hold the character to, in words to the player; `needs` has a place for how many."""
+
+    needs: str
+    broken: str
+
+
+class Vows(_Strict):
+    """The player's own vows (`vows.yaml`, MF.S9, D-177)."""
+
+    places: int = Field(gt=0)
+    great_open: int = Field(gt=0)
+    xp: dict[VowSize, str] = Field(min_length=2)  # A reward kind of rewards.yaml.
+    proof: dict[VowKind, dict[VowSize, Annotated[int, Field(gt=0)]]] = Field(min_length=5)
+    elite_counts: int = Field(gt=0)
+    last_roll: dict[VowSize, CheckDifficulty] = Field(min_length=2)
+    roll_gap: int = Field(gt=0)
+    test_gap: int = Field(gt=0)
+    tried_below: int = Field(gt=0, le=100)
+    rules: dict[VowRuleId, VowRule] = Field(min_length=3)
 
 
 class Purpose(_Strict):
@@ -1317,6 +1378,8 @@ class GameData(_Strict):
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
     companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
+    companion_stories: tuple[CompanionStory, ...] = ()  # From `world/companions/*.yaml` (`world/companions.py`).
+    vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
     home: HomeRules | None = None

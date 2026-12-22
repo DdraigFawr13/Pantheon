@@ -71,9 +71,12 @@ def check_deed(person: Npc, kind: str, text: str) -> None:
         raise Rejected(f"{person.name} already remembers that")
 
 
-def remember(sim: Simulation, person: Npc, kind: str, text: str) -> str:
-    """Record a deed this person knows of and move their trust. Returns how they see the character now."""
+def remember(sim: Simulation, person: Npc, kind: str, text: str, touches: str = "", more: int = 0) -> str:
+    """Record a deed this person knows of and move their trust. Returns how they see the character now.
+    `touches` is the companion's value the deed touched, in words, and `more` what that adds to its size, in
+    the deed's own direction (MF.S6b)."""
     size, day = SIZES[kind], sim.state.day
+    size += more if size > 0 else -more
     betrayed = kind == "betrayal" or (person.betrayed and kind != "amends")
     trust = person.trust
     if size > 0:
@@ -97,6 +100,7 @@ def remember(sim: Simulation, person: Npc, kind: str, text: str) -> str:
             "from": person.disposition,
             "to": disposition_of(trust),
             "betrayed": betrayed,
+            **({"touches": touches} if touches else {}),
         },
     )
     return disposition_of(trust)

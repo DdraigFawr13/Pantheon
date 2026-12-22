@@ -30,6 +30,7 @@ CHOICES = CharacterChoices(
     stats={"vigor": 30, "agility": 27, "intellect": 24, "resolve": 20, "presence": 18},
 )
 GODS = st.sampled_from(["drovash", "veshra", "kaul"])
+SAID = "I vow to end the wolves"
 CALLS = st.one_of(
     st.fixed_dictionaries(
         {
@@ -100,6 +101,12 @@ CALLS = st.one_of(
         st.sampled_from(["attack", "guard", "flee", "study", "dance"]), st.sampled_from(["f1", "f2", None])
     ).map(lambda v: ("fight_move", {"move": v[0], "target": v[1], "stat": "agility"})),
     st.just(("end_fight", {"reason": "x"})),
+    st.sampled_from(["foes", "rolls", "jobs"]).map(
+        lambda kind: (
+            "propose_vow",
+            {"words": SAID, "kind": kind, "target": "ash wolf" if kind == "foes" else "", "heard_by": "Tam"},
+        )
+    ),
     st.just(("not_a_tool", {})),
 )
 SCRIPT = st.lists(st.lists(CALLS, max_size=4), min_size=11, max_size=14)
@@ -123,6 +130,7 @@ def run_script(
     db.commit_events(tid, 0, opened.events, rng.state())
     for number, calls in enumerate(script, 1):
         sim = Simulation(state, rng, RULES, number)
+        sim.said = SAID
         for name, args in calls:
             before_rng, before_events = rng.state(), len(sim.events)
             before_state = sim.state.model_dump()
@@ -179,6 +187,7 @@ def test_eng08_a_fork_replayed_with_the_same_calls_ends_the_same(
         state, rng = db.load_state(fork), RngStreams.from_state(db.rng_state(fork))
         for number, calls in enumerate(script[5:], 6):
             sim = Simulation(state, rng, RULES, number)
+            sim.said = SAID
             for name, args in calls:
                 apply_tool(sim, name, args)
             db.commit_turn(fork, TurnRecord(number, "act", "prose"), sim.events, rng.state(), sim.state)

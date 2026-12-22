@@ -24,6 +24,7 @@ from pantheon.engine import (
     talents,
     titles,
     trust,
+    vows,
 )
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
@@ -404,6 +405,7 @@ def due_material(state: GameState, world: World) -> str:
         lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
+    lines += vows.lines(state, world.data)
     if state.fight is None:
         lines += grudges.lines(state)
     if state.locations:

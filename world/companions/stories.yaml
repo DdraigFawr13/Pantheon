@@ -1,0 +1,181 @@
+# The stories companions carry (MF.S6b, D-170). KEPT FROM THE OWNER (AGENTS.md, Project rules).
+# One is dealt to a companion after a few days on the road, by how they fight (`styles`) and what they care about or
+# can't stand (`values`, ids from world/data/companions.yaml). Any person can carry any story, so a story never says
+# what they do for a living, names a place or gives a reward. {name} is the companion. `hook` is what the narrator
+# brings into play, `way` is how the step ends well. Each step must read true whether the one before it went well or not.
+stories:
+  - id: unsent_letters
+    styles: [blade, shield, mender]
+    values: [own_people, plain_truth]
+    steps:
+      - hook: "{name} carries a bundle of letters to someone back home, all written and never sent. One has slipped out of their pack, and the character has seen the name on it."
+        way: "The character gives it back, hears why none was ever sent, and neither mocks nor pushes."
+      - hook: "A carter brings word that the person the letters are for is ill and has been asking after {name}. {name} says there is no hurry, and starts finding reasons to be elsewhere."
+        way: "The character gets {name} to send word or set out, without deciding it for them."
+      - hook: "The road brings {name} within sight of that person's house. {name} stands with the whole bundle under one arm, unable to knock or to walk on."
+        way: "The character stays beside them, and what the letters say is said aloud instead of left on the step."
+
+  - id: short_weight
+    styles: [blade, shield, mender]
+    values: [fair_shares, greed, good_work]
+    steps:
+      - hook: "{name} finds a merchant they once did a season's work for still selling short to poor folk, on a scale {name} helped to set."
+        way: "The character takes it seriously and helps them get proof."
+      - hook: "The merchant offers {name} a purse to forget the scale, and calls it back pay. {name} needs the coin more than they admit."
+        way: "The character helps {name} turn it down, or hand it on to the people who were cheated."
+      - hook: "The cheated families have come to burn the shop. The merchant is inside, begging {name} to speak for him."
+        way: "{name} owns to their part in it, and the families get something back with nobody burned out."
+
+  - id: one_left_behind
+    styles: [blade, shield]
+    values: [desertion, the_weak]
+    steps:
+      - hook: "{name} wakes shouting a name. Years ago they left a friend with a broken leg by the road, meant to come back with help, and came back to nobody."
+        way: "The character hears all of it, and neither excuses {name} nor condemns them."
+      - hook: "A traveller wears the lost friend's buckle, and swears a living man sold it to him. {name} wants to leave at once, in the dark, with nothing packed."
+        way: "The character helps {name} ask the right questions first and set out prepared."
+      - hook: "Chance or searching brings the friend within reach at last: alive, walking with a stick, and not glad to see {name}."
+        way: "{name} says what they did without an excuse and offers what help will be taken, and the character lets them do the talking."
+
+  - id: another_hands_mark
+    styles: [blade, shield, mender]
+    values: [good_work, contempt, plain_truth, lies]
+    steps:
+      - hook: "On a market stall {name} sees something they made with their own hands when they were young, on sale under a famous maker's mark."
+        way: "The character believes them and helps to trace how it got there."
+      - hook: "The famous maker once taught {name}. The old teacher is nearly blind now, has been selling pupils' work for years, and still speaks to {name} as if to a slow child."
+        way: "The character keeps the talk civil and leaves room for {name} to say their piece."
+      - hook: "Buyers have gathered to see the teacher's newest work, and {name} could finish the old maker with one sentence."
+        way: "{name} gets the credit they are owed in a way they can live with, and the choice of how is theirs."
+
+  - id: promise_at_the_wayside
+    styles: [blade, shield, mender]
+    values: [old_ways, kept_words]
+    steps:
+      - hook: "{name} stops at a wayside shrine and will not walk past. They made a promise there as a child, and never kept it."
+        way: "The character waits, asks, and helps with whatever small part of it can be kept today."
+      - hook: "The promise was to look after an old well-shrine that hardly anyone visits now. Its stones are being carted off for a sheep wall."
+        way: "The carting stops, or the stones that matter are spared, by talk, right or a fair price, and nobody is hurt over it."
+      - hook: "An old keeper, the last who still comes, asks {name} to stay and look after what is left of the well for good."
+        way: "{name} gives an honest answer of their own, whether that keeps the promise or lays it down, and the character has not pushed them either way."
+
+  - id: map_in_the_lining
+    styles: [blade, shield, mender]
+    values: [far_places, own_people, recklessness]
+    steps:
+      - hook: "In the lining of an old coat {name} finds a map in a parent's hand. It shows a valley no other map has."
+        way: "The character takes the map seriously and helps to place one of its landmarks."
+      - hook: "Word comes of a landmark on the map, across bad ground, with the weather turning. {name} wants to go now, before the light fails."
+        way: "The character gets them to wait, or to go well prepared, and nobody is hurt for the sake of the map."
+      - hook: "The valley is real, and small: a hut, an orchard gone wild, and every sign that {name}'s parent had another life here and never spoke of it."
+        way: "The character gives them time, and {name} leaves knowing what they will keep and whom they will tell."
+
+  - id: half_a_token
+    styles: [blade, shield, mender]
+    values: [kept_words, greed, contempt]
+    steps:
+      - hook: "A stranger shows {name} one half of a split token. {name} has the other half. It means a favour owed, with no questions asked, and they had hoped it was forgotten."
+        way: "The character does not laugh it off, and helps to find out what will be asked."
+      - hook: "The favour is a sealed box to be carried past a gate watch. Nobody will say what is in it."
+        way: "They learn what the box holds before they choose, and {name} is not left to carry the risk alone."
+      - hook: "The holder of the token says the box never counted, and names a second favour, smiling."
+        way: "The debt is ended to the holder's face, paid or refused, and {name} walks away free of it."
+
+  - id: wrong_measure
+    styles: [mender]
+    values: [the_weak, good_work, plain_truth]
+    steps:
+      - hook: "A woman spits at {name}'s feet. Years ago {name} gave her child the wrong measure of a fever remedy. The child lived, and has never heard a sound since."
+        way: "The character hears it from {name} without turning away, and does not wave the woman off."
+      - hook: "The same fever has come to people close by, and {name}'s hands shake over the same jar."
+        way: "The character steadies them, someone else checks the measure, and the sick are treated."
+      - hook: "The child, grown now, comes to ask {name} how it happened, with a slate to write on."
+        way: "{name} sets it down plainly and asks what they would want of them, and the character lets the answer stand."
+
+  - id: a_cup_to_the_company
+    styles: [blade, shield, mender]
+    values: [cruelty, needless_killing, bullies]
+    steps:
+      - hook: "Old soldiers raise a cup to {name} for a victory, and {name} will not drink to it."
+        way: "The character asks later, when it is quiet, and hears it out: the people they cut down that day had already laid down their arms."
+      - hook: "The old captain is gathering the company again, at good pay, to hold a landlord's fields against his own tenants."
+        way: "The character helps {name} refuse, and the tenants are warned or some of the company are talked out of it."
+      - hook: "The company and the tenants stand on either side of a ditch, and half the company is looking at {name}."
+        way: "The lines break up with nobody cut down, and {name} says aloud what was done the last time."
+
+  - id: cut_purse
+    styles: [blade, shield, mender]
+    values: [the_weak, bullies]
+    steps:
+      - hook: "A child has just cut {name}'s purse, and {name} felt it and let them go. They once stole for a master of the same sort."
+        way: "The character lets {name} handle it, and helps to find where the child sleeps."
+      - hook: "The man who keeps the children names a price for this one, or {name} can come back and work it off."
+        way: "Nobody is bought or sold, and the child gets away from him or learns that there is a way out."
+      - hook: "The child still goes back to him, by choice, for the sake of the younger ones. {name} wants to kick the door in tonight."
+        way: "The children get a safe roof, and none of them is hurt or used as a shield in the getting."
+
+  - id: the_one_who_settled
+    styles: [blade, shield, mender]
+    values: [own_people, contempt]
+    steps:
+      - hook: "Someone well dressed who grew up under the same roof as {name} meets them on the road, and tells everyone in hearing that {name} is the one who never came to anything."
+        way: "The character does not join in or fight the quarrel for them, and it is plain whose side they are on."
+      - hook: "The same person comes back alone after dark, asking {name} for coin and for silence. The family house is already lost."
+        way: "The character helps {name} decide with a clear head what they owe, and to whom."
+      - hook: "The family sits at one table for the first time in years, and some of them still say that {name} was the ruin of them."
+        way: "The truth is told, by {name} or by the one who hid it, and the table holds."
+
+  - id: song_with_a_missing_verse
+    styles: [blade, shield, mender]
+    values: [far_places, old_ways]
+    steps:
+      - hook: "{name} hums a tune they only have half of. An old street singer gives them the next line, then shuts her mouth and will not say where she had it."
+        way: "The character helps to win her trust, and not with coin alone."
+      - hook: "The song is a road. Each verse names a ford, a hill or a tree, and some of the verses have gone wrong with the years."
+        way: "The character helps to set one verse right, by walking it or by asking the people who live along it."
+      - hook: "Where the song ends, a few old people still sing it and nobody young does. They ask {name} to sing it whole, once, in front of them all."
+        way: "{name} sings it or says why they cannot, and the song goes to someone who will keep it."
+
+  - id: friend_with_a_plan
+    styles: [blade, shield, mender]
+    values: [recklessness, desertion, far_places]
+    steps:
+      - hook: "An old friend of {name} turns up, charming and broke, with a plan to climb into a flooded shaft after a lost strongbox."
+        way: "The character hears the plan out and says honestly what is wrong with it."
+      - hook: "The friend has gone down a shaft alone, and the rope has come up frayed through."
+        way: "They go after the friend with care, bring them out, and lose nobody doing it."
+      - hook: "The friend, who got out of that hole by luck or by help, laughs it all off and wants {name} along for the next one. {name} is tempted."
+        way: "The character helps {name} say what the friendship has cost them, and the two part or go on as equals."
+
+  - id: false_witness
+    styles: [blade, shield, mender]
+    values: [plain_truth, lies, bullies, cruelty]
+    steps:
+      - hook: "{name} crosses the street to keep away from a reeve's clerk. Leaned on by people stronger than they were, they once told a reeve they had seen a thing they never saw, and someone was branded for it."
+        way: "The character gets the truth of it without threats."
+      - hook: "The branded one sells brooms at a market stall and has no idea who {name} is. {name} has just bought every broom."
+        way: "The character helps {name} see that coin is no answer, and the broom-seller hears the truth from {name}."
+      - hook: "To clear the broom-seller's name, {name} has to stand before the same clerk and say that what they told the reeve was false. It may cost them."
+        way: "{name} says it in the open with the character beside them, and the name is cleared."
+
+  - id: hunters_catch
+    styles: [blade, shield, mender]
+    values: [needless_killing, cruelty, the_weak]
+    steps:
+      - hook: "Hunters have brought a hill beast in alive to be baited for sport. {name} cannot watch and cannot walk away. They used to hunt with these people."
+        way: "The baiting is stopped, by talk or trade and not by blood."
+      - hook: "The beast had young. One has come down to the folds, and the shepherds are losing lambs."
+        way: "The flock is made safe without a killing."
+      - hook: "The hunters mean to clear out the whole den for the pelts, and the one who leads them taught {name} all they know of the hills."
+        way: "{name} faces their old teacher, and the den is left alone this season."
+
+  - id: knotted_cord
+    styles: [blade, shield, mender]
+    values: [fair_shares, greed, kept_words, desertion]
+    steps:
+      - hook: "{name} keeps a cord with a knot in it for each of a crew that broke up long ago. They were carrying the crew's pay that day, and never handed all of it out."
+        way: "The character hears why, and wants none of the pay."
+      - hook: "The first of the crew they find says he is owed far more than his knot. He has a knife, and hungry children."
+        way: "The character helps {name} settle it fairly, and nobody bleeds."
+      - hook: "One knot is for a man who died waiting. His daughter asks {name} what her father was worth to them."
+        way: "{name} tells her the true story and makes good his share as far as they can, and the character does not soften it for them."

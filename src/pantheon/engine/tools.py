@@ -28,6 +28,7 @@ from pantheon.engine import (
     rival,
     talents,
     trust,
+    vows,
 )
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
@@ -83,7 +84,19 @@ from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data
 from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
-from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat, Trade
+from pantheon.world.schemas import (
+    RARITIES,
+    CannotStand,
+    Cares,
+    Form,
+    GameData,
+    Item,
+    Purpose,
+    Rarity,
+    Skill,
+    Stat,
+    Trade,
+)
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
@@ -178,6 +191,11 @@ class RequestCheck(_Args):
         description="A known person's name, when the character asks them for something with this check: "
         "a favour, a secret, a better deal, to come along. How they see the character changes the odds.",
     )
+    vow: int | None = Field(
+        default=None,
+        description="The number of one of the player's own vows, when this action truly serves it and the "
+        "due material says a roll can move it on.",
+    )
     find_companion: bool = Field(
         default=False,
         description="True when the check looks for a companion who was left behind: hard, challenge_tier the "
@@ -262,6 +280,11 @@ class RememberDeed(_Args):
         description='What the character did, told to the player in one short sentence that starts with "You".'
     )
     how: Literal["saw", "told", "done_to_them"] = Field(description="How this person knows of it.")
+    touches: Literal["cares", "cannot_stand"] | None = Field(
+        default=None,
+        description="Only for the companion, when the deed plainly touches what they care about (a warm "
+        "kind) or can't stand (a cold kind), as the due material names it. It then counts for more.",
+    )
 
 
 class OfferCompanion(_Args):
@@ -274,6 +297,12 @@ class OfferCompanion(_Args):
     style: Literal["blade", "shield", "mender"] = Field(
         description="How they fight, from who they are: blade strikes, shield takes blows meant for the "
         "character, mender heals a little each exchange."
+    )
+    cares: Cares | None = Field(
+        default=None, description="What they care about most, from who they are. Needed the first time."
+    )
+    cannot_stand: CannotStand | None = Field(
+        default=None, description="What they can't stand. Needed the first time."
     )
 
 
@@ -343,6 +372,43 @@ class RegisterHook(_Args):
         default=False,
         description="True when the person in the due material's `Unasked:` line acts now; who names them.",
     )
+    tests_vow: int | None = Field(
+        default=None,
+        description="The number of the player's own vow this tests, when the due material says one may be "
+        "tested: a chance to move it on, or a temptation to break it. Turning it down costs nothing.",
+    )
+
+
+class ProposeVow(_Args):
+    """The player just swore a goal of their own in their typed move ("I vow to..."). Match it to what would
+    prove it; the game shows them the terms and asks, so do not write their answer. Never for an Oath to a
+    god, never for something the player did not type, and never one you thought of."""
+
+    words: str = Field(
+        description='The vow exactly as the player typed it, from "I vow" to the end of that sentence.'
+    )
+    kind: Literal["foes", "rift", "jobs", "rule", "rolls"] = Field(
+        description="What proves it. foes: bringing down a kind of creature, or one foe who holds a grudge. "
+        "rift: closing one. jobs: Tallyhouse jobs done. rule: something never done in a fight. rolls: any "
+        "other goal that has to be worked for; hard checks made for it settle it."
+    )
+    target: str = Field(
+        default="",
+        description="foes: the creature's plain name, one of them (wolf), or the name of the foe with the "
+        "grudge. rule: run (never run from a fight), tonics (none in a fight) or people (bring none down). "
+        "rift: a great vow may give a rift's id. Otherwise empty.",
+    )
+    size: Literal["ordinary", "great"] = Field(
+        default="ordinary", description="great only for a goal that would take a good part of the story."
+    )
+    heard_by: str = Field(
+        default="",
+        max_length=60,
+        description="One known person who is in the scene and heard it, by name. Empty if nobody did.",
+    )
+    against_oath: str = Field(
+        default="", description="A sworn Oath's id, when keeping this vow would break its Burden."
+    )
 
 
 class ResolveHook(_Args):
@@ -352,7 +418,9 @@ class ResolveHook(_Args):
     hook_id: int = Field(description="The hook's number, as the due material and the way back show it.")
     reason: str = Field(description="How the story settled it, in one line.")
     kept: bool | None = Field(
-        default=None, description="Only for a promise, and required there: whether the character kept it."
+        default=None,
+        description="Required for a promise (whether the character kept it) and for a step of a companion's "
+        "own story (whether it ended well); left out for any other hook.",
     )
     home_harmed: bool = Field(
         default=False,
@@ -793,6 +861,8 @@ def _check_request(
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
         jobs.check_terms(state, args.job, args.difficulty, args.challenge_tier)
+    if args.vow is not None:
+        vows.check_terms(state, data, args.vow, args.difficulty, args.challenge_tier)
     if args.grudge is not None:
         grudges.check_talk(state, args.grudge, args.difficulty, args.challenge_tier)
     category = _category(data, args)
@@ -889,6 +959,8 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one study a turn")
     if args.job is not None and sim.job_checks:
         raise Rejected("one job check a turn")
+    if args.vow is not None and sim.vow_checks:
+        raise Rejected("one roll a turn for a vow")
     if args.find_companion:
         companion.check_search(sim, args.difficulty, args.challenge_tier)
     if args.grudge is not None and sim.grudge_checks:
@@ -902,6 +974,9 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         sim.job_checks[result["check_id"]] = args.job
     if args.grudge is not None:
         sim.grudge_checks[result["check_id"]] = args.grudge
+    if args.vow is not None:
+        sim.vow_checks[result["check_id"]] = args.vow
+        result["summary"] = vows.roll_words(sim, args.vow, Outcome(result["outcome"]))
     if args.study is not None:
         sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
         result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
@@ -1059,6 +1134,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         raise Rejected("no XP before the character exists or awakens")
     if any(t == "beat_recorded" and "job" in p and p["outcome"] == "done" for t, p in sim.events):
         raise Rejected("a job was paid this turn, XP and all; grant none for it")
+    if vows.keeping(sim):
+        raise Rejected("a vow is kept this turn and the engine pays its XP; grant none for it")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
@@ -1399,7 +1476,10 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     if job is not None:
         if state.fight is not None:
             raise Rejected("end the fight first")
-        return jobs.record(sim, job, args.outcome, args.reason)
+        result = jobs.record(sim, job, args.outcome, args.reason)
+        if args.outcome == "done":
+            vows.job_done(sim, job)
+        return result
     hook = next((h for h in state.hooks if h.bounty == args.beat_id and not h.resolved), None)
     if hook is None:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty or a held job")
@@ -1534,12 +1614,13 @@ def _remember_deed(sim: Simulation, args: RememberDeed) -> dict[str, Any]:
         raise Rejected(f"{person.name} has already taken in a deed this turn; keep the one that matters most")
     text = trust.deed_text(args.deed)
     trust.check_deed(person, args.kind, text)
+    touched = companion.touched(sim, person, args.kind, args.touches)
     _count(sim, "remember_deed", trust.MAX_DEEDS_PER_TURN, "at most 3 deeds a turn")
-    return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text)}
+    return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text, *touched)}
 
 
 def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
-    return companion.offer(sim, args.npc, args.style)
+    return companion.offer(sim, args.npc, args.style, args.cares, args.cannot_stand)
 
 
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
@@ -1931,7 +2012,15 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
     if who:
         extra |= {"who": who, "wants": wants}
     extra |= _hook_person(sim, args, who)
-    return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)}
+    if args.tests_vow is not None:
+        if args.due.strip() or args.promise.strip() or args.visit:
+            raise Rejected("a vow's test has no due, promise or visit; the player may turn it down")
+        vows.check_test(sim, args.tests_vow)
+        extra["tests_vow"] = args.tests_vow
+    hook_id = add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)
+    if args.tests_vow is not None:
+        sim.emit("vow_tested", {"vow": args.tests_vow, "hook_id": hook_id, "turn": sim.turn})
+    return {"hook_id": hook_id}
 
 
 def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any]:
@@ -1960,6 +2049,10 @@ def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any
     return {}
 
 
+def _propose_vow(sim: Simulation, args: ProposeVow) -> dict[str, Any]:
+    return vows.offer(sim, args.words, args.kind, args.target, args.size, args.heard_by, args.against_oath)
+
+
 def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
     """Close a story hook (NAR-05). Before this nothing could, so a due hook led the way back for good."""
     hook = next((h for h in sim.state.hooks if h.id == args.hook_id), None)
@@ -1981,11 +2074,15 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
+    if hook.companion_step:
+        companion.check_step(sim, hook, args.kept)
     if args.home_harmed:
         home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
     if hook.promise:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
+    if hook.companion_step:
+        companion.close_step(sim, hook, kept=bool(args.kept))
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 
@@ -2045,8 +2142,10 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     pay_kills(sim)
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
+    result = "got_away" if args.got_away else "story"
+    vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
-    grudges.fight_over(sim, fight, "got_away" if args.got_away else "story")
+    grudges.fight_over(sim, fight, result)
     settle_levels(sim)
     return {"fight_over": True}
 
@@ -2587,6 +2686,7 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if args.order is not None:
         companion.check_order(sim, args.order)
     use_consumable(sim, item)
+    vows.drank(sim, item)
     if args.order is not None:
         companion.order(sim, args.order)
     return {"item": item.id, **resolve_exchange(sim, "item", None, None)}
@@ -2789,6 +2889,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("offer 3 to 4 actions")
     if any(len(a.label.split()) > MAX_ACTION_WORDS for a in actions):
         raise Rejected(f"keep each action to {MAX_ACTION_WORDS} words")
+    if any(vows.typed(a.label) for a in actions):
+        raise Rejected("a vow is the player's own; never suggest one")
     breaking = [a.breaks for a in actions if a.breaks is not None]
     if len(breaking) > 1:
         raise Rejected("at most one action may break an Oath")
@@ -2975,6 +3077,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "set_flag": (SetFlag, _set_flag),
     "register_hook": (RegisterHook, _register_hook),
     "resolve_hook": (ResolveHook, _resolve_hook),
+    "propose_vow": (ProposeVow, _propose_vow),
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "remember_deed": (RememberDeed, _remember_deed),
     "offer_companion": (OfferCompanion, _offer_companion),

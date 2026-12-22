@@ -1478,11 +1478,48 @@ def _story(game: Game, said: str, prose: str, tool: str, args: dict[str, Any]) -
     return out
 
 
+def test_mf_s6_story_text_never_on_the_page(game: Game, tmp_path: Path) -> None:
+    """D-170: a companion's story step reaches the narrator's brief, and none of its words the page."""
+    _with_tam(game)
+    quiet = "Tam looked up from the rope and said nothing for a while."
+    offer = {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"}
+    _story(game, "I ask Tam to come along", quiet, "offer_companion", offer)
+    assert game("companion", "yes")[0] == 0
+    gone_by = {"span": "days", "count": 4, "reason": "the road"}
+    _story(
+        game,
+        "We take the road south",
+        "The road south ran wet and empty under the alders.",
+        "advance_time",
+        gone_by,
+    )
+    state = game.state()[0]
+    held = next(n for n in state.npcs if n.name == "Tam").story
+    data = WORLD.data
+    assert held is not None and data is not None
+    told = next(s for s in data.companion_stories if s.id == held.id)
+    screen = json.dumps(_screen(game, tmp_path), ensure_ascii=False)
+    assert "Tam has something of their own to settle" in screen
+    words = [t.format(name="Tam") for s in told.steps for t in (s.hook, s.way)]
+    leaked = any(w in screen for w in words) or told.id in screen
+    assert not leaked  # Booleans, so a failure prints no story.
+    code, brief = game("begin", "I ask Tam what is wrong")
+    flat = " ".join(brief.split())
+    reads = (words[0] in flat, words[1] in flat, words[2] in flat)
+    assert (code, reads) == (0, (True, True, False))
+
+
 def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game, tmp_path: Path) -> None:
     """D-170: the offer waits for the player, the page shows them, an order rides with the next move."""
     _with_tam(game)
     asked = "Tam looked up from the rope and said nothing for a while."
-    _story(game, "I ask Tam to come along", asked, "offer_companion", {"npc": "Tam", "style": "shield"})
+    _story(
+        game,
+        "I ask Tam to come along",
+        asked,
+        "offer_companion",
+        {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"},
+    )
     assert [o["id"] for o in _screen(game, tmp_path)["offers"]] == ["companion:yes", "companion:no"]
     code, out = game("companion", "yes")
     assert code == 0 and "Tam travels with you" in out and "comes along with me" in out
@@ -1511,3 +1548,34 @@ def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game
     held = game.state()[0].fight
     assert held is not None and held.ally is not None and held.ally.act == "strike"
     assert game("companion", "part")[0] == 1  # Not with a turn open.
+
+
+def test_mf_s9_a_vow_is_sworn_read_and_given_up_through_the_session(game: Game, tmp_path: Path) -> None:
+    """D-177: the player's typed words, the card, the Journal, and a price shown before anything changes."""
+    _with_tam(game)
+    said = "I vow to find who sold my sister"
+    heard = "Tam looked up from the rope and said nothing for a while."
+    vow = {"words": said, "kind": "rolls", "heard_by": "Tam"}
+    out = _story(game, f'I put the cup down. "{said}."', heard, "propose_vow", vow)
+    assert "The player's move swears something" in out and "session choose vow swear" in out
+    screen = _screen(game, tmp_path)
+    assert screen["vow_offer"]["vow"] == f"“{said}.”" and screen["vows"] == [] and screen["offers"] == []
+    assert [c["id"] for c in screen["vow_offer"]["choices"]] == ["swear", "leave"]
+    code, out = game("choose", "vow", "swear")
+    assert code == 0 and "Vow sworn:" in out and "Next:" not in out, out
+    screen = _screen(game, tmp_path)
+    assert screen["vow_offer"] is None
+    row = screen["vows"][0]
+    assert (row["done"], row["of"], row["count"], row["heard"]) == (0, 4, "0 of 4", "Tam heard you swear it")
+    assert game("choose", "vow", "swear")[0] == 1  # Nothing is waiting any more.
+    code, out = game("begin", "I look around the ferry house")
+    assert code == 0 and "The player's own vows" in out and "The player's move swears something" not in out
+    assert game("abandon")[0] == 0
+    code, out = game("vow", "drop", "1")
+    assert code == 0 and "Tam trusts you less" in out and "Nothing has changed yet" in out
+    assert len(game.state()[0].vows) == 1
+    assert game("vow", "drop", "7")[0] == 1 and game("vow", "keep", "1")[0] == 1
+    code, out = game("vow", "drop", "1", "yes")
+    assert code == 0 and "Vow given up:" in out and "Tam thinks worse of you" in out, out
+    state = game.state()[0]
+    assert not state.vows and state.vow_shut and _screen(game, tmp_path)["vows"] == []

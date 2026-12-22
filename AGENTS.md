@@ -35,6 +35,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - Arc beats (`world/arcs/`) are kept from the owner the same way: show only the spoiler-free outline (arc name, beat count, region, gods and factions); a reviewer agent checks every change (owner, 2026-12-14, D-135).
 - Hidden titles (`world/feats/`, `tests/engine/test_feats_canon.py`) are kept from the owner too: give only their count; a reviewer agent checks changes (D-163).
 - Job and small rift pieces (`world/jobs/`) are kept from the owner too: give only counts and ranks; no test names one; a reviewer agent checks changes (D-166).
+- Companion stories (`world/companions/`) are kept from the owner too: give only their count; no test names one; a reviewer agent checks changes (D-170).
 - No model identifier or API key in source; they come from `config.toml` or the environment (OPS-02).
 - Write the failing test first for every ENG requirement and put the requirement ID in the test name and commit message.
 - `docs/SPEC.md` and `docs/roadmap.md` are approved scope: build them without asking, and record each assumption in `docs/DECISIONS.md` with Status "Assumed". Anything outside them follows WS-02.
