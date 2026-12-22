@@ -1,6 +1,5 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
-import gc
 import pickle
 from collections.abc import Callable
 from functools import cache
@@ -35,7 +34,6 @@ for _module in (arcs, companions, feats, jobs, loader):
     _module.read_yaml = _read_yaml
 
 WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test session
-gc.freeze()  # The canon lives as long as the run; the garbage collector need not walk it again and again.
 
 
 @pytest.fixture(scope="session")
