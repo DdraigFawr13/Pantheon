@@ -310,6 +310,20 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .notyet .row b { color: var(--ink); font-weight: 600; }
 .tabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-left: 5px; vertical-align: .2em; }
 #tab-character .offer { order: 0; }
+/* Where you left off: on the Story tab after a break, and first on the Journal. */
+.leftoff { border-color: var(--brass); background: var(--brass-soft); }
+.leftoff .last { font: 1rem/1.5 var(--prose); margin: 0; }
+.leftoff .last em { color: var(--brass); }
+.leftoff .lhead { font: 700 .95rem var(--display); letter-spacing: .04em; color: var(--muted); margin-top: 2px; }
+.leftoff .wait { display: grid; gap: 2px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.leftoff .wtop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
+.leftoff .wname { font: 700 1.05rem var(--display); }
+.leftoff .wwhen { font: 600 .82rem var(--prose); color: var(--blood); }
+.leftoff .wwhy { font: 1rem/1.5 var(--prose); margin: 0; }
+.leftoff .wafter { font: .88rem/1.45 var(--prose); color: var(--muted); }
+.leftoff .lrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.leftoff .lrow button { min-height: 44px; font: 700 .95rem var(--display); letter-spacing: .04em; border-radius: 8px; padding: 0 14px; cursor: pointer; border: 1px solid var(--brass); background: var(--page); color: var(--ink); }
+.leftoff .lrow button.quiet { background: none; border-color: transparent; color: var(--brass); padding: 0 4px; }
 /* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
@@ -336,6 +350,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   <div id="tab-journal" class="panel" hidden></div>
   <div id="tab-codex" class="panel" hidden></div>
   <div id="tab-story" class="panel" style="display:grid;gap:18px">
+  <section class="card leftoff" id="leftoff" hidden></section>
   <details class="earlier" id="earlier" hidden></details>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
@@ -453,6 +468,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
     renderEarlier(s);
     const revealing = renderRoll(s);
+    renderLeftOff(s);
     story.classList.toggle("waiting", revealing);
     if (revealing) setTimeout(() => openMoment(screen), REVEAL_MS); else openMoment(s);
 
@@ -671,6 +687,60 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   function seen(kind, key) { try { return sessionStorage.getItem("pantheon-" + kind) === key; } catch { return false; } }
   function mark(kind, key) { try { sessionStorage.setItem("pantheon-" + kind, key); } catch {} }
 
+  // Where you left off: who is waiting on the player and why, picked by the engine (`left_off`).
+  const threads = (n) => `${n} more thread${n === 1 ? "" : "s"}`;
+  function fillLeftOff(box, l) {
+    if (l.last) { const p = el("p", "last", "Your last move: "); p.append(el("em", null, l.last)); box.append(p); }
+    if (l.waiting.length) box.append(el("div", "lhead", "Waiting on you"));
+    l.waiting.forEach((w) => {
+      const row = el("div", "wait"), top = el("div", "wtop");
+      if (w.who) top.append(el("span", "wname", w.who));
+      if (w.when) top.append(el("span", "wwhen", w.when));
+      if (top.childNodes.length) row.append(top);
+      row.append(el("p", "wwhy", w.why));
+      if (w.after) row.append(el("div", "wafter", `After: ${w.after}`));
+      box.append(row);
+    });
+  }
+  function renderLeftOff(s) {
+    const box = $("leftoff"), l = s.left_off;
+    box.hidden = !(l && l.waiting.length && !$("roll").classList.contains("rolling") && !s.fight && !s.downed && !s.preview && !(s.choice_groups || []).length && !(s.offers || []).length && !s.oath_clash && returning());
+    if (box.hidden) return;
+    box.replaceChildren(el("h3", null, "Where you left off"));
+    fillLeftOff(box, l);
+    const row = el("div", "lrow");
+    const ok = el("button", null, "On with the story"); ok.type = "button";
+    ok.addEventListener("click", settled);
+    row.append(ok);
+    if (l.more) {
+      const more = el("button", "quiet", `Journal: ${l.more} more`); more.type = "button";
+      more.addEventListener("click", () => { showTab("journal"); window.scrollTo({ top: 0 }); });
+      row.append(more);
+    }
+    box.append(row);
+  }
+
+  // Whether the player came back after a break is this device's own memory, per run: when the run was last
+  // open here, and whether the card is still waiting to be put away.
+  const LEFT_KEY = "pantheon-left", BREAK_MS = 4 * 60 * 60 * 1000;
+  let lefts = {};
+  try { lefts = JSON.parse(localStorage.getItem(LEFT_KEY) || "{}") || {}; } catch {}
+  function keepLeft(back) {
+    lefts[screenPath] = { at: Date.now(), back };
+    try { localStorage.setItem(LEFT_KEY, JSON.stringify(lefts)); } catch {}
+  }
+  const returning = () => Boolean((lefts[screenPath] || {}).back);
+  function comeBack(s) { // The run comes into view: a run this device has never shown counts once it has a past.
+    const was = lefts[screenPath];
+    keepLeft(was ? was.back || Date.now() - was.at >= BREAK_MS : s.created !== false && s.turn > 1);
+  }
+  function settled() { keepLeft(false); $("leftoff").hidden = true; }
+  document.addEventListener("visibilitychange", () => {
+    if (!screen) return;
+    if (document.hidden) keepLeft(returning());
+    else { comeBack(screen); if (screen.created) renderLeftOff(screen); }
+  });
+
   function renderEarlier(s) {
     const box = $("earlier"), turns = s.earlier || [];
     box.hidden = !turns.length;
@@ -707,7 +777,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     if (seen("roll", key) || calm()) return false;
     mark("roll", key);
     box.classList.add("rolling");
-    setTimeout(() => { box.classList.remove("rolling"); $("story").classList.remove("waiting"); }, REVEAL_MS);
+    setTimeout(() => { box.classList.remove("rolling"); $("story").classList.remove("waiting"); if (screen) renderLeftOff(screen); }, REVEAL_MS);
     return true;
   }
 
@@ -821,6 +891,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
         localStorage.setItem("pantheon-thread-moves", String(threadMoves));
       } catch {}
       if (sentAt === mine) keepSent();
+      if (!switching) settled(); // A move puts the card away; leaving for another run does not.
       status();
     } catch (e) {
       sentAt = null;
@@ -991,6 +1062,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
+    if (s.left_off && s.left_off.waiting.length) {
+      const left = card("Where you left off", "", "Who is waiting on you and why. Up to three: what has come due, then deadlines, then the newest.");
+      left.classList.add("leftoff");
+      fillLeftOff(left, s.left_off);
+      if (s.left_off.more) left.append(el("div", "wafter", `${threads(s.left_off.more)} below, under Threads.`));
+      box.append(left);
+    }
     const story = s.story || { entries: [], waiting: "" };
     const tale = card("Story so far", "", "What has happened, a scene at a time, from the narrator's summaries.");
     const scenes = el("ol", "tale");
@@ -1249,10 +1327,11 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   function watchScreen(path) {
     if (typeof stopScreen === "function") stopScreen();
     screenPath = path; screen = null; sentAt = null; momentOn = null;
+    $("leftoff").hidden = true;
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     stopScreen = database.doc(path).onSnapshot((snap) => {
       if (path !== screenPath) return;
-      if (snap.exists) { screen = snap.data(); render(); }
+      if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
       else { $("name").textContent = "Pantheon"; $("meta").textContent = "This run has no scene on the page yet."; status(); }
     }, () => status("Lost the connection to the game. Reload the page."));
   }

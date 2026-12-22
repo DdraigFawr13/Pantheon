@@ -50,6 +50,8 @@ class Hook(BaseModel):
         None  # A precondition the engine reads (M4.S1, `engine/due.py`); None for free text only.
     )
     due_day: int | None = None  # The day `due` first held (`hook_due`); None while not due.
+    who: str = ""  # Who waits on the player, and what they want of them (MF.S2, `engine/leftoff.py`).
+    wants: str = ""
 
     @property
     def oath_hook(self) -> bool:
