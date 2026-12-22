@@ -1,5 +1,5 @@
 {
-  "version": "v10.5.0",
+  "version": "v10.7.0",
   "layers": ["core", "project-types/game"],
   "exclude": [],
   "overrides": []
