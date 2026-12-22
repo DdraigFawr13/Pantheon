@@ -699,6 +699,15 @@ def _plain_text(value: Any) -> Any:
     return value
 
 
+def hook_lines(state: GameState) -> list[str]:
+    """The open threads as the player may read them; when a narrator's own hook comes due stays with it."""
+    return [
+        f"  {h.id}. {escape(h.shown)}" + (f" (due {escape(h.due_condition)})" if h.known is None else "")
+        for h in state.hooks
+        if h.shown and not h.resolved
+    ]
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -865,7 +874,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "oath_restored":
                 lines.append(f"[bold]Restored:[/bold] the {p['oath']}. Its gifts return")
             case "hook_registered":
-                lines.append(f"[dim]Consequence noted: {p['description']}[/dim]")
+                shown = p["description"] if p.get("known") is None else p["known"]
+                lines.append(f"[dim]Consequence noted{f': {shown}' if shown else ''}[/dim]")
             case "actions_suggested" if data is not None:  # A breaking option's price, before it is picked.
                 lines += [
                     f"Option {n}, {a['label']}: {breaking_price(data, a['breaks'])}"
@@ -1949,11 +1959,8 @@ class Game:
             case "/trial":
                 return self._attempt_trial()
             case "/hooks":
-                for hook in (h for h in self.state.hooks if not h.resolved):
-                    self.console.print(
-                        f"  {hook.id}. {escape(hook.description)} "
-                        f"[dim](due {escape(hook.due_condition)})[/dim]"
-                    )
+                for line in hook_lines(self.state):
+                    self.console.print(line)
             case "/swear":
                 if rest:
                     return self._settle_offer(":".join(rest.split()))

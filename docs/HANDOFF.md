@@ -12,9 +12,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **Blind playtest defects fixed** (D-183): a story hook's description stays with the narrator and the player reads `known`; a settled debt leaves the Character tab; `session tools`, a refused `session finish`, a `cast` with a vow, resting skills and an unlisted rift now say what is what. Rules 2026.12.73. Tests `tests/test_blind_playtest_fixes.py`. Left: the table thread updates to `main` and rereads the narrator prompt and the play skill; the next narrator suite run covers `known`.
 - 2026-12-22 **The move box never cuts text** (blind playtests): the Table page dropped everything past 300 characters without a word. It now takes 1,000, counts down over the last 200, and past that holds the move and says so. A move travels as a page comment, which holds 4 KiB. `docs/play/pantheon-table.html`. Left: the table thread updates to `main` and republishes the page.
 - 2026-12-22 **Faster tests**: the full run with coverage takes 125 s in one process, down from 234 s, with no test changed (97 s on Python 3.14, which CI uses). The canon and the command parser were rebuilt on almost every test; `tests/conftest.py`, `_parser` in `ui/cli/app.py` and `_schema` in `engine/tools.py` now build each once. Still over the 60 s budget. Open, the owner's choice: `pytest-xdist` as a development tool, 44 s over four processes with the same 96 % coverage.
-- 2026-12-22 **MP.S1 The count, and Frost in fights merged** (D-180, PR #180): Grow a Fang builds up to 3 icicles and All Teeth throws them; Numbing Air, Locked Joints and Hairline freeze and break. `engine/effects.py` (`charge`, `release`), `counts.yaml`, `scripts/balance_kits.py`, report `docs/playtests/kits-2026-12-22.md`, tests `tests/engine/test_play_types.py`. Rules 2026.12.72. To try it: a new affinity character (Saltborn, seed 230) is offered Grow a Fang; a teacher gives All Teeth. Left: the table thread updates to `main`; the page itself did not change.
 
 ## Next
 

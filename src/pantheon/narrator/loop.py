@@ -77,6 +77,7 @@ SCRIBE_PROMPT = (
     "hazard:<name>). adjust_standing only if a god or faction that matters saw a deed. remember_deed "
     "when a known person saw, was told of or suffered something the character did that they care about; "
     "never for small talk. register_hook only for a new choice or person who should matter later, with "
+    "known for what the character already knows (the player reads it, never the description), "
     "who and wants when someone now waits on the player, and promise when the character gave a known "
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
     "kept for a promise or a companion's own story). offer_companion when a known person would now "

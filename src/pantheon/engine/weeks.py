@@ -233,7 +233,7 @@ def _check_person(state: GameState, data: GameData, target: str, days: int, fund
 
 def _open_threads(state: GameState) -> list[Hook]:
     """Story threads a week may follow. A god's, a bounty, a job, a grudge and a companion's own story are
-    not among them, nor one already led."""
+    not among them, nor one already led, nor one the character knows nothing of (D-183)."""
     return [
         h
         for h in state.hooks
@@ -241,6 +241,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         and h.grudge is None
         and h.companion_step is None
         and not h.past
+        and h.shown
     ]
 
 
@@ -350,7 +351,7 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
         case "person":
             return next(n.name for n in state.npcs if n.id == target)
         case "thread":
-            return next(h.description for h in state.hooks if str(h.id) == target)
+            return next(h.shown for h in state.hooks if str(h.id) == target)
     index, _, healer = target.partition(":")
     price = format_cp(tools.healer_price(state, data, healer))
     who = healer.replace("_", " ")
@@ -626,13 +627,13 @@ def _follow(sim: Simulation, choice: Choice) -> str:
         stat=cast(Stat, max(STATS, key=lambda s: state.stats[s])),  # A tie takes the sheet's order.
         difficulty=Difficulty.ROUTINE,
         challenge_tier=max(1, state.tier),
-        stakes=f"following up: {hook.description}",
+        stakes=f"following up: {hook.shown}",
     )
     found = tools.roll_check(sim, args)["outcome"] != Outcome.FAILURE.value
     if found:
         sim.emit("lead_found", {"hook_id": hook.id})
     result = "a lead: tell one true new thing about it" if found else "nothing came of it"
-    return f"Followed up hook {hook.id} ({hook.description}): {result}."
+    return f"Followed up hook {hook.id} ({hook.shown}): {result}."
 
 
 def _train(sim: Simulation, choice: Choice, days: int, reason: str) -> str:

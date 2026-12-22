@@ -99,6 +99,7 @@ from pantheon.engine.tools import (
     check_tool,
     equip_item,
     known_weave_rows,
+    refusal_words,
     tool_definition,
     unequip_item,
     use_item,
@@ -142,6 +143,7 @@ from pantheon.ui.cli.app import (
     drop_vow,
     element_id,
     home_step,
+    hook_lines,
     injury_text,
     inspect_option,
     item_detail,
@@ -723,6 +725,9 @@ class Session:
                 out("The check failed and a reroll is left: ask the player; `session reroll` rolls it.")
             for summary in run.summaries:
                 out(f"Engine fight: {escape(summary)}")
+            if run.sim.state.cooldowns:
+                rest = ", ".join(f"{k} ({n})" for k, n in run.sim.state.cooldowns.items())
+                out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
             elif run.outcomes:
@@ -807,7 +812,9 @@ class Session:
                 locked = self._locked(pending, args)
                 check_preview(run.sim.state, self.world.data, locked)
             except (Rejected, ValueError, KeyError, TypeError) as exc:
-                self.console.print(f"[yellow]{escape(self.reject(pending, name, str(exc), args))}[/yellow]")
+                self.console.print(
+                    f"[yellow]{escape(self.reject(pending, name, refusal_words(exc), args))}[/yellow]"
+                )
                 return
             if self.needs_preview(locked):
                 pending.preview = locked
@@ -915,7 +922,7 @@ class Session:
             )
         run = self.replay(pending)
         if not self.submit_prose(pending, run, prose):
-            return
+            raise SessionError("Nothing was committed.")  # Exit 1, so no command after it goes ahead.
         refused: list[tuple[str, str, Any]] = []
         for call in calls:
             name, args = call["name"], call["args"]
@@ -940,11 +947,10 @@ class Session:
             self.console.print(f"[yellow]{escape(f'{name}: {note}')}[/yellow]")
             for name, reason, _ in refused[1:]:
                 self.console.print(f"[yellow]{escape(f'{name}: also refused: {reason}.')}[/yellow]")
-            self.console.print(
+            raise SessionError(
                 f"Nothing was committed. Fix {calls_file.name} (keep the calls that were not named) and run "
                 "the same `session finish` again."
             )
-            return
         self.commit(pending)
 
     def commit(self, pending: Pending | None = None) -> None:
@@ -1720,7 +1726,7 @@ class Session:
             "people_name": people.name if people else state.people,
             "origin_name": origin.name if origin else state.origin,
             "flaw": state.flaw,
-            "debt": state.debt,
+            "debt": state.open_debt,
             "class_catalogue": [
                 {
                     "name": c.name,
@@ -1873,7 +1879,7 @@ class Session:
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
             "titles": [titles.label(data, t) for t in state.titles],
             "injuries": [injury_text(i) for i in state.injuries],
-            "hooks": [h.description for h in state.hooks if not h.resolved],
+            "hooks": [h.shown for h in state.hooks if h.shown and not h.resolved],
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
@@ -2271,7 +2277,12 @@ class Session:
 
     def tools(self) -> None:
         pending = self.load_pending()
-        names = self.offered(pending, self.replay(pending)) if pending else ("request_check", *SCRIBE_TOOLS)
+        names: tuple[str, ...] = ("request_check", *SCRIBE_TOOLS)
+        if pending is not None:  # Before the prose, the roll's tools and those that go in with it (D-183).
+            run = self.replay(pending)
+            names = tuple(
+                dict.fromkeys((*self.offered(pending, run), *self.offered(pending, run, scribe=True)))
+            )
         for name in names:
             self.console.print(escape(json.dumps(tool_definition(name, self.world.data))), soft_wrap=True)
 
@@ -2592,10 +2603,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             for line in invented_lines(session.state()):
                 session.console.print(line, soft_wrap=False, markup=False, highlight=False)
         case "hooks":
-            for hook in (h for h in session.state().hooks if not h.resolved):
-                session.console.print(
-                    f"  {hook.id}. {escape(hook.description)} (due {escape(hook.due_condition)})"
-                )
+            for line in hook_lines(session.state()):
+                session.console.print(line)
         case "screen":
             session.write_screen(Path(args.file))
             session.console.print(f"Screen written to {args.file}.")

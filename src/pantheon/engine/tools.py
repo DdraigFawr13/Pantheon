@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Annotated, Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
 from pantheon.engine import (
     affinity,
@@ -362,8 +362,16 @@ class IntroduceLocation(_Args):
 class RegisterHook(_Args):
     """Record a consequence that should come back later. Call it for every significant choice."""
 
-    description: str
+    description: str = Field(
+        description="What it is, for you alone: the player never reads it, so a surprise is safe here."
+    )
     due_condition: str = Field(description="When this should come due, in plain words.")
+    known: str = Field(
+        default="",
+        max_length=160,
+        description="What the character already knows of it, one short line; the player reads this. Leave it "
+        "empty for a surprise.",
+    )
     source_choice: str = Field(
         default="",
         description="The player's choice that led to it, in a few plain words. The player can read it.",
@@ -794,6 +802,9 @@ class AdjustCurrency(_Args):
     reason: str
 
 
+_CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion")
+
+
 class Cast(_Args):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
@@ -822,6 +833,15 @@ class Cast(_Args):
     confirmed: bool = Field(
         default=False, description="True once the player saw the weave's price and goes on."
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_check_fields(cls, args: Any) -> Any:
+        """Unknown arguments are dropped, so these would look accepted and do nothing (D-183)."""
+        sent = [f for f in _CHECK_ONLY if isinstance(args, dict) and args.get(f)]
+        if sent:
+            raise ValueError(f"a cast cannot carry {', '.join(sent)}; use request_check with skill for that")
+        return args
 
 
 class SuggestedAction(_Args):
@@ -2144,6 +2164,8 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
             raise Rejected("a vow's test has no due, promise or visit; the player may turn it down")
         vows.check_test(sim, args.tests_vow)
         extra["tests_vow"] = args.tests_vow
+    asked = f"{extra.get('who', who)}: {wants}" if who else ""
+    extra["known"] = args.known.strip() or asked or args.source_choice.strip()  # All three: player's words.
     hook_id = add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)
     if args.tests_vow is not None:
         sim.emit("vow_tested", {"vow": args.tests_vow, "hook_id": hook_id, "turn": sim.turn})
@@ -3126,24 +3148,16 @@ def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
     rival_oath = oaths[gods[rival_god].first_oath]
     sim.emit("rival_chosen", {"god": rival_god, "reason": "the Dual Offer"})
     sim.exempt_from_limits = True
+    source = f"Dual Offer: {choice}"
     for god_id in ordered:
         name = gods[god_id].name
         verb = "answer to the Oath" if god_id == choice else "response to being refused"
-        _register_hook(
-            sim,
-            RegisterHook(
-                description=f"{name}'s {verb}",
-                due_condition="within the next few days, through a Vessel or an omen",
-                source_choice=f"Dual Offer: {choice}",
-            ),
-        )
-    _register_hook(
+        add_hook(sim, f"{name}'s {verb}", "within the next few days, through a Vessel or an omen", source)
+    add_hook(
         sim,
-        RegisterHook(
-            description=f"A rival who survived the fall swore {rival_oath.name} to {gods[rival_god].name}",
-            due_condition="when the player next deals with Rifters or that god's people",
-            source_choice=f"Dual Offer: {choice}",
-        ),
+        f"A rival who survived the fall swore {rival_oath.name} to {gods[rival_god].name}",
+        "when the player next deals with Rifters or that god's people",
+        source,
     )
     sim.exempt_from_limits = False
     return result
@@ -3286,6 +3300,16 @@ def _week_paid(state: GameState, turn: int, name: str, args: _Args) -> bool:
     return name in _WEEK_SETTLED
 
 
+def refusal_words(exc: Exception) -> str:
+    """Why a call was refused, in short lines the narrator can act on."""
+    if not isinstance(exc, ValidationError):
+        return str(exc)
+    return "; ".join(
+        ": ".join(filter(None, (".".join(str(p) for p in e["loc"]), e["msg"].removeprefix("Value error, "))))
+        for e in exc.errors()[:MAX_REJECTION_DETAIL]
+    )
+
+
 def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     """Validate and apply one narrator call. An invalid call changes nothing (ENG-02)."""
     if name not in _TOOLS:
@@ -3294,10 +3318,7 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     try:
         parsed = schema.model_validate(args)
     except ValidationError as exc:
-        details = "; ".join(
-            f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()[:MAX_REJECTION_DETAIL]
-        )
-        return ToolResult(name, False, reason=details)
+        return ToolResult(name, False, reason=refusal_words(exc))
     try:
         if _week_paid(sim.state, sim.turn, name, parsed):
             raise Rejected("the week this turn tells has settled that already")
