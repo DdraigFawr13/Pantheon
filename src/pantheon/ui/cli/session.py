@@ -891,6 +891,8 @@ class Session:
             raise SessionError("Call suggest_actions before committing: the player needs options.")
         for call in pending.dropped:  # NAR-06: the failure is logged with the turn.
             run.sim.emit("tool_call_dropped", {"tool": call["name"], "args": call["args"]})
+        if pending.rejections:  # What was refused before the turn went through (OPS-06, D-169).
+            run.sim.emit("refusals_counted", {"counts": dict(pending.rejections)})
         shown: list[int] = []
         if pending.narration is None:
             narration = render_fallback(run.sim)  # The previous suggestions stay (NAR-07).

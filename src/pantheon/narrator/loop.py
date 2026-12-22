@@ -388,6 +388,7 @@ class _Turn:
                 )
             if not problems:
                 return text
+            self.rejections["prose"] += 1
             self.log.append("rejected prose: " + "; ".join(problems))
             messages += [
                 {"role": "assistant", "content": [{"type": "text", "text": text or "(no reply)"}]},
@@ -547,6 +548,8 @@ def take_turn(
         assert world.data is not None
         narration, _, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
+    if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
+        sim.emit("refusals_counted", {"counts": dict(run.rejections)})
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).
