@@ -486,6 +486,59 @@ def _carry(sim: Simulation, felled: Foe, spare: int) -> tuple[int, str]:
     return 0, _taken(other.name, hits, other.hits_left, " from the Triumph's carry")
 
 
+def _struck_hits(
+    state: GameState,
+    data: GameData,
+    foe: Foe,
+    outcome: Outcome,
+    skill: Skill | None,
+    acts: list[effects.Active],
+) -> tuple[int, bool]:
+    """An attack's hits on its target after the foe's guard, before its element and signatures. Returns
+    (hits, whether Long Hunt's first strike doubled it)."""
+    fight = state.fight
+    assert fight is not None
+    form = skill.form if skill is not None and outcome in CLEAN else None
+    hits = data.combat.attack_hits[outcome.value]
+    trait = trait_of(state, data)
+    if trait and fight.ambush and not fight.opened:
+        hits *= trait.ambush_hit_multiplier  # Opening: the unseen first strike (D-045).
+    struck = False
+    first = has_gift(state, data, "first_strike")
+    if first and fight.tracked and not fight.struck and outcome not in _LANDED:
+        hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
+        struck = True
+    if form == "strike" and skill is not None and size_of(state, data, skill.id)["rarity"] != "common":
+        hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
+    if form != "strike" and _guarded(data, foe) and not effects.ignores_guard(acts):
+        hits = max(0, hits - 1)
+    return hits, struck
+
+
+def _spends(
+    state: GameState,
+    data: GameData,
+    foe: Foe,
+    skill: Skill | None,
+    acts: list[effects.Active],
+    hits: int,
+    plus: int,
+) -> tuple[str, int] | None:
+    """What a `release` spends when this hit lands: every other bonus counts first (MP.S1)."""
+    if skill is None:
+        return None
+    base, _, _ = hits_after_modifiers(data, foe, skill, hits, skill_affinities(state, data, skill), plus)
+    return effects.released(state, acts, base, foe.hits_left)
+
+
+def would_spend(state: GameState, data: GameData, foe: Foe, skill: Skill) -> tuple[str, int] | None:
+    """What a `release` would spend on this foe on a success, for the preview: the commit's own sums
+    (GAME-02)."""
+    acts = effects.active(state, data, skill) if skill.form in effects.HIT_FORMS else []
+    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
+    return _spends(state, data, foe, skill, acts, hits, effects.extra_hits(acts, effects.facts(data, foe)))
+
+
 def _attack(
     sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None
 ) -> tuple[list[str], int, int, int, bool]:
@@ -499,21 +552,13 @@ def _attack(
     acts = effects.active(state, data, skill) if form in effects.HIT_FORMS else []
     seen = effects.facts(data, foe)  # What the signatures' `when` read, before this hit changes the foe.
     plus = effects.extra_hits(acts, seen)
-    hits = table.attack_hits[outcome.value]
-    trait = trait_of(state, data)
-    if trait and state.fight.ambush and not state.fight.opened:
-        hits *= trait.ambush_hit_multiplier  # Opening: the unseen first strike (D-045).
-    struck = False
-    first = has_gift(state, data, "first_strike")
-    if first and state.fight.tracked and not state.fight.struck and outcome not in _LANDED:
-        hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
-        struck = True
-    if form == "strike" and size["rarity"] != "common":
-        hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
+    hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
-    if form != "strike" and _guarded(data, foe) and not effects.ignores_guard(acts):
-        hits = max(0, hits - 1)
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
+    spends = _spends(state, data, foe, skill, acts, hits, plus)
+    if spends is not None and spends[1] and skill is not None:
+        melted.append(effects.spend(sim, skill, *spends))
+        plus += spends[1]
     hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
     left = foe.hits_left
     dropped = 1 if hits and not left else 0

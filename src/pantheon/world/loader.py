@@ -239,7 +239,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks",
+    "ally_skills", "weeks", "counts",
 )
 
 
@@ -524,6 +524,11 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             for k in (when if isinstance(when, dict) else ())
             if k not in EFFECT_WHEN
         ]
+        if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
+            problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
+        add = effect.params.get("add")
+        if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
+            problems.append(f"effect {effect.id}: a charge adds 1 or more")
         problems += [
             f"effect {effect.id}: grows {k}, which is not a number in params"
             for k in effect.grows

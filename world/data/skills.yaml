@@ -861,3 +861,10 @@
 - {id: lightpack, name: Lightpack, affinity: space, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "Your pack weighs half as much"}
 - {id: blood_bar, name: Blood Bar, affinity: blood, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A drop of your blood on a door: no one else opens it for a night"}
 - {id: spirit_offering, name: Spirit Offering, affinity: spirit, form: shape, rarity: common, pool: mana, cost: 3, classes: [], fx: "A small gift wins a local spirit's goodwill for a day"}
+# MP.S1 (D-180; docs/specs/play-types.md, approved 2026-12-22): Frost play types, on both rulesets. No class lists them:
+# they come from skill shards, teachers and the affinity ruleset's offers.
+- {id: numbing_air, name: Numbing Air, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit + Chill, and the chill spreads to every other foe", effects: [frost_chill, own_numbing_air]}
+- {id: locked_joints, name: Locked Joints, affinity: frost, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], fx: "Hit; a foe already chilled freezes, 2 turns", effects: [frost_freeze]}
+- {id: hairline, name: Hairline, affinity: frost, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a frozen or held foe", effects: [frost_brittle]}
+- {id: grow_a_fang, name: Grow a Fang, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and grow an icicle (up to 3)", effects: [own_grow_a_fang]}
+- {id: all_teeth, name: All Teeth, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit, +1 hit for each icicle you need", effects: [own_all_teeth]}

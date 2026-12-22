@@ -216,6 +216,8 @@ EffectKind = Literal[
     "field",
     "summon",
     "overdrive",
+    "charge",
+    "release",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
 
@@ -231,6 +233,17 @@ class Effect(_Strict):
     kind: EffectKind
     params: dict[str, str | int | dict[str, str | bool | list[str]]] = Field(default_factory=dict)
     grows: dict[str, int] = Field(default_factory=dict)
+
+
+class Count(_Strict):
+    """A number a fight builds up and spends, such as icicles (MP.S1, D-180); it ends with the fight."""
+
+    name: str  # How several of it read: "Icicles".
+    one: str  # How one reads, in lower case: "icicle".
+    max: int = Field(ge=1)
+
+    def said(self, n: int) -> str:
+        return f"{n or 'no'} {self.one if n == 1 else self.name.lower()}"
 
 
 class ElementRow(_Strict):
@@ -1473,6 +1486,7 @@ class GameData(_Strict):
     insight: Insight | None = None
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
+    counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
