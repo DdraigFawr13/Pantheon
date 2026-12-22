@@ -18,6 +18,7 @@ from pantheon.engine import (
     grudges,
     home,
     jobs,
+    past,
     rifts,
     rival,
     small_rifts,
@@ -354,7 +355,9 @@ def due_material(state: GameState, world: World) -> str:
         )
     if state.offer_resolved and world.data.items:
         listed = ", ".join(
-            f"{i.id} ({i.name}, {format_cp(i.value_cp)})" for i in world.data.items if not i.oath_item
+            f"{i.id} ({i.name}, {format_cp(i.value_cp)})"
+            for i in world.data.items
+            if not (i.oath_item or i.keepsake)
         )
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
     if trace.due(state):
@@ -366,7 +369,7 @@ def due_material(state: GameState, world: World) -> str:
             f"Way back: {thread.id}, {thread.line}. Exactly one suggested action leads toward it in the "
             f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
         )
-    open_hooks = [h for h in state.hooks if not h.resolved]
+    open_hooks = [h for h in state.hooks if not h.resolved and not h.past]  # `past.lines` tells that one.
     shown = open_hooks[-_MAX_HOOKS_SHOWN:]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
@@ -420,6 +423,7 @@ def due_material(state: GameState, world: World) -> str:
         lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
         lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
     lines += home.lines(state, world.data)
+    lines += past.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
     for clock in world.data.clocks:

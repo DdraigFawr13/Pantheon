@@ -77,3 +77,14 @@
 - {id: fine_trail_rations, name: Fine trail rations, kind: consumable, rarity: uncommon, value_cp: 100, heal_percent: 20}
 - {id: fine_hot_stew, name: Fine hot stew, kind: consumable, rarity: uncommon, value_cp: 200, heal_percent: 25, stamina_percent: 30}
 - {id: fine_rifters_supper, name: Fine rifter's supper, kind: consumable, rarity: rare, value_cp: 1500, heal_percent: 35, stamina_percent: 40}
+# What a past character's grave holds (MF.S11, D-179): one for each everyday skill. Outside fights only, worth no coin.
+- {id: athletics_keepsake, name: Athletics keepsake, kind: charm, value_cp: 0, check: athletics, check_bonus: 5, keepsake: true}
+- {id: stealth_keepsake, name: Stealth keepsake, kind: charm, value_cp: 0, check: stealth, check_bonus: 5, keepsake: true}
+- {id: perception_keepsake, name: Perception keepsake, kind: charm, value_cp: 0, check: perception, check_bonus: 5, keepsake: true}
+- {id: survival_keepsake, name: Survival keepsake, kind: charm, value_cp: 0, check: survival, check_bonus: 5, keepsake: true}
+- {id: lore_keepsake, name: Lore keepsake, kind: charm, value_cp: 0, check: lore, check_bonus: 5, keepsake: true}
+- {id: streetwise_keepsake, name: Streetwise keepsake, kind: charm, value_cp: 0, check: streetwise, check_bonus: 5, keepsake: true}
+- {id: ritual_keepsake, name: Ritual keepsake, kind: charm, value_cp: 0, check: ritual, check_bonus: 5, keepsake: true}
+- {id: persuasion_keepsake, name: Persuasion keepsake, kind: charm, value_cp: 0, check: persuasion, check_bonus: 5, keepsake: true}
+- {id: craft_keepsake, name: Craft keepsake, kind: charm, value_cp: 0, check: craft, check_bonus: 5, keepsake: true}
+- {id: medicine_keepsake, name: Medicine keepsake, kind: charm, value_cp: 0, check: medicine, check_bonus: 5, keepsake: true}

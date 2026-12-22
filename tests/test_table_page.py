@@ -216,7 +216,7 @@ def test_screen_says_when_the_character_is_dead(game: Game, tmp_path: Path) -> N
     assert game("screen", str(path))[0] == 0
     assert json.loads(path.read_text(encoding="utf-8"))["dead"] is True
     page = TABLE_PAGE.read_text(encoding="utf-8")
-    assert "off = Boolean(screen.dead) ||" in page and "This run is over" in page
+    assert "off = Boolean(screen.dead || screen.retired) ||" in page and "This run is over" in page
 
 
 def test_housemate_on_home_card() -> None:

@@ -694,6 +694,7 @@ class Item(_Strict):
     check: str | None = None  # Charms: the everyday skill whose checks they help while worn (D-123).
     check_bonus: int = Field(default=0, ge=0)
     oath_item: bool = False  # Granted by an Oath; cannot be sold or dropped (D-059).
+    keepsake: bool = False  # A charm from a past character's grave (MF.S11): outside fights only, never sold.
 
     @property
     def equippable(self) -> bool:
@@ -703,6 +704,8 @@ class Item(_Strict):
     def _charm_helps_a_check(self) -> Item:
         if (self.kind == "charm") != (self.check is not None and self.check_bonus > 0):
             raise ValueError(f"{self.id}: a charm, and only a charm, names a check and a check_bonus")
+        if self.keepsake and (self.kind != "charm" or self.value_cp):
+            raise ValueError(f"{self.id}: a keepsake is a charm worth no coin")
         return self
 
 
@@ -937,6 +940,17 @@ class HomeRules(_Strict):
 
     def room(self, room_id: str) -> HomeRoom | None:
         return next((r for r in self.rooms if r.id == room_id), None)
+
+
+class PastRules(_Strict):
+    """What a past character leaves a later game, and when word of them comes (`past.yaml`, MF.S11, D-179)."""
+
+    years: int = Field(gt=0)  # How long before the new game they lived.
+    word_turn: int = Field(gt=0)  # The first turn word of them may come.
+    gift_from: int = Field(gt=0)  # The Level, or Renown, from which they leave more than a story.
+    lesson_ranks: int = Field(gt=0)
+    region_tier: int = Field(gt=0)  # From this Tier their region knows of them, and not only their town.
+    everywhere_tier: int = Field(gt=0)
 
 
 JobKind = Literal["hunt", "rift", "find", "road", "puzzle"]
@@ -1383,6 +1397,7 @@ class GameData(_Strict):
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
     home: HomeRules | None = None
+    past: PastRules | None = None  # MF.S11; None in canon without them: nobody from an earlier game appears.
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
     rift_themes: tuple[RiftTheme, ...] = ()
 
