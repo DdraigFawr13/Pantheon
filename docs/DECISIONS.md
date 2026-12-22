@@ -1114,7 +1114,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured** (`scripts/pacing_sim.py` copied with vow pay added, 1,000 runs; the play pattern and one vow kept every 20, 30 or 40 turns, each third one great, are estimates): median turns to the end of Level 10 are 169, 177 and 180, against 191.5 without vows. Copies of the three saves load with no vows. How often the narrator matches a vow well is unmeasured.
 - **Why:** the owner's answers. Every goal came from the narrator or the engine, and a vow the narrator could call done would be free XP.
 
-## D-179 Test scenes for the companion, grudges, the home and vows
+## D-182 Test scenes for the companion, grudges, the home and vows
 
 - **Status:** Assumed (2026-12-22; the coordinator asked for the run, for a few small scenes where none touched the new features, and for a small prompt fix if a check failed).
 - **Decision:** (1) Two scenes join the suite: `company` (MF.S6, S7) and `house` (MF.S8, S9). The six before them are unchanged, so they still compare with earlier runs. (2) A scene may start from events (`given`), because no narrator tool can make a home, a grudge or a Trusted friend. (3) `eval play` also takes the player's answer to someone who offers to come along or move in (`companion yes|no`, `home welcome yes|no`), and no other home or companion command. (4) When a choice is to run from a foe with a grudge, the narrator names as its price only what is true now, never that the foe will come back. RULES_VERSION 2026.12.68.
