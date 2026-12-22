@@ -528,6 +528,12 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
             return [f"{name} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''} from {p['by']}{down}"]
         case "companion_hurt":
             return [f"{name} is hurt, and fights again on {day_and_month(p['until'])}"]
+        case "companion_step_closed" if p["kept"]:
+            if p["step"] < 3:
+                return [f"[bold]You stood by {name}[/bold] in a trouble of their own"]
+            return [f"[bold]You and {name} share a bond:[/bold] once a fight, their first miss hits instead"]
+        case "companion_bond":
+            return [f"Your bond with {name} turns a miss into a hit"]
         case "companion_warned" if p["stage"] == "due":
             return [f"{name} is no longer sure of you"]
         case "companion_left_behind":
@@ -731,7 +737,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 felt = "thinks better of you" if p["delta"] > 0 else "thinks worse of you"
                 told = p["text"][:1].lower() + p["text"][1:]
                 now = f" Now {p['to'].capitalize()}." if p["to"] != p["from"] else ""
-                lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{now}")
+                why = ""
+                if p.get("touches"):
+                    why = f" They {'care about' if p['size'] > 0 else 'cannot stand'} {p['touches']}."
+                lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{why}{now}")
             case "spell_worked":
                 lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.

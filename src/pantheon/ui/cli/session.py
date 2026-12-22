@@ -1690,7 +1690,12 @@ class Session:
                     **({"gone": True} if n.gone else {}),
                     **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
                     "why": [
-                        {"up": d.up, "text": d.text, "date": day_and_month(d.day)} for d in reversed(n.deeds)
+                        {
+                            "up": d.up,
+                            "text": f"{d.text} ({d.touches})" if d.touches else d.text,
+                            "date": day_and_month(d.day),
+                        }
+                        for d in reversed(n.deeds)
                     ],
                 }
                 for n in sorted(state.npcs, key=lambda n: n is not companion.with_you(state))

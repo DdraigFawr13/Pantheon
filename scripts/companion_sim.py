@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import balance_sim as solo
 
-from pantheon.engine.state import Companion, Npc
+from pantheon.engine.state import Companion, Npc, OwnStory
 from pantheon.engine.timeline import Rules, Simulation
 
 FIGHTS: dict[str, list[tuple[str, int]]] = {  # (threat, Tiers above the character)
@@ -33,7 +33,7 @@ FIGHTS: dict[str, list[tuple[str, int]]] = {  # (threat, Tiers above the charact
     "2 standard, a Tier above": [("standard", 1)] * 2,
 }
 ALONE = "alone"
-WHO = (ALONE, "blade", "shield", "mender", "blade, trusted")
+WHO = (ALONE, "blade", "shield", "mender", "blade, trusted", "blade, trusted, bonded")
 BAND = 15
 POLICY = "path-first"  # As the role grades play every role but Control (D-112).
 type Row = tuple[str, str, bool, int, float, bool]  # who, fight, won, exchanges, HP percent left, fell
@@ -45,6 +45,8 @@ def _fresh(built: Simulation, who: str) -> Simulation:
         word = "trusted" if "trusted" in who else "friendly"
         friend = {"id": "ally", "name": "Ally", "role": "sim", "tier": 1, "disposition": word, "turn": 1}
         sim.state.npcs.append(Npc.model_validate(friend))
+        if "bonded" in who:  # Their story ended well (MF.S6b).
+            sim.state.npcs[-1].story = OwnStory(id="sim", ended=[True] * 3)
         sim.state.companion = Companion(npc="ally", style=who.split(",")[0], since_day=0)
     return sim
 
@@ -96,7 +98,7 @@ def render(rows: list[Row]) -> str:
 def problems(rows: list[Row]) -> list[str]:
     alone = wins(rows, ALONE)
     found = []
-    for who in WHO[1:4]:  # Trust is a reward, so the trusted row has no bar.
+    for who in WHO[1:4]:  # Trust and a bond are rewards, so their rows have no bar.
         gap = wins(rows, who) - alone
         if not 0 <= gap <= BAND:
             found.append(f"{who}: {gap:+.1f} points from alone, outside 0 to {BAND}")
