@@ -11,6 +11,7 @@ from pantheon.engine.state import Ally, GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import RequestCheck, _check_request, apply_tool
 from pantheon.narrator.assemble import due_material
+from pantheon.narrator.notices import check_notice
 from pantheon.ui.cli.app import ledger_lines, settle_offer
 from pantheon.ui.cli.app import offer_choices as every_offer
 from tests.conftest import WORLD
@@ -405,3 +406,13 @@ def test_old_payloads_have_no_beast() -> None:
     assert not ally.beast and ally.again == ally.shield == ally.more_hits == 0
     assert GameState().beast_offer is None
     assert not apply_tool(sim, "offer_beast", {}).accepted
+
+
+@pytest.mark.parametrize(("skill", "named"), [("survival", [["Good Nose", 10]]), ("stealth", None)])
+def test_eng01_the_ledger_line_names_a_beasts_check_bonus(skill: str, named: list[Any] | None) -> None:
+    sim = bonded("fang", "good_nose")
+    call(sim, "request_check", stat="resolve", difficulty="hard", challenge_tier=1, skill=skill)
+    event = next(p for t, p in sim.events if t == "check_resolved")
+    assert event.get("bonuses") == named
+    assert ("Good Nose +10" in check_notice(event)) == (named is not None)
+    assert sim.check_requests[event["check_id"]].bonus == (10 if named else 0)
