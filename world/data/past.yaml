@@ -1,0 +1,8 @@
+# Someone from an earlier game (MF.S11, D-179; docs/specs/past-characters.md). What they leave and when they lived are
+# the owner's answers; the rest are defaults on the same form.
+years: 20           # They lived about this long before the new game.
+word_turn: 10       # Word of them comes on this turn or later, never in a fight or a rift.
+gift_from: 5        # The Level (or Renown) from which they leave more than a name and a story.
+lesson_ranks: 1     # A retired one raises their best everyday skill by this, within the new character's cap.
+region_tier: 2      # Tier 1 is known in one town, this Tier in its region,
+everywhere_tier: 3  # and this Tier everywhere.
