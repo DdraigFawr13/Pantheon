@@ -1,8 +1,8 @@
 # MF.S6 One companion: an ally with their own mind
 
-- **Status:** Draft
-- **Planned in:** D-161 (feature 2 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. Open choices are on round `spec-approval-companion-1`. **Decisions:** D-170 (written on approval).
-- Items marked **(form)** follow the recommended answer and change if the owner picks another.
+- **Status:** Approved (owner, 2026-12-22: "Approved with the changes I wrote" on `spec-approval-companion-1`, "Approve" on the mock-up). S6a is built.
+- **Planned in:** D-161 (feature 2 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. **Decisions:** D-170.
+- Items marked **(form)** are the owner's answers. Two differ from the draft: anyone can come *and* a few written people come later (S6d), and strength is a near equal with one more foe, or foes scaled to match.
 
 ## Problem
 
@@ -11,7 +11,7 @@ The character always fights alone. Senna joined a fight in run `main` and the en
 ## Goals
 
 - One person the character has won over can travel and fight beside them. The engine owns their turns, numbers and state.
-- Having them makes fights shorter and safer, and hard fights can still be lost (Measured). The solo role bars (D-113) do not move, because a character without a companion plays exactly as today.
+- Fights grow to match them, so having them leaves the odds near fighting alone, a little above (Measured). The solo role bars (D-113) do not move, because a character without a companion plays exactly as today.
 - They have opinions the player can see the reasons for, and a story of their own.
 
 ## Non-goals
@@ -67,13 +67,13 @@ All tests are new and fail at the starting commit, except guards. Slice A tests 
 
 Proposed; recorded as D-170 on approval.
 
-1. **(form)** Anyone the character has won over can come if the narrator judges they plausibly would, not only people written in advance.
-2. **(form)** Strength is modest: the numbers in Design, measured below.
+1. **(form)** Anyone the character has won over can come if the narrator judges they plausibly would. A few written people with bigger stories follow in S6d.
+2. **(form)** A near equal. A fight they are in has one more of its weakest foe; where one more does not fit (one foe, all elite, or four foes) every foe takes twice the hits (Design, Growing fights).
 3. **(form)** They act on their own by style; the player may change the act before any move, at no cost.
 4. **(form)** Down means hurt for 3 days. They are only lost if left behind and not found within 7 days, or if the player gives up the search.
 5. **(form)** They say what they think, warn at Neutral and leave at Wary. They never refuse an order or turn on the character.
 6. One place, for a person or a beast. A Wildkin brings one or the other.
-7. XP, loot and foes stay as they are. The narrator's prompt says not to add foes because a companion is there.
+7. XP and loot stay as they are: the one more foe pays nothing and counts toward no job, creature, feat or grudge. The engine makes the fight bigger; the narrator's prompt says to choose foes as if the character were alone.
 8. A companion counts as present for every scene, so they always `saw` a deed unless the scene parts them.
 9. The style is the narrator's pick from the person's role; the engine only checks it is one of three.
 10. Their story is written by Claude, checked by a reviewer agent and kept from the owner, like jobs (D-166).
@@ -84,12 +84,12 @@ Proposed; recorded as D-170 on approval.
 - **Written companions only:** better scenes, but the people the owner already likes could never come, and a run that misses them has nobody.
 - **The companion as a second character sheet:** the player would run two sheets on a phone, and every skill rule would need a second owner. It would fail on session length.
 - **A permanent `summon` effect on the character:** almost free to build, but a summon cannot be hurt, ordered, or leave.
-- **An equal partner plus one more foe in each fight:** measured below; three of the six fights go worse than alone, and the companion falls more often.
+- **One more standard foe in every fight:** the draft's probe; three of the six fights went worse than alone. Adding one of the *weakest* foe, or doubling hits, does not.
 - **Killing them at 0 hits:** one bad roll would end a story that took hours.
 
 ## Risks
 
-- **Fights become too easy.** The bars are solo. Slice A adds a companion column to `scripts/balance_sim.py` and holds the win rate and HP gains near the table below.
+- **Fights become too easy.** The bars are solo. `scripts/companion_sim.py --check` fails when a style's mean win rate leaves the band of 0 to 15 points above fighting alone.
 - **Slower turns.** Nothing here adds a narrator call in a fight; joining adds one tool call, once.
 - **The narrator speaks too much for them.** The prompt allows one opinion a turn, and never an answer the player should give.
 - **People feel thin without a written past.** The hidden story (slice B) is the remedy; until it lands they have trust, values and deeds only.
@@ -99,45 +99,34 @@ Proposed; recorded as D-170 on approval.
 
 ### Measured
 
-A throwaway probe put a companion into `scripts/balance_sim.py`'s fights: all 75 class and path loadouts at Level 5, seeds 1 to 8, so 600 fights in each cell (policy `path-first`, 2026-12-22). A cell gives fights won and the character's average HP left, with a lost fight as 0 or close to it. It ignores Tiers between companion and foe, trust, and orders; a Trusted blade (60) falls between the blade and stronger blade columns. It drew blows before the block, so in play companions fall somewhat less often. Mean length over the six fights: 5.8 exchanges alone, 4.2 with a blade, 5.3 with a shield, 5.4 with a mender. "Down" is how often the companion fell, over the six fights.
+`uv run python scripts/companion_sim.py --jobs 4`: the built engine, all 75 class and path loadouts at Level 5, seeds 1 to 8, so 600 fights in each cell (policy `path-first`, no orders, 2026-12-22). A cell gives fights won, the character's average HP left (a lost fight counts as about 0), and how often the companion fell.
 
-| Fight | Alone | Blade | Shield, 5 hits | Mender | Weaker blade (25/10) | Stronger blade (80/35) | Stronger blade, one more foe |
-|---|---|---|---|---|---|---|---|
-| 3 minions | 99 %, 73 | 100 %, 87 | 99 %, 85 | 99 %, 90 | 100 %, 80 | 100 %, 91 | 94 %, 60 |
-| 1 elite | 97 %, 76 | 100 %, 88 | 100 %, 84 | 100 %, 91 | 98 %, 82 | 100 %, 90 | 96 %, 69 |
-| 3 standard | 69 %, 31 | 89 %, 49 | 86 %, 53 | 89 %, 60 | 82 %, 41 | 93 %, 58 | 58 %, 26 |
-| 1 elite, 2 minions | 74 %, 45 | 88 %, 59 | 86 %, 63 | 89 %, 68 | 85 %, 56 | 92 %, 66 | 66 %, 34 |
-| 2 elites | 45 %, 24 | 78 %, 45 | 72 %, 44 | 73 %, 50 | 61 %, 34 | 85 %, 55 | 59 %, 27 |
-| 2 standard, a Tier above | 63 %, 40 | 87 %, 59 | 81 %, 56 | 85 %, 62 | 74 %, 47 | 96 %, 70 | 72 %, 41 |
-| Down, lowest to highest | | 0 to 36 % | 6 to 49 % | 6 to 41 % | 4 to 10 % | 0 to 35 % | 18 to 56 % |
+| Fight | alone | blade | shield | mender | blade, trusted |
+|---|---|---|---|---|---|
+| 3 minions | 98 %, 73 HP | 100 %, 82 HP, falls 18 % | 100 %, 88 HP, falls 16 % | 100 %, 94 HP, falls 10 % | 100 %, 83 HP, falls 12 % |
+| 1 elite | 96 %, 75 HP | 100 %, 81 HP, falls 1 % | 100 %, 85 HP, falls 1 % | 100 %, 93 HP, falls 0 % | 100 %, 83 HP, falls 1 % |
+| 3 standard | 69 %, 31 HP | 80 %, 47 HP, falls 43 % | 84 %, 60 HP, falls 30 % | 81 %, 65 HP, falls 24 % | 78 %, 47 HP, falls 46 % |
+| 1 elite, 2 minions | 74 %, 45 HP | 80 %, 58 HP, falls 50 % | 87 %, 71 HP, falls 26 % | 87 %, 77 HP, falls 18 % | 83 %, 61 HP, falls 46 % |
+| 2 elites | 45 %, 24 HP | 65 %, 36 HP, falls 31 % | 76 %, 45 HP, falls 30 % | 75 %, 63 HP, falls 10 % | 66 %, 36 HP, falls 29 % |
+| 2 standard, a Tier above | 63 %, 40 HP | 74 %, 43 HP, falls 25 % | 76 %, 56 HP, falls 34 % | 76 %, 59 HP, falls 15 % | 74 %, 44 HP, falls 24 % |
+| All six | 74 %, 5.8 exchanges | 83 %, 5.2 exchanges | 87 %, 6.1 exchanges | 86 %, 5.8 exchanges | 83 %, 5.0 exchanges |
 
-Even the modest companion turns hard fights from uncertain to likely wins, so the owner chooses the strength on the form. The policy is a plain player; a good one wins more.
+A companion is most worth having against elites, where the odds alone are worst. The policy is a plain player; a good one wins more. There is no Tier 2 row: the balance script cannot build a Tier 2 character.
 
-### Data: `world/data/companions.yaml` (`canon:` commit; numbers are first guesses)
+### Growing fights
 
-```yaml
-heavy_blow_hits: 2        # any other blow that lands on them takes 1
-hurt_days: 3
-search_days: 7
-tier_step: 15             # chance to hit: + or - this for each Tier between them and the foe
-trusted_bonus: 10         # chance to hit while Trusted
-styles:                   # the first act is what they do on their own
-  blade:  {label: a blade,  hits: 3, acts: {strike: {hit: 50, draw: 20}, cover: {hit: 25, draw: 35}, back: {}}}
-  shield: {label: a shield, hits: 5, acts: {cover: {hit: 25, draw: 50}, strike: {hit: 35, draw: 20}, back: {}}}
-  mender: {label: a mender, hits: 3, acts: {tend: {hit: 25, draw: 20, heal: 8}, strike: {hit: 35, draw: 20}, back: {}}}
-values:                   # id, label, and the side it can stand on
-  - {id: brought_home, label: people being brought home, side: cares}
-  - {id: lied_to, label: being lied to, side: cannot_stand}
-```
+`companion.one_more`: a fight of 2 or 3 foes with a minion or a standard one in it gains another of the weakest, named "Another ...". Otherwise every foe has twice its hits (`tougher`). A foe that comes back over a grudge (D-171) comes alone, so it is tougher. A companion who is hurt or left behind makes nothing grow.
 
-`hit` is the percent chance to take 1 hit off the first standing foe (or the player's target that exchange, if it still stands); a foe's guard does not reduce it. `draw` is the percent chance, rolled for each foe that would land a blow, that the blow goes to the companion. `heal` is a percent of the character's max HP, rounded up; it does not act while the character is Downed. The hit chance stays within 5 and 95. `back` neither strikes nor draws. A heavy blow is one whose intent is `heavy`. The `values` list comes in slice B with 6 to 8 of each side: plain labels, shown on the page.
+### Data: `world/data/companions.yaml`
+
+The numbers live there. `hit` is the percent chance to take 1 hit off the player's target that exchange if it still stands, else off the first standing foe; a foe's guard does not reduce it. `draw` is the percent chance, rolled for each foe that would land a blow, that the blow goes to the companion. `heal` is a percent of the character's max HP, rounded up; it does not act while the character is Downed. The hit chance stays within 5 and 95. `back` neither strikes nor draws. A heavy blow is one whose intent is `heavy`. A `values` list comes in slice B with 6 to 8 of each side (what they care about, what they can't stand): plain labels, shown on the page.
 
 ### State and events (`engine/companion.py`, `engine/state.py`)
 
-- `GameState.companion: Companion | None` = `{npc, style, since_day, hurt_until: int | None, search_until: int | None, warned: bool}`. Slice B adds `cares`, `cannot_stand` and the story; for someone already travelling, the narrator sets the two values once. `GameState.companion_offer` holds the open offer; it lapses at the next story turn's commit (never at a command's), is checked again on yes, and is refused while an Oath offer is open.
+- `GameState.companion: Companion | None` = `{npc, style, since_day, search_until, searched_on, warned}`; being hurt is on the `Npc`. Slice B adds `cares`, `cannot_stand` and the story; for someone already travelling, the narrator sets the two values once. `GameState.companion_offer` holds the open offer; it lapses at the next story turn's commit (never at a command's), is checked again on yes, and is refused while an Oath offer is open.
 - **States:** fit, hurt (`hurt_until` is a later day), left behind (`search_until` set: not travelling, no new offer to anyone else, trust and betrayal wait until they are found; `part` gives up the search, which loses them), lost (`Npc.gone`; no offers, deeds, asks or visits). `trust.visitor` also skips the current companion.
 - `Fight.ally: Ally | None` = `{npc, name, style, tier, hits_left, act}`. `fight_started` carries `ally` only when a fit companion is there, so old logs fold unchanged. The Tier is the higher of the person's and the character's.
-- Events: `companion_offered`, `companion_joined`, `companion_declined`, `companion_ordered {act}`, `companion_hit {foe, hits, left}`, `companion_hurt {until}`, `companion_left_behind {until}`, `companion_found`, `companion_parted {reason}` with reason `choice`, `trust`, `betrayal` or `lost`. `companion_hurt` is also kept on the `Npc` (`hurt_until`), so parting and rejoining heals nobody. Hits on foes use `foe_hit` with `source: companion`; healing uses `effect_applied` with `source: companion`.
+- Events: `companion_offered`, `companion_joined`, `companion_declined`, `companion_ordered {act}`, `companion_hit {foe, hits, left}`, `companion_hurt {until}`, `companion_left_behind {until}`, `companion_searched {found}`, `companion_warned {stage}`, `companion_parted {reason}` with reason `choice`, `trust`, `betrayal` or `lost`. `companion_hurt` is kept on the `Npc` (`hurt_until`), so parting and rejoining heals nobody. Hits on foes use `foe_hit` with `source: companion`; healing uses `effect_applied` with `source: companion`.
 - Rolls use a new RNG stream, `companion`, so no other stream shifts (D-022). `from_state` already starts a stream the save lacks.
 - **Order in an exchange** (`combat.resolve_exchange`). The player's move; a Surge's first move returns here and nothing below runs until the second. Then stray, Slip and block as today. If the block is under 100 percent, each foe that would still land a blow is rolled against `draw`; a drawn foe's share comes out of the damage and the companion loses hits. `acting` and `hitters` stay as they are, so retaliate, triggers and Talents do not change. Then the companion's act, in `_end_exchange` after `effects.summoned`, with the player's target passed in; if a draw has just put them down, they do not act. An act that fells the last foe wins the fight; if no foe stands, only `heal` applies. The heal is added to the HP the summary states.
 - A foe the companion fells pays XP, loot and bestiary points as usual, but is not counted in `dropped`, so an Oath's harvest stays for the character's own attacks.
@@ -149,7 +138,7 @@ values:                   # id, label, and the side it can stand on
 ### Tools and commands
 
 - `offer_companion {npc, style}`: offered in the narrator's step after checks have rolled. Refusals as J1.
-- `session companion yes|no|part`, and the same choices in `pantheon play`. `fight_move` gains `order` (`strike`, `cover`, `tend`, `back`), refused if the style lacks it; it lasts until changed or the fight ends, and a preview keeps it. The page's three buttons add "companion: <order>" to the move it sends next, and the narrator passes it on.
+- `session companion yes|no|part|<order>`, `session begin --companion <order>`, and `/companion` in `pantheon play`. `fight_move` gains `order` (`strike`, `cover`, `tend`, `back`), refused if the style lacks it; it lasts until changed or the fight ends, and a preview keeps it. The page's three buttons add "; companion: <order>" to the move it sends next, and the narrator passes it on.
 - `request_check` gains `find_companion: true` (`search` already means something hidden) while someone is left behind: Hard, once a day; anything but a failure finds them, hurt. The day after `search_until`, `companion.settle` loses them. No narrator tool can find them without the roll.
 - The narrator reads one `With you:` line: name, word, style, hurt or fit, and any warning.
 
@@ -170,9 +159,8 @@ Slice C gets its own short spec and form before it is built. It must settle: the
 ### MF.S6a Someone at your side
 
 - **The owner tries:** asking someone Friendly to come along, then a fight with them and one order.
-- **Checks that fail now:** J1 to J4, J8, `test_table_page.py::test_companion_row`, and a companion column in the balance report. That column uses no orders and Neutral-to-Friendly trust, and passes when each win rate is within 5 points of the Measured table; a wider miss changes the numbers in `companions.yaml` or goes to the owner. It also reports a Trusted row and a Level 15 row, without a bar.
-- **Files:** `world/data/companions.yaml`; `world/schemas.py` and `world/loader.py`: its schema; `engine/companion.py`: the rules; `engine/state.py`, `rng.py`, `combat.py`, `tools.py`, `trust.py` (visits skip the lost), `version.py`; `narrator/assemble.py` and `loop.py`: the line and the tool; `ui/cli/session.py` and `app.py`: commands and screen data; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `scripts/balance_sim.py`; `docs/architecture.md`.
-- **Waits on:** this approval and the mock-up.
+- **Checks:** J1 to J4, J8 in `tests/engine/test_companion.py` (each named `test_mf_s6_...`), the page and session tests, and `companion_sim.py --check`.
+- **Files:** `world/data/companions.yaml`; `world/schemas.py` and `world/loader.py`: its schema; `engine/companion.py`: the rules; `engine/state.py`, `rng.py`, `combat.py`, `tools.py`, `trust.py` (visits skip the lost), `version.py`; `narrator/assemble.py` and `loop.py`: the line and the tool; `ui/cli/session.py` and `app.py`: commands and screen data; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `scripts/companion_sim.py`; `docs/architecture.md`.
 
 ### MF.S6b A mind and a story of their own
 
@@ -186,6 +174,11 @@ Slice C gets its own short spec and form before it is built. It must settle: the
 - **Checks that fail now:** J7.
 - **Waits on:** S6b, and its own short spec and form.
 
+### MF.S6d Written companions
+
+- **The owner tries:** meeting one of a few people written in advance, with a longer story than a dealt one (the owner's answer "both").
+- **Waits on:** S6c, and its own short spec and form. Their text is kept from the owner, like the hidden stories.
+
 ## Verification
 
 - Every push: the local checks in AGENTS.md. S6a also runs `balance_sim.py --grade` (class and path results unchanged) and the pacing sim.
@@ -193,4 +186,4 @@ Slice C gets its own short spec and form before it is built. It must settle: the
 
 ## Open questions
 
-The five on round `spec-approval-companion-1`, marked (form) above.
+None for S6a and S6b.

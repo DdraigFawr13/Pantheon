@@ -305,6 +305,8 @@ def check_search(sim: Simulation, difficulty: Difficulty, challenge_tier: int) -
     held, person = sim.state.companion, with_you(sim.state)
     if held is None or person is None or held.search_until is None:
         raise Rejected("no companion has been left behind")
+    if sim.state.day > held.search_until:
+        raise Rejected(f"too late: {person.name} is lost")
     if held.searched_on == sim.state.day or sim.search_check is not None:
         raise Rejected(f"the character has looked for {person.name} today; once a day")
     if difficulty is not Difficulty.HARD or challenge_tier != sim.state.tier:
@@ -351,11 +353,10 @@ def settle(sim: Simulation, story: bool = True) -> None:
     if held is None or person is None:
         return
     if sim.search_check is not None:  # Read here, so a reroll of the check has already counted.
-        found = sim.checks[sim.search_check] is not Outcome.FAILURE
+        check_id, day = sim.search_check
+        found = sim.checks[check_id] is not Outcome.FAILURE
         sim.search_check = None
-        sim.emit(
-            "companion_searched", {"npc": person.id, "name": person.name, "day": state.day, "found": found}
-        )
+        sim.emit("companion_searched", {"npc": person.id, "name": person.name, "day": day, "found": found})
         if found:
             _get_hurt(sim, person.id, person.name)
     if held.search_until is not None:

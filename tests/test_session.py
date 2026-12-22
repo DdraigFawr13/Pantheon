@@ -1495,7 +1495,9 @@ def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game
     met = "Two shapes the colour of soot came round the landing, low and quick."
     out = _story(game, "We go down the stair", met, "start_fight", brings)
     assert "Tam fights beside you, so there is one more foe" in out
-    fight = _screen(game, tmp_path)["fight"]
+    screen = _screen(game, tmp_path)
+    assert [(b["name"], b["met"]) for b in screen["codex"]["bestiary"]] == [("Ash Hound", 2)]
+    fight = screen["fight"]
     ally = fight["companion"]
     assert len(fight["foes"]) == 3 and (ally["name"], ally["hits_left"]) == ("Tam", 6)
     assert [(o["id"], o["on"]) for o in ally["orders"]] == [

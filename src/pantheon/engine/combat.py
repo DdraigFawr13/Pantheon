@@ -696,7 +696,7 @@ def resolve_exchange(
     if damage:
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
         if ended is None and not state.downed:
-            words.append(_lend_element(sim, acting, damage) or "")
+            words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
     else:
         words.append("No blow lands on the character." if drawn else "No blow lands.")
     momentum = next_momentum(
@@ -706,6 +706,8 @@ def resolve_exchange(
         [f for f in state.fight.standing if has_effect(sim.rules.data, f, "lose_hit")] if not ended else []
     )
     hp = state.hp
+    # Felling only the one more foe a companion brings marks nothing (D-170): its XP counts as paid.
+    paying = any(not f.hits_left and not f.xp_paid for f in state.fight.foes)
     marks = talents.fight_marks(
         state,
         sim.rules.data,
@@ -713,7 +715,7 @@ def resolve_exchange(
         skill,
         outcome in CLEAN,
         move == "guard" and ended is None and bool(hitters) and not damage,
-        move == "attack" and bool(dropped),
+        move == "attack" and bool(dropped) and paying,
     )
     before = len(sim.events)
     regrown = _end_exchange(

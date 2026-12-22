@@ -12,13 +12,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **MF.S6a One companion merged** (D-170, PR #162): someone won over can travel and fight beside the character, take orders, be hurt, left behind, found or lost; fights grow to match. `engine/companion.py`, `world/data/companions.yaml`, `scripts/companion_sim.py --check`, tests `tests/engine/test_companion.py`. Rules 2026.12.63. Left: the table thread updates to `main`, rereads the narrator prompt and play skill and republishes the Table page; the test scenes wait for S6's other slices (one run covers S7 too). Next: S6b, opinions and a hidden story.
 - 2026-12-22 **MF.S7 Foes with a grudge merged** (D-171): a foe the character lost to, ran from or lost comes back a step stronger; running from it always works. `engine/grudges.py`, tests `tests/engine/test_grudges.py`. Rules 2026.12.62. Left: the table thread updates to `main` and rereads the narrator prompt and play skill; the test scenes (`eval` skill, 1.7M tokens) have not been run on the new prompt lines.
 - 2026-12-22 **M6.S5 The novel and the settings on the pages merged** (D-162, D-174, PR #163): the Chronicle page opens with the novel, a chapter at a time, and keeps the reader's place; the record folds below (`ui/chronicle_page.py`). The new-character form asks for the death rule and violence; the Settings card on the Character tab changes violence (`Pantheon set violence: <level>`). Every M6 slice is merged; the close-out round `milestone-close-m6-1` is on the form inbox. Left: the table thread updates to `main`, rereads the play skill and republishes both pages; the owner's look on the phone. Known gap: the page's Chronicle links open Ddraig's page from every run.
-- 2026-12-22 **M6 narrator fix merged** (OPS-06, D-175, PR #165): the narrator aims for about 250 words, hears each turn how long its last scene ran, and gives the character no deed or answer the player did not type. Full suite after it, `docs/playtests/eval-2026-12-22-b.md`: 10 of 10 rows pass, median 275 words (was 311.5), 0 judged faults (was 2). Rules 2026.12.61. Left: the table thread updates to `main` and rereads the narrator prompt and play skill.
 
 ## Next
 
-0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5 and S7 are merged; S6 reads S5's trust and is in its own thread; S8 follows both.
+0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5 and S7 are merged; S6 is in four builds (`docs/specs/companion.md`): S6a is merged, S6b is next. S8 follows S6 and S7.
 0. **M6 Polish and export** (spec `docs/specs/polish-export.md`, D-162): S1 to S5 are merged. M6 closes when the owner answers `milestone-close-m6-1`, which also asks whether run `main`'s novel reads as a story.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
@@ -31,7 +31,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
-- Do the D-038 clock rates hold in play? MF.S6 one companion: draft spec `docs/specs/companion.md` (PR #162, D-170 reserved) waits on rounds `spec-approval-companion-1` and `mockup-approval-companion-1`.
+- Do the D-038 clock rates hold in play?
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages

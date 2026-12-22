@@ -476,7 +476,7 @@ class Session:
                 allowed |= numbers_in(chosen.data)
                 outcomes.append(chosen.data["outcome"])
                 summaries += [chosen.data["summary"]] if "summary" in chosen.data else []
-                allowed |= self._replay_reroll(pending, sim, outcomes)
+                allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         results = []
         for call in pending.calls:
             result = apply_tool(sim, call["name"], call["args"])
@@ -486,12 +486,14 @@ class Session:
                 if "outcome" in result.data:
                     outcomes.append(result.data["outcome"])
                     summaries += [result.data["summary"]] if "summary" in result.data else []
-                    allowed |= self._replay_reroll(pending, sim, outcomes)
+                    allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed)
 
     @staticmethod
-    def _replay_reroll(pending: Pending, sim: Simulation, outcomes: list[str]) -> set[int]:
-        """Run a recorded reroll right after the check it names; its outcome replaces that check's."""
+    def _replay_reroll(
+        pending: Pending, sim: Simulation, outcomes: list[str], summaries: list[str]
+    ) -> set[int]:
+        """Run a recorded reroll right after the check it names; its result replaces that check's."""
         if sim.last_check is None or sim.last_check not in pending.rerolled:
             return set()
         try:
@@ -499,6 +501,8 @@ class Session:
         except Rejected:
             return set()  # The turn no longer allows it; the first outcome stands.
         outcomes[-1] = data["outcome"]
+        if "summary" in data:
+            summaries[-1] = data["summary"]
         return numbers_in(data)
 
     def owed(self, tid: str) -> Owed | None:
@@ -1821,8 +1825,8 @@ class Session:
             if event["type"] == "fight_started":
                 hits = {f["id"]: [f["name"], f["hits_left"]] for f in payload["foes"]}
                 for foe in payload["foes"]:
-                    if foe.get("creature"):
-                        continue  # The engine keeps these itself (MF.S3).
+                    if foe.get("creature") or foe.get("extra"):
+                        continue  # The engine keeps creatures (MF.S3); an extra never counts (D-170).
                     entry = bestiary.setdefault(
                         foe["name"],
                         {

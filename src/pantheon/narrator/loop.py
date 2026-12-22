@@ -305,7 +305,7 @@ class _Turn:
         note = (
             "[The player used a reroll, and its result replaces the first: "
             f"{OUTCOME_MEANINGS[data['outcome']]}. Narrate this result only.]"
-        )
+        ) + (f" {data['summary']}" if "summary" in data else "")
         content = messages[-1]["content"]
         if isinstance(content, str):
             messages[-1] = {**messages[-1], "content": f"{content}\n\n{note}"}

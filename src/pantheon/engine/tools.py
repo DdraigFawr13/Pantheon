@@ -884,7 +884,7 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if args.asks is not None:
         sim.asked[result["check_id"]] = trust.known(sim.state, args.asks).id
     if args.find_companion:
-        sim.search_check = result["check_id"]
+        sim.search_check = (result["check_id"], sim.state.day)
         result["summary"] = companion.search_words(sim, Outcome(result["outcome"]))
     if args.trial_hook is not None:
         sim.trial_checks[args.trial_hook] = result["check_id"]

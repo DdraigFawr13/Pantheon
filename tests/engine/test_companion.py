@@ -9,6 +9,7 @@ import pytest
 from pantheon.engine import companion, grudges, trust
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import downed_exchange, resolve_exchange
+from pantheon.engine.oaths import reroll
 from pantheon.engine.state import Fight, GameState, Grudge, Npc
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
@@ -345,7 +346,7 @@ def test_mf_s6_one_more_foe_pays_nothing() -> None:
     assert paid(battle("blade", WOLF, WOLF)) == paid(alone)
 
 
-def test_mf_s6_what_a_companion_fells_is_not_the_characters_deed() -> None:
+def test_mf_s6_what_a_companion_fells_still_pays_xp() -> None:
     sim = battle("blade", WOLF)
     now(sim).foes[0].hits_left = 1
     intents(sim, "guard")
@@ -363,6 +364,10 @@ def test_mf_s6_hidden_feats_count_only_the_characters_own_fight() -> None:
     rig(sim, 1)
     resolve_exchange(sim, "guard", None, Outcome.SUCCESS)
     assert now(sim).foes[0].hits_left == 0 and fought.felled == 0
+    now(sim).foes[2].hits_left = 1
+    rig(sim, 100)
+    resolve_exchange(sim, "attack", "f3", Outcome.TRIUMPH)
+    assert now(sim).foes[2].hits_left == 0 and fought.felled == 0  # The one more foe.
 
 
 def test_mf_s6_a_companion_keeps_up_with_the_characters_tier() -> None:
@@ -553,14 +558,27 @@ def test_mf_s6_old_payloads_have_no_companion() -> None:
     assert old == make().state
 
 
-def test_mf_s6_a_reroll_decides_the_search() -> None:
+def test_mf_s6_a_reroll_decides_the_search_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     sim = left_behind()
     checked = call(sim, "request_check", **FIND)
     sim.checks[checked["check_id"]] = Outcome.FAILURE
-    assert sim.search_check == checked["check_id"]
-    sim.checks[checked["check_id"]] = Outcome.SUCCESS  # What `oaths.reroll` writes.
+    monkeypatch.setattr("pantheon.engine.oaths.rerolls_left", lambda *_: 1)
+    rerolled = reroll(sim, checked["check_id"])
+    found = rerolled["outcome"] != "failure"
+    assert rerolled["summary"].startswith("Tam is found" if found else "Tam is not found")
     companion.settle(sim)
-    assert sim.state.companion is not None and sim.state.companion.search_until is None
+    assert sim.state.companion is not None and (sim.state.companion.search_until is None) is found
+
+
+def test_mf_s6_a_search_counts_on_the_day_it_was_rolled_and_never_too_late() -> None:
+    sim = left_behind()
+    checked = call(sim, "request_check", **FIND)
+    sim.checks[checked["check_id"]] = Outcome.FAILURE
+    call(sim, "advance_time", span="days", count=1, reason="the search took all night")
+    companion.settle(sim)
+    call(turn(sim), "request_check", **FIND)
+    late = next_day(left_behind(), 8)
+    assert "too late" in refused(late, "request_check", **FIND)
 
 
 def test_mf_s6_every_companion_event_reads_plainly_in_the_ledger() -> None:
@@ -622,3 +640,27 @@ def test_mf_s6_nobody_with_a_grudge_joins_and_no_companion_is_a_foe() -> None:
         )
     )
     assert "grudge" in refused(sim, "offer_companion", npc="Tam", style="blade")
+
+
+def test_mf_s6_felling_only_the_one_more_foe_marks_no_windfall(monkeypatch: pytest.MonkeyPatch) -> None:
+    felled = []
+    monkeypatch.setattr("pantheon.engine.talents.fight_marks", lambda *a: felled.append(a[-1]))
+    for foe in ("f3", "f1"):
+        sim = battle("blade", WOLF, WOLF)
+        next(f for f in now(sim).foes if f.id == foe).hits_left = 1
+        rig(sim, 100)
+        resolve_exchange(sim, "attack", foe, Outcome.SUCCESS)
+        assert not next(f for f in now(sim).foes if f.id == foe).hits_left
+    assert felled == [False, True]
+
+
+def test_mf_s6_a_blow_the_companion_took_lends_no_element(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("pantheon.engine.talents.kind", lambda *_: "turncoat")
+    monkeypatch.setattr("pantheon.engine.talents.params", lambda *_: {"skills": 1})
+    sim = battle("shield")
+    now(sim).foes[0].affinity = "flame"
+    intents(sim, "strike", "strike", "guard")
+    drawn = [now(sim).foes[0]]
+    monkeypatch.setattr("pantheon.engine.companion.draw", lambda *_: (drawn, []))
+    resolve_exchange(sim, "attack", "f3", Outcome.FAILURE)
+    assert "element_lent" not in types(sim) and sim.state.wounds
