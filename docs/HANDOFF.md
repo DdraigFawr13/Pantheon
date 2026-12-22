@@ -28,7 +28,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Open questions
 
-- 2026-12-22 Affinity play types (Proposed, exploration only): 114 drafts, 11 possible new rules, a suggested pilot; waits for the owner. `docs/research/2026-12-22-affinity-play-types.md`.
+- 2026-12-22 **MP play types for Spirit, Water and Frost** (D-180 Proposed, spec `docs/specs/play-types.md`, PR #171): 20 skills and three new rules in three slices. Waits for the owner on rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`. Nothing is built; MP.S1 starts in a fresh session once approved. All 114 drafts: `docs/research/2026-12-22-affinity-play-types.md`.
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
