@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, rifts, rival, talents
+from pantheon.engine import affinity, arcs, rifts, rival, talents, titles
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -166,6 +166,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"place": state.place} if state.place else {}),
         **(_rift_view(state, data) if data and state.rift else {}),
         **(_trade_view(state, data) if data else {}),
+        **({"titles": [titles.label(data, t) for t in state.titles]} if state.titles else {}),
         **({"injuries": [i.model_dump() for i in state.injuries]} if state.injuries else {}),
         **({"strains": state.strains} if state.strains else {}),  # Backlash, until a full rest (magic S4).
         **({"exhausted": True} if state.exhausted else {}),
