@@ -57,6 +57,7 @@ class Hook(BaseModel):
     visit: str | None = None  # help or trouble: `who` came unasked over what they remember (MF.S5).
     day: int | None = None  # The day a visit or a promise was registered.
     grudge: int | None = None  # The foe on its way (MF.S7); the engine closes it.
+    at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
 
     @property
     def oath_hook(self) -> bool:
@@ -398,6 +399,19 @@ class Deeds(BaseModel):
 VIOLENCE_LEVELS = ("low", "moderate", "graphic")
 
 
+class Housemate(BaseModel):
+    """Someone who lives at the character's home and runs one room there (MF.S8)."""
+
+    npc: str
+    room: str
+
+
+class HousemateOffer(Housemate):
+    """Someone who would move in if the player says yes; it lapses at the next turn."""
+
+    turn: int
+
+
 class Home(BaseModel):
     """The one place the character owns (MF.S8, D-176). Prices and effects are in `world/data/home.yaml`."""
 
@@ -407,6 +421,8 @@ class Home(BaseModel):
     spent_cp: int = 0  # What the place and its rooms cost; selling returns a share.
     rested_day: int | None = None  # The day a rest here last left the bonus.
     tonic_day: int | None = None  # The day the herb bed last gave.
+    shut: str | None = None  # The room trouble harmed; it gives nothing until repaired.
+    housemates: list[Housemate] = Field(default_factory=list)  # `max_housemates` at most.
 
 
 class GameState(BaseModel):
@@ -519,6 +535,7 @@ class GameState(BaseModel):
     jobs: list[Job] = Field(default_factory=list)  # Jobs held.
     home: Home | None = None  # The one home owned (MF.S8, D-176).
     rested: bool = False  # Slept at home: the next check outside a fight gets its bonus.
+    housemate_offer: HousemateOffer | None = None
     jobs_made: int = 0  # Jobs ever posted; numbers the next one.
     last_job: str | None = None  # The template of the last job closed: never the next one posted.
     small_rifts: list[SmallRift] = Field(default_factory=list)  # Open ones.
@@ -1093,6 +1110,25 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.home.spent_cp += payload["cost_cp"]
         case "home_sold":
             state.home = None
+            for hook in state.hooks:  # Trouble at that door is not trouble at the next one.
+                hook.at_home = False
+        case "home_harmed":
+            assert state.home is not None
+            state.home.shut = payload["room"]
+        case "home_repaired":
+            assert state.home is not None
+            state.home.shut = None
+        case "housemate_offered":
+            state.housemate_offer = HousemateOffer(**{k: payload[k] for k in ("npc", "room", "turn")})
+        case "housemate_declined":
+            state.housemate_offer = None
+        case "housemate_joined":
+            assert state.home is not None
+            state.home.housemates.append(Housemate(npc=payload["npc"], room=payload["room"]))
+            state.housemate_offer = None
+        case "housemate_left":
+            assert state.home is not None
+            state.home.housemates = [h for h in state.home.housemates if h.npc != payload["npc"]]
         case "home_rested":
             assert state.home is not None
             state.home.rested_day, state.rested = payload["day"], True

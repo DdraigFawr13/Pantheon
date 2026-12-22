@@ -277,6 +277,16 @@ class OfferCompanion(_Args):
     )
 
 
+class OfferHousemate(_Args):
+    """A known person would move into the character's home; the game asks the player to say yes.
+
+    Only when the player has asked them to move in. They are Friendly or Trusted, the home has a guest room,
+    and they run one of its other rooms, which then gives more."""
+
+    npc: str = Field(description="The known person's name.")
+    room: str = Field(description="The id of the built room they would run, from the Home line.")
+
+
 class IntroduceLocation(_Args):
     """Register a place the story invented, the first time it matters. Reuse a known place instead."""
 
@@ -343,6 +353,11 @@ class ResolveHook(_Args):
     reason: str = Field(description="How the story settled it, in one line.")
     kept: bool | None = Field(
         default=None, description="Only for a promise, and required there: whether the character kept it."
+    )
+    home_harmed: bool = Field(
+        default=False,
+        description="Only for trouble that came to the character's home, when a check failed this turn: true "
+        "if it damaged the place. The engine picks the room it shuts.",
     )
 
 
@@ -880,6 +895,7 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one try a turn to end a grudge")
     rested = home.rested_bonus(sim.state, sim.rules.data, args.trial_hook)
     result = _roll_check(sim, args, extra=rested)
+    sim.plain_checks.add(result["check_id"])
     if rested:
         sim.emit("rested_spent", {})
     if args.job is not None:
@@ -1526,6 +1542,10 @@ def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
     return companion.offer(sim, args.npc, args.style)
 
 
+def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
+    return home.offer(sim, args.npc, args.room)
+
+
 def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     region = data.regions.region_of(args.region)
@@ -1935,7 +1955,8 @@ def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any
         person, kind = coming
         if person.name.casefold() != who.casefold():
             raise Rejected(f"only {person.name} may come unasked now")
-        return {"who": person.name, "visit": kind, "day": state.day}
+        here = {"at_home": True} if home.at_home(state, data) else {}
+        return {"who": person.name, "visit": kind, "day": state.day, **here}
     return {}
 
 
@@ -1960,10 +1981,13 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
+    if args.home_harmed:
+        home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
     if hook.promise:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
-    return {"hook_id": hook.id, "closed": True}
+    harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
+    return {"hook_id": hook.id, "closed": True, **harmed}
 
 
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
@@ -2532,6 +2556,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
         },
     )
     checked = _roll_check(sim, request, purpose.id, extra=_woven(data, args))
+    sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
     result = {"check_id": checked["check_id"], "outcome": outcome.value}
@@ -2953,6 +2978,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "remember_deed": (RememberDeed, _remember_deed),
     "offer_companion": (OfferCompanion, _offer_companion),
+    "offer_housemate": (OfferHousemate, _offer_housemate),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
     "send_petition": (SendPetition, _send_petition),
