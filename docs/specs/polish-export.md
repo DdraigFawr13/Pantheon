@@ -234,7 +234,7 @@ Each is one fresh session and one PR. Order: S3, S1, S4, S2, S5. S5's mock-up ca
 - **The owner tries:** opens the Chronicle link on the phone and reads; starts a new run and sees the two settings.
 - **Checks that fail now:** `test_table_page_sends_settings`, `test_chronicle_page_opens_with_the_novel`; a Playwright check of both pages at 390 px, light and dark, with no sideways scroll (`scrollWidth` 390).
 - **Files:** `docs/play/pantheon-table.html`, `ui/chronicle.py`, `ui/cli/session.py` (`setup_data`), `.claude/skills/play/SKILL.md`, `.claude/skills/chronicle/SKILL.md`.
-- **Order:** one mock-up round for both pages first (`ui-mockups`), then the build in a fresh session.
+- **Order:** one mock-up round for both pages first (`ui-mockups`), then the build in a fresh session. Mock-up (not yet approved): `mockups/novel-settings.html`, https://claude.ai/artifact/FhiAgnDKHmELRgjsotZQCE.
 - **Waits on:** S3, S4, the mock-up's approval.
 
 ## Verification
