@@ -1163,3 +1163,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** each was reproduced by a failing test first (`tests/test_blind_playtest_fixes.py`). For (1), a safe default beats a rule the narrator has to remember.
 - **Left as it is:** a refused `session tool` or `session narrate` still exits 0. (7) is story canon with no floors, so making it a rift to enter would be new content.
 - **Unmeasured:** how often narrators fill `known`. The next narrator suite run covers it.
+
+## D-184 The tests run in parallel (pytest-xdist)
+
+- **Status:** Accepted (owner, 2026-12-22, decision card: "Yes, add it").
+- **Decision:** `pytest-xdist` joins the development dependencies, never the game's own. The full run, here and in CI, is `pytest -n auto`: one process a core. CI stays one job. The manual Windows job stays in one process, because nobody has tried it there. To undo it, take the package out of `pyproject.toml`, run `uv lock`, and drop `-n auto` from `ci.yml` and AGENTS.md.
+- **Why:** the full run with coverage had grown to 234 s against a 60 s budget. Building the shared canon once cut it to 125 s in one process (PR #181), and no single slow test was left to blame.
+- **Measured** (cloud container, 4 cores, 2,520 tests, coverage 96.06 % each time): 57 s on Python 3.13, 34 s on 3.14.

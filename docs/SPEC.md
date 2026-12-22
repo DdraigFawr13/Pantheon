@@ -72,7 +72,7 @@ Requirement IDs are stable. Reference them in commits and tests.
 | Schemas | Pydantic v2 | Tool-call validation and state models |
 | First UI | CLI (`rich`) | Fastest path to a playable loop |
 | Second UI | FastAPI + server-sent events + HTMX | Streaming prose, no SPA build step |
-| Tests | `pytest`, `pytest-cov`, `hypothesis` for engine invariants | Seeded, deterministic; coverage measures OPS-05 |
+| Tests | `pytest`, `pytest-cov`, `pytest-xdist` (D-184), `hypothesis` for engine invariants | Seeded, deterministic; coverage measures OPS-05 |
 | Lint/type | `ruff`, `mypy --strict` on `src/pantheon` (D-044) | Engine correctness is the project's backbone |
 
 ## 4. Layout to create
