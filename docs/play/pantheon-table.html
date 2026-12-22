@@ -1195,7 +1195,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const c = card(h.name || "A place of your own", h.sub || "", "Rooms work while you are in this town. Nothing here gives a bonus in a fight. To sell, type it: you get back half of what the place and rooms cost.");
     c.classList.add("home");
     const act = (label, message, off) => {
-      const b = el("button", "gearbtn", label); b.type = "button"; b.disabled = Boolean(off) || busy() || sendState !== "available";
+      const b = el("button", "gearbtn", label); b.type = "button"; b.disabled = Boolean(off || s.in_progress || s.dead) || busy() || sendState !== "available";
       b.addEventListener("click", () => send(message, b)); return b;
     };
     const row = (r, button) => {

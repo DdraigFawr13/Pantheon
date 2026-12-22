@@ -106,7 +106,13 @@ def test_home_card_away(game: Game, tmp_path: Path) -> None:  # noqa: F811
 def test_the_page_draws_the_home_card() -> None:
     root = Path(__file__).resolve().parents[1]
     page = (root / "docs/play/pantheon-table.html").read_text(encoding="utf-8")
-    for part in ("homeCard(s)", '"Pantheon home: buy"', "`Pantheon home: build ${r.id}`"):
+    for part in (
+        "const home = homeCard(s);",
+        "box.append(...[purse, home, items",
+        "off || s.in_progress || s.dead",
+        '"Pantheon home: buy"',
+        "`Pantheon home: build ${r.id}`",
+    ):
         assert part in page
     skill = (root / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
     for words in ("Pantheon home: buy", "Pantheon home: build <room>", "session home sell"):
@@ -122,7 +128,7 @@ def test_play_home_commands_need_no_turn(tmp_path: Path, capsys: Any) -> None:
         "home",
         "home buy",
         "home build workshop",
-        "home build attic",
+        "home Build ATTIC",
         "home name Dry Attic",
         "home",
         "/quit",

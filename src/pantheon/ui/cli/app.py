@@ -823,7 +823,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "home_sold":
                 lines.append(f"[bold]Sold:[/bold] {p['name']}")
             case "home_rested":
-                lines.append("Rested at home: a bonus on your next check outside a fight")
+                lines.append(
+                    "Rested at home: a bonus on your next plain check (no fight, spell, craft, gathering or Trial)"
+                )
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
@@ -947,7 +949,8 @@ def home_step(sim: Simulation, words: list[str], step: str) -> list[str]:
     """The player's `home` command on both play paths (D-176): what to print. `step` is how this path spells
     the command. The caller saves what `sim` gained and prints its Ledger lines first."""
     state, data = sim.state, sim.rules.data
-    match words:
+    verb = [w.lower() for w in words[:1]]
+    match [*verb, *(words[1:] if verb == ["name"] else [w.lower() for w in words[1:]])]:
         case []:
             return _home_text(state, data, step)
         case ["buy"]:
@@ -957,7 +960,7 @@ def home_step(sim: Simulation, words: list[str], step: str) -> list[str]:
             home.rename(sim, " ".join(rest))
             return []
         case ["build", room]:
-            home.build(sim, room.lower())
+            home.build(sim, room)
             return []
         case ["sell"]:
             back = format_cp(home.sale_price(state, data))

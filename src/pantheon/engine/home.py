@@ -173,8 +173,8 @@ def cure_cost(state: GameState, data: GameData) -> int | None:
 
 def _bed_text(rules: HomeRules) -> str:
     return (
-        f"The first full rest here each day gives +{rules.rested_bonus} on your next check. "
-        "Fights, spells, crafting and Trials don't count."
+        f"The first full rest here each day gives +{rules.rested_bonus} on your next plain check. "
+        "Fights, spells, crafting, gathering and Trials don't count."
     )
 
 
