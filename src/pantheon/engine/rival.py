@@ -52,6 +52,7 @@ def introduce(sim: Simulation) -> None:
             "tier": rival.tier,
             "disposition": rival.disposition,
             "turn": sim.turn,
+            "region": state.region,
         },
     )
 

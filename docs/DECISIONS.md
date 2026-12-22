@@ -1114,6 +1114,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured** (`scripts/pacing_sim.py` copied with vow pay added, 1,000 runs; the play pattern and one vow kept every 20, 30 or 40 turns, each third one great, are estimates): median turns to the end of Level 10 are 169, 177 and 180, against 191.5 without vows. Copies of the three saves load with no vows. How often the narrator matches a vow well is unmeasured.
 - **Why:** the owner's answers. Every goal came from the narrator or the engine, and a vow the narrator could call done would be free XP.
 
+## D-178 MF.S10: time between adventures (milestone MF)
+
+- **Status:** Accepted (owner, 2026-12-22, rounds `questions-downtime-1` and `mockup-approval-downtime-1`: every recommendation taken, nothing vetoed, mock-up approved). The first guesses in the spec stay Assumed.
+- **Decision:** In a town with a job board, at least 10 turns apart, the player can take a week and pick two different things: train, work for pay, work at a trade, time with someone, follow up a thread, or have an Injury healed. The engine settles both, passes the days and pays one minor XP reward; the narrator tells it in one turn. Bed and board cost 7 sp, nothing where the character owns a home. It adds no new random events. Training outside a week drops from 30 days a call to 3, which amends D-065 (8). Spec: `docs/specs/downtime.md`; its section "Settled by the fresh checks" holds what the build assumed.
+- **Measured** (`scripts/jobs_sim.py --week-every`, 1,000 runs, seed 1): Level 10 done at median turn 191 with no week, 195 with one every 10 turns, 192 every 20. Copies of the three saves load. How well the narrator tells a week is unmeasured.
+- **Why:** days hardly pass in play, so boards, rifts, visits, grudges and clocks hardly move. Simulated, 69 XP a week keeps Level 10 within 4 turns of today's median 191 (the play pattern is an estimate).
+
 ## D-180 MP: play types for Spirit, Water and Frost
 
 - **Status:** Accepted (owner, 2026-12-22: took every recommended answer on round `spec-approval-play-types-1`, vetoed no default, approved the spec, and approved the mock-up on `mockup-approval-play-types-1`; form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Not built yet; its numbers are first guesses. Spec `docs/specs/play-types.md`, mock-up https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb (`mockups/play-types.html`).

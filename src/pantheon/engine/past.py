@@ -286,6 +286,7 @@ def _introduce(sim: Simulation, who: PastCharacter) -> None:
             "tier": who.tier,
             "disposition": "neutral",
             "turn": sim.turn,
+            "region": sim.state.region,
         },
     )
     sim.emit("past_visited", {"name": who.name, "ended": "retired", "set": {"visited": True, "npc": npc}})

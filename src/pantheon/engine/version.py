@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.70"  # D-181: beasts, and what ally skills and traits do for a companion
+RULES_VERSION = "2026.12.71"  # MF.S10, D-178: a week between adventures; `train` is 3 days a call
 SCHEMA_VERSION = 4

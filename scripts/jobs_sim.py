@@ -3,6 +3,8 @@
 Plays `pacing_sim.py`'s Tier 1 pattern, then the same with a job paid every `--job-every` turns and a small
 rift gone through every `--rift-every`. The tables are the real ones (`world/data/jobs.yaml`, `rewards.yaml`);
 the pattern, those two numbers included, is an estimate. A job's own work is taken to be the pattern's turns.
+`--week-every N` adds a week between adventures every N turns (MF.S10): one turn, one reward of XP, and no
+coin, since a week's work pays its bed.
 It also says in which session a home and each room are reached, cheapest first (D-176), when half or all of
 the coin earned goes to it.
 Run: `uv run python scripts/jobs_sim.py`.
@@ -34,6 +36,7 @@ class Totals:
     run: pacing.Run = field(default_factory=pacing.Run)
     ranks: Counter[str] = field(default_factory=Counter)
     rifts: int = 0
+    weeks: int = 0
     finds: Counter[str] = field(default_factory=Counter)
     earned: list[tuple[int, int]] = field(default_factory=list)  # Turn, and the copper earned by then.
 
@@ -78,7 +81,7 @@ def play(data: GameData, args: argparse.Namespace, pattern: argparse.Namespace, 
     assert data.jobs is not None
     totals, level, xp = Totals(), 1, 0
     threats, mix = ("minion", "standard", "elite"), (pattern.minion, pattern.standard, pattern.elite)
-    next_job, next_rift = args.job_every, args.rift_every
+    next_job, next_rift, last_week = args.job_every, args.rift_every, 0
     while level < 10 or xp < xp_to_next(10):
         if args.rift_every and (args.only_rifts or totals.turns >= next_rift):
             next_rift = totals.turns + args.rift_every
@@ -99,6 +102,12 @@ def play(data: GameData, args: argparse.Namespace, pattern: argparse.Namespace, 
         if args.job_every and totals.turns >= next_job:
             next_job = totals.turns + args.job_every
             xp += job(data, data.jobs, rng, totals)
+        if args.week_every and totals.turns - last_week >= args.week_every:
+            assert data.weeks is not None
+            totals.turns += 1
+            last_week = totals.turns
+            totals.weeks += 1
+            xp += data.rewards.xp[data.weeks.xp]
         totals.earned.append((totals.turns, totals.run.coin_cp))
         while level < 10 and xp >= xp_to_next(level):
             xp -= xp_to_next(level)
@@ -116,6 +125,7 @@ def report(label: str, runs: list[Totals]) -> str:
     return (
         f"{label:34} Level 10 done at turn {mid([r.turns for r in runs]):4.0f}; coin {coin:5.1f} sp a session"
         f"; jobs {mid([r.ranks.total() for r in runs]):3.0f}; rifts {mid([r.rifts for r in runs]):3.0f}; "
+        f"weeks {mid([r.weeks for r in runs]):2.0f}; "
         f"fragments {fragments:4.1f}; rare finds a run {finds['rare'] / len(runs):.2f}, "
         f"very rare {finds['very rare'] / len(runs):.2f}"
     )
@@ -142,6 +152,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--job-every", type=int, default=20, help="turns between paid jobs")
     parser.add_argument("--rift-every", type=int, default=60, help="turns between small rifts")
+    parser.add_argument("--week-every", type=int, default=0, help="turns between weeks; 0 takes none")
     parser.add_argument(
         "--only-rifts", action="store_true", help="nothing but small rifts, one after another"
     )

@@ -166,7 +166,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .subtabs button[aria-selected="true"] { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .codexlist { display: grid; gap: 14px; }
 .gear { display: grid; gap: 4px; }
-.gearbtn { justify-self: start; font: 600 .75rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--brass); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
+.gearbtn { justify-self: start; font: 600 .75rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--brass); border-radius: 999px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
 .pill { display: inline-block; font: 600 .7rem var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--muted); margin-left: 4px; }
 .clock { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font: .84rem var(--mono); }
 .clock .pips { grid-column: 1 / -1; display: flex; gap: 3px; flex-wrap: wrap; }
@@ -346,7 +346,6 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .person .none { color: var(--muted); font: .95rem/1.45 var(--prose); }
 /* A place of your own (MF.S8): the home card on the Character tab. */
 .home h4 { margin: 14px 0 2px; font: 600 1rem/1.3 var(--prose); }
-.home .gearbtn { min-height: 44px; padding: 8px 14px; }
 /* A run's settings (M6.S5): on the new-character form and on the Character tab. */
 .setpick { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .setpick legend { font: .8rem var(--mono); color: var(--muted); padding: 0; margin-bottom: 4px; }
@@ -366,6 +365,15 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .vow .pips { display: flex; gap: 3px; }
 .vow .pip { width: 12px; height: 12px; border: 1px solid var(--brass); border-radius: 2px; }
 .vow .pip.on { background: var(--brass); }
+/* Time between adventures (MF.S10): choosing how to spend a week. */
+.week .pick { min-height: 44px; }
+.week .pick:disabled { background: none; border-style: dashed; color: var(--muted); opacity: 1; cursor: default; }
+.week .weekpick { display: grid; gap: 6px; }
+.week select { width: 100%; min-height: 44px; font: 1rem var(--prose); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: var(--ink); }
+.week .warn { border-left: 3px solid var(--blood); padding-left: 10px; font: .95rem/1.45 var(--prose); }
+.week .prow { display: flex; gap: 8px; }
+.week .prow button { min-height: 44px; }
+.week .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
 /* Past characters (MF.S11, D-179). */
 .retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
@@ -405,6 +413,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   <section class="preview" id="preview" hidden aria-live="polite"></section>
   <section class="offer" id="offer" hidden></section>
   <section class="offer clash" id="clash" hidden></section>
+  <section class="offer week" id="week" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -586,6 +595,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
+    if (!blocked && s.week && !weekOpen) {
+      const row = choiceRow({ label: s.week.label, tag: "WEEK", odds: s.week.hint, n: null }, "week");
+      const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);
+      tap.addEventListener("click", () => { weekOpen = true; render(); });
+      choices.append(row);
+    }
+    renderWeek(s.week, blocked);
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
     renderClash(s.oath_clash, groups.length > 0 || !!s.retired);
     const mustName = s.talent_naming && !s.talent_naming.optional, toName = mustName ? s.talent_naming : s.beast_naming || s.talent_naming;
@@ -643,6 +659,38 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     return row;
   }
 
+
+  // MF.S10: two things to spend a week on; every string is the engine's.
+  let weekOpen = false, weekPicks = [], weekFor = {};
+  function renderWeek(w, blocked) {
+    const box = $("week"); box.replaceChildren(); box.hidden = !w || blocked || !weekOpen;
+    if (!w) { weekOpen = false; weekPicks = []; } // Taken or closed: the next one starts fresh.
+    if (box.hidden) return;
+    box.append(el("h2", null, w.title), el("div", "sub", "Choose two. A third tap swaps out the first."));
+    const picks = el("div", "picks wide");
+    w.picks.forEach((p) => {
+      const wrap = el("div", "weekpick"), b = el("button", "pick"), on = weekPicks.includes(p.id);
+      b.type = "button"; b.disabled = !!p.off; b.setAttribute("aria-pressed", String(on));
+      b.append(el("span", "pname", p.name), el("span", "pblurb", p.off || p.gives));
+      b.addEventListener("click", () => { weekPicks = on ? weekPicks.filter((x) => x !== p.id) : [...weekPicks, p.id].slice(-2); render(); });
+      wrap.append(b);
+      if (on && p.targets) {
+        const pick = el("select"); pick.setAttribute("aria-label", p.ask);
+        p.targets.forEach((t) => { const o = el("option", null, t.name); o.value = t.id; pick.append(o); });
+        pick.value = weekFor[p.id] || p.targets[0].id; weekFor[p.id] = pick.value;
+        pick.addEventListener("change", () => { weekFor[p.id] = pick.value; });
+        wrap.append(pick);
+      }
+      picks.append(wrap);
+    });
+    box.append(picks, el("div", "gl", w.cost));
+    (w.warns || []).forEach((t) => box.append(el("div", "warn", t)));
+    const row = el("div", "prow"), go = el("button", "primary", "Take the week"), back = el("button", "back", "Not now");
+    go.type = back.type = "button"; go.disabled = weekPicks.length !== 2;
+    go.addEventListener("click", () => send("Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; "), go, "A week"));
+    back.addEventListener("click", () => { weekOpen = false; weekPicks = []; render(); });
+    row.append(go, back); box.append(row);
+  }
 
   // M4.S5: an Oath clash (spec D6, canon power_tiers.md "Oath conflict", mock-up approved 2026-12-14).
   // Keep one Oath, the other is breached; the text box stays hidden, since there is no third way.

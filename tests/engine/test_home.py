@@ -53,7 +53,10 @@ def plain_run() -> list[list[Any]]:
         ]
         for tool, args in steps:
             sim = turn(sim)
-            call(sim, tool, **args, **({} if tool == "request_check" else {"reason": "x"}))
+            if tool == "train":  # Seven days is past a call's limit now (MF.S10); the same training.
+                tools.train_days(sim, tools.Train(**args, reason="x"))
+            else:
+                call(sim, tool, **args, **({} if tool == "request_check" else {"reason": "x"}))
         sim = turn(sim)
         log += [[t, p] for t, p in sim.history]  # type: ignore[attr-defined]
     return json.loads(json.dumps(log))
@@ -334,7 +337,7 @@ def test_eng09_herb_bed_once_a_day_and_never_past_three() -> None:
 @pytest.mark.parametrize(("days", "more"), [(2, 0), (3, 1), (5, 1), (6, 2), (7, 2)])
 def test_eng09_yard_adds_points(days: int, more: int) -> None:
     def points(sim: Simulation) -> int:
-        call(sim, "train", skill="lore", days=days, reason="x")
+        tools.train_days(sim, tools.Train(skill="lore", days=days, reason="x"))
         trained = of(sim, "trained")[0]
         assert trained["days"] == days and sim.state.minutes == days * MINUTES_PER_DAY
         ranks = sum(range(1, sim.state.skills.get("lore", 0) + 1))

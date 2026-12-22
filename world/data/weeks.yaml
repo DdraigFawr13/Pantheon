@@ -1,0 +1,9 @@
+# Time between adventures (MF.S10, D-178; docs/specs/downtime.md). Copper; the sizes are first guesses to tune.
+gap_turns: 10        # Turns from one week to the next, about a session (owner, 2026-12-22).
+days: 7
+bed_cp: 700          # An inn bed for seven nights (world/economy.md); nothing where the character owns a home.
+work_cp_a_day: 100   # Half a day's wage, since the other pick takes the rest; larger above Tier 1.
+trade_tries: 2       # Tries at one recipe, or gathers.
+cut_trade_tries: 1   # In a week a foe with a grudge cuts short.
+lead_bonus: 10       # On the next check that follows the thread.
+xp: minor            # One reward of rewards.yaml a week, scaled by tier as a day's training is.

@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, ally_parts, beasts, companion, home, past, talents, titles, vows
+from pantheon.engine import affinity, ally_parts, beasts, companion, home, past, talents, titles, vows, weeks
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -100,6 +100,8 @@ _BARE_FORESEE = re.compile(r"foresee\s+\S+", re.I)
 _BARE_HOME = re.compile(
     r"home(\s+(buy|build\s+\S+|name\s+.+|sell(\s+yes)?|repair|part|welcome\s+(yes|no)))?", re.I
 )
+_PICK = rf"(?:{'|'.join(weeks.PICKS)})\b[^;]*"
+_BARE_WEEK = re.compile(rf"week(\s+{_PICK};\s*{_PICK})?", re.I)
 _BARE_INSPECT = re.compile(r"inspect(\s+\S+)?", re.I)
 _HELP = (
     "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
@@ -108,6 +110,8 @@ _HELP = (
     "use <item> · equip <item> · unequip weapon|armour|charm (gear, no turn)\n"
     "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
     "home repair · home sell · home part (your housemate moves out)\n"
+    "week (what a week in this town could be spent on) · week <pick>; <pick> (spend it, such as "
+    "week train lore; work)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
@@ -1000,6 +1004,17 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 )
             case "home_repaired":
                 lines.append(f"[bold]Repaired at home:[/bold] {p['name']}")
+            case "week_spent":
+                days = f"{p['days']} day{'s' if p['days'] > 1 else ''}"
+                lines.append(
+                    f"[bold]The week is spent:[/bold] {days}"
+                    if p["days"] == 7
+                    else f"[bold]The week ended early:[/bold] {days}"
+                )
+            case "lead_found":
+                lines.append("[bold]A lead[/bold] on a thread: your next check that follows it gets a bonus")
+            case "lead_spent":
+                lines.append("Your lead is used")
             case "home_rested":
                 lines.append("Rested at home: a bonus on your next plain check")
             case "shrine_recorded":
@@ -1190,6 +1205,29 @@ def home_step(sim: Simulation, words: list[str], step: str) -> tuple[list[str], 
     raise Rejected(
         "home takes buy, name <words>, build <room>, repair, welcome yes|no, part, sell, or nothing to see it"
     )
+
+
+def week_step(sim: Simulation, picks: str, go: bool) -> tuple[list[str], str]:
+    """The player's `week` command on both play paths (MF.S10): what it warns of, and the line the narrator
+    is told. Without `go`, a week with a warning is not taken and the line is empty. The caller saves what
+    `sim` gained and prints its Ledger lines."""
+    wanted = weeks.plan(sim.state, sim.rules.data, sim.turn, picks)
+    if wanted.warns and not go:
+        return list(wanted.warns), ""
+    weeks.spend(sim, picks)
+    return [], weeks.begin_line(sim.state, sim.rules.data)
+
+
+def _week_text(sim: Simulation) -> list[str]:
+    """What a week could be spent on, for `week` with nothing after it."""
+    card = weeks.offer(sim.state, sim.rules.data, sim.turn)
+    if card is None:
+        return [f"No week now: {weeks.refusal(sim.state, sim.rules.data, sim.turn)}."]
+    out = [f"{card['title']}. {card['cost']}", *card["warns"]]
+    for pick in card["picks"]:
+        targets = ", ".join(f"{t['id']} ({t['name']})" for t in pick["targets"] or [])
+        out.append(f"  {pick['id']}: {pick['off'] or pick['gives']}" + (f" {targets}" if targets else ""))
+    return [*out, "To take it: week <pick> <target>; <pick> <target>"]
 
 
 def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
@@ -1851,6 +1889,31 @@ class Game:
             self.console.print(sheet(self.state, self.world))
         return text or None
 
+    def _week(self, picks: str) -> str | None:
+        """Spend a week (MF.S10): a refusal changes nothing, and a warned week asks first."""
+        sim = self._command_sim()
+        if not picks:
+            for line in _week_text(sim):
+                self.console.print(line, markup=False, highlight=False)
+            return None
+        try:
+            warns, told = week_step(sim, picks, go=False)
+            if not told:
+                for line in warns:
+                    self.console.print(line, markup=False, highlight=False)
+                if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
+                    self.console.print("Nothing changed.")
+                    return None
+                _, told = week_step(sim, picks, go=True)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return None
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        self.player_choices()
+        return told
+
     def _attempt_trial(self) -> str | None:
         sim = self._command_sim()
         name = trial_name(sim.state)
@@ -1898,6 +1961,8 @@ class Game:
                 self._gear(command[1:].lower(), rest.strip())
             case "/home":
                 return self._home(rest.split())
+            case "/week":
+                return self._week(rest.strip())
             case "/retire":
                 self._retire(rest.split())
             case "/foresee":
@@ -1943,7 +2008,9 @@ class Game:
             if not line:
                 continue
             line = _BARE_COMMANDS.get(line.lower(), line)
-            if any(p.fullmatch(line) for p in (_BARE_INSPECT, _BARE_GEAR, _BARE_FORESEE, _BARE_HOME)):
+            if any(
+                p.fullmatch(line) for p in (_BARE_INSPECT, _BARE_GEAR, _BARE_FORESEE, _BARE_HOME, _BARE_WEEK)
+            ):
                 line = f"/{line}"
             choice = None
             if line.isdecimal() and first <= int(line) < first + len(offers):

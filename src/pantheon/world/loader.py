@@ -239,7 +239,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills",
+    "ally_skills", "weeks",
 )
 
 
@@ -700,6 +700,8 @@ def _check_references(data: GameData, folder: Path) -> None:
                 for k in ("weapon", "shield")
                 if gift.kind == "item" and k in gift.params and gift.params[k] not in item_ids
             ]
+    if data.weeks is not None and data.weeks.xp not in data.rewards.xp:  # MF.S10.
+        problems.append(f"weeks: unknown XP kind {data.weeks.xp}")
     if data.vows is not None:  # Every reward a vow names is a real one (MF.S9).
         problems += [f"vows: unknown XP kind {k}" for k in data.vows.xp.values() if k not in data.rewards.xp]
     if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).

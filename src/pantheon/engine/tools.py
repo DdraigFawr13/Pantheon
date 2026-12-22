@@ -93,9 +93,11 @@ from pantheon.world.schemas import (
     Cares,
     Form,
     GameData,
+    Gathering,
     Item,
     Purpose,
     Rarity,
+    Recipe,
     Skill,
     Stat,
     Trade,
@@ -198,6 +200,11 @@ class RequestCheck(_Args):
         default=None,
         description="The number of one of the player's own vows, when this action truly serves it and the "
         "due material says a roll can move it on.",
+    )
+    follows: int | None = Field(
+        default=None,
+        description="A thread's hook id from the due material, when this check acts on the lead the "
+        "character holds on it; the engine adds its bonus, once.",
     )
     find_companion: bool = Field(
         default=False,
@@ -886,6 +893,7 @@ def _check_request(
     elif args.overcome == "divine_favor":
         best = max((state.standing.get(g, 0) for g in data.god_ids()), default=0)
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
+    lead = _lead_bonus(state, data, args)  # First: it names what a lead does not go with.
     if args.study is not None:
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
@@ -910,11 +918,24 @@ def _check_request(
                 *magic.bonuses(state, data, args.skill, move, target, args.stat),
                 *_speciality_bonus(state, data, args, category),
                 *trust.ask_bonus(state, args.asks),
+                *lead,
                 *beasts.check_bonus(state, data, category),
                 *extra,
             ]
         ),
     )
+
+
+def _lead_bonus(state: GameState, data: GameData, args: RequestCheck) -> list[tuple[str, int]]:
+    """The bonus of a lead a week gave on a thread (MF.S10, D-178)."""
+    if args.follows is None:
+        return []
+    if args.trial_hook is not None or args.job is not None or args.grudge is not None:
+        raise Rejected("follows does not go with a Trial, a job or a grudge")
+    hook = next((h for h in state.hooks if h.id == args.follows and h.lead and not h.resolved), None)
+    if hook is None or data.weeks is None:
+        raise Rejected(f"the character holds no lead on hook {args.follows}")
+    return [("Your lead", data.weeks.lead_bonus)]
 
 
 def _speciality_bonus(
@@ -996,10 +1017,12 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if args.grudge is not None and sim.grudge_checks:
         raise Rejected("one try a turn to end a grudge")
     rested = home.rested_bonus(sim.state, sim.rules.data, args.trial_hook)
-    result = _roll_check(sim, args, extra=rested)
+    result = roll_check(sim, args, extra=rested)
     sim.plain_checks.add(result["check_id"])
     if rested:
         sim.emit("rested_spent", {})
+    if args.follows is not None:
+        sim.emit("lead_spent", {"hook_id": args.follows})
     if args.job is not None:
         sim.job_checks[result["check_id"]] = args.job
     if args.grudge is not None:
@@ -1041,7 +1064,7 @@ def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
         raise Rejected(f"a Trial check uses your strongest affinity's stat, {top}")
 
 
-def _roll_check(
+def roll_check(
     sim: Simulation,
     args: RequestCheck,
     move: str | None = None,
@@ -1058,6 +1081,7 @@ def _roll_check(
         *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
         *_speciality_bonus(state, sim.rules.data, args, category),
         *trust.ask_bonus(state, args.asks),
+        *_lead_bonus(state, sim.rules.data, args),
         *extra,
     ]
     skill_rank = request.skill_rank
@@ -1115,6 +1139,15 @@ def _sleep(sim: Simulation, reason: str) -> None:
     sim.rested = True
     pass_time(sim, REST_MINUTES, "rest", reason)
     home.after_rest(sim)
+
+
+def full_rest(sim: Simulation, reason: str) -> None:
+    """A whole full rest: the night, what it heals, and the shrine it may record (G-15, G-45)."""
+    if _rest_helps(sim.state):
+        _apply_effect(sim, ApplyEffect(kind="heal", source="rest", reason=reason))
+    else:
+        _sleep(sim, reason)
+    record_shrine(sim)
 
 
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
@@ -1207,7 +1240,7 @@ def attempt_trial(sim: Simulation) -> dict[str, Any]:
         stat = affinity.primary_stat(state, sim.rules.data)
     if stat is None:
         raise Rejected("a character needs a class to attempt a Trial")
-    checked = _roll_check(
+    checked = roll_check(
         sim,
         RequestCheck(
             stat=stat,
@@ -1231,7 +1264,7 @@ def attempt_crossing(sim: Simulation) -> dict[str, Any]:
     if state.trial_recovery:
         raise Rejected("the character must recover before trying again")
     best = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))  # Ties go to the first in STATS order.
-    checked = _roll_check(
+    checked = roll_check(
         sim,
         RequestCheck(
             stat=best, difficulty=Difficulty.ROUTINE, challenge_tier=state.tier + 1, stakes="the Crossing"
@@ -1309,14 +1342,10 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
                 "reason": args.reason,
             },
         )
-    elif args.span == "rest" and _rest_helps(state):
-        _apply_effect(sim, ApplyEffect(kind="heal", source="rest", reason=args.reason))
     elif args.span == "rest":
-        _sleep(sim, args.reason)
+        full_rest(sim, args.reason)
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
-    if args.span == "rest":
-        record_shrine(sim)
     date = date_of(state.day)
     return {"date": date.view()}
 
@@ -1615,6 +1644,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
             "tier": canon.tier,
             "disposition": canon.disposition,
             "turn": sim.turn,
+            "region": state.region,
         }
         sim.emit("npc_introduced", card)
         return {**card, "canon": True, "note": f"{canon.name} is canon: use this card"}
@@ -1631,6 +1661,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         "tier": args.tier,
         "disposition": args.disposition,
         "turn": sim.turn,
+        "region": state.region,
         **({"deeds": [_past_deed(sim, args.disposition, past)]} if past else {}),
     }
     sim.emit("npc_introduced", payload)
@@ -1728,10 +1759,11 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     return {"place": place, "region": region_id}
 
 
-def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
-    """A named teacher's fee for the whole call in copper, after checking they teach the skill and, for one
-    not held, the value gate (MA.S2). The fee is paid up front."""
-    state, data = sim.state, sim.rules.data
+def _teacher_fee(
+    state: GameState, data: GameData, args: Train, skill: str, days: int, funds: int | None
+) -> int:
+    """A named teacher's fee for these days in copper, after checking they teach the skill and, for one
+    not held, the value gate (MA.S2). The fee is paid up front, out of `funds`; None checks no purse."""
     if not affinity.on(state):
         raise Rejected("teachers are for the affinity rules")
     npc = trust.known(state, args.teacher or "")
@@ -1753,26 +1785,23 @@ def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
         per_day = terms.basic_fee_silver_per_day
     if per_day is None:
         raise Rejected(f"a {rarity} skill cannot be taught on the affinity rules yet")
-    fee = per_day * args.days * CP_PER_SP
-    if state.purse_cp < fee:
+    fee = per_day * days * CP_PER_SP
+    if funds is not None and funds < fee:
         raise Rejected(
-            f"{args.days} days with {npc.name} cost {format_cp(fee)}; "
-            f"the character has {format_cp(state.purse_cp)}"
+            f"{days} days with {npc.name} cost {format_cp(fee)}; the character has {format_cp(funds)}"
         )
     return fee
 
 
-def _train(sim: Simulation, args: Train) -> dict[str, Any]:
-    """G-27: whole days of training give progress toward one skill's next rank, and a little XP."""
-    state, data = sim.state, sim.rules.data
-    terms = data.rewards.training
+def training_terms(
+    state: GameState, data: GameData, args: Train, days: int, funds: int | None
+) -> tuple[str, int]:
+    """Every refusal of training this skill (G-27): its id, and the teacher's fee in copper."""
     if state.fight is not None:
         raise Rejected("nobody trains in a fight")
     rifts.no_rest(state, "train")
-    if args.days > terms.max_days:
-        raise Rejected(f"at most {terms.max_days} days of training in one call")
     skill = args.skill.strip().lower()
-    fee = 0 if args.teacher is None else _teacher_fee(sim, args, skill)
+    fee = 0 if args.teacher is None else _teacher_fee(state, data, args, skill, days, funds)
     is_speciality = (
         data.speciality_of(skill) is not None
     )  # No Skill row: its rank lives in state.specialities.
@@ -1782,28 +1811,60 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
             f"{args.skill} is not on the sheet, and only everyday skills and specialities "
             "are learned from nothing"
         )
-    rank = held.get(skill, 0)
-    used = skill_data(state, data, skill)
-    cap = rank_cap(state, data, used)
-    if rank >= cap:
+    cap = rank_cap(state, data, skill_data(state, data, skill))
+    if held.get(skill, 0) >= cap:
         raise Rejected(f"{skill} is at its cap of {cap} for now")
-    _count(sim, "train", 1, "training happens once a turn")
-    if fee:
-        sim.emit("currency_changed", {"delta_cp": -fee, "reason": f"{args.days} days with {args.teacher}"})
-    progress = state.skill_progress.get(skill, 0) + args.days + home.yard_points(state, data, args.days)
+    return skill, fee
+
+
+def training_gain(state: GameState, data: GameData, skill: str, days: int) -> tuple[int, int, int]:
+    """What these days of training would leave: the rank now, the rank then and the points toward the next."""
+    terms = data.rewards.training
+    held = state.specialities if data.speciality_of(skill) is not None else state.skills
+    rank = held.get(skill, 0)
+    cap = rank_cap(state, data, skill_data(state, data, skill))
+    progress = state.skill_progress.get(skill, 0) + days + home.yard_points(state, data, days)
     new_rank = rank
     while new_rank < cap and progress >= terms.points_per_rank * (new_rank + 1):
         progress -= terms.points_per_rank * (new_rank + 1)
         new_rank += 1
-    pass_time(sim, args.days * MINUTES_PER_DAY, "training", args.reason)
-    sim.emit("trained", {"skill": skill, "days": args.days, "progress": progress, "reason": args.reason})
-    if new_rank > rank and is_speciality:
+    return rank, new_rank, progress
+
+
+def train_skill(sim: Simulation, skill: str, days: int, reason: str) -> tuple[int, int]:
+    """Give the training its gain; the days themselves pass elsewhere. Returns the rank and the points."""
+    state, data = sim.state, sim.rules.data
+    rank, new_rank, progress = training_gain(state, data, skill, days)
+    sim.emit("trained", {"skill": skill, "days": days, "progress": progress, "reason": reason})
+    if new_rank > rank and data.speciality_of(skill) is not None:
         sim.emit("speciality_gained", {"speciality": skill, "rank": new_rank})
     elif new_rank > rank:
+        used = skill_data(state, data, skill)
         rarity = state.skill_rarity.get(
             skill, used.rarity if used else "common"
         )  # A new one keeps its row's.
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
+    return new_rank, progress
+
+
+def _train(sim: Simulation, args: Train) -> dict[str, Any]:
+    """G-27: whole days of training give progress toward one skill's next rank, and a little XP."""
+    most = sim.rules.data.rewards.training.max_days
+    if args.days > most:
+        raise Rejected(f"at most {most} days of training in one call")
+    return train_days(sim, args)
+
+
+def train_days(sim: Simulation, args: Train) -> dict[str, Any]:
+    """`train` without its limit of days a call."""
+    state, data = sim.state, sim.rules.data
+    terms = data.rewards.training
+    skill, fee = training_terms(state, data, args, args.days, state.purse_cp)
+    _count(sim, "train", 1, "training happens once a turn")
+    if fee:
+        sim.emit("currency_changed", {"delta_cp": -fee, "reason": f"{args.days} days with {args.teacher}"})
+    pass_time(sim, args.days * MINUTES_PER_DAY, "training", args.reason)
+    new_rank, progress = train_skill(sim, skill, args.days, args.reason)
     xp = 0
     if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
         amount = scaled_xp(data.rewards.xp[terms.xp], state, data)
@@ -1882,24 +1943,38 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
 TALLYHOUSE = "tallyhouse_of_brannock"  # The Tallyhouse's physician (G-44); the Reaches have one Tallyhouse.
 
 
-def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, Any]:
-    """G-44 (D-069): a shrine priest at a shrine, or the Tallyhouse physician, for a price and days' rest."""
-    state, data = sim.state, sim.rules.data
-    terms = data.rewards.healer_cure
+def healer_price(state: GameState, data: GameData, healer: str) -> int:
+    """What this healer asks, or why they cannot be had here (G-44, D-069)."""
     house_call = home.cure_cost(state, data)  # A sickroom at home: the healer comes, for less (D-176).
-    cost = terms.cost_cp if house_call is None else house_call
     place = data.regions.place_of(state.place or START_SHRINE)  # Before any travel the character is at home.
     if house_call is None and healer == "shrine_priest" and not (place and place.shrine):
         raise Rejected("a shrine priest cures at a shrine; travel to one first")
     if house_call is None and healer == "physician" and (place is None or place.id != TALLYHOUSE):
         raise Rejected("a physician cures at the Tallyhouse; travel there first")
-    if state.purse_cp < cost:
-        raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
+    return data.rewards.healer_cure.cost_cp if house_call is None else house_call
+
+
+def pay_healer(sim: Simulation, healer: str, cost: int) -> None:
     sim.emit("currency_changed", {"delta_cp": -cost, "reason": f"a {healer.replace('_', ' ')}'s cure"})
-    pass_time(sim, terms.days * MINUTES_PER_DAY, "days", args.reason)
+
+
+def finish_cure(sim: Simulation, args: CureInjury, healer: str, cost: int) -> dict[str, Any]:
+    """The healer's work, once paid and the days have passed."""
     cured = _emit_cure(sim, args, {"skill": "", "healer": healer, "cost_cp": cost})
     if healer == "shrine_priest":
         record_shrine(sim)
+    return cured
+
+
+def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, Any]:
+    """G-44 (D-069): a shrine priest at a shrine, or the Tallyhouse physician, for a price and days' rest."""
+    state, data = sim.state, sim.rules.data
+    cost = healer_price(state, data, healer)
+    if state.purse_cp < cost:
+        raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
+    pay_healer(sim, healer, cost)
+    pass_time(sim, data.rewards.healer_cure.days * MINUTES_PER_DAY, "days", args.reason)
+    cured = finish_cure(sim, args, healer, cost)
     return {**cured, "paid": format_cp(cost)}
 
 
@@ -1930,7 +2005,7 @@ def record_shrine(sim: Simulation) -> None:
         sim.emit("shrine_recorded", {"place": place.id, "name": place.name})
 
 
-def _work_check(
+def work_check(
     sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str, work: str
 ) -> tuple[Outcome, dict[str, Any]]:
     """The one check a profession's work rolls, with the profession level's bonus (D-121) and a
@@ -1945,14 +2020,13 @@ def _work_check(
     extra = [professions.level_bonus(sim.state, sim.rules.data)]
     extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
     extra += home.work_bonus(sim.state, sim.rules.data)
-    result = _roll_check(sim, args, extra=tuple(extra))
+    result = roll_check(sim, args, extra=tuple(extra))
     return Outcome(result["outcome"]), result
 
 
-def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
-    recipe, trade = professions.plan_craft(sim, args.recipe)
-    _count(sim, "craft", 1, "crafting happens once a turn")
-    outcome, check = _work_check(
+def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str) -> dict[str, Any]:
+    """One try at a recipe: the check and what comes of it, with no time passed."""
+    outcome, check = work_check(
         sim,
         trade,
         recipe.difficulty,
@@ -1960,18 +2034,31 @@ def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
         f"crafting {recipe.id}",
         "craft",
     )
-    paid = professions.finish_craft(sim, recipe, outcome, args.reason)
+    paid = professions.finish_craft(sim, recipe, outcome, reason)
+    return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
+
+
+def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
+    recipe, trade = professions.plan_craft(sim, args.recipe)
+    _count(sim, "craft", 1, "crafting happens once a turn")
+    result = craft_once(sim, recipe, trade, args.reason)
     pass_time(sim, recipe.hours * 60, "crafting", args.reason)
+    return result
+
+
+def gather_once(sim: Simulation, gathering: Gathering, trade: Trade, reason: str) -> dict[str, Any]:
+    """One gather: the check and what is found, with no time passed."""
+    outcome, check = work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather")
+    paid = professions.finish_gather(sim, gathering, outcome, reason)
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
 def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
     gathering, trade = professions.plan_gather(sim)
     _count(sim, "gather", 1, "gathering happens once a turn")
-    outcome, check = _work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather")
-    paid = professions.finish_gather(sim, gathering, outcome, args.reason)
+    result = gather_once(sim, gathering, trade, args.reason)
     pass_time(sim, gathering.hours * 60, "gathering", args.reason)
-    return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
+    return result
 
 
 def _buy_shard(sim: Simulation, args: BuyShard) -> dict[str, Any]:
@@ -2545,7 +2632,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     elif args.move == "flee" and grudges.in_fight(state) is not None:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
     else:
-        checked = _roll_check(sim, request, args.move, args.target)
+        checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
     resolved = resolve_exchange(sim, args.move, args.target, outcome, used)
     magic.count_use(sim, used, args.move, outcome)
@@ -2703,7 +2790,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
             **({"npc": npc.id} if npc else {}),
         },
     )
-    checked = _roll_check(sim, request, purpose.id, extra=_woven(data, args))
+    checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
@@ -3176,6 +3263,27 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
 }
 
 
+_WEEK_SETTLED = frozenset(["train", "craft", "gather", "grant_xp", "cure_injury"])
+_WARM_DEEDS = ("help", "kindness", "amends")
+
+
+def _week_paid(state: GameState, turn: int, name: str, args: _Args) -> bool:
+    """Whether, in the turn that tells a week, this call would pay what the week already did (MF.S10)."""
+    week = state.week
+    if week is None or week.turn != turn:
+        return False
+    if isinstance(args, AdvanceTime):
+        return args.span != "minutes" and args.span != "hours"
+    if isinstance(args, ApplyEffect):
+        return args.source == "rest"
+    if isinstance(args, AdjustCurrency):
+        return args.amount_cp > 0
+    if isinstance(args, RememberDeed):
+        person = trust.find(state, args.npc)
+        return args.kind in _WARM_DEEDS and person is not None and person.id == week.npc
+    return name in _WEEK_SETTLED
+
+
 def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     """Validate and apply one narrator call. An invalid call changes nothing (ENG-02)."""
     if name not in _TOOLS:
@@ -3189,6 +3297,8 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
         )
         return ToolResult(name, False, reason=details)
     try:
+        if _week_paid(sim.state, sim.turn, name, parsed):
+            raise Rejected("the week this turn tells has settled that already")
         data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))

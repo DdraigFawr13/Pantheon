@@ -83,14 +83,20 @@ def clock_value(state: GameState, data: GameData, clock_id: str) -> int:
     return next(c.start for c in data.clocks if c.id == clock_id)
 
 
+def season_step(state: GameState, clock_id: str, season_end: int) -> tuple[int, bool]:
+    """How far a clock moves when a season ends, and whether its threads were neglected all season."""
+    engaged = state.clocks_engaged.get(clock_id)
+    neglected = engaged is None or engaged < season_end - SEASON_DAYS
+    return 1 + int(neglected), neglected
+
+
 def _season_turns(sim: Simulation, season_end: int) -> None:
     """One segment per clock, and one more if its threads were neglected all season (world/factions.md)."""
     state = sim.state
     for clock in sim.rules.data.clocks:
         value = clock_value(state, sim.rules.data, clock.id)
-        engaged = state.clocks_engaged.get(clock.id)
-        neglected = engaged is None or engaged < season_end - SEASON_DAYS
-        new_value = min(clock.segments, value + 1 + int(neglected))
+        step, neglected = season_step(state, clock.id, season_end)
+        new_value = min(clock.segments, value + step)
         if new_value > value:
             sim.emit(
                 "clock_advanced",

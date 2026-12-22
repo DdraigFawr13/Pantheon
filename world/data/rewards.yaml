@@ -12,7 +12,7 @@ oath: {notice_standing: 20, favoured_standing: 60, chosen_standing: 80, chosen_m
 short_rest: {hp_percent: 10, mana_percent: 25, stamina_percent: 25, per_full_rest: 2}
 # Training (G-27, D-063): a day's training is one point; the next rank costs points_per_rank x that rank.
 # The XP is one reward of this kind per training call. First guesses (D-065), tuned in playtests.
-training: {points_per_rank: 3, xp: minor, max_days: 30}
+training: {points_per_rank: 3, xp: minor, max_days: 3}
 # What the Tallyhouse buys (G-37, D-063): list prices from world/economy.md, in copper; it pays buy_percent.
 # Shards above Rare and fragments other than Common have no list price, so nobody buys them openly.
 # A healer met in the story cures one Injury (G-44, D-069): 1 gp from world/economy.md (100 cp = 1 sp, D-150), plus 3 days' rest.
