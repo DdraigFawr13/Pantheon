@@ -1,6 +1,7 @@
 """The Table page's feed after the owner's fight playtest (D-080 (5), (17); D-082)."""
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -298,3 +299,14 @@ def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
         assert field in box
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
     assert 'Pantheon week: <picks>` (→ `session week "<picks>" --go`' in skill
+
+
+def test_the_move_box_never_cuts_text_and_its_limit_fits_a_comment() -> None:
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    box = re.search(r'<input id="ownText"[^>]*>', page)
+    assert box is not None and "maxlength" not in box[0]  # The browser would drop the rest without a word.
+    limit = re.search(r"OWN_MAX = (\d+)", page)
+    assert limit is not None and int(limit[1]) == 1000
+    around = "Pantheon move: ; companion: strike; ally trait: bulwark"
+    assert int(limit[1]) * 3 + len(around) <= 4096  # A comment holds 4 KiB of UTF-8.
+    assert "if (!text || tooLong() > 0) return;" in page and 'id="ownLeft" aria-live="polite"' in page
