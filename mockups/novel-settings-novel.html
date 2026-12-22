@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ddraig Fawr Chronicle</title>
+<meta name="description" content="The story so far of Ddraig Fawr, read from the Pantheon save.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #e8e4ec; --page: #f8f6fa; --ink: #211b27; --muted: #6a6072; --line: #d6cfdc;
+  --brass: #8a5a12; --brass-soft: #f3e7d2; --blood: #b0302c; --glow: rgb(214 160 70 / .22);
+  --display: "Alegreya SC", "Palatino Linotype", Georgia, serif;
+  --prose: "Spectral", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #16111a; --page: #211a26; --ink: #efe6dc; --muted: #ab9db0; --line: #3b2f42;
+  --brass: #e3b562; --brass-soft: #34281b; --blood: #ea6a5f; --glow: rgb(227 181 98 / .13);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #16111a; --page: #211a26; --ink: #efe6dc; --muted: #ab9db0; --line: #3b2f42;
+  --brass: #e3b562; --brass-soft: #34281b; --blood: #ea6a5f; --glow: rgb(227 181 98 / .13);
+  color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: radial-gradient(120% 60% at 50% 0%, var(--glow), transparent 70%) fixed, var(--bg);
+  color: var(--ink); font: 17px/1.6 var(--prose); margin: 0; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 64px; }
+header { text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 18px;
+  margin-bottom: 24px; }
+header h1 { font: 700 2rem/1.1 var(--display); letter-spacing: .03em; margin: 0 0 6px; }
+header .sub { font: .78rem/1.5 var(--mono); color: var(--muted); margin: 0; }
+nav { font: .78rem var(--mono); color: var(--muted); margin: 14px 0 0; line-height: 2; }
+nav a { color: var(--brass); text-decoration: none; border: 1px solid var(--line); border-radius: 999px;
+  padding: 2px 9px; margin-right: 4px; }
+h2 { font: 700 1.15rem/1.2 var(--display); letter-spacing: .04em; color: var(--brass); margin: 36px 0 8px; }
+h2 small { font: .7rem var(--mono); color: var(--muted); letter-spacing: 0; }
+section { background: var(--page); border: 1px solid var(--line); border-radius: 14px;
+  padding: 4px 18px 14px; margin-top: 18px; }
+p { margin: 0 0 1em; overflow-wrap: anywhere; }
+.said { font: italic 1rem/1.5 var(--prose); color: var(--muted); border-left: 3px solid var(--brass);
+  padding-left: 12px; }
+.notice { font: 600 .8rem/1.5 var(--mono); color: var(--brass); background: var(--brass-soft);
+  border-radius: 8px; padding: 6px 10px; }
+ul.ledger, ul.threads { list-style: none; padding: 0; margin: 0; font: .8rem/1.7 var(--mono);
+  color: var(--muted); }
+ul.ledger li { padding-left: 1.2em; text-indent: -1.2em; overflow-wrap: anywhere; }
+ul.threads li::before { content: "◆ "; color: var(--brass); }
+ul.threads li.done { text-decoration: line-through; opacity: .6; }
+table.tally { border-collapse: collapse; width: 100%; font: .8rem/1.7 var(--mono); margin: 8px 0; }
+table.tally th { text-align: left; color: var(--brass); font-weight: 600; padding-right: 12px;
+  white-space: nowrap; }
+table.tally td { color: var(--muted); }
+pre { font: .74rem/1.45 var(--mono); background: var(--page); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px; overflow-x: auto; }
+footer { font: .72rem var(--mono); color: var(--muted); text-align: center; margin-top: 40px; }
+
+[hidden] { display: none !important; }
+body { overflow-wrap: anywhere; }
+header { padding-bottom: 14px; margin-bottom: 0; }
+header .sub { font: 1rem/1.5 var(--prose); }
+.chapters { margin: 14px 0 0; }
+.chapters select, .turnpage button { min-width: 44px; min-height: 44px; font: 600 1rem var(--prose); color: var(--brass); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; cursor: pointer; }
+select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.chapter { font-size: 1.12rem; line-height: 1.65; max-width: 65ch; margin: 0 auto; }
+.chapter h2 { font-size: 1.6rem; margin: 28px 0 0; outline: none; }
+.chapter .date { color: var(--muted); font-style: italic; font-size: 1rem; margin-bottom: 1.2em; }
+.chapter .date + p::first-letter { font: 700 3.1em/.8 var(--display); color: var(--brass); float: left; margin: .08em .1em 0 0; }
+.gap { text-align: center; color: var(--brass); }
+.turnpage { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 28px 0 0; }
+.turnpage .end { color: var(--muted); font-style: italic; font-size: 1rem; }
+section.record { margin-top: 44px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 18px 0 0; }
+.record > h2 { margin: 0 0 4px; } .record > p { color: var(--muted); font-size: 1rem; }
+.record details { border: 1px solid var(--line); border-radius: 8px; background: var(--page); margin-top: 8px; }
+.record summary { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; cursor: pointer; font: 700 1.05rem var(--display); letter-spacing: .03em; }
+.record summary::before { content: "▸"; color: var(--brass); } .record details[open] summary::before { content: "▾"; }
+.record summary span { margin-left: auto; font: .95rem var(--prose); color: var(--muted); letter-spacing: 0; }
+.record .in { padding: 0 14px 14px; } .record .in h2 { font-size: 1.05rem; margin: 22px 0 6px; }
+.record .in section { border: 0; padding: 0; margin: 0; background: none; } .record .in section + section { border-top: 1px dashed var(--line); }
+ul.ledger, ul.threads, table.tally { font-size: .85rem; } .record pre { font-size: .8rem; margin: 0; }
+</style>
+</head>
+<body data-run="ddb27b36">
+<div class="wrap">
+<header><h1>Ddraig Fawr</h1><p class="sub">1 Seedtide 1,140 AS</p>
+<nav class="chapters"><select id="chapter-pick" aria-label="Go to a chapter"><option value="1">Chapter 1 of 2</option><option value="2">Chapter 2 of 2</option></select></nav></header>
+<main><article class="chapter" id="chapter-1"><h2 tabindex="-1">Chapter 1</h2><p class="date">1 Seedtide 1,140 AS</p>
+<p>Ddraig Fawr had spent the morning on an upturned crate at the lip of the Sunken Stair, tallying what the Rifters carried up. Three crates of rift-glass, one bundle of beast hide, a sack the team leader would not open in front of a clerk. Ddraig wrote it all down anyway. That was the job.</p>
+<p>The first crack sounded like someone stepping on a dry stick. The second one went through the whole mill floor.</p>
+<p>The Stair dropped. Ddraig went with it, ledger and crate and all, past the Rifters shouting below, past the old millstone turning end over end, and into a dark that did not stop when it should have.</p>
+<p>When it did stop, there was stone on every side and very little air. Ddraig took stock the way a clerk would. Vigor 30 was the best thing on the sheet, and it was not going to move a mill. Intellect 29 was good for counting how long the air would last. The answer was not long.</p>
+<p><em>So this is how the tally closes. Short.</em></p>
+<p>Then something answered a wish Ddraig had not said out loud.</p>
+<p>The first voice came up through the stone, slow and soft, like soil settling over a seed. "Easy, little counter. Everyone comes to me in the end. I am in no hurry for you." It sounded almost kind. "Above you, the Rifters are dying badly. Somebody should hear their last words. Somebody should make sure they are laid down properly, and stay down."</p>
+<p>The second voice arrived like water filling the shaft, warm and enormous and not especially interested in Ddraig in particular. "Ignore the gravedigger. Stillness is how you ended up under a mill, darling. Come with me and you will never be stuck anywhere again. The weather will tell you its secrets. You simply will not be allowed to stay."</p>
+<p>The two voices did not like sharing the dark. Ddraig could feel it, a pressure from two sides.</p>
+<p>There was time, just, to ask them something. Ask what each one actually wanted in return. Ask why a clerk was worth the trouble. Or try a bargain, which the clerk's apprentice in Ddraig suspected neither god would take kindly.</p>
+<p>Both voices waited, and the air got thinner.</p>
+<p>"The Tide," Ddraig said. "I'll take the Tide."</p>
+<p>"Obviously," Ysmere said, delighted, the way a very large person is delighted to win at cards. "The gravedigger will sulk for a century. Let him. Hold still, darling, this part tickles."</p>
+<p>It did not tickle. It felt like being picked up and put down a little to the left of where he had been. Then a page opened behind his eyes, written in his own handwriting.</p>
+<p><strong>Ddraig Fawr. Human. Tier 1, Level 1. Elementalist. Enchanter.</strong><br><strong>HP 70/70. Mana 63/63. Stamina 59/59.</strong><br><strong>Affinities: Storm 1, Tide 1. Oath: Turning Tide.</strong></p>
+<p>Under the class there was one more line. <em>Attuned:</em> and then nothing, like a form somebody had forgotten to finish.</p>
+<p>Ddraig read it twice, because he was a clerk and you always check the sum. Elementalist meant throwing the weather at people. He had two weathers to choose from. Storm, which he had been born with and which had never done anything but make his hair stand up before thunder. Or Tide, which a goddess had handed him thirty seconds ago and which came with strings.</p>
+<p><em>Pick the one you know, or the one your new boss likes. Classic clerk problem.</em></p>
+<p>"You'll know the rain before it knows itself," Ysmere went on. "Tomorrow, by the way. And you'll keep moving. No roots, darling. Roots are how people end up under mills."</p>
+<p>The stone above him shifted. Grey light came through, then a hand, then a broad face with a Registrar's chain around the neck.</p>
+<p>"Got a live one!" the face shouted. "Clerk! Can you climb?"</p>
+<p>He could. Vigor 30 was finally useful. He came up into the ruins of the mill with half of Cinder Ford standing around the hole. Registrar Hale Dunmore, who signed his wages, looked at him with the narrow expression of a man several tiers up who could tell when somebody's tier had just changed.</p>
+<p>Across the rubble a Rifter he did not know sat on a broken beam, grey with dust, watching him. She did not look surprised.</p>
+<p>Dunmore lowered his voice. "You came out of that with a Ledger. Register before someone else decides what you are. And the crew's sack went down with you. The Tallyhouse will want it."</p>
+<p>Registering meant fees and questions. The sack meant going back toward the hole.</p>
+<p>Ddraig decided that if he was going to be an Elementalist, he should find out what that meant before someone asked him to prove it.</p>
+<p>He did what he did with any unfamiliar ledger. He started with what he already had. Storm 1 had been with him since he was born. It was the itch behind his teeth before thunder, the reason wool always crackled on him in winter. Tide was new and belonged to a goddess. Storm was his.</p>
+<p>Intellect 29 told him to keep it small. Half the town was standing around a hole in the ground, and nobody would thank him for setting the reeve's cloak on fire.</p>
+<p>So he held up one hand, palm out, and pulled on the itch.</p>
+<p>It came the way a sum comes out right on the first try. The itch ran down his arm, gathered in his palm and sat there: a knot of blue-white light the size of a walnut, crackling and perfectly still. It did not wander. It did not spit. It waited for him, like a dog that already knew its name.</p>
+<p>On the Ledger, the blank line filled itself in. <em>Attuned: Storm.</em></p>
+<p><em>Well. That settles that.</em></p>
+<p>The crowd went quiet. Then a carter at the back said, "Huh," in the tone people use for a good horse.</p>
+<p>Ddraig let the spark go. It folded back into his hand and was gone. His mana had barely moved.</p>
+<p>Somewhere at the back of his head, Ysmere laughed, enormous and not at all offended. "Lightning. Of course. Weather is weather, darling. Just don't stand still."</p>
+<p>Dunmore had watched the whole thing with his arms folded. "Controlled," he said. "First try. That's rarer than you'd think." He looked at Ddraig the way he looked at a column of figures that came out better than expected. "The Tallyhouse pays more for Rifters who can do that. It also asks more of them."</p>
+<p>On her beam across the rubble, the dusty Rifter had stood up. She was not smiling. She was taking notes in her head; Ddraig knew the look, because he had worn it all morning.</p>
+<p>He could follow Dunmore while the Registrar was in a good mood. Or he could find out what the woman on the beam wanted before she decided for him.</p>
+<p>The rubble was loose, and Ddraig took it slowly. The woman on the beam watched him come the whole way and did not get up to help.</p>
+<p>Up close she was older than he had thought, somewhere past thirty, with a Rifter's forearms and a split lip that had already stopped bleeding. The dust on her was the same grey as the dust on him. That was not a coincidence.</p>
+<p>"You were down there," Ddraig said.</p>
+<p>"Third rope from the left. You fell past me." She said it like a fact on a form. "Senna Brask. I ran that crew."</p>
+<p>Ran. Past tense. Ddraig did the sum and did not like it.</p>
+<p>"I'm sorry," he said, and meant it.</p>
+<p>"Don't be sorry. Be useful." Senna looked at his hand, the one that had held the spark. "The other voice, the one you turned down. He came to me after. Offered me what he offered you." She touched her chest, the way people do when something new is sitting there. "Last Rest. I can hear the dead now, if they're fresh. My crew is still talking."</p>
+<p><em>That's a sentence nobody should have to say on a Seedtide morning.</em></p>
+<p>"He asked me to pass something on," she went on. "He said he isn't angry with you." She paused. "I've known him one hour and I already know that's worse."</p>
+<p>Ddraig's Resolve was 20. It was not built for this conversation. He kept his face still anyway, the way he did when a client brought him bad accounts.</p>
+<p>"What do you want?" he asked.</p>
+<p>"Four of mine are down there. The Oath says I see them buried properly. I can't haul four bodies up a broken Stair alone." She nodded toward the hole. "Your crew's sack is down there too. Dunmore wants it. I want my people. You light the way and help me carry, and I'll tell the Tallyhouse you found the sack. Your name on the find, not mine."</p>
+<p>It was a good offer. It was also an offer to go back into a collapsing rift with someone who had just told him the dead were talking.</p>
+<p>Behind him, Dunmore cleared his throat, the way a man does when he has been patient for exactly as long as he intends to be.</p>
+<p>Dunmore did not like it, but he liked an unregistered Elementalist dying in a hole even less. He gave them a rope, two lanterns from the Tallyhouse store and a time limit. "Before dark. After that I'm counting you as lost and charging the Ford for the rope."</p>
+<p>Senna went first. She climbed like someone who had done this a thousand times and had stopped being impressed by it. Ddraig went second, with a lantern on his belt and a lot of opinions about ladders.</p>
+<p>The Stair was not a stair any more. It was a slope of broken steps, mill timber and fresh stone, and every so often something below them settled with a long, unhappy groan. Vigor 30 was doing the work. His arms did not like it. They were going to tell him about it tomorrow.</p>
+<p>Halfway down, the slope moved.</p>
+<p>A slab under his left boot slid away into the dark. Ddraig had already shifted his weight onto the rope, the way Senna had told him to at the top, and he hung there, swinging, while the slab went down and down and finally stopped. He found the next foothold. He kept going.</p>
+<p><em>Senna was right. Rope first, feet second, pride third.</em></p>
+<p>At the bottom, the lantern light showed a pocket in the rubble, about the size of a small kitchen. The first of Senna's crew lay at the edge of it. Ddraig made himself look, because looking away felt worse. Senna knelt by the body and went very still, listening to something he could not hear.</p>
+<p>The sack was three steps further in, wedged under a beam. It was canvas, tied with a Tallyhouse knot, about the size of a loaf. It hummed. Not loudly. Like a kettle just before it boils.</p>
+<p>Ddraig, who hoarded small objects and knew it, wanted to pick it up very much.</p>
+<p>"Don't," Senna said, without turning round. Her voice had gone strange. "Tam says don't open it. He says it's the reason the Stair came down."</p>
+<p>Above them, the rift groaned again. Ddraig looked at the sack, at the dead man, at the rope going up into the dark, and started counting what they could carry in one trip.</p>
+<p>They wrapped Tam in Senna's coat and tied him to the rope with a Rifter's hitch. Senna climbed above to guide. Ddraig climbed below and took the weight.</p>
+<p>It was a lot of weight. Tam had been a big man, and the dead do not help. Vigor 30 was the only reason this was possible, and about two thirds of the way up it started telling Ddraig it was the only reason this was possible.</p>
+<p>His hand slipped on the wet rope.</p>
+<p>He caught it. Just. He jammed a boot into a crack, locked his arm and held there, breathing hard, until the swing stopped. Then he kept going, one step, one pull, one step.</p>
+<p><em>Nobody tells you that being chosen by a god involves this much carrying.</em></p>
+<p>They came out into grey afternoon light. Dunmore was waiting with two men from the Tallyhouse and a cart. He looked at Tam, then at Senna, and took his hat off. That was more than Ddraig had expected from him.</p>
+<p>"Three more down there," Senna said. "And the sack."</p>
+<p>Ddraig sat on a block of mill stone and did the sums. His arms were done for today. The Stair was still groaning. Dunmore's deadline was dark, and the sun was already low. Going back now meant climbing tired, in failing light, toward something that hummed.</p>
+<p>Going back tomorrow meant leaving the sack alone in the dark for a night. Somebody else might go looking for it.</p>
+<p>Below them, very faintly, the hum changed pitch, like a kettle being moved closer to the fire.</p>
+<p>Ddraig stood up off the mill stone before he could talk himself out of it.</p>
+<p>"Sack first," he said. "Then the dead. They'll keep. It won't."</p>
+<p>Senna looked at him for a long moment, then nodded and checked the rope. Dunmore said something about the Ford's rope budget. Nobody listened.</p>
+<p>The rope was already rigged from the last trip, so it should have been easy. It was not easy. His arms had been honest with him on the way up, and they had not changed their minds. The light from the hole was going orange, then grey. A third of the way down, his right hand closed on rope that was wet with something he did not want to think about.</p>
+<p>It slid through his fingers. He grabbed, missed, and went down the last stretch of slope on his back, bouncing off timber, and landed hard in the pocket at the bottom with the lantern skittering away from him. For a while he just lay there and took stock. Everything hurt. Nothing seemed to be in two pieces.</p>
+<p><em>Vigor 30. Apparently that is not quite enough Vigor.</em></p>
+<p>Then he heard the clicking.</p>
+<p>The lantern had rolled up against the beam where the sack was wedged. In its light, two things were crouched over the canvas. They were the size of dogs, low and grey, with too many legs and flat heads pressed against the sack as if they were listening to the hum. A third, bigger one hung on the rubble wall above them. All three turned towards him at once.</p>
+<p>Ddraig weighed it fast. He had no spell on his Ledger yet, just a lantern, a sore back and Storm humming somewhere under his ribs. Senna was still on the rope above. He could fight them over the sack, or back off towards the rope and hope they cared more about the hum than about him.</p>
+<p>The big one started down the wall.</p>
+<p>The nearest crawler came at him low and fast, legs going like a clerk's fingers on an abacus. Ddraig did not have a weapon. He had boots, and Vigor 30, and the strong feeling that he should use both before it reached his face.</p>
+<p>He got his knees under him and brought his heel down on its flat head.</p>
+<p>It cracked like a dropped pot. The crawler folded up and lay still, legs twitching and then not.</p>
+<p>The Ledger wrote it down before he had finished breathing out. That was the good news.</p>
+<p>The bad news was the other two. The second crawler had been winding up the whole time, and it hit him from the side with its whole body, a heavy, deliberate slam that drove him into the beam. Before he could get his arm up, the matriarch dropped the last stretch from the wall and raked him across the back. He felt both blows land, felt the heat of blood under his shirt, and looked inward at the number on the Ledger.</p>
+<p>Twenty HP. From a fall and one exchange.</p>
+<p><em>At this rate I have about one more good idea in me.</em></p>
+<p>He weighed it quickly. The matriarch was between him and the sack. The crawler was close enough to touch. He had stamped one flat; he could try that again. Or he could put his back to the beam and make them come to him, and let Ysmere's gift close a little of the damage between blows. The rope was still there, behind him, and Senna's voice was coming down it, asking what the noise was.</p>
+<p>Both of them were winding up to strike again, plainly, no tricks.</p>
+<p>The second crawler had learned nothing from the first. It came in the same way, low and straight, and Ddraig was already moving.</p>
+<p>He caught it mid-lunge with his heel, put all of Vigor 30 behind it, and drove it into the stone floor. It did not even twitch. He had time to step back, set his feet and think, which was more than he had managed all day.</p>
+<p><em>Two for two. Boots are underrated.</em></p>
+<p>The matriarch did not give him long. She came off the rubble and caught him with a foreleg as he turned, a short, ugly swipe across the ribs. It hurt, but it was not the slam from before. The Ledger showed what was left of him, and it was not much. Ysmere's gift was doing what it could between blows. It was not doing enough.</p>
+<p>Now it was just the two of them and the sack. She was bigger than the others, about the size of a pony lying down, and she was not rushing. She drew her body back on her rear legs, the front ones lifted, and he could see exactly what was coming: a heavy, crushing drop, the kind that would put him on the floor if it landed.</p>
+<p>He thought about it the way he would think about a bad column of figures. If he attacked and missed, that drop landed on him. If he guarded against the beam, he might take it and stay standing. If he ran for the rope, she would let him go, probably, and keep the sack. Above, Senna's boots scraped on stone. She was coming down.</p>
+<p>A heavy blow takes time to land. That was the whole of Ddraig's plan, and it was not much of one.</p>
+<p>He did not wait for her to come down. He went in under the lifted forelegs, inside the reach of the drop, and kicked straight at the joint where her front leg met her body.</p>
+<p>Something in there gave with a wet crack. The matriarch lurched sideways, and the drop she had been winding up for came down on empty stone a stride to his left. Grit stung his face. He was still standing.</p>
+<p><em>Hit them while they are busy showing off. Write that down.</em></p>
+<p>She was not finished. She dragged herself round on five good legs and the one that dangled, and she was faster than she had any right to be. But she was hurt, and she was not trying anything clever any more. She simply wanted to get her mandibles into him, and she was setting up to do it the plain way.</p>
+<p>Ddraig was breathing hard and his ribs were wet under his shirt. Ysmere's gift ticked away at the damage, a little at a time. Behind him, Senna dropped the last few feet off the rope, landed in a crouch, and took in the two dead crawlers, the limping matriarch and the clerk standing between them and the sack.</p>
+<p>"Huh," she said.</p>
+<p>One more good blow would finish this. One more bad one might finish him.</p>
+<p>Ddraig went for the bad leg again. It had worked once.</p>
+<p>She had learned. She turned the hurt side away at the last moment, and his boot skidded off the hard plates of her back. His momentum carried him half a step too far, right into her reach. The mandibles closed on his forearm and wrenched, and he tore free with his sleeve in rags and his arm on fire.</p>
+<p>He stumbled back against the beam. The Ledger's count of him was very low now, low enough that he could feel it in his knees.</p>
+<p><em>Fine. She can learn. So can I.</em></p>
+<p>The matriarch did not follow up. She sank down on her folded legs with her plated back towards him and her head tucked low, guarding the broken leg, waiting. She was not going anywhere and she was not attacking. She was making him come to her.</p>
+<p>Senna had her knife out, but she stayed where she was by the rope. "Your fight," she said. "Rifter rule. Whoever starts a kill finishes it, or the Ledger gets confused about whose it is."</p>
+<p>Ddraig looked at the shell turned towards him, at the sack behind her, and at the very thin line between him and the floor. He could try to crack that guard. He could take a moment to breathe while she sat there, and let the Tide do its slow work. Or he could grab the sack while she sulked and get up the rope.</p>
+<p>Ddraig picked his spot on the shell, the seam just behind her head where two plates met, and brought his heel down on it with everything Vigor 30 had left.</p>
+<p>It was like stamping on a cellar door. The shock went up through his heel into his knee and his hip, and the shell did not so much as creak. She had been waiting for exactly that. She let him wear himself out on her back, and while he was still off balance she uncurled.</p>
+<p>She did not bite. She did not have to. She simply stood up, turned on her five good legs to face him, and opened her mandibles. The guard was over. She had kept herself whole and let him spend himself, and now it was her turn.</p>
+<p><em>Lesson two. Do not kick the armoured part.</em></p>
+<p>His leg was buzzing from the impact. His arm was still bleeding. Ysmere's gift took the edge off, a little at a time, and he was grateful for every bit of it, because there was not much of him left to take the edge off of.</p>
+<p>Senna had not moved from the rope. She was watching him with professional interest, the way someone watches a new hire do something the hard way.</p>
+<p>The matriarch's next move was easy to read: a straight lunge, no tricks, aimed at the middle of him. He had one blow's worth of room. He could meet her head on and try to end it, brace against the beam and take the bite, or give up the sack and the kill and go for the rope.</p>
+<p>She came straight at him, and this time Ddraig did not try to be clever. He waited until the mandibles were nearly on him, then stepped into her and drove his knee and all his weight down onto the back of her head, right where the shell stopped.</p>
+<p>She went down under him with a crunch he felt through his whole leg. But she had already closed her jaws, and they took a piece of his side with them on the way to the floor. He landed on top of her, rolled off, and lay on the stone with one hand pressed hard against his ribs.</p>
+<p>The matriarch's legs drummed once and stopped.</p>
+<p>For a while the only sound was the hum from the sack, which had not changed at all through any of this, and Ddraig's own breathing, which had.</p>
+<p><em>Three crawlers. One clerk. The clerk is technically ahead.</em></p>
+<p>Senna came over, looked at the matriarch, then at him. "That was the worst fight I've seen in a year," she said. "You won it, though." She offered him a hand and did not comment on how much he leaned on it.</p>
+<p>The sack was right there under the beam, humming its steady kettle note, close enough to touch. Ddraig's hands wanted it very badly.</p>
+<p>He made himself think first.</p>
+<p>Far below, under the rubble, something answered the hum.</p>
+<div class="turnpage"><span></span><button type="button" data-go="2">Chapter 2</button></div></article>
+<article class="chapter" id="chapter-2"><h2 tabindex="-1">Chapter 2</h2><p class="date">1 Seedtide 1,140 AS</p>
+<p>"Not here," Ddraig said. "Whatever that was down there, I'm not opening a humming sack in its front room."</p>
+<p>Senna agreed with that so fast it was almost rude. She tied the sack to the end of the rope with a hitch he did not know, went up first, and hauled it after her hand over hand. Ddraig followed.</p>
+<p>He expected the climb to go the way the last one had. His side was torn, his arm was stiff, and Vigor 32 was not a number that had ever impressed anyone.</p>
+<p>It went better than any climb he had ever made. He found the rhythm early, feet on the wet stone and weight on the rope the way Senna had shown him, and he did not waste a single pull. He came over the lip of the shaft a few breaths behind the sack, steady enough to stand up straight.</p>
+<p><em>Apparently all I needed was something worse than a rope to be afraid of.</em></p>
+<p>Dusk had come down over the broken mill. Dunmore was still there with his lantern and his cart, looking at the sack the way a man looks at a debt he had written off. "Before dark," he said. "Just."</p>
+<p>The sack hummed against the stone, quieter up here, as if it was listening.</p>
+<p>Ddraig thought about safe places.</p>
+<p>Dunmore held out his hand.</p>
+<p>Ddraig did not take Dunmore's hand. He turned to Senna instead.</p>
+<p>"What was your crew carrying?"</p>
+<p>Senna looked at Dunmore before she answered, which told him something already. "Tallyhouse work. We were paid to bring it up from the second floor, sealed, no questions. Tam carried it. Tam's the one who asked questions." She nodded at the knot. "That's a registry seal. You can untie it. But the Tallyhouse will know it was untied, and they'll know who had it."</p>
+<p>"It's Tallyhouse property," Dunmore said. "Recovered under a Tallyhouse contract."</p>
+<p>"Recovered by me," Ddraig said. "I'll bring it to the Tallyhouse in the morning. Tonight it sleeps somewhere with a lock."</p>
+<p>Dunmore did not like that. He wrote something in his little book, slowly, so Ddraig could see him do it.</p>
+<p>The inn by the ford charged a silver for a room with a bolt on the door, a jug of water and a bed that had seen better centuries. Ddraig paid it, carried the sack up the stairs and put it on the table. Up close, under a candle, the hum had a rhythm to it. Not a kettle. More like breathing.</p>
+<p>He sat on the bed and did the sums. He was hurt, and Mending Tide could take the edge off that now.</p>
+<p>Something in the sack shifted against the canvas.</p>
+<p>Ddraig cupped water from the jug in both hands and called the Tide the way the Ledger said it would come, slow and patient, Intellect doing the counting.</p>
+<p>It came clean. The water went warm, then went into him, and the torn side closed under it like a ledger line ruled shut. He breathed easier. He reached for it again a few minutes later and found nothing there, only cold water in his palms. <em>Once a day, then. The Tide keeps its own books.</em></p>
+<p>So he turned to the knot instead, and kept his hands in his lap.</p>
+<p>It was a registry seal, as Senna had said: waxed cord, a lead tag stamped with a tally number, the cord laid in a pattern a clerk would know at a glance. He did know it. He had tied a hundred like it. But under the Tallyhouse cord ran a second one, older and darker, knotted in a way he had never seen in any registry. Someone had tied the sack shut before the Tallyhouse ever sealed it.</p>
+<p>The hum breathed in. The candle flame leaned toward the sack.</p>
+<p>He was still hurt, and a night's sleep would mend more than the Tide could tonight. Morning meant Dunmore, and a seal the Tallyhouse would read like a confession. And that older knot was not anybody's paperwork.</p>
+<p>He set the candle close and lifted the Tallyhouse cord with a thumbnail, just enough to reach the dark one under it. A clerk's trick: ease the outer loop, slide the inner knot through the gap, put everything back the way the registry expected it. Intellect had done harder sums than this.</p>
+<p>The old cord would not move. It was not stuck. It pulled back, a small steady tension against his fingers, like a fish deciding not to be landed. He leaned on it a little harder, and the lead tag on the registry cord cracked clean across the stamp.</p>
+<p>Ddraig sat very still. Half a tally number lay on the table. The other half hung from the cord.</p>
+<p><em>Well. That is a confession with my handwriting on it.</em></p>
+<p>The dark knot had not loosened at all. If anything it sat tighter now, and the hum had changed. The breathing had quickened, shallow and quick, the way a sleeper breathes just before waking.</p>
+<p>Somewhere below, the inn's dog started barking and would not stop.</p>
+<p>He looked at the broken tag. Dunmore would see it in the morning, and Senna had said the Tallyhouse would know who had the sack. He could try to mend the tag before dawn, take the sack to someone who knew old knots, or admit it all at the Tallyhouse counter and hope honesty was worth something there. Whatever was in the canvas had noticed him trying.</p>
+<p>Ddraig moved the candle to the edge of the table so he could see the dark cord clearly. It was waxed black thread, wound seven times, with a knot at the end that folded back into itself. He had seen something like it once, in the back pages of an old registry book, under the heading for sealed rift goods. He remembered that the knot opened from the inside loop, not the end.</p>
+<p>He worked a fingernail into the inside loop and pulled.</p>
+<p>The knot came open. The black thread ran loose through his fingers, and as it went it turned hot, hot enough to burn. It left a red line across his palm and the pads of two fingers before he could drop it. The thread lay on the table and kept smoking for a few breaths.</p>
+<p>The neck of the sack fell open.</p>
+<p>Inside, packed in straw, sat a lump of grey clay about the size of a loaf of bread. The clay had been pressed shut by hand, and someone had cut a row of tally marks into it. Through a crack along one side he could see something pale and glassy. Each time the hum rose, a faint light moved behind the crack, and each time it fell, the light went out.</p>
+<p>Downstairs, the dog had stopped barking. Someone was coming up the stairs, slowly, one step at a time.</p>
+<p>Ddraig lifted the clay out of the straw with both hands. It was heavier than it looked and warm on the underside. He set it on the table, took the iron candle-dish, and brought the edge of it down hard on the crack.</p>
+<p>The clay split into two clean halves and fell apart on the table.</p>
+<p>Inside lay a piece of crystal about the length of his hand, pale grey and cloudy, with one end broken off rough. Light moved slowly through it from the broken end to the point, then faded, then started again. The hum was coming from it. With the clay gone it was louder, and the jug of water on the washstand had started to ripple.</p>
+<p>He knew what it was from the registry books, though he had never seen one. Rift goods with a hum like that were listed under one heading: rift cores. A whole core held a rift open. This was a broken piece of one, and the Rifters had been paid to carry it up the Stair the day the Stair fell in.</p>
+<p>The footsteps stopped outside his door. Someone knocked twice.</p>
+<p>"Clerk Fawr." It was Dunmore's voice, low and even. "I saw your light. We should talk before morning."</p>
+<p>The core sat in plain view on the table between the two halves of clay.</p>
+<p>Ddraig pulled the sack over the core and the two halves of clay, folded the canvas under so nothing showed, and set the water jug on top to keep it down. The hum came through the canvas, quieter. He slid the bolt back and opened the door.</p>
+<p>Dunmore stood in the hall with his lantern held low. He had taken off his Tallyhouse coat, and without it he looked like any tired man in his shirtsleeves. He came in without being asked and looked around the room: the bed, the washstand, the table, the jug sitting on the folded sack.</p>
+<p>Then he looked at the broken half of the lead tag lying next to the candle.</p>
+<p>He did not pick it up. He set his lantern on the floor, took out his little book, and turned back several pages.</p>
+<p>"That sack was entered at the Tallyhouse as salvage," he said. "Contents, unrecorded. Value, low. I wrote that entry myself, on orders from a factor I am not going to name in an inn." He closed the book. "Salvage does not hum. I think you know that by now."</p>
+<p>He nodded at the tag. "There are two ways that goes in my report. Damaged in the fall, or opened by the clerk who carried it. I'd rather write the first. For that, I need the sack in my hands tonight, and you need to forget what you saw."</p>
+<p>Ddraig lifted the jug off the canvas and set it back on the washstand. He folded the sack open, put the two halves of clay back around the core so they fit together, and packed the straw in around them. Then he tied the neck shut with a plain cord from his own pack and held it out.</p>
+<p>Dunmore took it with both hands. He was ready for the weight this time. He held it against his chest for a moment and listened to the hum, and his face did not change.</p>
+<p>He picked up the broken half of the lead tag from beside the candle and put it in his shirt pocket. Then he opened his book, wrote a short line, and turned it around so Ddraig could read it: Registry tag damaged in the collapse. Sack recovered sealed by D. Fawr, handed to the undersigned.</p>
+<p>"You'll get your Tallyhouse credit for the recovery," Dunmore said. "Come by the counter in a few days and it will be on your record. Don't come asking after the sack."</p>
+<p>He picked up his lantern and went to the door. With his hand on the latch, he stopped.</p>
+<p>"The Rifter woman, Brask," he said. "She'll ask you what was in it. Tell her it was salvage."</p>
+<p>The door closed. His footsteps went down the stairs, one at a time, and out into the yard. A cart creaked away toward the ford road.</p>
+<p>The room was quiet. The water in the jug lay flat.</p>
+<p>Ddraig pinched out the candle, pulled his boots off and lay down on top of the blanket. The bed was a straw tick on a plank frame, and it rustled every time he moved. Down in the yard someone dragged a bench across the stones, and the dog barked twice and went quiet. He was asleep before the bench stopped scraping.</p>
+<p>He woke to grey light in the shutters and the smell of bacon fat coming up the stairs. The burn on his palm had closed to a pink line. His ribs no longer caught when he breathed, and his legs carried him straight across the room. The night had done what the spell could not.</p>
+<p>The common room was half full: two carters eating porridge with their coats on, the innkeeper's girl scraping out the hearth, and Senna Brask at the table by the door with a mug in both hands. She had a fresh bandage on her forearm and the look of someone who had not slept.</p>
+<p>She watched him come down the last three steps.</p>
+<p>"The stable boy says a Tallyhouse cart left your yard at midnight," she said. "Dunmore was on it. He says Dunmore was holding something against his chest like a baby." She put the mug down. "Sit, clerk. Tell me about my sack."</p>
+<p>Senna pushed the other stool out from the table with her foot and waited.</p>
+<div class="turnpage"><button type="button" data-go="1">Chapter 1</button><span class="end">The story so far ends here.</span></div></article></main>
+<section class="record" aria-label="The record"><h2>The record</h2><p>What the engine kept: every turn with its Ledger lines, and where Ddraig Fawr stands now.</p><details id="turns"><summary>Every turn<span>22 turns</span></summary><div class="in"><h2>Before the first turn</h2><section><ul class="ledger"><li>▸ Consequence noted: Debt: A favour owed</li><li>▸ Consequence noted: Complication: Owes a master 40 silver for training</li></ul></section>
+<section id="t1"><h2>Turn 1</h2>
+<p>Ddraig Fawr had spent the morning on an upturned crate at the lip of the Sunken Stair, tallying what the Rifters carried up. Three crates of rift-glass, one bundle of beast hide, a sack the team leader would not open in front of a clerk. Ddraig wrote it all down anyway. That was the job.</p>
+<p>The first crack sounded like someone stepping on a dry stick. The second one went through the whole mill floor.</p>
+<p>The Stair dropped. Ddraig went with it, ledger and crate and all, past the Rifters shouting below, past the old millstone turning end over end, and into a dark that did not stop when it should have.</p>
+<p>When it did stop, there was stone on every side and very little air. Ddraig took stock the way a clerk would. Vigor 30 was the best thing on the sheet, and it was not going to move a mill. Intellect 29 was good for counting how long the air would last. The answer was not long.</p>
+<p>*So this is how the tally closes. Short.*</p>
+<p>Then something answered a wish Ddraig had not said out loud.</p>
+<p>The first voice came up through the stone, slow and soft, like soil settling over a seed. &quot;Easy, little counter. Everyone comes to me in the end. I am in no hurry for you.&quot; It sounded almost kind. &quot;Above you, the Rifters are dying badly. Somebody should hear their last words. Somebody should make sure they are laid down properly, and stay down.&quot;</p>
+<p>The second voice arrived like water filling the shaft, warm and enormous and not especially interested in Ddraig in particular. &quot;Ignore the gravedigger. Stillness is how you ended up under a mill, darling. Come with me and you will never be stuck anywhere again. The weather will tell you its secrets. You simply will not be allowed to stay.&quot;</p>
+<p>The two voices did not like sharing the dark. Ddraig could feel it, a pressure from two sides.</p>
+<p>There was time, just, to ask them something. Ask what each one actually wanted in return. Ask why a clerk was worth the trouble. Or try a bargain, which the clerk&#x27;s apprentice in Ddraig suspected neither god would take kindly.</p>
+<p>Both voices waited, and the air got thinner.</p>
+</section>
+<section id="t2"><h2>Turn 2</h2>
+<p>&quot;The Tide,&quot; Ddraig said. &quot;I&#x27;ll take the Tide.&quot;</p>
+<p>&quot;Obviously,&quot; Ysmere said, delighted, the way a very large person is delighted to win at cards. &quot;The gravedigger will sulk for a century. Let him. Hold still, darling, this part tickles.&quot;</p>
+<p>It did not tickle. It felt like being picked up and put down a little to the left of where he had been. Then a page opened behind his eyes, written in his own handwriting.</p>
+<p>**Ddraig Fawr. Human. Tier 1, Level 1. Elementalist. Enchanter.**<br>**HP 70/70. Mana 63/63. Stamina 59/59.**<br>**Affinities: Storm 1, Tide 1. Oath: Turning Tide.**</p>
+<p>Under the class there was one more line. *Attuned:* and then nothing, like a form somebody had forgotten to finish.</p>
+<p>Ddraig read it twice, because he was a clerk and you always check the sum. Elementalist meant throwing the weather at people. He had two weathers to choose from. Storm, which he had been born with and which had never done anything but make his hair stand up before thunder. Or Tide, which a goddess had handed him thirty seconds ago and which came with strings.</p>
+<p>*Pick the one you know, or the one your new boss likes. Classic clerk problem.*</p>
+<p>&quot;You&#x27;ll know the rain before it knows itself,&quot; Ysmere went on. &quot;Tomorrow, by the way. And you&#x27;ll keep moving. No roots, darling. Roots are how people end up under mills.&quot;</p>
+<p>The stone above him shifted. Grey light came through, then a hand, then a broad face with a Registrar&#x27;s chain around the neck.</p>
+<p>&quot;Got a live one!&quot; the face shouted. &quot;Clerk! Can you climb?&quot;</p>
+<p>He could. Vigor 30 was finally useful. He came up into the ruins of the mill with half of Cinder Ford standing around the hole. Registrar Hale Dunmore, who signed his wages, looked at him with the narrow expression of a man several tiers up who could tell when somebody&#x27;s tier had just changed.</p>
+<p>Across the rubble a Rifter he did not know sat on a broken beam, grey with dust, watching him. She did not look surprised.</p>
+<p>Dunmore lowered his voice. &quot;You came out of that with a Ledger. Register before someone else decides what you are. And the crew&#x27;s sack went down with you. The Tallyhouse will want it.&quot;</p>
+<p>Registering meant fees and questions. The sack meant going back toward the hole.</p>
+<ul class="ledger"><li>▸ Oath sworn: turning_tide. tide rank 1.</li><li>▸ Consequence noted: Maru-Ghen&#x27;s response to being refused</li><li>▸ Consequence noted: Ysmere&#x27;s answer to the Oath</li><li>▸ Consequence noted: A rival who survived the fall swore Last Rest to Maru-Ghen</li><li>▸ Consequence noted: The Rifter crew sack that fell into the Stair with Ddraig, which the Tallyhouse wants found</li><li>▸ Consequence noted: The Elementalist attunement left blank on the Ledger, Storm or Tide, the player to choose</li></ul></section>
+<section id="t3"><h2>Turn 3</h2>
+<p class="said">Reach for the storm and see what answers</p>
+<p>Ddraig decided that if he was going to be an Elementalist, he should find out what that meant before someone asked him to prove it.</p>
+<p>He did what he did with any unfamiliar ledger. He started with what he already had. Storm 1 had been with him since he was born. It was the itch behind his teeth before thunder, the reason wool always crackled on him in winter. Tide was new and belonged to a goddess. Storm was his.</p>
+<p>Intellect 29 told him to keep it small. Half the town was standing around a hole in the ground, and nobody would thank him for setting the reeve&#x27;s cloak on fire.</p>
+<p>So he held up one hand, palm out, and pulled on the itch.</p>
+<p class="notice">Intellect check: 58% chance, rolled 3: triumph</p>
+<p>It came the way a sum comes out right on the first try. The itch ran down his arm, gathered in his palm and sat there: a knot of blue-white light the size of a walnut, crackling and perfectly still. It did not wander. It did not spit. It waited for him, like a dog that already knew its name.</p>
+<p>On the Ledger, the blank line filled itself in. *Attuned: Storm.*</p>
+<p>*Well. That settles that.*</p>
+<p>The crowd went quiet. Then a carter at the back said, &quot;Huh,&quot; in the tone people use for a good horse.</p>
+<p>Ddraig let the spark go. It folded back into his hand and was gone. His mana had barely moved.</p>
+<p>Somewhere at the back of his head, Ysmere laughed, enormous and not at all offended. &quot;Lightning. Of course. Weather is weather, darling. Just don&#x27;t stand still.&quot;</p>
+<p>Dunmore had watched the whole thing with his arms folded. &quot;Controlled,&quot; he said. &quot;First try. That&#x27;s rarer than you&#x27;d think.&quot; He looked at Ddraig the way he looked at a column of figures that came out better than expected. &quot;The Tallyhouse pays more for Rifters who can do that. It also asks more of them.&quot;</p>
+<p>On her beam across the rubble, the dusty Rifter had stood up. She was not smiling. She was taking notes in her head; Ddraig knew the look, because he had worn it all morning.</p>
+<p>He could follow Dunmore while the Registrar was in a good mood. Or he could find out what the woman on the beam wanted before she decided for him.</p>
+<ul class="ledger"><li>▸ Intellect check: possible, triumph</li><li>▸ +25 XP (first controlled storm-spark)</li><li>▸ Standing with tallyhouse: +2, now +7 (a controlled first spark in front of the Registrar)</li></ul></section>
+<section id="t4"><h2>Turn 4</h2>
+<p class="said">Cross the rubble and ask the Rifter what she wants</p>
+<p>The rubble was loose, and Ddraig took it slowly. The woman on the beam watched him come the whole way and did not get up to help.</p>
+<p>Up close she was older than he had thought, somewhere past thirty, with a Rifter&#x27;s forearms and a split lip that had already stopped bleeding. The dust on her was the same grey as the dust on him. That was not a coincidence.</p>
+<p>&quot;You were down there,&quot; Ddraig said.</p>
+<p>&quot;Third rope from the left. You fell past me.&quot; She said it like a fact on a form. &quot;Senna Brask. I ran that crew.&quot;</p>
+<p>Ran. Past tense. Ddraig did the sum and did not like it.</p>
+<p>&quot;I&#x27;m sorry,&quot; he said, and meant it.</p>
+<p>&quot;Don&#x27;t be sorry. Be useful.&quot; Senna looked at his hand, the one that had held the spark. &quot;The other voice, the one you turned down. He came to me after. Offered me what he offered you.&quot; She touched her chest, the way people do when something new is sitting there. &quot;Last Rest. I can hear the dead now, if they&#x27;re fresh. My crew is still talking.&quot;</p>
+<p>*That&#x27;s a sentence nobody should have to say on a Seedtide morning.*</p>
+<p>&quot;He asked me to pass something on,&quot; she went on. &quot;He said he isn&#x27;t angry with you.&quot; She paused. &quot;I&#x27;ve known him one hour and I already know that&#x27;s worse.&quot;</p>
+<p>Ddraig&#x27;s Resolve was 20. It was not built for this conversation. He kept his face still anyway, the way he did when a client brought him bad accounts.</p>
+<p>&quot;What do you want?&quot; he asked.</p>
+<p>&quot;Four of mine are down there. The Oath says I see them buried properly. I can&#x27;t haul four bodies up a broken Stair alone.&quot; She nodded toward the hole. &quot;Your crew&#x27;s sack is down there too. Dunmore wants it. I want my people. You light the way and help me carry, and I&#x27;ll tell the Tallyhouse you found the sack. Your name on the find, not mine.&quot;</p>
+<p>It was a good offer. It was also an offer to go back into a collapsing rift with someone who had just told him the dead were talking.</p>
+<p>Behind him, Dunmore cleared his throat, the way a man does when he has been patient for exactly as long as he intends to be.</p>
+<ul class="ledger"><li>▸ Consequence noted: Senna Brask, Rifter crew leader who swore Last Rest to Maru-Ghen, offers to credit Ddraig with the sack if he helps bring up her four dead</li></ul></section>
+<section id="t5"><h2>Turn 5</h2>
+<p class="said">Agree to go down with Senna for her dead and the sack</p>
+<p>Dunmore did not like it, but he liked an unregistered Elementalist dying in a hole even less. He gave them a rope, two lanterns from the Tallyhouse store and a time limit. &quot;Before dark. After that I&#x27;m counting you as lost and charging the Ford for the rope.&quot;</p>
+<p>Senna went first. She climbed like someone who had done this a thousand times and had stopped being impressed by it. Ddraig went second, with a lantern on his belt and a lot of opinions about ladders.</p>
+<p>The Stair was not a stair any more. It was a slope of broken steps, mill timber and fresh stone, and every so often something below them settled with a long, unhappy groan. Vigor 30 was doing the work. His arms did not like it. They were going to tell him about it tomorrow.</p>
+<p>Halfway down, the slope moved.</p>
+<p class="notice">Vigor check: 39% chance, rolled 16: success</p>
+<p>A slab under his left boot slid away into the dark. Ddraig had already shifted his weight onto the rope, the way Senna had told him to at the top, and he hung there, swinging, while the slab went down and down and finally stopped. He found the next foothold. He kept going.</p>
+<p>*Senna was right. Rope first, feet second, pride third.*</p>
+<p>At the bottom, the lantern light showed a pocket in the rubble, about the size of a small kitchen. The first of Senna&#x27;s crew lay at the edge of it. Ddraig made himself look, because looking away felt worse. Senna knelt by the body and went very still, listening to something he could not hear.</p>
+<p>The sack was three steps further in, wedged under a beam. It was canvas, tied with a Tallyhouse knot, about the size of a loaf. It hummed. Not loudly. Like a kettle just before it boils.</p>
+<p>Ddraig, who hoarded small objects and knew it, wanted to pick it up very much.</p>
+<p>&quot;Don&#x27;t,&quot; Senna said, without turning round. Her voice had gone strange. &quot;Tam says don&#x27;t open it. He says it&#x27;s the reason the Stair came down.&quot;</p>
+<p>Above them, the rift groaned again. Ddraig looked at the sack, at the dead man, at the rope going up into the dark, and started counting what they could carry in one trip.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success</li><li>▸ +25 XP (climbed down the broken Stair)</li><li>▸ Time passes (the climb down the broken Stair).</li></ul></section>
+<section id="t6"><h2>Turn 6</h2>
+<p class="said">Carry Tam up first, but plan to come back down for the sack if I think I can</p>
+<p>They wrapped Tam in Senna&#x27;s coat and tied him to the rope with a Rifter&#x27;s hitch. Senna climbed above to guide. Ddraig climbed below and took the weight.</p>
+<p>It was a lot of weight. Tam had been a big man, and the dead do not help. Vigor 30 was the only reason this was possible, and about two thirds of the way up it started telling Ddraig it was the only reason this was possible.</p>
+<p>His hand slipped on the wet rope.</p>
+<p class="notice">Vigor check: 39% chance, rolled 37: success</p>
+<p>He caught it. Just. He jammed a boot into a crack, locked his arm and held there, breathing hard, until the swing stopped. Then he kept going, one step, one pull, one step.</p>
+<p>*Nobody tells you that being chosen by a god involves this much carrying.*</p>
+<p>They came out into grey afternoon light. Dunmore was waiting with two men from the Tallyhouse and a cart. He looked at Tam, then at Senna, and took his hat off. That was more than Ddraig had expected from him.</p>
+<p>&quot;Three more down there,&quot; Senna said. &quot;And the sack.&quot;</p>
+<p>Ddraig sat on a block of mill stone and did the sums. His arms were done for today. The Stair was still groaning. Dunmore&#x27;s deadline was dark, and the sun was already low. Going back now meant climbing tired, in failing light, toward something that hummed.</p>
+<p>Going back tomorrow meant leaving the sack alone in the dark for a night. Somebody else might go looking for it.</p>
+<p>Below them, very faintly, the hum changed pitch, like a kettle being moved closer to the fire.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success</li><li>▸ Consequence noted: The humming Tallyhouse-knotted sack. Tam, a dead crewman of Senna, says it is why the Stair collapsed and not to open it. Its hum is rising</li><li>▸ +25 XP (carried Tam up the broken Stair)</li><li>▸ Time passes (hauling Tam up the Stair).</li><li>▸ Standing with hale: +2, now +12 (brought a dead Rifter up for proper burial)</li></ul></section>
+<section id="t7"><h2>Turn 7</h2>
+<p class="said">I want that sack. Go get the sack</p>
+<p>Ddraig stood up off the mill stone before he could talk himself out of it.</p>
+<p>&quot;Sack first,&quot; he said. &quot;Then the dead. They&#x27;ll keep. It won&#x27;t.&quot;</p>
+<p>Senna looked at him for a long moment, then nodded and checked the rope. Dunmore said something about the Ford&#x27;s rope budget. Nobody listened.</p>
+<p>The rope was already rigged from the last trip, so it should have been easy. It was not easy. His arms had been honest with him on the way up, and they had not changed their minds. The light from the hole was going orange, then grey. A third of the way down, his right hand closed on rope that was wet with something he did not want to think about.</p>
+<p class="notice">Vigor check: 59% chance, rolled 82: failure</p>
+<p>It slid through his fingers. He grabbed, missed, and went down the last stretch of slope on his back, bouncing off timber, and landed hard in the pocket at the bottom with the lantern skittering away from him. For a while he just lay there and took stock. Everything hurt. Nothing seemed to be in two pieces.</p>
+<p>*Vigor 30. Apparently that is not quite enough Vigor.*</p>
+<p>Then he heard the clicking.</p>
+<p>The lantern had rolled up against the beam where the sack was wedged. In its light, two things were crouched over the canvas. They were the size of dogs, low and grey, with too many legs and flat heads pressed against the sack as if they were listening to the hum. A third, bigger one hung on the rubble wall above them. All three turned towards him at once.</p>
+<p>Ddraig weighed it fast. He had no spell on his Ledger yet, just a lantern, a sore back and Storm humming somewhere under his ribs. Senna was still on the rope above. He could fight them over the sack, or back off towards the rope and hope they cared more about the hum than about him.</p>
+<p>The big one started down the wall.</p>
+<ul class="ledger"><li>▸ Attuned: Storm</li><li>▸ The Ledger offers a Talent. Pick one: it is yours for good</li><li>▸ Talent: Thunderhead Tide (Uncommon): Your Tide skills also count as Storm: both elements&#x27; conditions, the better weakness</li><li>▸ Talent named: Thunderhead Tide</li><li>▸ Vigor check: possible, failure</li><li>▸ -18 HP (fell down the last stretch of the Stair)</li><li>▸ A fight begins: Stair-crawler, Stair-crawler, Stair-crawler matriarch</li></ul></section>
+<section id="t8"><h2>Turn 8</h2>
+<p class="said">Stamp on the nearest crawler before it reaches you</p>
+<p>The nearest crawler came at him low and fast, legs going like a clerk&#x27;s fingers on an abacus. Ddraig did not have a weapon. He had boots, and Vigor 30, and the strong feeling that he should use both before it reached his face.</p>
+<p>He got his knees under him and brought his heel down on its flat head.</p>
+<p class="notice">Vigor check: 59% chance, rolled 37: success</p>
+<p>It cracked like a dropped pot. The crawler folded up and lay still, legs twitching and then not.</p>
+<p>The Ledger wrote it down before he had finished breathing out. That was the good news.</p>
+<p>The bad news was the other two. The second crawler had been winding up the whole time, and it hit him from the side with its whole body, a heavy, deliberate slam that drove him into the beam. Before he could get his arm up, the matriarch dropped the last stretch from the wall and raked him across the back. He felt both blows land, felt the heat of blood under his shirt, and looked inward at the number on the Ledger.</p>
+<p>Twenty HP. From a fall and one exchange.</p>
+<p>*At this rate I have about one more good idea in me.*</p>
+<p>He weighed it quickly. The matriarch was between him and the sack. The crawler was close enough to touch. He had stamped one flat; he could try that again. Or he could put his back to the beam and make them come to him, and let Ysmere&#x27;s gift close a little of the damage between blows. The rope was still there, behind him, and Senna&#x27;s voice was coming down it, asking what the noise was.</p>
+<p>Both of them were winding up to strike again, plainly, no tricks.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success</li><li>▸ Stair-crawler takes 1 hit</li><li>▸ -32 HP (blows in the exchange)</li><li>▸ +4 HP (Tide&#x27;s mending)</li></ul></section>
+<section id="t9"><h2>Turn 9</h2>
+<p class="said">Stamp the second crawler the same way</p>
+<p>The second crawler had learned nothing from the first. It came in the same way, low and straight, and Ddraig was already moving.</p>
+<p class="notice">Vigor check: 59% chance, rolled 24: triumph</p>
+<p>He caught it mid-lunge with his heel, put all of Vigor 30 behind it, and drove it into the stone floor. It did not even twitch. He had time to step back, set his feet and think, which was more than he had managed all day.</p>
+<p>*Two for two. Boots are underrated.*</p>
+<p>The matriarch did not give him long. She came off the rubble and caught him with a foreleg as he turned, a short, ugly swipe across the ribs. It hurt, but it was not the slam from before. The Ledger showed what was left of him, and it was not much. Ysmere&#x27;s gift was doing what it could between blows. It was not doing enough.</p>
+<p>Now it was just the two of them and the sack. She was bigger than the others, about the size of a pony lying down, and she was not rushing. She drew her body back on her rear legs, the front ones lifted, and he could see exactly what was coming: a heavy, crushing drop, the kind that would put him on the floor if it landed.</p>
+<p>He thought about it the way he would think about a bad column of figures. If he attacked and missed, that drop landed on him. If he guarded against the beam, he might take it and stay standing. If he ran for the rope, she would let him go, probably, and keep the sack. Above, Senna&#x27;s boots scraped on stone. She was coming down.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, triumph</li><li>▸ Stair-crawler takes 1 hit</li><li>▸ -11 HP (blows in the exchange)</li><li>▸ +4 HP (Tide&#x27;s mending)</li></ul></section>
+<section id="t10"><h2>Turn 10</h2>
+<p class="said">Hit her first, before the drop lands</p>
+<p>A heavy blow takes time to land. That was the whole of Ddraig&#x27;s plan, and it was not much of one.</p>
+<p>He did not wait for her to come down. He went in under the lifted forelegs, inside the reach of the drop, and kicked straight at the joint where her front leg met her body.</p>
+<p class="notice">Vigor check: 59% chance, rolled 53: success</p>
+<p>Something in there gave with a wet crack. The matriarch lurched sideways, and the drop she had been winding up for came down on empty stone a stride to his left. Grit stung his face. He was still standing.</p>
+<p>*Hit them while they are busy showing off. Write that down.*</p>
+<p>She was not finished. She dragged herself round on five good legs and the one that dangled, and she was faster than she had any right to be. But she was hurt, and she was not trying anything clever any more. She simply wanted to get her mandibles into him, and she was setting up to do it the plain way.</p>
+<p>Ddraig was breathing hard and his ribs were wet under his shirt. Ysmere&#x27;s gift ticked away at the damage, a little at a time. Behind him, Senna dropped the last few feet off the rope, landed in a crouch, and took in the two dead crawlers, the limping matriarch and the clerk standing between them and the sack.</p>
+<p>&quot;Huh,&quot; she said.</p>
+<p>One more good blow would finish this. One more bad one might finish him.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success</li><li>▸ Stair-crawler matriarch takes 1 hit</li><li>▸ +4 HP (Tide&#x27;s mending)</li></ul></section>
+<section id="t11"><h2>Turn 11</h2>
+<p class="said">Finish her while she limps</p>
+<p>Ddraig went for the bad leg again. It had worked once.</p>
+<p class="notice">Vigor check: 59% chance, rolled 79: failure</p>
+<p>She had learned. She turned the hurt side away at the last moment, and his boot skidded off the hard plates of her back. His momentum carried him half a step too far, right into her reach. The mandibles closed on his forearm and wrenched, and he tore free with his sleeve in rags and his arm on fire.</p>
+<p>He stumbled back against the beam. The Ledger&#x27;s count of him was very low now, low enough that he could feel it in his knees.</p>
+<p>*Fine. She can learn. So can I.*</p>
+<p>The matriarch did not follow up. She sank down on her folded legs with her plated back towards him and her head tucked low, guarding the broken leg, waiting. She was not going anywhere and she was not attacking. She was making him come to her.</p>
+<p>Senna had her knife out, but she stayed where she was by the rope. &quot;Your fight,&quot; she said. &quot;Rifter rule. Whoever starts a kill finishes it, or the Ledger gets confused about whose it is.&quot;</p>
+<p>Ddraig looked at the shell turned towards him, at the sack behind her, and at the very thin line between him and the floor. He could try to crack that guard. He could take a moment to breathe while she sat there, and let the Tide do its slow work. Or he could grab the sack while she sulked and get up the rope.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, failure</li><li>▸ -11 HP (blows in the exchange)</li><li>▸ +4 HP (Tide&#x27;s mending)</li></ul></section>
+<section id="t12"><h2>Turn 12</h2>
+<p class="said">Crack her guard with a stamp on the shell</p>
+<p>Ddraig picked his spot on the shell, the seam just behind her head where two plates met, and brought his heel down on it with everything Vigor 30 had left.</p>
+<p class="notice">Vigor check: 59% chance, rolled 72: failure</p>
+<p>It was like stamping on a cellar door. The shock went up through his heel into his knee and his hip, and the shell did not so much as creak. She had been waiting for exactly that. She let him wear himself out on her back, and while he was still off balance she uncurled.</p>
+<p>She did not bite. She did not have to. She simply stood up, turned on her five good legs to face him, and opened her mandibles. The guard was over. She had kept herself whole and let him spend himself, and now it was her turn.</p>
+<p>*Lesson two. Do not kick the armoured part.*</p>
+<p>His leg was buzzing from the impact. His arm was still bleeding. Ysmere&#x27;s gift took the edge off, a little at a time, and he was grateful for every bit of it, because there was not much of him left to take the edge off of.</p>
+<p>Senna had not moved from the rope. She was watching him with professional interest, the way someone watches a new hire do something the hard way.</p>
+<p>The matriarch&#x27;s next move was easy to read: a straight lunge, no tricks, aimed at the middle of him. He had one blow&#x27;s worth of room. He could meet her head on and try to end it, brace against the beam and take the bite, or give up the sack and the kill and go for the rope.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, failure</li><li>▸ +4 HP (Tide&#x27;s mending)</li></ul></section>
+<section id="t13"><h2>Turn 13</h2>
+<p class="said">Meet her lunge head on and end it</p>
+<p>She came straight at him, and this time Ddraig did not try to be clever. He waited until the mandibles were nearly on him, then stepped into her and drove his knee and all his weight down onto the back of her head, right where the shell stopped.</p>
+<p class="notice">Vigor check: 59% chance, rolled 69: success at cost</p>
+<p>She went down under him with a crunch he felt through his whole leg. But she had already closed her jaws, and they took a piece of his side with them on the way to the floor. He landed on top of her, rolled off, and lay on the stone with one hand pressed hard against his ribs.</p>
+<p>The matriarch&#x27;s legs drummed once and stopped.</p>
+<p>For a while the only sound was the hum from the sack, which had not changed at all through any of this, and Ddraig&#x27;s own breathing, which had.</p>
+<p>*Three crawlers. One clerk. The clerk is technically ahead.*</p>
+<p>Senna came over, looked at the matriarch, then at him. &quot;That was the worst fight I&#x27;ve seen in a year,&quot; she said. &quot;You won it, though.&quot; She offered him a hand and did not comment on how much he leaned on it.</p>
+<p>The sack was right there under the beam, humming its steady kettle note, close enough to touch. Ddraig&#x27;s hands wanted it very badly.</p>
+<p>He made himself think first. He could pick it up and take it straight up the rope to Dunmore, hurt as he was, in the dark (Vigor 39%). He could sit here for an hour, get his breath back and let the Tide work before he climbed (no roll). He could ask Senna what she knew about Tallyhouse knots (no roll). Or he could ignore Tam&#x27;s warning and open it (Intellect 39%).</p>
+<p>Far below, under the rubble, something answered the hum.</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success at cost</li><li>▸ Stair-crawler matriarch takes 1 hit</li><li>▸ -11 HP (blows in the exchange)</li><li>▸ +4 HP (Tide&#x27;s mending)</li><li>▸ +565 XP (brought down Stair-crawler, Stair-crawler, Stair-crawler matriarch)</li><li>▸ Level 2! intellect +2, vigor +1</li><li>▸ Level 3! intellect +2, vigor +1</li><li>▸ Loot from Stair-crawler&#x27;s remains:</li><li>▸ +1 lcp 7 cp (Stair-crawler&#x27;s remains)</li><li>▸ Loot from Stair-crawler&#x27;s remains:</li><li>▸ +3 lcp 3 cp (Stair-crawler&#x27;s remains)</li><li>▸ Loot from Stair-crawler matriarch&#x27;s remains:</li><li>▸ +1 sp 8 lcp 3 cp (Stair-crawler matriarch&#x27;s remains)</li><li>▸ The fight ends: no foe is left standing</li><li>▸ +161 XP (won his first fight in the Stair against three crawlers)</li><li>▸ Consequence noted: Something deep under the Stair&#x27;s rubble answered the sack&#x27;s hum after the crawlers died</li></ul></section>
+<section id="t14"><h2>Turn 14</h2>
+<p class="said">I want to take it somewhere safe before opening it</p>
+<p>&quot;Not here,&quot; Ddraig said. &quot;Whatever that was down there, I&#x27;m not opening a humming sack in its front room.&quot;</p>
+<p>Senna agreed with that so fast it was almost rude. She tied the sack to the end of the rope with a hitch he did not know, went up first, and hauled it after her hand over hand. Ddraig followed.</p>
+<p>He expected the climb to go the way the last one had. His side was torn, his arm was stiff, and Vigor 32 was not a number that had ever impressed anyone.</p>
+<p class="notice">Vigor check: possible, triumph</p>
+<p>It went better than any climb he had ever made. He found the rhythm early, feet on the wet stone and weight on the rope the way Senna had shown him, and he did not waste a single pull. He came over the lip of the shaft a few breaths behind the sack, steady enough to stand up straight.</p>
+<p>*Apparently all I needed was something worse than a rope to be afraid of.*</p>
+<p>Dusk had come down over the broken mill. Dunmore was still there with his lantern and his cart, looking at the sack the way a man looks at a debt he had written off. &quot;Before dark,&quot; he said. &quot;Just.&quot;</p>
+<p>The sack hummed against the stone, quieter up here, as if it was listening.</p>
+<p>Ddraig thought about safe places. He could hand it to Dunmore and let the Tallyhouse lock it up, taking the credit and losing the say (no roll). He could carry it to Cinder Ford&#x27;s shrine and open it with the priests watching (no roll). He could take a room at an inn and work the Tallyhouse knot loose himself, alone (Intellect possible). Or he could ask Senna first what a Rifter crew had been carrying (no roll).</p>
+<p>Dunmore held out his hand.</p>
+<ul class="ledger"><li>▸ Skill: Static Dart rank 1 (common)</li><li>▸ Skill: Mending Water rank 1 (common)</li><li>▸ Vigor check: possible, triumph</li><li>▸ +69 XP (climbed out of the Stair with the sack)</li></ul></section>
+<section id="t15"><h2>Turn 15</h2>
+<p class="said">Ask Senna what her crew was carrying, but the plan is to get a room at an inn and open it there</p>
+<p>Ddraig did not take Dunmore&#x27;s hand. He turned to Senna instead.</p>
+<p>&quot;What was your crew carrying?&quot;</p>
+<p>Senna looked at Dunmore before she answered, which told him something already. &quot;Tallyhouse work. We were paid to bring it up from the second floor, sealed, no questions. Tam carried it. Tam&#x27;s the one who asked questions.&quot; She nodded at the knot. &quot;That&#x27;s a registry seal. You can untie it. But the Tallyhouse will know it was untied, and they&#x27;ll know who had it.&quot;</p>
+<p>&quot;It&#x27;s Tallyhouse property,&quot; Dunmore said. &quot;Recovered under a Tallyhouse contract.&quot;</p>
+<p>&quot;Recovered by me,&quot; Ddraig said. &quot;I&#x27;ll bring it to the Tallyhouse in the morning. Tonight it sleeps somewhere with a lock.&quot;</p>
+<p>Dunmore did not like that. He wrote something in his little book, slowly, so Ddraig could see him do it.</p>
+<p>The inn by the ford charged a silver for a room with a bolt on the door, a jug of water and a bed that had seen better centuries. Ddraig paid it, carried the sack up the stairs and put it on the table. Up close, under a candle, the hum had a rhythm to it. Not a kettle. More like breathing.</p>
+<p>He sat on the bed and did the sums. He was hurt, and Mending Tide could take the edge off that now. He could study the knot first without touching it (no roll), try to work it open himself (Intellect possible), mend himself and sleep, and open it fresh in the morning (no roll), or keep his word to Dunmore and never open it at all (no roll).</p>
+<p>Something in the sack shifted against the canvas.</p>
+<ul class="ledger"><li>▸ -1 sp (a room at the inn by the ford)</li><li>▸ Standing with tallyhouse: -2, now +5 (kept the Tallyhouse sack overnight against Dunmore&#x27;s wishes)</li><li>▸ Consequence noted: Ddraig told Dunmore he will bring the sealed sack to the Tallyhouse in the morning; Dunmore wrote it down. Senna says the registry seal shows if it was untied</li><li>▸ Time passes (talk at the mill and the walk to the inn).</li></ul></section>
+<section id="t16"><h2>Turn 16</h2>
+<p class="said">Cast Mending Tide on myself until fully healed, and between casts study the knot to learn about it without doing anything to it yet</p>
+<p>Ddraig cupped water from the jug in both hands and called the Tide the way the Ledger said it would come, slow and patient, Intellect doing the counting.</p>
+<p class="notice">Intellect check: likely, success</p>
+<p>It came clean. The water went warm, then went into him, and the torn side closed under it like a ledger line ruled shut. He breathed easier. He reached for it again a few minutes later and found nothing there, only cold water in his palms. *Once a day, then. The Tide keeps its own books.*</p>
+<p>So he turned to the knot instead, and kept his hands in his lap.</p>
+<p>It was a registry seal, as Senna had said: waxed cord, a lead tag stamped with a tally number, the cord laid in a pattern a clerk would know at a glance. He did know it. He had tied a hundred like it. But under the Tallyhouse cord ran a second one, older and darker, knotted in a way he had never seen in any registry. Someone had tied the sack shut before the Tallyhouse ever sealed it.</p>
+<p>The hum breathed in. The candle flame leaned toward the sack.</p>
+<p>He was still hurt, and a night&#x27;s sleep would mend more than the Tide could tonight. Morning meant Dunmore, and a seal the Tallyhouse would read like a confession. And that older knot was not anybody&#x27;s paperwork.</p>
+<ul class="ledger"><li>▸ Mending Water: -5 mana</li><li>▸ Intellect check: likely, success</li><li>▸ +10 HP (Mending Tide)</li><li>▸ +69 XP (First Mending Tide worked clean)</li><li>▸ Level 4! intellect +2, vigor +1</li><li>▸ Consequence noted: Under the Tallyhouse registry cord on the humming sack runs a second, older dark cord in a knot no registry uses: someone sealed the sack before the Tallyhouse did.</li><li>▸ Time passes (Mending and studying the knot).</li></ul></section>
+<section id="t17"><h2>Turn 17</h2>
+<p class="said">Work the old cord loose without breaking the seal</p>
+<p>He set the candle close and lifted the Tallyhouse cord with a thumbnail, just enough to reach the dark one under it. A clerk&#x27;s trick: ease the outer loop, slide the inner knot through the gap, put everything back the way the registry expected it. Intellect had done harder sums than this.</p>
+<p class="notice">Intellect check: possible, failure</p>
+<p>The old cord would not move. It was not stuck. It pulled back, a small steady tension against his fingers, like a fish deciding not to be landed. He leaned on it a little harder, and the lead tag on the registry cord cracked clean across the stamp.</p>
+<p>Ddraig sat very still. Half a tally number lay on the table. The other half hung from the cord.</p>
+<p>*Well. That is a confession with my handwriting on it.*</p>
+<p>The dark knot had not loosened at all. If anything it sat tighter now, and the hum had changed. The breathing had quickened, shallow and quick, the way a sleeper breathes just before waking.</p>
+<p>Somewhere below, the inn&#x27;s dog started barking and would not stop.</p>
+<p>He looked at the broken tag. Dunmore would see it in the morning, and Senna had said the Tallyhouse would know who had the sack. He could try to mend the tag before dawn, take the sack to someone who knew old knots, or admit it all at the Tallyhouse counter and hope honesty was worth something there. Whatever was in the canvas had noticed him trying.</p>
+<ul class="ledger"><li>▸ Intellect check: possible, failure</li><li>▸ Consequence noted: Ddraig cracked the lead registry tag on the humming sack trying to open the older dark knot, which did not give and tightened; the sack hum quickened like something waking.</li><li>▸ Time passes (Working at the knot).</li></ul></section>
+<section id="t18"><h2>Turn 18</h2>
+<p class="said">Try to open the older dark knot now, in for a penny in for a pound</p>
+<p>Ddraig moved the candle to the edge of the table so he could see the dark cord clearly. It was waxed black thread, wound seven times, with a knot at the end that folded back into itself. He had seen something like it once, in the back pages of an old registry book, under the heading for sealed rift goods. He remembered that the knot opened from the inside loop, not the end.</p>
+<p>He worked a fingernail into the inside loop and pulled.</p>
+<p class="notice">Intellect check: possible, success at cost</p>
+<p>The knot came open. The black thread ran loose through his fingers, and as it went it turned hot, hot enough to burn. It left a red line across his palm and the pads of two fingers before he could drop it. The thread lay on the table and kept smoking for a few breaths.</p>
+<p>The neck of the sack fell open.</p>
+<p>Inside, packed in straw, sat a lump of grey clay about the size of a loaf of bread. The clay had been pressed shut by hand, and someone had cut a row of tally marks into it. Through a crack along one side he could see something pale and glassy. Each time the hum rose, a faint light moved behind the crack, and each time it fell, the light went out.</p>
+<p>Downstairs, the dog had stopped barking. Someone was coming up the stairs, slowly, one step at a time.</p>
+<p>He could tie the sack shut before the door opened (no roll), break the clay to see what was inside (Vigor possible), or set the sack down and open the door to whoever was coming (no roll).</p>
+<ul class="ledger"><li>▸ Intellect check: possible, success at cost</li><li>▸ -11 HP (The black thread burned his hand as the knot opened)</li><li>▸ +69 XP (Opened the old rift-goods knot)</li><li>▸ Consequence noted: The sack holds a loaf-sized lump of hand-pressed grey clay cut with tally marks; through a crack shows something pale and glassy that lights with the hum. The black thread burned when it came loose.</li><li>▸ Consequence noted: Someone climbed the inn stairs toward Ddraig room just as the sack opened, after the dog stopped barking.</li></ul></section>
+<section id="t19"><h2>Turn 19</h2>
+<p class="said">Break the clay and see what is inside</p>
+<p>Ddraig lifted the clay out of the straw with both hands. It was heavier than it looked and warm on the underside. He set it on the table, took the iron candle-dish, and brought the edge of it down hard on the crack.</p>
+<p class="notice">Vigor check: possible, success</p>
+<p>The clay split into two clean halves and fell apart on the table.</p>
+<p>Inside lay a piece of crystal about the length of his hand, pale grey and cloudy, with one end broken off rough. Light moved slowly through it from the broken end to the point, then faded, then started again. The hum was coming from it. With the clay gone it was louder, and the jug of water on the washstand had started to ripple.</p>
+<p>He knew what it was from the registry books, though he had never seen one. Rift goods with a hum like that were listed under one heading: rift cores. A whole core held a rift open. This was a broken piece of one, and the Rifters had been paid to carry it up the Stair the day the Stair fell in.</p>
+<p>The footsteps stopped outside his door. Someone knocked twice.</p>
+<p>&quot;Clerk Fawr.&quot; It was Dunmore&#x27;s voice, low and even. &quot;I saw your light. We should talk before morning.&quot;</p>
+<p>The core sat in plain view on the table between the two halves of clay. Ddraig could cover it and let Dunmore in (no roll), talk to him through the bolted door (no roll), or wrap the core and leave by the window (Agility possible).</p>
+<ul class="ledger"><li>▸ Vigor check: possible, success</li><li>▸ +69 XP (Broke the clay and found the core)</li><li>▸ Consequence noted: Inside the clay: a hand-length broken piece of a rift core, pale grey crystal that pulses light and hums loud enough to ripple water. The Rifters were paid to carry it up the Stair the day the Stair fell in.</li><li>▸ Consequence noted: Dunmore knocked at Ddraig room the night the core was opened, saying they should talk before morning.</li></ul></section>
+<section id="t20"><h2>Turn 20</h2>
+<p class="said">Cover the core and let Dunmore in</p>
+<p>Ddraig pulled the sack over the core and the two halves of clay, folded the canvas under so nothing showed, and set the water jug on top to keep it down. The hum came through the canvas, quieter. He slid the bolt back and opened the door.</p>
+<p>Dunmore stood in the hall with his lantern held low. He had taken off his Tallyhouse coat, and without it he looked like any tired man in his shirtsleeves. He came in without being asked and looked around the room: the bed, the washstand, the table, the jug sitting on the folded sack.</p>
+<p>Then he looked at the broken half of the lead tag lying next to the candle.</p>
+<p>He did not pick it up. He set his lantern on the floor, took out his little book, and turned back several pages.</p>
+<p>&quot;That sack was entered at the Tallyhouse as salvage,&quot; he said. &quot;Contents, unrecorded. Value, low. I wrote that entry myself, on orders from a factor I am not going to name in an inn.&quot; He closed the book. &quot;Salvage does not hum. I think you know that by now.&quot;</p>
+<p>He nodded at the tag. &quot;There are two ways that goes in my report. Damaged in the fall, or opened by the clerk who carried it. I&#x27;d rather write the first. For that, I need the sack in my hands tonight, and you need to forget what you saw.&quot;</p>
+<p>Ddraig could hand the sack over and take the clean report (no roll), refuse and keep it until morning as he had said (no roll), or press Dunmore to name the factor who gave the order (Presence possible).</p>
+<ul class="ledger"><li>▸ Consequence noted: Dunmore saw the cracked registry tag. He says he entered the sack as low-value salvage on orders from an unnamed Tallyhouse factor, and offers to report the tag as damaged in the fall if Ddraig hands him the sack tonight and forgets what he saw.</li><li>▸ Time passes (Talking with Dunmore).</li></ul></section>
+<section id="t21"><h2>Turn 21</h2>
+<p class="said">Hand Dunmore the sack for the clean report</p>
+<p>Ddraig lifted the jug off the canvas and set it back on the washstand. He folded the sack open, put the two halves of clay back around the core so they fit together, and packed the straw in around them. Then he tied the neck shut with a plain cord from his own pack and held it out.</p>
+<p>Dunmore took it with both hands. He was ready for the weight this time. He held it against his chest for a moment and listened to the hum, and his face did not change.</p>
+<p>He picked up the broken half of the lead tag from beside the candle and put it in his shirt pocket. Then he opened his book, wrote a short line, and turned it around so Ddraig could read it: Registry tag damaged in the collapse. Sack recovered sealed by D. Fawr, handed to the undersigned.</p>
+<p>&quot;You&#x27;ll get your Tallyhouse credit for the recovery,&quot; Dunmore said. &quot;Come by the counter in a few days and it will be on your record. Don&#x27;t come asking after the sack.&quot;</p>
+<p>He picked up his lantern and went to the door. With his hand on the latch, he stopped.</p>
+<p>&quot;The Rifter woman, Brask,&quot; he said. &quot;She&#x27;ll ask you what was in it. Tell her it was salvage.&quot;</p>
+<p>The door closed. His footsteps went down the stairs, one at a time, and out into the yard. A cart creaked away toward the ford road.</p>
+<p>The room was quiet. The water in the jug lay flat.</p>
+<p>Ddraig could sleep and let the night finish his healing (no roll), go and find Senna before Dunmore&#x27;s story reached her (no roll), or follow the cart to see where the sack went (Agility possible).</p>
+<ul class="ledger"><li>▸ Standing with tallyhouse: +2, now +7 (Handed the recovered sack to the Tallyhouse agent)</li><li>▸ Consequence noted: Ddraig handed the sack and core to Dunmore, who logged the tag as damaged in the collapse and promised Tallyhouse credit at the counter in a few days; he warned Ddraig not to ask after the sack and to tell Senna it was salvage. A cart left toward the ford road.</li><li>▸ Time passes (Handing over the sack).</li></ul></section>
+<section id="t22"><h2>Turn 22</h2>
+<p class="said">Sleep</p>
+<p>Ddraig pinched out the candle, pulled his boots off and lay down on top of the blanket. The bed was a straw tick on a plank frame, and it rustled every time he moved. Down in the yard someone dragged a bench across the stones, and the dog barked twice and went quiet. He was asleep before the bench stopped scraping.</p>
+<p>He woke to grey light in the shutters and the smell of bacon fat coming up the stairs. The burn on his palm had closed to a pink line. His ribs no longer caught when he breathed, and his legs carried him straight across the room. The night had done what the spell could not.</p>
+<p>The common room was half full: two carters eating porridge with their coats on, the innkeeper&#x27;s girl scraping out the hearth, and Senna Brask at the table by the door with a mug in both hands. She had a fresh bandage on her forearm and the look of someone who had not slept.</p>
+<p>She watched him come down the last three steps.</p>
+<p>&quot;The stable boy says a Tallyhouse cart left your yard at midnight,&quot; she said. &quot;Dunmore was on it. He says Dunmore was holding something against his chest like a baby.&quot; She put the mug down. &quot;Sit, clerk. Tell me about my sack.&quot;</p>
+<p>Ddraig could tell her the truth about the core (no roll), give her Dunmore&#x27;s story that it was salvage (Presence possible), or put her off and walk to the Tallyhouse counter first (no roll).</p>
+<p>Senna pushed the other stool out from the table with her foot and waited.</p>
+<ul class="ledger"><li>▸ Time passes (A night&#x27;s sleep at the inn by the ford).</li><li>▸ Met: Sorrel Calloway, rival, Seer (Tier 1, neutral)</li><li>▸ +60 HP (A night&#x27;s sleep at the inn by the ford)</li><li>▸ Consequence noted: Senna Brask heard from the stable boy that Dunmore left the inn yard at midnight on a Tallyhouse cart, holding the sack. She is waiting in the inn&#x27;s common room and wants Ddraig to tell her what happened to her crew&#x27;s sack.</li></ul></section>
+</div></details><details id="threads"><summary>Threads<span>20 open</span></summary><div class="in"><ul class="threads"><li>Debt: A favour owed</li><li>Complication: Owes a master 40 silver for training</li><li>Maru-Ghen&#x27;s response to being refused</li><li>Ysmere&#x27;s answer to the Oath</li><li>A rival who survived the fall swore Last Rest to Maru-Ghen</li><li>The Rifter crew sack that fell into the Stair with Ddraig, which the Tallyhouse wants found</li><li>The Elementalist attunement left blank on the Ledger, Storm or Tide, the player to choose</li><li>Senna Brask, Rifter crew leader who swore Last Rest to Maru-Ghen, offers to credit Ddraig with the sack if he helps bring up her four dead</li><li>The humming Tallyhouse-knotted sack. Tam, a dead crewman of Senna, says it is why the Stair collapsed and not to open it. Its hum is rising</li><li>Something deep under the Stair&#x27;s rubble answered the sack&#x27;s hum after the crawlers died</li><li>Ddraig told Dunmore he will bring the sealed sack to the Tallyhouse in the morning; Dunmore wrote it down. Senna says the registry seal shows if it was untied</li><li>Under the Tallyhouse registry cord on the humming sack runs a second, older dark cord in a knot no registry uses: someone sealed the sack before the Tallyhouse did.</li><li>Ddraig cracked the lead registry tag on the humming sack trying to open the older dark knot, which did not give and tightened; the sack hum quickened like something waking.</li><li>The sack holds a loaf-sized lump of hand-pressed grey clay cut with tally marks; through a crack shows something pale and glassy that lights with the hum. The black thread burned when it came loose.</li><li>Someone climbed the inn stairs toward Ddraig room just as the sack opened, after the dog stopped barking.</li><li>Inside the clay: a hand-length broken piece of a rift core, pale grey crystal that pulses light and hums loud enough to ripple water. The Rifters were paid to carry it up the Stair the day the Stair fell in.</li><li>Dunmore knocked at Ddraig room the night the core was opened, saying they should talk before morning.</li><li>Dunmore saw the cracked registry tag. He says he entered the sack as low-value salvage on orders from an unnamed Tallyhouse factor, and offers to report the tag as damaged in the fall if Ddraig hands him the sack tonight and forgets what he saw.</li><li>Ddraig handed the sack and core to Dunmore, who logged the tag as damaged in the collapse and promised Tallyhouse credit at the counter in a few days; he warned Ddraig not to ask after the sack and to tell Senna it was salvage. A cart left toward the ford road.</li><li>Senna Brask heard from the stable boy that Dunmore left the inn yard at midnight on a Tallyhouse cart, holding the sack. She is waiting in the inn&#x27;s common room and wants Ddraig to tell her what happened to her crew&#x27;s sack.</li></ul></div></details><details id="tally"><summary>The tally<span></span></summary><div class="in"><table class="tally"><tr><th>Turns</th><td>22</td></tr><tr><th>Checks</th><td>15 (6 success, 4 failure, 3 triumph, 2 success at cost)</td></tr><tr><th>Best roll</th><td>3 (intellect check at 58%)</td></tr><tr><th>XP earned</th><td>1077</td></tr><tr><th>HP lost</th><td>94</td></tr><tr><th>Fights</th><td>1, 1 won</td></tr><tr><th>Coin</th><td>+1 sp 3 lcp 3 cp</td></tr></table></div></details><details id="sheet"><summary>The Ledger now<span></span></summary><div class="in"><pre>╭───────────────────────────── The Ledger ─────────────────────────────╮
+│ Ddraig Fawr, 22, humans                                              │
+│ Class: Elementalist · Profession: enchanter 0                        │
+│ Trait: Attuned (Storm)                                               │
+│ Talent: Thunderhead Tide (Uncommon), from Thunderhead Rain: Your     │
+│ Tide skills also count as Storm: both elements&#x27; conditions, the      │
+│ better weakness.                                                     │
+│ Tier 1 · Level 4 · 1 Seedtide 1,140 AS                               │
+│ HP      ██████████ 106/106                                           │
+│ Mana    ██████████ 96/96                                             │
+│ Stamina ██████████ 74/74                                             │
+│ XP      ██░░░░░░░░ 174/800                                           │
+│ Purse: 1 lsp 3 sp 3 lcp 3 cp                                         │
+│ Vigor 33 · Agility 27 · Intellect 38 · Resolve 20 · Presence 18      │
+│ Affinities: storm 1, tide 1                                          │
+│ Skills:                                                              │
+│   lore 1                                                             │
+│   Static Dart 1                                                      │
+│     Hit + Shock                                                      │
+│   Mending Water 1                                                    │
+│     Cleanse one condition and heal a little                          │
+│ Oaths: Turning Tide (Ysmere, Sworn, main): At each exchange&#x27;s end,   │
+│ above 0 HP, recover 5 % of max HP                                    │
+│ Standing: hale +12, tallyhouse +7                                    │
+│ Where: The Ford Reaches                                              │
+╰──────────────────────────────────────────────────────────────────────╯</pre>
+</div></details></section>
+<footer>Timeline ddb27b36</footer>
+</div>
+<script>{
+  const chapters = [...document.querySelectorAll(".chapter")], KEY = "pantheon-novel-" + document.body.dataset.run;
+  const keep = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+  const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const pick = document.getElementById("chapter-pick"); let now = 1, ready = false;
+  const near = () => [...chapters[now - 1].querySelectorAll("p")].findIndex((p) => p.getBoundingClientRect().bottom > 0);
+  function show(n) { now = n; chapters.forEach((c, i) => { c.hidden = i !== n - 1; }); pick.value = String(n); }
+  function go(n) { show(n); keep({ c: now, p: 0 }); const h = chapters[now - 1].querySelector("h2"); h.focus({ preventScroll: true }); h.scrollIntoView(); }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-go]"); if (b) go(Number(b.dataset.go)); });
+  pick.addEventListener("change", () => go(Number(pick.value)));
+  let timer; addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(() => { const p = near(); if (ready && p >= 0) keep({ c: now, p }); }, 200); }, { passive: true });
+  function open() { const d = document.getElementById(location.hash.slice(1)); if (d && d.matches("details")) { d.open = true; d.scrollIntoView(); return true; } return false; }
+  const was = kept(); show(was && chapters[was.c - 1] ? was.c : 1);
+  if (!open() && was && was.p > 1) { const p = chapters[now - 1].querySelectorAll("p")[was.p]; if (p) p.scrollIntoView(); }
+  addEventListener("hashchange", open); setTimeout(() => { ready = true; }, 400);
+}</script>
+</body>
+</html>

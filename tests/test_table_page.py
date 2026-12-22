@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.state import Creature
+from pantheon.engine.state import VIOLENCE_LEVELS, Creature
+from pantheon.storage.db import Database
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
@@ -182,3 +183,37 @@ def test_mf_s5_the_people_card_shows_the_word_and_the_newest_deeds() -> None:
     assert "deeds.slice(0, 3)" in card and "why(deeds.slice(3))" in card
     assert 'd.up ? "Warmer:" : "Colder:"' in card  # Not by colour or arrow alone.
     assert "Nothing between you yet." in card
+
+
+def test_table_page_sends_settings() -> None:
+    """ENG-14, D-174: the form asks for both settings, and the Character tab changes the violence level."""
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "`permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`" in page
+    assert "`Pantheon set violence: ${id}`" in page
+    for level in VIOLENCE_LEVELS:
+        assert f'["{level}", "{level.capitalize()}", "' in page
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    for words in ("Pantheon set violence: <level>", "permadeath=…", "violence=…"):
+        assert words in skill
+
+
+def test_table_page_links_to_the_novel_and_the_record() -> None:
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert '["Read it as a novel", ""], ["Every turn in full", "#turns"]' in page
+    assert '38YWQkoJp5EMmx7UDXVU2W#turns"; link.target' in page  # The Story tab's older turns.
+
+
+def test_screen_says_when_the_character_is_dead(game: Game, tmp_path: Path) -> None:
+    """The engine refuses a dead character's change (D-172), so the page must know not to offer it."""
+    game.create()
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    assert json.loads(path.read_text(encoding="utf-8"))["dead"] is False
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, 0, [("died", {"final": True})], db.rng_state(tid))
+    assert game("screen", str(path))[0] == 0
+    assert json.loads(path.read_text(encoding="utf-8"))["dead"] is True
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "off = Boolean(screen.dead) ||" in page and "This run is over" in page
