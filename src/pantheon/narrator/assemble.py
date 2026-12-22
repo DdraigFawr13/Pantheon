@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, rifts, rival, talents, titles
+from pantheon.engine import affinity, arcs, bestiary, rifts, rival, talents, titles
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -263,6 +263,7 @@ def due_material(state: GameState, world: World) -> str:
             f"shows {intent_label(world.data, f.intent, f.kind)}"
             + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
             + ("; sensed" if f.sense_bonus else "")
+            + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
             for f in state.fight.standing
         ]
@@ -271,6 +272,8 @@ def due_material(state: GameState, world: World) -> str:
             spent = "spent" if state.fight.trait_used else "ready"
             once = f"; its once-per-fight use (trait: true) is {spent}" if trait.once_per_fight else ""
             lines.append(f"Class trait {trait.name} runs in the engine{once}. Never state its numbers.")
+    else:
+        lines += bestiary.known_lines(state)
     for oath_id in state.offered_on:
         oath = next(o for o in world.data.oaths if o.id == oath_id)
         god = next(g.name for g in world.data.gods if g.id == oath.god)

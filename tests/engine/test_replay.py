@@ -70,13 +70,14 @@ CALLS = st.one_of(
                 "name": st.just("Foe"),
                 "tier": st.integers(0, 4),
                 "threat": st.sampled_from(["minion", "elite", "nonsense"]),
+                "creature": st.just("ash wolf"),
             }
         ),
         max_size=5,
     ).map(lambda foes: ("start_fight", {"foes": foes, "reason": "x"})),
-    st.tuples(st.sampled_from(["attack", "guard", "flee", "dance"]), st.sampled_from(["f1", "f2", None])).map(
-        lambda v: ("fight_move", {"move": v[0], "target": v[1], "stat": "agility"})
-    ),
+    st.tuples(
+        st.sampled_from(["attack", "guard", "flee", "study", "dance"]), st.sampled_from(["f1", "f2", None])
+    ).map(lambda v: ("fight_move", {"move": v[0], "target": v[1], "stat": "agility"})),
     st.just(("end_fight", {"reason": "x"})),
     st.just(("not_a_tool", {})),
 )

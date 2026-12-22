@@ -20,7 +20,7 @@ from tests.test_session import FIGHT_SUGGEST, Game, game
 
 __all__ = ["force", "game"]  # The fixture is imported so pytest finds it here.
 
-SALAMANDER = {"name": "Salamander", "tier": 1, "threat": "elite", "affinity": "flame"}
+SALAMANDER = {"name": "Salamander", "tier": 1, "threat": "elite", "affinity": "flame", "person": True}
 
 
 def _put(sim: Any, foe: str, condition: str, exchanges: int) -> None:
@@ -134,7 +134,7 @@ def test_d056_weakness_resistance_and_pairs(force: Any) -> None:
 
 
 def test_d056_resists_never_zero_a_clean_hit_and_conduct_adds_a_hit(force: Any) -> None:
-    stormy = {"name": "Storm Crow", "tier": 1, "threat": "elite", "affinity": "storm"}
+    stormy = {"name": "Storm Crow", "tier": 1, "threat": "elite", "affinity": "storm", "person": True}
     sim = fight(character("spark_bolt"), "strike", foes=(stormy,))
     force(Outcome.SUCCESS)
     (hit,) = of(move(sim, move="attack", target="f1", skill="spark_bolt")["events"], "foe_hit")

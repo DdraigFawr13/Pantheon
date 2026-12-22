@@ -19,7 +19,7 @@ from tests.conftest import WORLD
 from tests.engine.test_oaths import _character, _deed, _sworn, _turn, _types
 
 assert WORLD.data is not None
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard", "person": True}
 SEARCH = {
     "stat": "intellect",
     "difficulty": "hard",

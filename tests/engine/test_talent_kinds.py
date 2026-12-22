@@ -22,9 +22,9 @@ from tests.engine.test_talents import T_RULES, character, given
 
 _ = force  # The fixture, re-exported for pytest.
 
-BEAR = {"name": "Cave Bear", "tier": 1, "threat": "elite"}
-SALAMANDER = {"name": "Salamander", "tier": 1, "threat": "elite", "affinity": "flame"}
-CROW = {"name": "Storm Crow", "tier": 1, "threat": "elite", "affinity": "storm"}
+BEAR = {"name": "Cave Bear", "tier": 1, "threat": "elite", "person": True}
+SALAMANDER = {"name": "Salamander", "tier": 1, "threat": "elite", "affinity": "flame", "person": True}
+CROW = {"name": "Storm Crow", "tier": 1, "threat": "elite", "affinity": "storm", "person": True}
 TK = ("second_element", "rider", "innate", "turncoat")
 FEATURED = (*TK, "last_stand", "pool_swap")  # The Soon kinds joined the featured ones (D-084).
 

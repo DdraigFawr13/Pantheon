@@ -270,7 +270,7 @@ def test_d163_the_ceiling_and_the_outline() -> None:
 def test_d163_the_facts_come_from_real_fights() -> None:
     """Through the narrator's own tools: the engine's real events feed the tally, not only built ones."""
     sim = fresh()
-    foes = [{"name": f"Thug {n}", "tier": 1, "threat": "minion"} for n in (1, 2, 3)]
+    foes = [{"name": f"Thug {n}", "tier": 1, "threat": "minion", "person": True} for n in (1, 2, 3)]
     call(sim, "start_fight", foes=foes, ambush=True, reason="x")
     wounds = sim.state.wounds
     exchanges = 0

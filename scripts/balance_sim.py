@@ -323,11 +323,23 @@ def _foes(
 ) -> list[dict[str, Any]]:
     if scenario is not None:
         return [
-            {"name": f"Foe {n}", "tier": 1, "threat": scenario.threat, "affinity": scenario.affinity}
+            {
+                "name": f"Foe {n}",
+                "tier": 1,
+                "threat": scenario.threat,
+                "affinity": scenario.affinity,
+                "person": True,
+            }
             for n in range(1, scenario.count + 1)
         ]
     return [
-        {"name": f"Foe {n}", "tier": sim.state.tier + f["gap"], "threat": f["threat"], "affinity": None}
+        {
+            "name": f"Foe {n}",
+            "tier": sim.state.tier + f["gap"],
+            "threat": f["threat"],
+            "affinity": None,
+            "person": True,
+        }
         for n, f in enumerate(spec, 1)
     ]
 

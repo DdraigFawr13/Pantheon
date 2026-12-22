@@ -44,7 +44,7 @@ def test_path_first_policy_uses_the_path_skills(tmp_path: Path) -> None:  # Owne
     rules = sim.load_rules()
     loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
     built = sim.build(rules, loadout, 1)
-    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None, "person": True}
     assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
     path_skills = {s.id for s in rules.data.skills if s.path == "duelist" and s.id in loadout.skills}
     first = [m.get("skill") for m in sim.choose_move(built, "vigor", "path-first") if m.get("skill")]
@@ -118,7 +118,7 @@ def test_d111_full_kit_casts_a_held_bind() -> None:
     rules = sim.load_rules()
     loadout = next(lo for lo in sim.loadouts_for(rules.data, ["cantor"]) if lo.path == "dirgekeeper")
     built = sim.build(rules, loadout, 1)
-    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None, "person": True}
     assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
     kit = sim.choose_move(built, "presence", "full-kit")
     assert kit[0] == {"stat": "presence", "move": "cast", "target": "f1", "skill": "x_cantor_lament"}
@@ -131,7 +131,7 @@ def test_d111_a_surge_plays_its_second_move_in_the_same_exchange(monkeypatch) ->
     rules = sim.load_rules()
     loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
     built = sim.build(rules, loadout, 1)
-    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None, "person": True}
     assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
     real = sim.apply_tool
     played: list[str] = []
@@ -163,7 +163,7 @@ def test_d112_offense_counts_hits_past_a_foes_last(monkeypatch) -> None:  # type
     rules = sim.load_rules()
     loadout = next(lo for lo in sim.loadouts_for(rules.data, ["sellsword"]) if lo.path == "duelist")
     built = sim.build(rules, loadout, 1)
-    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None}
+    foe = {"name": "Foe 1", "tier": 1, "threat": "standard", "affinity": None, "person": True}
     assert sim.apply_tool(built, "start_fight", {"foes": [foe], "reason": "test"}).accepted
     real = sim.apply_tool
 

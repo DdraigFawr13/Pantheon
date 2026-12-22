@@ -17,7 +17,7 @@ from tests.engine.test_talents import character, given
 
 _ = force  # The fixture, re-exported for pytest.
 
-OGRE = {"name": "Hill Ogre", "tier": 1, "threat": "elite"}
+OGRE = {"name": "Hill Ogre", "tier": 1, "threat": "elite", "person": True}
 
 
 def _hurt_to(sim: Any, hp: int) -> None:
