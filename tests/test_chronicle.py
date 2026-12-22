@@ -58,7 +58,7 @@ def test_chronicle_tally_counts_only_recorded_events() -> None:
         {"type": "xp_gained", "payload": {"amount": 5, "reason": "the sack"}},
         {"type": "effect_applied", "payload": {"kind": "damage", "amount": 4, "reason": "a bite"}},
         {"type": "effect_applied", "payload": {"kind": "heal", "amount": 2, "reason": "a tonic"}},
-        {"type": "fight_ended", "payload": {"result": "won"}},
+        {"type": "fight_ended", "payload": {"result": "victory"}},
         {"type": "currency_changed", "payload": {"delta_cp": -14, "reason": "the toll"}},
     ]
     rows = dict(tally(events, 7))

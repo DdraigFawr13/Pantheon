@@ -99,7 +99,7 @@ def tally(events: list[dict[str, Any]], turns: int) -> list[tuple[str, str]]:
         if e["type"] == "effect_applied" and e["payload"]["kind"] == "damage"
     )
     fights = sum(1 for e in events if e["type"] == "fight_ended")
-    won = sum(1 for e in events if e["type"] == "fight_ended" and e["payload"]["result"] == "won")
+    won = sum(1 for e in events if e["type"] == "fight_ended" and e["payload"]["result"] == "victory")
     coin = sum(int(e["payload"]["delta_cp"]) for e in events if e["type"] == "currency_changed")
     rows = [("Turns", str(turns))]
     if checks:

@@ -8,6 +8,7 @@ records consequences. Nothing is committed here; a failed call never corrupts th
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -68,7 +69,8 @@ SCRIBE_PROMPT = (
     "calls. grant_xp if a check was passed or survived, if offered, but never for a fight that ended this "
     "turn: its foes already paid their XP. apply_effect if the player was hurt (use a check_id or "
     "hazard:<name>). adjust_standing only if a named person or god who matters saw a deed. register_hook "
-    "only for a new choice or person who should matter later. introduce_npc or introduce_location the "
+    "only for a new choice or person who should matter later; resolve_hook once the story has settled a "
+    "hook, so it stops coming back. introduce_npc or introduce_location the "
     "first time an invented person or place matters, and reuse the known ones. advance_time whenever the "
     "scene took real time, such as a journey or a sleep (rest is a full rest of about six hours; "
     "short_rest is about an hour). travel_to when the character arrives at a known place. train when the "
@@ -105,6 +107,7 @@ SCRIBE_TOOLS = (
     "apply_effect",
     "adjust_standing",
     "register_hook",
+    "resolve_hook",
     "introduce_npc",
     "introduce_location",
     "set_flag",
@@ -173,13 +176,22 @@ class TurnOutcome:
     summaries: list[Summary] = field(default_factory=list)  # Stored with the turn (M3).
 
 
+_WHOLE_NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.]*[A-Za-z_])")  # Not the digits of an id such as f1 or t2_x.
+
+
 def numbers_in(value: Any) -> set[int]:
+    """Every whole number the engine states in a value, in its lists and its sentences too: an exchange's
+    summary ("mends 3 HP") and an Oath gift's text are the engine's numbers as much as a field is."""
     if isinstance(value, bool):
         return set()
     if isinstance(value, int):
         return {value}
+    if isinstance(value, str):
+        return {int(n) for n in _WHOLE_NUMBER.findall(value)}
     if isinstance(value, dict):
         return set().union(*(numbers_in(v) for v in value.values())) if value else set()
+    if isinstance(value, (list, tuple)):
+        return set().union(*(numbers_in(v) for v in value)) if value else set()
     return set()
 
 

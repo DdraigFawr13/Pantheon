@@ -9,6 +9,7 @@ from the saved state and replays those calls, so the dice come out the same and 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -226,7 +227,7 @@ class Session:
         self.world = world
         self.config = config
         self.console = console
-        self.rules = rules_for(world)
+        self.rules = rules_for(world, config.permadeath)
 
     # Files beside the database.
 
@@ -297,10 +298,13 @@ class Session:
     def state(self) -> GameState:
         return self.db.load_state(self.timeline())
 
-    def command_sim(self) -> Simulation:
+    def command_sim(self, *, living: bool = True) -> Simulation:
         tid = self.timeline()
         rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
-        return Simulation(self.db.load_state(tid), rng, self.rules, self.db.last_turn(tid) + 1)
+        state = self.db.load_state(tid)
+        if living:
+            self.alive(state)
+        return Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
         mark_due(sim)
@@ -343,6 +347,15 @@ class Session:
         if row is None or row[1] is None:
             return ""
         return f"Branch {tid[:8]} · from turn {row[2]}"
+
+    @staticmethod
+    def alive(state: GameState) -> None:
+        """A final death ends the timeline (ENG-12), as `pantheon play` already says; a fork goes on."""
+        if state.dead:
+            raise SessionError(
+                "This character is dead, and the death is final. `session fork N` goes back to the end of "
+                "turn N; `session create --fresh` starts a new character."
+            )
 
     def no_pending(self) -> None:
         if self.pending_path.exists():
@@ -461,6 +474,7 @@ class Session:
         state = self.db.load_state(tid)
         if not state.created:
             raise SessionError("Create the character first with `session create`.")
+        self.alive(state)
         data = self.world.data
         if data and (
             talents.due(state)
@@ -584,7 +598,14 @@ class Session:
         if pending.narration is None:
             referee = {"fight_move": FIGHT_REFEREE_PROMPT, "request_check": REFEREE_PROMPT}
             if names:
-                out(escape(referee[names[0]].replace("reply with the single word NONE", "write the prose")))
+                # request_check may be dropped, leaving only cast, craft and gather.
+                out(
+                    escape(
+                        referee.get(names[0], REFEREE_PROMPT).replace(
+                            "reply with the single word NONE", "write the prose"
+                        )
+                    )
+                )
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
             out("Step: write the prose to data/narration.md, then `session narrate data/narration.md`.")
@@ -804,7 +825,7 @@ class Session:
 
     def backfill_one(self, tid: str, owed: Owed, raw: str) -> None:
         """One backfill summary through the scribe tool's own checks; refused three times, the template."""
-        sim = self.command_sim()
+        sim = self.command_sim(living=False)  # A finished story still gets its summaries.
         sim.summary_due = owed.due(numbers_in(state_view(sim.state, self.world.data)))
         try:
             args = json.loads(raw)
@@ -818,8 +839,10 @@ class Session:
                 f"Stored the {owed.level} summary of turns {owed.span_start} to {owed.span_end}."
             )
             return
-        refused = int(self._side(self.backfill_path, tid, owed.span_start).get("refused", 0)) + 1
-        self._write_side(self.backfill_path, tid, owed.span_start, {"refused": refused})
+        # A chapter starts where its first scene did, so the count is kept for one level only.
+        kept = self._side(self.backfill_path, tid, owed.span_start)
+        refused = (int(kept.get("refused", 0)) if kept.get("level") == owed.level else 0) + 1
+        self._write_side(self.backfill_path, tid, owed.span_start, {"refused": refused, "level": owed.level})
         if refused > self.retries:
             self.db.add_summary(tid, owed.summary(owed.template))
             self.console.print(
@@ -873,6 +896,18 @@ class Session:
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         if stakes:
             self.console.print(f"  At stake: {escape(str(stakes))}. Nothing has been rolled yet.")
+
+    def screen_version(self, tid: str, events: int) -> str:
+        """Changes whenever the player's screen does, so the page knows its move was taken (D-082 (9)).
+
+        Saved events alone are not enough: a preview, a go and a back-off save nothing, and the page then
+        kept its buttons locked as "Sent" for 10 minutes.
+        """
+        try:
+            turn = hashlib.sha256(self.pending_path.read_bytes()).hexdigest()[:12]
+        except OSError:
+            turn = "-"
+        return f"{tid[:8]}:{events}:{turn}"
 
     def screen_preview(self) -> dict[str, Any] | None:
         pending = self.load_pending()
@@ -1370,7 +1405,7 @@ class Session:
             "timeline": tid[:8],
             "branch": self.branch_label(tid),
             "turn": last,
-            "version": len(logged),  # Grows with every saved change, so the page knows its move was taken.
+            "version": self.screen_version(tid, len(logged)),
             "in_progress": self.pending_path.exists(),
             "preview": self.screen_preview(),
             "date": format_date(date_of(state.day)),
@@ -1735,10 +1770,6 @@ class Session:
             raise SessionError(f"Character not created: {exc}") from exc
         if args.affinity is None and len(affinities) > 1:
             raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}, or random.")
-        if tid is None or args.fresh:
-            tid = create_timeline(self.db, self.world, self.config, args.seed, self.console)
-        rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
-        sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
         choices = CharacterChoices(
             name=args.name,
             people=args.people,
@@ -1752,6 +1783,14 @@ class Session:
             unwritten=args.unwritten,
             ruleset=args.ruleset,
         )
+        try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
+            create_character(Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0), choices)
+        except (Rejected, ValueError, KeyError) as exc:
+            raise SessionError(f"Character not created: {exc}") from exc
+        if tid is None or args.fresh:
+            tid = create_timeline(self.db, self.world, self.config, args.seed, self.console)
+        rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
+        sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
         try:
             create_character(sim, choices)
         except (Rejected, ValueError, KeyError) as exc:
@@ -1967,6 +2006,9 @@ def run(args: argparse.Namespace, console: Console) -> int:
             _dispatch(session, args)
     except SessionError as exc:
         console.print(f"[red]{escape(str(exc))}[/red]")
+        return 1
+    except (FileNotFoundError, IsADirectoryError, UnicodeDecodeError) as exc:
+        console.print(f"[red]That file cannot be read: {escape(str(exc))}[/red]")
         return 1
     return 0
 

@@ -599,7 +599,7 @@ def _prep_played_opening(game: Game) -> None:
     [
         (_prep_nothing, ["commit"], "No turn is in progress"),
         (_prep_nothing, ["begin"], "There is no game yet"),
-        (_prep_bad_create, ["begin"], "Create the character first"),
+        (_prep_bad_create, ["begin"], "Run `session create` first"),
         (_prep_begun, ["commit"], "Write and `narrate` the prose before committing"),
         (_prep_played_opening, ["begin"], "Say what the player does"),
     ],

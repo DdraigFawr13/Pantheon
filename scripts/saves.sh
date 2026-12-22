@@ -5,6 +5,7 @@
 # a run's game page link, data/page.url, travels beside it as pantheon.url or runs/<run>.url.
 #
 #   scripts/saves.sh pull [--run <name>]   load a run's save (default: the run loaded here, else main)
+#   scripts/saves.sh pull ... --discard    the same, giving up turns here that were never pushed
 #   scripts/saves.sh push [--run <name>]   save this run; only its own files change on the branch
 #   scripts/saves.sh list                  every run on the branch, its last save and its page
 #
@@ -15,17 +16,21 @@
 # `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
 # overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
 # Never touches the working branch.
+#
+# `pull` stops when the save here has turns that were never pushed (data/.base holds the save as last pulled
+# or pushed), because loading the branch's older copy would drop them from play (D-158).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DUMP=data/pantheon.sql
 DB=data/pantheon.db
 RUN_FILE=data/.run
+BASE=data/.base
 PAGE=data/page.url
 RUNS_JSON=data/runs.json
 mkdir -p data
 
 usage() {
-  echo "usage: scripts/saves.sh pull|push [--run <name>] | list" >&2
+  echo "usage: scripts/saves.sh pull|push [--run <name>] | pull [--run <name>] --discard | list" >&2
   exit 2
 }
 
@@ -61,9 +66,27 @@ show() {
   git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null && git show "refs/remotes/origin/saves:$1"
 }
 
+# The save here as text, hashed; fails when it cannot be read.
+local_hash() {
+  uv run -q pantheon session export "$DUMP.check" >/dev/null 2>&1 || { rm -f "$DUMP.check"; return 1; }
+  git hash-object "$DUMP.check"
+  rm -f "$DUMP.check"
+}
+
+# True when the save here has changed since it was last pulled or pushed.
+unpushed() {
+  local now
+  [ -f "$DB" ] && [ -f "$BASE" ] && now=$(local_hash) && [ "$now" != "$(cat "$BASE")" ]
+}
+
 step="${1:-}"
 [ $# -gt 0 ] && shift
 run=""
+discard=""
+if [ "$step" = pull ] && [ $# -gt 0 ] && [ "${!#}" = --discard ]; then
+  discard=yes
+  set -- "${@:1:$#-1}"
+fi
 if [ "$step" = pull ] || [ "$step" = push ]; then
   if [ $# -gt 0 ]; then
     [ $# = 2 ] && [ "$1" = --run ] || usage
@@ -80,6 +103,10 @@ fi
 
 case "$step" in
   pull)
+    if [ -z "$discard" ] && unpushed; then
+      echo "The save here (run ${loaded:-main}) has turns that were never pushed. Run \`scripts/saves.sh push\` first, or pull with --discard to give them up." >&2
+      exit 1
+    fi
     status=0
     fetch || status=$?
     if [ "$status" = 3 ]; then
@@ -89,9 +116,10 @@ case "$step" in
     if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
       mv "$DUMP.new" "$DUMP"
       uv run -q pantheon session import "$DUMP"
+      local_hash > "$BASE" || rm -f "$BASE"
       if show "$(path_of "$run" url)" > "$PAGE.new"; then mv "$PAGE.new" "$PAGE"; else rm -f "$PAGE.new" "$PAGE"; fi
     else
-      rm -f "$DUMP.new" "$PAGE"
+      rm -f "$DUMP.new" "$PAGE" "$BASE"
       if [ -f "$DB" ]; then
         aside="$DB.$(date -u +%Y%m%d-%H%M%S).bak"
         mv "$DB" "$aside"
@@ -129,12 +157,14 @@ case "$step" in
       rm -f "$GIT_INDEX_FILE"
       unset GIT_INDEX_FILE
       if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+        echo "$sql_blob" > "$BASE"
         echo "Save unchanged (run $run)."
         exit 0
       fi
       commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "save $run: $(date -u +%Y-%m-%dT%H:%MZ)")
       if git push -q origin "$commit:refs/heads/saves" 2>/dev/null; then
         git update-ref refs/remotes/origin/saves "$commit"
+        echo "$sql_blob" > "$BASE"
         echo "Saved run $run to the saves branch."
         exit 0
       fi

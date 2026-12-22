@@ -127,7 +127,54 @@ def _quote(term: str) -> str:
 
 
 def _contains(text: str, name: str) -> bool:
-    return re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) is not None
+    """The whole name, in any case; a possessive ("Mara Venn's") still names it."""
+    return re.search(rf"(?<![\w']){re.escape(name)}(?!\w|['\u2019](?!s\b))", text, re.IGNORECASE) is not None
+
+
+# A name's first word when it is a title or a common word, so not what people call them.
+_TITLES = frozenset(
+    [
+        "the",
+        "a",
+        "an",
+        "old",
+        "young",
+        "big",
+        "little",
+        "captain",
+        "sergeant",
+        "brother",
+        "sister",
+        "father",
+        "mother",
+        "aunt",
+        "uncle",
+        "master",
+        "mistress",
+        "lord",
+        "lady",
+        "ser",
+        "sir",
+        "dame",
+        "saint",
+        "warden",
+        "elder",
+        "priest",
+        "doctor",
+        "widow",
+    ]
+)
+
+
+def _first_name(name: str) -> str:
+    """The one word people use for "Captain Mara Venn" ("Mara"), or empty when the name has no spare word."""
+    words = [w for w in name.split() if w.lower() not in _TITLES]
+    return words[0] if len(words) > 1 and len(words[0]) > 2 and words[0][0].isupper() else ""
+
+
+def _named(text: str, name: str, first: str) -> bool:
+    """The text has the full name, or the first name with its capital ("Reed", not "a reed")."""
+    return _contains(text, name) or bool(first and re.search(rf"(?<!\w){re.escape(first)}(?!\w)", text))
 
 
 def _short(name: str) -> str:
@@ -173,6 +220,13 @@ class LoreIndex:
                     out.append(form)
         return out
 
+    @staticmethod
+    def first_names(state: GameState) -> dict[str, str]:
+        """Each known person's first name by id, or empty when two people share it."""
+        firsts = {n.id: _first_name(n.name) for n in state.npcs}
+        every = [w.lower() for n in state.npcs for w in n.name.split()]
+        return {i: first if every.count(first.lower()) == 1 else "" for i, first in firsts.items()}
+
     def where(self, state: GameState) -> list[str]:
         """The character's place and region names."""
         data = self.world.data
@@ -188,6 +242,8 @@ class LoreIndex:
         said = f"{player_input}\n{last_scene}"
         terms = self.where(state)
         terms += [n for n in self.known_names(state) if _contains(said, n)]
+        firsts = self.first_names(state)
+        terms += [n.name for n in state.npcs if _named(said, n.name, firsts[n.id])]
         for hook in state.hooks:
             if not hook.resolved:
                 terms += [w for w in _HOOK_WORD.findall(hook.description) if w.lower() not in _STOP]
@@ -201,9 +257,10 @@ class LoreIndex:
         self, state: GameState, summaries: list[Summary], skip: str
     ) -> list[tuple[str, str, str, str, str]]:
         scenes = [s.text for s in summaries]
+        firsts = self.first_names(state)
         rows = []
         for npc in state.npcs:
-            told = [t for t in scenes if _contains(t, npc.name)]
+            told = [t for t in scenes if _named(t, npc.name, firsts[npc.id])]
             head = f"{npc.name}, {npc.role}, Tier {npc.tier}, {npc.disposition} (met turn {npc.turn})."
             rows.append(("person", npc.id, npc.name, "\n".join([head, *told]), "person dossier"))
         for place in state.locations:
@@ -266,6 +323,12 @@ class LoreIndex:
         for kind, ref, heading, body in rows:
             text = self._render(kind, ref, heading, body)
             cost = estimate(text) + 1
+            if kind in ("person", "place"):  # Too long: who they are and the newest scenes, not nothing.
+                lines = body.split("\n")
+                while used + cost > cap and len(lines) > 1:
+                    del lines[1]
+                    text = self._render(kind, ref, heading, "\n".join(lines))
+                    cost = estimate(text) + 1
             if used + cost > cap:
                 continue
             found.append(text)

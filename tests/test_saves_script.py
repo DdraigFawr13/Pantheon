@@ -187,7 +187,6 @@ def test_m5_s1_pull_lists_every_run_for_the_table_page(setup) -> None:  # type: 
     clone, _ = setup
     a, b = clone("a"), clone("b")
     for run, text in (("main", "ddraig"), ("zeta", "z"), ("ashes", "a")):
-        a.save(text)
         assert a.run("pull", "--run", run).returncode == 0
         a.save(text)
         assert a.run("push", "--run", run).returncode == 0
@@ -217,3 +216,20 @@ def test_m5_s1_the_table_pages_doc_names_are_not_run_names(setup, name: str) -> 
     assert a.run("pull", "--run", name).returncode == 2
     assert a.run("push", "--run", name).returncode == 2
     assert remote_file(f"runs/{name}.sql") is None
+
+
+def test_d158_pull_never_drops_turns_that_were_not_pushed(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = clone("a")
+    a.save("turn 1")
+    assert a.run("push").returncode == 0
+    a.save("turn 2")
+    for args in (("pull",), ("pull", "--run", "other")):
+        refused = a.run(*args)
+        assert refused.returncode == 1 and "never pushed" in refused.stderr
+        assert a.local() == "turn 2"
+    assert a.run("push").returncode == 0
+    assert a.run("pull").returncode == 0 and a.local() == "turn 2"  # Pushed, so nothing is lost.
+    a.save("turn 3")
+    assert a.run("pull", "--run", "main", "--discard").returncode == 0
+    assert a.local() == "turn 2" == remote_file("pantheon.sql")

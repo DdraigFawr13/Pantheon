@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
+from pantheon.world.yamlio import read_yaml
 
 
 class CanonError(ValueError):
@@ -88,7 +89,7 @@ def _split(text: str, path: Path) -> tuple[dict[str, object], str]:
     if end == -1:
         raise CanonError(f"{path}: frontmatter is not closed with ---")
     try:
-        meta = yaml.safe_load(text[4:end])
+        meta = read_yaml(text[4:end])
     except yaml.YAMLError as exc:
         raise CanonError(f"{path}: frontmatter is not valid YAML: {exc}") from exc
     if not isinstance(meta, dict):
@@ -147,7 +148,7 @@ def load_world(root: Path) -> World:
 def load_flags(path: Path, *, sealed: bool) -> list[RegisteredFlag]:
     """Read one part of the flag registry. Sealed flags are set by the engine or beats only (D-012)."""
     try:
-        registry = FlagRegistry.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        registry = FlagRegistry.model_validate(read_yaml(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError, ValidationError) as exc:
         raise CanonError(f"{path}: {exc}") from exc
     keys = [f.key for f in registry.flags]
@@ -227,7 +228,7 @@ def load_data(folder: Path) -> GameData:
     for name in (*_TABLES, *later):
         path = folder / f"{name}.yaml"
         try:
-            raw[name] = yaml.safe_load(path.read_text(encoding="utf-8"))
+            raw[name] = read_yaml(path.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError) as exc:
             raise CanonError(f"{path}: {exc}") from exc
     try:

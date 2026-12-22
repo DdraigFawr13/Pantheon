@@ -347,7 +347,7 @@ def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
     lines = [
-        f"[bold]{state.name}[/bold], {state.age}, {state.people}",
+        f"[bold]{escape(state.name)}[/bold], {state.age}, {state.people}",
         f"Class: {current.name if current else 'none (affinity rules)' if affinity.on(state) else 'none'}"
         f"{_path_text(state, world.data)}"
         f" · Profession: {f'{state.profession} {state.profession_level}' if state.profession else 'none'}",
@@ -372,13 +372,15 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.insert(2, f"Trait: {trait.name}{attuned}")
     known = talents.summary(state, world.data)
     if known is not None:
-        lines.insert(3, f"Talent: {known['name']} ({known['rarity']}), from {known['base']}: {known['rule']}")
+        lines.insert(
+            3, f"Talent: {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
+        )
     if state.reckonings:
         lines.append(f"Reckonings: {state.reckonings}")
     if state.titles:
-        lines.append("Titles: " + ", ".join(state.titles))
+        lines.append("Titles: " + escape(", ".join(state.titles)))
     if state.injuries:
-        lines.append("Injuries: " + ", ".join(injury_text(i) for i in state.injuries))
+        lines.append("Injuries: " + escape(", ".join(injury_text(i) for i in state.injuries)))
     if state.strains or state.exhausted:
         strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
         strain += ["exhausted"] if state.exhausted else []
@@ -548,6 +550,17 @@ def _branch_name(data: GameData | None, branch_id: str) -> str:
     return found.name if found else branch_id
 
 
+def _plain_text(value: Any) -> Any:
+    """A payload with every string safe to put in Rich markup: a debt or a name may hold `[brackets]`."""
+    if isinstance(value, str):
+        return escape(value)
+    if isinstance(value, dict):
+        return {k: _plain_text(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain_text(v) for v in value]
+    return value
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -564,7 +577,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         return skills.get(skill_id, skill_id.replace("_", " "))
 
     lines = []
-    for type_, p in events:
+    for type_, payload in events:
+        p = _plain_text(payload)
         if type_.startswith(("oath_", "god_", "gift_", "burden_")) and "affinity" not in p:
             p = {k: names[k].get(v, v) if k in names else v for k, v in p.items()}
         match type_:
@@ -1009,7 +1023,7 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     for number, action in enumerate(state.suggested, 1):
         odds = odds_text(state, world, action)
         tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
-        console.print(f"  {number}. {tag}{action.label}{menu_price(world, action)}")
+        console.print(f"  {number}. {tag}{escape(action.label)}{menu_price(world, action)}")
 
 
 def breaking_option(state: GameState) -> int | None:
@@ -1040,7 +1054,7 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
     if not 1 <= number <= len(state.suggested):
         return f"There is no option {rest}."
     action = state.suggested[number - 1]
-    lines = [f"[bold]{action.label}[/bold]"]
+    lines = [f"[bold]{escape(action.label)}[/bold]"]
     if action.check is None:
         lines.append("No roll.")
     else:
@@ -1053,7 +1067,7 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
             f"challenge Tier {check['challenge_tier']} · {odds}"
         )
         if check.get("stakes"):
-            lines.append(f"At stake: {check['stakes']}")
+            lines.append(f"At stake: {escape(str(check['stakes']))}")
     shown_above = {*STATS, (action.check or {}).get("skill")}
     if action.tag and action.tag.lower() not in shown_above:
         lines.append(f"Rests on: {action.tag}")
@@ -1386,7 +1400,8 @@ class Game:
             case "/hooks":
                 for hook in (h for h in self.state.hooks if not h.resolved):
                     self.console.print(
-                        f"  {hook.id}. {hook.description} [dim](due {hook.due_condition})[/dim]"
+                        f"  {hook.id}. {escape(hook.description)} "
+                        f"[dim](due {escape(hook.due_condition)})[/dim]"
                     )
             case "/swear":
                 if rest:

@@ -224,6 +224,14 @@ class RegisterHook(_Args):
     )
 
 
+class ResolveHook(_Args):
+    """Close a hook once the story has settled it, well or badly, so it stops coming back. Petitions, bounties
+    and Oath hooks close through their own tools."""
+
+    hook_id: int = Field(description="The hook's number, as the due material and the way back show it.")
+    reason: str = Field(description="How the story settled it, in one line.")
+
+
 class AdvanceTime(_Args):
     """Move the calendar when time really passes: a walk, a journey, a night's sleep.
 
@@ -289,7 +297,7 @@ class InventSkill(_Args):
     affinity: str = Field(description="An affinity the character has at rank 1 or more.")
     form: Form
     effects: list[str] = Field(
-        default_factory=list, description="0 to 2 signature ids of that affinity (never an `own_` one)."
+        default_factory=list, description="1 or 2 signature ids of that affinity (never an `own_` one)."
     )
     fx: str = Field(description="One line of what it does, in the words of its signatures and form.")
     blurb: str = Field(default="", description="One line of flavour.")
@@ -681,6 +689,8 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
         request = _fight_terms(state, data, move)
         if move.move == "flee" and effects.is_step(data, skill_data(state, data, move.skill)):
             return CheckOdds(Outcome.SUCCESS, 0, False, None)  # A step never rolls (D-112).
+        if move.move == "flee" and effects.sure_flee(state, data, skill_data(state, data, move.skill)):
+            return CheckOdds(Outcome.TRIUMPH, 0, False, None)  # Nor does a sure flight (D-103 (8)).
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return check_odds(_check_request(state, data, request, move.move, move.target, activating))
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
@@ -1110,6 +1120,8 @@ def _test_burden(sim: Simulation, args: BurdenTest) -> dict[str, Any]:
         raise Rejected(f"the {oath.name} was already tested this turn")
     if not args.kept and oath.id in state.breached:
         raise Rejected(f"the {oath.name} is already breached; its atonement is open")
+    if not args.kept and state.clash is not None and oath.id in state.clash:
+        raise Rejected(f"the {oath.name} is in an open clash; the player's choice settles it")
     sim.emit("burden_tested", {"oath": oath.id, "situation": args.situation, "kept": args.kept})
     close_test(sim, oath.id)
     result: dict[str, Any] = {"oath": oath.id, "kept": args.kept}
@@ -1428,7 +1440,9 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     if new_rank > rank and is_speciality:
         sim.emit("speciality_gained", {"speciality": skill, "rank": new_rank})
     elif new_rank > rank:
-        rarity = state.skill_rarity.get(skill, "common")
+        rarity = state.skill_rarity.get(
+            skill, used.rarity if used else "common"
+        )  # A new one keeps its row's.
         sim.emit("skill_gained", {"skill": skill, "rank": new_rank, "rarity": rarity})
     xp = 0
     if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
@@ -1674,6 +1688,25 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
     return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)}
 
 
+def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
+    """Close a story hook (NAR-05). Before this nothing could, so a due hook led the way back for good."""
+    hook = next((h for h in sim.state.hooks if h.id == args.hook_id), None)
+    if hook is None:
+        raise Rejected(f"there is no hook {args.hook_id}")
+    if hook.resolved:
+        raise Rejected(f"hook {hook.id} is already closed")
+    if hook.petition_god or hook.oath_hook:
+        raise Rejected(f"hook {hook.id} is a god's; resolve_petition or test_burden closes it")
+    if hook.bounty:
+        raise Rejected(f"hook {hook.id} is a bounty; paying it closes it")
+    if not args.reason.strip():
+        raise Rejected("say how the story settled it")
+    if hook.turn == sim.turn:
+        raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
+    sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
+    return {"hook_id": hook.id, "closed": True}
+
+
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
@@ -1757,20 +1790,30 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     The pool is "hp" when Surge pays a mana cost in HP (D-045). An `overdrive` skill also costs HP (D-128),
     and HP must stay above all it costs.
     """
-    paid = _pool_cost(state, data, args)
-    extra = effects.overdrive_cost(state, data, skill_data(state, data, (args.skill or "").lower()))
+    skill = _moving_skill(state, data, args)
+    paid = _pool_cost(state, data, args, skill)
+    extra = effects.overdrive_cost(state, data, skill)
     if extra and state.hp <= extra + (paid[1] if paid[0] == "hp" else 0):
         raise Rejected(f"{args.skill} costs {extra} HP more, which would drop the character")
     return paid
 
 
-def _pool_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str | None, int, int]:
+def _moving_skill(state: GameState, data: GameData, args: FightMove) -> Skill | None:
+    """The move's skill with its weave on, so a price shown before the cast is the price paid (GAME-02)."""
+    skill = skill_data(state, data, (args.skill or "").lower())
+    if skill is None or not args.weave:
+        return skill
+    return skill.model_copy(update={"effects": (*affinity.own_signatures(data, skill), *args.weave)})
+
+
+def _pool_cost(
+    state: GameState, data: GameData, args: FightMove, skill: Skill | None
+) -> tuple[str | None, int, int]:
     name = (args.skill or "").lower()
     if name not in state.skills:
         raise Rejected(f"{args.skill} is not on the sheet")
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
-    skill = skill_data(state, data, name)
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
@@ -1821,9 +1864,10 @@ def _swap_pool(state: GameState, data: GameData, skill: Skill) -> str:
     return pool
 
 
-def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
-    """Pay a skill's cost; an overspent pool rolls backlash, whose row is returned for the move's result."""
-    pool, cost, overspent = _skill_cost(sim.state, sim.rules.data, args)
+def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int, int]) -> str | None:
+    """Pay a skill's cost; an overspent pool rolls backlash, whose row is returned for the move's result.
+    `price` is `_skill_cost`, worked out before a weave's backlash could change what is left to pay with."""
+    pool, cost, overspent = price
     name = (args.skill or "").lower()
     skill = skill_data(sim.state, sim.rules.data, name)
     # A cooldown of N shuts out the next N exchanges, and this exchange's own end also ticks it.
@@ -1834,7 +1878,7 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
             "effect_applied",
             {
                 "kind": "damage",
-                "amount": cost,
+                "amount": min(cost, sim.state.hp - 1),  # A weave's own backlash may have come first.
                 "source": "blood_price" if priced else "surge",
                 "reason": name,
             },
@@ -1842,6 +1886,7 @@ def _spend_skill(sim: Simulation, args: FightMove) -> str | None:
         pool, cost = None, 0
     drive = effects.overdrive_cost(sim.state, sim.rules.data, skill)
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
+        drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
     free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
     swapped = args.pay_with_stamina and not free
@@ -1887,7 +1932,7 @@ def _odds_word(odds: CheckOdds) -> str:
     """The odds as the player sees them (D-080 (18)), as `preview.chance` words them."""
     if odds.shown is not None:
         return odds_band(odds.shown)
-    return "certain" if odds.outcome is Outcome.SUCCESS else "no chance"
+    return "certain" if odds.outcome in magic.CLEAN else "no chance"
 
 
 def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> str:
@@ -1904,7 +1949,7 @@ def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> s
         cost = _cast_cost(state, data, skill, args)
         odds = check_preview(state, data, args.model_dump())
     risk = affinity.weave_risk(data.affinity_rules, len(args.weave))
-    price = f"{cost} {pool}" if pool and cost else "no cost"
+    price = f"{cost} {'HP' if pool == 'hp' else pool}" if pool and cost else "no cost"
     return (
         f"{skill.name} + {names}: {price}. {request.stat.capitalize()} check, {request.difficulty.value}: "
         f"{_odds_word(odds)}. Light backlash: {odds_band(risk)}."
@@ -2011,22 +2056,22 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
     woven = None
+    price = _skill_cost(state, sim.rules.data, args) if args.skill is not None else (None, 0, 0)
+    plain = skill_data(state, sim.rules.data, args.skill)  # A weave never turns a flight into a step.
     if args.weave:
-        pool, cost, _ = _skill_cost(state, sim.rules.data, args)
-        skill = skill_data(state, sim.rules.data, args.skill)
-        assert skill is not None
-        woven = _weave_cast(sim, skill, args, cost, pool)
+        assert plain is not None
+        woven = _weave_cast(sim, plain, args, price[1], price[0])
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
         kind = trait.once_per_fight
         sim.emit(
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
-    backlash = _spend_skill(sim, args) if args.skill is not None else None
+    backlash = _spend_skill(sim, args, price) if args.skill is not None else None
     used = skill_data(sim.state, sim.rules.data, args.skill)
     blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
     checked: dict[str, Any]
-    if args.move == "flee" and effects.is_step(sim.rules.data, used):  # A step never rolls (D-112).
+    if args.move == "flee" and effects.is_step(sim.rules.data, plain):  # A step never rolls (D-112).
         checked = {"check_id": None, "outcome": Outcome.SUCCESS.value}
     elif blink is not None and used is not None:  # Blink: the flight skips its roll and is a Triumph (D-103).
         sim.emit(
@@ -2556,6 +2601,13 @@ _STAMINA_FORMS = ("strike", "guard", "move")
 _INVENT_COST = {"common": 5, "uncommon": 8}
 
 
+def _signatures(data: GameData, affinity: str) -> str:
+    """The signature ids an invented skill of this affinity may use, for a refusal: the narrator sees no other
+    list of them on the class rules."""
+    ids = [e.id for e in data.effects if e.affinity == affinity and not e.id.startswith("own_")]
+    return f"; {affinity} has: {', '.join(ids)}" if ids else ""
+
+
 def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
     """S7 (D-107): build a skill from existing forms and signatures; the engine checks it, sets its rarity,
     pool, cost and cooldown (the `skills.yaml` header rules), and offers it through the discovery slot."""
@@ -2578,14 +2630,19 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
         raise Rejected(f"the character has no {affinity} affinity")
     ids = [e.strip().lower() for e in args.effects]
     if not 1 <= len(ids) <= 2 or len(set(ids)) != len(ids):  # Spec: 1 or 2 effects, all of the affinity.
-        raise Rejected("an invented skill has 1 or 2 different effects")
+        raise Rejected(f"an invented skill has 1 or 2 different effects{_signatures(data, affinity)}")
     for effect_id in ids:
         effect = None if effect_id.startswith("own_") else data.effect_of(effect_id)
         if effect is None:
-            raise Rejected(f"{effect_id} is not an element signature (own effects belong to one skill)")
+            raise Rejected(
+                f"{effect_id} is not an element signature (own effects belong to one skill)"
+                f"{_signatures(data, affinity)}"
+            )
         if effect.affinity != affinity:
-            raise Rejected(f"{effect_id} is a {effect.affinity} signature, not {affinity}")
-    rarity: Rarity = "common" if state.tier == 1 else "uncommon"
+            raise Rejected(
+                f"{effect_id} is a {effect.affinity} signature, not {affinity}{_signatures(data, affinity)}"
+            )
+    rarity: Rarity = "common" if state.tier <= 1 else "uncommon"
     skill = Skill(
         id=skill_id,
         name=name,
@@ -2611,6 +2668,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "adjust_standing": (AdjustStanding, _adjust_standing),
     "set_flag": (SetFlag, _set_flag),
     "register_hook": (RegisterHook, _register_hook),
+    "resolve_hook": (ResolveHook, _resolve_hook),
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
