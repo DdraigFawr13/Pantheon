@@ -41,8 +41,10 @@ REFEREE_PROMPT = (
     "challenge_tier. If the player uses a skill on the sheet to open, mend, find, cross or persuade, call "
     "cast instead; its purpose sets the difficulty. If the player studies a creature (reading up, asking a "
     "hunter, following tracks), call request_check with study naming it. If the action does the next step of "
-    "a held job (the Due list says which check it needs), call request_check with job set to its id. If the "
-    "action names a stat in brackets, use that stat. "
+    "a held job (the Due list says which check it needs), call request_check with job set to its id. If "
+    "the player asks a known person for something they could refuse (a favour, a secret, a better deal) "
+    "and it matters, call request_check with asks naming them. If the action names a stat in brackets, use "
+    "that stat. "
     "Asking a question, talking, looking around and walking somewhere safe are never checks: for those, "
     "reply with the single word NONE.]"
 )
@@ -72,11 +74,14 @@ SCRIBE_PROMPT = (
     "[Scribe step, no more story. Record only what this scene really did; most turns need just one or two "
     "calls. grant_xp if a check was passed or survived, if offered, but never for a fight that ended this "
     "turn: its foes already paid their XP. apply_effect if the player was hurt (use a check_id or "
-    "hazard:<name>). adjust_standing only if a named person or god who matters saw a deed. register_hook "
-    "only for a new choice or person who should matter later, with who and wants when someone now waits "
-    "on the player; resolve_hook once the story has settled a "
-    "hook, so it stops coming back. introduce_npc or introduce_location the "
-    "first time an invented person or place matters, and reuse the known ones. advance_time whenever the "
+    "hazard:<name>). adjust_standing only if a god or faction that matters saw a deed. remember_deed "
+    "when a known person saw, was told of or suffered something the character did that they care about; "
+    "never for small talk. register_hook only for a new choice or person who should matter later, with "
+    "who and wants when someone now waits on the player, and promise when the character gave a known "
+    "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
+    "kept for a promise). introduce_npc or introduce_location the first time an invented person or place "
+    "matters, and reuse the known ones; someone from the story so far who is not in the known people is "
+    "introduced when they next appear, with why. advance_time whenever the "
     "scene took real time, such as a journey or a sleep (rest is a full rest of about six hours; "
     "short_rest is about an hour). travel_to when the character arrives at a known place. train when the "
     "character spends days training a skill; cure_injury when their own healing skill cures an Injury; "
@@ -117,6 +122,7 @@ SCRIBE_TOOLS = (
     "register_hook",
     "resolve_hook",
     "introduce_npc",
+    "remember_deed",
     "introduce_location",
     "set_flag",
     "advance_time",

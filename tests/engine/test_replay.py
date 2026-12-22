@@ -64,6 +64,27 @@ CALLS = st.one_of(
         )
     ),
     st.just(("register_hook", {"description": "a debt", "due_condition": "later"})),
+    st.just(("introduce_npc", {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary"})),
+    st.tuples(
+        st.sampled_from(["kindness", "help", "amends", "slight", "harm", "betrayal"]),
+        st.sampled_from(["You shared your bread", "You lied to them", "They helped"]),
+    ).map(lambda v: ("remember_deed", {"npc": "Tam", "kind": v[0], "deed": v[1], "how": "saw"})),
+    st.just(
+        (
+            "register_hook",
+            {
+                "description": "a promise to Tam",
+                "due_condition": "soon",
+                "who": "Tam",
+                "wants": "Wants the rope back.",
+                "promise": "bring back the rope",
+                "days": 2,
+            },
+        )
+    ),
+    st.tuples(st.integers(0, 12), st.sampled_from([True, False, None])).map(
+        lambda v: ("resolve_hook", {"hook_id": v[0], "reason": "settled", "kept": v[1]})
+    ),
     st.lists(
         st.fixed_dictionaries(
             {

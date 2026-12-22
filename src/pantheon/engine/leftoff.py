@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pantheon.engine.calendar import date_of, format_date
+from pantheon.engine.calendar import day_and_month
 from pantheon.engine.oaths import god_of, oath_of
 from pantheon.engine.state import GameState, Hook
 from pantheon.world.schemas import GameData
@@ -55,8 +55,7 @@ def _waiting(hook: Hook, data: GameData) -> Waiting:
     after = "" if engine_made or hook.source_choice.startswith(_ENGINE_SOURCES) else hook.source_choice
     when = ""
     if hook.deadline_day:
-        date = date_of(hook.deadline_day)
-        when = f"by {format_date(date).removesuffix(f' {date.year:,} AS').rstrip(',')}"
+        when = f"by {day_and_month(hook.deadline_day)}"
     return Waiting(who, text, when, after)
 
 

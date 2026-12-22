@@ -29,7 +29,7 @@ from pantheon.config import Config, load_config
 from pantheon.engine import affinity, effects, talents, titles, wayback
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
-from pantheon.engine.calendar import clock_value, date_of, format_date
+from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -1586,7 +1586,16 @@ class Session:
             "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],
             "rumours": list(state.rumours),
             "cast": [
-                {"name": n.name, "role": n.role, "tier": n.tier, "disposition": n.disposition, "turn": n.turn}
+                {
+                    "name": n.name,
+                    "role": n.role,
+                    "tier": n.tier,
+                    "disposition": n.disposition,
+                    "turn": n.turn,
+                    "why": [
+                        {"up": d.up, "text": d.text, "date": day_and_month(d.day)} for d in reversed(n.deeds)
+                    ],
+                }
                 for n in state.npcs
             ],
             "places": [

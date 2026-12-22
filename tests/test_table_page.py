@@ -170,3 +170,15 @@ def test_mfs3_the_codex_draws_every_field_of_a_creature_entry(world: World) -> N
     fields = learning.keys() | known.keys()
     assert {"learned", "habits", "edge"} <= fields
     assert [f for f in fields if f"b.{f}" not in row] == []
+
+
+def test_mf_s5_the_people_card_shows_the_word_and_the_newest_deeds() -> None:
+    """D-167: how each person sees the character and why; deeds past the third fold away."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    start = html.index('const people = card("People"')
+    card = html[start : html.index("const places = card(", start)]
+    for field in ("n.name", "n.role", "n.tier", "n.disposition", "n.why", "d.up", "d.text", "d.date"):
+        assert field in card
+    assert "deeds.slice(0, 3)" in card and "why(deeds.slice(3))" in card
+    assert 'd.up ? "Warmer:" : "Colder:"' in card  # Not by colour or arrow alone.
+    assert "Nothing between you yet." in card

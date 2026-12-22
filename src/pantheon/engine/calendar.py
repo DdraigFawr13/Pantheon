@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import arcs, rival
+from pantheon.engine import arcs, rival, trust
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -62,6 +62,12 @@ def date_of(elapsed_days: int) -> GameDate:
 def format_date(date: GameDate) -> str:
     place = f"{date.day} {date.month}" if date.month else f"Blank Day {date.day},"
     return f"{place} {date.year:,} AS"
+
+
+def day_and_month(day: int) -> str:
+    """A day of play as the page shows it, without the year: `7 Seedtide`."""
+    date = date_of(day)
+    return format_date(date).removesuffix(f" {date.year:,} AS").rstrip(",")
 
 
 def counted_days(elapsed_days: int) -> int:
@@ -165,6 +171,7 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
         _season_turns(sim, season * SEASON_DAYS)
     _lapse_petitions(sim)
     _lapse_bounties(sim)
+    trust.lapse_promises(sim)
     arcs.lapse(sim)  # M4.S2: a due beat left past its expiry is missed off-screen.
     if sim.state.profession is not None:
         rival.introduce(sim)  # A save from before D-124 meets the rival the next time time passes.

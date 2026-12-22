@@ -324,6 +324,15 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .leftoff .lrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .leftoff .lrow button { min-height: 44px; font: 700 .95rem var(--display); letter-spacing: .04em; border-radius: 8px; padding: 0 14px; cursor: pointer; border: 1px solid var(--brass); background: var(--page); color: var(--ink); }
 .leftoff .lrow button.quiet { background: none; border-color: transparent; color: var(--brass); padding: 0 4px; }
+/* People who remember you: how each person sees the character, and why. */
+.person { display: grid; gap: 4px; }
+.person .why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.person .why li { border: 0; padding: 0; font: .95rem/1.45 var(--prose); display: grid; grid-template-columns: 1.3em 1fr; }
+.person .why .mark { font-size: .8rem; line-height: 1.7; color: var(--stam); }
+.person .why .down .mark { color: var(--blood); }
+.person .why .date { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.person .older summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brass); font: 600 .95rem var(--prose); }
+.person .none { color: var(--muted); font: .95rem/1.45 var(--prose); }
 /* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
@@ -1100,10 +1109,27 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     }), s.oath_empty || "No Oath sworn."));
     const hooks = card("Threads", "", "Debts, promises and people who may come back.");
     hooks.append(list(s.hooks || [], "Nothing owed yet."));
-    const people = card("People", "", "Everyone the story has introduced.");
+    const people = card("People", "", "Everyone the story has introduced, how they see you, and why.");
     people.append(list((s.cast || []).map((n) => {
-      const li = el("li");
-      li.append(el("strong", null, n.name), el("div", "sub", `${n.role} · Tier ${n.tier} · ${n.disposition} · turn ${n.turn}`));
+      const li = el("li", "person"), head = el("div"), deeds = n.why || [];
+      const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
+      head.append(el("strong", null, n.name), el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
+      li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
+      const why = (rows) => {
+        const box = el("ul", "why");
+        rows.forEach((d) => {
+          const row = el("li", d.up ? "up" : "down"), mark = el("span", "mark", d.up ? "▲" : "▼"), text = el("span", null, d.text + " ");
+          mark.setAttribute("role", "img"); mark.setAttribute("aria-label", d.up ? "Warmer:" : "Colder:");
+          text.append(el("span", "date", d.date)); row.append(mark, text); box.append(row);
+        });
+        return box;
+      };
+      if (deeds.length) li.append(why(deeds.slice(0, 3))); else li.append(el("div", "none", "Nothing between you yet."));
+      if (deeds.length > 3) {
+        const older = el("details", "older");
+        older.append(el("summary", null, `${deeds.length - 3} more`), why(deeds.slice(3)));
+        li.append(older);
+      }
       return li;
     }), "No one met yet."));
     const places = card("Places", "", "Places the story has named.");
