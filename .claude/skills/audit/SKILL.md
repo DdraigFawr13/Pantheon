@@ -75,7 +75,7 @@ Files in this skill's folder: `assets/report.md` (the template), `scripts/audit-
 ## After the owner replies
 
 - Fill Outcome: one plain line per finding (no bullet; replace `Pending`): `F<n> accepted`, `F<n> rejected: <reason>`, `F<n> fixed in <sha>` or `F<n> deliberate (<D-id>)`. A finding not vetoed and with no reply card is accepted. Log rejections with the owner's reason.
-- Put the measured cost on the Cost line: run `scripts/agent-usage.mjs` on each reader's transcript (the output file its completion notice names) and add them up. Check each output's `model=`: the script prices an unknown model as Opus. The figure covers agents only, at list price, as the Cost line says.
+- Put the measured cost on the Cost line: run `scripts/agent-usage.mjs` on each reader's transcript (the output file its completion notice names) and add them up. Check each output's `model=`: the script prices an unknown model as Opus and prints `unknown-model` after it. The figure covers agents only, at list price, as the Cost line says.
 - Add the accepted items to HANDOFF's Next list.
 - Commit the report on its own branch, with no other changes, and open a draft PR. Fixes come in a later PR on a new branch.
 
