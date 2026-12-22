@@ -1,6 +1,6 @@
 # MP Play types: Spirit, Water and Frost
 
-- **Status:** Approved 2026-12-22 (rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`: every recommended answer, no veto, no notes)
+- **Status:** Approved 2026-12-22 (rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`: every recommended answer, no veto, no notes). MP.S1 built 2026-12-22; its test holds the wins at 20 seeds, and the 200-seed report holds the lead over the *today* row (D-180).
 - **Planned in:** `docs/research/2026-12-22-affinity-play-types.md` (114 drafts, 6 for each affinity). The owner said yes to planning a first version of three affinities on 2026-12-22. **Decisions:** D-180. **Mock-up:** https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb.
 - **(assumed)** marks a first guess that play can change. **(form)** marks the owner's answer.
 
