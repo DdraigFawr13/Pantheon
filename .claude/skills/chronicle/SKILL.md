@@ -18,8 +18,12 @@ description: Publish the story so far of the owner's Pantheon character as a pho
 
 `uv run -q pantheon chronicle --out docs/playtests/<date>-<slug>.md` gives the `## Turns` section in the write-up's shape. Add the header paragraph (narrator, player, timeline, character) and the `## Findings` above it by hand; the findings are the owner's and the narrator's, never the tool's.
 
+## Write the novel
+
+`uv run -q pantheon chronicle --format novel --out data/novel.md` writes the same timeline as a book in chapters (MEM-05, D-162): the prose only, without dice lines, the player's typed words, Ledger lines, or the sentences that offer odds. It takes `--timeline <prefix>` too. Give the owner the file. The Chronicle page does not show it until M6.S5.
+
 ## Rules
 
 - Read-only: the command opens the save, writes one file and changes no game state.
-- The prose is the narration the engine accepted, so it already passed NAR-04; never edit it in the output.
+- The prose is the narration the engine accepted, so it already passed NAR-04; never edit it in the output. The novel's cuts are the command's, never yours.
 - Nothing from `world/secret/` or `world/sealed/` is in a save's turns, so nothing on the page can leak it (NAR-02). If a turn ever shows such text, stop and report it instead of publishing.
