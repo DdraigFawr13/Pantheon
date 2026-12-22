@@ -1,7 +1,7 @@
 # MF.S6d Written companions
 
 - **Status:** Draft, waits for the owner's answers (form round `questions-written-1`). Nothing is built.
-- **Extends:** `docs/specs/companion.md` (D-170, slice D). Its rules hold here unless this file says otherwise. **Decision number:** D-183, written when the owner has answered.
+- **Extends:** `docs/specs/companion.md` (D-170, slice D). Its rules hold here unless this file says otherwise. **Decision number:** D-184, written when the owner has answered.
 - **(form)** marks what the owner decides; the text follows the recommendation, or a default the owner may veto.
 - **Kept from the owner:** who these people are and what happens to them. This file, the PR and the form say only the shape.
 

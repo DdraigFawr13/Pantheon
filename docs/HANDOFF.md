@@ -31,7 +31,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
-- Do the D-038 clock rates hold in play? MF.S6d (written companions, D-183 reserved, PR #177, `docs/specs/companion-written.md`) waits for round `questions-written-1`, then a slot from the coordinator.
+- Do the D-038 clock rates hold in play? MF.S6d (written companions, D-184 reserved, PR #177, `docs/specs/companion-written.md`) waits for round `questions-written-1`, then a slot from the coordinator.
 - Does run `main`'s novel read as a story (`docs/specs/polish-export.md`, M6.S3)? The owner had not read it when M6 closed (2026-12-22). The owner's phone check of the M6 pages is also open.
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
