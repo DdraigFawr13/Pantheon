@@ -1,4 +1,5 @@
-"""MF.S8a (D-176, ENG-01, ENG-02): one home, bought and grown with coin by the player's own commands."""
+"""MF.S8 (D-176, ENG-01, ENG-02): one home, bought and grown with coin by the player's own commands, the
+housemate who runs a room (S8b), and trouble that shuts one."""
 
 import ast
 import json
@@ -9,15 +10,18 @@ import pytest
 
 from pantheon.engine import home, tools
 from pantheon.engine.calendar import MINUTES_PER_DAY
-from pantheon.engine.state import GameState, RiftRun, replay
+from pantheon.engine.checks import Outcome
+from pantheon.engine.rng import STREAMS, RngStreams
+from pantheon.engine.state import Companion, GameState, Grudge, Hook, RiftRun, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import check_preview
 from pantheon.narrator.assemble import due_material
-from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.app import ledger_lines, offer_choices, offer_terms, settle_offer
 from pantheon.world.loader import _home_problems
 from tests.conftest import WORLD
 from tests.engine import test_magic
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
+from tests.engine.test_trust import deed, next_day, who
 
 ROOT = Path(__file__).resolve().parents[2]
 assert DATA.home is not None
@@ -194,9 +198,9 @@ def test_eng02_only_the_player_spends() -> None:
         for node in ast.parse((ROOT / "src/pantheon/engine/home.py").read_text(encoding="utf-8")).body
         if isinstance(node, ast.FunctionDef)
         and {c.value for c in ast.walk(node) if isinstance(c, ast.Constant)}
-        & {"home_bought", "home_built", "home_sold", "home_named"}
+        & {"home_bought", "home_built", "home_sold", "home_named", "home_repaired", "housemate_joined"}
     }
-    assert spenders == {"buy", "build", "sell", "rename"}
+    assert spenders == {"buy", "build", "sell", "rename", "repair", "answer"}
     source = ROOT / "src/pantheon"
     for path in [*(source / "engine").glob("*.py"), *(source / "narrator").glob("*.py")]:
         used = {
@@ -401,7 +405,423 @@ def test_eng01_sell_asks_then_pays_half() -> None:
     assert sim.state.home is not None and sim.state.home.rooms == []
 
 
+# J5: someone lives there (S8b).
+
+
+def befriended(*rooms: str, word: str = "friendly", tier: int = 1, **kwargs: Any) -> Simulation:
+    """At home with these rooms and a guest room, and Tam known from an earlier turn."""
+    sim = housed(*rooms, "guest_room", **kwargs)
+    call(sim, "introduce_npc", name="Tam", role="rifter", tier=tier, disposition="friendly")
+    if word != "friendly":
+        sim.emit("disposition_changed", {"id": who(sim).id, "npc": "Tam", "from": "friendly", "to": word})
+    return turn(sim)
+
+
+def offered(sim: Simulation, room: str) -> Simulation:
+    call(sim, "offer_housemate", npc="tam", room=room)
+    return turn(sim)
+
+
+def kept(room: str, **kwargs: Any) -> Simulation:
+    """Tam lives there and runs this room."""
+    sim = offered(befriended(room, **kwargs), room)
+    home.answer(sim, yes=True)
+    return turn(sim)
+
+
+def commit(sim: Simulation, story: bool = True) -> Simulation:
+    home.settle(sim, story=story)
+    return sim
+
+
+def left(sim: Simulation) -> list[str]:
+    return [p["reason"] for p in of(commit(sim), "housemate_left")]
+
+
+def test_eng01_offer_housemate() -> None:
+    sim = befriended("workshop")
+    call(sim, "offer_housemate", npc="tam", room="workshop")
+    assert sim.state.home is not None and sim.state.home.housemates == []
+    assert [c for c, _ in offer_choices(sim.state, WORLD)] == ["housemate:yes", "housemate:no"]
+    terms = offer_terms(sim.state, WORLD)["housemate:yes"]
+    assert "workshop" in terms and "+10" in terms and "+5 without Tam" in terms
+    assert "never answer" in "\n".join(home.lines(sim.state, DATA))
+    commit(sim)
+    assert sim.state.housemate_offer is not None  # It waits past the commit of its own turn.
+    said = settle_offer(sim, "housemate:yes")
+    assert "Tam" in said and sim.state.housemate_offer is None
+    assert [(h.npc, h.room) for h in sim.state.home.housemates] == [(who(sim).id, "workshop")]
+    assert any("Tam" in line and "workshop" in line for line in ledger_lines(sim.events, DATA))
+    assert_replays(sim)
+
+
+def test_eng02_only_the_player_welcomes() -> None:
+    """No tool but the offer touches a housemate, and an offer never moves anyone in."""
+    assert [name for name in tools._TOOLS if "housemate" in name] == ["offer_housemate"]
+    sim = offered(befriended("workshop"), "workshop")
+    home.answer(sim, yes=False)
+    assert sim.state.housemate_offer is None and of(sim, "housemate_declined")[0]["reason"] == "refused"
+    assert "nobody" in says(sim, home.answer, True)
+    sim = offered(befriended("workshop"), "workshop")
+    commit(sim, story=False)  # A command is no story turn.
+    assert sim.state.housemate_offer is not None
+    commit(sim)
+    assert sim.state.housemate_offer is None and of(sim, "housemate_declined")[0]["reason"] == "lapsed"
+    assert sim.state.home is not None and sim.state.home.housemates == []
+    assert_replays(sim)
+
+
+def test_eng02_offer_housemate_refusals() -> None:
+    def no(sim: Simulation, room: str = "workshop", npc: str = "Tam") -> str:
+        return refused(sim, "offer_housemate", npc=npc, room=room)
+
+    sim = rich()
+    call(sim, "introduce_npc", name="Tam", role="rifter", tier=1, disposition="friendly")
+    assert "no home" in no(sim)
+    home.buy(sim)
+    home.build(sim, "workshop")
+    assert "guest room" in no(sim)
+    sim = befriended("workshop")
+    assert "not built" in no(sim, "yard") and "not built" in no(sim, "throne_room")
+    assert "guest room" in no(sim, "guest_room")
+    assert "not someone" in no(sim, npc="Nobody")
+    for word in ("neutral", "wary", "hostile"):
+        assert word in no(befriended("workshop", word=word))
+    assert "above" in no(befriended("workshop", tier=3)) and call(
+        befriended("workshop", tier=2), "offer_housemate", npc="Tam", room="workshop"
+    )
+    call(sim, "offer_housemate", npc="Tam", room="workshop")
+    assert "already" in no(sim)
+    assert "one" in no(kept("workshop"))
+
+
+def spoil(sim: Simulation, how: str) -> None:
+    """Make Tam someone who cannot move in, on the state alone."""
+    tam, state = who(sim), sim.state
+    assert state.home is not None and DATA.rival is not None
+    match how:
+        case "betrayal":
+            tam.betrayed = True
+        case "Neutral":
+            tam.disposition, tam.trust = "neutral", 0
+        case "rival":
+            tam.id = DATA.rival.id
+            if state.housemate_offer is not None:
+                state.housemate_offer.npc = tam.id
+        case "grudge":
+            state.grudges.append(
+                Grudge(
+                    id=1,
+                    name="Tam",
+                    person=True,
+                    tier=1,
+                    threat="standard",
+                    cause="fled",
+                    day=0,
+                    returns_on=9,
+                )
+            )
+        case "left behind":
+            state.companion = Companion(npc=tam.id, style="blade", since_day=0, search_until=7)
+        case "lost":
+            tam.gone = True
+        case "shut":
+            state.home.shut = "guest_room"
+        case "Downed":
+            state.downed = True
+
+
+@pytest.mark.parametrize(
+    "how", ["betrayal", "Neutral", "rival", "grudge", "left behind", "lost", "shut", "Downed"]
+)
+def test_eng02_who_may_not_move_in_is_read_at_the_offer_and_at_the_yes(how: str) -> None:
+    sim = befriended("workshop")
+    spoil(sim, how)
+    assert how.lower() in refused(sim, "offer_housemate", npc="Tam", room="workshop").lower()
+    sim = offered(befriended("workshop"), "workshop")
+    spoil(sim, how)
+    assert how.lower() in says(sim, home.answer, True).lower()
+    home.answer(sim, yes=False)  # No is always free.
+    assert sim.state.housemate_offer is None
+
+
+def test_eng04_a_kept_workshop_gives_more() -> None:
+    sim = kept("workshop", profession="herbalist")
+    call(sim, "gather", reason="x")
+    assert ["Workshop", 10] in of(sim, "check_resolved")[0]["bonuses"]
+
+
+def test_eng09_a_kept_herb_bed_gives_more_and_never_past_three() -> None:
+    for held, after in ((0, 2), (1, 3), (2, 3), (3, 3)):
+        sim = kept("herb_bed")
+        change = held - sim.state.inventory.get("healing_tonic", 0)
+        if change:
+            sim.emit("item_changed", {"item": "healing_tonic", "quantity": change, "reason": "set"})
+        rest(sim)
+        assert sim.state.inventory.get("healing_tonic", 0) == after
+
+
+@pytest.mark.parametrize(("days", "more"), [(1, 0), (2, 1), (5, 2), (6, 3)])
+def test_eng09_a_kept_yard_gives_more(days: int, more: int) -> None:
+    assert home.yard_points(kept("yard").state, DATA, days) == more
+
+
+def test_eng09_a_kept_sickroom_costs_less() -> None:
+    sim = kept("sickroom")
+    sim.emit("injury_gained", {"stat": "agility", "amount": 10, "reason": "a fall"})
+    purse = sim.state.purse_cp
+    call(sim, "cure_injury", healer="physician", reason="x")
+    assert purse - sim.state.purse_cp == 2_500
+
+
+def test_eng09_someone_left_behind_runs_nothing() -> None:
+    sim = kept("workshop")
+    spoil(sim, "left behind")
+    assert home.work_bonus(sim.state, DATA) == [("Workshop", 5)] and left(sim) == []
+    assert "left behind" in home.lines(sim.state, DATA)[0]
+
+
+def test_eng09_only_the_room_they_run_gives_more() -> None:
+    sim = kept("workshop")
+    home.build(sim, "yard")
+    assert home.yard_points(sim.state, DATA, 6) == 2 and home.work_bonus(sim.state, DATA) == [
+        ("Workshop", 10)
+    ]
+
+
+def test_eng09_every_room_with_an_effect_gives_more_when_kept() -> None:
+    better = {"work_bonus": 1, "tonics": 1, "training_days": -1, "cure_cost_cp": -1}
+    for room in HOME.rooms:
+        if room.gives == "housemate":
+            assert room.value == room.kept == 0
+        else:
+            assert room.value and room.kept and (room.kept - room.value) * better[room.gives] > 0
+
+
+def test_eng09_housemate_moves_out() -> None:
+    sim = kept("workshop")
+    assert left(sim) == []
+    deed(sim, "harm", "You sold their boots")  # Friendly to Neutral: they stay.
+    assert who(sim).disposition != "wary" and left(sim) == []
+    sim = next_day(sim)
+    sim.emit("disposition_changed", {"id": who(sim).id, "npc": "Tam", "from": "friendly", "to": "wary"})
+    assert left(sim) == ["trust"]
+    assert sim.state.home is not None and sim.state.home.housemates == [] and who(sim)
+    assert any("Tam" in line and "trust" in line for line in ledger_lines(sim.events, DATA))
+    assert home.work_bonus(sim.state, DATA) == [("Workshop", 5)]
+    assert_replays(sim)
+
+    sim = kept("workshop", word="trusted")
+    deed(sim, "betrayal", "You burned their letters")
+    assert left(sim) == ["betrayal"]  # Even while the word itself is still a warm one.
+
+    sim = kept("workshop")
+    said = home.part(sim)
+    assert "Tam" in said and of(sim, "housemate_left")[0]["reason"] == "choice"
+    assert "nobody" in says(sim, home.part)
+
+    sim = kept("workshop")
+    home.sell(sim)
+    assert of(sim, "housemate_left")[0]["reason"] == "sold" and sim.state.home is None and who(sim)
+    assert_replays(sim)
+
+    sim = kept("workshop")
+    who(sim).gone = True  # A companion left behind and never found.
+    assert left(sim) == ["lost"]
+
+
+def test_eng02_selling_closes_an_open_offer() -> None:
+    sim = offered(befriended("workshop"), "workshop")
+    home.sell(sim)
+    assert sim.state.housemate_offer is None and offer_choices(sim.state, WORLD) == []
+
+
+# J6: trouble at the door (S8b).
+
+VISIT = {"description": "Ode came to the door.", "due_condition": "now", "who": "Ode",
+         "wants": "Wants the toll you owe.", "visit": True}  # fmt: skip
+
+
+def troubled(*rooms: str, word: str = "wary", where: str = "home") -> Simulation:
+    """Ode's visit is open, and a later turn has begun at home."""
+    sim = housed(*rooms)
+    call(sim, "introduce_npc", name="Ode", role="toll-man", tier=1, disposition=word)
+    deed(sim, "harm" if word == "wary" else "kindness", "You did something Ode remembers", name="Ode")
+    sim = next_day(sim)
+    if where == "away":
+        sim = away(sim)
+    call(sim, "register_hook", **VISIT)
+    return turn(sim)
+
+
+def rolled(sim: Simulation, outcome: Outcome) -> Simulation:
+    """A plain check this turn that came out as this."""
+    check = call(sim, "request_check", **CHECK)["check_id"]
+    sim.checks[check] = outcome
+    return sim
+
+
+def visit(sim: Simulation) -> Hook:
+    return next(h for h in sim.state.hooks if h.visit)
+
+
+def harm(sim: Simulation) -> dict[str, Any]:
+    return call(sim, "resolve_hook", hook_id=visit(sim).id, reason="Ode broke the shelves", home_harmed=True)
+
+
+def no_harm(sim: Simulation) -> str:
+    reason = refused(sim, "resolve_hook", hook_id=visit(sim).id, reason="Ode broke it", home_harmed=True)
+    assert not visit(sim).resolved
+    return reason
+
+
+def test_eng03_trouble_shuts_a_room() -> None:
+    assert "home" in STREAMS
+    sim = rolled(troubled("workshop", "herb_bed"), Outcome.FAILURE)
+    assert visit(sim).at_home and "home_harmed" in "\n".join(home.lines(sim.state, DATA))
+    others = {k: v for k, v in sim.rng.state().items() if k != "home"}
+    shut = harm(sim)["home_harmed"]
+    assert {k: v for k, v in sim.rng.state().items() if k != "home"} == others  # Its own stream.
+    assert sim.state.home is not None and sim.state.home.shut in ("workshop", "herb_bed")
+    assert HOME.room(sim.state.home.shut).name == shut  # type: ignore[union-attr]
+    line = next(x for x in ledger_lines(sim.events, DATA) if shut in x)
+    assert "1 lsp 7 sp 5 lcp" in line  # A quarter of 70 sp.
+    assert_replays(sim)
+
+
+def test_eng03_which_room_is_the_seeds_choice() -> None:
+    picked = set()
+    for seed in range(1, 13):
+        sim = rolled(troubled("workshop", "herb_bed", "yard"), Outcome.FAILURE)
+        sim.rng = RngStreams.from_seed(seed)
+        picked.add(harm(sim)["home_harmed"])
+    assert picked == {"Workshop", "Herb bed", "Practice yard"}
+
+
+def test_eng02_harm_needs_a_failed_check() -> None:
+    sim = troubled("workshop")
+    assert "failed" in no_harm(sim)
+    for passed in (Outcome.SUCCESS_AT_COST, Outcome.SUCCESS):
+        assert "failed" in no_harm(rolled(troubled("workshop"), passed))
+    call(
+        sim, "resolve_hook", hook_id=visit(sim).id, reason="Ode was paid"
+    )  # It can still close without harm.
+    assert sim.state.home is not None and sim.state.home.shut is None
+
+
+def test_eng02_a_failed_craft_is_not_a_failed_defence() -> None:
+    sim = troubled("workshop")
+    sim.checks["c99"] = Outcome.FAILURE  # What a fight move, a craft or a gather leaves.
+    assert "failed" in no_harm(sim)
+
+
+def test_eng09_a_failed_cast_counts() -> None:
+    spell = test_magic.character("mending_tide")
+    spell.emit("effect_applied", {"kind": "damage", "amount": 9, "source": "hazard:x", "reason": "x"})
+    mend = {"skill": "mending_tide", "purpose": "mend", "target": "self", "stat": "resolve",
+            "challenge_tier": 1}  # fmt: skip
+    cast = call(spell, "cast", **mend)["check_id"]
+    spell.checks[cast] = Outcome.FAILURE
+    assert spell.failed_plainly()
+
+
+def test_eng02_harm_refusals() -> None:
+    def ready(*rooms: str, **kwargs: Any) -> Simulation:
+        return rolled(troubled(*rooms, **kwargs), Outcome.FAILURE)
+
+    assert "trouble" in no_harm(ready("workshop", word="friendly"))  # Help never harms.
+    assert "at home" in no_harm(ready("workshop", where="away"))
+    assert "no open room" in no_harm(ready())
+    sim = ready("workshop", "herb_bed")
+    assert sim.state.home is not None
+    sim.state.home.shut = "herb_bed"
+    assert "already" in no_harm(sim)
+    sim = ready("workshop")
+    home.sell(sim)
+    assert "at home" in no_harm(sim)
+    home.buy(sim)  # Another place: the trouble did not come to its door.
+    home.build(sim, "yard")
+    assert "at home" in no_harm(sim)
+
+
+def shut(sim: Simulation, room: str) -> Simulation:
+    price = home.repair_price(DATA, room)
+    sim.emit("home_harmed", {"room": room, "name": "x", "cost_cp": price})
+    return turn(sim)
+
+
+def test_eng09_a_shut_room_gives_nothing() -> None:
+    sim = kept("workshop")
+    home.build(sim, "yard")
+    assert home.work_bonus(shut(sim, "workshop").state, DATA) == []
+    assert home.yard_points(sim.state, DATA, 6) == 2
+
+
+def test_eng09_a_shut_guest_room_keeps_its_housemate_but_nobody_runs_a_room() -> None:
+    sim = shut(kept("workshop"), "guest_room")
+    assert left(sim) == [] and home.work_bonus(sim.state, DATA) == [("Workshop", 5)]
+    home.repair(sim)
+    assert home.work_bonus(sim.state, DATA) == [("Workshop", 10)]
+
+
+def test_eng01_repair_opens_the_room() -> None:
+    sim = housed("workshop", "yard")
+    assert "nothing" in says(sim, home.repair)
+    sim = shut(sim, "yard")
+    assert "Cinder Ford" in says(away(shut(housed("yard"), "yard")), home.repair)
+    purse, spent = sim.state.purse_cp, sim.state.home.spent_cp  # type: ignore[union-attr]
+    home.repair(sim)
+    assert sim.state.home is not None and sim.state.home.shut is None
+    assert purse - sim.state.purse_cp == 2_250 and sim.state.home.spent_cp == spent  # Repairs earn nothing.
+    assert any("Practice yard" in line for line in ledger_lines(sim.events, DATA))
+    assert_replays(sim)
+    poor = shut(housed("workshop"), "workshop")
+    poor.emit("currency_changed", {"delta_cp": 1_749 - poor.state.purse_cp, "reason": "spent"})
+    assert "costs" in says(poor, home.repair)
+    down = shut(housed("workshop"), "workshop")
+    down.state.downed = True
+    assert "Downed" in says(down, home.repair)
+
+
+def test_eng01_a_repair_is_rounded_up_to_the_copper() -> None:
+    odd = HOME.model_copy(
+        update={"rooms": tuple(r.model_copy(update={"cost_cp": 7_001}) for r in HOME.rooms)}
+    )
+    assert home.repair_price(DATA.model_copy(update={"home": odd}), "workshop") == 1_751
+
+
 # J7 and the words the narrator and the page get.
+
+
+def test_eng10_s8a_homes_load_with_nobody_and_nothing_shut() -> None:
+    old = housed("workshop").state.model_dump(mode="json")
+    del old["housemate_offer"], old["home"]["shut"], old["home"]["housemates"]
+    state = GameState.model_validate(old)
+    assert state.home is not None and state.home.shut is None and state.home.housemates == []
+    assert not Hook(id=1, turn=1, description="x", due_condition="y").at_home
+
+
+def test_nar01_home_line_names_the_housemate_and_the_shut_room() -> None:
+    line = home.lines(kept("workshop").state, DATA)[0]
+    assert "Tam lives there" in line and "+10" in line
+    line = home.lines(shut(kept("workshop"), "workshop").state, DATA)[0]
+    assert "Workshop [workshop] (shut" in line and "+10" not in line
+    assert len(home.lines(housed("workshop").state, DATA)) == 1  # No word of harm with no trouble.
+
+
+def test_mf_s8b_home_screen_shows_who_runs_a_room_and_what_is_shut() -> None:
+    sim = kept("workshop")
+    home.build(sim, "yard")
+    card = home.screen(shut(sim, "yard").state, DATA)
+    assert card is not None and "Tam lives with you" in card["sub"]
+    rooms = {r["name"]: r for r in card["rooms"]}
+    assert rooms["Workshop"]["pill"] == "Tam runs it" and "+5 without Tam" in rooms["Workshop"]["gives"]
+    yard = rooms["Practice yard"]
+    assert yard["pill"] == "shut" and yard["repair"] == "Repair · 2 lsp 2 sp 5 lcp" and yard["off"] == ""
+    assert yard["gives"].startswith("Gives nothing until repaired. Then: 1 extra")
+    assert "Tam lives here and runs the workshop" in rooms["Guest room"]["gives"]
+    gone = home.screen(away(sim).state, DATA)
+    assert gone is not None and "Cinder Ford" in next(r["off"] for r in gone["rooms"] if r["repair"])
 
 
 def test_eng10_old_payloads_have_no_home() -> None:

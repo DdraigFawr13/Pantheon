@@ -219,6 +219,17 @@ def test_screen_says_when_the_character_is_dead(game: Game, tmp_path: Path) -> N
     assert "off = Boolean(screen.dead) ||" in page and "This run is over" in page
 
 
+def test_housemate_on_home_card() -> None:
+    """MF.S8b (D-176): the card draws who runs a room, a shut room and its Repair button from the engine's
+    strings, and the offer to move in is answered by a tap."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    start = html.index("function homeCard(s)")
+    drawn = html[start : html.index("function renderGear(", start)]
+    for part in ("h.sub", "r.pill", "r.gives", "r.off", 'act(r.repair, "Pantheon home: repair", r.off)'):
+        assert part in drawn
+    assert "`Pantheon home: welcome ${o.id.slice(10)}`" in html
+
+
 def test_mf_s6_companion_row_draws_every_field_and_sends_the_order_with_the_move() -> None:
     """D-170: the row, the order buttons, and the entry in People read what the engine fills in."""
     html = TABLE_PAGE.read_text(encoding="utf-8")

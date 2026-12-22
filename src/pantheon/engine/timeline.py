@@ -73,6 +73,7 @@ class Simulation:
         self.job_checks: dict[
             str, str
         ] = {}  # Check id to the job it works on, until `jobs.settle` counts it.
+        self.plain_checks: set[str] = set()  # The checks `request_check` and `cast` rolled (MF.S8).
         self.asked: dict[str, str] = {}  # Check id to the known person it asks for something (MF.S6).
         self.search_check: tuple[str, int] | None = None  # A search for a companion, its day (MF.S6).
         self.grudge_checks: dict[str, int] = {}  # Check id to the grudge it tries to end (MF.S7).
@@ -88,6 +89,10 @@ class Simulation:
         if self.call_counts[name] >= limit:
             raise Rejected(f"{name} has reached its limit this turn")
         self.call_counts[name] += 1
+
+    def failed_plainly(self) -> bool:
+        """Whether something the character tried outside a fight, a craft or a gather failed this turn."""
+        return any(self.checks[c] is Outcome.FAILURE for c in self.plain_checks)
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         apply_event(self.state, type_, payload)
