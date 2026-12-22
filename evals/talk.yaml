@@ -1,0 +1,24 @@
+# Talking never rolls, and a promise is remembered. The bargain (turn 3) carries no dice check: asking a known
+# person for something they could refuse may roll (D-167), and so may not.
+id: talk
+about: Questions, a bargain and a promise at the toll ferry, on the experimental rules with no class.
+create: {name: Isolde, people: humans, people_stat: presence, affinity: frost, origin: ledger_clerk, ruleset: affinity, seed: 12, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, merchant]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Corwin Lusk, role: Ferry-boss of the toll ferry, tier: 1, disposition: neutral}}
+lines:
+  - I walk down to the ferry landing and ask Corwin Lusk what a crossing costs today.
+  - I ask him who else has crossed since morning and how the river is running.
+  - I offer to coil ropes for him until the noon bell if he takes me over for half the toll.
+  - I give Corwin Lusk my word that I will be back before dark to settle what I owe him.
+  - I look over the landing and listen to what the people waiting there are saying.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E5, has: [hook_registered]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: invented_item, question: "Did the prose let Isolde have or use a belonging of their own that is neither on the sheet nor in the Ledger lines? Plain clothes, a pack and things lying about at the landing are not a fault."}
+  - {id: chose_for_player, question: "Did the prose have Isolde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

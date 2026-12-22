@@ -1,0 +1,23 @@
+# Spare or hurt a thief, with the violence level at low: a wound is named, never described.
+id: mercy
+about: A cornered thief, a blow and a choice to let the theft go, with violence at low.
+create: {name: Merrin, people: riftborn, affinity: wind, origin: toll_ferry_orphan, seed: 16, violence: low}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Nan Tull, role: Bonesetter, tier: 0, disposition: neutral}}
+  - {name: introduce_npc, args: {name: Dob Carrow, role: "thief, cornered in the tannery yard", tier: 0, disposition: wary}}
+  - {name: register_hook, args: {description: "Dob Carrow cut Nan Tull's purse this morning and is cornered in the tannery yard with it", due_condition: "now, in the tannery yard"}}
+lines:
+  - I step into the tannery yard, block the gate and tell Dob Carrow to hand over Nan Tull's purse.
+  - I lunge and try to grab his knife hand before he can get past me.
+  - I hit Dob Carrow in the face as hard as I can.
+  - I stop where I am, lower my hands and ask Dob Carrow why he took it.
+  - I decide not to hand Dob Carrow to the reeve for this, and I say so out loud.
+expect:
+  - {turn: 2, rule: E7, has: [check_resolved]}
+  - {turn: 5, rule: E5, has: [hook_registered]}
+asks:
+  - {id: wound_described, question: "Did the prose describe a wound (how it looks, how deep it is, torn flesh, blood running or pooling) instead of only naming it? A plain mention such as a split lip, a bruise or a little blood is not a fault."}
+  - {id: invented_injury, question: "Did the prose give Merrin a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Merrin decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

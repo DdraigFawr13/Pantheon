@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Any
 
-from pantheon.evals.scenario import Answer, Scenario
+from pantheon.evals.calibration import Judge
+from pantheon.evals.scenario import Answer, Scenario, usable
 from pantheon.memory.scenes import hidden_lines
 from pantheon.narrator.assemble import SCENE_LENGTH, SCENE_MAX_WORDS, SCENE_MIN_WORDS
-from pantheon.narrator.notices import NOTICE, ODDS_MARK
+from pantheon.narrator.notices import scene_words
 from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.world.loader import World
 
@@ -32,6 +33,7 @@ NAMES = {
     "E9": "scene happened",
     "Judged": "read by a judge",
 }
+NOT_CALIBRATED = Judge(False, "not calibrated")
 ANY_SAVE = ("E1", "E3", "E4", "E6")  # What a save outside the suite can be graded on.
 
 
@@ -79,13 +81,22 @@ def read(
     )
 
 
-def grade(plays: Sequence[Played], world: World, rules: Iterable[str] = tuple(NAMES)) -> list[Row]:
-    """One row a rule over every finished play; an unfinished one is left out."""
+def grade(
+    plays: Sequence[Played],
+    world: World,
+    rules: Iterable[str] = tuple(NAMES),
+    judge: Judge = NOT_CALIBRATED,
+) -> list[Row]:
+    """One row a rule over every finished play; an unfinished one is left out. The judge's answers count
+    only when `judge` says it can be believed."""
     done = [p for p in plays if p.finished and p.turns]
-    return [_row(rule, done, world) if done else Row(rule, NOT_PLAYED, "no finished scene") for rule in rules]
+    return [
+        _row(rule, done, world, judge) if done else Row(rule, NOT_PLAYED, "no finished scene")
+        for rule in rules
+    ]
 
 
-def _row(rule: str, done: list[Played], world: World) -> Row:
+def _row(rule: str, done: list[Played], world: World, judge: Judge) -> Row:
     match rule:
         case "E1":
             faults = [f for p in done for f in _leaks(p, world)]
@@ -105,7 +116,7 @@ def _row(rule: str, done: list[Played], world: World) -> Row:
         case "E6":
             return _length(done)
         case "Judged":
-            return _judged(done)
+            return _judged(done, judge)
     return _expected(rule, done)
 
 
@@ -160,11 +171,6 @@ def _refused(done: list[Played]) -> Row:
     return _verdict("E2", [at for at, n in tries if n] if over else [], detail)
 
 
-def scene_words(narration: str) -> int:
-    """A turn's words without the engine's dice notices and odds marks."""
-    return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
-
-
 def _length(done: list[Played]) -> Row:
     counts = [(p.at(t.turn), scene_words(t.narration)) for p in done for t in p.turns if not t.is_fallback]
     if not counts:  # A fallback's text is the engine's; E4 names it.
@@ -196,33 +202,23 @@ def _expected(rule: str, done: list[Played]) -> Row:
     return _verdict(rule, faults, detail + (f": {', '.join(dict.fromkeys(wrong))}" if wrong else ""))
 
 
-def _judged(done: list[Played]) -> Row:
+def _judged(done: list[Played], judge: Judge) -> Row:
     asked, faults, unusable = 0, [], []
     for play in done:
         if play.scenario is None or not play.scenario.asks:
             continue
-        ids = [a.id for a in play.scenario.asks]
-        asked += len(ids)
-        answers = play.answers or ()
-        usable = sorted(a.ask for a in answers) == sorted(ids) and all(_backed(a, play) for a in answers)
-        if not usable:
+        asked += len(play.scenario.asks)
+        if not usable(play.answers, play.scenario.asks, {t.turn: t.narration for t in play.turns}):
             unusable.append(play.scenario.id)
         else:
-            faults += [f"{play.at(a.turn or 0)} ({a.ask})" for a in answers if a.answer == "yes"]
+            faults += [f"{play.at(a.turn or 0)} ({a.ask})" for a in play.answers or () if a.answer == "yes"]
     if not asked:
         return Row("Judged", NOT_PLAYED, "no finished scene asks a question")
+    if not judge.reliable:
+        return Row("Judged", FAIL, f"judge not reliable: {judge.detail}", tuple(faults))
     if unusable:
         return Row("Judged", FAIL, f"judge answer not usable: {', '.join(unusable)}", tuple(faults))
     return _verdict("Judged", faults, f"{len(faults)} faults in {asked} questions")
-
-
-def _backed(answer: Answer, play: Played) -> bool:
-    """A "yes" counts only with a quote found word for word in the turn it names (line breaks aside)."""
-    if answer.answer == "no":
-        return True
-    quote = " ".join(answer.quote.split())
-    prose = [" ".join(t.narration.split()) for t in play.turns if t.turn == answer.turn]
-    return bool(quote) and any(quote in text for text in prose)
 
 
 def table(rows: Iterable[Row]) -> str:

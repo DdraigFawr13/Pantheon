@@ -13,7 +13,7 @@ from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
-from pantheon.narrator.assemble import _PROMPT, SCENE_LENGTH, assemble, history_window
+from pantheon.narrator.assemble import _PROMPT, SCENE_AIM, SCENE_LENGTH, assemble, history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import CHECK_MARKER, check_notice
 from pantheon.narrator.validators import prose_problems, strip_action_list
@@ -389,6 +389,26 @@ def test_d052_the_scene_length_has_one_home_and_reaches_both_prompts() -> None:
     state, _ = sworn_state()
     system, messages = assemble(state, WORLD, [], "I hide.")
     assert SCENE_LENGTH in system[0]["text"] and SCENE_LENGTH in messages[-1]["content"]
+
+
+def test_d175_both_prompts_give_a_length_to_aim_for_and_leave_the_character_to_the_player() -> None:
+    assert SCENE_AIM == "250 words"  # The middle of the range; the prompt file holds no number.
+    assert "{{scene_aim}}" in _PROMPT.read_text(encoding="utf-8")
+    state, _ = sworn_state()
+    system, messages = assemble(state, WORLD, [], "I hide.")
+    latest = messages[-1]["content"]
+    assert SCENE_AIM in system[0]["text"] and SCENE_AIM in latest
+    assert "The character belongs to the player" in system[0]["text"]
+    assert "does only what the player typed" in latest
+
+
+def test_d175_the_narrator_is_told_how_long_the_last_scene_ran() -> None:
+    state, _ = sworn_state()
+    long = "word " * 312 + "***Vigor check: likely, success*** (no roll)"
+    _, messages = assemble(state, WORLD, [("I look.", "Short."), ("I run.", long)], "I hide.")
+    assert "[The last scene ran 312 words. Bring this one in near 250 words.]" in messages[-1]["content"]
+    _, messages = assemble(state, WORLD, [], "I hide.")
+    assert "last scene ran" not in messages[-1]["content"]
 
 
 def test_ops04_the_system_prefix_is_cached_and_stable_while_the_sheet_changes() -> None:

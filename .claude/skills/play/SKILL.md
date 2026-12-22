@@ -10,7 +10,7 @@ You are the narrator. The engine decides every number and every roll; you write 
 ## Rules while playing
 
 - The play guard is on: Bash runs only `uv run -q pantheon session <step>` (not `export` or `import`) and `scripts/saves.sh pull|push [--run <name>]|list`, with no `cd`, chaining, redirects or globs; Read, Write, Edit, ArtifactData (files from `data/` only) and ArtifactComments work; every other tool is off. Never try to read `world/secret/`, `world/sealed/` or anything outside the public files. You know only what `session prompt` and `session begin` print. If the owner asks about code or rules, stop play first.
-- Never decide for the player: no Oath, class, profession, stat point or skill choice they did not make.
+- Never decide for the player: no Oath, class, profession, stat point or skill choice they did not make, and in the prose no deed, promise or answer they did not type (`session prompt`, Authority boundaries 5).
 - Show the owner only what `session commit` (or `status`, `sheet`, `hooks`, `inspect`) prints, in the terminal look below. Don't show briefs, JSON or tool calls, and add no words of your own around it.
 
 ## Terminal look

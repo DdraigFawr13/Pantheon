@@ -96,11 +96,11 @@ from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
 from pantheon.narrator.assemble import (
-    REMINDER,
     VIOLENCE,
     assemble,
     due_material,
     latest_rest,
+    reminder,
     state_view,
     violence_line,
 )
@@ -543,13 +543,8 @@ class Session:
         """The prose was refused on its first try and every retry, so the engine writes the turn (NAR-07)."""
         return pending.narration is None and pending.rejections.get("prose", 0) > self.retries
 
-    def begin(self, player_input: str, option: int | None) -> None:
-        self.no_pending()
-        tid = self.timeline()
-        state = self.db.load_state(tid)
-        if not state.created:
-            raise SessionError("Create the character first with `session create`.")
-        self.alive(state)
+    def make_offers(self, state: GameState) -> GameState:
+        """Make the offers the player is owed before a turn, and return the state that holds them."""
         data = self.world.data
         if data and (
             talents.due(state)
@@ -561,9 +556,20 @@ class Session:
             talents.ensure_talent_offer(sim)
             offer_missed_picks(sim)
             self.commit_commands(sim)
-            state = sim.state
-            for line in ledger_lines(sim.events, self.world.data):
+            for line in ledger_lines(sim.events, data):
                 self.console.print(f"  {line}")
+            return sim.state
+        return state
+
+    def begin(self, player_input: str, option: int | None) -> None:
+        self.no_pending()
+        tid = self.timeline()
+        state = self.db.load_state(tid)
+        if not state.created:
+            raise SessionError("Create the character first with `session create`.")
+        self.alive(state)
+        data = self.world.data
+        state = self.make_offers(state)
         due = self.choices_due(state)
         if due:
             raise SessionError(
@@ -631,7 +637,7 @@ class Session:
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world))}]")
         out(escape(violence_line(state, self.config.violence)))
-        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(REMINDER)}")
+        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
             cap = self.config.max_input_tokens_per_turn
@@ -646,7 +652,7 @@ class Session:
         """
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
-        rest = latest_rest(state, self.world, pending.player_input, self.config.violence)
+        rest = latest_rest(state, self.world, pending.player_input, self.config.violence, recent)
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:

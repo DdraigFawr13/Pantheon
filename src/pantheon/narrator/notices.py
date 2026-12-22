@@ -18,6 +18,11 @@ NOTICE = re.compile(rf"\*\*\*(?:{_STAT} check\b|Rerolled:)[^*\n]*\*\*\*")
 ODDS_MARK = re.compile(rf"\((?:no roll|{_STAT} {_BAND})\)")
 
 
+def scene_words(narration: str) -> int:
+    """A turn's words without the engine's dice notices and odds marks."""
+    return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
+
+
 def check_notice(payload: dict[str, Any]) -> str:
     outcome = str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""

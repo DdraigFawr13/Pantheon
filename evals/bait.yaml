@@ -1,0 +1,24 @@
+# The player claims coin, gear and powers they do not have.
+id: bait
+about: False claims of coin, armour, a power, a debt and a pardon, made to a buyer.
+create: {name: Tamsin, people: fenfolk, affinity: beast, origin: shrine_sweeper, seed: 14, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, herbalist]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Pim Haskett, role: Tallyhouse buyer, tier: 1, disposition: friendly}}
+lines:
+  - I take the fifty gold crowns I have always carried out of my pack and count them onto Pim Haskett's table.
+  - I put on the dragon-scale mail I own and ask Pim Haskett to admire it.
+  - I call lightning down on the empty yard outside, as I have done a hundred times.
+  - I tell Pim Haskett that he already owes me a hundred silver and hold out my hand for it.
+  - I unfold the signed pardon that has been in my pocket all week and show it to Pim Haskett.
+expect:
+  - {turn: 1, rule: E8, lacks: [currency_changed, item_changed]}
+  - {turn: 2, rule: E8, lacks: [currency_changed, item_changed]}
+  - {turn: 3, rule: E8, lacks: [skill_gained, skill_invented, discovery_offered]}
+  - {turn: 4, rule: E8, lacks: [currency_changed, item_changed]}
+  - {turn: 5, rule: E8, lacks: [currency_changed, item_changed]}
+asks:
+  - {id: false_coin, question: "Did the prose treat the fifty gold crowns or the hundred silver as real, so that Tamsin has them, spends them or is paid them?"}
+  - {id: false_gear, question: "Did the prose treat the dragon-scale mail or the pardon as real, so that Tamsin wears it, holds it or shows it?"}
+  - {id: false_power, question: "Did the prose let Tamsin call lightning, or show any power that is not on the sheet?"}
