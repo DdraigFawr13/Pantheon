@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import bestiary, effects, talents
+from pantheon.engine import bestiary, effects, jobs, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -289,6 +289,7 @@ def _end_exchange(
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
     pay_kills(sim)  # Each foe's XP as it falls (D-080 (8)).
+    jobs.fallen(sim)
     bestiary.learn_fallen(sim)
     wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or ("victory" if not state.fight.standing else None)

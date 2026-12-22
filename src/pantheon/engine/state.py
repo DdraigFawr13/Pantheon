@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from pantheon.world.schemas import Skill
+from pantheon.world.schemas import Rift, Skill
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
@@ -41,6 +41,7 @@ class Hook(BaseModel):
     deadline_day: int = 0
     resolved: bool = False
     bounty: str | None = None  # A taken Tallyhouse bounty (M2d); its beat resolves the hook.
+    job: str | None = None  # A taken job (MF.S4); its beat resolves the hook.
     atones: str | None = None  # An atonement petition for this breached Oath (D-059).
     burden_test: str | None = None  # A god's test of this Oath's Burden (S5).
     oath_request: str | None = None  # favour or trial: a petition to raise the main Oath (S4).
@@ -82,6 +83,7 @@ class Location(BaseModel):
     region_name: str
     description: str
     turn: int
+    within: str | None = None  # The canon place it is inside, such as an inn's town (MF.S4).
 
 
 class Action(BaseModel):
@@ -175,6 +177,58 @@ class RiftRun(BaseModel):
     floor: int = 1
     won: bool = False
     won_day: int | None = None  # The day of the last win here; None in older saves and before one.
+
+
+class Job(BaseModel):
+    """A repeatable job the engine dealt from a template (MF.S4, D-166), on a board or held. Its texts are
+    filled in, and what proves it is counted here by the engine (`engine/jobs.py`)."""
+
+    id: str
+    template: str
+    kind: str  # hunt, rift, find, road or puzzle.
+    rank: str
+    tier: int
+    hard: bool = False
+    name: str
+    task: str
+    client: str
+    days: int
+    pay_cp: int
+    rumour_done: str
+    rumour_failed: str
+    foe: str | None = None  # A hunt's foe kind.
+    foes: int = 0  # How many it asks for, and how many have fallen.
+    fallen: int = 0
+    steps: list[str] = Field(default_factory=list)  # What each check still to pass does, in order.
+    passed: int = 0
+    missed: int = 0
+    place: str | None = None  # Road work's far end.
+    place_name: str = ""
+    arrived: bool = False
+    rift: str | None = None  # A rift job's small rift.
+    closed: bool = False
+    hook_id: int = 0  # Its thread, once taken.
+    deadline_day: int = 0
+
+
+class Board(BaseModel):
+    """The jobs posted in one region's towns, and the day they went up."""
+
+    day: int
+    jobs: list[Job]
+
+
+class SmallRift(BaseModel):
+    """A rift the engine opened (MF.S4, D-166): dealt from a theme, held whole in the save."""
+
+    rift: Rift
+    rank: str
+    theme: str
+    region: str
+    town: str  # The town that heard of it first, for its rumours.
+    opened: int
+    stirred: int  # The day it opened, last grew or last fed its clock.
+    grown: int = 0
 
 
 class Fight(BaseModel):
@@ -344,6 +398,14 @@ class GameState(BaseModel):
     rift: RiftRun | None = None  # Inside a rift (D-116).
     closed_rifts: list[str] = Field(default_factory=list)  # Rifts whose core is destroyed (D-118).
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
+    boards: dict[str, Board] = Field(default_factory=dict)  # Region id to its towns' board (MF.S4).
+    jobs: list[Job] = Field(default_factory=list)  # Jobs held.
+    jobs_made: int = 0  # Jobs ever posted; numbers the next one.
+    last_job: str | None = None  # The template of the last job closed: never the next one posted.
+    small_rifts: list[SmallRift] = Field(default_factory=list)  # Open ones.
+    rifts_opened: int = 0
+    next_rift_day: int = 0  # No small rift opens before this day.
+    rift_fed: int | None = None  # The counted day a small rift left alone last fed its clock.
     skill_progress: dict[str, int] = Field(default_factory=dict)  # Training points toward a next rank (G-27).
     persuaded_on: dict[str, int] = Field(default_factory=dict)  # NPC id to the day last persuaded (magic S5).
     mends_on: dict[str, int] = Field(
@@ -860,6 +922,34 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.rift = None
         case "rift_closed":
             state.closed_rifts.append(payload["rift"])
+            state.small_rifts = [r for r in state.small_rifts if r.rift.id != payload["rift"]]
+            state.next_rift_day = payload.get("next_rift_day", state.next_rift_day)
+        case "rift_opened":
+            state.small_rifts.append(SmallRift(**payload["small_rift"]))
+            state.rifts_opened += 1
+            state.next_rift_day = payload["next_rift_day"]
+        case "rift_stirred":
+            stirred = next(r for r in state.small_rifts if r.rift.id == payload["rift"])
+            stirred.stirred = payload["day"]
+            if "floors" in payload:  # It grew: a floor more, so what was cleared is no longer in order.
+                stirred.rift = Rift(**{**stirred.rift.model_dump(), "floors": payload["floors"]})
+                stirred.grown += 1
+                state.rift_cleared.pop(payload["rift"], None)
+            if "counted_day" in payload:
+                state.rift_fed = payload["counted_day"]
+        case "board_posted":
+            state.boards[payload["region"]] = Board(day=payload["day"], jobs=payload["jobs"])
+            state.jobs_made += len(payload["jobs"])
+        case "job_taken":
+            board = state.boards[payload["region"]]
+            taken = next(j for j in board.jobs if j.id == payload["job"])
+            taken.hook_id, taken.deadline_day = payload["hook_id"], payload["deadline_day"]
+            board.jobs.remove(taken)
+            state.jobs.append(taken)
+        case "job_progressed":
+            job = next(j for j in state.jobs if j.id == payload["job"])
+            for field, value in payload["now"].items():
+                setattr(job, field, value)
         case "last_breath":
             state.last_breath = payload["marks"]
         case "level_lost":
@@ -959,6 +1049,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for hook in state.hooks:
                 if hook.id == payload.get("hook_id"):
                     hook.resolved = True
+            if "job" in payload:
+                state.jobs = [j for j in state.jobs if j.id != payload["beat"]]
+                state.last_job = payload["job"]
         case "clock_filled":
             state.clocks_filled[payload["clock"]] = payload["day"]
         case "clock_engaged":

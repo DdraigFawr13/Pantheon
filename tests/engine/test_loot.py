@@ -128,17 +128,19 @@ def test_eng09_loot_is_deterministic_for_a_seed() -> None:
     def run() -> list[Any]:
         sim = sworn(seed=9)
         passed_check(sim)
-        apply_tool(sim, "grant_loot", {"source": "bounty:the Tallyhouse", "reason": "the rats"})
+        apply_tool(sim, "grant_loot", {"source": "cache:the rats' nest", "reason": "the rats"})
         return sim.events
 
     assert run() == run()
 
 
-def test_a_bounty_pays_five_to_thirty_silver_at_tier_one() -> None:
+def test_a_bounty_pays_five_to_thirty_silver_at_tier_one_when_its_beat_closes() -> None:
     for seed in range(20):
         sim = sworn(seed=seed)
+        assert apply_tool(sim, "take_bounty", {"bounty_id": "grain_tally"}).accepted
         passed_check(sim)
-        apply_tool(sim, "grant_loot", {"source": "bounty:the Tallyhouse", "reason": "the rats"})
+        beat = {"beat_id": "grain_tally", "outcome": "done", "reason": "the count"}
+        assert apply_tool(sim, "record_beat", beat).accepted  # The engine pays it (D-166).
         paid = events(sim, "currency_changed")[-1]["delta_cp"]
         assert 500 <= paid <= 3000  # 5 to 30 sp at 100 cp to the silver (D-150).
 

@@ -77,6 +77,7 @@ def test_m2d_done_pays_standing_a_rumour_and_engages_the_clock() -> None:
     assert sim.state.standing["tallyhouse"] == DATA.rewards.standing["notable"]
     assert sim.state.beats == {"stair_mouth": "done"}
     assert sim.state.hooks[-1].resolved
+    assert 500 <= result.data["loot"]["coin_cp"] <= 3000  # The engine pays it (D-166).
     assert sim.state.rumours[-1].startswith("The mill over the Sunken Stair is quiet")
     assert (
         "clock_engaged",

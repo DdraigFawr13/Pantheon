@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import random
+import statistics
 import sys
 from pathlib import Path
 
@@ -43,3 +44,26 @@ def test_d134_pacing_sim_tier_two_takes_one_and_a_half_times_tier_one_with_no_ea
     late = sum(r.level_turns[-1] - r.level_turns[-4] for r in runs) / 3
     first = sum(r.tier_two_level_turns[0] for r in runs)
     assert first > 0.8 * late  # Level 11 no longer comes about twice as fast as Levels 8 to 10 (D-134).
+
+
+def test_d166_jobs_and_small_rifts_keep_the_pace_and_a_modest_purse() -> None:
+    _sim()  # jobs_sim imports pacing_sim by name.
+    spec = importlib.util.spec_from_file_location("jobs_sim", ROOT / "scripts" / "jobs_sim.py")
+    assert spec is not None and spec.loader is not None
+    sim = importlib.util.module_from_spec(spec)
+    sys.modules["jobs_sim"] = sim
+    spec.loader.exec_module(sim)
+    data, pattern = load_data(ROOT / "world" / "data"), sys.modules["pacing_sim"].parse_args([])
+
+    def median(*flags: str) -> tuple[float, float]:
+        args, rng = sim.parse_args(list(flags)), random.Random(1)
+        runs = [sim.play(data, args, pattern, rng) for _ in range(300)]
+        coin = [r.run.coin_cp / 100 / (r.turns / sim.TURNS_A_SESSION) for r in runs]
+        return statistics.median(r.turns for r in runs), statistics.median(coin)
+
+    plain, _ = median("--job-every", "0", "--rift-every", "0")
+    both, coin = median()
+    grind, grind_coin = median("--job-every", "0", "--only-rifts")
+    assert abs(both - plain) <= plain * 0.1  # Tier 1 takes as long as it did (D-014).
+    assert grind >= plain * 0.9  # Running nothing but small rifts is no shortcut.
+    assert coin < 25 and grind_coin < 25  # Silver a session; the Stair's prize in each would give 44.

@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, bestiary, rifts, rival, talents, titles
+from pantheon.engine import affinity, arcs, bestiary, jobs, rifts, rival, small_rifts, talents, titles
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -68,10 +68,12 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     if found is None:
         return {}
     rift, floor = found
+    small = small_rifts.find(state, rift.id)
     kinds = [data.foe_of(f) for f in floor.foes]
     return {
         "rift": {
             "name": rift.name,
+            **({"rank": small.rank, "floors": len(rift.floors)} if small else {}),
             "floor": floor.n,
             "floor_name": floor.name,
             "tier": floor.tier,
@@ -345,9 +347,12 @@ def due_material(state: GameState, world: World) -> str:
         ]
     taken = {h.bounty for h in state.hooks if h.bounty}
     board = [b for b in world.data.bounties if b.id not in taken and b.tier <= state.tier + 1]
-    if board and state.offer_resolved:
+    in_town = world.data.jobs is None or jobs.town_of(state, world.data) is not None
+    if board and state.offer_resolved and in_town:
         lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
         lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
+    lines += jobs.lines(state, world.data)
+    lines += small_rifts.lines(state)
     for clock in world.data.clocks:
         value = clock_value(state, world.data, clock.id)
         if value >= clock.segments:

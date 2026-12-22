@@ -7,6 +7,8 @@ from pantheon.engine.loot import victory_loot
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import RequestCheck, _check_request
+from pantheon.world.loader import load_data
+from tests.conftest import WORLD_DIR
 from tests.engine.test_rest_skills_regions import DATA, call, make, refused, turn
 
 STAIR = DATA.rift_of("sunken_stair")
@@ -24,7 +26,7 @@ def test_d117_the_stair_is_canon() -> None:
     assert STAIR is not None and STAIR.affinity == "tide" and STAIR.refill_days == 7
     assert [f.tier for f in STAIR.floors] == [1, 1, 1, 2, 2, 2]  # world/geography.md rule of thumb.
     used = {kind for f in STAIR.floors for kind in f.foes}
-    assert used == {f.id for f in DATA.foes}
+    assert used == {f.id for f in load_data(WORLD_DIR / "data").foes}  # Small rifts' foes are elsewhere.
     assert STAIR.core is not None and STAIR.core.title == "stairbreaker"
     assert STAIR.core.standing == {"tallyhouse": "-slight", "hale": "+notable"}
     assert all(DATA.item_of(i) for f in DATA.foes for i in f.drops)
