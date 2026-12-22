@@ -43,7 +43,7 @@ const READABLE = [/^prompts\/[^/]+$/, /^world\/[^/]+\.md$/, /^data\//, /^\.claud
 // Session steps the play skill uses. `export` and `import` replace or write saves, so only scripts/saves.sh runs them;
 // `invented` lists skills for a canon PR, which is code work. A test checks every step is here or named as refused.
 const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "begin", "tool", "narrate",
-  "commit", "backfill", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "sheet", "hooks",
+  "finish", "commit", "backfill", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "sheet", "hooks",
   "screen", "inspect", "foresee", "reroll", "fuse", "pick", "absorb", "fork", "timelines"]);
 // Tools that read or write no project file.
 const HARMLESS = new Set(["ArtifactComments", "AskUserQuestion", "ToolSearch", "TodoWrite", "TaskCreate", "TaskUpdate",
@@ -109,9 +109,10 @@ function bashAllowed(command) {
     const [flag, joined] = w[n].split(/=(.*)/s);
     if (flag !== "--file" || !(inside(joined ?? w[n + 1]) || "").startsWith("data/")) return false;
   }
-  if (w[i + 2] === "narrate" || w[i + 2] === "screen") {
-    const rel = inside(w[i + 3]);
-    return w.length === i + 4 && rel !== null && rel.startsWith("data/");
+  const paths = { narrate: 1, screen: 1, finish: 2 }[w[i + 2]];
+  if (paths) {
+    const files = w.slice(i + 3);
+    return files.length === paths && files.every((f) => (inside(f) || "").startsWith("data/"));
   }
   return true;
 }

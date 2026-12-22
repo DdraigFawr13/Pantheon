@@ -145,3 +145,16 @@ def test_d157_the_theme_toggle_cycles_auto_light_dark_and_is_remembered() -> Non
     assert html.index("applyTheme(theme);") < html.index("  start();\n})();")  # Set before the first screen.
     # The tokens read data-theme both ways: Light wins over a dark phone, Dark over a light one.
     assert ':root:not([data-theme="light"])' in html and ':root[data-theme="dark"]' in html
+
+
+def test_d160_the_page_starts_a_new_comment_thread_after_ten_moves() -> None:
+    """D-160: the narrator reads the whole thread for each move, so threads stay short. The count is kept
+    beside the thread's id; a thread from before the count existed is left at once."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "const THREAD_MOVES = 10;" in html
+    assert 'Number(localStorage.getItem("pantheon-thread-moves")) || THREAD_MOVES' in html
+    send = html.index("async function send(")
+    body = html[send : html.index('$("own").addEventListener("submit"', send)]
+    assert "if (threadId && threadMoves < THREAD_MOVES)" in body
+    assert body.index("threadMoves = 0;") < body.index("threadMoves += 1;")
+    assert 'localStorage.setItem("pantheon-thread-moves", String(threadMoves))' in body

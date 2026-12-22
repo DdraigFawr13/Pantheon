@@ -371,7 +371,14 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   const RUN_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
   let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false;
   const runInfo = {};
-  try { threadId = localStorage.getItem("pantheon-thread"); } catch {}
+  // The narrator reads a whole comment thread for each move, so a long one slows every turn: after this many
+  // moves the next one starts a new thread (D-160). A thread kept from before the count existed is full.
+  const THREAD_MOVES = 10;
+  let threadMoves = THREAD_MOVES;
+  try {
+    threadId = localStorage.getItem("pantheon-thread");
+    threadMoves = Number(localStorage.getItem("pantheon-thread-moves")) || THREAD_MOVES;
+  } catch {}
 
   function meter(label, value, max, color) {
     const m = el("div", "meter");
@@ -797,7 +804,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, 600000); // Never stuck for good.
     try {
       let result;
-      if (threadId) {
+      if (threadId && threadMoves < THREAD_MOVES) {
         try { result = await comments.sendToClaude({ threadId, text: message }); }
         catch (e) { if (e && e.code === "not_found") threadId = null; else throw e; }
       }
@@ -805,9 +812,14 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
         const target = [$("create"), $("actions"), $("own")].find((n) => n.offsetParent !== null) || $("name");
         const anchor = await comments.anchorFor(target);
         result = await comments.sendToClaude({ anchor, text: message });
+        threadMoves = 0;
       }
       threadId = result.threadId;
-      try { localStorage.setItem("pantheon-thread", threadId); } catch {}
+      threadMoves += 1;
+      try {
+        localStorage.setItem("pantheon-thread", threadId);
+        localStorage.setItem("pantheon-thread-moves", String(threadMoves));
+      } catch {}
       if (sentAt === mine) keepSent();
       status();
     } catch (e) {

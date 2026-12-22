@@ -204,3 +204,19 @@ def test_f21_a_preview_a_talking_turn_and_a_lost_turn_can_be_dropped(game: Game)
     assert "dropped" in game("abandon")[1] and not turn_file.exists()
     turn_file.write_text("{half", encoding="utf-8")
     assert "dropped" in game("abandon")[1] and not turn_file.exists()
+
+
+def test_f21_a_refused_finish_keeps_the_roll_too(game: Game, tmp_path: Path) -> None:
+    """`session finish` (D-160) leaves the turn open when it refuses; backing off still keeps the dice."""
+    game.started()
+    game("begin", "I climb the slick wall")
+    game("tool", "request_check", CLIMB)
+    seen = _roll(game("go")[1])
+    game.prose.write_text(SCENE, encoding="utf-8")
+    calls = tmp_path / "calls.json"
+    calls.write_text(json.dumps([{"name": "suggest_actions", "args": {"actions": []}}]), encoding="utf-8")
+    assert "Nothing was committed" in game("finish", str(game.prose), str(calls))[1]
+    assert _roll(game("abandon")[1]) == seen
+    calls.write_text(json.dumps([{"name": "suggest_actions", "args": json.loads(SUGGEST)}]), encoding="utf-8")
+    assert game("finish", str(game.prose), str(calls))[0] == 0
+    assert [c["outcome"] for c in _logged(game)] == [seen["outcome"]]

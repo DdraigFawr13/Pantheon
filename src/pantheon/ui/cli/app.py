@@ -65,7 +65,6 @@ from pantheon.engine.state import (
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
-from pantheon.llm.anthropic_adapter import AnthropicClient
 from pantheon.llm.client import LLMClient
 from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
@@ -1502,6 +1501,9 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
                 "[red]No API key. Put ANTHROPIC_API_KEY=... in a .env file next to start.bat.[/red]"
             )
             return 1
+        # Imported here: the SDK takes about half of a command's start-up, and session play never calls it.
+        from pantheon.llm.anthropic_adapter import AnthropicClient
+
         client = AnthropicClient(config.narrator_model, config.base_url, config.think)
     rules = rules_for(world, config.permadeath)
     with Database.open(Path(args.db) if args.db else config.db_path) as db:
