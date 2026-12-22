@@ -89,6 +89,9 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         raise Rejected(f"floor {floor.n} is already clear")
     if not state.rift.won:
         raise Rejected(f"no fight has been won on floor {floor.n} yet")
+    last = state.rift_cleared.get(rift.id, {}).get(floor.n)
+    if last is not None and state.rift.won_day is not None and state.rift.won_day <= last:
+        raise Rejected(f"floor {floor.n} has filled again; win a new fight on it first")  # One pay per win.
     sim.emit("rift_floor_cleared", {**_floor_payload(rift, floor), "day": state.day, "reason": reason})
     affinity.rift_floor(sim, rift.affinity)  # The affinity ruleset only (MA.S5).
     paid: dict[str, Any] = {}

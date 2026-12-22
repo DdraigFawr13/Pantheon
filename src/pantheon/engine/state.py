@@ -156,6 +156,7 @@ class RiftRun(BaseModel):
     rift: str
     floor: int = 1
     won: bool = False
+    won_day: int | None = None  # The day of the last win here; None in older saves and before one.
 
 
 class Fight(BaseModel):
@@ -766,6 +767,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.cooldowns = {}
             if state.rift is not None and payload["result"] == "victory":
                 state.rift.won = True
+                state.rift.won_day = state.day
         case "rift_entered":
             state.rift = RiftRun(rift=payload["rift"])
         case "rift_descended":

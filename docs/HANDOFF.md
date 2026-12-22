@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-15. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-22. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -12,12 +12,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed on branch `claude/project-thread-yt1eqp` (draft PR, waits for the owner's yes to merge), 8 are the owner's choices (round `questions-audit-1`). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.
 - 2026-12-15 **M5.S3 cleaner Table page built** (D-157): the ten mock-up changes plus a header Auto/Light/Dark toggle (`pantheon-theme` in localStorage, 44 px tap); tests in `tests/test_table_page.py`; flows checked with the recipe's `flows.cjs` on run ashes. Live once the table thread republishes `main`'s page. Left: the owner's look on the phone (VER-07). Note: full pytest took 122 s on a cloud container (budget 60 s); the 3 new tests only read the page, so the time is elsewhere: find the slow tests (`--durations=10`) next.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Table page fixes** (D-155): a sent Go or move now survives leaving the page (kept in `sessionStorage` until a new screen arrives), and the optional Talent rename card has "Keep this name". Owner-reported in play. `main`'s page republished by the table thread.
 - 2026-12-15 **M5.S2 Full screen button** (D-154): top right of the Table page; hidden where the browser forbids full screen; Back or the button leaves it. Live once the table thread republishes `main`'s page. Left: the owner's one-tap check on Android (VER-07). Next: S3 cleaner look, mock-up first.
-- 2026-12-15 **M5.S1 one Table page for every run** (D-152): `main`'s page shows a run switcher (`game/runs`, each run's screen at `game/<run>`; Switch and New run send `Pantheon run: <name>` / `Pantheon new run: <name>`); `saves.sh pull` writes `data/runs.json`; the play skill's "One Table page for every run" has the table thread's steps. Next: a table thread republishes `main`'s page and plays (confirms comments reach it, D-152 (6)), then S2 Full screen.
 
 ## Next
 

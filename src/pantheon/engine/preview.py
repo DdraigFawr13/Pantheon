@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import Outcome, odds_band
+from pantheon.engine.checks import odds_band
+from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
 from pantheon.engine.tools import check_preview, weave_text
 from pantheon.world.schemas import GameData
@@ -50,7 +51,7 @@ def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     odds = check_preview(state, data, check)
     if odds.shown is not None:
         return odds_band(odds.shown)
-    return "certain" if odds.outcome is Outcome.SUCCESS else "no chance"
+    return "certain" if odds.outcome in CLEAN else "no chance"
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:

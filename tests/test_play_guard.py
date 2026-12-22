@@ -114,6 +114,9 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session tool request_check --file data/tool.json",
         "uv run -q pantheon session backfill",  # M3 (D-086 (4)).
         "uv run -q pantheon session backfill --file data/summary.json",
+        'uv run -q pantheon session begin "I look for a secret door in the sealed hall"',  # D-158.
+        'uv run -q pantheon session create --name Wren --debt "A secret"',
+        "uv run -q pantheon session tool request_check --file=data/tool.json",
         "scripts/saves.sh pull",
         "scripts/saves.sh push",
         "scripts/saves.sh pull --run tier2",  # Named runs (D-149).
@@ -144,6 +147,12 @@ def test_nar02_bash_runs_the_session_steps(guard: Guard, command: str) -> None:
         "uv run pantheon session tool request_check --file world/secret/a.md",
         "uv run pantheon session tool request_check --file data/../world/x.md",
         "uv run pantheon session backfill --file world/secret/a.md",
+        "uv run pantheon session backfill --file=world/x.md",  # D-158: every way argparse takes the flag.
+        "uv run pantheon session backfill --fi world/x.md",
+        "uv run pantheon session backfill --fil=world/x.md",
+        "uv run pantheon session backfill --file data/a.json --file world/x.md",
+        "uv run pantheon session inspect secret",
+        "scripts/saves.sh pull --discard",  # Only the owner gives up turns.
         "uv run pantheon session import data/x.sql",
         "uv run pantheon play",
         "cat world/pantheon.md",
@@ -207,3 +216,21 @@ def test_nar02_the_game_page_takes_files_only_from_the_save_folder(guard: Guard)
 def test_nar02_a_call_the_guard_cannot_read_is_refused(guard: Guard) -> None:
     guard.play()
     assert guard.decision("Bash", raw="not json") == "deny"
+
+
+def test_d158_every_session_step_is_allowed_or_refused_on_purpose(guard: Guard) -> None:
+    """A step added later must be put on the guard's list or named here."""
+    import argparse
+
+    from pantheon.ui.cli.session import add_parser
+
+    sub = argparse.ArgumentParser().add_subparsers()
+    add_parser(sub)
+    session = sub.choices["session"]
+    steps = next(a for a in session._actions if isinstance(a, argparse._SubParsersAction)).choices
+    guard.play()
+    args = {"narrate": " data/a.md", "screen": " data/a.json"}
+    refused = {
+        s for s in steps if guard.denied("Bash", command=f"uv run pantheon session {s}{args.get(s, '')}")
+    }
+    assert refused == {"export", "import", "invented"}

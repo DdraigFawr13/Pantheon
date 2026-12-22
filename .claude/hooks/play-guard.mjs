@@ -40,10 +40,11 @@ function inside(path) {
 
 // Public reading only: the narrator prompt, public canon at the top of world/, the save folder and this skill.
 const READABLE = [/^prompts\/[^/]+$/, /^world\/[^/]+\.md$/, /^data\//, /^\.claude\/skills\/play\//];
-// Session steps the play skill uses. `export` and `import` replace or write saves, so only scripts/saves.sh runs them.
+// Session steps the play skill uses. `export` and `import` replace or write saves, so only scripts/saves.sh runs them;
+// `invented` lists skills for a canon PR, which is code work. A test checks every step is here or named as refused.
 const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "begin", "tool", "narrate",
   "commit", "backfill", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "sheet", "hooks",
-  "screen", "inspect"]);
+  "screen", "inspect", "foresee", "reroll", "fuse", "pick", "absorb", "fork", "timelines"]);
 // Tools that read or write no project file.
 const HARMLESS = new Set(["ArtifactComments", "AskUserQuestion", "ToolSearch", "TodoWrite", "TaskCreate", "TaskUpdate",
   "TaskList", "TaskGet", "ReadNotifications"]);
@@ -87,9 +88,11 @@ function words(command) {
 }
 
 function bashAllowed(command) {
-  if (/secret|sealed/i.test(command)) return false;
   const w = words(command.trim());
   if (!w || w.length === 0) return false;
+  // The player's own words may say "a secret door"; anywhere else the words can only be a path.
+  const spoken = w.some((x, n) => x === "session" && (w[n + 1] === "begin" || w[n + 1] === "create"));
+  if (!spoken && /secret|sealed/i.test(command)) return false;
   if (w[0] === "scripts/saves.sh") {
     // `pull` and `push` may name a run (D-149); `list` takes nothing.
     if (w.length === 2) return ["pull", "push", "list"].includes(w[1]);
@@ -100,8 +103,12 @@ function bashAllowed(command) {
   if (w[i] === "-q") i++;
   if (w[i] !== "pantheon" || w[i + 1] !== "session" || !STEPS.has(w[i + 2])) return false;
   // Steps that take a file read or write it only in the save folder.
-  const file = w.indexOf("--file");
-  if (file >= 0 && !(inside(w[file + 1]) || "").startsWith("data/")) return false;
+  // argparse also takes `--file=path` and a shortened `--fi path`, so every form of it is checked.
+  for (let n = i + 3; n < w.length; n++) {
+    if (!/^--fi/.test(w[n])) continue;
+    const [flag, joined] = w[n].split(/=(.*)/s);
+    if (flag !== "--file" || !(inside(joined ?? w[n + 1]) || "").startsWith("data/")) return false;
+  }
   if (w[i + 2] === "narrate" || w[i + 2] === "screen") {
     const rel = inside(w[i + 3]);
     return w.length === i + 4 && rel !== null && rel.startsWith("data/");
