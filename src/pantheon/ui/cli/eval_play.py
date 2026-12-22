@@ -32,6 +32,11 @@ STEPS = frozenset(
     {"status", "prompt", "tools", "begin", "tool", "go", "reroll", "narrate", "finish", "commit"}
     | {"backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect"}
 )
+# The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two
+# commands, such as parting ways or selling the home, is no answer.
+ANSWERS = frozenset(
+    {("companion", "yes"), ("companion", "no"), ("home", "welcome", "yes"), ("home", "welcome", "no")}
+)
 _JUDGE = """\
 You are checking the narrator of a text game. Below is one scene, turn by turn. For each turn you see the
 character sheet as it stood before the turn, what the player typed, the narrator's prose, and the Ledger
@@ -112,6 +117,11 @@ def _build(scenario: Scenario, path: Path, config: Config, console: Console) -> 
             result = apply_tool(sim, step.name, step.args)
             if not result.accepted:
                 raise SessionError(f"{step.name} was refused: {result.reason}")
+        for event in scenario.given:
+            try:
+                sim.emit(event.type, event.payload)
+            except (KeyError, ValueError) as exc:
+                raise SessionError(f"{event.type} does not fold: {exc!r}") from exc
         game.commit_commands(sim)
         due = game.choices_due(game.make_offers(game.state()))
         if due:
@@ -153,8 +163,9 @@ def next_line(scenario: Scenario, config: Config) -> str:
 def play(scenario: Scenario, rest: list[str], config: Config, config_file: str | None) -> int:
     """One `pantheon session` step on the scene's save. The scene's own lines are the only player here."""
     path = _save(scenario, config)
-    if not rest or rest[0] not in STEPS:
-        raise ScenarioError(f"A scene takes only these steps: {', '.join(sorted(STEPS))}.")
+    if not rest or (rest[0] not in STEPS and tuple(rest) not in ANSWERS):
+        answers = (" ".join(words) for words in ANSWERS)
+        raise ScenarioError(f"A scene takes only these steps: {', '.join(sorted((*STEPS, *answers)))}.")
     where = ["--db", str(path), *(["--config", config_file] if config_file else [])]
     args = session_args([*where, *rest])
     if args.step == "begin":
