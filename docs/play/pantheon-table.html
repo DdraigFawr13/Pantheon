@@ -333,6 +333,19 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .person .why .date { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .person .older summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brass); font: 600 .95rem var(--prose); }
 .person .none { color: var(--muted); font: .95rem/1.45 var(--prose); }
+/* A run's settings (M6.S5): on the new-character form and on the Character tab. */
+.setpick { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.setpick legend { font: .8rem var(--mono); color: var(--muted); padding: 0; margin-bottom: 4px; }
+.setpick .pick { min-height: 44px; }
+.setpick .pick b, .levels b { font-weight: 600; }
+.setpick .pick .pblurb { color: var(--muted); }
+.setpick .hint { margin: 0; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.levels button { min-height: 44px; font: 600 .95rem/1.2 var(--prose); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; }
+.levels button[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; opacity: 1; }
+.setting { display: grid; gap: 6px; font: .95rem/1.45 var(--prose); }
+.setting + .setting { border-top: 1px dashed var(--line); padding-top: 8px; }
+.setting p { margin: 0; }
 /* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
@@ -767,7 +780,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       box.append(d);
     });
     const link = el("a", "elink", "Older turns: every turn in full");
-    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
+    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W#turns"; link.target = "_blank"; link.rel = "noopener";
     box.append(link);
   }
 
@@ -830,11 +843,12 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
+    syncSettings(note, sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
     st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; fitDock(); return; }
-    if (waiting) st.textContent = "The narrator is writing the next scene. This page updates by itself.";
+    if (waiting) st.textContent = settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then reload.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
@@ -872,7 +886,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label) {
@@ -1089,9 +1103,11 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     });
     tale.append(scenes);
     if (story.waiting) tale.append(el("div", "sub owed", story.waiting));
-    const link = el("a", "elink", "Every turn in full");
-    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W"; link.target = "_blank"; link.rel = "noopener";
-    tale.append(link);
+    [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
+      const link = el("a", "elink", text);
+      link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W" + at; link.target = "_blank"; link.rel = "noopener";
+      tale.append(link);
+    });
     box.append(tale);
     const oaths = card("Oaths", "", "What you swore, what it gives, and what it costs you.");
     oaths.append(list((s.oath_list || []).map((o) => {
@@ -1193,7 +1209,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const shards = (s.shards || []).length ? card("Shards", "", "Absorb a shard to grow a skill or affinity. Three fragments fuse into one.") : null;
     if (shards) shards.append(list(s.shards, ""));
     const empty = [...charEmpty, ...(shards ? [] : [["Shards", "absorb one to grow a skill or affinity"]])];
-    box.append(...[purse, items, shards, notYet(empty)].filter(Boolean));
+    box.append(...[purse, items, shards, notYet(empty), s.settings ? settingsCard(s) : null].filter(Boolean));
   }
 
   // The Codex keeps its own sub-tab and search, so a new screen from the game never clears what you typed.
@@ -1261,6 +1277,50 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     listBox.replaceChildren(panel);
   }
 
+  // M6.S5: the two settings, in the player's words (the narrator's own wording is in assemble.py).
+  const DEATHS = [["off", "Reckonings", "Death brings you back at your last shrine, and each time costs more. The fourth death is final."], ["on", "Final death", "The first death is final. The only way on is to go back to an earlier turn."]];
+  const LEVELS = [["low", "Low", "People are hurt and die, but a wound is named, never described."], ["moderate", "Moderate", "Wounds, blood and pain in a plain sentence, then the story moves on."], ["graphic", "Graphic", "Wounds may be described in full where the scene earns it. The fixed content limits still hold."]];
+  function setPick(id, title, rows, value, hint) {
+    const f = el("fieldset", "setpick"); f.id = id; f.dataset.value = value;
+    f.append(el("legend", null, title));
+    rows.forEach(([v, name, text]) => {
+      const b = el("button", "pick"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", String(v === value));
+      b.append(el("b", null, name), el("span", "pblurb", text));
+      b.addEventListener("click", () => { f.dataset.value = v; f.querySelectorAll(".pick").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+      f.append(b);
+    });
+    f.append(el("p", "hint", hint));
+    return f;
+  }
+  function settingsCard(s) {
+    const c = card("Settings"), now = s.settings;
+    const death = DEATHS.find(([v]) => v === (now.permadeath ? "on" : "off")), level = LEVELS.find(([v]) => v === now.violence);
+    const d = el("div", "setting"), dt = el("p"); dt.append(el("b", null, "Death: "), document.createTextNode(`${death[1]}. ${death[2]}`));
+    d.append(dt, el("div", "sub", "Chosen when a run starts. It can't be changed."));
+    const v = el("div", "setting"), row = el("div", "levels"), vt = el("p"), say = el("div", "sub");
+    vt.append(el("b", null, "Violence: "), document.createTextNode(level[2]));
+    row.setAttribute("role", "group"); row.setAttribute("aria-label", "Violence");
+    LEVELS.forEach(([id, name]) => {
+      const b = el("button", null, name); b.type = "button"; b.dataset.v = id;
+      b.addEventListener("click", () => send(`Pantheon set violence: ${id}`, b, `Violence: ${name}`));
+      row.append(b);
+    });
+    say.id = "settings-say";
+    v.append(vt, row, say); c.append(d, v); c.id = "settings-card";
+    return c;
+  }
+  // Runs with every status change, so a tap, a failed send and a closed session all answer on this card.
+  const settingSent = () => sentMsg !== null && sentMsg.startsWith("Pantheon set violence:");
+  function syncSettings(note, blocked) {
+    const card = $("settings-card"); if (!card || !screen) return;
+    const mine = settingSent() ? sentMsg.split(": ")[1] : null, off = Boolean(screen.dead) || busy() || Boolean(screen.in_progress) || sendState !== "available";
+    card.querySelectorAll(".levels button").forEach((b) => {
+      const id = b.dataset.v, on = id === (mine || screen.settings.violence);
+      b.textContent = mine === id ? "Sent ✓" : LEVELS.find(([v]) => v === id)[1];
+      b.setAttribute("aria-pressed", String(on)); b.disabled = off || on;
+    });
+    $("settings-say").textContent = screen.dead ? "This run is over, so its settings stay as they are." : note || (mine ? "Sent. This card changes when the narrator has saved it." : busy() || screen.in_progress ? "Finish this turn first, then you can change it." : blocked || "Tap to change. It counts from your next turn.");
+  }
   function renderCreate(setup) {
     const box = $("create"); box.hidden = false;
     if (box.dataset.ready) return;
@@ -1289,6 +1349,8 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const debt = el("input"); debt.id = "c-debt"; debt.placeholder = "A sum, a favour or a name owed, and to whom";
     const rules = select("c-rules", setup.rulesets || [["classes", "Classes"]]);
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
+    const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
+    const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
     const err = el("p", "err");
     const go = el("button", "primary go", "Begin"); go.type = "button"; go.style.padding = "10px 16px";
     function sync() {
@@ -1314,12 +1376,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
         ...(p.affinities.length > 1 ? [`affinity=${affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
-        ...(rules.value === "affinity" ? ["ruleset=affinity"] : [])];
+        ...(rules.value === "affinity" ? ["ruleset=affinity"] : []),
+        `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, death, violence, err, go);
   }
 
   async function start() {
