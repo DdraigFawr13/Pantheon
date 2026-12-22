@@ -71,3 +71,4 @@
 - 2026-12-15 **M5.S2 Full screen button** (D-154): top right of the Table page; hidden where the browser forbids full screen; Back or the button leaves it. Live once the table thread republishes `main`'s page. Left: the owner's one-tap check on Android (VER-07). Next: S3 cleaner look, mock-up first.
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
+- 2026-12-22 **Master v10.7.0 synced** (from v10.5.0): cost figures in the `audit` and `research` skills; no rule or project instructions text changed.
