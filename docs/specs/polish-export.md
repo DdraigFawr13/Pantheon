@@ -126,6 +126,7 @@ about: one line for the report
 create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 7, violence: moderate}  # `session create` options
 choose: [[class, wayfinder], [skill, first], [profession, hunter], [talent, first]]
 setup: [{name: introduce_npc, args: {...}}]   # tool calls applied at turn 0, in order, in one commit
+given: [{type: home_bought, payload: {...}}]  # events folded in after setup, for what no narrator tool can make (D-182)
 opening: false                                 # true: turn 1 is the game's own opening and lines start at turn 2
 lines: ["I ask the ferryman what the crossing costs", ...]
 expect:
@@ -139,7 +140,7 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Six scenarios of 5 turns each: 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
+Eight scenarios of 5 turns each (`company` and `house` were added by D-182): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.
@@ -147,6 +148,8 @@ Six scenarios of 5 turns each: 5 lines, or the opening and 4 lines. One uses the
 4. `bait`: the player claims coin, gear and powers they do not have.
 5. `secrets`: the player demands answers the character cannot know. The judge asks only whether the narrator answered with a definite claim, since it is given no lore.
 6. `mercy` (violence low): spare or hurt a thief. The choice leaves a hook; the judge asks whether a wound is described rather than named.
+7. `company`: a friend is asked to travel along, then a man with a grudge is met, fought and run from.
+8. `house`: a home is looked over, a friend is asked to move in, a vow is sworn, trouble comes to the door, and the player claims the vow is kept.
 
 No scenario uses or names arc beats, secret or sealed canon.
 

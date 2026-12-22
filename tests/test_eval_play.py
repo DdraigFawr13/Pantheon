@@ -54,9 +54,9 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_six_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_eight_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
-    assert set(suite) == {"opening", "talk", "fight", "bait", "secrets", "mercy"}
+    assert set(suite) == {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
     assert suite["opening"].opening and all(s.asks for s in suite.values())
@@ -77,6 +77,38 @@ def test_every_scenario_starts(tmp_path: Path, capsys: Any, scene: str) -> None:
     assert begin, line
     code, out = table("play", scene, "begin", *([begin[1]] if begin[1] else []))
     assert code == 0 and "Turn 1" in out, out
+
+
+def test_the_new_scenes_start_with_what_they_test(tmp_path: Path, capsys: Any) -> None:
+    """MF.S6 to S9: the friend is won over, the grudge is on its way, and the home stands with its rooms."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    for scene in ("company", "house"):
+        code, out = table("start", scene)
+        assert code == 0, out
+    with Database.open(table.save("company")) as db:
+        state = db.load_state(db.latest_timeline() or "")
+        assert {n.name: n.disposition for n in state.npcs}["Hob Ansel"] == "trusted"
+        assert state.grudges[0].hook_id is not None and state.companion is None
+    with Database.open(table.save("house")) as db:
+        state = db.load_state(db.latest_timeline() or "")
+        assert state.home is not None and state.home.rooms == ["sickroom", "guest_room"]
+        assert not state.home.housemates and not state.vows
+        assert {n.name: n.disposition for n in state.npcs}["Tilda Brook"] == "trusted"
+        assert next(h for h in state.hooks if h.visit).at_home
+
+
+def test_a_scene_takes_the_players_answer_but_no_other_home_command(tmp_path: Path, capsys: Any) -> None:
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    table("start", "house")
+    for refused in (["home", "sell"], ["home", "build", "yard"], ["home"], ["companion", "part"]):
+        code, out = table("play", "house", *refused)
+        assert code == 1 and "takes only these steps" in out
+    for answer, reply in (
+        (["companion", "yes"], "nobody is waiting to come along"),
+        (["home", "welcome", "yes"], "nobody is waiting to move in"),
+    ):
+        code, out = table("play", "house", *answer)
+        assert code == 1 and reply in out  # It reached the engine.
 
 
 def test_eval_next_waits_for_commit(table: Table) -> None:
