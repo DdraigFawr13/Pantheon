@@ -204,6 +204,8 @@ def offer(sim: Simulation, name: str, room_id: str) -> dict[str, Any]:
     person, room_id = trust.known(sim.state, name), room_id.strip().lower()
     if sim.state.housemate_offer is not None:
         raise Rejected("an offer to move in is already open")
+    if sim.state.beast_offer is not None:
+        raise Rejected("a beast's offer waits for the player's answer first")
     _check_housemate(sim, person, room_id)
     room = _room_name(sim.rules.data, room_id)
     sim.emit(

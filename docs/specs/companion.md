@@ -153,7 +153,7 @@ As in the mock-up (`mockups/companion.html`): a companion row above the foes in 
 
 ### Beasts and ally skills (slice C, outline only)
 
-Slice C gets its own short spec and form before it is built. It must settle: the beast's record, name, style and growth (canon: it "levels with the character"); how the 46 live rows that name an ally (47, one of them cut) act on a companion, each mapped or on a story-only list with a reason; and how the player calls on Bulwark, Sworn Edge and Rally, which are choices, not passive effects.
+Slice C has its own short spec, `docs/specs/companion-beasts.md` (draft). It must settle: the beast's record, name, style and growth (canon: it "levels with the character"); how the 46 live rows that name an ally (47, one of them cut) act on a companion, each mapped or on a story-only list with a reason; and how the player calls on Bulwark, Sworn Edge and Rally, which are choices, not passive effects.
 
 ## Slices
 
