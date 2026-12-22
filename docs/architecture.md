@@ -43,7 +43,7 @@ The central decision is how much of the story is authored versus improvised. Thr
 
 ## 3. Turn loop
 
-Every turn runs the same three steps (D-031) on an uncommitted simulation of the state, so model calls never hold a database write lock. `pantheon play` runs them through the API (`narrator/loop.py` `take_turn`); in session play (D-041) the Claude Code session is the narrator and runs each step as a command (`pantheon session begin`, `tool`, `narrate`, `commit`) behind the play guard (D-044). One rule, `turn_tools`, says which tools count at each step for both paths; every call is sent the same tool list, so the model's cache survives (D-031).
+Every turn runs the same three steps (D-031) on an uncommitted simulation of the state, so model calls never hold a database write lock. `pantheon play` runs them through the API (`narrator/loop.py` `take_turn`); in session play (D-041) the Claude Code session is the narrator and runs each step as a command (`pantheon session begin`, `tool`, `narrate`, `commit`, or `finish` for the last three at once, D-160) behind the play guard (D-044). One rule, `turn_tools`, says which tools count at each step for both paths; every call is sent the same tool list, so the model's cache survives (D-031).
 
 ```python
 def take_turn(state, rng_state, recent, player_input, chosen_check=None):

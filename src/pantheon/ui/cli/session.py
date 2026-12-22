@@ -141,6 +141,32 @@ from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
 
 PLAYING = ".playing"
+# Steps after which the player's page may show something new, so they write its data themselves (D-160).
+SCREEN_STEPS = frozenset(
+    [
+        "start",
+        "create",
+        "begin",
+        "tool",
+        "go",
+        "reroll",
+        "finish",
+        "commit",
+        "abandon",
+        "fork",
+        "choose",
+        "swear",
+        "refuse",
+        "trial",
+        "foresee",
+        "use",
+        "equip",
+        "unequip",
+        "fuse",
+        "pick",
+        "absorb",
+    ]
+)
 _RECENT_SHOWN = 2
 
 
@@ -426,15 +452,17 @@ class Session:
     def owed(self, tid: str) -> Owed | None:
         return scenes.owed(self.db, tid, self.world, self.config.scenes_per_chapter)
 
-    def offered(self, pending: Pending, run: Replay) -> tuple[str, ...]:
-        """The tools this step allows, by the same rules as the API loop (D-031)."""
-        if pending.narration is None and run.downed:
+    def offered(self, pending: Pending, run: Replay, *, scribe: bool = False) -> tuple[str, ...]:
+        """The tools this step allows, by the same rules as the API loop (D-031). `scribe` asks for the
+        scribe step's tools before the prose is in, for `finish`."""
+        narrated = scribe or pending.narration is not None
+        if not narrated and run.downed:
             return ()  # The foes' exchange ran by itself (D-039).
         names = turn_tools(
             run.sim.state,
             pending.player_input,
             rolled=pending.chosen_check is not None or bool(run.outcomes),
-            narrated=pending.narration is not None,
+            narrated=narrated,
             checked=bool(run.sim.checks),
             owed=run.owed,
         )
@@ -560,7 +588,7 @@ class Session:
         if fitted.over:
             cap = self.config.max_input_tokens_per_turn
             out(escape(f"[over_budget: still over the {cap}-token cap after trimming; sent as it is.]"))
-        self.next_step(pending, run)
+        self.next_step(pending, run, scribe=True)
 
     def fit(self, pending: Pending, state: GameState) -> budget.Fit:
         """This turn's input below the cached prefix, trimmed to the budget (M3 S3, D-086).
@@ -573,7 +601,9 @@ class Session:
         rest = latest_rest(state, self.world, pending.player_input)
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
-    def next_step(self, pending: Pending, run: Replay) -> None:
+    def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
+        """What to do now. `scribe` adds the scribe step's words before the prose, once a turn, so the
+        prose and every call can go in together with `finish`."""
         out = self.console.print
         if pending.narration is None:
             for type_, payload in run.sim.events:
@@ -608,7 +638,16 @@ class Session:
                 )
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
-            out("Step: write the prose to data/narration.md, then `session narrate data/narration.md`.")
+            after = self.offered(pending, run, scribe=True)
+            if scribe:
+                owed = run.owed if run.owed is not None and run.owed.tool in after else None
+                out(escape(scribe_prompt(after, owed, pending.turn - _RECENT_SHOWN)))
+            out(f"Tools with the prose: {', '.join(after)}.")
+            out(
+                "Step: write the prose to data/narration.md and the scribe step's calls, suggest_actions "
+                'last, to data/calls.json as [{"name": ..., "args": {...}}, ...], then `session finish '
+                "data/narration.md data/calls.json`. It checks both and commits the turn, or changes nothing."
+            )
             return
         owing = run.owed is not None and run.owed.tool in names and not run.sim.summaries
         if run.sim.suggested or "suggest_actions" in pending.dropped_names():
@@ -714,6 +753,15 @@ class Session:
                 "A preview is waiting for the player: `session go` or `session abandon` first."
             )
         run = self.replay(pending)
+        replacing = pending.narration is not None
+        if not self.submit_prose(pending, run, path):
+            return
+        self.save_pending(pending)
+        self.console.print("Prose replaced." if replacing else "Prose accepted.")
+        self.next_step(pending, run)
+
+    def submit_prose(self, pending: Pending, run: Replay, path: Path) -> bool:
+        """Check the prose and set it on the turn; a refusal is counted, saved and printed (NAR-07)."""
         text = strip_action_list(path.read_text(encoding="utf-8")).strip()
         # The engine fills the markers in at commit; they are not the narrator's numbers.
         bare = ODDS_MARKER.sub("", text)
@@ -731,15 +779,67 @@ class Session:
                     f"The prose was refused {self.retries + 1} times (NAR-07). `session commit` now saves "
                     "a fallback turn in the engine's words, or `narrate` once more."
                 )
-            return
-        replacing = pending.narration is not None
+            return False
         pending.narration = place_notices(text, run.sim.events)
-        self.save_pending(pending)
-        self.console.print("Prose replaced." if replacing else "Prose accepted.")
-        self.next_step(pending, run)
+        return True
 
-    def commit(self) -> None:
+    def finish(self, prose: Path, calls_file: Path) -> None:
+        """The prose, every scribe call and the commit in one step, so a turn needs one command after the
+        roll instead of one per call (D-160). All or nothing: the turn file keeps what it held before,
+        plus the refusal counts, until the commit goes through.
+        """
         pending = self.need_pending()
+        if pending.waiting:
+            raise SessionError(
+                "A preview is waiting for the player: `session go` or `session abandon` first."
+            )
+        try:
+            calls = json.loads(calls_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SessionError(f"{calls_file.name} is not JSON: {exc}. Nothing was recorded.") from exc
+        if not isinstance(calls, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("name"), str) and isinstance(c.get("args"), dict)
+            for c in calls
+        ):
+            raise SessionError(
+                f'{calls_file.name} must be a list of {{"name": ..., "args": {{...}}}}. Nothing was recorded.'
+            )
+        run = self.replay(pending)
+        if not self.submit_prose(pending, run, prose):
+            return
+        refused: list[tuple[str, str, Any]] = []
+        for call in calls:
+            name, args = call["name"], call["args"]
+            if name in pending.dropped_names():
+                self.console.print(f"[yellow]{escape(self.dropped_note(name))}[/yellow]")
+                continue
+            names = self.offered(pending, run)
+            if name not in names:
+                refused.append((name, f"not available now. Tools now: {', '.join(names) or 'none'}", None))
+                continue
+            result = apply_tool(run.sim, name, args)
+            if result.accepted:
+                pending.calls.append({"name": name, "args": args})
+            else:
+                refused.append((name, result.reason, args))
+                run = self.replay(pending)  # A refused call must leave nothing behind for the next one.
+        if refused:
+            before = self.need_pending()
+            # Only the first refusal counts (NAR-06): the later ones may follow from it.
+            name, reason, args = refused[0]
+            note = f"Rejected: {reason}." if args is None else self.reject(before, name, reason, args)
+            self.console.print(f"[yellow]{escape(f'{name}: {note}')}[/yellow]")
+            for name, reason, _ in refused[1:]:
+                self.console.print(f"[yellow]{escape(f'{name}: also refused: {reason}.')}[/yellow]")
+            self.console.print(
+                f"Nothing was committed. Fix {calls_file.name} (keep the calls that were not named) and run "
+                "the same `session finish` again."
+            )
+            return
+        self.commit(pending)
+
+    def commit(self, pending: Pending | None = None) -> None:
+        pending = pending or self.need_pending()
         run = self.replay(pending)
         if pending.waiting:
             raise SessionError(
@@ -896,6 +996,25 @@ class Session:
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         if stakes:
             self.console.print(f"  At stake: {escape(str(stakes))}. Nothing has been rolled yet.")
+
+    @property
+    def screen_path(self) -> Path:
+        """The game page's data, rewritten by every step that can change it (D-160)."""
+        return self.db_path.with_name("screen.json")
+
+    def write_screen(self, path: Path) -> None:
+        path.write_text(json.dumps(self.screen(), indent=1), encoding="utf-8")
+
+    def refresh_page(self) -> None:
+        """Write the page's data after a step. The step itself is done, so a failure here only says so."""
+        try:
+            self.write_screen(self.screen_path)
+            pending = self.load_pending()
+        except (SessionError, Rejected) as exc:
+            self.console.print(f"[yellow]The page's data was not refreshed: {escape(str(exc))}.[/yellow]")
+            return
+        if pending is None or pending.waiting:  # Otherwise the narrator is mid-turn: nothing to show yet.
+            self.console.print(f"Page: {self.screen_path.name} is ready to send.")
 
     def screen_version(self, tid: str, events: int) -> str:
         """Changes whenever the player's screen does, so the page knows its move was taken (D-082 (9)).
@@ -1167,7 +1286,7 @@ class Session:
             self.console.print(
                 f"\n[bold]Turn {pending.turn} is in progress[/bold]: {escape(pending.player_input)}"
             )
-            self.next_step(pending, self.replay(pending))
+            self.next_step(pending, self.replay(pending), scribe=True)
             return
         if not last:
             due = self.choices_due(self.db.load_state(tid))
@@ -1923,6 +2042,9 @@ def add_parser(sub: Any) -> None:
     tool.add_argument("--file", help="read the JSON arguments from this file")
     narrate = steps.add_parser("narrate", help="submit the prose, from a file")
     narrate.add_argument("file")
+    finish = steps.add_parser("finish", help="submit the prose and every scribe call, and save the turn")
+    finish.add_argument("file", help="the prose")
+    finish.add_argument("calls", help='a JSON list of {"name": ..., "args": {...}}, suggest_actions last')
     steps.add_parser("commit", help="save the turn and show the options")
     backfill = steps.add_parser("backfill", help="summarise earlier scenes once, one span at a time (M3)")
     backfill.add_argument("--file", help="the JSON summary {span_start, span_end, text} for the owed span")
@@ -2003,7 +2125,15 @@ def run(args: argparse.Namespace, console: Console) -> int:
             raise SessionError("world/data/ is missing.")
         with Database.open(db_path) as db:
             session = Session(db, db_path, world, config, console)
-            _dispatch(session, args)
+            try:
+                _dispatch(session, args)
+            except SessionError:
+                # A refused step can still have saved something to show, such as the Talents `begin` offers.
+                if args.step in SCREEN_STEPS:
+                    session.refresh_page()
+                raise
+            if args.step in SCREEN_STEPS:
+                session.refresh_page()
     except SessionError as exc:
         console.print(f"[red]{escape(str(exc))}[/red]")
         return 1
@@ -2031,6 +2161,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.tool(args.name, args.args, args.file)
         case "narrate":
             session.narrate(Path(args.file))
+        case "finish":
+            session.finish(Path(args.file), Path(args.calls))
         case "commit":
             session.commit()
         case "backfill":
@@ -2070,7 +2202,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
                     f"  {hook.id}. {escape(hook.description)} (due {escape(hook.due_condition)})"
                 )
         case "screen":
-            Path(args.file).write_text(json.dumps(session.screen(), indent=1), encoding="utf-8")
+            session.write_screen(Path(args.file))
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
