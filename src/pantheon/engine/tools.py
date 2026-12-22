@@ -84,7 +84,19 @@ from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data
 from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
-from pantheon.world.schemas import RARITIES, Form, GameData, Item, Purpose, Rarity, Skill, Stat, Trade
+from pantheon.world.schemas import (
+    RARITIES,
+    CannotStand,
+    Cares,
+    Form,
+    GameData,
+    Item,
+    Purpose,
+    Rarity,
+    Skill,
+    Stat,
+    Trade,
+)
 
 SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
@@ -268,6 +280,11 @@ class RememberDeed(_Args):
         description='What the character did, told to the player in one short sentence that starts with "You".'
     )
     how: Literal["saw", "told", "done_to_them"] = Field(description="How this person knows of it.")
+    touches: Literal["cares", "cannot_stand"] | None = Field(
+        default=None,
+        description="Only for the companion, when the deed plainly touches what they care about (a warm "
+        "kind) or can't stand (a cold kind), as the due material names it. It then counts for more.",
+    )
 
 
 class OfferCompanion(_Args):
@@ -280,6 +297,12 @@ class OfferCompanion(_Args):
     style: Literal["blade", "shield", "mender"] = Field(
         description="How they fight, from who they are: blade strikes, shield takes blows meant for the "
         "character, mender heals a little each exchange."
+    )
+    cares: Cares | None = Field(
+        default=None, description="What they care about most, from who they are. Needed the first time."
+    )
+    cannot_stand: CannotStand | None = Field(
+        default=None, description="What they can't stand. Needed the first time."
     )
 
 
@@ -395,7 +418,9 @@ class ResolveHook(_Args):
     hook_id: int = Field(description="The hook's number, as the due material and the way back show it.")
     reason: str = Field(description="How the story settled it, in one line.")
     kept: bool | None = Field(
-        default=None, description="Only for a promise, and required there: whether the character kept it."
+        default=None,
+        description="Required for a promise (whether the character kept it) and for a step of a companion's "
+        "own story (whether it ended well); left out for any other hook.",
     )
     home_harmed: bool = Field(
         default=False,
@@ -1589,12 +1614,13 @@ def _remember_deed(sim: Simulation, args: RememberDeed) -> dict[str, Any]:
         raise Rejected(f"{person.name} has already taken in a deed this turn; keep the one that matters most")
     text = trust.deed_text(args.deed)
     trust.check_deed(person, args.kind, text)
+    touched = companion.touched(sim, person, args.kind, args.touches)
     _count(sim, "remember_deed", trust.MAX_DEEDS_PER_TURN, "at most 3 deeds a turn")
-    return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text)}
+    return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text, *touched)}
 
 
 def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
-    return companion.offer(sim, args.npc, args.style)
+    return companion.offer(sim, args.npc, args.style, args.cares, args.cannot_stand)
 
 
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
@@ -2048,11 +2074,15 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
+    if hook.companion_step:
+        companion.check_step(sim, hook, args.kept)
     if args.home_harmed:
         home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
     if hook.promise:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
+    if hook.companion_step:
+        companion.close_step(sim, hook, kept=bool(args.kept))
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 

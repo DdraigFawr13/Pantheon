@@ -17,6 +17,7 @@ from typing import Any
 from rich.console import Console
 from rich.text import Text
 
+from pantheon.engine import companion
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState
@@ -84,7 +85,9 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
         prologue=by_turn.get(0, []),
         entries=entries,
         open_threads=[h.description for h in state.hooks if not h.resolved],
-        settled_threads=[h.description for h in state.hooks if h.resolved],
+        settled_threads=[
+            h.description for h in state.hooks if h.resolved and not companion.unfinished(state, h)
+        ],
         sheet=sheet_text(state, world),
         tally=tally(events, len(entries)),
     )

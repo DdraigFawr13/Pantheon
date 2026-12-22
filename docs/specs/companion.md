@@ -1,6 +1,6 @@
 # MF.S6 One companion: an ally with their own mind
 
-- **Status:** Approved (owner, 2026-12-22: "Approved with the changes I wrote" on `spec-approval-companion-1`, "Approve" on the mock-up). S6a is built.
+- **Status:** Approved (owner, 2026-12-22: "Approved with the changes I wrote" on `spec-approval-companion-1`, "Approve" on the mock-up). S6a and S6b are built.
 - **Planned in:** D-161 (feature 2 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. **Decisions:** D-170.
 - Items marked **(form)** are the owner's answers. Two differ from the draft: anyone can come *and* a few written people come later (S6d), and strength is a near equal with one more foe, or foes scaled to match.
 
@@ -111,7 +111,7 @@ Proposed; recorded as D-170 on approval.
 | 2 standard, a Tier above | 63 %, 40 HP | 74 %, 43 HP, falls 25 % | 76 %, 56 HP, falls 34 % | 76 %, 59 HP, falls 15 % | 74 %, 44 HP, falls 24 % |
 | All six | 74 %, 5.8 exchanges | 83 %, 5.2 exchanges | 87 %, 6.1 exchanges | 86 %, 5.8 exchanges | 83 %, 5.0 exchanges |
 
-A companion is most worth having against elites, where the odds alone are worst. The policy is a plain player; a good one wins more. There is no Tier 2 row: the balance script cannot build a Tier 2 character.
+With the bond of slice B, a trusted blade wins 86 % over all six, against 83 % without it (same 600 fights a cell, 2026-12-22). A companion is most worth having against elites, where the odds alone are worst. The policy is a plain player; a good one wins more. There is no Tier 2 row: the balance script cannot build a Tier 2 character.
 
 ### Growing fights
 
@@ -119,14 +119,15 @@ A companion is most worth having against elites, where the odds alone are worst.
 
 ### Data: `world/data/companions.yaml`
 
-The numbers live there. `hit` is the percent chance to take 1 hit off the player's target that exchange if it still stands, else off the first standing foe; a foe's guard does not reduce it. `draw` is the percent chance, rolled for each foe that would land a blow, that the blow goes to the companion. `heal` is a percent of the character's max HP, rounded up; it does not act while the character is Downed. The hit chance stays within 5 and 95. `back` neither strikes nor draws. A heavy blow is one whose intent is `heavy`. A `values` list comes in slice B with 6 to 8 of each side (what they care about, what they can't stand): plain labels, shown on the page.
+The numbers live there. `hit` is the percent chance to take 1 hit off the player's target that exchange if it still stands, else off the first standing foe; a foe's guard does not reduce it. `draw` is the percent chance, rolled for each foe that would land a blow, that the blow goes to the companion. `heal` is a percent of the character's max HP, rounded up; it does not act while the character is Downed. The hit chance stays within 5 and 95. `back` neither strikes nor draws. A heavy blow is one whose intent is `heavy`. `values` holds 8 of each side (what they care about, what they can't stand): plain labels, shown on the page.
 
 ### State and events (`engine/companion.py`, `engine/state.py`)
 
-- `GameState.companion: Companion | None` = `{npc, style, since_day, search_until, searched_on, warned}`; being hurt is on the `Npc`. Slice B adds `cares`, `cannot_stand` and the story; for someone already travelling, the narrator sets the two values once. `GameState.companion_offer` holds the open offer; it lapses at the next story turn's commit (never at a command's), is checked again on yes, and is refused while an Oath offer is open.
+- `GameState.companion: Companion | None` = `{npc, style, since_day, search_until, searched_on, warned}`; being hurt is on the `Npc`. Slice B adds `cares`, `cannot_stand` and the story, kept on the `Npc` like being hurt, so parting and coming back changes neither; for someone already travelling, the narrator sets the two values once, with `offer_companion`. `GameState.companion_offer` holds the open offer; it lapses at the next story turn's commit (never at a command's), is checked again on yes, and is refused while an Oath offer is open.
 - **States:** fit, hurt (`hurt_until` is a later day), left behind (`search_until` set: not travelling, no new offer to anyone else, trust and betrayal wait until they are found; `part` gives up the search, which loses them), lost (`Npc.gone`; no offers, deeds, asks or visits). `trust.visitor` also skips the current companion.
 - `Fight.ally: Ally | None` = `{npc, name, style, tier, hits_left, act}`. `fight_started` carries `ally` only when a fit companion is there, so old logs fold unchanged. The Tier is the higher of the person's and the character's.
 - Events: `companion_offered`, `companion_joined`, `companion_declined`, `companion_ordered {act}`, `companion_hit {foe, hits, left}`, `companion_hurt {until}`, `companion_left_behind {until}`, `companion_searched {found}`, `companion_warned {stage}`, `companion_parted {reason}` with reason `choice`, `trust`, `betrayal` or `lost`. `companion_hurt` is kept on the `Npc` (`hurt_until`), so parting and rejoining heals nobody. Hits on foes use `foe_hit` with `source: companion`; healing uses `effect_applied` with `source: companion`.
+- Slice B's events: `companion_values`, `companion_story_dealt {story}` (its id), `companion_step_closed {step, kept, day}`, `companion_bond`; `deed_remembered` gains `touches`.
 - Rolls use a new RNG stream, `companion`, so no other stream shifts (D-022). `from_state` already starts a stream the save lacks.
 - **Order in an exchange** (`combat.resolve_exchange`). The player's move; a Surge's first move returns here and nothing below runs until the second. Then stray, Slip and block as today. If the block is under 100 percent, each foe that would still land a blow is rolled against `draw`; a drawn foe's share comes out of the damage and the companion loses hits. `acting` and `hitters` stay as they are, so retaliate, triggers and Talents do not change. Then the companion's act, in `_end_exchange` after `effects.summoned`, with the player's target passed in; if a draw has just put them down, they do not act. An act that fells the last foe wins the fight; if no foe stands, only `heal` applies. The heal is added to the HP the summary states.
 - A foe the companion fells pays XP, loot and bestiary points as usual, but is not counted in `dropped`, so an Oath's harvest stays for the character's own attacks.
@@ -137,7 +138,7 @@ The numbers live there. `hit` is the percent chance to take 1 hit off the player
 
 ### Tools and commands
 
-- `offer_companion {npc, style}`: offered in the narrator's step after checks have rolled. Refusals as J1.
+- `offer_companion {npc, style, cares, cannot_stand}` (the two values from slice B, needed the first time): offered in the narrator's step after checks have rolled. Refusals as J1.
 - `session companion yes|no|part|<order>`, `session begin --companion <order>`, and `/companion` in `pantheon play`. `fight_move` gains `order` (`strike`, `cover`, `tend`, `back`), refused if the style lacks it; it lasts until changed or the fight ends, and a preview keeps it. The page's three buttons add "; companion: <order>" to the move it sends next, and the narrator passes it on.
 - `request_check` gains `find_companion: true` (`search` already means something hidden) while someone is left behind: Hard, once a day; anything but a failure finds them, hurt. The day after `search_until`, `companion.settle` loses them. No narrator tool can find them without the roll.
 - The narrator reads one `With you:` line: name, word, style, hurt or fit, and any warning.
@@ -148,7 +149,7 @@ As in the mock-up (`mockups/companion.html`): a companion row above the foes in 
 
 ### Hidden stories (slice B)
 
-`world/companions/*.yaml`, loaded as `world/jobs/` is (`world/jobs.py`) and listed in AGENTS.md beside it. A story has an id, the styles and values it fits, and 3 steps, each with a `hook` text and a `way` it can end well. A step opens as a hook with `companion_step`; `resolve_hook` closes it with `kept`. A step that ends badly (`kept: false`) counts as a slight and the story goes on; a bad third step gives no bond. At least 12 stories, and none is dealt twice in a run.
+`world/companions/*.yaml`, loaded as `world/jobs/` is (`world/jobs.py`) and listed in AGENTS.md beside it. A story has an id, the styles and values it fits, and 3 steps, each with a `hook` text and a `way` it can end well. A step opens as a hook with `companion_step`; `resolve_hook` closes it with `kept`. The hook's own words are neutral ("Tam has something of their own to settle"), because the page lists open hooks; only the narrator's material holds the step's text, and the save holds none of it. The engine deals the story that fits the style and most of the two values. If they part, the open step closes and opens again once they have been back for 3 days. A step that ends badly (`kept: false`) counts as a slight and the story goes on; a bad third step gives no bond. At least 12 stories, and none is dealt twice in a run.
 
 ### Beasts and ally skills (slice C, outline only)
 

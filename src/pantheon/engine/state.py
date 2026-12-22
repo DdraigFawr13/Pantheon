@@ -57,6 +57,7 @@ class Hook(BaseModel):
     visit: str | None = None  # help or trouble: `who` came unasked over what they remember (MF.S5).
     day: int | None = None  # The day a visit or a promise was registered.
     grudge: int | None = None  # The foe on its way (MF.S7); the engine closes it.
+    companion_step: int | None = None  # `who`'s own story, this step of it (MF.S6b, `engine/companion.py`).
     tests_vow: int | None = None  # A chance or a temptation about this vow of the player's own (MF.S9).
     at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
 
@@ -85,6 +86,21 @@ class Remembered(BaseModel):
     up: bool
     day: int
     turn: int
+    touches: str = ""  # What a companion cares about or can't stand that made it count more (MF.S6b).
+
+
+class OwnStory(BaseModel):
+    """The hidden story a companion was dealt (MF.S6b). The save holds its id and how each step ended, never
+    its words; the open step is the hook with `companion_step`."""
+
+    id: str
+    ended: list[bool] = Field(default_factory=list)  # Whether each closed step ended well, in order.
+    closed_on: int | None = None  # The day the last step closed.
+
+    @property
+    def bond(self) -> bool:
+        """The third step ended well."""
+        return len(self.ended) == 3 and self.ended[-1]
 
 
 class Npc(BaseModel):
@@ -107,6 +123,10 @@ class Npc(BaseModel):
     warm_today: int = 0
     hurt_until: int | None = None  # Down in a fight as a companion: they fight again from this day (MF.S6).
     gone: bool = False  # A companion left behind and never found.
+    # MF.S6b, on the person so parting and coming back changes neither: ids of the two values, and the story.
+    cares: str = ""
+    cannot_stand: str = ""
+    story: OwnStory | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -146,6 +166,7 @@ class Ally(BaseModel):
     trusted: bool = False
     hits_left: int
     act: str
+    bond: bool = False  # Their first miss of this fight will hit instead (MF.S6b).
 
 
 class Location(BaseModel):
@@ -1294,6 +1315,18 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.clocks_filled[payload["clock"]] = payload["day"]
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
+        case "companion_values":
+            _hold_values(state, payload)
+        case "companion_story_dealt":
+            next(n for n in state.npcs if n.id == payload["npc"]).story = OwnStory(id=payload["story"])
+        case "companion_step_closed":
+            story = next(n for n in state.npcs if n.id == payload["npc"]).story
+            assert story is not None
+            story.ended.append(payload["kept"])
+            story.closed_on = payload["day"]
+        case "companion_bond":
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.ally.bond = False
         case "vow_offered":
             state.vow_offer = Vow(**payload["vow"])
         case "vow_left":
@@ -1323,6 +1356,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for rested in state.vows_kept[-payload["count"] :]:
                 rested.step = payload["step"]
         case "companion_offered":
+            if "cares" in payload:  # Absent from offers made before MF.S6b.
+                _hold_values(state, payload)
             state.companion_offer = CompanionOffer(**{k: payload[k] for k in ("npc", "style", "turn")})
         case "companion_declined":
             state.companion_offer = None
@@ -1364,7 +1399,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             person = next(n for n in state.npcs if n.id == payload["id"])
             person.deeds.append(
                 Remembered(
-                    text=payload["text"], up=payload["size"] > 0, day=payload["day"], turn=payload["turn"]
+                    text=payload["text"],
+                    up=payload["size"] > 0,
+                    day=payload["day"],
+                    turn=payload["turn"],
+                    touches=payload.get("touches", ""),
                 )
             )
             person.trust, person.disposition = payload["trust"], payload["to"]
@@ -1392,6 +1431,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.released.append(payload["id"])
         case _:
             raise ValueError(f"unknown event type: {type_}")
+
+
+def _hold_values(state: GameState, payload: dict[str, Any]) -> None:
+    person = next(n for n in state.npcs if n.id == payload["npc"])
+    person.cares, person.cannot_stand = payload["cares"], payload["cannot_stand"]
 
 
 def replay(events: Iterable[EventRecord], start: GameState | None = None) -> GameState:
