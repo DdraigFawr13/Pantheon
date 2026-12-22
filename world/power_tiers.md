@@ -255,6 +255,8 @@ Crafters work recipes (`world/data/crafts.yaml`): one check with the profession'
 
 Earned for firsts and feats: the first clear of a rift, defeating a foe a tier above, a famous deed. Each gives a small bonus (+2 to a stat, or +5 on one kind of check) and some unlock evolution options. Titles and Standing for public deeds need a **witness**: a person present, evidence carried away, or a Tallyhouse record.
 
+Most titles are hidden until earned: the Ledger watches what a character does and names the deed when it is done. It is its own witness for these. Hidden titles together help any one stat by at most +2 and any one kind of check by at most +5; past that a title is a name and a story. A few rare ones give more: +4 to a stat, or +10 on one kind of check.
+
 ## Experience
 
 XP comes from defeating foes (more for foes above the character's tier, very little for those below), clearing rift floors and closing cores, bounties, and story milestones. Profession XP comes from gathering, crafting and trade. The narrator names the kind of reward; the engine sets the amount.
