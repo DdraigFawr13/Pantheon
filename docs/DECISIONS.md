@@ -1116,8 +1116,8 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-180 MP: play types for Spirit, Water and Frost
 
-- **Status:** Proposed (2026-12-22). Waits on the owner's rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1` (form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Spec `docs/specs/play-types.md`, mock-up https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb (`mockups/play-types.html`).
-- **Decision (proposed):** three new rules (a count built and spent in a fight, one stance at a time, three uses outside fights) and 20 skills that use them, on both rulesets. No stance lowers defence. Spirit opens as a chosen second affinity on the affinity rules. The spec's Decisions list has all seven.
+- **Status:** Accepted (owner, 2026-12-22: took every recommended answer on round `spec-approval-play-types-1`, vetoed no default, approved the spec, and approved the mock-up on `mockup-approval-play-types-1`; form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Not built yet; its numbers are first guesses. Spec `docs/specs/play-types.md`, mock-up https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb (`mockups/play-types.html`).
+- **Decision:** three new rules (a count built and spent in a fight, one stance at a time, three uses outside fights) and 20 skills that use them, on both rulesets. No stance lowers defence: it costs weaker attacks or a kind of move. An outside use gives +15 on one roll or shows each foe's next two intents. Each of the three affinities makes one offer of new Common skills to a character who has it awake. Spirit opens as a chosen second affinity on the affinity rules. The spec's Decisions list has all seven.
 - **Measured** on a throwaway copy at 200 seeds: every fight kit wins at least 77 % of each fight, against 58 % against an elite with no skill. No graded class build holds a new skill, so `role-bars.yaml` stays.
 - **Why:** the owner asked for options and unique play styles in each affinity; new skills alone would reuse the same few effects.
 

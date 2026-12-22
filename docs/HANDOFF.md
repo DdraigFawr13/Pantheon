@@ -19,6 +19,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Next
 
 0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5, S7, S8 (the home, both builds) and S9 (vows) are merged; S6 is in four builds (`docs/specs/companion.md`): S6a and S6b are merged, S6c is next (own spec and form first).
+0. **MP play types for Spirit, Water and Frost** (spec `docs/specs/play-types.md` approved 2026-12-22, D-180, PR #171): 20 skills, three new rules. S1 the count and Frost, S2 stances with Water and Spirit, S3 uses outside fights; a fresh thread each, after MF.S6c builds. Kit policies and patch to copy from: project files `pantheon-plan/tools/play-types/spec/`.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
 0. **Balance: kit2 built** (D-114, owner form kit2): skill changes for the last 11 paths, the sim guards with the skill that defends best, and a class passes when one of its paths reaches the bar for the class's primary role. Before it: kit1 (D-113, 9 paths, fixed bars in `docs/playtests/role-bars.yaml`) and tuning round 1 (D-112). Re-graded at 200 runs (`docs/playtests/roles-2026-12-03-kit2`): every path and class passes, every class wins at least 81 % (Votary lowest); Seer leads Defense, Control and Sustain. Balance now waits on the owner's playtest. Full pytest takes about 80 s here.
@@ -28,7 +29,6 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Open questions
 
-- 2026-12-22 **MP play types for Spirit, Water and Frost** (D-180 Proposed, spec `docs/specs/play-types.md`, PR #171): 20 skills and three new rules in three slices. Waits for the owner on rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`. Nothing is built; MP.S1 starts in a fresh session once approved. All 114 drafts: `docs/research/2026-12-22-affinity-play-types.md`.
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?

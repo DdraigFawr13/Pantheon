@@ -1,8 +1,8 @@
 # MP Play types: Spirit, Water and Frost
 
-- **Status:** Draft 2026-12-22, waiting on the owner's rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`
-- **Planned in:** `docs/research/2026-12-22-affinity-play-types.md` (114 drafts, 6 for each affinity). The owner said yes to planning a first version of three affinities on 2026-12-22. **Decisions:** D-180 (Proposed). **Mock-up:** https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb.
-- **(assumed)** marks a first guess that play can change. **(form)** marks an open question.
+- **Status:** Approved 2026-12-22 (rounds `spec-approval-play-types-1` and `mockup-approval-play-types-1`: every recommended answer, no veto, no notes)
+- **Planned in:** `docs/research/2026-12-22-affinity-play-types.md` (114 drafts, 6 for each affinity). The owner said yes to planning a first version of three affinities on 2026-12-22. **Decisions:** D-180. **Mock-up:** https://claude.ai/artifact/CStwUsJo5LfEuqZkrK8Knb.
+- **(assumed)** marks a first guess that play can change. **(form)** marks the owner's answer.
 
 ## Problem
 
@@ -132,7 +132,7 @@ On the affinity rules nobody has Spirit, and today nobody can: the rite leaves i
 
 ## Decisions
 
-Recorded as D-180, Proposed until the owner approves.
+Recorded as D-180.
 
 1. Three new rules: a count, a stance, and three outside uses.
 2. 20 skills, listed below, on both rulesets: `classes: []`, so they come from skill shards, teachers and offers, never from a class's Ledger offers, as the 11 skills of MA.S3 do (D-140).
@@ -149,7 +149,7 @@ Recorded as D-180, Proposed until the owner approves.
 - **A count that carries between fights:** a full rack before every fight would become the only right way to play.
 - **Spend the whole count at once:** simpler, but it punishes saving up against small foes.
 - **Outside uses as story only:** the skill would then do nothing the engine knows of, and the narrator could forget it (GAME-04).
-- **Spirit from a rare shard in a rift:** keeps it special, but a character would wait many sessions. It fails if the owner wants to try Spirit soon. On the form.
+- **Spirit from a rare shard in a rift:** keeps it special, but a character would wait many sessions. The owner chose creation instead.
 
 ## Risks
 
@@ -271,7 +271,7 @@ One draft PR each, in this order. Each moves `RULES_VERSION` and adds its Ledger
 - **Skills:** Numbing Air, Locked Joints, Hairline, Grow a Fang, All Teeth.
 - **Checks that fail now:** J1, `test_count_chip`; `tests/test_balance_kits.py::test_frost_kits_hold` (20 seeds, under 5 s; if it takes longer, fewer seeds).
 - **Files:** `world/data/{skills,effects,counts}.yaml`, `src/pantheon/world/{schemas,loader}.py`, `engine/{effects,combat,state,version}.py`, `ui/cli/{app,session}.py`, `scripts/balance_sim.py` (`--kits`; the policies are in the scratch copy, below), `docs/playtests/`.
-- **Waits on:** approval of this spec.
+- **Waits on:** MF.S6c, which also changes fights and builds first.
 
 ### MP.S2 Stances, Water and Spirit in fights
 
@@ -297,4 +297,4 @@ One draft PR each, in this order. Each moves `RULES_VERSION` and adds its Ledger
 
 ## Open questions
 
-On the form, each with a recommendation: how Spirit opens, what a stance costs, how much an outside use does, and what older characters get.
+None. The owner settled the four on 2026-12-22: Spirit is chosen as the second affinity of a new character; a stance costs weaker attacks or a kind of move; an outside use gives +15 on one roll or shows each foe's next two intents; each awake affinity of the three makes one offer.
