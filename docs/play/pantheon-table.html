@@ -324,6 +324,14 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .leftoff .lrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .leftoff .lrow button { min-height: 44px; font: 700 .95rem var(--display); letter-spacing: .04em; border-radius: 8px; padding: 0 14px; cursor: pointer; border: 1px solid var(--brass); background: var(--page); color: var(--ink); }
 .leftoff .lrow button.quiet { background: none; border-color: transparent; color: var(--brass); padding: 0 4px; }
+/* One companion (MF.S6): their row in the fight, their orders, and their entry in People. */
+.foe.ally .fname, .foe.ally .pips { color: var(--stam); }
+.foe.ally .intent::before { content: "Next ▸ "; color: var(--stam); }
+.orders { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+.orders button { min-height: 44px; font: 600 .95rem/1.2 var(--prose); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; }
+.orders button[aria-pressed="true"] { border-color: var(--stam); box-shadow: inset 0 0 0 1px var(--stam); }
+.person .with { font: .95rem/1.45 var(--prose); }
+.person .with b { font-weight: 600; }
 /* People who remember you: how each person sees the character, and why. */
 .person { display: grid; gap: 4px; }
 .person .why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -563,7 +571,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
-    if (!blocked && !s.oath_offer) (s.offers || []).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
+    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || o.id.startsWith("companion:")).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer, blocked);
     renderClash(s.oath_clash, groups.length > 0);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
@@ -894,6 +902,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 
   async function send(message, button, label) {
     if (!comments || busy()) return;
+    const told = message.startsWith("Pantheon move:") && orderNow(), text = told ? `${message}; companion: ${told}` : message;
     const mine = (sentAt = screen ? screen.version : 0);
     sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     status("Sending…");
@@ -901,13 +910,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     try {
       let result;
       if (threadId && threadMoves < THREAD_MOVES) {
-        try { result = await comments.sendToClaude({ threadId, text: message }); }
+        try { result = await comments.sendToClaude({ threadId, text }); }
         catch (e) { if (e && e.code === "not_found") threadId = null; else throw e; }
       }
       if (!result) {
         const target = [$("create"), $("actions"), $("own")].find((n) => n.offsetParent !== null) || $("name");
         const anchor = await comments.anchorFor(target);
-        result = await comments.sendToClaude({ anchor, text: message });
+        result = await comments.sendToClaude({ anchor, text });
         threadMoves = 0;
       }
       threadId = result.threadId;
@@ -986,6 +995,28 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
   }
   const words = (o) => Object.entries(o || {});
 
+  // MF.S6: an order for the companion goes along with the next move, so it never adds a wait (D-170).
+  let order = null; // The act tapped, and the screen it was tapped on: a new screen forgets it.
+  function orderNow() { return order && screen && screen.fight && order.version === screen.version ? order.id : null; }
+  function allyRow(a) {
+    const row = el("div", "foe ally"), next = el("span", "intent");
+    row.append(el("span", "fname", a.name), el("span", "pips", "●".repeat(a.hits_left)), el("span", "fmeta", a.style), el("span", "fmeta", a.state));
+    if (!a.orders.length) return row;
+    const orders = el("div", "orders");
+    orders.setAttribute("role", "group"); orders.setAttribute("aria-label", `Tell ${a.name}`);
+    const show = () => {
+      const now = a.orders.find((o) => o.id === orderNow()) || a.orders.find((o) => o.on);
+      next.textContent = now.next;
+      [...orders.children].forEach((b, n) => b.setAttribute("aria-pressed", String(a.orders[n] === now)));
+    };
+    a.orders.forEach((o) => {
+      const b = el("button", null, o.label); b.type = "button";
+      b.addEventListener("click", () => { order = o.on ? null : { id: o.id, version: screen.version }; show(); });
+      orders.append(b);
+    });
+    show(); row.append(next, orders); return row;
+  }
+
   function renderFight(f) {
     // The fight as the engine left it: every foe's intent is shown before the player moves (D-014).
     const box = $("fight"); box.replaceChildren(); box.hidden = !f;
@@ -999,6 +1030,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       const mine = el("div", "foe"); mine.append(el("span", "fname", "You"));
       const c = el("span", "conds"); f.effects.forEach((t) => c.append(el("span", "cond", t))); mine.append(c); box.append(mine);
     }
+    if (f.companion) box.append(allyRow(f.companion));
     (f.foes || []).forEach((foe) => {
       const row = el("div", "foe");
       row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "pips", "●".repeat(foe.hits_left)));
@@ -1133,7 +1165,10 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       const li = el("li", "person"), head = el("div"), deeds = n.why || [];
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
       head.append(el("strong", null, n.name), el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
+      if (n.companion) head.append(el("span", "pill", "With you"));
+      if (n.gone) head.append(el("span", "pill warn", "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
+      (n.companion || []).forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
       const why = (rows) => {
         const box = el("ul", "why");
         rows.forEach((d) => {

@@ -17,6 +17,7 @@ from pantheon.engine import (
     affinity,
     arcs,
     bestiary,
+    companion,
     effects,
     grudges,
     home,
@@ -175,7 +176,12 @@ class RequestCheck(_Args):
     asks: str | None = Field(
         default=None,
         description="A known person's name, when the character asks them for something with this check: "
-        "a favour, a secret, a better deal. How they see the character changes the odds.",
+        "a favour, a secret, a better deal, to come along. How they see the character changes the odds.",
+    )
+    find_companion: bool = Field(
+        default=False,
+        description="True when the check looks for a companion who was left behind: hard, challenge_tier the "
+        "character's own, once a day.",
     )
 
     @property
@@ -256,6 +262,19 @@ class RememberDeed(_Args):
         description='What the character did, told to the player in one short sentence that starts with "You".'
     )
     how: Literal["saw", "told", "done_to_them"] = Field(description="How this person knows of it.")
+
+
+class OfferCompanion(_Args):
+    """A known person would travel with the character from now on; the game asks the player to say yes.
+
+    Only someone Trusted, or Friendly after a request_check this turn with asks naming them that did not fail,
+    and only when they would plausibly leave what they do now. One companion at a time."""
+
+    npc: str = Field(description="The known person's name.")
+    style: Literal["blade", "shield", "mender"] = Field(
+        description="How they fight, from who they are: blade strikes, shield takes blows meant for the "
+        "character, mender heals a little each exchange."
+    )
 
 
 class IntroduceLocation(_Args):
@@ -583,6 +602,10 @@ class FightMove(_Args):
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
+    order: Literal["strike", "cover", "tend", "back"] | None = Field(
+        default=None,
+        description="Only when the player tells their companion what to do; it lasts until changed.",
+    )
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
@@ -851,6 +874,8 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one study a turn")
     if args.job is not None and sim.job_checks:
         raise Rejected("one job check a turn")
+    if args.find_companion:
+        companion.check_search(sim, args.difficulty, args.challenge_tier)
     if args.grudge is not None and sim.grudge_checks:
         raise Rejected("one try a turn to end a grudge")
     rested = home.rested_bonus(sim.state, sim.rules.data, args.trial_hook)
@@ -864,6 +889,11 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if args.study is not None:
         sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
         result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
+    if args.asks is not None:
+        sim.asked[result["check_id"]] = trust.known(sim.state, args.asks).id
+    if args.find_companion:
+        sim.search_check = (result["check_id"], sim.state.day)
+        result["summary"] = companion.search_words(sim, Outcome(result["outcome"]))
     if args.trial_hook is not None:
         sim.trial_checks[args.trial_hook] = result["check_id"]
     sim.flagged_check = sim.flagged_check or bool(args.flags)
@@ -1492,6 +1522,10 @@ def _remember_deed(sim: Simulation, args: RememberDeed) -> dict[str, Any]:
     return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text)}
 
 
+def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
+    return companion.offer(sim, args.npc, args.style)
+
+
 def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     region = data.regions.region_of(args.region)
@@ -1966,6 +2000,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
+    companion.protect(sim.state, [f.name for f in args.foes if f.person])
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],
@@ -2307,12 +2342,16 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
+    if args.order is not None:
+        companion.check_order(sim, args.order)
     woven = None
     price = _skill_cost(state, sim.rules.data, args) if args.skill is not None else (None, 0, 0)
     plain = skill_data(state, sim.rules.data, args.skill)  # A weave never turns a flight into a step.
     if args.weave:
         assert plain is not None
         woven = _weave_cast(sim, plain, args, price[1], price[0])
+    if args.order is not None:  # It costs no move, and a refused move gives no order (D-170).
+        companion.order(sim, args.order)
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
         kind = trait.once_per_fight
@@ -2520,7 +2559,11 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if state.downed:
         raise Rejected("the Downed cannot act")
     item = _held_consumable(state, sim.rules.data, args.item)
+    if args.order is not None:
+        companion.check_order(sim, args.order)
     use_consumable(sim, item)
+    if args.order is not None:
+        companion.order(sim, args.order)
     return {"item": item.id, **resolve_exchange(sim, "item", None, None)}
 
 
@@ -2909,6 +2952,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "resolve_hook": (ResolveHook, _resolve_hook),
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "remember_deed": (RememberDeed, _remember_deed),
+    "offer_companion": (OfferCompanion, _offer_companion),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
     "send_petition": (SendPetition, _send_petition),

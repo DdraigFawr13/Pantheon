@@ -231,7 +231,7 @@ _TABLES = (
 
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
-    "affinity_basics", "jobs", "home",
+    "affinity_basics", "jobs", "companions", "home",
 )
 
 

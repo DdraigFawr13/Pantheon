@@ -19,9 +19,9 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, home, talents, titles
+from pantheon.engine import affinity, companion, home, talents, titles
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
-from pantheon.engine.calendar import date_of, format_date
+from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
 from pantheon.engine.combat import foresee, intent_label
 from pantheon.engine.commands import (
@@ -107,6 +107,7 @@ _HELP = (
     "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
     "home sell (no turn)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
+    "/companion part (or strike, cover, tend, back in a fight) · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
 _NO_LIST = "There is no list outside a fight; type what you do."
@@ -469,6 +470,38 @@ def _exchanges(count: int) -> str:
     return f"{count} exchange{'s' if count != 1 else ''}"
 
 
+def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
+    """One companion's Ledger lines (MF.S6): joining, orders, blows, hurt, search, and why they left."""
+    name = p["name"]
+    match type_:
+        case "companion_offered":
+            return [f"[bold]{name} would travel with you[/bold], as {p['label']}"]
+        case "companion_joined":
+            return [f"[bold]{name} travels with you[/bold], as {p['label']}"]
+        case "companion_declined":
+            return [f"{name} goes their own way" + (": the offer lapsed" if p["reason"] == "lapsed" else "")]
+        case "companion_hit":
+            down = f", {p['left']} left" if p["left"] else " and goes down"
+            return [f"{name} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''} from {p['by']}{down}"]
+        case "companion_hurt":
+            return [f"{name} is hurt, and fights again on {day_and_month(p['until'])}"]
+        case "companion_warned" if p["stage"] == "due":
+            return [f"{name} is no longer sure of you"]
+        case "companion_left_behind":
+            return [f"[bold]{name} is left behind.[/bold] Find them by {day_and_month(p['until'])}"]
+        case "companion_searched":
+            return [f"[bold]{name} is found[/bold]" if p["found"] else f"{name} is not found today"]
+        case "companion_parted":
+            why = {
+                "choice": "you part ways",
+                "trust": "they no longer trust you",
+                "betrayal": "you betrayed them",
+                "lost": "they were never found",
+            }[p["reason"]]
+            return [f"[bold]{name} is gone from your side:[/bold] {why}"]
+    return []  # An order shows on the fight screen.
+
+
 def _hit_reason(p: dict[str, Any]) -> str:
     """Why a hit was more or fewer (magic S3): the element, a pair, or burning."""
     element = {"weak": "weak to {}", "resists": "resists {}"}.get(p.get("element", ""), "")
@@ -639,6 +672,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_grudge_end(p))
             case "npc_introduced":
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
+            case str() if type_.startswith("companion_"):
+                lines += _companion_lines(type_, p, data)
             case "location_introduced":
                 lines.append(f"Found: {p['name']} ({p['region_name']})")
             case "disposition_changed":
@@ -853,6 +888,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     for f in p["foes"]
                 )
                 lines.append(f"[bold]A fight begins:[/bold] {foes}")
+                if p.get("ally"):
+                    grew = "the foes are tougher" if p["tougher"] else "there is one more foe"
+                    lines.append(f"{p['ally']['name']} fights beside you, so {grew}")
             case "creature_learned" if p.get("level"):
                 named = p["name"][:1].upper() + p["name"][1:]
                 lines.append(
@@ -1109,6 +1147,10 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
+    ally = companion.fight_card(state, world.data)
+    if ally is not None:
+        shown = f"{ally['state']}) {ally['next']}" if ally["next"] else f"{ally['state']})"
+        console.print(f"  [green]{escape(ally['name'])}[/green] ({ally['style']}, {shown}")
     if state.downed:
         console.print(f"  [red bold]You are Downed.[/red bold] Last Breaths: {state.last_breath}")
 
@@ -1183,8 +1225,8 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
 
 def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
-    offers gods make on notice (D-059). Ids carry no spaces: `<oath>`, `<oath>:<weapon|shield>`,
-    `refuse:<oath>`."""
+    offers gods make on notice (D-059), then someone's offer to come along (MF.S6). Ids carry no
+    spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1207,6 +1249,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
         else:
             choices.append((oath_id, swear))
         choices.append((f"refuse:{oath_id}", f"Refuse the {oath.name}"))
+    choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
     return choices
 
 
@@ -1244,6 +1287,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
             f"No penalty. {gods[oath.god].name} may offer again after another witnessed deed, "
             f"at most once in {refusal} days."
         )
+    terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
     return terms
 
 
@@ -1269,6 +1313,8 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     data = sim.rules.data
     if choice.startswith("clash:"):
         return settle_clash(sim, choice.removeprefix("clash:"))
+    if choice.startswith("companion:"):
+        return companion.answer(sim, choice == "companion:yes")
     if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
         result = resolve_offer(sim, choice)
         if result["sworn"]:
@@ -1289,6 +1335,17 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     god = next(g.name for g in data.gods if g.id == oath.god)
     taken = f", and take {god}'s {'blade' if pick == 'weapon' else 'shield'}" if pick else ""
     return f"[I swear the {oath.name} to {god}{taken}. Narrate the swearing and what changes.]"
+
+
+def tell_companion(sim: Simulation, word: str) -> str:
+    """The player's word on their companion: yes or no to an offer, part, or an order in a fight. Returns the
+    line the narrator is told, or nothing for an order."""
+    if word in ("yes", "no"):
+        return companion.answer(sim, word == "yes")
+    if word == "part":
+        return companion.part(sim)
+    companion.order(sim, word)
+    return ""
 
 
 def spoken_choice(line: str, state: GameState, world: World) -> str | None:
@@ -1338,6 +1395,7 @@ class Game:
         return Simulation(self.state, rng, self.rules, self.db.last_turn(self.tid) + 1)
 
     def _commit_commands(self, sim: Simulation) -> None:
+        companion.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
@@ -1471,6 +1529,19 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _companion(self, word: str) -> str | None:
+        """`/companion yes|no|part`, or an order for the fight; an order takes no turn (MF.S6)."""
+        sim = self._command_sim()
+        try:
+            text = tell_companion(sim, word)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return None
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        return text or None
+
     def _settle_offer(self, choice: str) -> str | None:
         sim = self._command_sim()
         try:
@@ -1535,6 +1606,8 @@ class Game:
                 self._home(rest.split())
             case "/foresee":
                 self._foresee(rest.strip())
+            case "/companion":
+                return self._companion(rest.strip().lower())
             case _:
                 self.console.print(_HELP)
         return None
