@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.52"  # D-159: extra hits with no element, one-exchange boosts, Injuries leave 1 HP
+RULES_VERSION = "2026.12.53"  # D-164: a hook may name who waits on the player and what they want
 SCHEMA_VERSION = 4

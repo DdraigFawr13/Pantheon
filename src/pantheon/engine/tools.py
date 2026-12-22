@@ -212,7 +212,24 @@ class RegisterHook(_Args):
 
     description: str
     due_condition: str = Field(description="When this should come due, in plain words.")
-    source_choice: str = ""
+    source_choice: str = Field(
+        default="",
+        description="The player's choice that led to it, in a few plain words. The player can read it.",
+    )
+    who: str = Field(
+        default="",
+        max_length=40,
+        description="When a person or group now waits on the player: their name, as the story gives it.",
+    )
+    wants: str = Field(
+        default="",
+        max_length=140,
+        description=(
+            "With who: what they want of the player, one short sentence to the player, such as "
+            '"Wants you to tell her what happened to the sack." The player reads it after a break, so '
+            "write only what the character knows."
+        ),
+    )
     due: str = Field(
         default="",
         description=(
@@ -1681,6 +1698,11 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
         except GateError as exc:
             raise Rejected(str(exc)) from exc
         extra["due"] = args.due.strip()
+    who, wants = args.who.strip(), args.wants.strip()
+    if bool(who) != bool(wants):
+        raise Rejected("who and wants go together: name who waits on the player and what they want")
+    if who:
+        extra |= {"who": who, "wants": wants}
     return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)}
 
 
