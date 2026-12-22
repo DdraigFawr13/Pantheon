@@ -13,7 +13,9 @@ The owner: "Ok do another round of features to add from two blind playtests, 2 i
 
 ## Answer
 
-The owner picks on form round `review-features-1` (form inbox in HANDOFF). Nothing here is approved until then. Ranked by judgement; sizes are estimates.
+**Picked (owner, 2026-12-22, form round `review-features-1`, D-185):** all ten kept, the three contested ones included; none cut. Build ideas 1, 2 and 5 now, the rest after the owner has played. The owner left no written notes. Build order: `docs/roadmap.md`, milestone MF2.
+
+Ranked by judgement; sizes are estimates.
 
 | Rank | Idea | Evidence | Gap in the code (at ef08d3f) | Size |
 |---|---|---|---|---|
@@ -25,7 +27,7 @@ The owner picks on form round `review-features-1` (form inbox in HANDOFF). Nothi
 | 6 | People take a part in a plan | B12 to B13 | Trust moves only a check that `asks` (D-167); prompt line first | Small |
 | 7 | Class evolutions in the Codex | A8 | The Codex lists base classes | Small |
 
-**Contested**, on the form with both sides: the flaw as a paid temptation (both blind reviewers for, adversarial against), rivals' next steps on show (against: game days hardly pass, and it spoils surprises), more people in the home (parked until a home has been lived in).
+**Contested**, on the form with both sides, as ideas 8, 9 and 10 (all kept): the flaw as a paid temptation (both blind reviewers for, adversarial against), rivals' next steps on show (against: game days hardly pass, and it spoils surprises), more people in the home (parked until a home has been lived in).
 
 **Dropped:** marks for failed rolls (pays for failing; it rests on one streak of six), a score with the rival, a page of town gossip, a theory board (the narrator would be the judge), named steps in a bond (trust and companion stories cover it), and a raised companion (the bonded beast, D-181, merged during the round).
 
@@ -33,11 +35,13 @@ The owner picks on form round `review-features-1` (form inbox in HANDOFF). Nothi
 
 ## Defects found
 
-- The page's text box stops at 300 characters with no warning (`docs/play/pantheon-table.html`, `ownText`); both players lost the end of a move. Open.
+All fixed. The text box: PR #182. The double quote: already on `main`. The other seven: PR #183 (D-183), each reproduced by a failing test first.
+
+- The page's text box stops at 300 characters with no warning (`docs/play/pantheon-table.html`, `ownText`); both players lost the end of a move. Fixed in PR #182: it takes 1,000 characters, counts down the last 200 and never cuts.
 - A typed move holding a double quote threw in `showSent` and locked the page until a reload (three times in play B). Already fixed on `main` (`CSS.escape`); not replayed.
-- `register_hook` descriptions are printed to the player ("Consequence noted"), and nothing in the tool's text says so: in play B one gave away who was behind a door. Open.
-- The Character tab still shows a debt after its thread is resolved (B9, B17). Open.
-- Reported by the narrators, not reproduced: `session tools` printing nothing in the middle of a turn; a refused `session finish` exiting 0; a `cast` with `vow` that moved no vow and gave no reason; cooldowns learned only from a refusal; a rift job that points to a rift the engine has no id for.
+- `register_hook` descriptions are printed to the player ("Consequence noted"), and nothing in the tool's text says so: in play B one gave away who was behind a door. Fixed in PR #183.
+- The Character tab still shows a debt after its thread is resolved (B9, B17). Fixed in PR #183.
+- Reported by the narrators, reproduced and fixed in PR #183: `session tools` printing nothing in the middle of a turn; a refused `session finish` exiting 0; a `cast` with `vow` that moved no vow and gave no reason; cooldowns learned only from a refusal; a rift job that points to a rift the engine has no id for.
 
 ## Not searched
 
