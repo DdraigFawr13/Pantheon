@@ -18,7 +18,7 @@ from rich.markup import escape
 from rich.panel import Panel
 
 from pantheon import memory
-from pantheon.config import Config, load_config
+from pantheon.config import Config, ConfigError, load_config
 from pantheon.engine import affinity, talents, titles
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
@@ -374,6 +374,8 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.insert(
             3, f"Talent: {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
         )
+    if state.permadeath:
+        lines.append("Death: final")
     if state.reckonings:
         lines.append(f"Reckonings: {state.reckonings}")
     if state.titles:
@@ -1544,6 +1546,7 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
                 rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
                 sim = Simulation(state, rng, rules, 0)
                 _create_character(sim, ask, console)
+                sim.emit("settings_set", {"permadeath": config.permadeath, "violence": config.violence})
                 db.commit_events(tid, 0, sim.events, rng.state())
             Game(db, tid, world, rules, config, client, ask, console).run()
         except (EOFError, KeyboardInterrupt):
@@ -1729,8 +1732,8 @@ def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClien
         if args.command == "chronicle":
             return _chronicle(args, console)
         return _play(args, console, ask or console.input, client)
-    except SaveError as exc:
-        console.print(f"[red]{exc}[/red]")
+    except (SaveError, ConfigError) as exc:
+        console.print(f"[red]{escape(str(exc))}[/red]")
         return 1
 
 

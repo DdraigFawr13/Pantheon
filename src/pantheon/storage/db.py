@@ -338,6 +338,13 @@ class Database:
                     f" WHERE timeline_id = ? AND {limit} <= ?",
                     (tid, timeline_id, turn),
                 )
+        later = [
+            e["payload"]["violence"]
+            for e in self.events(timeline_id)
+            if e["type"] == "settings_set" and e["turn"] > turn and "violence" in e["payload"]
+        ]
+        if later:  # The level is the player's wish, not part of the story they go back on (ENG-14).
+            self.append_event(tid, turn + 1, "settings_set", {"violence": later[-1]})
         return tid
 
     def append_event(self, timeline_id: str, turn: int, type_: str, payload: dict[str, Any]) -> int:

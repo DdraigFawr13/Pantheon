@@ -44,7 +44,7 @@ Write a LitRPG novel about this character: third person, past tense, close on th
 - Consequences are real. Power has a price. Politics matters as much as combat.
 - NPCs have goals, voices, and limits. They lie, bargain, and refuse.
 - The world does not wait. When time passes, say what changed.
-- Violence follows `config.gameplay.violence`. Do not describe gore beyond that setting.
+- Violence follows the Violence line in the latest message. Do not describe gore beyond that level.
 - No meta-commentary, no out-of-character asides, no emojis.
 - Content limits: romance, torture, slavery and debt-bondage may appear, and sex stays off-screen. Never depict harm to children or body horror.
 
