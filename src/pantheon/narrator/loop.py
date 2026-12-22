@@ -522,10 +522,13 @@ def take_turn(
     sim = Simulation(state, rng, rules, turn)
     sim.said = player_input
     fitted = budget.fit(
-        recent, memory or Memory(), latest_rest(state, world, player_input, violence, recent), max_input
+        recent,
+        memory or Memory(),
+        latest_rest(state, world, player_input, violence, recent, turn=turn),
+        max_input,
     )
     recent = fitted.recent
-    system, messages = assemble(state, world, recent, player_input, violence, memory=fitted.memory)
+    system, messages = assemble(state, world, recent, player_input, violence, memory=fitted.memory, turn=turn)
     run = _Turn(client, sim, max_retries, system)
     run.log += fitted.trimmed
     if fitted.over:

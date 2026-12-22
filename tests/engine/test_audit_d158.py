@@ -84,7 +84,9 @@ def test_mas2_a_taught_skill_keeps_its_own_rarity() -> None:
     sim = turn(sim)
     call(sim, "name_teacher", npc="Ilse Varrow", skills=[row.id], reason="she offers")
     sim.emit("currency_changed", {"delta_cp": 100_000, "reason": "a purse"})
-    call(sim, "train", skill=row.id, days=6, teacher="Ilse Varrow", reason="at the forge")
+    for _ in range(2):  # Six days, three a call.
+        call(sim, "train", skill=row.id, days=3, teacher="Ilse Varrow", reason="at the forge")
+        sim = turn(sim)
     assert row.id in sim.state.skills and sim.state.skill_rarity[row.id] == "uncommon"
 
 

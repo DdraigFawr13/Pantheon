@@ -38,6 +38,7 @@ from pantheon.engine import (
     titles,
     vows,
     wayback,
+    weeks,
 )
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
@@ -164,6 +165,7 @@ from pantheon.ui.cli.app import (
     tell_beast,
     tell_companion,
     trial_name,
+    week_step,
 )
 from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
 from pantheon.world.loader import World, load_world
@@ -189,6 +191,7 @@ SCREEN_STEPS = frozenset(
         "swear",
         "refuse",
         "trial",
+        "week",
         "foresee",
         "companion",
         "beast",
@@ -685,7 +688,7 @@ class Session:
         if backlog > 1:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
-        out(f"[Due: {escape(due_material(state, self.world))}]")
+        out(f"[Due: {escape(due_material(state, self.world, pending.turn))}]")
         out(escape(violence_line(state, self.config.violence)))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
@@ -702,7 +705,9 @@ class Session:
         """
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
-        rest = latest_rest(state, self.world, pending.player_input, self.config.violence, recent)
+        rest = latest_rest(
+            state, self.world, pending.player_input, self.config.violence, recent, turn=pending.turn
+        )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
@@ -1603,6 +1608,27 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def week(self, picks: str, go: bool) -> None:
+        """`session week "<two picks>"`: take a week (MF.S10). With a warning or a cut in store it only says
+        so, until `--go`. Saved before any prose, as a Trial is."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            warns, told = week_step(sim, picks, go)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        for line in warns:
+            self.console.print(line, markup=False, highlight=False)
+        if not told:
+            self.console.print("Nothing changed. To take the week anyway, add --go.")
+            return
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        for line in self.choices_due(sim.state):
+            self.console.print(f"Still to choose: {escape(line)}")
+        self.console.print(f'Next: `session begin "{told}"`', soft_wrap=True, markup=False, highlight=False)
+
     def beast_step(self, words: list[str]) -> None:
         """`session beast yes|no|name <name>|trick <id>|wait|call` (MF.S6c, D-181)."""
         self.no_pending()
@@ -1816,6 +1842,7 @@ class Session:
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
             "home": home.screen(state, data),
+            "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [
                 {
                     "id": k,
@@ -2395,6 +2422,9 @@ def add_parser(sub: Any) -> None:
     omens.add_argument("foe", help="the foe's id on the fight screen, such as f1")
     own = steps.add_parser("vow", help="give up a vow: `vow drop <n>` shows the cost, `yes` does it (MF.S9)")
     own.add_argument("words", nargs="+")
+    week = steps.add_parser("week", help="spend a week on two things, in a town with a job board (D-178)")
+    week.add_argument("picks", help='the two, such as "train lore; work"')
+    week.add_argument("--go", action="store_true", help="take it although it warns of something")
     ally = steps.add_parser("companion", help="answer an offer to come along, part, or give an order (MF.S6)")
     ally.add_argument("word", choices=COMPANION_WORDS)
     pet = steps.add_parser("beast", help="yes, no, name <name>, trick <id>, wait or call (MF.S6c)")
@@ -2537,6 +2567,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.set_violence(args.level)
         case "trial":
             session.trial()
+        case "week":
+            session.week(args.picks, args.go)
         case "foresee":
             session.foresee(args.foe)
         case "companion":
