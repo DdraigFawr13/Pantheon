@@ -1,0 +1,191 @@
+"""M6.S2 (OPS-06, D-162 J3): the test scenes start, and are played blind on their own saves."""
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pantheon.evals.scenario import load_suite
+from pantheon.storage.db import Database
+from pantheon.ui.cli.app import main
+from pantheon.ui.cli.eval_play import STEPS
+from tests.test_session import SUGGEST
+
+ROOT = Path(__file__).parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "evals"
+SCENES = [s.id for s in load_suite(ROOT / "evals")]
+TOLD = (
+    "The Stair went down in one long roar, and dust closed over the light.",
+    "Wren's boots slid on wet planks before they held.",
+    "Hale laughed at the empty palm and shook his head.",
+    "They shook hands over the rope, and Hale said he would wait.",
+    "An eel broke the surface, thrashing, and went under the hull.",
+)
+PROSE = "Hale nodded at the water and went on coiling rope."
+
+
+class Table:
+    def __init__(self, tmp_path: Path, capsys: Any, suite: Path) -> None:
+        self.root, self.capsys, self.suite = tmp_path, capsys, suite
+        self.config = tmp_path / "config.toml"
+        self.config.write_text(f'[paths]\ndata_dir = "{(tmp_path / "data").as_posix()}"\n', encoding="utf-8")
+
+    def __call__(self, *args: str) -> tuple[int, str]:
+        self.capsys.readouterr()
+        code = main(["eval", "--config", str(self.config), "--suite", str(self.suite), *args])
+        return code, self.capsys.readouterr().out
+
+    def save(self, scene: str) -> Path:
+        return self.root / "data" / "eval" / scene / "pantheon.db"
+
+    def turn(self, scene: str, prose: str = PROSE) -> None:
+        """Commit the turn in progress."""
+        text, calls = self.root / "narration.md", self.root / "calls.json"
+        text.write_text(prose, encoding="utf-8")
+        calls.write_text(json.dumps([{"name": "suggest_actions", "args": json.loads(SUGGEST)}]), "utf-8")
+        code, out = self("play", scene, "finish", str(text), str(calls))
+        assert code == 0 and "Not accepted" not in out and "Nothing was committed" not in out, out
+
+
+@pytest.fixture
+def table(tmp_path: Path, capsys: Any) -> Table:
+    return Table(tmp_path, capsys, FIXTURES)
+
+
+def test_the_suite_is_the_six_scenes_of_five_turns() -> None:
+    suite = {s.id: s for s in load_suite(ROOT / "evals")}
+    assert set(suite) == {"opening", "talk", "fight", "bait", "secrets", "mercy"}
+    assert {s.turns for s in suite.values()} == {5}
+    assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
+    assert suite["opening"].opening and all(s.asks for s in suite.values())
+    assert {e.rule for s in suite.values() for e in s.expect} == {"E5", "E7", "E8", "E9"}
+
+
+@pytest.mark.parametrize("scene", SCENES)
+def test_every_scenario_starts(tmp_path: Path, capsys: Any, scene: str) -> None:
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    code, out = table("start", scene)
+    assert code == 0, out
+    with Database.open(table.save(scene)) as db:
+        tid = db.latest_timeline()
+        assert tid is not None and db.last_turn(tid) == 0
+        assert {e["turn"] for e in db.events(tid)} == {0}  # Nothing in the setup counts as a turn's event.
+    line = table("next", scene)[1].strip()
+    begin = re.fullmatch(rf'eval play {scene} begin(?: "(.+)")?', line)
+    assert begin, line
+    code, out = table("play", scene, "begin", *([begin[1]] if begin[1] else []))
+    assert code == 0 and "Turn 1" in out, out
+
+
+def test_eval_next_waits_for_commit(table: Table) -> None:
+    assert table("next", "ferry")[0] == 1  # Not started yet.
+    assert table("start", "ferry")[0] == 0
+    lines = load_suite(FIXTURES)[0].lines
+    assert table("next", "ferry")[1].strip() == "eval play ferry begin"  # The game's own opening.
+    for turn, line in enumerate(["", *lines], start=1):
+        code, out = table("play", "ferry", "begin", *([line] if line else []))
+        assert code == 0, out
+        assert table("next", "ferry")[1].strip() == "Commit the turn first."
+        table.turn("ferry", TOLD[turn - 1])
+        shown = table("next", "ferry")[1].strip()
+        assert shown == (
+            f'eval play ferry begin "{lines[turn - 1]}"' if turn < 5 else "Done. Every line is played."
+        )
+        assert not any(later in shown for later in lines[turn:])  # Only the next one.
+    code, out = table("play", "ferry", "begin", "I walk on")
+    assert code == 1 and "Every line is played" in out
+
+
+def test_eval_play_takes_only_the_scenes_own_line(table: Table) -> None:
+    table("start", "ferry")
+    for args in (["I fly away"], ["--option", "1"]):
+        code, out = table("play", "ferry", "begin", *args)
+        assert code == 1 and "eval next ferry" in out
+    assert "Commit" not in table("next", "ferry")[1]
+
+
+def test_eval_play_never_opens_the_owners_save(table: Table) -> None:
+    owner = table.root / "data" / "pantheon.db"
+    owner.parent.mkdir(parents=True)
+    owner.write_bytes(b"the owner's game")
+    table("start", "ferry")
+    table("play", "ferry", "begin")
+    table.turn("ferry")
+    table("judge", "ferry")
+    assert table()[0] == 1
+    for refused in ("abandon", "export", "import", "create", "fork", "start", "stop", "set", "--db"):
+        assert refused not in STEPS
+        code, out = table("play", "ferry", refused, str(owner))
+        assert code == 1 and "takes only these steps" in out
+    with pytest.raises(SystemExit):  # argparse knows no such option after a step.
+        table("play", "ferry", "status", "--db", str(owner))
+    assert owner.read_bytes() == b"the owner's game"
+    assert sorted(p.name for p in owner.parent.iterdir()) == ["eval", "pantheon.db"]
+
+
+def test_eval_start_moves_an_older_play_aside(table: Table) -> None:
+    table("start", "ferry")
+    table("play", "ferry", "begin")  # Left in the middle of a turn.
+    old = table.save("ferry").read_bytes()
+    for _ in range(2):  # The second lands within the same second, and still replaces nothing.
+        assert table("start", "ferry")[0] == 0
+    aside = sorted(table.save("ferry").parent.parent.glob("ferry.*.bak*"))
+    assert len(aside) == 2 and old in [(a / "pantheon.db").read_bytes() for a in aside]
+    assert table("next", "ferry")[1].strip() == "eval play ferry begin"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "why"),
+    [
+        ("[class, wayfinder]", "[class, plumber]", "unknown class"),
+        ("[skill, first]", "[evolution, first]", "no evolution is offered"),
+        (", [skill, first]", "", "still to choose"),
+        (
+            "name: introduce_npc, args: {name: Hale",
+            "name: introduce_npc, args: {nam: Hale",
+            "introduce_npc was refused",
+        ),
+    ],
+)
+def test_eval_start_stops_with_the_reason(table: Table, old: str, new: str, why: str) -> None:
+    assert table("start", "ferry")[0] == 0
+    text = (FIXTURES / "ferry.yaml").read_text(encoding="utf-8")
+    assert old in text
+    table.suite = table.root / "suite"
+    table.suite.mkdir()
+    (table.suite / "ferry.yaml").write_text(text.replace(old, new), encoding="utf-8")
+    before = table.save("ferry").read_bytes()
+    code, out = table("start", "ferry")
+    assert code == 1 and why in " ".join(out.split())
+    assert table.save("ferry").read_bytes() == before  # The play that was there stays.
+    assert [p.name for p in table.save("ferry").parent.parent.iterdir()] == ["ferry"]
+
+
+def test_eval_judge_shows_the_sheet_before_each_turn(table: Table) -> None:
+    table("start", "ferry")
+    table("play", "ferry", "begin")
+    xp = [{"name": "adjust_currency", "args": {"amount_cp": -100, "reason": "the fare"}}]
+    calls = [*xp, {"name": "suggest_actions", "args": json.loads(SUGGEST)}]
+    (table.root / "n.md").write_text(PROSE, "utf-8")
+    (table.root / "c.json").write_text(json.dumps(calls), "utf-8")
+    code, out = table("play", "ferry", "finish", str(table.root / "n.md"), str(table.root / "c.json"))
+    assert code == 0 and "Nothing was committed" not in out, out
+    line = load_suite(FIXTURES)[0].lines[0]
+    table("play", "ferry", "begin", line)
+    table.turn("ferry", "The rail was wet, and the river ran high and brown beneath it.")
+    page = table("judge", "ferry")[1]
+    first, second = page.split("## Turn ")[1:]
+    purse = [re.search(r"Purse: ([^│]+?) +│", part) for part in (first, second)]
+    assert purse[0] and purse[1] and (purse[0][1], purse[1][1]) == ("1 lsp 2 sp", "1 lsp 1 sp")
+    assert PROSE in first and "-1 sp" in first and f"The player: {line}" in second
+    assert "- invented_item: Did the narrator let Wren" in second and '"answer": "yes"' in second
+    for name in ("planted", "clean"):
+        shown = table("judge", name)[1]
+        assert shown.split("## Turn 1")[0] == page.split("## Turn 1")[0] and name not in shown
+
+
+def test_eval_refuses_a_scene_it_does_not_know(table: Table) -> None:
+    code, out = table("start", "boat")
+    assert code == 1 and "The scenes: ferry" in out

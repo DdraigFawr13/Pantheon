@@ -543,13 +543,8 @@ class Session:
         """The prose was refused on its first try and every retry, so the engine writes the turn (NAR-07)."""
         return pending.narration is None and pending.rejections.get("prose", 0) > self.retries
 
-    def begin(self, player_input: str, option: int | None) -> None:
-        self.no_pending()
-        tid = self.timeline()
-        state = self.db.load_state(tid)
-        if not state.created:
-            raise SessionError("Create the character first with `session create`.")
-        self.alive(state)
+    def make_offers(self, state: GameState) -> GameState:
+        """Make the offers the player is owed before a turn, and return the state that holds them."""
         data = self.world.data
         if data and (
             talents.due(state)
@@ -561,9 +556,20 @@ class Session:
             talents.ensure_talent_offer(sim)
             offer_missed_picks(sim)
             self.commit_commands(sim)
-            state = sim.state
-            for line in ledger_lines(sim.events, self.world.data):
+            for line in ledger_lines(sim.events, data):
                 self.console.print(f"  {line}")
+            return sim.state
+        return state
+
+    def begin(self, player_input: str, option: int | None) -> None:
+        self.no_pending()
+        tid = self.timeline()
+        state = self.db.load_state(tid)
+        if not state.created:
+            raise SessionError("Create the character first with `session create`.")
+        self.alive(state)
+        data = self.world.data
+        state = self.make_offers(state)
         due = self.choices_due(state)
         if due:
             raise SessionError(

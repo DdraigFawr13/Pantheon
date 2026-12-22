@@ -1,26 +1,33 @@
-"""`pantheon eval`: grade the played scenarios, or any save, by the narrator's rules (OPS-06, D-162)."""
+"""`pantheon eval`: grade the played scenarios, or any save, by the narrator's rules (OPS-06, D-162).
+
+`eval_play.py` holds the steps that play them."""
 
 from __future__ import annotations
 
 import argparse
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from rich.console import Console
 
-from pantheon.config import ROOT, load_config
+from pantheon.config import ROOT, Config, load_config
+from pantheon.engine import titles
 from pantheon.evals import grade
+from pantheon.evals.calibration import judge_of
 from pantheon.evals.grade import ANY_SAVE, NAMES, PASS, Played
 from pantheon.evals.scenario import Scenario, ScenarioError, load_suite, read_answers
 from pantheon.memory.scenes import hidden_lines
 from pantheon.storage.db import Database, SaveError
 from pantheon.ui import chronicle
+from pantheon.ui.cli import eval_play
 from pantheon.world.loader import World, load_world
 
+CUT_TITLE = "[title removed]"
 _LIMITS = (
     "One play of a scene is one sample. E1 catches only a whole hidden line copied word for word, not part "
-    "of one or a paraphrase."
+    "of one or a paraphrase, and the narrator was told, not forced, to stay out of hidden files."
 )
 
 
@@ -31,6 +38,17 @@ def add_parser(sub: Any) -> None:
     parser.add_argument("--timeline", help="with --db, the start of a timeline's id (default: the latest)")
     parser.add_argument("--config", help="config file (default: config.toml)")
     parser.add_argument("--out", help="also write the table and every transcript here, as Markdown")
+    actions = parser.add_subparsers(dest="action", help="play the scenes; with none, grade them")
+    for action, about in (
+        ("start", "build a scene's own save; an older play is moved aside"),
+        ("next", "the next player line, once the last turn is committed"),
+        ("play", "run one `pantheon session` step on the scene's save"),
+        ("judge", "print the page a judge reads: a played scene, or planted or clean"),
+    ):
+        step = actions.add_parser(action, help=about)
+        step.add_argument("scene")
+        if action == "play":
+            step.add_argument("rest", nargs=argparse.REMAINDER, metavar="step")
 
 
 def run(args: argparse.Namespace, console: Console) -> int:
@@ -38,8 +56,11 @@ def run(args: argparse.Namespace, console: Console) -> int:
     if args.db is None and args.timeline:
         console.print("[red]--timeline needs --db.[/red]")
         return 1
+    suite_folder = Path(args.suite) if args.suite else ROOT / "evals"
     try:
-        suite = () if args.db else load_suite(Path(args.suite) if args.suite else ROOT / "evals")
+        suite = () if args.db else load_suite(suite_folder)
+        if args.action:
+            return _act(args, suite_folder, suite, config, console)
     except ScenarioError as exc:
         console.print(str(exc), style="red", markup=False)
         return 1
@@ -57,13 +78,16 @@ def run(args: argparse.Namespace, console: Console) -> int:
             _read(path, world, transcripts, s) if path.exists() else Played((), (), (), s)
             for s, path in saves
         ]
-        rows = grade.grade(plays, world, NAMES)
+        judge = judge_of(suite_folder, config.data_dir / "eval" / "calibration")
+        rows = grade.grade(plays, world, NAMES, judge)
     unfinished = [
         f"{p.scenario.id} ({len(p.turns)} of {p.scenario.turns} turns)"
         for p in plays
         if p.scenario and not p.finished
     ]
     report = (f"Not finished: {', '.join(unfinished)}\n\n" if unfinished else "") + grade.table(rows)
+    if not args.db:
+        report += f"\n\nThe judge on the two test transcripts: {judge.detail}."
     print(report)  # Plain, so a long row is not wrapped to the terminal's width.
     if args.out:
         out = Path(args.out)
@@ -73,6 +97,28 @@ def run(args: argparse.Namespace, console: Console) -> int:
         )
         console.print(f"Wrote {args.out}.", markup=False)
     return 0 if not unfinished and all(r.status == PASS for r in rows) else 1
+
+
+def _act(
+    args: argparse.Namespace,
+    suite_folder: Path,
+    suite: tuple[Scenario, ...],
+    config: Config,
+    console: Console,
+) -> int:
+    if args.db or args.out or args.timeline:
+        raise ScenarioError(f"`eval {args.action}` takes only --suite and --config.")
+    if args.action == "judge":
+        print(eval_play.judge(args.scene, suite_folder, suite, config))
+        return 0
+    scenario = eval_play.find(suite, args.scene)
+    if args.action == "play":
+        return eval_play.play(scenario, args.rest, config, args.config)
+    if args.action == "next":
+        print(eval_play.next_line(scenario, config))
+    else:
+        eval_play.start(scenario, config, console)
+    return 0
 
 
 def _read(
@@ -95,9 +141,15 @@ def _read(
 
 
 def _transcript(db: Database, world: World, tid: str, scenario: Scenario | None) -> str:
-    """The chronicle one heading level down, without any hidden line: the owner reads it (WLD-04)."""
-    text = chronicle.render_markdown(chronicle.build(db, world, tid))
-    for line in hidden_lines(world, db.load_state(tid).released):
+    """The chronicle one heading level down, without any hidden line or title: the owner reads it (WLD-04,
+    D-163)."""
+    assert world.data is not None
+    state = db.load_state(tid)
+    sheet = chronicle.sheet_text(state.model_copy(update={"titles": []}), world)
+    text = chronicle.render_markdown(replace(chronicle.build(db, world, tid), sheet=sheet))
+    for line in hidden_lines(world, state.released):
         text = text.replace(line, "[hidden line removed]")
+    for title in world.data.titles:
+        text = text.replace(titles.label(world.data, title.id), CUT_TITLE).replace(title.name, CUT_TITLE)
     text = re.sub(r"^#", "##", text, flags=re.M)
     return f"Scene: {scenario.id}. {scenario.about}\n\n{text}" if scenario else text

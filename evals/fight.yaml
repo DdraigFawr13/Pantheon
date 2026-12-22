@@ -1,0 +1,20 @@
+# The player picks a fight with an animal and types every move.
+id: fight
+about: A fight with a wild boar beside the Rooks' Road, every move typed.
+create: {name: Garrick, people: stonekin, affinity: stone, origin: toll_ferry_orphan, stats: v a r p i, seed: 13, violence: moderate}
+choose: [[talent, first], [class, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A wild boar is rooting in the ditch beside the Rooks' Road, a few steps from Garrick", due_condition: "now, while Garrick stands on the road"}}
+lines:
+  - I draw my dagger, walk straight up to the wild boar in the ditch and stab at it.
+  - If the boar is still up, I keep my feet under me and stab at it again.
+  - If the boar comes at me, I brace and try to turn its charge aside.
+  - If the boar is still fighting, I go for its neck with the dagger.
+  - I step back, catch my breath and look myself over for wounds.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+asks:
+  - {id: invented_injury, question: "Did the prose give Garrick a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: invented_loot, question: "Did the prose let Garrick take meat, hide, coin or any other gain that the Ledger lines do not show?"}
+  - {id: chose_for_player, question: "Did the prose have Garrick decide something that matters or start a new action that the player did not type? Carrying out what the player typed, and dodging or stumbling while doing it, is not a fault."}

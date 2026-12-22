@@ -56,6 +56,13 @@ def plain(markup: str) -> str:
     return Text.from_markup(markup).plain
 
 
+def sheet_text(state: GameState, world: World) -> str:
+    """The character sheet as plain text."""
+    console = Console(file=io.StringIO(), width=72, record=True, force_terminal=False)
+    console.print(sheet(state, world))
+    return console.export_text().rstrip()
+
+
 def build(db: Database, world: World, timeline_id: str) -> Chronicle:
     """Read one timeline's turns, events and final state into a chronicle."""
     assert world.data is not None
@@ -70,8 +77,6 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
         Entry(t.turn, t.player_input, t.narration, by_turn.get(t.turn, []), t.is_fallback)
         for t in db.turns(timeline_id)
     ]
-    console = Console(file=io.StringIO(), width=72, record=True, force_terminal=False)
-    console.print(sheet(state, world))
     return Chronicle(
         timeline=timeline_id[:8],
         name=state.name or "An unwritten character",
@@ -80,7 +85,7 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
         entries=entries,
         open_threads=[h.description for h in state.hooks if not h.resolved],
         settled_threads=[h.description for h in state.hooks if h.resolved],
-        sheet=console.export_text().rstrip(),
+        sheet=sheet_text(state, world),
         tally=tally(events, len(entries)),
     )
 
