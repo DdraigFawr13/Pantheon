@@ -1,0 +1,193 @@
+"""MF.S2 (D-164): the Where you left off card, who is waiting on the player and why."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pantheon.engine.leftoff import LeftOff, Waiting, left_off
+from pantheon.engine.state import GameState, Hook
+from pantheon.engine.tools import apply_tool
+from pantheon.ui.cli.phone import left_off_card
+from pantheon.world.loader import World
+from tests.engine.test_tools import sworn
+from tests.test_session import SUGGEST, Game
+from tests.test_table_page import TABLE_PAGE
+
+
+@pytest.fixture
+def game(tmp_path: Path, capsys: Any) -> Game:
+    return Game(tmp_path, capsys)
+
+
+def _state(*hooks: dict[str, Any]) -> GameState:
+    base = {"turn": 1, "due_condition": "SECRET-WHEN"}
+    return GameState(hooks=[Hook(**{**base, "id": n, **h}) for n, h in enumerate(hooks, 1)])
+
+
+def _named(who: str, **extra: Any) -> dict[str, Any]:
+    return {"description": f"{who} waits.", "who": who, "wants": f"Wants a word, says {who}.", **extra}
+
+
+def test_mf_s2_due_then_deadline_then_newest_and_three_at_most(world: World) -> None:
+    state = _state(
+        _named("Ann"),
+        _named("Late", deadline_day=9),
+        _named("Soon", deadline_day=6),
+        _named("Due", due_day=2),
+        _named("Bea"),
+    )
+    left = left_off(state, world.data)  # type: ignore[arg-type]
+    assert [w.who for w in left.waiting] == ["Due", "Soon", "Late"]
+    assert left.waiting[1].when == "by 7 Seedtide"  # Day 0 is 1 Seedtide.
+    assert left.waiting[0].when == "" and left.more == 2
+
+
+def test_mf_s2_each_person_shows_once_with_their_newest_thread(world: World) -> None:
+    left = left_off(
+        _state(_named("Senna Brask", wants="Old."), _named("Hobb"), _named("senna brask", wants="New.")),
+        world.data,  # type: ignore[arg-type]
+    )
+    assert [(w.who, w.why) for w in left.waiting] == [
+        ("senna brask", "New."),
+        ("Hobb", "Wants a word, says Hobb."),
+    ]
+    assert left.more == 1
+
+
+def test_mf_s2_an_old_save_shows_only_its_newest_nameless_thread(world: World) -> None:
+    """Run main at turn 22 held 20 open threads, many long settled; only the newest is sure to be live."""
+    state = _state(
+        {"description": "Debt: A favour owed", "source_choice": "character creation"},
+        {"description": "Settled long ago", "source_choice": "Opened the knot"},
+        {"description": "Closed", "resolved": True},
+        {"description": "Senna is waiting in the common room", "source_choice": "Sleep"},
+    )
+    left = left_off(state, world.data)  # type: ignore[arg-type]
+    assert left == LeftOff((Waiting("", "Senna is waiting in the common room", "", "Sleep"),), 2)
+
+
+def test_mf_s2_a_new_character_has_nobody_waiting(world: World) -> None:
+    state = _state({"description": "Debt: A favour owed", "source_choice": "character creation"})
+    assert left_off(state, world.data) == LeftOff((), 1)  # type: ignore[arg-type]
+
+
+def test_mf_s2_hidden_story_never_reaches_the_card(world: World) -> None:
+    """Arc and clock threads stay out, even due; no due condition or engine cause shows."""
+    state = _state(
+        {"description": "ARC", "source_choice": "beat:some_beat", "due_day": 1},
+        {"description": "CLOCK", "source_choice": "clock:rift_tide", "deadline_day": 3},
+        {"description": "Rival", "source_choice": "Dual Offer: ysmere", "due_day": 1, "due": "day >= 1"},
+        _named("Hobb", source_choice="Dug him out", due="flags.story.x"),
+    )
+    left = left_off(state, world.data)  # type: ignore[arg-type]
+    assert [(w.why, w.after) for w in left.waiting] == [
+        ("Rival", ""),
+        ("Wants a word, says Hobb.", "Dug him out"),
+    ]
+    text = json.dumps(left_off_card(left, "Rest"))
+    for hidden in ("ARC", "CLOCK", "SECRET-WHEN", "day >=", "flags.", "beat:", "clock:", "Dual Offer"):
+        assert hidden not in text
+    assert left.more == 2  # The Journal's Threads list still counts them, as it always has.
+
+
+def test_mf_s2_gods_and_bounties_name_who_waits(world: World) -> None:
+    data = world.data
+    assert data is not None
+    bounty = data.bounties[0]
+    god = next(g for g in data.gods if g.id == "ysmere")
+    oath = data.oaths[0]
+    tester = next(g for g in data.gods if g.id == oath.god)
+    other = god if god.id != tester.id else next(g for g in data.gods if g.id != tester.id)
+    state = _state(
+        {
+            "description": f"Bounty: {bounty.name}. {bounty.task}",
+            "source_choice": "took a Tallyhouse bounty",
+            "bounty": bounty.id,
+            "deadline_day": 4,
+        },
+        {
+            "description": f"{other.name} asks: Leave a coin.",
+            "source_choice": f"petition from {other.name}",
+            "petition_god": other.id,
+            "deadline_day": 5,
+        },
+        {"description": "A test", "source_choice": "x", "burden_test": oath.id, "deadline_day": 6},
+    )
+    rows = left_off(state, data).waiting
+    assert [w.who for w in rows] == ["The Tallyhouse", other.name, tester.name]
+    assert rows[0].why == f"{bounty.name}. {bounty.task}" and rows[1].why == "Leave a coin."
+    assert [w.after for w in rows] == ["", "", ""]
+
+
+def test_mf_s2_the_card_drops_a_choice_that_is_the_last_move() -> None:
+    left = LeftOff((Waiting("", "Senna waits", "", "Sleep"),), 0)
+    assert left_off_card(left, "Sleep") == {
+        "last": "Sleep",
+        "waiting": [{"who": "", "why": "Senna waits", "when": "", "after": ""}],
+        "more": 0,
+    }
+    directed = left_off_card(left, "[The narrator plays the opening.]")
+    assert directed["last"] == "" and directed["waiting"][0]["after"] == "Sleep"
+
+
+def test_mf_s2_register_hook_takes_who_and_wants_together() -> None:
+    sim = sworn()
+    call = {"description": "Senna wants the truth", "due_condition": "soon"}
+    for half in ({"who": "Senna"}, {"wants": "Wants the truth."}):
+        refused = apply_tool(sim, "register_hook", {**call, **half})
+        assert not refused.accepted and "go together" in refused.reason
+    before = len(sim.state.hooks)
+    apply_tool(sim, "register_hook", {**call, "who": " Senna ", "wants": "Wants the truth."})
+    hook = sim.state.hooks[-1]
+    assert (hook.who, hook.wants) == ("Senna", "Wants the truth.") and len(sim.state.hooks) == before + 1
+    apply_tool(sim, "register_hook", {"description": "A plain one", "due_condition": "later"})
+    assert "who" not in sim.events[-1][1]  # Hooks without them are stored as before.
+
+
+def test_mf_s2_the_screen_carries_the_card(game: Game, tmp_path: Path) -> None:
+    game.create()
+    game.choose_start()
+    game("begin")
+    game.narrate("The Stair gave way. The dark took her.")
+    hook = {
+        "description": "Hobb is pinned under the beam",
+        "due_condition": "when she digs",
+        "source_choice": "Stayed to dig",
+        "who": "Hobb",
+        "wants": "Wants you to find Maud.",
+    }
+    code, out = game("tool", "register_hook", json.dumps(hook))
+    assert code == 0, out
+    game("tool", "suggest_actions", SUGGEST)
+    assert game("commit")[0] == 0
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    card = json.loads(page.read_text(encoding="utf-8"))["left_off"]
+    assert card["waiting"] == [
+        {"who": "Hobb", "why": "Wants you to find Maud.", "when": "", "after": "Stayed to dig"}
+    ]
+    assert card["last"] == ""  # The opening is the narrator's.
+
+
+def test_mf_s2_the_page_shows_the_card_after_a_break_and_first_on_the_journal() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "BREAK_MS = 4 * 60 * 60 * 1000" in html
+    assert html.index('id="leftoff"') < html.index('id="earlier"')
+    journal = html[html.index("function renderJournal(s)") :]
+    assert journal.index('card("Where you left off"') < journal.index('card("Story so far"')
+    render = html.index("function renderLeftOff(s)")
+    hide = html[render : html.index("if (box.hidden) return;", render)]
+    for wait in (
+        "s.fight",
+        "s.downed",
+        "s.preview",
+        "s.choice_groups",
+        "s.offers",
+        "s.oath_clash",
+        "rolling",
+    ):
+        assert wait in hide  # It never sits above something that needs an answer now.
+    watch = html[html.index("function watchScreen(path)") :]
+    assert watch.index('$("leftoff").hidden = true;') < watch.index("onSnapshot")  # A run switch clears it.

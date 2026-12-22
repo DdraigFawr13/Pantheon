@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.engine.leftoff import LeftOff
 from pantheon.storage.db import Summary
 
 EARLIER_SHOWN = 3  # Turns shown folded above the current one (D-069 (2)).
@@ -48,6 +49,20 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]]) -> dict[str, str] | No
             "rerolled": "yes" if final is not payload else "",
         }
     return None
+
+
+def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:
+    """Where you left off (D-164): the player's last move and who waits on them. A bracketed input is the
+    narrator's direction, so it shows as no move; a thread's own choice is dropped when it is that move."""
+    last = "" if last_said.startswith("[") else last_said.strip()
+    return {
+        "last": last,
+        "waiting": [
+            {"who": w.who, "why": w.why, "when": w.when, "after": "" if w.after == last else w.after}
+            for w in left.waiting
+        ],
+        "more": left.more,
+    }
 
 
 def big_moment(events: list[tuple[str, dict[str, Any]]]) -> str | None:

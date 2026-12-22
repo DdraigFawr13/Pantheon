@@ -40,6 +40,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.due import mark_due
+from pantheon.engine.leftoff import left_off
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -1618,6 +1619,7 @@ class Session:
             "titles": list(state.titles),
             "injuries": [injury_text(i) for i in state.injuries],
             "hooks": [h.description for h in state.hooks if not h.resolved],
+            "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
