@@ -1,0 +1,756 @@
+[
+[
+"character_created",
+{
+"name": "Wren",
+"people": "saltborn",
+"origin": "toll_ferry_orphan",
+"age": 20,
+"flaw": "Hoards small objects",
+"debt": "A debt",
+"coin": 12,
+"stats": {
+"vigor": 30,
+"agility": 29,
+"intellect": 24,
+"resolve": 20,
+"presence": 21
+},
+"affinities": {
+"tide": 1
+},
+"skills": {
+"streetwise": 1
+},
+"standing": {
+"harbors": 5,
+"underlanes": 5
+},
+"keepsakes": []
+}
+],
+[
+"awakened",
+{
+"level": 1
+}
+],
+[
+"item_changed",
+{
+"item": "dagger",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"item_equipped",
+{
+"slot": "weapon",
+"item": "dagger"
+}
+],
+[
+"item_changed",
+{
+"item": "rope",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_tonic",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"hook_registered",
+{
+"id": 1,
+"turn": 0,
+"description": "Debt: A debt",
+"due_condition": "when the story has room for it",
+"source_choice": "character creation"
+}
+],
+[
+"hook_registered",
+{
+"id": 2,
+"turn": 0,
+"description": "Complication: A pursuer in the Underlanes remembers your parent",
+"due_condition": "when the story has room for it",
+"source_choice": "character creation"
+}
+],
+[
+"talent_offered",
+{
+"options": [
+"night_bloom",
+"thunderhead_tide",
+"patient_hands"
+]
+}
+],
+[
+"class_chosen",
+{
+"class_id": "cutpurse"
+}
+],
+[
+"affinity_raised",
+{
+"affinity": "shadow",
+"rank": 1
+}
+],
+[
+"skill_offered",
+{
+"level": 1,
+"options": [
+"sidestep",
+"hamstring",
+"y_shadow_puppet"
+]
+}
+],
+[
+"profession_chosen",
+{
+"profession": "alchemist"
+}
+],
+[
+"rival_introduced",
+{
+"class_id": "greenwarden"
+}
+],
+[
+"npc_introduced",
+{
+"id": "sorrel_calloway",
+"name": "Sorrel Calloway",
+"role": "rival, Greenwarden",
+"tier": 1,
+"disposition": "neutral",
+"turn": 0
+}
+],
+[
+"currency_changed",
+{
+"delta_cp": 50000,
+"reason": "savings"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_herbs",
+"quantity": 6,
+"reason": "bought"
+}
+],
+[
+"injury_gained",
+{
+"stat": "agility",
+"amount": 10,
+"reason": "a fall"
+}
+],
+[
+"effect_applied",
+{
+"kind": "damage",
+"amount": 9,
+"source": "hazard:x",
+"reason": "x"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 360,
+"span": "rest",
+"reason": "x"
+}
+],
+[
+"effect_applied",
+{
+"kind": "heal",
+"amount": 9,
+"source": "rest",
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c1",
+"stat": "agility",
+"stat_value": 19,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "routine",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "x",
+"tier_gap": 0,
+"chance": 56,
+"roll": 100,
+"outcome": "failure",
+"complication": true,
+"automatic": false,
+"overcome_applied": false
+}
+],
+[
+"time_advanced",
+{
+"minutes": 360,
+"span": "rest",
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c2",
+"stat": "intellect",
+"stat_value": 24,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "routine",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "crafting healing_tonic",
+"tier_gap": 0,
+"chance": 59,
+"roll": 62,
+"outcome": "success_at_cost",
+"complication": false,
+"automatic": false,
+"overcome_applied": false,
+"category": "craft",
+"bonuses": [
+[
+"Alchemist level 1",
+2
+]
+]
+}
+],
+[
+"crafted",
+{
+"recipe": "healing_tonic",
+"outcome": "success_at_cost",
+"made": "healing_tonic",
+"reason": "x"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_herbs",
+"quantity": -3,
+"reason": "used crafting healing_tonic"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_tonic",
+"quantity": 1,
+"reason": "crafted (healing_tonic)"
+}
+],
+[
+"profession_xp_gained",
+{
+"amount": 60,
+"reason": "crafting healing_tonic"
+}
+],
+[
+"profession_levelled",
+{
+"level": 2,
+"cost": 50
+}
+],
+[
+"time_advanced",
+{
+"minutes": 120,
+"span": "crafting",
+"reason": "x"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 10080,
+"span": "training",
+"reason": "x"
+}
+],
+[
+"trained",
+{
+"skill": "lore",
+"days": 7,
+"progress": 4,
+"reason": "x"
+}
+],
+[
+"skill_gained",
+{
+"skill": "lore",
+"rank": 1,
+"rarity": "common"
+}
+],
+[
+"xp_gained",
+{
+"amount": 69,
+"kind": "minor",
+"reason": "training lore"
+}
+],
+[
+"currency_changed",
+{
+"delta_cp": -10000,
+"reason": "a shrine priest's cure"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 4320,
+"span": "days",
+"reason": "x"
+}
+],
+[
+"rival_rumoured",
+{
+"day": 10,
+"text": "Word in the Drowned Lantern: Sorrel Calloway is Level 2 now, sworn to no god yet."
+}
+],
+[
+"injury_cured",
+{
+"index": 0,
+"stat": "agility",
+"amount": 10,
+"skill": "",
+"healer": "shrine_priest",
+"cost_cp": 10000,
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c3",
+"stat": "vigor",
+"stat_value": 30,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "hard",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "x",
+"tier_gap": 0,
+"chance": 39,
+"roll": 47,
+"outcome": "success_at_cost",
+"complication": false,
+"automatic": false,
+"overcome_applied": false
+}
+],
+[
+"character_created",
+{
+"name": "Wren",
+"people": "saltborn",
+"origin": "toll_ferry_orphan",
+"age": 20,
+"flaw": "Hoards small objects",
+"debt": "A debt",
+"coin": 12,
+"stats": {
+"vigor": 30,
+"agility": 29,
+"intellect": 24,
+"resolve": 20,
+"presence": 21
+},
+"affinities": {
+"tide": 1
+},
+"skills": {
+"streetwise": 1
+},
+"standing": {
+"harbors": 5,
+"underlanes": 5
+},
+"keepsakes": []
+}
+],
+[
+"awakened",
+{
+"level": 1
+}
+],
+[
+"item_changed",
+{
+"item": "dagger",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"item_equipped",
+{
+"slot": "weapon",
+"item": "dagger"
+}
+],
+[
+"item_changed",
+{
+"item": "rope",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_tonic",
+"quantity": 1,
+"reason": "Origin kit"
+}
+],
+[
+"hook_registered",
+{
+"id": 1,
+"turn": 0,
+"description": "Debt: A debt",
+"due_condition": "when the story has room for it",
+"source_choice": "character creation"
+}
+],
+[
+"hook_registered",
+{
+"id": 2,
+"turn": 0,
+"description": "Complication: A pursuer in the Underlanes remembers your parent",
+"due_condition": "when the story has room for it",
+"source_choice": "character creation"
+}
+],
+[
+"talent_offered",
+{
+"options": [
+"night_bloom",
+"thunderhead_tide",
+"patient_hands"
+]
+}
+],
+[
+"class_chosen",
+{
+"class_id": "cutpurse"
+}
+],
+[
+"affinity_raised",
+{
+"affinity": "shadow",
+"rank": 1
+}
+],
+[
+"skill_offered",
+{
+"level": 1,
+"options": [
+"sidestep",
+"hamstring",
+"y_shadow_puppet"
+]
+}
+],
+[
+"profession_chosen",
+{
+"profession": "herbalist"
+}
+],
+[
+"rival_introduced",
+{
+"class_id": "greenwarden"
+}
+],
+[
+"npc_introduced",
+{
+"id": "sorrel_calloway",
+"name": "Sorrel Calloway",
+"role": "rival, Greenwarden",
+"tier": 1,
+"disposition": "neutral",
+"turn": 0
+}
+],
+[
+"currency_changed",
+{
+"delta_cp": 50000,
+"reason": "savings"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_herbs",
+"quantity": 6,
+"reason": "bought"
+}
+],
+[
+"injury_gained",
+{
+"stat": "agility",
+"amount": 10,
+"reason": "a fall"
+}
+],
+[
+"effect_applied",
+{
+"kind": "damage",
+"amount": 9,
+"source": "hazard:x",
+"reason": "x"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 360,
+"span": "rest",
+"reason": "x"
+}
+],
+[
+"effect_applied",
+{
+"kind": "heal",
+"amount": 9,
+"source": "rest",
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c1",
+"stat": "agility",
+"stat_value": 19,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "routine",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "x",
+"tier_gap": 0,
+"chance": 56,
+"roll": 100,
+"outcome": "failure",
+"complication": true,
+"automatic": false,
+"overcome_applied": false
+}
+],
+[
+"time_advanced",
+{
+"minutes": 360,
+"span": "rest",
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c2",
+"stat": "resolve",
+"stat_value": 20,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "routine",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "gathering",
+"tier_gap": 0,
+"chance": 59,
+"roll": 62,
+"outcome": "success_at_cost",
+"complication": false,
+"automatic": false,
+"overcome_applied": false,
+"category": "survival",
+"bonuses": [
+[
+"Herbalist level 1",
+2
+]
+]
+}
+],
+[
+"gathered",
+{
+"profession": "herbalist",
+"outcome": "success_at_cost",
+"reason": "x"
+}
+],
+[
+"item_changed",
+{
+"item": "healing_herbs",
+"quantity": 2,
+"reason": "gathered"
+}
+],
+[
+"profession_xp_gained",
+{
+"amount": 40,
+"reason": "gathering"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 240,
+"span": "gathering",
+"reason": "x"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 10080,
+"span": "training",
+"reason": "x"
+}
+],
+[
+"trained",
+{
+"skill": "lore",
+"days": 7,
+"progress": 4,
+"reason": "x"
+}
+],
+[
+"skill_gained",
+{
+"skill": "lore",
+"rank": 1,
+"rarity": "common"
+}
+],
+[
+"xp_gained",
+{
+"amount": 69,
+"kind": "minor",
+"reason": "training lore"
+}
+],
+[
+"currency_changed",
+{
+"delta_cp": -10000,
+"reason": "a shrine priest's cure"
+}
+],
+[
+"time_advanced",
+{
+"minutes": 4320,
+"span": "days",
+"reason": "x"
+}
+],
+[
+"rival_rumoured",
+{
+"day": 10,
+"text": "Word in the Drowned Lantern: Sorrel Calloway is Level 2 now, sworn to no god yet."
+}
+],
+[
+"injury_cured",
+{
+"index": 0,
+"stat": "agility",
+"amount": 10,
+"skill": "",
+"healer": "shrine_priest",
+"cost_cp": 10000,
+"reason": "x"
+}
+],
+[
+"check_resolved",
+{
+"check_id": "c3",
+"stat": "vigor",
+"stat_value": 30,
+"skill": null,
+"skill_rank": 0,
+"difficulty": "hard",
+"challenge_tier": 1,
+"approach": "other",
+"stakes": "x",
+"tier_gap": 0,
+"chance": 39,
+"roll": 47,
+"outcome": "success_at_cost",
+"complication": false,
+"automatic": false,
+"overcome_applied": false
+}
+]
+]

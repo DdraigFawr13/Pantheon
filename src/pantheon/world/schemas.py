@@ -900,6 +900,34 @@ class JobRules(_Strict):
         return found or next((r for r in self.ranks if r.tier == tier), self.ranks[-1])
 
 
+HomeGives = Literal["work_bonus", "tonics", "training_days", "cure_cost_cp"]
+
+
+class HomeRoom(_Strict):
+    """A room a home can gain (D-176). `gives` names its one effect in `engine/home.py`; `value` is its size."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    cost_cp: int = Field(gt=0)
+    gives: HomeGives
+    value: int = Field(gt=0)
+
+
+class HomeRules(_Strict):
+    """The prices of a place of your own and what it gives (`home.yaml`, MF.S8, D-176)."""
+
+    place_cp: int = Field(gt=0)
+    place_percent: dict[str, int] = Field(default_factory=dict)  # Town to its share of `place_cp`; 100 if none.
+    sell_percent: int = Field(ge=0, le=100)
+    rested_bonus: int = Field(ge=0)
+    tonic_item: str
+    tonic_hold: int = Field(ge=0)
+    rooms: tuple[HomeRoom, ...]
+
+    def room(self, room_id: str) -> HomeRoom | None:
+        return next((r for r in self.rooms if r.id == room_id), None)
+
+
 JobKind = Literal["hunt", "rift", "find", "road", "puzzle"]
 
 
@@ -1315,6 +1343,7 @@ class GameData(_Strict):
     companion_stories: tuple[CompanionStory, ...] = ()  # From `world/companions/*.yaml` (`world/companions.py`).
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
+    home: HomeRules | None = None
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
     rift_themes: tuple[RiftTheme, ...] = ()
 

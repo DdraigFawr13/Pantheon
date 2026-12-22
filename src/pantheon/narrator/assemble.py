@@ -16,6 +16,7 @@ from pantheon.engine import (
     bestiary,
     companion,
     grudges,
+    home,
     jobs,
     rifts,
     rival,
@@ -416,6 +417,7 @@ def due_material(state: GameState, world: World) -> str:
     if board and state.offer_resolved and in_town:
         lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
         lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
+    lines += home.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
     for clock in world.data.clocks:

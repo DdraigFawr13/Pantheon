@@ -26,7 +26,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, companion, effects, talents, titles, wayback
+from pantheon.engine import affinity, companion, effects, home, talents, titles, wayback
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
@@ -127,6 +127,7 @@ from pantheon.ui.cli.app import (
     UNWRITTEN_WARNING,
     create_timeline,
     element_id,
+    home_step,
     injury_text,
     inspect_option,
     item_detail,
@@ -181,6 +182,7 @@ SCREEN_STEPS = frozenset(
         "pick",
         "absorb",
         "set",
+        "home",
     ]
 )
 _RECENT_SHOWN = 2
@@ -1462,6 +1464,22 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def home(self, words: list[str]) -> None:
+        """The home's commands (D-176). Looking at it is free; the rest waits for the open turn to end."""
+        if words:
+            self.no_pending()
+        sim = self.command_sim(living=bool(words))
+        try:
+            said = home_step(sim, words, "session home")
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        if sim.events:
+            self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        for line in said:
+            self.console.print(line, markup=False, highlight=False)
+
     def shard_step(self, verb: str, what: list[str]) -> None:
         """Player commands for shards (D-123): fuse fragments, pick a fused skill, absorb a shard."""
         self.no_pending()
@@ -1701,6 +1719,7 @@ class Session:
             "fight": self.fight_data(state),
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
+            "home": home.screen(state, data),
             "gear": [
                 {
                     "id": k,
@@ -2255,6 +2274,8 @@ def add_parser(sub: Any) -> None:
     ):
         shard = steps.add_parser(verb, help=about)
         shard.add_argument("what", nargs="+", help=args_help)
+    house = steps.add_parser("home", help="your home, or one you could buy here (D-176)")
+    house.add_argument("what", nargs="*", help="buy, name <words>, build <room>, sell, or sell yes")
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -2366,6 +2387,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.companion_step(args.word)
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
+        case "home":
+            session.home(args.what)
         case "fuse" | "pick" | "absorb":
             session.shard_step(args.step, args.what)
         case "sheet":

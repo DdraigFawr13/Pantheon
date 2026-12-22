@@ -111,7 +111,7 @@ Proposed; recorded as D-170 on approval.
 | 2 standard, a Tier above | 63 %, 40 HP | 74 %, 43 HP, falls 25 % | 76 %, 56 HP, falls 34 % | 76 %, 59 HP, falls 15 % | 74 %, 44 HP, falls 24 % |
 | All six | 74 %, 5.8 exchanges | 83 %, 5.2 exchanges | 87 %, 6.1 exchanges | 86 %, 5.8 exchanges | 83 %, 5.0 exchanges |
 
-A companion is most worth having against elites, where the odds alone are worst. The policy is a plain player; a good one wins more. There is no Tier 2 row: the balance script cannot build a Tier 2 character.
+With the bond of slice B, a trusted blade wins 86 % over all six, against 83 % without it (same 600 fights a cell, 2026-12-22). A companion is most worth having against elites, where the odds alone are worst. The policy is a plain player; a good one wins more. There is no Tier 2 row: the balance script cannot build a Tier 2 character.
 
 ### Growing fights
 
