@@ -13,7 +13,18 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from pantheon.engine import affinity, arcs, bestiary, effects, magic, professions, rifts, rival, talents
+from pantheon.engine import (
+    affinity,
+    arcs,
+    bestiary,
+    effects,
+    magic,
+    professions,
+    rifts,
+    rival,
+    talents,
+    trust,
+)
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -62,7 +73,7 @@ from pantheon.engine.progression import (
     rank_cap,
     settle_levels,
 )
-from pantheon.engine.state import CP_PER_SP, DISPOSITIONS, START_SHRINE, STATS, Action, GameState, Hook, Npc
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -148,6 +159,12 @@ class RequestCheck(_Args):
         "tracks, looking over a carcass): its plain name, as in the creatures list. Never a person.",
     )
 
+    asks: str | None = Field(
+        default=None,
+        description="A known person's name, when the character asks them for something with this check: "
+        "a favour, a secret, a better deal. How they see the character changes the odds.",
+    )
+
     @property
     def flags(self) -> frozenset[str]:
         return frozenset(f for f in ("search", "wilds") if getattr(self, f))
@@ -171,7 +188,8 @@ class GrantXp(_Args):
 
 
 class AdjustStanding(_Args):
-    """Change Standing with a god, faction or person after a deed they would care about."""
+    """Change Standing with a god or faction after a deed they would care about. For a person, use
+    remember_deed."""
 
     entity: str = Field(description="Lower-case id, such as a god's id.")
     kind: Literal["slight", "notable", "grave"]
@@ -203,6 +221,28 @@ class IntroduceNpc(_Args):
     role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
     tier: int = Field(ge=0, le=8, description="Their Tier, 0 to 8.")
     disposition: Literal["friendly", "neutral", "wary", "hostile"]
+    why: str = Field(
+        default="",
+        description="Only when the character already has a past with them and they are not neutral: the one "
+        'deed that explains it, told to the player, such as "You carried Tam up so they could bury him."',
+    )
+
+
+class RememberDeed(_Args):
+    """A known person learns of something the character did that they care about, and remembers it. The engine
+    sets how much their trust moves. Only for a person who saw it, was told in the story, or had it done to
+    them. One call per deed, not for small talk."""
+
+    npc: str = Field(description="The person's name, as in the known people.")
+    kind: Literal["kindness", "help", "amends", "slight", "harm", "betrayal"] = Field(
+        description="kindness: a small good turn. help: real help at a cost or risk. slight: rude "
+        "or careless. harm: a real loss or lie. betrayal: breaking real trust, rare. amends: a deed that "
+        "answers an open betrayal itself, such as returning what was taken."
+    )
+    deed: str = Field(
+        description='What the character did, told to the player in one short sentence that starts with "You".'
+    )
+    how: Literal["saw", "told", "done_to_them"] = Field(description="How this person knows of it.")
 
 
 class IntroduceLocation(_Args):
@@ -245,6 +285,19 @@ class RegisterHook(_Args):
             "and, or, not."
         ),
     )
+    promise: str = Field(
+        default="",
+        max_length=100,
+        description="With who, a known person: what the character gave them their word to do, starting with "
+        'a verb and with no digits, such as "bring back the tally-books". Kept or broken, it changes trust.',
+    )
+    days: int | None = Field(
+        default=None, ge=1, le=90, description="With promise: the days they gave, if a day was named."
+    )
+    visit: bool = Field(
+        default=False,
+        description="True when the person in the due material's `Unasked:` line acts now; who names them.",
+    )
 
 
 class ResolveHook(_Args):
@@ -253,6 +306,9 @@ class ResolveHook(_Args):
 
     hook_id: int = Field(description="The hook's number, as the due material and the way back show it.")
     reason: str = Field(description="How the story settled it, in one line.")
+    kept: bool | None = Field(
+        default=None, description="Only for a promise, and required there: whether the character kept it."
+    )
 
 
 class AdvanceTime(_Args):
@@ -685,6 +741,7 @@ def _check_request(
                 *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
                 *magic.bonuses(state, data, args.skill, move, target, args.stat),
                 *_speciality_bonus(state, data, args, category),
+                *trust.ask_bonus(state, args.asks),
                 *extra,
             ]
         ),
@@ -802,6 +859,7 @@ def _roll_check(
         ),
         *magic.bonuses(state, sim.rules.data, args.skill, move, target, args.stat),
         *_speciality_bonus(state, sim.rules.data, args, category),
+        *trust.ask_bonus(state, args.asks),
         *extra,
     ]
     skill_rank = request.skill_rank
@@ -993,6 +1051,8 @@ def _trial_result(sim: Simulation, result: str, checked: dict[str, Any]) -> dict
 
 
 def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
+    if any(args.entity.casefold() in (n.id, n.name.casefold()) for n in sim.state.npcs):
+        raise Rejected(f"{args.entity} is a person; use remember_deed")
     sim.count_call("adjust_standing", MAX_STANDING_PER_TURN)
     if args.witness == "none":
         sim.emit("rumour_recorded", {"text": f"{args.entity}: {args.reason}"})
@@ -1329,6 +1389,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         }
         sim.emit("npc_introduced", card)
         return {**card, "canon": True, "note": f"{canon.name} is canon: use this card"}
+    past = trust.deed_text(args.why) if args.why.strip() and args.disposition != "neutral" else None
     here = data.regions.region_of(state.region)
     cap = here.tier_cap if here else None
     if here is not None and cap is not None and args.tier > cap:
@@ -1341,9 +1402,25 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         "tier": args.tier,
         "disposition": args.disposition,
         "turn": sim.turn,
+        **({"deeds": [_past_deed(sim, args.disposition, past)]} if past else {}),
     }
     sim.emit("npc_introduced", payload)
     return payload
+
+
+def _past_deed(sim: Simulation, disposition: str, text: str) -> dict[str, Any]:
+    """Why someone already sees the character as they do: it explains the word and moves nothing."""
+    return {"text": text, "up": disposition == "friendly", "day": sim.state.day, "turn": sim.turn}
+
+
+def _remember_deed(sim: Simulation, args: RememberDeed) -> dict[str, Any]:
+    person = trust.known(sim.state, args.npc)
+    if any(name == "deed_remembered" and p["id"] == person.id for name, p in sim.events):
+        raise Rejected(f"{person.name} has already taken in a deed this turn; keep the one that matters most")
+    text = trust.deed_text(args.deed)
+    trust.check_deed(person, args.kind, text)
+    _count(sim, "remember_deed", trust.MAX_DEEDS_PER_TURN, "at most 3 deeds a turn")
+    return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text)}
 
 
 def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, Any]:
@@ -1410,7 +1487,7 @@ def _teacher_fee(sim: Simulation, args: Train, skill: str) -> int:
     state, data = sim.state, sim.rules.data
     if not affinity.on(state):
         raise Rejected("teachers are for the affinity rules")
-    npc = _known_npc(state, args.teacher or "")
+    npc = trust.known(state, args.teacher or "")
     taught = state.teachers.get(npc.id)
     if taught is None:
         raise Rejected(f"{npc.name} is not a teacher; name_teacher them first")
@@ -1503,7 +1580,7 @@ def _name_teacher(sim: Simulation, args: NameTeacher) -> dict[str, Any]:
     terms = data.affinity_rules.teacher
     if not affinity.on(state):
         raise Rejected("teachers are for the affinity rules")
-    npc = _known_npc(state, args.npc)
+    npc = trust.known(state, args.npc)
     if npc.id in state.teachers:
         raise Rejected(f"{npc.name} is already a teacher")
     if len(args.skills) > terms.max_skills:
@@ -1726,7 +1803,33 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
         raise Rejected("who and wants go together: name who waits on the player and what they want")
     if who:
         extra |= {"who": who, "wants": wants}
+    extra |= _hook_person(sim, args, who)
     return {"hook_id": add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)}
+
+
+def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any]:
+    """A hook that is a promise to a known person, or a known person's unasked visit (MF.S5)."""
+    state, data = sim.state, sim.rules.data
+    promise = args.promise.strip().rstrip(".")
+    if args.days is not None and not promise:
+        raise Rejected("days goes with a promise")
+    if promise and args.visit:
+        raise Rejected("a hook is a promise or a visit, not both")
+    if promise:
+        person = trust.known(state, who)
+        if _DIGIT.search(promise):
+            raise Rejected("a promise has no digits; write it in words")
+        deadline = {"deadline_day": state.day + args.days} if args.days else {}
+        return {"who": person.name, "promise": promise, "day": state.day, **deadline}
+    if args.visit:
+        coming = trust.visitor(state, data.rival.id if data.rival else None)
+        if coming is None:
+            raise Rejected("nobody comes unasked now; the due material says when someone may")
+        person, kind = coming
+        if person.name.casefold() != who.casefold():
+            raise Rejected(f"only {person.name} may come unasked now")
+        return {"who": person.name, "visit": kind, "day": state.day}
+    return {}
 
 
 def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
@@ -1744,7 +1847,11 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
         raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
+    if hook.promise and args.kept is None:
+        raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
+    if hook.promise:
+        trust.close_promise(sim, hook.id, kept=bool(args.kept))
     return {"hook_id": hook.id, "closed": True}
 
 
@@ -2145,14 +2252,6 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     }
 
 
-def _known_npc(state: GameState, name: str) -> Npc:
-    """A person in the NPC list, by exact name ignoring case (Build rules, Outside fights)."""
-    found = next((n for n in state.npcs if n.name.casefold() == name.casefold()), None)
-    if found is None:
-        raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
-    return found
-
-
 def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCheck, Skill, Purpose]:
     """Validate a cast outside a fight and work out its check, from state alone (GAME-02; magic S5, A7)."""
     if state.fight is not None:
@@ -2193,11 +2292,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
             raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
         tier = state.tier  # As in a fight, a Mend is Routine at the character's own tier.
     elif purpose.id == "persuade":
-        npc = _known_npc(state, args.target)
-        if npc.disposition == DISPOSITIONS[-1]:
-            raise Rejected(f"{npc.name} is already friendly")
-        if state.persuaded_on.get(npc.id) == state.day:
-            raise Rejected(f"{npc.name} has been persuaded once today; each person once a day")
+        npc = trust.known(state, args.target)
+        trust.check_persuade(state, npc)
     request = RequestCheck(
         stat=args.stat,
         difficulty=Difficulty(purpose.difficulty),
@@ -2239,11 +2335,8 @@ def _gift_terms(state: GameState, data: GameData, args: Cast) -> Purpose:
     if purpose.id == "mend" and not state.wounds:
         raise Rejected("HP is full; there is nothing to mend")
     if purpose.id == "persuade":
-        npc = _known_npc(state, args.target)
-        if npc.disposition == DISPOSITIONS[-1]:
-            raise Rejected(f"{npc.name} is already friendly")
-        if state.persuaded_on.get(npc.id) == state.day:
-            raise Rejected(f"{npc.name} has been persuaded once today; each person once a day")
+        npc = trust.known(state, args.target)
+        trust.check_persuade(state, npc)
     return purpose
 
 
@@ -2251,7 +2344,7 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
     """The Odd Gift works as a Success with no roll and no cost, and records what that purpose records."""
     state, data = sim.state, sim.rules.data
     purpose = _gift_terms(state, data, args)
-    npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    npc = trust.known(state, args.target) if purpose.id == "persuade" else None
     sim.emit(
         "gift_used",
         {
@@ -2263,8 +2356,7 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
     )
     result = {"outcome": Outcome.SUCCESS.value, "gift": True}
     if npc is not None:
-        after = DISPOSITIONS[DISPOSITIONS.index(npc.disposition) + 1]
-        sim.emit("disposition_changed", {"npc": npc.name, "id": npc.id, "from": npc.disposition, "to": after})
+        after = trust.persuade(sim, npc)
         return {**result, "summary": f"{npc.name} turns {after}."}
     if purpose.id == "mend":
         heal = math.ceil(state.max_hp * 10 / 100)  # As a Common Mend's Success (sizes.yaml common row).
@@ -2286,7 +2378,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
     request, skill, purpose = _cast_terms(state, data, args)
-    npc = _known_npc(state, args.target) if purpose.id == "persuade" else None
+    npc = trust.known(state, args.target) if purpose.id == "persuade" else None
     pool = "stamina" if args.pay_with_stamina else skill.pool
     cost = _cast_cost(state, data, skill, args)
     if args.weave:
@@ -2319,8 +2411,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     if npc is not None:
         if outcome not in magic.CLEAN:
             return {**result, "summary": f"{npc.name} is unmoved."}
-        after = DISPOSITIONS[DISPOSITIONS.index(npc.disposition) + 1]
-        sim.emit("disposition_changed", {"npc": npc.name, "id": npc.id, "from": npc.disposition, "to": after})
+        after = trust.persuade(sim, npc)
         return {**result, "summary": f"{npc.name} turns {after}."}
     sim.emit("spell_worked", {"purpose": purpose.id, "target": args.target, "outcome": outcome.value})
     return result
@@ -2722,6 +2813,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "register_hook": (RegisterHook, _register_hook),
     "resolve_hook": (ResolveHook, _resolve_hook),
     "introduce_npc": (IntroduceNpc, _introduce_npc),
+    "remember_deed": (RememberDeed, _remember_deed),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
     "send_petition": (SendPetition, _send_petition),

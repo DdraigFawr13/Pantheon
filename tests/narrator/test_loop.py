@@ -574,7 +574,7 @@ def test_prompt_lists_known_people_and_places() -> None:
     assert apply_tool(sim, "introduce_location", cellar).accepted
     _, messages = assemble(sim.state, WORLD, [], "I look around")
     latest = messages[-1]["content"]
-    assert "\n- Tam, rifter, Tier 1, wary (turn 3)" in latest and "Known people:\n- Sorrel Calloway" in latest
+    assert "\n- Tam, rifter, Tier 1, wary\n" in latest and "speak from it):\n- Sorrel Calloway" in latest
     assert "Known places:\n- The Drowned Cellar, The Ford Reaches: A flooded cellar." in latest
     assert "Reuse a known person or place" in _PROMPT.read_text(encoding="utf-8")
 

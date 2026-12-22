@@ -888,7 +888,7 @@ def test_session_screen_cast_and_places(game: Game, tmp_path: Path) -> None:
     screen = json.loads(page.read_text(encoding="utf-8"))
     turn = screen["turn"]
     assert screen["cast"][1:] == [
-        {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary", "turn": turn}
+        {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "wary", "turn": turn, "why": []}
     ]
     assert screen["places"] == [
         {
@@ -1410,3 +1410,39 @@ def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any
     grown = 10 * after.affinity_values["tide"] + after.affinity_tenths["tide"]
     assert grown - 10 * before.affinity_values["tide"] == tenths
     assert after.affinity_grown == {"tide": tenths}
+
+
+def test_mf_s5_a_turn_records_a_deed_and_the_page_shows_why(game: Game, tmp_path: Path) -> None:
+    """D-167: tool, Ledger line, saved state and the People card, through the session commands."""
+    game.aftermath()
+    page = tmp_path / "screen.json"
+    tam = {
+        "name": "Tam",
+        "role": "rifter",
+        "tier": 1,
+        "disposition": "wary",
+        "why": "You left Tam on the stair",
+    }
+    lamp = {"npc": "Tam", "kind": "help", "deed": "You brought back the lamp", "how": "saw"}
+    out = ""
+    for move, prose, tool, args in (
+        ("I go down to the water", "Tam sat on the wet step with a split lip.", "introduce_npc", tam),
+        ("I carry the lamp back", "The light found a second face, and it was tired.", "remember_deed", lamp),
+    ):
+        game("begin", move)
+        code, out = game.narrate(prose)
+        assert code == 0 and "Prose accepted" in out, out
+        code, out = game("tool", tool, json.dumps(args))
+        assert code == 0, out
+        assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+        code, out = game("commit")
+        assert code == 0, out
+    assert "Tam thinks better of you: you brought back the lamp." in out
+    assert game("screen", str(page))[0] == 0
+    row = json.loads(page.read_text(encoding="utf-8"))["cast"][-1]
+    assert row["disposition"] == "wary" and "trust" not in row  # A word, never the number.
+    assert [(d["up"], d["text"]) for d in row["why"]] == [
+        (True, "You brought back the lamp."),
+        (False, "You left Tam on the stair."),
+    ]
+    assert game.state()[0].npcs[-1].trust == -20
