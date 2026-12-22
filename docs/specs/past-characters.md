@@ -1,9 +1,9 @@
 # MF.S11 Past characters live on
 
-- **Status:** Draft. Waits for the owner's answers on `questions-past-1` and `mockup-approval-past-1`; nothing is built before them. Text below follows the recommended answers.
+- **Status:** Approved (owner, 2026-12-22: every recommended answer on `questions-past-1`, no default vetoed, no notes, and "Approve" on `mockup-approval-past-1`). Not built yet.
 - **Mock-up:** https://claude.ai/artifact/BT5edFGeUnBiU8EGQJXyJ2 (`mockups/past.html`).
-- **Planned in:** D-161 (feature 11); evidence in `docs/research/2026-12-22-features-worth-adding.md` (no strong outside evidence was found for it, and its named risk is that it pays off late). **Decision:** D-179 (reserved).
-- **(form)** is a question on the form; **(default)** is on its veto list; the rest is a first guess.
+- **Planned in:** D-161 (feature 11); evidence in `docs/research/2026-12-22-features-worth-adding.md` (no strong outside evidence was found for it, and its named risk is that it pays off late). **Decision:** D-179.
+- **(form)** marks the owner's answers; **(default)** was on the form's veto list and stands; the rest is a first guess, to record as Assumed in the build.
 
 ## Problem
 
