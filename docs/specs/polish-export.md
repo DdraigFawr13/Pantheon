@@ -1,7 +1,7 @@
 # M6 Polish and export: rule checks, a novel, and settings per run
 
-- **Status:** Draft 2026-12-22. Nothing here is built until the owner approves it on round `spec-approval-m6-1` (form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT).
-- **Planned in:** roadmap M6 (approved scope: eval harness, chronicle export, content settings) and `docs/architecture.md` section 9. **Decisions:** D-162, reserved; written when the owner answers. Items marked (form) wait for that round.
+- **Status:** Approved 2026-12-22 (owner, round `spec-approval-m6-1`: "Approved, start building", every question as recommended, no default vetoed).
+- **Planned in:** roadmap M6 (approved scope: eval harness, chronicle export, content settings) and `docs/architecture.md` section 9. **Decisions:** D-162. Items marked (form) were settled on that round.
 - **No outside research was done** (WS-10): no library or service is chosen here.
 
 ## Problem
@@ -22,7 +22,7 @@ Read on `main` 840ec99 and measured on copies of the three saves (runs `main`, `
 
 - No Anthropic API calls, no new dependency, no canon change, no balance change.
 - Scenarios are not the owner's playtest and say nothing about fun (GAME-06). The owner's playtest hold (2026-12-11) stands; no slice waits on one.
-- Fixing what a scenario finds wrong is a follow-up, not M6. The one exception is the scene length, asked on the form.
+- Fixing what a scenario finds wrong is a follow-up, not M6. The one exception is the scene length, which S1 changes to 200 to 300 words (D-162).
 - The fixed content limits in `prompts/narrator.md` (no harm to children, no body horror, sex off-screen) stay fixed.
 - Journal view and a timeline picker (roadmap M5, "come later").
 
@@ -59,7 +59,7 @@ Every test named here is new and fails at the starting commit, except those mark
 
 ## Decisions
 
-Proposed (the round's defaults list, each open to a veto):
+Approved defaults (none vetoed):
 
 1. Eval runs on demand, before and after a change to the narrator prompt, the play skill or the narrator model. Never in CI: it needs a live narrator.
 2. The narrator agent and the judge agent run on the owner's plan, never on the API.
@@ -68,14 +68,20 @@ Proposed (the round's defaults list, each open to a veto):
 5. The novel leaves out the player's typed lines; the prose already tells what the character did.
 6. A chapter is whole scenes up to at least 1,500 words, headed by its number and in-world date.
 
-Asked on the form: whether scenes may be played during the playtest hold; what the novel does with "what next" sentences; where it is read; when permadeath is chosen; and the scene length. The design below is written for the recommended answers.
+The owner's answers (D-162), which the design below already follows:
+
+7. The six scenes may be played during the playtest hold; they aren't playtests.
+8. The novel cuts the "what next" sentences and keeps every other word.
+9. The novel is read on the Chronicle page.
+10. Permadeath is chosen when a new game starts, then fixed.
+11. A normal scene is 200 to 300 words (amends D-052).
 
 ## Alternatives rejected
 
 - **Replay recorded narrator output in CI as the eval:** it re-tests the engine, not the narrator. It would pass however badly a new prompt behaves.
 - **Grade the owner's own saves only:** free, but no control over what the player tries, and most turns predate today's rules. It would fail when a rule never comes up in play.
 - **An LLM judge for every rule:** the engine can already count most of them exactly. A judge is used only where meaning matters (the Judged row), and shown apart.
-- **Keep the "what next" sentences and cut only the odds from them:** loses fewer words, but nearly every turn then ends by listing the choices again. It is on the form as an option.
+- **Keep the "what next" sentences and cut only the odds from them:** loses fewer words, but nearly every turn then ends by listing the choices again. The owner chose the cut (D-162).
 - **Chapters from stored chapter summaries (every 10 scenes):** up to 80 turns a chapter. Run `main` has 22 turns and no chapter yet.
 - **Settings in `config.toml` only:** they vanish with the container, and one file would serve every run.
 
@@ -170,8 +176,6 @@ The session running the suite judges the two calibration transcripts first (J4).
 
 Real case: run `main` gives two chapters, turns 1 to 13 (4,021 words) and 14 to 22 (2,094 words). Worst case tried: run `fresh`, one turn, gives one chapter of 233 words.
 
-If the owner keeps the sentences (form), step 2 removes only the mark. If they pick the light edit, S3 stays as above and the `chronicle` skill gains one step: Claude edits a copy, chapter by chapter, adding no event, name or number, and the unedited text stays the default output.
-
 ### D7 Settings in the save
 
 - Event `settings_set {"permadeath": bool, "violence": level}`, both keys optional, folds into `GameState.permadeath: bool | None` and `GameState.violence: str | None`. `None` means the config value.
@@ -193,9 +197,9 @@ If the owner keeps the sentences (form), step 2 removes only the mark. If they p
 - The Chronicle page (HANDOFF "Pages", same link) opens with the novel; the turn record, threads, tally and sheet fold below it (form).
 - The Table page's new-character form gains the two settings, and the Character tab shows them and changes violence by sending `Pantheon set violence: <level>`, which the play skill turns into `session set`. `Pantheon create:` gains the keys `permadeath` and `violence`. The Chronicle page shows the run's latest timeline, as today.
 
-### SPEC changes on approval
+### SPEC changes (made on approval, PR #153)
 
-New: **OPS-06** (the eval suite), **MEM-05** (the novel export), **ENG-14** (a run's settings are events in its save). ENG-12's "with `permadeath`" then means the run's own setting. NAR scene length if the form changes it (amends D-052). `docs/roadmap.md` M6 says "in the save, with `config.toml` as the default", and the plan page is republished (D-018). D-162 amends D-054's page layout (D8).
+New: **OPS-06** (the eval suite), **MEM-05** (the novel export), **ENG-14** (a run's settings are events in its save). ENG-12's "with `permadeath`" then means the run's own setting. The scene length has no SPEC requirement; D-162 amends D-052. `docs/roadmap.md` M6 says "in the save, with `config.toml` as the default", and the plan page is republished (D-018). D-162 amends D-054's page layout (D8).
 
 ## Slices
 
@@ -205,12 +209,12 @@ Each is one fresh session and one PR. Order: S3, S1, S4, S2, S5. S5's mock-up ca
 - **The owner tries:** reads run `main`'s novel, sent as a file, and says whether it reads as a story.
 - **Checks that fail now:** J5.
 - **Files:** `src/pantheon/ui/novel.py` ; `narrator/notices.py` (the notice and odds patterns, one home, which S1's E6 also uses); `ui/cli/app.py` (`--format novel`); `.claude/skills/chronicle/SKILL.md`; `tests/test_novel.py`.
-- **Waits on:** approval.
+- **Waits on:** nothing; approved.
 
 ### M6.S1 Rule checks from a save
 - **The owner tries:** the report on run `main`, posted as a table.
 - **Checks that fail now:** J1, J2.
-- **Files:** `src/pantheon/evals/__init__.py`, `grade.py`, `scenario.py` (the file format, its loader and the judge answers' format); `ui/cli/app.py` (`eval`, `--db`, `--out`); `ui/cli/session.py` and `narrator/loop.py` (D2); `engine/state.py` and `engine/version.py`; `narrator/assemble.py` (scene length as two numbers, and the form's answer); `tests/test_eval.py` with a scenario in `tests/fixtures/evals/`.
+- **Files:** `src/pantheon/evals/__init__.py`, `grade.py`, `scenario.py` (the file format, its loader and the judge answers' format); `ui/cli/app.py` (`eval`, `--db`, `--out`); `ui/cli/session.py` and `narrator/loop.py` (D2); `engine/state.py` and `engine/version.py`; `narrator/assemble.py` (scene length as two numbers, 200 and 300); `tests/test_eval.py` with a scenario in `tests/fixtures/evals/`.
 - **Waits on:** S3 (the notice and odds patterns).
 
 ### M6.S4 Each run keeps its own settings
@@ -224,7 +228,7 @@ Each is one fresh session and one PR. Order: S3, S1, S4, S2, S5. S5's mock-up ca
 - **Checks that fail now:** J3, J4.
 - **Files:** `evals/*.yaml`, `evals/calibration/*.md`; `ui/cli/app.py` (`start`, `play`, `next`, `judge`); `.claude/skills/eval/SKILL.md`; `docs/playtests/eval-<date>.md`.
 - **Order:** calibrate the judge, play one scenario, record its time and tokens, give the owner the estimate for the rest, then go on. The slice is done when the report shows PASS or FAIL for every row; a FAIL is reported, not fixed here.
-- **Waits on:** S1, S4 (the `mercy` scene needs the level the narrator is told), and the form's answer on the playtest hold. On "wait", the files and commands are built and M6 stays open for the live run.
+- **Waits on:** S1, S4 (the `mercy` scene needs the level the narrator is told). The playtest hold does not block it (D-162).
 
 ### M6.S5 Settings and the novel on the pages
 - **The owner tries:** opens the Chronicle link on the phone and reads; starts a new run and sees the two settings.
@@ -241,5 +245,4 @@ Each is one fresh session and one PR. Order: S3, S1, S4, S2, S5. S5's mock-up ca
 
 ## Open questions
 
-- The five on the form.
 - Whether E2's limit is right: looked at after the first run.
