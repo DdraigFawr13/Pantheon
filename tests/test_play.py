@@ -701,14 +701,16 @@ def test_d119_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: 
     assert "The harder road" in out
 
 
-def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any) -> None:
+@pytest.mark.parametrize("second", ["", "spirit"])
+def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any, second: str) -> None:
     """MA.S1 end to end: the third road reads the Ledger on the affinity rules (D-136): the rite, two skill
-    picks, no class, then a turn."""
-    lines = [*OLD_GAME, "3", "1", "1", "1", "1", "", "/sheet", "/quit"]
+    picks, no class, then a turn. The second affinity is rolled, or Spirit when asked for (MP.S2)."""
+    lines = [*OLD_GAME, "3", second, "1", "1", "1", "1", "", "/sheet", "/quit"]
     code, state, _ = play(tmp_path, lines, talk())
     assert code == 0
     assert state.ruleset == "affinity" and state.class_id is None and state.level == 1
     assert len(state.affinities) == 2 and not state.skill_offers and state.profession is not None
+    assert ("spirit" in state.affinities) == bool(second)
     # The Origin skill, each awake affinity's 2-skill kit (MA.S3b) and one pick for each awake affinity.
     assert len(state.skills) == 7
     assert all(s in state.skills for a in state.affinities for s in WORLD.data.affinity_kits[a])  # type: ignore[union-attr]

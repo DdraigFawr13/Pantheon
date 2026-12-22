@@ -64,8 +64,12 @@ def test_j1_renamed_and_cut(world: World) -> None:
 
 
 MA_S3 = {s.id for s in DATA.skills if s.affinity and s.pool == "stamina" and not s.classes and s.blurb}
-# MP.S1 (D-180): the Frost play types, from no class.
-MP = {"numbing_air", "locked_joints", "hairline", "grow_a_fang", "all_teeth"}
+# MP.S1 and MP.S2 (D-180): the Frost, Water and Spirit play types, from no class.
+MP = {
+    "numbing_air", "locked_joints", "hairline", "grow_a_fang", "all_teeth",
+    "lungful", "clear_spring", "backwash", "round_again", "turn_the_tide", "floodmark",
+    "name_the_guest", "aunts_warning", "thin", "cold_hand", "let_the_bear_in", "let_the_thief_in",
+}  # fmt: skip
 
 
 def test_s1_every_workshop_skill_loaded() -> None:

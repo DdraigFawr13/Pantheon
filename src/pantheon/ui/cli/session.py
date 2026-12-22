@@ -2076,8 +2076,7 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
-            "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0]
-            + effects.count_chips(self.world.data, fight),
+            "effects": effects.chips(self.world.data, fight),
             "companion": self.companion_row(state),
             "foes": [
                 {
@@ -2157,6 +2156,10 @@ class Session:
             "stats": list(STATS),
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
+            "second_affinities": [
+                ["", "Rolled"],
+                *([a, data.affinities.label(a)] for a in data.affinity_rules.choosable_second),
+            ],
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
             **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),
@@ -2191,6 +2194,8 @@ class Session:
             "`session set violence` changes it."
         )
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
+        chosen = ", ".join(data.affinity_rules.choosable_second)
+        out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
         came = past_games.form(self.past_found(), data)
         if came is not None:
             out(f"  --past <id>: someone who came before, or nobody. {came['hint']}", highlight=False)
@@ -2239,6 +2244,7 @@ class Session:
             innate_affinity=args.affinity or affinities[0],
             unwritten=args.unwritten,
             ruleset=args.ruleset,
+            second_affinity=args.second,
         )
         try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
             create_character(blank, choices)
@@ -2385,6 +2391,9 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument(
         "--ruleset", choices=("classes", "affinity"), default="classes", help="affinity: no class (D-136)"
+    )
+    create.add_argument(
+        "--second", help="affinity rules: the second affinity to wake, such as spirit (D-180)"
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")

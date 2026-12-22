@@ -9,6 +9,7 @@ from pantheon.engine import effects
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState, replay
 from pantheon.ui.cli.words import move_rule, skill_words
+from pantheon.world.schemas import Effect
 from tests.engine.test_magic import DATA, HOUND, RULES, character, damage, fight, force, move, of
 from tests.test_effects import BRUTE, _skill, _wound, armed, rules_with
 
@@ -41,6 +42,13 @@ def test_s4_every_fight_form_skill_has_effects_or_is_listed() -> None:
     assert len(listed) <= CAP, f"{len(listed)} skills are story-only; the cap is {CAP}"
 
 
+def _named(effect: Effect, said: str) -> bool:
+    """A stance is told by the name of each of its sides (MP.S2), anything else by its own."""
+    sides = effect.params["sides"] if effect.kind == "stance" else ()
+    assert isinstance(sides, list | tuple)
+    return all(name in said for name in ([getattr(s, "name", "") for s in sides] or [effect.name]))
+
+
 def test_s4_every_effect_on_a_skill_acts_in_its_form() -> None:
     """A signature a skill's form cannot carry shows no preview line and does nothing: the data is wrong."""
     state = GameState()
@@ -50,7 +58,7 @@ def test_s4_every_effect_on_a_skill_acts_in_its_form() -> None:
         if s.effects and s.form is not None
         for e in s.effects
         if (found := DATA.effect_of(e)) is not None
-        and found.name not in " ".join(t for t, _ in effects.preview(state, DATA, s))
+        and not _named(found, " ".join(t for t, _ in effects.preview(state, DATA, s)))
         and not (s.form in ("sense", "shape") and found.kind == "story")
     ]
     assert dead == []

@@ -40,14 +40,16 @@ def _draw(sim: Simulation, low: int, high: int) -> int:
     return low + sim.rng.roll("world", high - low + 1) - 1
 
 
-def rite(sim: Simulation, innate: str) -> None:
+def rite(sim: Simulation, innate: str, chosen: str | None = None) -> None:
     """Roll a value for each of the 19 named affinities on the `world` stream, in `affinities.yaml` order:
-    the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value."""
+    the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
+    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2)."""
     data = sim.rules.data
     rules = data.affinity_rules
     basic, rare = data.affinities.basic, data.affinities.rare
     others = tuple(a for a in basic if a != innate)
-    second = others[sim.rng.roll("world", len(others)) - 1]
+    rolled = others[sim.rng.roll("world", len(others)) - 1]
+    second = chosen or rolled
     values: dict[str, int] = {}
     for a in (*basic, *rare):
         if a == innate:

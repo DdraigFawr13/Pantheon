@@ -83,16 +83,10 @@ def bonuses(
             for c, left in sorted(foe.conditions.items())
             if left > 0 and (known := data.condition_of(c)) is not None and known.check_bonus
         ]
-    if move == "attack":  # A `bonus` signature on the character: Temper and its kin (effects.yaml).
-        found += [
-            (e.name, int(e.params["amount"]))
-            for e in fight.self_effects
-            if e.kind in ("bonus", "field") and e.params.get("stat") == "attack" and e.left > 0
-        ]
+    if move == "attack":  # A `bonus` on the character (Temper and its kin), or the stance they stand in.
+        found += [(e.name, n) for e in fight.self_effects if (n := e.gives("attack"))]
     found += [  # A `check` bonus (Ancestor) helps every check the character makes in the fight (D-103).
-        (e.name, int(e.params["amount"]))
-        for e in fight.self_effects
-        if e.kind in ("bonus", "field") and e.params.get("stat") == "check" and e.left > 0
+        (e.name, n) for e in fight.self_effects if (n := e.gives("check"))
     ]
     used = skill_data(state, data, skill)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
@@ -211,13 +205,14 @@ def hits_after_modifiers(
     those two steps.
     `affinities` are the elements the skill counts as (D-079: a Two-Natured or a lent element); with
     several, weak beats neutral beats resists, and at most one pair fires. `plus` is the hits a skill's
-    `extra_hit` signatures add after both steps (S3), on a skill with no element too (D-159).
+    `extra_hit` signatures add after both steps (S3), on a skill with no element too (D-159), and the hit a
+    stance adds to any attack (MP.S2).
     Returns (hits, element, pair), where element is `weak`, `resists` or None.
     """
     mine = affinities if affinities is not None else ([skill.affinity] if skill and skill.affinity else [])
-    if skill is None or hits < 1:
+    if hits < 1:
         return hits, None, None
-    if not mine or data.elements is None:
+    if skill is None or not mine or data.elements is None:
         return hits + plus, None, None
     element = None
     row = data.elements.affinities.get(foe.affinity or "")
@@ -320,7 +315,7 @@ def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) 
     return block
 
 
-def _lose_hit_source(data: GameData, foe: Foe) -> str:
+def lose_hit_source(data: GameData, foe: Foe) -> str:
     """The condition that costs the foe a hit, by id (`burning` first, so older Ledgers read the same)."""
     named = [
         c
@@ -345,7 +340,7 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     for foe in fight.standing:
         if has_effect(data, foe, "lose_hit"):
             sim.emit(
-                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": _lose_hit_source(data, foe)}
+                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": lose_hit_source(data, foe)}
             )
             burned += 0 if foe.hits_left else 1
     counts: dict[str, dict[str, int]] = {}
@@ -377,12 +372,7 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     percent = int(size_of(state, data, skill.id)["mend_percent"])
     if state.fight is not None:  # A `mend` bonus (Heal), up to the hard cap (Sizing).
         percent = min(
-            percent
-            + sum(
-                int(e.params["amount"])
-                for e in state.fight.self_effects
-                if e.kind in ("bonus", "field") and e.params.get("stat") == "mend" and e.left > 0
-            ),
+            percent + sum(e.gives("mend") for e in state.fight.self_effects),
             _CAPS["mend_percent"],
         )
     if outcome is Outcome.SUCCESS_AT_COST:

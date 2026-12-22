@@ -1560,6 +1560,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const debt = el("input"); debt.id = "c-debt"; debt.placeholder = "A sum, a favour or a name owed, and to whom";
     const rules = select("c-rules", setup.rulesets || [["classes", "Classes"]]);
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
+    const second = select("c-second", setup.second_affinities || [["", "Rolled"]]);
+    const secondField = field("Second affinity", second);
+    const showSecond = () => { secondField.hidden = !setup.second_affinities || rules.value !== "affinity"; };
+    rules.addEventListener("change", showSecond); showSecond();
     const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
     const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
     const past = setup.past ? setPick("c-past", "Someone who came before", [["", "Nobody", "A world where none of your characters ever lived."], ...setup.past.rows], "", setup.past.hint) : "";
@@ -1588,14 +1592,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         ...(p.affinities.length > 1 ? [`affinity=${affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
-        ...(rules.value === "affinity" ? ["ruleset=affinity"] : []),
+        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(second.value ? [`second=${second.value}`] : [])] : []),
         `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, death, violence, past, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, secondField, death, violence, past, err, go);
   }
 
   async function start() {

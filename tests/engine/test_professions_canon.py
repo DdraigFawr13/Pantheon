@@ -187,10 +187,16 @@ def test_d123_the_tallyhouse_sells_common_skill_shards_only() -> None:
 
 
 def test_d123_uncommon_skill_shards_fall_back_to_any_element() -> None:
-    sim = make()
-    assert not DATA.shard_skills("spirit", "uncommon")
-    skill = random_skill_shard(sim, "spirit", "uncommon", "test")
-    assert skill is not None and sim.state.shards[-1].rarity == "uncommon"
+    none = tuple(s for s in DATA.skills if (s.affinity, s.rarity) != ("space", "uncommon"))
+    bare = DATA.model_copy(update={"skills": none})
+    sim = make(data=bare)
+    assert not bare.shard_skills("space", "uncommon")
+    basic = {s for a in DATA.affinities.basic for s in DATA.shard_skills(a, "uncommon")}
+    assert random_skill_shard(sim, "space", "uncommon", "test") in basic
+    assert sim.state.shards[-1].rarity == "uncommon"
+    # Spirit has Uncommon skills since MP.S2 (D-180), but a character without Spirit still finds none of them.
+    assert DATA.shard_skills("spirit", "uncommon") and "spirit" not in sim.state.affinities
+    assert {random_skill_shard(sim, "spirit", "uncommon", "test") for _ in range(30)} <= basic
     assert random_skill_shard(sim, "tide", "uncommon", "test") in DATA.shard_skills("tide", "uncommon")
 
 
