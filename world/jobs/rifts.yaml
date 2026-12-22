@@ -1,0 +1,134 @@
+# The pieces small rifts are dealt from (MF.S4, D-166). KEPT FROM THE OWNER (AGENTS.md, Project rules).
+# A rift takes one theme, one name, 2 to 4 of its floors and foes of the character's tier; the guardian is last.
+# A floor works at any depth and with any of the theme's foes. `feature` is what a clever fighter can use.
+themes:
+  - id: ashworks
+    affinity: flame
+    foes: [cinder_mite, soot_wisp, kiln_hound, slag_brute, ember_adder, furnace_wight, pyre_bull]
+    names: [The Banked Fire, The Cracked Kiln, The Slow Burn, The Charcoal Stair, Tinder Hollow, The Red Flue, The Cold Hearth]
+    text: A split in scorched ground with warm air coming up it.
+    rumour_opened: 'Smoke is coming up out of bare ground near {town}. People are calling the place {name}.'
+    rumour_grown: 'The warm ground round {name} has spread, and the split goes deeper than it did.'
+    rumour_feeds: 'Wells near {name} have started to run warm, and nobody has gone down to stop it.'
+    rumour_closed: 'The ground at {name} has gone cold. The rift near {town} is closed.'
+    floors:
+      - {name: The Ash Drift, text: A long room knee-deep in fine grey ash that keeps every footprint., feature: 'Kicked up, the ash hides anyone in it for a few breaths (Terrain).'}
+      - {name: The Bellows Gallery, text: Leather bellows as tall as houses line both walls and breathe in turn., feature: 'Each breath is a hot wind down the middle; time a rush with it (Terrain).'}
+      - {name: The Brick Throat, text: A round brick shaft with a stair wound up the inside and a glow at the bottom., feature: 'Loose bricks on the inner edge can be sent down on whatever climbs (Terrain).'}
+      - {name: The Quenching Room, text: 'Rows of stone troughs, still full, with a skin of rust on the water.', feature: 'A tipped trough floods the floor with cold water and steam (Terrain).'}
+      - {name: The Coal Cellar, text: Heaped coal to the ceiling and a low red light moving about inside it., feature: 'The heaps slide if cut at the foot (Terrain).'}
+      - {name: The Casting Floor, text: 'Packed sand pressed with the shapes of things nobody casts now: hands, bells, a very large key.', feature: 'The deepest mould is a pit a big foe cannot easily step out of (Terrain).'}
+      - {name: The Chimney Walk, text: 'A ledge round the inside of a chimney wide enough for a cart, with iron rungs going up.', feature: 'The iron rungs lead to a ledge above, out of reach (Terrain).'}
+  - id: whitedeep
+    affinity: frost
+    foes: [rime_louse, icicle_bat, glasswolf, floe_ogre, sleet_imp, snowblind_stalker, glacier_matron]
+    names: [The White Cellar, The Still Weir, Hoar Steps, The Blue Crack, The Long Thaw, Winterdoor, The Frozen Well]
+    text: A crack rimmed with ice that does not melt, whatever the season.
+    rumour_opened: 'There is ice on the ground near {town} that the sun does not touch. They are calling it {name}.'
+    rumour_grown: 'The frost round {name} has crept another field wide, and the crack is deeper.'
+    rumour_feeds: 'Birds have been found frozen on the branch a mile from {name}.'
+    rumour_closed: 'The ice at {name} melted in one afternoon. The rift near {town} is closed.'
+    floors:
+      - {name: The Frozen Weir, text: 'A river stopped in the middle of falling, with a path worn behind it.', feature: 'Behind the fall only one can come at you at a time (Terrain).'}
+      - {name: The Larder, text: 'Hooks, sawdust and white breath. What hangs here was not hung by a butcher.', feature: 'The hanging sides swing if pushed and block a charge (Terrain).'}
+      - {name: 'Skaters'' Hall', text: A dancing floor of black ice with old curved cuts all over it and a strip of sand round the edge., feature: 'Whoever stands on the sanded edge keeps their feet (Terrain).'}
+      - {name: The Snow Stair, text: Steps cut in packed snow that go down a good deal further than they should., feature: 'A shout brings the loose snow down the stair (Terrain).'}
+      - {name: The Glass Pantry, text: 'Shelves of ice, and in the ice loaves, apples and one closed hand.', feature: 'The shelves topple in a row (Terrain).'}
+      - {name: The Breathing Hole, text: A round pool in a white floor with the ice cut fresh., feature: 'The ice near the pool will not bear a heavy foe (Terrain).'}
+      - {name: 'The Sleepers'' Row', text: 'Beds made of drifted snow, each with the shape of someone in it.', feature: 'The drifts are deep enough to hide in (Terrain).'}
+  - id: stormloft
+    affinity: storm
+    foes: [static_gnat, spark_shrew, thunder_ram, bell_storm, wire_eel, squall_rider, levin_heron]
+    names: [The Loud Stair, 'Thunder''s Attic', The Struck Tower, The Humming Gap, Skyfall Cut, The Copper Door]
+    text: A gap in the air above a burnt patch of grass, humming like a hive.
+    rumour_opened: 'Lightning keeps striking one spot near {town}, clear sky or not. They call it {name}.'
+    rumour_grown: 'The humming at {name} can be heard from the road now, and it has got deeper.'
+    rumour_feeds: 'Compass needles swing toward {name} from a day away.'
+    rumour_closed: 'It thundered once at {name} and then stopped. The rift near {town} is closed.'
+    floors:
+      - {name: The Rod Field, text: Iron rods stand in rows like a crop. Some are humming., feature: 'A pulled rod draws the next stroke wherever it is planted (Terrain).'}
+      - {name: The Drum Loft, text: 'Rafters, and hides stretched over every gap between them.', feature: 'Cut a hide and whoever stands on it falls through (Terrain).'}
+      - {name: The Rain Room, text: It is raining indoors. The rain falls from a plain plaster ceiling., feature: 'Wet ground carries a shock to everyone standing in it (Terrain).'}
+      - {name: The Weathercock Stair, text: 'A spiral stair round a turning iron post, with doors that move past.', feature: 'Stand on the post side and the stair carries your foe past you (Terrain).'}
+      - {name: The Kite Gallery, text: Hundreds of kites strain upward on strings tied to the floor., feature: 'A cut string whips across the whole gallery (Terrain).'}
+      - {name: The Eye, text: 'A round, bright, windless court with the storm walking round its wall.', feature: 'A step outside the court is a step into the wind (Terrain).'}
+  - id: underquarry
+    affinity: stone
+    foes: [gravel_tick, pit_newt, rubble_ape, lintel_giant, quartz_wasp, deep_mole, millstone_golem]
+    names: [The Dropped Quarry, 'Millers'' Fault', The Leaning Door, Pebble Deep, The Sunk Arch, 'The Mason''s Regret', Grindstone Hole]
+    text: A square-cut hole in the rock with a stair that nobody quarried.
+    rumour_opened: 'Part of a hillside near {town} dropped straight down in the night. There is a stair in it. They call it {name}.'
+    rumour_grown: 'The ground has settled again round {name}, and there is one more turn in the stair.'
+    rumour_feeds: 'Walls are cracking in farms near {name}, all on the side that faces it.'
+    rumour_closed: 'The hole at {name} filled itself in overnight. The rift near {town} is closed.'
+    floors:
+      - {name: The Cutting Face, text: A quarry wall with blocks half cut free and tools of no known pattern., feature: 'A half-cut block comes down if the last wedge is struck (Terrain).'}
+      - {name: The Pillar Wood, text: 'Stone pillars set as close as trees, some of them fallen against others.', feature: 'Between the close pillars a big foe has no room to swing (Terrain).'}
+      - {name: The Gravel Chute, text: A steep room with a floor that moves underfoot., feature: 'Whoever holds the top sends the floor down on the rest (Terrain).'}
+      - {name: The Unfinished Chapel, text: 'Benches, an altar step and a wall still rough where the window should be.', feature: 'The scaffolding still stands, for anyone light enough (Terrain).'}
+      - {name: The Weighing Room, text: 'A balance as large as a barn, with a stone in one pan.', feature: 'Step off a pan and the other drops (Terrain).'}
+      - {name: The Low Way, text: A passage you walk bent double with the whole hill resting on it., feature: 'Tall foes must stoop here and strike badly (Terrain).'}
+  - id: greenmaw
+    affinity: growth
+    foes: [bramble_imp, spore_toad, root_boar, hollow_oak, vine_noose, moss_shepherd, orchard_mother]
+    names: [The Green Door, Bramble Cellar, The Overgrown Stair, Thistle Mouth, The Root Hole, The Buried Garden, Nettledeep]
+    text: A hole under a hedge, too green for the season, that smells of cut stems.
+    rumour_opened: 'A hedge near {town} has flowered out of season round a hole in the ground. They call it {name}.'
+    rumour_grown: 'The green round {name} has taken a lane and two gates, and the hole is wider.'
+    rumour_feeds: 'Seed corn is sprouting in the sack in every barn near {name}.'
+    rumour_closed: 'Everything that grew round {name} dropped its leaves at once. The rift near {town} is closed.'
+    floors:
+      - {name: The Walled Garden, text: Straight beds and tidy paths and nothing in the beds that ought to be eaten., feature: 'The wall top is wide enough to run along (Terrain).'}
+      - {name: The Root Hall, text: Roots thick as roof beams hang down through a ceiling of black earth., feature: 'The roots can be climbed, and cut (Terrain).'}
+      - {name: The Seed Store, text: 'Bins of seed to the rafters, all of it ticking quietly.', feature: 'A burst bin turns the floor to marbles (Terrain).'}
+      - {name: The Bee Yard, text: Straw hives in rows. The bees in them are the size of thumbs and mind their business., feature: 'A kicked hive has no friends (Terrain).'}
+      - {name: The Leaf Pit, text: Years of fallen leaves over water of no known depth., feature: 'There is one firm path, and it can be found with a stick (Terrain).'}
+      - {name: The Threshing Barn, text: Chaff hangs in the light though nobody has swung a flail., feature: 'Chaff that thick burns all at once (Terrain).'}
+  - id: oldwarren
+    affinity: beast
+    foes: [gutter_stoat, carrion_jay, tusked_hare, den_mother, bone_magpie, rift_lynx, snare_stag]
+    names: [The Warren, 'Badger''s Folly', The Rank Den, Gnawed Hollow, The Musk Gate, Howling Bank]
+    text: A burrow mouth as high as a man, trodden smooth.
+    rumour_opened: 'Something has dug a burrow near {town} that a horse could walk down. They call it {name}.'
+    rumour_grown: 'There are fresh heaps of earth outside {name}, and more tracks going in than there were.'
+    rumour_feeds: 'Sheepdogs near {name} will not go out after dark, and the wild things have moved closer to the houses.'
+    rumour_closed: 'The burrow at {name} fell in and the tracks have stopped. The rift near {town} is closed.'
+    floors:
+      - {name: The Trodden Way, text: 'A wide earth passage worn smooth at shoulder height, with fur in the walls.', feature: 'The bends are tight; a long animal must slow for them (Terrain).'}
+      - {name: The Bone Midden, text: Bones sorted by size. Somebody or something cares., feature: 'The heaps give good warning of anything that moves (Terrain).'}
+      - {name: The Watering Place, text: A shallow pool with prints of everything round it and none on top of another., feature: 'Mud at the near edge holds a heavy foe by the legs (Terrain).'}
+      - {name: The Nursery, text: 'Warm, dim and lined with plucked down.', feature: 'Side holes too small for anything grown make a way round (Terrain).'}
+      - {name: The Scratching Trees, text: Dead trunks set upright in an earth hall and clawed to ribbons., feature: 'A clawed trunk needs one good push (Terrain).'}
+      - {name: The High Roost, text: 'Ledges to the roof, white with droppings, and a long way down the middle.', feature: 'Whoever has the higher ledge has the fight (Terrain).'}
+  - id: lampless
+    affinity: shadow
+    foes: [lampthief, whisperling, long_shade, night_porter, ink_leech, second_self, blind_verger]
+    names: [The Unlit House, Dusk Cellar, The Shut Room, Lanternfall, The Quiet Passage, The Back of the Door, Snuffed Lane]
+    text: A doorway standing in the open with evening behind it at any hour.
+    rumour_opened: 'There is a door standing in a field near {town} with nothing behind it but dark. They call it {name}.'
+    rumour_grown: 'It gets dark earlier round {name} than it did, and there are more doors past the first.'
+    rumour_feeds: 'Lamps burn low in every house within sight of {name}.'
+    rumour_closed: 'The door at {name} is only a door now, lying in the grass. The rift near {town} is closed.'
+    floors:
+      - {name: The Long Corridor, text: 'Doors on both sides, all shut, and a carpet that muffles everything.', feature: 'A door shut at the right moment splits a group (Terrain).'}
+      - {name: The Shrouded Parlour, text: 'Furniture under sheets, set out for a good many guests.', feature: 'The sheets hide a person as well as a chair (Terrain).'}
+      - {name: The Lamp Room, text: Hundreds of lamps on shelves. All of them are full and none are lit., feature: 'The shelves can be pulled down across the way (Terrain).'}
+      - {name: The Mirror Stair, text: 'A stair lined with mirrors, one of them empty.', feature: 'The mirrors show what is behind you (Terrain).'}
+      - {name: The Coat Hall, text: 'Rows of coats on pegs, heavy and damp, that go back further than the wall.', feature: 'The rows are close enough to lose someone in (Terrain).'}
+      - {name: The Night Window, text: A tall window in an inside wall with stars in it., feature: 'Whoever stands in the starlight can be seen; whoever does not cannot (Terrain).'}
+  - id: lowbarrow
+    affinity: death
+    foes: [grave_moth, finger_bones, barrow_guard, candle_widow, bier_crow, sexton_shade, bone_choir]
+    names: [The Late Barrow, 'Mourners'' Gap', The Unmarked Vault, Wake Hollow, The Patient Grave, Lychgate Cut, The Second Funeral]
+    text: A low stone lintel in a bank that had no barrow in it last month.
+    rumour_opened: 'A barrow has opened near {town} on land that never held one. They call it {name}.'
+    rumour_grown: 'There are more steps down at {name} than there were, and fresh flowers that nobody left.'
+    rumour_feeds: 'People near {name} have been dreaming of the same funeral.'
+    rumour_closed: 'The bank at {name} is only a bank again. The rift near {town} is closed.'
+    floors:
+      - {name: 'The Bearers'' Way', text: 'A sloping passage just wide enough for a coffin, with rests cut in the wall.', feature: 'The wall rests make steps to a ledge over the passage (Terrain).'}
+      - {name: The Shroud Room, text: 'Folded linen in stacks, all of it cut to one size.', feature: 'A thrown sheet blinds for a moment (Terrain).'}
+      - {name: The Empty Niches, text: 'Hundreds of niches, swept clean, each with a name chiselled out.', feature: 'A niche keeps both flanks safe (Terrain).'}
+      - {name: The Funeral Table, text: 'A long table laid for a wake, with the bread still soft.', feature: 'The table is oak and stops nearly anything when it is turned over (Terrain).'}
+      - {name: The Bell Pit, text: 'A pit with a bell at the bottom, mouth up, half full of earth.', feature: 'The bell rings if struck, and the dead wait while it does (Terrain).'}
+      - {name: The Open Row, text: 'A line of fresh graves under a low roof, spades still standing in the earth.', feature: 'The graves are chest deep, for cover or for a fall (Terrain).'}

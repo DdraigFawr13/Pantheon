@@ -78,6 +78,20 @@ loot:
     entries:
       - {weight: 50, coin_cp: [1000, 5000]}
       - {weight: 50, fragment: true}
+  # Small rifts (MF.S4, D-166): less than the Stair's, and no Stair materials.
+  small_rift_floor:
+    rolls: 1
+    skill_fragment_percent: 50
+    entries:
+      - {weight: 60, coin_cp: [100, 600]}
+      - {weight: 15, fragment: true}
+      - {weight: 25, item: healing_tonic}
+  small_rift_core:
+    rolls: 2
+    skill_fragment_percent: 50
+    entries:
+      - {weight: 55, coin_cp: [500, 1500]}
+      - {weight: 45, fragment: true}
   bounty:
     rolls: 1
     entries:

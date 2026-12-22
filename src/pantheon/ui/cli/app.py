@@ -609,6 +609,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 pass  # It happened off-screen (M4.S2); its rumour, if any, carries the news.
             case "beat_recorded" if p.get("arc"):
                 lines.append(f"[bold]Story {p['outcome']}:[/bold] {p['name']}")
+            case "beat_recorded" if "job" in p:
+                lines.append(f"[bold]Job {p['outcome']}:[/bold] {p['name']} (rank {p['rank']})")
+            case "job_progressed":
+                lines.append(_job_line(p))
+            case "board_posted":
+                lines.append(f"New jobs are up on the Tallyhouse board at {p['town']}.")
             case "beat_recorded":
                 kind = "Bounty" if "hook_id" in p else "Scene"  # A rival scene has no hook (D-124).
                 lines.append(f"[bold]{kind} {p['outcome']}:[/bold] {p['name']}")
@@ -915,6 +921,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case _:
                 pass
     return lines
+
+
+def _job_line(p: dict[str, Any]) -> str:
+    """What a job's proof just gained, or the check that failed it."""
+    if p["proved"]:
+        return f"[bold]Job proved:[/bold] {p['name']} (rank {p['rank']}); any Tallyhouse board pays it."
+    if "missed" in p["now"]:
+        return f"Job setback: {p['name']} ({p['now']['missed']} failed)"
+    return f"Job: {p['name']} moves on"
 
 
 def _facet_line(p: dict[str, Any], data: GameData) -> str:
