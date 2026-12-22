@@ -458,6 +458,7 @@ class Fight(BaseModel):
     echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
     gleaned: bool = False  # A tied `windfall` Talent: one of its affinities' skills felled a foe.
 
+    counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
 
     @property
@@ -1171,6 +1172,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.self_effects = [e for e in state.fight.self_effects if e.effect != fresh.effect] + [
                 fresh
             ]
+        case "count_changed":
+            assert state.fight is not None
+            state.fight.counts[payload["count"]] = payload["to"]
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True

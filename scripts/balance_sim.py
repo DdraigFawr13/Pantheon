@@ -12,6 +12,9 @@ each as a score and a percentile among the loadouts, against the proposed roles 
 `docs/playtests/role-proposals.yaml`. It writes `docs/playtests/roles-<date>.md` and `.json`. Run:
 `uv run python scripts/balance_sim.py --grade --runs 200 --date 2026-12-02 --jobs 4`. It never changes a
 number; it only flags.
+
+`--kits` (MP.S1, D-180) plays the affinity play types of `scripts/balance_kits.py` instead, each with its own
+policy, and writes `docs/playtests/kits-<date>.md`.
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,6 +83,8 @@ FULL_KIT = (  # D-111: Binds count toward Control only if the policy ever casts 
     " **Full kit** (tuning round): path first, and in the standard fights, before attacking, cast a held Bind"
     " on the target if it is not already held."
 )
+
+KitPolicy = Callable[[Simulation, str, str], list[dict[str, Any]]]  # A kit's own moves: (sim, stat, mode).
 
 
 @dataclass(frozen=True)
@@ -214,7 +219,7 @@ def _guards(sim: Simulation, policy: str) -> list[str]:
 
 
 def choose_move(
-    sim: Simulation, stat: str, policy: str = "id-order", mode: str = "fight"
+    sim: Simulation, stat: str, policy: str | KitPolicy = "id-order", mode: str = "fight"
 ) -> list[dict[str, Any]]:
     """The policy's candidate moves, best first; the last is always a plain move of the mode.
 
@@ -223,6 +228,8 @@ def choose_move(
     """
     state = sim.state
     assert state.fight is not None
+    if not isinstance(policy, str):
+        return policy(sim, stat, mode)
     target = state.fight.standing[0].id
     base = {"stat": stat}
     moves: list[dict[str, Any]] = []
@@ -349,7 +356,9 @@ def _start(sim: Simulation, foes: list[dict[str, Any]]) -> None:
     assert started.accepted, started.reason
 
 
-def fight_once(sim: Simulation, scenario: Scenario, stat: str, policy: str = "id-order") -> dict[str, Any]:
+def fight_once(
+    sim: Simulation, scenario: Scenario, stat: str, policy: str | KitPolicy = "id-order"
+) -> dict[str, Any]:
     _start(sim, _foes(sim, (), scenario))
     exchanges = cut = healed = 0
     while sim.state.fight is not None and not sim.state.downed and exchanges < EXCHANGE_CAP:
@@ -367,7 +376,7 @@ def fight_once(sim: Simulation, scenario: Scenario, stat: str, policy: str = "id
     }
 
 
-def offense_fight(sim: Simulation, stat: str, policy: str) -> float:
+def offense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> float:
     """Hits removed per exchange over OFFENSE_EXCHANGES against two elite foes that cannot kill the
     character (D-110 (3)). The script sets two state fields directly, so no foe can kill the character and
     no level comes mid-measure: `wounds` to 0 before each exchange, and `xp` far below zero at the start.
@@ -383,7 +392,7 @@ def offense_fight(sim: Simulation, stat: str, policy: str) -> float:
     return hits / OFFENSE_EXCHANGES
 
 
-def defense_fight(sim: Simulation, stat: str, policy: str) -> dict[str, float]:
+def defense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> dict[str, float]:
     """Defend against one standard foe two tiers up, who is never attacked, until Downed or DEFENSE_CAP
     exchanges (D-110 (3)); a foe that falls anyway (Thorns) is replaced by a fresh one, and `xp` is set far
     below zero as in the offense fight (D-111). Also the long fight Sustain reads: HP healed per exchange, and
@@ -754,7 +763,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="path-first favours path skills (default for --grade)",
     )
     parser.add_argument("--grade", action="store_true", help="grade classes and paths by role (D-110)")
-    parser.add_argument("--jobs", type=int, default=1, help="--grade: loadouts graded in parallel")
+    parser.add_argument("--kits", action="store_true", help="play the affinity play types (MP.S1, D-180)")
+    parser.add_argument("--jobs", type=int, default=1, help="--grade, --kits: rows measured in parallel")
     parser.add_argument("--note", default="", help="a line for the report header, such as why the run count")
     return parser.parse_args(argv)
 
@@ -768,6 +778,14 @@ def load_rules() -> Rules:
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     rules = load_rules()
+    if args.kits:
+        import balance_kits  # Beside this script; it imports this module, so only when asked for.
+
+        text = balance_kits.report(rules, args.runs, args.date, args.jobs, args.note)
+        sys.stdout.write(text)
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / f"kits-{args.date}.md").write_text(text, encoding="utf-8")
+        return
     if args.grade:
         result = grade(rules, args.runs, args.classes, args.policy or GRADED, args.jobs)
         text = render_grade(result, args.date, args.note)
