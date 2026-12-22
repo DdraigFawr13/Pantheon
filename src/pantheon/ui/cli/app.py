@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, companion, talents, titles
+from pantheon.engine import affinity, companion, talents, titles, vows
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -467,6 +467,27 @@ def _exchanges(count: int) -> str:
     return f"{count} exchange{'s' if count != 1 else ''}"
 
 
+def _vow_lines(type_: str, p: dict[str, Any]) -> list[str]:
+    """The Ledger lines of the player's own vows (MF.S9)."""
+    words = f"“{p.get('words', '')}.”"
+    match type_:
+        case "vow_offered":
+            return [f"A vow is on your lips: {words} Swear it, or walk away."]
+        case "vow_sworn":
+            return [f"[bold]Vow sworn:[/bold] {words}"]
+        case "vow_progressed" if p["done"] < p["need"]:
+            return [f"Vow: {words} {p['done']} of {p['need']}"]
+        case "vow_kept":
+            return [f"[bold]Vow kept:[/bold] {words} +{p['xp']} XP"]
+        case "vow_broken":
+            return [f"[bold]Vow {p['how'] if p['how'] == 'given up' else 'broken'}:[/bold] {words}"]
+        case "vow_released":
+            return [f"{words} can no longer be kept. The vow lets you go, at no cost."]
+        case "vow_left":
+            return [f"Left unsworn: {words}"]
+    return []
+
+
 def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """One companion's Ledger lines (MF.S6): joining, orders, blows, hurt, search, and why they left."""
     name = p["name"]
@@ -621,6 +642,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(reroll_notice(p).strip("*"))
             case "check_resolved":
                 lines.append(check_notice(p).strip("*"))
+            case "xp_gained" if p["kind"] == "vow":
+                pass  # The vow's own line says it.
             case "xp_gained":
                 lines.append(f"+{p['amount']} XP ({p['reason']})")
             case "renown_gained":
@@ -669,6 +692,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_grudge_end(p))
             case "npc_introduced":
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
+            case str() if type_.startswith("vow_"):
+                lines += _vow_lines(type_, p)
             case str() if type_.startswith("companion_"):
                 lines += _companion_lines(type_, p, data)
             case "location_introduced":
@@ -1172,7 +1197,7 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
 def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
     offers gods make on notice (D-059), then someone's offer to come along (MF.S6). Ids carry no
-    spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`."""
+    spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`, `vow:<swear|leave>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1196,6 +1221,8 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
             choices.append((oath_id, swear))
         choices.append((f"refuse:{oath_id}", f"Refuse the {oath.name}"))
     choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
+    vow = vows.card(state, world.data)  # The player's own vow, once nothing else waits (MF.S9).
+    choices += [(f"vow:{c['id']}", c["label"]) for c in vow["choices"]] if vow else []
     return choices
 
 
@@ -1234,6 +1261,10 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
             f"at most once in {refusal} days."
         )
     terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
+    vow = vows.card(state, data)
+    if vow is not None:
+        terms["vow:swear"] = f"{vow['vow']} " + " ".join(f"{k}: {t}" for k, t in vow["terms"])
+        terms["vow:leave"] = "Walking away costs nothing. To change it, type it again in other words."
     return terms
 
 
@@ -1261,6 +1292,9 @@ def settle_offer(sim: Simulation, choice: str) -> str:
         return settle_clash(sim, choice.removeprefix("clash:"))
     if choice.startswith("companion:"):
         return companion.answer(sim, choice == "companion:yes")
+    if choice in ("vow:swear", "vow:leave"):
+        vows.answer(sim, choice == "vow:swear")
+        return ""  # The scene that holds the vow is already told.
     if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
         result = resolve_offer(sim, choice)
         if result["sworn"]:
@@ -1281,6 +1315,27 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     god = next(g.name for g in data.gods if g.id == oath.god)
     taken = f", and take {god}'s {'blade' if pick == 'weapon' else 'shield'}" if pick else ""
     return f"[I swear the {oath.name} to {god}{taken}. Narrate the swearing and what changes.]"
+
+
+def drop_vow(sim: Simulation, words: list[str]) -> str:
+    """The player gives a vow of their own up: `drop <n>` names the price and changes nothing, `drop <n> yes`
+    does it. Returns what to tell them."""
+    if (
+        len(words) not in (2, 3)
+        or words[0] != "drop"
+        or not words[1].isdigit()
+        or words[2:] not in ([], ["yes"])
+    ):
+        raise Rejected("say drop and the vow's number, such as `vow drop 1`")
+    vow = vows.find(sim.state, int(words[1]))
+    if vow is None:
+        held = ", ".join(f"{v.id} “{v.words}”" for v in sim.state.vows) or "none"
+        raise Rejected(f"there is no open vow {words[1]}; open: {held}")
+    cost = f"Giving up “{vow.words}” costs you: {vows.price(vow)}."
+    if len(words) == 2:
+        return f"{cost} Nothing has changed yet; `vow drop {vow.id} yes` does it."
+    vows.drop(sim, vow.id)
+    return cost
 
 
 def tell_companion(sim: Simulation, word: str) -> str:
@@ -1342,6 +1397,7 @@ class Game:
 
     def _commit_commands(self, sim: Simulation) -> None:
         companion.settle(sim, story=False)
+        vows.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
@@ -1461,6 +1517,18 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _vow(self, words: list[str]) -> None:
+        """`/vow drop <number>`: what giving it up costs, and `yes` after it does it (MF.S9)."""
+        sim = self._command_sim()
+        try:
+            told = drop_vow(sim, words)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return
+        self._commit_commands(sim)
+        for line in [told, *ledger_lines(sim.events, self.world.data)]:
+            self.console.print(f"  {line}")
+
     def _companion(self, word: str) -> str | None:
         """`/companion yes|no|part`, or an order for the fight; an order takes no turn (MF.S6)."""
         sim = self._command_sim()
@@ -1485,9 +1553,9 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         self.player_choices()
-        if sim.state.oaths:
+        if sim.state.oaths and text:
             self.console.print(sheet(self.state, self.world))
-        return text
+        return text or None
 
     def _attempt_trial(self) -> str | None:
         sim = self._command_sim()
@@ -1536,6 +1604,8 @@ class Game:
                 self._gear(command[1:].lower(), rest.strip())
             case "/foresee":
                 self._foresee(rest.strip())
+            case "/vow":
+                self._vow(rest.split())
             case "/companion":
                 return self._companion(rest.strip().lower())
             case _:

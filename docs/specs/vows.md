@@ -1,8 +1,8 @@
 # MF.S9 Your own vows: goals the player sets, with progress and a payoff
 
-- **Status:** Draft. Nothing is built until the owner answers `questions-vows-1` and `mockup-approval-vows-1`.
+- **Status:** Approved (owner, 2026-12-22: every recommended answer on `questions-vows-1`, no default vetoed, and "Approve" on `mockup-approval-vows-1`). Built in PR #168.
 - **Planned in:** D-161 (feature 6 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. **Decisions:** D-177.
-- Items marked **(form)** follow the recommended answer and change if the owner picks another. Items marked **(default)** are on the form's veto list. The rest are first guesses, to record as Assumed.
+- Items marked **(form)** are the owner's answers; items marked **(default)** were on the form's veto list and stand. The rest are first guesses, recorded as Assumed in D-177.
 
 ## Problem
 
@@ -32,8 +32,9 @@ The narrator matches the player's words to one row. The engine checks that the m
 | `rolls` | 3 passed rolls made for the vow, then a last one | 5, then a last one at Severe | `check_resolved`, after any reroll |
 
 - **Tier:** fixed at swearing, to the character's tier then. Foes, jobs, rifts and rolls count at that tier or above, so growing never makes an open vow harder. A fight counts for a rule only with a standard or elite foe at that tier.
-- **Rules** (a fixed list): never run (`fled` breaks it), no tonic or draught in a fight, bring down no person. A fight counts only when it is won and the rule was tried in it: for running or tonics, the character fell below half HP; for people, a person was among the foes. A fight that did not try the rule counts for nothing and breaks nothing.
+- **Rules** (a fixed list): never run (`fled` breaks it), no tonic or draught in a fight, bring down no person. A fight counts only when it is won and the rule was tried in it: for running or tonics, the character fell below half HP; for people, one of them was worn down to half their hits and the fight then ended in the story with nobody brought down, since a won fight leaves no one standing. Someone a companion brings down breaks that rule too. A fight that did not try the rule counts for nothing and breaks nothing.
 - **Rolls:** `request_check` takes an optional `vow: <id>`, Hard or tougher, at the character's tier or above. At least 3 turns pass between two that count, so an ordinary vow takes 10 turns or more. Any outcome but a failure passes, as for jobs. Failing the last roll takes one step back, and the last roll can be tried again.
+- No vow is weighed or sworn in the middle of a fight, so nothing already done in it counts.
 - **Refused:** what would come anyway: a level, a tier, a skill rank, days passing, coin held (default). The narrator says so in the story and offers a nearby goal.
 - Only what happens after swearing counts (default).
 - **Impossible vows:** when the engine sees that a vow can no longer be kept (its grudge ended by peace or a closed rift, or no rift or job of its tier or above can appear), it releases it: no payoff, no cost, and the place is free.
@@ -55,7 +56,7 @@ The narrator matches the player's words to one row. The engine checks that the m
 
 ## Breaking one (form)
 
-Giving it up, or breaking its rule: no XP, the person who heard it trusts the character less, and the vow's place stays shut until the next level (or Renown step). Two places in all (default). After a kept vow, the same counted goal (kind and target) can't be sworn again until the next level, and no other `rolls` vow can either, whatever its words.
+Giving it up, or breaking its rule: no XP, the person who heard it trusts the character less, and the vow's place stays shut until the next level (or Renown step). Two places in all (default). After a kept vow, the same counted goal (kind and target) can't be sworn again until the next level, and no other `rolls` vow can either, whatever its words. A level the vow's own pay brings does not count.
 
 ## The story tests it (form)
 
@@ -86,7 +87,7 @@ Simulated with a copy of `scripts/pacing_sim.py` (1,000 runs; the play pattern a
 | 403 each | 147 | 166 |
 | 806 each | 120 | 148 |
 
-The planned mix (every third vow great): 169 turns at one every 20 turns, 177 at every 30, 180 at every 40. The build repeats this with the final numbers.
+The planned mix (every third vow great): 169 turns at one every 20 turns, 177 at every 30, 180 at every 40. The build kept these numbers and repeated the run: 169, 177 and 180 again.
 
 ## Alternatives rejected
 

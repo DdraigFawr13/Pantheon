@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import companion, titles, wayback
+from pantheon.engine import companion, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -117,6 +117,10 @@ SCRIBE_PROMPT = (
     "character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check.]"
 )
+VOW_PROMPT = (
+    "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
+    "call propose_vow with their exact words. If it would only come with time, call nothing for it.]"
+)
 REFEREE_TOOLS = ("request_check", "cast", "craft", "gather")  # Before the prose, outside a fight (D-121).
 SCRIBE_TOOLS = (
     "grant_xp",
@@ -124,6 +128,7 @@ SCRIBE_TOOLS = (
     "adjust_standing",
     "register_hook",
     "resolve_hook",
+    "propose_vow",
     "introduce_npc",
     "remember_deed",
     "offer_companion",
@@ -174,6 +179,8 @@ def scribe_prompt(names: tuple[str, ...], owed: Owed | None = None, shown_from: 
     the owed summary's instruction with the span's text (M3)."""
     full = any(n not in ("suggest_actions", *SUMMARY_TOOLS) for n in names)
     prompt = SCRIBE_PROMPT if full else SUGGEST_PROMPT
+    if "propose_vow" in names:
+        prompt = f"{prompt}\n\n{VOW_PROMPT}"
     if owed is not None and owed.tool in names:
         prompt = f"{owed.step(shown_from)}\n\n{prompt}"
     return prompt
@@ -459,6 +466,8 @@ def turn_tools(
         return ("fight_move",) if state.fight is not None else REFEREE_TOOLS
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     names = names if checked else tuple(n for n in names if n != "grant_xp")
+    if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
+        names = tuple(n for n in names if n != "propose_vow")
     return (*names, owed.tool) if owed is not None else names
 
 
@@ -500,6 +509,7 @@ def take_turn(
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
+    sim.said = player_input
     fitted = budget.fit(
         recent, memory or Memory(), latest_rest(state, world, player_input, violence, recent), max_input
     )
@@ -557,6 +567,7 @@ def take_turn(
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
+    vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.63"  # D-170: one companion joins, fights beside the character and can be lost
+RULES_VERSION = "2026.12.65"  # D-177: the player's own vows, counted and paid by the engine
 SCHEMA_VERSION = 4

@@ -12,6 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-22 **MF.S9 Your own vows merged** (D-177, PR #168): the player swears a goal in their own words, the engine counts it and pays XP and trust. `engine/vows.py`, `world/data/vows.yaml`, tests `tests/engine/test_vows.py`. Rules 2026.12.65. Left: the table thread updates to `main`, rereads the narrator prompt and the play skill and republishes the page; the owed full narrator suite run also covers these prompt lines.
 - 2026-12-22 **MF.S6a One companion merged** (D-170, PR #162): someone won over can travel and fight beside the character, take orders, be hurt, left behind, found or lost; fights grow to match. `engine/companion.py`, `world/data/companions.yaml`, `scripts/companion_sim.py --check`, tests `tests/engine/test_companion.py`. Rules 2026.12.63. Left: the table thread updates to `main`, rereads the narrator prompt and play skill and republishes the Table page; the test scenes wait for S6's other slices (one run covers S7 too). Next: S6b, opinions and a hidden story.
 - 2026-12-22 **MF.S7 Foes with a grudge merged** (D-171): a foe the character lost to, ran from or lost comes back a step stronger; running from it always works. `engine/grudges.py`, tests `tests/engine/test_grudges.py`. Rules 2026.12.62. Left: the table thread updates to `main` and rereads the narrator prompt and play skill; the test scenes (`eval` skill, 1.7M tokens) have not been run on the new prompt lines.
 - 2026-12-22 **M6.S5 The novel and the settings on the pages merged** (D-162, D-174, PR #163): the Chronicle page opens with the novel, a chapter at a time, and keeps the reader's place; the record folds below (`ui/chronicle_page.py`). The new-character form asks for the death rule and violence; the Settings card on the Character tab changes violence (`Pantheon set violence: <level>`). Every M6 slice is merged; the close-out round `milestone-close-m6-1` is on the form inbox. Left: the table thread updates to `main`, rereads the play skill and republishes both pages; the owner's look on the phone. Known gap: the page's Chronicle links open Ddraig's page from every run.
@@ -32,7 +33,6 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
-- MF.S9 your own vows: draft spec `docs/specs/vows.md` and mock-up out 2026-12-22 (D-177 Proposed); waits on rounds `questions-vows-1` and `mockup-approval-vows-1`, then a build slot. One build session.
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages

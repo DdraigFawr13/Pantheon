@@ -229,3 +229,15 @@ def test_mf_s6_companion_row_draws_every_field_and_sends_the_order_with_the_move
     assert "`${message}; companion: ${told}`" in html and "version: screen.version" in row
     people = html[html.index('const people = card("People"') :]
     assert "n.companion" in people and "n.gone" in people and '"With you"' in people
+
+
+def test_mf_s9_the_vow_card_and_journal_draw_what_the_engine_fills_in() -> None:
+    """D-177: the page decides nothing; it shows the terms and sends the player's answer."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "renderOffer(s.oath_offer || s.vow_offer, blocked)" in html  # A god's offer goes first.
+    box = html[html.index("function renderOffer(o, blocked)") :][:1200]
+    for part in ("o.vow", "o.terms", "o.choices", "`Pantheon choose: vow ${c.id}`"):
+        assert part in box
+    journal = html[html.index('const vows = card("Your vows"') : html.index('const hooks = card("Threads"')]
+    for field in ("v.words", "v.needs", "v.done", "v.of", "v.count", "v.pays", "v.heard"):
+        assert field in journal

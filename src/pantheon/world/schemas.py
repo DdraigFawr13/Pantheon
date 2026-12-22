@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -1170,6 +1170,33 @@ class Companions(_Strict):
     styles: dict[Literal["blade", "shield", "mender"], CompanionStyle] = Field(min_length=3)
 
 
+VowKind = Literal["foes", "rift", "jobs", "rule", "rolls"]
+VowSize = Literal["ordinary", "great"]
+VowRuleId = Literal["run", "tonics", "people"]
+
+
+class VowRule(_Strict):
+    """A rule a vow may hold the character to, in words to the player; `needs` has a place for how many."""
+
+    needs: str
+    broken: str
+
+
+class Vows(_Strict):
+    """The player's own vows (`vows.yaml`, MF.S9, D-177)."""
+
+    places: int = Field(gt=0)
+    great_open: int = Field(gt=0)
+    xp: dict[VowSize, str] = Field(min_length=2)  # A reward kind of rewards.yaml.
+    proof: dict[VowKind, dict[VowSize, Annotated[int, Field(gt=0)]]] = Field(min_length=5)
+    elite_counts: int = Field(gt=0)
+    last_roll: dict[VowSize, CheckDifficulty] = Field(min_length=2)
+    roll_gap: int = Field(gt=0)
+    test_gap: int = Field(gt=0)
+    tried_below: int = Field(gt=0, le=100)
+    rules: dict[VowRuleId, VowRule] = Field(min_length=3)
+
+
 class Purpose(_Strict):
     """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
 
@@ -1278,6 +1305,7 @@ class GameData(_Strict):
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
     companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
+    vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).

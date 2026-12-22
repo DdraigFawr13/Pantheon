@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import grudges, jobs
+from pantheon.engine import grudges, jobs, vows
 from pantheon.engine.arcs import mark_beats_due
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.clocks import fill_clocks
@@ -80,9 +80,10 @@ def mark_due(sim: Simulation) -> None:
     `hook_due` for each open hook whose `due` now holds and was not due before, in id order; then `beat_due`
     for each arc beat whose `when` now holds (M4.S2, `engine/arcs.py`). Jobs and small rifts come before all
     of it, since a rift left alone may fill a clock (MF.S4); then foes
-    with a grudge, whose hooks may be due (MF.S7)."""
+    with a grudge, whose hooks may be due (MF.S7), and vows that can no longer be kept (MF.S9)."""
     jobs.refresh(sim)
     grudges.refresh(sim)
+    vows.release(sim)
     fill_clocks(sim)
     waiting = [h for h in sim.state.hooks if h.due and h.due_day is None and not h.resolved]
     if not waiting and not sim.rules.data.arcs:

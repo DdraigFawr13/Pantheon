@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from pantheon.world.schemas import Rift, Skill
+from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
@@ -57,6 +57,7 @@ class Hook(BaseModel):
     visit: str | None = None  # help or trouble: `who` came unasked over what they remember (MF.S5).
     day: int | None = None  # The day a visit or a promise was registered.
     grudge: int | None = None  # The foe on its way (MF.S7); the engine closes it.
+    tests_vow: int | None = None  # A chance or a temptation about this vow of the player's own (MF.S9).
 
     @property
     def oath_hook(self) -> bool:
@@ -232,6 +233,37 @@ class Grudge(BaseModel):
     refused: bool = False  # The one try to end it without a fight failed this time.
     rift: str | None = None  # A foe met in a rift stays there, on its floor.
     floor: int | None = None
+
+
+class Vow(BaseModel):
+    """A goal the player set in their own words (MF.S9, D-177, `engine/vows.py`). Only open ones are kept."""
+
+    id: int
+    words: str  # Exactly as the player typed it.
+    kind: VowKind
+    size: VowSize
+    target: str = ""  # A creature's key, a grudge's number, a rift id or a rule; empty when any will do.
+    named: str = ""  # The target as the player reads it.
+    tier: int  # The character's when it was sworn; proof below it does not count.
+    need: int
+    done: int = 0
+    npc: str | None = None  # Who heard it.
+    heard: str = ""
+    against: str | None = None  # The sworn Oath it goes against.
+    turn: int  # When it was offered, then when it was sworn.
+    paid_jobs: list[str] = Field(default_factory=list)  # Jobs already proved when it was sworn: not for it.
+    counted: int | None = None  # The turn of the last roll that counted.
+    roll_ready: bool = True  # Enough turns have passed since then.
+    test_ready: bool = False  # The story may test it now.
+    tested: int | None = None  # The turn of its last test.
+
+
+class KeptVow(BaseModel):
+    """A goal already paid for: not to be sworn again before the next level."""
+
+    kind: VowKind
+    target: str = ""
+    step: int  # `GameState.steps` then.
 
 
 class Creature(BaseModel):
@@ -491,6 +523,11 @@ class GameState(BaseModel):
     npcs: list[Npc] = Field(default_factory=list)
     companion: Companion | None = None  # MF.S6; absent from older saves.
     companion_offer: CompanionOffer | None = None
+    vows: list[Vow] = Field(default_factory=list)  # Open ones (MF.S9); all four absent from older saves.
+    vow_offer: Vow | None = None  # Weighed by the engine, and waiting for the player's yes.
+    vows_made: int = 0
+    vow_shut: list[int] = Field(default_factory=list)  # `steps` when each broken vow shut its place.
+    vows_kept: list[KeptVow] = Field(default_factory=list)
     rival_god: str | None = None  # The god whose eye the rival caught at the first Oath (M3.5 item 4).
     rival_class: str | None = None  # Set when the engine introduces the rival (D-124).
     rival_rumour_day: int | None = None  # The day of the last rumour of the rival (D-124).
@@ -1188,6 +1225,34 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.clocks_filled[payload["clock"]] = payload["day"]
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
+        case "vow_offered":
+            state.vow_offer = Vow(**payload["vow"])
+        case "vow_left":
+            state.vow_offer = None
+        case "vow_sworn":
+            state.vows.append(Vow(**payload["vow"]))
+            state.vows_made += 1
+            state.vow_offer = None
+        case "vow_progressed":
+            vow = next(v for v in state.vows if v.id == payload["vow"])
+            vow.done = payload["done"]
+            if vow.kind == "rolls":
+                vow.counted, vow.roll_ready = payload["turn"], False
+        case "vow_ready":
+            setattr(next(v for v in state.vows if v.id == payload["vow"]), f"{payload['what']}_ready", True)
+        case "vow_tested":
+            vow = next(v for v in state.vows if v.id == payload["vow"])
+            vow.tested, vow.test_ready = payload["turn"], False
+        case "vow_kept" | "vow_broken" | "vow_released":
+            vow = next(v for v in state.vows if v.id == payload["vow"])
+            state.vows.remove(vow)
+            if type_ == "vow_kept":
+                state.vows_kept.append(KeptVow(kind=vow.kind, target=vow.target, step=payload["step"]))
+            elif type_ == "vow_broken":
+                state.vow_shut.append(payload["step"])
+        case "vows_rested":
+            for rested in state.vows_kept[-payload["count"] :]:
+                rested.step = payload["step"]
         case "companion_offered":
             state.companion_offer = CompanionOffer(**{k: payload[k] for k in ("npc", "style", "turn")})
         case "companion_declined":
