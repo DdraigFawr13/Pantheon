@@ -1165,3 +1165,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** each was reproduced by a failing test first (`tests/test_blind_playtest_fixes.py`). For (1), a safe default beats a rule the narrator has to remember.
 - **Left as it is:** a refused `session tool` or `session narrate` still exits 0. (7) is story canon with no floors, so making it a rift to enter would be new content.
 - **Unmeasured:** how often narrators fill `known`. The next narrator suite run covers it.
+
+## D-185 New features, round 2, and when they are built (milestone MF2)
+
+- **Status:** Accepted (owner, 2026-12-22, form round `review-features-1`: Keep on all ten ideas, no written notes; "1, 2 and 5 now, the rest after I have played"; agreed that "the rest" waits for two sittings). The label MF2, the slice numbers and the order inside the rest are Assumed.
+- **Decision:** All ten ideas in `docs/research/2026-12-22-features-from-blind-playtests.md` are built. Now: MF2.S1 reasons beside the odds (1), MF2.S2 peaceful wins pay (2), MF2.S3 finish a vow early (5). After the owner has played two sittings: MF2.S4 story things (3), MF2.S5 one edge from groundwork (4, needs S1), MF2.S6 people take a part (6), MF2.S7 class evolutions in the Codex (7), then the three the reviewers contested: MF2.S8 the flaw tempts (8), MF2.S9 rivals' next step (9), MF2.S10 more people in the home (10). This approves what is built and when, not each design: every slice still settles its design, content and numbers under WS-02. S3 will amend D-177, where a vow settled by rolls ends only when its count is full; D-177 stands until S3's design is approved.
+- **Why:** the owner's pick. The first three mend gaps both play logs show; the others rest on two short plays by agents, and eleven features landed the same day that nobody has played together.
