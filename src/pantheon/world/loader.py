@@ -13,6 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
+from pantheon.world.feats import FeatError, load_feats
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Flag, FlagRegistry, GameData, Stat
 from pantheon.world.yamlio import read_yaml
@@ -142,6 +143,12 @@ def load_world(root: Path) -> World:
         except ArcError as exc:
             raise CanonError(str(exc)) from exc
         world.data = world.data.model_copy(update={"arcs": arcs})
+    if world.data is not None and (root / "feats").is_dir():  # MF.S1: kept from the owner (D-163).
+        try:
+            feats = load_feats(root / "feats", world.data)
+        except FeatError as exc:
+            raise CanonError(str(exc)) from exc
+        world.data = world.data.model_copy(update={"titles": (*world.data.titles, *feats)})
     return world
 
 

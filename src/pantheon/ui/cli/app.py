@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, talents, titles
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -377,7 +377,7 @@ def sheet(state: GameState, world: World) -> Panel:
     if state.reckonings:
         lines.append(f"Reckonings: {state.reckonings}")
     if state.titles:
-        lines.append("Titles: " + escape(", ".join(state.titles)))
+        lines.append("Titles: " + escape("; ".join(titles.label(world.data, t) for t in state.titles)))
     if state.injuries:
         lines.append("Injuries: " + escape(", ".join(injury_text(i) for i in state.injuries)))
     if state.strains or state.exhausted:
@@ -766,7 +766,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "pools_restored":
                 lines.append(f"Restored {p['mana']} mana, {p['stamina']} stamina ({p['reason']})")
             case "title_earned":
-                lines.append(f"[bold]Title:[/bold] {p['title']}")
+                lines.append(f"[bold]Title:[/bold] {escape(titles.label(data, payload['title']))}")
             case "injury_gained":
                 lines.append(f"[red bold]Injury:[/red bold] {injury_text(p)} ({p['reason']})")
             case "xp_lost":
@@ -1239,6 +1239,7 @@ class Game:
         return Simulation(self.state, rng, self.rules, self.db.last_turn(self.tid) + 1)
 
     def _commit_commands(self, sim: Simulation) -> None:
+        titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
         if sim.events:

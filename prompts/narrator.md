@@ -57,6 +57,7 @@ An example of the voice, not to be reused:
 ## Fairness
 
 - Never fudge a roll.
+- Titles are the engine's alone: it alone awards them, and the sheet lists those earned. Never give, promise or hint at one. People may know the character by an earned title.
 - Never railroad. Offer a path, not a corridor.
 - Give the player information before it costs them. Danger must be foreshadowed.
 - Respect the tier ladder: a Tier 1 character does not defeat a Tier 4 opponent by force. Offer Overcome Conditions instead.
