@@ -19,12 +19,16 @@
 #
 # `pull` stops when the save here has turns that were never pushed (data/.base holds the save as last pulled
 # or pushed), because loading the branch's older copy would drop them from play (D-158).
+#
+# `push` stops when the branch's copy of this run is not the one this save was loaded from or last pushed
+# (data/.branch), because another thread has pushed turns that a push from here would replace (D-159).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DUMP=data/pantheon.sql
 DB=data/pantheon.db
 RUN_FILE=data/.run
 BASE=data/.base
+BRANCH=data/.branch
 PAGE=data/page.url
 RUNS_JSON=data/runs.json
 mkdir -p data
@@ -79,6 +83,19 @@ unpushed() {
   [ -f "$DB" ] && [ -f "$BASE" ] && now=$(local_hash) && [ "$now" != "$(cat "$BASE")" ]
 }
 
+# The hash of a run's save on the branch as last fetched; empty when the branch has none.
+branch_hash() {
+  git rev-parse -q --verify "refs/remotes/origin/saves:$(path_of "$1" sql)" || true
+}
+
+# True when the branch's copy of the run is none of ours: data/.branch lists the copy this save was loaded
+# from or last pushed, and any push from here whose reply never came.
+moved() {
+  local there
+  there=$(branch_hash "$1")
+  [ -n "$there" ] && [ "$there" != "$2" ] && ! grep -qxF "$there" "$BRANCH"
+}
+
 step="${1:-}"
 [ $# -gt 0 ] && shift
 run=""
@@ -116,6 +133,7 @@ case "$step" in
     if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
       mv "$DUMP.new" "$DUMP"
       uv run -q pantheon session import "$DUMP"
+      branch_hash "$run" > "$BRANCH"
       local_hash > "$BASE" || rm -f "$BASE"
       if show "$(path_of "$run" url)" > "$PAGE.new"; then mv "$PAGE.new" "$PAGE"; else rm -f "$PAGE.new" "$PAGE"; fi
     else
@@ -125,6 +143,7 @@ case "$step" in
         mv "$DB" "$aside"
         echo "Moved the local save aside to $aside."
       fi
+      : > "$BRANCH"
       echo "No save for run $run yet: a new game starts here."
     fi
     echo "$run" > "$RUN_FILE"
@@ -143,10 +162,16 @@ case "$step" in
     sql_blob=$(git hash-object -w "$DUMP")
     url_blob=""
     [ -f "$PAGE" ] && url_blob=$(git hash-object -w "$PAGE")
+    # A save pulled before data/.branch existed starts from data/.base, which held the same copy.
+    [ -f "$BRANCH" ] || cat "$BASE" > "$BRANCH" 2>/dev/null || true
     # Each try starts from the branch as it is now and changes only this run's files, so a push racing
     # another run's push is rebuilt on top of it instead of replacing it.
     for wait in 2 4 8 16 0; do
       fetch || true
+      if moved "$run" "$sql_blob"; then
+        echo "Not pushed: the saves branch holds newer turns of run $run than the ones this save was loaded from. Another thread has played it. The save here is untouched. \`scripts/saves.sh pull --run $run --discard\` loads the newer turns and keeps this save beside them as a .bak file." >&2
+        exit 1
+      fi
       parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
       export GIT_INDEX_FILE
       GIT_INDEX_FILE="$(mktemp -u "${TMPDIR:-/tmp}/saves-index.XXXXXX")"
@@ -157,14 +182,15 @@ case "$step" in
       rm -f "$GIT_INDEX_FILE"
       unset GIT_INDEX_FILE
       if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
-        echo "$sql_blob" > "$BASE"
+        echo "$sql_blob" | tee "$BASE" > "$BRANCH"
         echo "Save unchanged (run $run)."
         exit 0
       fi
       commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "save $run: $(date -u +%Y-%m-%dT%H:%MZ)")
+      echo "$sql_blob" >> "$BRANCH"  # Ours even if the reply is lost after the branch took it.
       if git push -q origin "$commit:refs/heads/saves" 2>/dev/null; then
         git update-ref refs/remotes/origin/saves "$commit"
-        echo "$sql_blob" > "$BASE"
+        echo "$sql_blob" | tee "$BASE" > "$BRANCH"
         echo "Saved run $run to the saves branch."
         exit 0
       fi

@@ -216,7 +216,11 @@ def test_session_option_rolls_the_check_the_player_saw_D_036(game: Game) -> None
     code, out = game("tool", "request_check", CLIMB)
     assert code == 1  # The chosen option already rolled; the referee step is over.
     assert game("begin", "again")[0] == 1  # One turn at a time.
-    assert "dropped" in game("abandon")[1]
+    assert "The roll stands" in game("abandon")[1]  # D-159: the player saw it.
+
+
+def test_session_an_option_that_is_not_there_is_refused(game: Game) -> None:
+    game.aftermath()
     assert game("begin", "--option", "9")[0] == 1
 
 

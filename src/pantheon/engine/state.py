@@ -14,6 +14,7 @@ STATS = ("vigor", "agility", "intellect", "resolve", "presence")
 STANDING_MIN, STANDING_MAX = -100, 100
 START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
 START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
+HP_PER_VIGOR = 2
 CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silver, gold, large gold (D-150).
 
 type EventRecord = tuple[str, dict[str, Any]]
@@ -361,7 +362,7 @@ class GameState(BaseModel):
 
     @property
     def max_hp(self) -> int:
-        return 2 * self.stats.get("vigor", 0) + 10 * self.steps
+        return HP_PER_VIGOR * self.stats.get("vigor", 0) + 10 * self.steps
 
     @property
     def max_mana(self) -> int:
@@ -605,7 +606,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.skills[payload["skill"]] -= payload["amount"]
             else:
                 state.stats[payload["stat"]] -= payload["amount"]
-            state.wounds = min(state.wounds, state.max_hp)
+            # `hp_floor`: an Injury never takes the last HP (D-159); absent in older events.
+            state.wounds = min(state.wounds, state.max_hp - payload.get("hp_floor", 0))
         case "fight_started":
             state.fight = Fight(
                 foes=[Foe(**f) for f in payload["foes"]],

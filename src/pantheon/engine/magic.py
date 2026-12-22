@@ -204,15 +204,18 @@ def hits_after_modifiers(
     """A hit's element and pair steps (Build rules, hit order), after guard and before the clamp.
 
     Weak +1, or resists -1 but never below 1; then a listed pair +1, read from the foe's conditions
-    before this hit's own condition. Only hits of at least 1 from a skill with an element change.
+    before this hit's own condition. Only hits of at least 1 change, and only a skill with an element takes
+    those two steps.
     `affinities` are the elements the skill counts as (D-079: a Two-Natured or a lent element); with
     several, weak beats neutral beats resists, and at most one pair fires. `plus` is the hits a skill's
-    `extra_hit` signatures add after both steps (S3).
+    `extra_hit` signatures add after both steps (S3), on a skill with no element too (D-159).
     Returns (hits, element, pair), where element is `weak`, `resists` or None.
     """
     mine = affinities if affinities is not None else ([skill.affinity] if skill and skill.affinity else [])
-    if skill is None or not mine or hits < 1 or data.elements is None:
+    if skill is None or hits < 1:
         return hits, None, None
+    if not mine or data.elements is None:
+        return hits + plus, None, None
     element = None
     row = data.elements.affinities.get(foe.affinity or "")
     if row is not None and any(a in row.weak_to for a in mine):

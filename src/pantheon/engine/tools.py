@@ -37,7 +37,7 @@ from pantheon.engine.checks import (
     odds_band,
     resolve_check,
 )
-from pantheon.engine.combat import injure, move_terms, resolve_exchange, start_fight
+from pantheon.engine.combat import injure, injure_stat, move_terms, resolve_exchange, start_fight
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
@@ -881,7 +881,6 @@ _TRIAL_RESULTS = {
     Outcome.SUCCESS_AT_COST: "setback",
     Outcome.FAILURE: "breaking",
 }
-_INJURY_AMOUNT = 10
 
 
 def attempt_trial(sim: Simulation) -> dict[str, Any]:
@@ -941,10 +940,7 @@ def _trial_result(sim: Simulation, result: str, checked: dict[str, Any]) -> dict
         sim.emit("xp_lost", {"amount": state.xp, "reason": "a Setback in the Ascension Trial"})
     elif result == "breaking":
         stat = sim.rng.choose_distinct("world", STATS, 1)[0]
-        amount = min(_INJURY_AMOUNT, state.stats[stat])
-        sim.emit(
-            "injury_gained", {"stat": stat, "amount": amount, "reason": "a Breaking in the Ascension Trial"}
-        )
+        injure_stat(sim, stat, "a Breaking in the Ascension Trial")
     if result == "ascend" and state.unwritten:
         cross(sim)
         sim.emit("trial_resolved", {"result": result, "evolution_due": False, "crossing": True})
