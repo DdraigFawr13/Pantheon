@@ -5,11 +5,17 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import odds_band, shown_chance
-from pantheon.engine.state import EventRecord
+from pantheon.engine.checks import ODDS_BANDS, odds_band, shown_chance
+from pantheon.engine.state import STATS, EventRecord
 
 CHECK_MARKER = "<<CHECK>>"
 _LEFTOVER = re.compile(r"[ \t]*" + re.escape(CHECK_MARKER) + r"[ \t]*\n*")
+_STAT = "(?:" + "|".join(stat.capitalize() for stat in STATS) + ")"
+_BAND = "(?:" + "|".join([word for _, word in ODDS_BANDS] + ["no chance", r"\d+%"]) + ")"
+# What the engine prints into the prose, in today's wording and the older one with numbers (before D-080):
+# a dice line, and an approach's odds. The novel cuts both (MEM-05).
+NOTICE = re.compile(rf"\*\*\*(?:{_STAT} check\b|Rerolled:)[^*\n]*\*\*\*")
+ODDS_MARK = re.compile(rf"\((?:no roll|{_STAT} {_BAND})\)")
 
 
 def check_notice(payload: dict[str, Any]) -> str:
