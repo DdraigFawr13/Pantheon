@@ -141,7 +141,11 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
         ToolCall(
             "r", "adjust_standing", {"entity": "kaul", "kind": "slight", "direction": "+", "reason": "unseen"}
         ),
-        ToolCall("k", "register_hook", {"description": "The stones remember", "due_condition": "later"}),
+        ToolCall(
+            "k",
+            "register_hook",
+            {"description": "A giant wakes", "known": "The stones remember", "due_condition": "later"},
+        ),
     )
     lines = [*started_game(), "Ask what it wants", "/quit"]
     _code, state, tid = play(tmp_path, lines, [*talk(), *narration(*calls, check=check)])
@@ -151,6 +155,7 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
     out = capsys.readouterr().out
     for expected in ("Agility check", "falling rocks", "Standing with kaul", "Rumour", "The stones remember"):
         assert expected in out
+    assert "A giant wakes" not in out  # The narrator's own note stays with it (D-183).
 
 
 def test_d033_the_oath_menu_states_its_terms_plainly(old_save: None, tmp_path: Path, capsys: Any) -> None:

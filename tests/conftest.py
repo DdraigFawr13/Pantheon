@@ -1,13 +1,15 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import pickle
 from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 import pytest
 from hypothesis import settings
 
-from pantheon.world import loader
+from pantheon.world import arcs, companions, feats, jobs, loader, yamlio
 from pantheon.world.loader import World
 
 settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
@@ -15,6 +17,21 @@ settings.load_profile("pantheon")
 
 WORLD_DIR = Path(__file__).resolve().parents[1] / "world"
 
+
+@cache
+def _parsed(text: str) -> bytes:
+    return pickle.dumps(yamlio.read_yaml(text))
+
+
+def _read_yaml(text: str) -> Any:
+    """`read_yaml`, parsing each text once: a test that spoils one canon file reloads all the others.
+
+    Every call builds new objects, so no test can change what the next one reads."""
+    return pickle.loads(_parsed(text))
+
+
+for _module in (arcs, companions, feats, jobs, loader):
+    _module.read_yaml = _read_yaml
 
 WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test session
 
@@ -27,10 +44,13 @@ def world() -> World:
 
 @pytest.fixture(autouse=True)
 def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Memoise `load_world` where the CLI imports it (F22); production code is untouched."""
-    from pantheon.ui.cli import app, evals, session
+    """Memoise `load_world` where the CLI and the scripts import it (F22); production code is untouched.
 
-    real: Callable[[Path], World] = loader.load_world
+    The scripts run inside a test, so they pick it up from `loader`; `loader`'s own tests hold the real one.
+    """
+    from pantheon.ui.cli import app, eval_play, evals, session
+
+    real: Callable[[Path], World] = _REAL_LOAD
     cache = _WORLD_CACHE
 
     def cached(path: Path) -> World:
@@ -42,8 +62,11 @@ def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(session, "load_world", cached)
     monkeypatch.setattr(app, "load_world", cached)
     monkeypatch.setattr(evals, "load_world", cached)
+    monkeypatch.setattr(eval_play, "load_world", cached)
+    monkeypatch.setattr(loader, "load_world", cached)
 
 
+_REAL_LOAD = loader.load_world
 _WORLD_CACHE: dict[Path, World] = {WORLD_DIR.resolve(): WORLD}
 
 

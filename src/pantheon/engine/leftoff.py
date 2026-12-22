@@ -50,9 +50,10 @@ def _who(hook: Hook, data: GameData) -> str:
 
 def _waiting(hook: Hook, data: GameData) -> Waiting:
     who = _who(hook, data)
-    text = hook.wants or hook.description.removeprefix("Bounty: ").removeprefix(f"{who} asks: ")
+    text = hook.wants or hook.shown.removeprefix("Bounty: ").removeprefix(f"{who} asks: ")
     engine_made = hook.bounty or hook.job or hook.past or hook.petition_god or hook.oath_hook
     after = "" if engine_made or hook.source_choice.startswith(_ENGINE_SOURCES) else hook.source_choice
+    after = "" if after == text else after
     when = ""
     if hook.deadline_day:
         when = f"by {day_and_month(hook.deadline_day)}"
@@ -61,7 +62,7 @@ def _waiting(hook: Hook, data: GameData) -> Waiting:
 
 def left_off(state: GameState, data: GameData) -> LeftOff:
     """Up to three open threads that wait on the player, and how many more the Journal holds."""
-    open_hooks = [h for h in state.hooks if not h.resolved]
+    open_hooks = [h for h in state.hooks if h.shown and not h.resolved]
     ours = [h for h in open_hooks if not h.source_choice.startswith(_HIDDEN_SOURCES)]
     newest = max((h.id for h in ours if h.source_choice != _CREATION), default=None)
 

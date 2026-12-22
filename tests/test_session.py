@@ -432,7 +432,8 @@ def test_session_fight_option_rolls_the_exchange_before_prose_D_039(game: Game, 
     assert "Engine check:" in out and "Engine fight:" in out
     replayed = game("status")[1]
     assert out.split("Engine fight:")[1].split("\n")[0] in replayed  # The same dice on every step.
-    assert "request_check" not in game("tools")[1]
+    offered = [json.loads(line)["name"] for line in game("tools")[1].splitlines()]
+    assert "suggest_actions" in offered and not {"request_check", "fight_move"} & set(offered)
     assert game.narrate("Wren swung.\n<<CHECK>>\nThe hound reeled.")[0] == 0
     state, _ = game.state()
     over = "The fight is over." in replayed  # The pending turn's exchange, as the engine summed it up.

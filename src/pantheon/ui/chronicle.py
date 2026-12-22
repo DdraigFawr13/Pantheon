@@ -84,9 +84,9 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
         subtitle=_subtitle(state, world),
         prologue=by_turn.get(0, []),
         entries=entries,
-        open_threads=[h.description for h in state.hooks if not h.resolved],
+        open_threads=[h.shown for h in state.hooks if h.shown and not h.resolved],
         settled_threads=[
-            h.description for h in state.hooks if h.resolved and not companion.unfinished(state, h)
+            h.shown for h in state.hooks if h.shown and h.resolved and not companion.unfinished(state, h)
         ],
         sheet=sheet_text(state, world),
         tally=tally(events, len(entries)),
