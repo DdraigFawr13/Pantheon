@@ -73,6 +73,8 @@ class Simulation:
         self.job_checks: dict[
             str, str
         ] = {}  # Check id to the job it works on, until `jobs.settle` counts it.
+        self.asked: dict[str, str] = {}  # Check id to the known person it asks for something (MF.S6).
+        self.search_check: str | None = None  # The check looking for a companion left behind (MF.S6).
         self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
         self.summary_due: SummaryDue | None = None  # The summary this turn's scribe step owes (M3).

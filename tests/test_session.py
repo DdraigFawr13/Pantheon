@@ -7,10 +7,13 @@ from typing import Any
 import pytest
 
 from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import xp_to_next
+from pantheon.engine.timeline import Simulation
+from pantheon.engine.tools import apply_tool
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
-from pantheon.ui.cli.app import main
+from pantheon.ui.cli.app import main, rules_for
 from tests.conftest import WORLD
 
 SUGGEST = json.dumps(
@@ -1291,11 +1294,6 @@ def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Gam
 def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Path]:
     """An affinity character with Water at rank 2 and Douse, in a fight with two hounds, saved; `before`
     are events from before the fight."""
-    from pantheon.engine.rng import RngStreams
-    from pantheon.engine.timeline import Simulation
-    from pantheon.engine.tools import apply_tool
-    from pantheon.ui.cli.app import rules_for
-
     db_path, cfg = tmp_path / "g.db", tmp_path / "none.toml"
     base = ["session", "--db", str(db_path), "--config", str(cfg)]
     create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
@@ -1447,3 +1445,67 @@ def test_mf_s5_a_turn_records_a_deed_and_the_page_shows_why(game: Game, tmp_path
         (False, "You left Tam on the stair."),
     ]
     assert game.state()[0].npcs[-1].trust == -20
+
+
+def _with_tam(game: Game) -> None:
+    """Tam is known and Trusted, saved as an earlier turn."""
+    game.aftermath()
+    state, _ = game.state()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline() or ""
+        rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
+        sim = Simulation(state, rng, rules_for(WORLD), db.last_turn(tid) + 1)
+        tam = {"name": "Tam", "role": "rifter", "tier": 1, "disposition": "friendly"}
+        assert apply_tool(sim, "introduce_npc", tam).accepted
+        sim.emit(
+            "disposition_changed",
+            {"id": sim.state.npcs[-1].id, "npc": "Tam", "from": "friendly", "to": "trusted"},
+        )
+        db.commit_events(tid, sim.turn, sim.events, sim.rng.state())
+
+
+def _story(game: Game, said: str, prose: str, tool: str, args: dict[str, Any]) -> str:
+    """One turn whose scribe makes one tool call; everything it printed."""
+    code, out = game("begin", said)
+    assert code == 0, out
+    for step in (("tool", tool, json.dumps(args)), ("tool", "suggest_actions", SUGGEST), ("commit",)):
+        if step[0] == "tool" and step[1] == tool:
+            code, more = game.narrate(prose)
+            assert "Prose accepted" in more, more
+        code, more = game(*step)
+        assert code == 0, more
+        out += more
+    return out
+
+
+def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game, tmp_path: Path) -> None:
+    """D-170: the offer waits for the player, the page shows them, an order rides with the next move."""
+    _with_tam(game)
+    asked = "Tam looked up from the rope and said nothing for a while."
+    _story(game, "I ask Tam to come along", asked, "offer_companion", {"npc": "Tam", "style": "shield"})
+    assert [o["id"] for o in _screen(game, tmp_path)["offers"]] == ["companion:yes", "companion:no"]
+    code, out = game("companion", "yes")
+    assert code == 0 and "Tam travels with you" in out and "comes along with me" in out
+    screen = _screen(game, tmp_path)
+    assert screen["offers"] == [] and screen["cast"][0]["name"] == "Tam"
+    assert screen["cast"][0]["companion"][1] == ["Shape", "Fit to fight"]
+    assert game("companion", "strike")[0] == 1  # There is no fight to give an order in.
+    hound = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
+    brings = {"foes": [hound, hound], "reason": "they come"}
+    met = "Two shapes the colour of soot came round the landing, low and quick."
+    out = _story(game, "We go down the stair", met, "start_fight", brings)
+    assert "Tam fights beside you, so there is one more foe" in out
+    fight = _screen(game, tmp_path)["fight"]
+    ally = fight["companion"]
+    assert len(fight["foes"]) == 3 and (ally["name"], ally["hits_left"]) == ("Tam", 6)
+    assert [(o["id"], o["on"]) for o in ally["orders"]] == [
+        ("cover", True),
+        ("strike", False),
+        ("back", False),
+    ]
+    assert game("companion", "tend")[0] == 1  # A shield does not tend.
+    code, out = game("begin", "I hold the stair", "--companion", "strike")
+    assert code == 0, out
+    held = game.state()[0].fight
+    assert held is not None and held.ally is not None and held.ally.act == "strike"
+    assert game("companion", "part")[0] == 1  # Not with a turn open.

@@ -102,6 +102,8 @@ class Npc(BaseModel):
     betrayed: bool = False  # A betrayal not yet made right: they cannot be Trusted.
     warm_day: int | None = None  # The last day they warmed, and by how much that day.
     warm_today: int = 0
+    hurt_until: int | None = None  # Down in a fight as a companion: they fight again from this day (MF.S6).
+    gone: bool = False  # A companion left behind and never found.
 
     @model_validator(mode="before")
     @classmethod
@@ -109,6 +111,38 @@ class Npc(BaseModel):
         if isinstance(data, dict) and "trust" not in data and data.get("disposition") in TRUST_STARTS:
             return {**data, "trust": TRUST_STARTS[data["disposition"]]}
         return data
+
+
+class CompanionOffer(BaseModel):
+    """Someone who would come along if the player says yes (MF.S6); it lapses at the next turn."""
+
+    npc: str
+    style: str
+    turn: int
+
+
+class Companion(BaseModel):
+    """The one person travelling with the character (MF.S6, D-170, `engine/companion.py`). Their name, trust
+    and hurt stay on their `Npc`."""
+
+    npc: str
+    style: str
+    since_day: int
+    search_until: int | None = None  # Left behind: the last day they can still be found.
+    searched_on: int | None = None  # The day of the last search.
+    warned: Literal["", "due", "told"] = ""  # Their word fell to Neutral; the narrator hears it once.
+
+
+class Ally(BaseModel):
+    """The companion in the running fight."""
+
+    npc: str
+    name: str
+    style: str
+    tier: int
+    trusted: bool = False
+    hits_left: int
+    act: str
 
 
 class Location(BaseModel):
@@ -172,6 +206,7 @@ class Foe(BaseModel):
     xp_paid: bool = False  # Its XP was paid the exchange it fell (D-080 (8)).
     creature: str | None = None  # Its key in `GameState.creatures`; None for a person (MF.S3, D-165).
     learned: bool = False  # Its fall has counted toward what is known of its creature.
+    extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
 
 
 class Creature(BaseModel):
@@ -298,6 +333,8 @@ class Fight(BaseModel):
     riposte: bool = False  # A `riposte` Talent's guard stopped every blow: the next attack gets its bonus.
     echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
     gleaned: bool = False  # A tied `windfall` Talent: one of its affinities' skills felled a foe.
+
+    ally: Ally | None = None  # The companion, while they are in it (MF.S6).
 
     @property
     def standing(self) -> list[Foe]:
@@ -427,6 +464,8 @@ class GameState(BaseModel):
     dead: bool = False
     attunement: str | None = None
     npcs: list[Npc] = Field(default_factory=list)
+    companion: Companion | None = None  # MF.S6; absent from older saves.
+    companion_offer: CompanionOffer | None = None
     rival_god: str | None = None  # The god whose eye the rival caught at the first Oath (M3.5 item 4).
     rival_class: str | None = None  # Set when the engine introduces the rival (D-124).
     rival_rumour_day: int | None = None  # The day of the last rumour of the rival (D-124).
@@ -770,6 +809,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 foes=[Foe(**f) for f in payload["foes"]],
                 ambush=payload.get("ambush", False),
                 tracked=payload.get("tracked", False),
+                ally=Ally(**payload["ally"]) if payload.get("ally") else None,
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
@@ -1101,6 +1141,38 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.clocks_filled[payload["clock"]] = payload["day"]
         case "clock_engaged":
             state.clocks_engaged[payload["clock"]] = payload["counted_day"]
+        case "companion_offered":
+            state.companion_offer = CompanionOffer(**{k: payload[k] for k in ("npc", "style", "turn")})
+        case "companion_declined":
+            state.companion_offer = None
+        case "companion_joined":
+            state.companion = Companion(**{k: payload[k] for k in ("npc", "style", "since_day")})
+            state.companion_offer = None
+        case "companion_ordered":
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.ally.act = payload["act"]
+        case "companion_hit":
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.ally.hits_left = payload["left"]
+        case "companion_hurt":
+            next(n for n in state.npcs if n.id == payload["npc"]).hurt_until = payload["until"]
+        case "companion_warned":
+            assert state.companion is not None
+            state.companion.warned = payload["stage"]
+        case "companion_left_behind":
+            assert state.companion is not None
+            state.companion.search_until = payload["until"]
+        case "companion_searched":
+            assert state.companion is not None
+            state.companion.searched_on = payload["day"]
+            if payload["found"]:
+                state.companion.search_until = None
+        case "companion_parted":
+            state.companion = None
+            if state.fight is not None:
+                state.fight.ally = None
+            if payload["reason"] == "lost":
+                next(n for n in state.npcs if n.id == payload["npc"]).gone = True
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
         case "disposition_changed":

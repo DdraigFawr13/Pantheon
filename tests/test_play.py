@@ -289,6 +289,15 @@ def test_d035_commands_work_without_a_slash_and_are_on_screen(tmp_path: Path, ca
     assert out.count("Commands:") >= 2
 
 
+def test_mf_s6_play_companion_command_says_why_not(tmp_path: Path, capsys: Any) -> None:
+    """D-170: `/companion` in `pantheon play` answers through the engine, and a refusal takes no turn."""
+    lines = [*started_game(), "/companion part", "/companion yes", "/quit"]
+    _code, state, _ = play(tmp_path, lines, talk())
+    out = capsys.readouterr().out
+    assert "nobody is with the character" in out and "nobody is waiting to come along" in out
+    assert state.companion is None
+
+
 def test_d035_a_word_inside_a_sentence_is_still_an_action(tmp_path: Path) -> None:
     lines = [*started_game(), "help the dying man", "/quit"]
     _code, _state, tid = play(tmp_path, lines, [*talk(), *narration()])

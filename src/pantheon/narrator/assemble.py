@@ -10,7 +10,19 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, bestiary, jobs, rifts, rival, small_rifts, talents, titles, trust
+from pantheon.engine import (
+    affinity,
+    arcs,
+    bestiary,
+    companion,
+    jobs,
+    rifts,
+    rival,
+    small_rifts,
+    talents,
+    titles,
+    trust,
+)
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -388,6 +400,7 @@ def due_material(state: GameState, world: World) -> str:
         lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))
         lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
     lines += _trust_lines(state, world.data)
+    lines += companion.lines(state, world.data)
     if state.locations:
         lines.append("Known places:")
         lines += [

@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import bestiary, effects, jobs, talents
+from pantheon.engine import bestiary, companion, effects, jobs, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -94,13 +94,24 @@ def start_fight(
             raise Rejected(f"threat must be one of {sorted(table.threats)}")
         if tier > state.tier + table.max_tier_above:
             raise Rejected(f"{name} is too far above this character's tier to fight in exchanges")
+    ally = companion.fighter(state, sim.rules.data)
+    more = companion.one_more([t for _, _, t in listed], table.max_foes - len(listed)) if ally else None
+    if more is not None:  # A near equal at the character's side brings one more foe (D-170).
+        name, tier, threat = listed[more]
+        listed.append((companion.another(name), tier, threat))
+        affinities, kinds, creatures = (
+            [*(list(row) + [None] * len(listed))[: len(listed) - 1], row[more] if more < len(row) else None]
+            for row in (affinities, kinds, creatures)
+        )
+    rules = sim.rules.data.companions
+    tougher = rules.tougher if ally and more is None and rules is not None else 1
     drawn = [
         {
             "id": f"f{number}",
             "name": name,
             "tier": tier,
             "threat": threat,
-            "hits_left": table.threats[threat].hits,
+            "hits_left": table.threats[threat].hits * tougher,
             "intent": _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
             **(
                 {"affinity": affinities[number - 1]}
@@ -113,12 +124,23 @@ def start_fight(
                 if number <= len(creatures) and creatures[number - 1]
                 else {}
             ),
+            # It pays no XP or loot and counts toward nothing, so a companion never earns the player more.
+            **(
+                {"extra": True, "xp_paid": True, "learned": True}
+                if more is not None and number == len(listed)
+                else {}
+            ),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
     sim.emit(
         "fight_started",
-        {"foes": drawn, **({"ambush": True} if ambush else {}), **({"tracked": True} if tracked else {})},
+        {
+            "foes": drawn,
+            **({"ambush": True} if ambush else {}),
+            **({"tracked": True} if tracked else {}),
+            **({"ally": ally, "tougher": more is None} if ally else {}),
+        },
     )
     bestiary.meet(
         sim,
@@ -130,10 +152,13 @@ def start_fight(
                 kinds[n] if n < len(kinds) else None,
             )
             for n, creature in enumerate(creatures)
-            if creature
+            if creature and n != (len(listed) - 1 if more is not None else None)
         ],
     )
-    return {"foes": len(drawn)}
+    if ally is None:
+        return {"foes": len(drawn)}
+    grew = f"{listed[-1][0]} is there too" if more is not None else "every foe takes more hits than usual"
+    return {"foes": len(drawn), "note": f"{ally['name']} fights beside the character, so {grew}."}
 
 
 def foe_of(fight: Fight, target: str | None) -> Foe:
@@ -273,9 +298,10 @@ def _end_exchange(
     hitters: Sequence[Foe] = (),
     hurt: int = 0,
     talent: dict[str, Any] | None = None,
+    target: str | None = None,
 ) -> int:
     """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
-    marks (D-156)."""
+    marks (D-156). `target`: the foe the player aimed at, for the companion (MF.S6)."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
@@ -283,6 +309,8 @@ def _end_exchange(
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.summoned(sim) if not ended else 0
+    if not ended:
+        companion.act(sim, target)  # A foe they fell is not counted in `dropped` (D-170).
     regrown = effects.regrow(sim) if not ended else 0
     fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
@@ -328,6 +356,7 @@ def _end_exchange(
     if result:
         if result == "victory":
             victory_loot(sim)
+        companion.fight_over(sim, result)
         sim.emit("fight_ended", {"result": result})
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
     return regrown
@@ -646,7 +675,9 @@ def resolve_exchange(
     if slip and hitters:
         block = 100
         words.append(f"{slip}: the blows slide off.")
-    percent = sum(_blow_percent(sim, f) for f in acting) * (100 - block) // 100
+    drawn, said = companion.draw(sim, hitters if block < 100 else [])
+    words += said
+    percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn) * (100 - block) // 100
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     damage = _hurt(sim, percent, "blows in the exchange")
@@ -662,7 +693,7 @@ def resolve_exchange(
         if ended is None and not state.downed:
             words.append(_lend_element(sim, acting, damage) or "")
     else:
-        words.append("No blow lands.")
+        words.append("No blow lands on the character." if drawn else "No blow lands.")
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
@@ -679,9 +710,13 @@ def resolve_exchange(
         move == "guard" and ended is None and bool(hitters) and not damage,
         move == "attack" and bool(dropped),
     )
+    before = len(sim.events)
     regrown = _end_exchange(
-        sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage, marks
+        sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage, marks, target
     )
+    helped = companion.told(sim.events[before:], hp)
+    words += helped.words
+    hp += helped.healed
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
     words.append(_mended(sim, hp + regrown))
@@ -811,6 +846,7 @@ def _die(sim: Simulation) -> None:
     if state.rift is not None:  # The shrine is outside; the floor is left behind (D-116).
         sim.emit("rift_left", {"rift": state.rift.rift, "reason": f"Reckoning {count}"})
     if state.fight is not None:
+        companion.fight_over(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
 
 
@@ -820,11 +856,18 @@ def downed_exchange(sim: Simulation) -> dict[str, Any]:
     marks = state.last_breath + 1
     sim.emit("last_breath", {"marks": marks})
     if marks < table.last_breath_marks:
+        before = len(sim.events)
         _end_exchange(sim, None, state.fight.momentum if state.fight else 0)
+        helped = companion.told(sim.events[before:], state.hp)
         return {
             "marks": marks,
-            "summary": f"The character lies Downed as the foes press on: Last Breath {marks}. "
-            + _next_intents(sim),
+            "summary": " ".join(
+                [
+                    f"The character lies Downed as the foes press on: Last Breath {marks}.",
+                    *helped.words,
+                    _next_intents(sim),
+                ]
+            ),
         }
     count = state.reckonings + 1
     _die(sim)

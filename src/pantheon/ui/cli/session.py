@@ -26,7 +26,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, effects, talents, titles, wayback
+from pantheon.engine import affinity, companion, effects, talents, titles, wayback
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
@@ -145,6 +145,7 @@ from pantheon.ui.cli.app import (
     show_fight,
     skill_offer_title,
     status_line,
+    tell_companion,
     trial_name,
 )
 from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
@@ -153,6 +154,8 @@ from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
 
 PLAYING = ".playing"
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
+ORDERS = ("strike", "cover", "tend", "back")
+COMPANION_WORDS = ("yes", "no", "part", *ORDERS)
 SCREEN_STEPS = frozenset(
     [
         "start",
@@ -170,6 +173,7 @@ SCREEN_STEPS = frozenset(
         "refuse",
         "trial",
         "foresee",
+        "companion",
         "use",
         "equip",
         "unequip",
@@ -379,6 +383,7 @@ class Session:
         return Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
 
     def commit_commands(self, sim: Simulation) -> None:
+        companion.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
@@ -561,8 +566,10 @@ class Session:
             return sim.state
         return state
 
-    def begin(self, player_input: str, option: int | None) -> None:
+    def begin(self, player_input: str, option: int | None, order: str | None = None) -> None:
         self.no_pending()
+        if order is not None:  # The page sends an order with the player's next move (MF.S6).
+            self.companion_step(order)
         tid = self.timeline()
         state = self.db.load_state(tid)
         if not state.created:
@@ -922,6 +929,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        companion.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -1484,6 +1492,20 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def companion_step(self, word: str) -> None:
+        """`session companion yes|no|part`, or an order in a fight, which costs no move (MF.S6, D-170)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            text = tell_companion(sim, word)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        if text:
+            self.console.print(f'Next: `session begin "{text}"`')
+
     def trial(self) -> None:
         self.no_pending()
         sim = self.command_sim()
@@ -1617,11 +1639,13 @@ class Session:
                     "tier": n.tier,
                     "disposition": n.disposition,
                     "turn": n.turn,
+                    **({"gone": True} if n.gone else {}),
+                    **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
                     "why": [
                         {"up": d.up, "text": d.text, "date": day_and_month(d.day)} for d in reversed(n.deeds)
                     ],
                 }
-                for n in state.npcs
+                for n in sorted(state.npcs, key=lambda n: n is not companion.with_you(state))
             ],
             "places": [
                 {"name": p.name, "region": p.region_name, "description": p.description, "turn": p.turn}
@@ -1894,6 +1918,7 @@ class Session:
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
             "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0],
+            "companion": companion.fight_card(state, self.world.data),
             "foes": [
                 {
                     "id": f.id,
@@ -2172,6 +2197,7 @@ def add_parser(sub: Any) -> None:
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
+    begin.add_argument("--companion", choices=ORDERS, help="an order for the companion, before the move")
     tool = steps.add_parser("tool", help="one narrator tool call")
     tool.add_argument("name")
     tool.add_argument("args", nargs="?", default="{}")
@@ -2204,6 +2230,8 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("trial", help="face the Ascension Trial")
     omens = steps.add_parser("foresee", help="Omens: see a foe's next intents, once a fight (D-059)")
     omens.add_argument("foe", help="the foe's id on the fight screen, such as f1")
+    ally = steps.add_parser("companion", help="answer an offer to come along, part, or give an order (MF.S6)")
+    ally.add_argument("word", choices=COMPANION_WORDS)
     for verb, about in (
         ("use", "use a consumable item"),
         ("equip", "wield or wear an item"),
@@ -2292,7 +2320,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "create":
             session.create(args)
         case "begin":
-            session.begin(args.text, args.option)
+            session.begin(args.text, args.option, args.companion)
         case "tool":
             session.tool(args.name, args.args, args.file)
         case "narrate":
@@ -2325,6 +2353,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.trial()
         case "foresee":
             session.foresee(args.foe)
+        case "companion":
+            session.companion_step(args.word)
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
         case "fuse" | "pick" | "absorb":
@@ -2377,6 +2407,8 @@ def _offer_command(state: GameState, choice_id: str) -> str:
     Oath is `session swear` or `session refuse` (D-059)."""
     if choice_id.startswith("clash:"):
         return f"`session choose clash {choice_id.removeprefix('clash:')}`"
+    if choice_id.startswith("companion:"):
+        return f"`session companion {choice_id.removeprefix('companion:')}`"
     if choice_id == "refuse" or choice_id in state.opening_gods:
         return f"`session choose offer {choice_id}`"
     if choice_id.startswith("refuse:"):
