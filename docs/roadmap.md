@@ -98,6 +98,16 @@ Built in M1.5 to M1.7: the `LLMClient` protocol, the Anthropic adapter, `MockCli
 
 **Acceptance:** the eval suite runs from one command and reports pass or fail per rule; export of a 60-turn timeline produces a readable chapterized document.
 
+## MF: New features
+
+Eleven approved ideas in the owner's order (D-161; evidence in `docs/research/2026-12-22-features-worth-adding.md`):
+
+- S1 titles for feats, S2 where you left off, S3 a bestiary that pays off, S4 bounties and rifts that don't run out (D-166).
+- S5 people who remember you, S6 one companion, S7 foes with a grudge, S8 a place of your own.
+- S9 the player's own vows, S10 time between adventures, S11 past characters live on.
+
+**Acceptance:** each slice settles its own design with the owner first and meets it with tests; the pacing and balance checks still hold.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
