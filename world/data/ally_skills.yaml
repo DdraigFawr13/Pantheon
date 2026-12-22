@@ -1,0 +1,56 @@
+# What a skill that names an ally does for the companion in a fight (MF.S6c, D-181), on top of what it does
+# today. Each has a part, or is `named` (its summon is told as the companion's), or says why it has none.
+# A part comes with a clean outcome. Casting one again replaces the one of its kind; different kinds add up.
+# mend: hits back. raise: up again with 1 hit, once a fight. shield: their next `blows` take 1 hit less each.
+# take: their next `blows` cost them nothing, and `percent` of each lands on the character after the block.
+# steady: `amount` on their chance to hit. sharpen: their hits take 1 more. again: they act once more.
+# hardy: a bonded beast starts each fight with more hits while the skill is known.
+skills:
+  mending_hum: {part: mend, hits: 1}
+  x_gravewalker_grave_bond: {part: mend, hits: 1}
+  x_greenwarden_bloom: {part: mend, hits: 1}
+  x_hearthwright_tonic: {part: mend, hits: 1}
+  x_hearthwright_hearthfire: {part: mend, hits: 1}
+  x_marshal_rally_cry: {part: mend, hits: 1}
+  x_votary_holy_ground: {part: mend, hits: 1}
+  x_oathknight_lay_on_hands: {part: mend, hits: 2}
+  x_votary_mass_heal: {part: mend, hits: 2}
+  t2_votary_circle_of_mercy: {part: mend, hits: 2}
+  x_votary_revive: {part: raise, hits: 1}
+  x_gravewalker_ancestor_s_hand: {part: shield, blows: 1}
+  x_oathknight_hallowed_stand: {part: shield, blows: 1}
+  x_warden_last_bastion: {part: shield, blows: 1}
+  x_runesmith_field_repair: {part: shield, blows: 2}
+  x_warden_ward_of_the_warden: {part: shield, blows: 4}
+  x_warden_bulwark: {part: take, percent: 100, blows: 1}
+  x_sellsword_intercept: {part: take, percent: 100, blows: 1}
+  x_oathknight_aegis: {part: take, percent: 50, blows: 1}
+  x_marshal_shield_brothers: {part: take, percent: 50, blows: 3}
+  steady_note: {part: steady, amount: 10, exchanges: 3}
+  pinned_in_light: {part: steady, amount: 10, exchanges: 3}
+  x_votary_blessing: {part: steady, amount: 10, exchanges: 3}
+  x_wayfinder_spotter: {part: steady, amount: 10, exchanges: 3}
+  y_lucky_charm: {part: steady, amount: 10, exchanges: 1}
+  y_lend_a_spirit: {part: steady, amount: 10, exchanges: 1}
+  x_marshal_flank: {part: steady, amount: 20, exchanges: 1}
+  x_marshal_charge: {part: sharpen, exchanges: 1}
+  x_hearthwright_hot_rivets: {part: sharpen, exchanges: 3}
+  x_seer_weak_point: {part: sharpen, exchanges: 3}
+  x_marshal_orders: {part: again}
+  x_wildkin_bonded_beast: {part: hardy, hits: 1}
+  t2_wildkin_off_the_leash: {named: true}
+  marching_song: {story: "movement; a fight has no places"}
+  x_arcanist_swap: {story: "movement; a fight has no places"}
+  x_riftwalker_doorway: {story: "movement; a fight has no places"}
+  x_wayfinder_mark_the_trail: {story: "signs on the road, outside fights"}
+  bellcall: {story: "a signal, outside fights"}
+  x_oathknight_pilgrim_s_road: {story: "travel, outside fights"}
+  x_hearthwright_hot_meal: {story: "used outside fights"}
+  x_marshal_resupply: {story: "restores stamina and arrows, which a companion does not have"}
+  y_work_song: {story: "used outside fights"}
+  x_marshal_banner: {story: "guards against conditions, which a companion does not have"}
+  x_votary_purify: {story: "ends conditions, which a companion does not have"}
+  x_sellsword_watchful: {story: "a companion is never ambushed"}
+  x_oathknight_righteous_fury: {story: "it pays the character, not the companion"}
+# Skills that name your beast and keep their effects; the summary names the beast when it is in the fight.
+beasts: [pack_hold, x_wildkin_pack_tactics, x_wildkin_guardian_beast, x_wildkin_twin_strike, t2_wildkin_dragged_down]

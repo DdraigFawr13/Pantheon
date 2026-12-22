@@ -56,3 +56,41 @@ styles:
       tend: {hit: 50, draw: 20, heal: 12, button: Tend me, next: "tends your wounds and strikes when they can"}
       strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
       back: {button: Stay back, next: "stays back, out of reach"}
+# Beasts (MF.S6c, D-181): one animal bonded to the character, in the companion's one place. A way is a style
+# without a mender; a trick is one thing the player picks for the beast as the character levels.
+ways:
+  fang:
+    label: fang
+    fights: strikes beside you
+    hits: 3
+    acts:
+      strike: {hit: 80, draw: 35, button: Strike, next: "strikes the foe you aim at"}
+      cover: {hit: 40, draw: 55, button: Cover me, next: "covers you, and may take blows meant for you"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+  hide:
+    label: hide
+    fights: draws blows meant for you
+    hits: 4
+    acts:
+      cover: {hit: 35, draw: 65, button: Cover me, next: "covers you, and may take blows meant for you"}
+      strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+beast:
+  classes: [wildkin]        # And the classes that evolve from it. An Oath's `companion` gift entitles too.
+  affinity: beast           # On the affinity rules, this affinity at `affinity_value` or more.
+  affinity_value: 25
+  trick_levels: [3, 6, 9]   # One trick to pick at each.
+  again_days: 1             # After a no, before another may be offered.
+  after_loss_days: 7
+tricks:
+  sure_bite: {name: Sure Bite, text: "Once a fight, its first miss hits instead", sure: true}
+  tough: {name: Tough, text: "1 more hit before it is down", hits: 1}
+  quick: {name: Quick, text: "+10 to its chance to hit", hit: 10}
+  bring_down: {name: Bring Down, text: "Its first hit of a fight leaves that foe Prone for 1 exchange", prone: 1}
+  good_nose: {name: Good Nose, text: "+10 on your Survival checks while it is beside you and fit", check: survival, check_bonus: 10}
+  finds_its_way: {name: Finds Its Way, text: "Left behind, it comes back hurt on the 7th day unless you find it first", returns: true}
+# What three class traits do for a companion in a fight; an evolved class has its base class's.
+ally_traits:
+  warden: {kind: bulwark, name: Bulwark, does: "The first blow meant for them each exchange lands on you. Stays on until you tap it off."}
+  oathknight: {kind: edge, name: Sworn Edge, does: "Your touch gives them back 1 hit, with your next move. 5 mana, once an exchange.", mana: 5, hits: 1}
+  marshal: {kind: rally, name: Rally, does: "They act once more. Once a fight.", hit: 5}
