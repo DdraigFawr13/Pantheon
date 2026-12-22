@@ -16,17 +16,18 @@ from tests.conftest import WORLD
 from tests.engine.test_companion import VALUES, WOLF, battle, joined, now, rig, someone, types
 from tests.engine.test_home import kept as housemate
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, refused, turn
-from tests.engine.test_trust import deed, next_day, who
+from tests.engine.test_trust import deed, who
 
 RULES = DATA.companions
 assert RULES is not None
 
 
-def days(sim: Simulation, count: int) -> Simulation:
-    """`count` days pass in one turn, and the turn ends as play ends it."""
-    sim = next_day(sim, count)
-    companion.settle(sim)
-    return sim
+def turns(sim: Simulation, count: int) -> Simulation:
+    """`count` quiet turns go by on one date, and the last ends as play ends it (MF.S6d counts turns)."""
+    after = turn(sim)
+    after.turn = sim.turn + count
+    companion.settle(after)
+    return after
 
 
 def step(sim: Simulation) -> Hook | None:
@@ -56,9 +57,9 @@ def fresh(sim: Simulation) -> None:
 def finished(*ended: bool) -> Simulation:
     sim = joined()
     who(sim).trust = 100  # Bad ends cost trust, and the last step needs it.
-    sim = days(sim, 3)
+    sim = turns(sim, 9)
     for n, kept in enumerate(ended):
-        sim = close(sim if n == 0 else days(sim, 5), kept)
+        sim = close(sim if n == 0 else turns(sim, 15), kept)
     return sim
 
 
@@ -123,7 +124,7 @@ def test_mf_s6_a_companion_from_before_values_gets_them_once() -> None:
     sim = joined()
     who(sim).cares = who(sim).cannot_stand = ""
     assert "call offer_companion for them once" in due_material(sim.state, WORLD)
-    companion.settle(next_day(sim, 9))  # No values, no story: nothing to fit it to.
+    turns(sim, 40)  # No values, no story: nothing to fit it to.
     assert who(sim).story is None
     call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     assert who(sim).cares == "the_weak" and sim.state.companion_offer is None
@@ -155,9 +156,9 @@ def test_mf_s6_the_player_sees_what_they_care_about_and_why_a_deed_counted() -> 
 
 
 def test_mf_s6_story_deals_and_paces() -> None:
-    sim = days(joined(), 2)
+    sim = turns(joined(), 8)
     assert who(sim).story is None and step(sim) is None
-    sim = days(sim, 1)
+    sim = turns(sim, 1)
     first = step(sim)
     assert first is not None and first.companion_step == 1
     told = tale(sim)
@@ -167,35 +168,52 @@ def test_mf_s6_story_deals_and_paces() -> None:
     )
     sim = close(sim, True)
     assert step(sim) is None
-    sim = days(sim, 4)
+    sim = turns(sim, 14)
     assert step(sim) is None
-    sim = days(sim, 1)
+    sim = turns(sim, 1)
     second = step(sim)
     assert second is not None and second.companion_step == 2 and tale(sim) == told
-    sim = days(sim, 20)
+    sim = turns(sim, 60)
     assert step(sim) == second  # One step at a time.
     assert_replays(sim)
+
+
+def test_two_steps_on_one_day() -> None:
+    """A turn is minutes, so two steps can open on one date, and the same thread text twice is refused."""
+    sim = turns(joined(), 9)
+    first = step(sim)
+    sim = turns(close(sim, True), 15)
+    second = step(sim)
+    assert sim.state.day == 0 and first is not None and second is not None
+    assert "the first part" in first.shown and "the second part" in second.shown
+    companion.part(sim)  # And the same part twice, when they leave and come back.
+    sim = turn(sim)
+    call(sim, "offer_companion", npc="Tam", style="blade")
+    companion.answer(sim, yes=True)
+    companion.settle(sim)
+    again = step(turns(sim, 10))
+    assert again is not None and again.companion_step == 2 and again.shown != second.shown
 
 
 def test_mf_s6_third_step_needs_trust() -> None:
     sim = finished(True, True)
     who(sim).trust, who(sim).disposition = 40, "friendly"
-    sim = days(sim, 9)
+    sim = turns(sim, 30)
     assert step(sim) is None
     who(sim).trust, who(sim).disposition = 80, "trusted"
-    sim = days(sim, 1)
+    sim = turns(sim, 1)
     third = step(sim)
     assert third is not None and third.companion_step == 3
 
 
 def test_mf_s6_a_bad_end_is_a_slight_and_the_story_goes_on() -> None:
-    sim = days(joined(), 3)
+    sim = turns(joined(), 9)
     before, waiting = who(sim).trust, step(sim)
     assert waiting is not None
     assert "say with kept" in refused(turn(sim), "resolve_hook", hook_id=waiting.id, reason="settled")
     sim = close(sim, False)
     assert who(sim).trust == before - 5 and who(sim).deeds[-1].text.startswith("You let Tam down")
-    sim = days(sim, 5)
+    sim = turns(sim, 15)
     later = step(sim)
     assert later is not None and later.companion_step == 2
     held = who(sim).trust
@@ -207,7 +225,7 @@ def test_mf_s6_a_bad_end_is_a_slight_and_the_story_goes_on() -> None:
 
 
 def test_mf_s6_a_cold_deed_after_a_bad_end_replaces_the_slight() -> None:
-    sim = turn(days(joined(), 3))
+    sim = turn(turns(joined(), 9))
     before, waiting = who(sim).trust, step(sim)
     assert waiting is not None
     call(sim, "resolve_hook", hook_id=waiting.id, reason="settled", kept=False)
@@ -226,7 +244,7 @@ def test_mf_s6_touches_waits_while_they_are_left_behind() -> None:
 
 
 def test_mf_s6_no_step_closes_in_a_fight_or_while_they_are_left_behind() -> None:
-    sim = turn(days(joined(), 3))
+    sim = turn(turns(joined(), 9))
     waiting, held = step(sim), sim.state.companion
     assert waiting is not None and held is not None
     args = {"hook_id": waiting.id, "reason": "settled", "kept": True}
@@ -239,7 +257,7 @@ def test_mf_s6_no_step_closes_in_a_fight_or_while_they_are_left_behind() -> None
 
 
 def test_mf_s6_parting_closes_the_step_and_coming_back_opens_it_again() -> None:
-    sim = turn(days(joined(), 3))
+    sim = turn(turns(joined(), 9))
     told = tale(sim)
     companion.part(sim)
     assert step(sim) is None
@@ -248,9 +266,9 @@ def test_mf_s6_parting_closes_the_step_and_coming_back_opens_it_again() -> None:
     sim = turn(sim)
     call(sim, "offer_companion", npc="Tam", style="blade")
     companion.answer(sim, yes=True)
-    sim = days(sim, 2)
+    sim = turns(sim, 9)
     assert step(sim) is None
-    sim = days(sim, 1)
+    sim = turns(sim, 1)
     again = step(sim)
     assert again is not None and again.companion_step == 1 and tale(sim) == told
     assert_replays(sim)
@@ -262,31 +280,31 @@ def test_mf_s6_no_story_is_dealt_twice_in_a_run() -> None:
     for n, story in enumerate(others):
         met = who(sim).model_copy(update={"id": f"n{n}", "name": f"N{n}", "story": OwnStory(id=story)})
         sim.state.npcs.append(met)
-    left = days(sim, 3)
+    left = turns(sim, 9)
     assert who(left).story is not None and tale(left).id not in others
     sim.state.npcs[-1].story = OwnStory(id=next(s.id for s in DATA.companion_stories if s.id not in others))
     used = {n.story.id for n in sim.state.npcs if n.story}
     for n, story in enumerate(s.id for s in DATA.companion_stories if s.id not in used):
         met = who(sim).model_copy(update={"id": f"m{n}", "name": f"M{n}", "story": OwnStory(id=story)})
         sim.state.npcs.append(met)
-    dry = days(sim, 3)
+    dry = turns(sim, 9)
     assert who(dry).story is None and step(dry) is None
 
 
 def test_mf_s6_a_story_canon_no_longer_holds_stops_quietly() -> None:
-    sim = days(joined(), 3)
+    sim = turns(joined(), 9)
     held = who(sim).story
     assert held is not None
     held.id = "gone"
     assert "own story, step" not in due_material(sim.state, WORLD)
-    sim = days(close(sim, True), 9)
+    sim = turns(close(sim, True), 30)
     assert step(sim) is None
 
 
 def test_mf_s6_story_text_never_on_the_page() -> None:
     """The narrator reads the open step alone; the page, the Ledger and the save hold none of its words."""
     sim = turn(finished(True))
-    sim = days(sim, 5)
+    sim = turns(sim, 15)
     told, material = tale(sim), due_material(sim.state, WORLD)
     first, second, third = [(s.hook.format(name="Tam"), s.way.format(name="Tam")) for s in told.steps]
     reads = [t in material for t in (*second, f"(ended well): {first[0]}", *third)]
@@ -383,7 +401,7 @@ def test_mf_s6_letting_a_companion_down_can_cost_the_housemate_too() -> None:
     sim = housemate("workshop", word="trusted")
     call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     companion.answer(sim, yes=True)
-    sim = days(turn(sim), 3)
+    sim = turns(turn(sim), 9)
     home.settle(sim)
     assert step(sim) is not None and sim.state.home is not None and sim.state.home.housemates
     who(sim).trust = TRUST_FLOORS["neutral"]
@@ -398,7 +416,7 @@ def test_mf_s6_a_step_of_their_story_never_harms_the_home() -> None:
     sim = housemate("workshop", word="trusted")
     call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     companion.answer(sim, yes=True)
-    sim = turn(days(turn(sim), 3))
+    sim = turn(turns(turn(sim), 9))
     waiting = step(sim)
     assert waiting is not None
     said = refused(sim, "resolve_hook", hook_id=waiting.id, reason="it broke", kept=False, home_harmed=True)

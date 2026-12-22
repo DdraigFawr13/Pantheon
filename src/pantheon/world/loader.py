@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
-from pantheon.world.companions import StoryError, load_stories
+from pantheon.world.companions import StoryError, load_companions, people_problems
 from pantheon.world.feats import FeatError, load_feats
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
@@ -158,10 +158,12 @@ def load_world(root: Path) -> World:
             raise CanonError(str(exc)) from exc
     if world.data is not None and (root / "companions").is_dir():  # MF.S6b: kept from the owner (D-170).
         try:
-            stories = load_stories(root / "companions")
+            stories, people = load_companions(root / "companions")
         except StoryError as exc:
             raise CanonError(str(exc)) from exc
-        world.data = world.data.model_copy(update={"companion_stories": stories})
+        world.data = world.data.model_copy(update={"companion_stories": stories, "written_people": people})
+        if problems := people_problems(world.data):
+            raise CanonError(f"{root / 'companions'}: " + "; ".join(problems))
     return world
 
 

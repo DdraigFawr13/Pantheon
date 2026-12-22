@@ -51,7 +51,7 @@ def _who(hook: Hook, data: GameData) -> str:
 def _waiting(hook: Hook, data: GameData) -> Waiting:
     who = _who(hook, data)
     text = hook.wants or hook.shown.removeprefix("Bounty: ").removeprefix(f"{who} asks: ")
-    engine_made = hook.bounty or hook.job or hook.past or hook.petition_god or hook.oath_hook
+    engine_made = hook.bounty or hook.job or hook.past or hook.written or hook.petition_god or hook.oath_hook
     after = "" if engine_made or hook.source_choice.startswith(_ENGINE_SOURCES) else hook.source_choice
     after = "" if after == text else after
     when = ""

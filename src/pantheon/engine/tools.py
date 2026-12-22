@@ -34,6 +34,7 @@ from pantheon.engine import (
     talents,
     trust,
     vows,
+    written,
 )
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
@@ -62,7 +63,6 @@ from pantheon.engine.combat import foe_of, injure, injure_stat, move_terms, reso
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
-from pantheon.engine.names import name_words, same_name
 from pantheon.engine.oaths import (
     after_standing_gain,
     breach,
@@ -90,6 +90,7 @@ from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data
 from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
+from pantheon.world.names import name_words, same_name
 from pantheon.world.schemas import (
     RARITIES,
     CannotStand,
@@ -463,6 +464,10 @@ class ResolveHook(_Args):
         default=None,
         description="Required for a promise (whether the character kept it) and for a step of a companion's "
         "own story (whether it ended well); left out for any other hook.",
+    )
+    branch: Literal["a", "b"] | None = Field(
+        default=None,
+        description="Only for a step whose due material asks for it: which way the character's choice went.",
     )
     home_harmed: bool = Field(
         default=False,
@@ -1644,6 +1649,10 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     if came is not None and set(words) <= set(name_words(came.name)):
         how = "only meet_past_character brings them in" if came.ended == "retired" else "they died years ago"
         raise Rejected(f"{came.name} is a past character: {how}")
+    found = written.card_for(state, data, args.name)
+    if found is not None:  # MF.S6d: someone written in advance, met by following word of them.
+        _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
+        return written.meet(sim, *found)
     canon = next((n for n in data.regions.notables if same_name(words, name_words(n.name))), None)
     if canon is not None:  # Meeting a canon person (D-124): the engine records their card, not the guess.
         _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
@@ -2207,6 +2216,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected(f"hook {hook.id} is a grudge; a fight or a check with grudge {hook.grudge} settles it")
     if hook.past:
         raise Rejected(f"hook {hook.id} is word of a past character; meet_past_character closes it")
+    if hook.written:
+        raise Rejected(f"hook {hook.id} is word of someone; introduce_npc with their name closes it")
     if not args.reason.strip():
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
@@ -2214,14 +2225,16 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
     if hook.companion_step:
-        own_story.check_step(sim, hook, args.kept)
+        own_story.check_step(sim, hook, args.kept, args.branch)
+    elif args.branch is not None:
+        raise Rejected(f"hook {hook.id} has no branch; leave it out")
     if args.home_harmed:
         home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
     if hook.promise:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
     if hook.companion_step:
-        own_story.close_step(sim, hook, kept=bool(args.kept))
+        own_story.close_step(sim, hook, bool(args.kept), args.branch)
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 
@@ -2261,6 +2274,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
     companion.protect(sim.state, [f.name for f in args.foes if f.person])
+    written.protect(sim.state, data, [f.name for f in args.foes if f.person])
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],

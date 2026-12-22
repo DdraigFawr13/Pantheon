@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import grudges, own_story, past, trust
+from pantheon.engine import grudges, own_story, past, trust, written
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
@@ -33,7 +33,7 @@ from pantheon.world.schemas import (
 )
 
 SOURCE = "companion"  # On `foe_hit` and `effect_applied`: the companion did it.
-MAX_TIERS_ABOVE = 1  # Nobody further above the character follows them.
+MAX_TIERS_ABOVE = written.MAX_TIERS_ABOVE  # Nobody further above the character follows them.
 _CHANCE_MIN, _CHANCE_MAX = 5, 95
 _WEAKEST_FIRST = ("minion", "standard")
 
@@ -160,6 +160,8 @@ def offer(
         values = _values(sim, person, cares, cannot_stand)
         sim.emit("companion_values", {"npc": person.id, "name": person.name, **values})
         return {"npc": person.name, "note": "Their values are recorded."}
+    card = written.card_of(sim.rules.data, person)
+    style = card.style if card is not None else style  # Someone written in advance fights as they do.
     label = style_of(sim.rules.data, style).label
     if state.companion_offer is not None or state.beast_offer is not None:
         raise Rejected("an offer to come along is already open")
@@ -202,6 +204,7 @@ def answer(sim: Simulation, yes: bool) -> str:
             "style": waiting.style,
             "label": label,
             "since_day": sim.state.day,
+            "since_turn": sim.turn,
         },
     )
     return f"[{person.name} comes along with me. Narrate the moment.]"
@@ -232,6 +235,8 @@ def fighter(state: GameState, data: GameData) -> dict[str, Any] | None:
     if side is None or held is None or held.search_until is not None or hurt(state, side.hurt_until):
         return None
     style, person = style_of(data, held.style), side.person
+    if person is not None and person.gone:  # Their story took them this very turn (MF.S6d).
+        return None
     trait = ally_trait(state, data)
     rally = trait.hit if trait is not None else 0
     if person is None:
@@ -544,12 +549,19 @@ def settle(sim: Simulation, story: bool = True) -> None:
     if state.dead:
         return
     own_story.count_ends(sim)
+    if story:
+        written.settle(sim)
     waiting = state.companion_offer
     if story and waiting is not None and waiting.turn < sim.turn:
         name = _person(state, waiting.npc).name
         sim.emit("companion_declined", {"npc": waiting.npc, "name": name, "reason": "lapsed"})
     held, side = state.companion, beside(state)
     if held is None or side is None:
+        return
+    if side.person is not None and held.since_turn is None:  # A save from before stories counted turns.
+        sim.emit("companion_clock_set", {"turn": sim.turn})
+    if side.person is not None and side.person.gone:
+        _part(sim, side, side.person.fate)
         return
     if sim.search_check is not None:  # Read here, so a reroll of the check has already counted.
         check_id, day = sim.search_check
@@ -575,7 +587,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         _part(sim, side, "trust")
     elif story:
         _warn(sim, person, held.warned)
-        own_story.go_on(sim, person, held.since_day)
+        own_story.go_on(sim, person, held)
 
 
 def _warn(sim: Simulation, person: Npc, stage: str) -> None:

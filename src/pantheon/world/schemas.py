@@ -1267,6 +1267,47 @@ class CompanionStory(_Strict):
     steps: tuple[StoryStep, ...] = Field(min_length=3, max_length=3)
 
 
+type Ending = Literal["stays", "goes", "dies"]
+type BranchId = Literal["a", "b"]
+
+
+class TurningStep(StoryStep):
+    """The step where a choice of the player's decides which steps follow."""
+
+    branches: dict[BranchId, str] = Field(min_length=2)  # What the character chose, one line each.
+
+
+class LastStep(StoryStep):
+    """What becomes of them, by whether it ended well."""
+
+    kept: Ending
+    failed: Ending
+
+
+class WrittenAfter(_Strict):
+    """The last two steps, by the branch the turning took."""
+
+    a: tuple[StoryStep, LastStep]
+    b: tuple[StoryStep, LastStep]
+
+
+class WrittenPerson(_Strict):
+    """Someone written in advance to meet and win over (`world/companions/`), kept from the owner (D-184)."""
+
+    id: str = Field(pattern=_ID)
+    name: str = Field(min_length=1)
+    role: str = Field(min_length=1)
+    tier: int = Field(ge=0, le=2)
+    style: StyleId
+    cares: Cares
+    cannot_stand: CannotStand
+    voice: str
+    wants: str
+    word: str  # What people say of them: the only text here the page may show.
+    steps: tuple[StoryStep, StoryStep, TurningStep]
+    after: WrittenAfter
+
+
 type WayId = Literal["fang", "hide"]
 type TrickId = Literal["sure_bite", "tough", "quick", "bring_down", "good_nose", "finds_its_way"]
 type AllyPart = Literal["mend", "raise", "shield", "take", "steady", "sharpen", "again", "hardy"]
@@ -1318,6 +1359,15 @@ class AllyTrait(_Strict):
     hit: int = Field(default=0, ge=0)  # Points on their chance to hit, always.
 
 
+class WrittenRules(_Strict):
+    """When word of a written person comes, and how long it stays open (`companions.yaml`, D-184)."""
+
+    first_word_turn: int = Field(gt=0)
+    word_gap_turns: int = Field(gt=0)
+    word_lasts_turns: int = Field(gt=0)
+    first_step_lasts_turns: int = Field(gt=0)
+
+
 class Companions(_Strict):
     """One companion's rules (MF.S6, D-170)."""
 
@@ -1328,8 +1378,9 @@ class Companions(_Strict):
     trusted_bonus: int = Field(ge=0)
     tougher: int = Field(ge=1)
     value_bonus: int = Field(gt=0)
-    story_after_days: int = Field(gt=0)
-    step_gap_days: int = Field(gt=0)
+    story_after_turns: int = Field(gt=0)
+    step_gap_turns: int = Field(gt=0)
+    written: WrittenRules
     values: CompanionValues
     styles: dict[StyleId, CompanionStyle] = Field(min_length=3)
     ways: dict[WayId, CompanionStyle] = Field(default_factory=dict)  # Beasts (MF.S6c, D-181).
@@ -1504,6 +1555,7 @@ class GameData(_Strict):
     companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
     ally_skills: AllySkills = Field(default_factory=AllySkills)  # MF.S6c.
     companion_stories: tuple[CompanionStory, ...] = ()  # From `world/companions/*.yaml` (`world/companions.py`).
+    written_people: tuple[WrittenPerson, ...] = ()  # From the same folder (D-184).
     vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
     jobs: JobRules | None = None

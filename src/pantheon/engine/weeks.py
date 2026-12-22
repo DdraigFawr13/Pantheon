@@ -241,6 +241,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         and h.grudge is None
         and h.companion_step is None
         and not h.past
+        and not h.written
         and h.shown
     ]
 

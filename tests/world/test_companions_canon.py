@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.world.companions import StoryError, load_stories, story_problems
+from pantheon.world.companions import StoryError, load_companions, story_problems
 from pantheon.world.schemas import CompanionStory
 from tests.conftest import WORLD, WORLD_DIR
 
@@ -17,7 +17,7 @@ RULES = WORLD.data.companions
 
 def test_mf_s6_there_are_enough_stories_and_they_fit_the_rules() -> None:
     assert len(STORIES) >= 12 and story_problems(STORIES) == []
-    same = load_stories(WORLD_DIR / "companions") == STORIES
+    same = load_companions(WORLD_DIR / "companions") == (STORIES, WORLD.data.written_people)
     assert same, "the loaded stories differ"  # A bare comparison would print them.
 
 
@@ -56,10 +56,10 @@ def test_wld03_the_loader_names_what_is_wrong(stories: tuple[CompanionStory, ...
 def test_wld03_a_bad_file_stops_the_load(tmp_path: Path) -> None:
     (tmp_path / "bad.yaml").write_text("stories: [{id: x}]", encoding="utf-8")
     with pytest.raises(StoryError, match="bad.yaml: stories.0.styles: missing"):
-        load_stories(tmp_path)
+        load_companions(tmp_path)
     (tmp_path / "bad.yaml").write_text("stories: [{hook: 'kept from the owner]", encoding="utf-8")
     with pytest.raises(StoryError, match="cannot be read at line 1") as caught:
-        load_stories(tmp_path)
+        load_companions(tmp_path)
     assert "kept from" not in str(caught.value)
     (tmp_path / "bad.yaml").write_text(
         "stories:\n- {id: x, styles: [blade], values: [lies], steps: ["
@@ -68,4 +68,4 @@ def test_wld03_a_bad_file_stops_the_load(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(StoryError, match="numbers in words"):
-        load_stories(tmp_path)
+        load_companions(tmp_path)
