@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, companion, talents, titles
+from pantheon.engine import affinity, companion, home, talents, titles
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -97,12 +97,15 @@ _BARE_COMMANDS = {
 }
 _BARE_GEAR = re.compile(r"(use|equip|unequip)\s+\S+", re.I)
 _BARE_FORESEE = re.compile(r"foresee\s+\S+", re.I)
+_BARE_HOME = re.compile(r"home(\s+(buy|build\s+\S+|name\s+.+|sell(\s+yes)?))?", re.I)
 _BARE_INSPECT = re.compile(r"inspect(\s+\S+)?", re.I)
 _HELP = (
     "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
     "risky action shows its odds before it rolls. In a fight, type a move's number or your own.\n"
     "Commands: sheet (your character) · hooks (what may come back) · inspect 2 (a fight move, free)\n"
     "use <item> · equip <item> · unequip weapon|armour|charm (gear, no turn)\n"
+    "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
+    "home sell (no turn)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back in a fight) · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
@@ -858,6 +861,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     else f"{p['stat']} +{p['amount']}"
                 )
                 lines.append(f"[bold]Injury cured:[/bold] {lifted} ({by})")
+            case "home_bought":
+                lines.append(f"[bold]Your home in {p['name']}.[/bold] The place is yours")
+            case "home_named":
+                lines.append(f"Your home is now called {p['name']}")
+            case "home_built":
+                lines.append(f"[bold]Built at home:[/bold] {p['name']}")
+            case "home_sold":
+                lines.append(f"[bold]Sold:[/bold] {p['name']}")
+            case "home_rested":
+                lines.append("Rested at home: a bonus on your next plain check")
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
@@ -977,6 +990,47 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append("[red bold]The Ledger closes. This death is final.[/red bold]")
             case _:
                 pass
+    return lines
+
+
+def home_step(sim: Simulation, words: list[str], step: str) -> list[str]:
+    """The player's `home` command on both play paths (D-176): what to print. `step` is how this path spells
+    the command. The caller saves what `sim` gained and prints its Ledger lines first."""
+    state, data = sim.state, sim.rules.data
+    verb = [w.lower() for w in words[:1]]
+    match [*verb, *(words[1:] if verb == ["name"] else [w.lower() for w in words[1:]])]:
+        case []:
+            return _home_text(state, data, step)
+        case ["buy"]:
+            home.buy(sim)
+            return [f"Name it with {step} name <words>, or build with {step} build <room>."]
+        case ["name", *rest] if rest:
+            home.rename(sim, " ".join(rest))
+            return []
+        case ["build", room]:
+            home.build(sim, room)
+            return []
+        case ["sell"]:
+            back = format_cp(home.sale_price(state, data))
+            return [f"Selling {home.title(state, data)} brings back {back}. To do it: {step} sell yes"]
+        case ["sell", "yes"]:
+            home.sell(sim)
+            return []
+    raise Rejected("home takes buy, name <words>, build <room>, sell, or nothing to see it")
+
+
+def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
+    card = home.screen(state, data)
+    if card is None:
+        return ["You have no home. You can buy one in a town with a job board."]
+    if "buy" in card:
+        return ["You have no home.", card["pitch"], card["off"] or f"To buy: {step} buy"]
+    lines = [f"{card['name']}. {card['sub']}."]
+    lines += [f"  {r['name']}{f' ({r["pill"]})' if r['pill'] else ''}: {r['gives']}" for r in card["rooms"]]
+    for r in card["next"]:
+        lines.append(
+            f"  To add: {r['name']}, {r['price']} ({step} build {r['id']}): {r['gives']} {r['off']}".rstrip()
+        )
     return lines
 
 
@@ -1449,6 +1503,20 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _home(self, words: list[str]) -> None:
+        """The home's commands (D-176), with no turn; a refusal changes nothing."""
+        sim = self._command_sim()
+        try:
+            said = home_step(sim, words, "home")
+        except Rejected as exc:
+            self.console.print(f"[red]{escape(str(exc))}[/red]")
+            return
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        for line in said:
+            self.console.print(line, markup=False, highlight=False)
+
     def _foresee(self, foe: str) -> None:
         """Omens (Kept Light, Favoured): see a foe's next intents, once a fight, with no move spent."""
         sim = self._command_sim()
@@ -1534,6 +1602,8 @@ class Game:
                 return self._settle_offer(f"refuse:{rest.strip()}" if rest.strip() else "refuse")
             case "/use" | "/equip" | "/unequip":
                 self._gear(command[1:].lower(), rest.strip())
+            case "/home":
+                self._home(rest.split())
             case "/foresee":
                 self._foresee(rest.strip())
             case "/companion":
@@ -1570,7 +1640,7 @@ class Game:
             if not line:
                 continue
             line = _BARE_COMMANDS.get(line.lower(), line)
-            if _BARE_INSPECT.fullmatch(line) or _BARE_GEAR.fullmatch(line) or _BARE_FORESEE.fullmatch(line):
+            if any(p.fullmatch(line) for p in (_BARE_INSPECT, _BARE_GEAR, _BARE_FORESEE, _BARE_HOME)):
                 line = f"/{line}"
             choice = None
             if line.isdecimal() and first <= int(line) < first + len(offers):

@@ -21,6 +21,11 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | Chain shirt | 60 sp |
 | Healing tonic (Common) | 2 sp |
 | Curing one Injury (a shrine priest or a Tallyhouse physician, plus 3 days' rest) | 1 gp |
+| A place of your own | 200 sp; twice that in Halewick, Kaulgard and Saltmere |
+| A room at home: Workshop | 70 sp |
+| A room at home: Herb bed | 70 sp |
+| A room at home: Practice yard | 90 sp |
+| A room at home: Sickroom | 90 sp |
 | Tallyhouse registration | 5 sp |
 | Tier 1 bounty, typical reward | 5 to 30 sp |
 | Shard fragment (Common) | 20 sp |

@@ -231,7 +231,7 @@ _TABLES = (
 
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
-    "affinity_basics", "jobs", "companions",
+    "affinity_basics", "jobs", "companions", "home",
 )
 
 
@@ -346,6 +346,19 @@ def _craft_problems(data: GameData, items: set[str]) -> list[str]:
         if g.profession not in crafts.trades:
             problems.append(f"gathering {g.profession}: profession has no trade")
         problems += [f"gathering {g.profession}: unknown item {f.item}" for f in g.finds if f.item not in items]
+    return problems
+
+
+def _home_problems(data: GameData, items: set[str]) -> list[str]:
+    """A home's rooms have ids of their own, its tonic is an item and its dearer towns have a board (D-176)."""
+    if data.home is None:
+        return []
+    ids = [r.id for r in data.home.rooms]
+    towns = data.jobs.towns if data.jobs is not None else ()
+    problems = [f"home room {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    problems += [f"home: {t} has no board, so no home stands there" for t in data.home.place_percent if t not in towns]
+    if data.home.tonic_item not in items:
+        problems.append(f"home: unknown item {data.home.tonic_item}")
     return problems
 
 
@@ -692,6 +705,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     problems += _rift_problems(data, items)
     problems += _craft_problems(data, items)
     problems += _people_problems(data)
+    problems += _home_problems(data, items)
     for title in data.titles:
         if title.check_kind is not None and title.check_kind not in everyday:
             problems.append(f"title {title.id}: unknown check category {title.check_kind}")
