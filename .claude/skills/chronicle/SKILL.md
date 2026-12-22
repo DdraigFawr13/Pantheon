@@ -5,7 +5,7 @@ description: Publish the story so far of the owner's Pantheon character as a pho
 
 # The chronicle
 
-`pantheon chronicle` reads a timeline from the save and writes every committed turn in order: the player's words, the accepted prose, the Ledger lines the engine recorded, then the open threads and the sheet. It reports and never decides (GAME-03): every number on the page came from an event.
+`pantheon chronicle` reads a timeline from the save. The page opens with the novel, one chapter at a time, and folds the record below it (D-174): every committed turn in order with the player's words, the accepted prose and the Ledger lines, then the threads, the tally and the sheet. The page keeps the reader's place on their device, and a link ending in `#turns` opens the turn record. It reports and never decides (GAME-03): every number on the page came from an event.
 
 ## Publish the page
 
@@ -20,7 +20,7 @@ description: Publish the story so far of the owner's Pantheon character as a pho
 
 ## Write the novel
 
-`uv run -q pantheon chronicle --format novel --out data/novel.md` writes the same timeline as a book in chapters (MEM-05, D-162): the prose only, without dice lines, the player's typed words, Ledger lines, or the sentences that offer odds. It takes `--timeline <prefix>` too. Give the owner the file. The Chronicle page does not show it until M6.S5.
+`uv run -q pantheon chronicle --format novel --out data/novel.md` writes the same timeline as a book in chapters (MEM-05, D-162): the prose only, without dice lines, the player's typed words, Ledger lines, or the sentences that offer odds. It takes `--timeline <prefix>` too. The Chronicle page shows the same chapters; write the file only when the owner asks for one.
 
 ## Rules
 

@@ -1643,6 +1643,7 @@ def _chronicle(args: argparse.Namespace, console: Console) -> int:
     """`pantheon chronicle`: the story so far as Markdown, a phone page or a novel, read from the save."""
     from pantheon.ui import (
         chronicle,
+        chronicle_page,
         novel,
     )  # Chronicle builds on this module's sheet and Ledger, so it loads after them.
 
@@ -1662,8 +1663,10 @@ def _chronicle(args: argparse.Namespace, console: Console) -> int:
             size = f"{count} chapter{'' if count == 1 else 's'}"
         else:
             built = chronicle.build(db, world, tid)
-            page = args.format == "html"
-            text = chronicle.render_html(built) if page else chronicle.render_markdown(built)
+            if args.format == "html":
+                text = chronicle_page.render_html(built, novel.build(db, tid))
+            else:
+                text = chronicle.render_markdown(built)
             size, name = f"{len(built.entries)} turns", built.name
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
