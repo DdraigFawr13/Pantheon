@@ -1,5 +1,5 @@
 # One companion (MF.S6, D-170). The owner chose a near equal, with fights that grow to match; the numbers are
-# first guesses held near a solo fight's odds by scripts/balance_sim.py --companion.
+# first guesses held near a solo fight's odds by scripts/companion_sim.py --check.
 # hit: percent chance to take 1 hit off a foe. draw: percent chance, for each foe about to land a blow, that the
 # blow goes to the companion. heal: percent of the character's max HP. A style's first act is what they do unasked.
 heavy_blow_hits: 2       # Any other blow that lands on them takes 1.
@@ -8,6 +8,29 @@ search_days: 7
 tier_step: 15            # Chance to hit: + or - this for each Tier between them and the foe.
 trusted_bonus: 10        # Chance to hit while they trust the character.
 tougher: 2               # Where one more foe does not fit, each foe's hits are multiplied by this.
+value_bonus: 5           # A deed that touches a value counts this much more, in its own direction.
+story_after_days: 3      # On the road together before their own story starts.
+step_gap_days: 5         # From the end of one step to the next.
+# What a companion cares about and can't stand, one of each, shown on the page. The words fit "Cares about: ...".
+values:
+  cares:
+    the_weak: people who can't protect themselves
+    kept_words: a word that is kept
+    plain_truth: hearing the plain truth
+    good_work: work done well
+    fair_shares: a fair share for everyone
+    old_ways: the gods and the old customs
+    far_places: seeing what is over the next hill
+    own_people: family and old friends
+  cannot_stand:
+    cruelty: cruelty
+    lies: being lied to
+    desertion: leaving someone behind
+    greed: greed
+    needless_killing: killing that wasn't needed
+    bullies: anyone who leans on the weak
+    contempt: being talked down to
+    recklessness: risking lives for nothing
 styles:
   blade:
     label: a blade

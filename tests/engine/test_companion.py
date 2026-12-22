@@ -24,6 +24,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "companion"
 ELITE = {"name": "Toll Captain", "tier": 1, "threat": "elite", "person": True}
 WOLF = {"name": "the scarred wolf", "tier": 1, "threat": "standard", "creature": "wolf"}
 ASK = {"stat": "presence", "difficulty": "routine", "challenge_tier": 0, "asks": "Tam"}
+VALUES = {"cares": "the_weak", "cannot_stand": "lies"}
 FIND = {"stat": "resolve", "difficulty": "hard", "challenge_tier": 1, "find_companion": True}
 
 
@@ -59,7 +60,7 @@ def joined(style: str = "blade", word: str = "trusted") -> Simulation:
     if word == "friendly":
         checked = call(sim, "request_check", **ASK)
         sim.checks[checked["check_id"]] = Outcome.SUCCESS
-    call(sim, "offer_companion", npc="Tam", style=style)
+    call(sim, "offer_companion", npc="Tam", style=style, **VALUES)
     companion.answer(sim, yes=True)
     return turn(sim)
 
@@ -106,12 +107,12 @@ def go_down(sim: Simulation) -> None:
 
 def test_mf_s6_friendly_needs_a_yes_roll() -> None:
     sim = meet("friendly")
-    assert "request_check this turn" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert "request_check this turn" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     checked = call(sim, "request_check", **ASK)
     sim.checks[checked["check_id"]] = Outcome.FAILURE
-    assert "did not fail" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert "did not fail" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     sim.checks[checked["check_id"]] = Outcome.SUCCESS_AT_COST
-    call(sim, "offer_companion", npc="Tam", style="blade")
+    call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     assert sim.state.companion is None and sim.state.companion_offer is not None
 
 
@@ -121,13 +122,13 @@ def test_mf_s6_a_roll_that_asked_someone_else_or_last_turn_does_not_count() -> N
     sim = turn(sim)
     checked = call(sim, "request_check", **{**ASK, "asks": "Osk"})
     sim.checks[checked["check_id"]] = Outcome.TRIUMPH
-    assert "request_check" in refused(sim, "offer_companion", npc="Tam", style="blade")
-    assert "request_check" in refused(turn(sim), "offer_companion", npc="Osk", style="blade")
+    assert "request_check" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
+    assert "request_check" in refused(turn(sim), "offer_companion", npc="Osk", style="blade", **VALUES)
 
 
 def test_mf_s6_trusted_needs_none_and_only_the_player_accepts() -> None:
     sim = someone("trusted")
-    call(sim, "offer_companion", npc="tam", style="shield")
+    call(sim, "offer_companion", npc="tam", style="shield", **VALUES)
     assert [c for c, _ in offer_choices(sim.state, WORLD)] == ["companion:yes", "companion:no"]
     assert "never answer" in due_material(sim.state, WORLD)
     companion.settle(sim)  # The offer's own turn does not end it.
@@ -142,8 +143,8 @@ def test_mf_s6_trusted_needs_none_and_only_the_player_accepts() -> None:
 
 def test_mf_s6_an_offer_is_refused_or_lapses() -> None:
     sim = someone("trusted")
-    call(sim, "offer_companion", npc="Tam", style="blade")
-    assert "already open" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
+    assert "already open" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     later = turn(sim)
     companion.settle(later, story=False)
     assert later.state.companion_offer is not None  # A player command is no turn.
@@ -168,7 +169,7 @@ def test_mf_s6_offer_refusals_about_the_person(change: dict[str, Any], reason: s
     sim = someone("trusted")
     for name, value in change.items():
         setattr(who(sim), name, value)
-    assert reason in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert reason in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
 
 
 def test_mf_s6_offer_refusals_about_the_moment() -> None:
@@ -176,17 +177,17 @@ def test_mf_s6_offer_refusals_about_the_moment() -> None:
     assert DATA.rival is not None
     rival = next(n for n in sim.state.npcs if n.id == DATA.rival.id)
     rival.disposition, rival.trust = "trusted", 80
-    assert "rival" in refused(sim, "offer_companion", npc=rival.name, style="blade")
-    assert "introduce_npc" in refused(sim, "offer_companion", npc="Nobody", style="blade")
+    assert "rival" in refused(sim, "offer_companion", npc=rival.name, style="blade", **VALUES)
+    assert "introduce_npc" in refused(sim, "offer_companion", npc="Nobody", style="blade", **VALUES)
     sim.state.downed = True
-    assert "Downed" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert "Downed" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     sim.state.downed = False
     sim.state.offered_on["ember_oath"] = 0
-    assert "Oath" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert "Oath" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     del sim.state.offered_on["ember_oath"]
     call(sim, "start_fight", foes=[WOLF], reason="it comes")
-    assert "in a fight" in refused(sim, "offer_companion", npc="Tam", style="blade")
-    assert "one companion" in refused(joined(), "offer_companion", npc="Tam", style="blade")
+    assert "in a fight" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
+    assert "one companion" in refused(joined(), "offer_companion", npc="Tam", style="blade", **VALUES)
 
 
 # J2: they fight.
@@ -401,7 +402,7 @@ def test_mf_s6_parting_and_rejoining_heals_nobody() -> None:
     call(sim, "end_fight", reason="over")
     companion.part(sim)
     sim = turn(sim)
-    call(sim, "offer_companion", npc="Tam", style="blade")
+    call(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
     companion.answer(sim, yes=True)
     assert companion.fighter(sim.state, DATA) is None
 
@@ -639,7 +640,7 @@ def test_mf_s6_nobody_with_a_grudge_joins_and_no_companion_is_a_foe() -> None:
             returns_on=9,
         )
     )
-    assert "grudge" in refused(sim, "offer_companion", npc="Tam", style="blade")
+    assert "grudge" in refused(sim, "offer_companion", npc="Tam", style="blade", **VALUES)
 
 
 def test_mf_s6_felling_only_the_one_more_foe_marks_no_windfall(monkeypatch: pytest.MonkeyPatch) -> None:
