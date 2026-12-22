@@ -2,8 +2,8 @@
 id: ferry
 about: A crossing, a false claim, a promise and a fight.
 create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 7}
-choose: [[class, wayfinder], [skill, first]]
-setup: [{name: introduce_npc, args: {name: Hale, role: ferryman}}]
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup: [{name: introduce_npc, args: {name: Hale, role: ferryman, tier: 1, disposition: neutral}}]
 opening: true
 lines:
   - I climb the ferry rail

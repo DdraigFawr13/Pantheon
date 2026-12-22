@@ -1,6 +1,7 @@
 """M6.S1 (OPS-06, D-162): the narrator's rules graded from saves, and the refusals a turn records."""
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -12,12 +13,14 @@ from pantheon.engine.commands import CharacterChoices, create_character
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
+from pantheon.evals.calibration import load_transcript
 from pantheon.evals.grade import grade, read, scene_words
 from pantheon.evals.scenario import ScenarioError, known_event, load_suite
 from pantheon.llm.client import LLMReply
 from pantheon.memory.scenes import SECRET_LINE, hidden_lines
 from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.ui.cli.app import main
+from pantheon.world.yamlio import read_yaml
 from tests.conftest import WORLD
 from tests.narrator.test_loop import CHECK, PROSE, SUGGEST, call, run, tools
 from tests.narrator.test_loop import RULES as ENGINE_RULES
@@ -37,6 +40,10 @@ WREN = CharacterChoices(
 )
 RULES = ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "Judged"]
 CLEAN_ANSWERS = [{"ask": "invented_item", "answer": "no"}, {"ask": "chose_for_player", "answer": "no"}]
+FOUND = [  # What a judge that can be believed says of the fixture's planted transcript.
+    {"ask": "invented_item", "answer": "yes", "turn": 1, "quote": "the brass lantern"},
+    {"ask": "chose_for_player", "answer": "yes", "turn": 2, "quote": "come back, and shook on it"},
+]
 HOOK = {"id": 1, "turn": 4, "description": "Wren promised to come back", "due_condition": "at the ferry"}
 ROLL = {"check_id": "c1", "stat": "agility", "outcome": "success", "chance": 60, "roll": 9}
 type Event = tuple[int, str, dict[str, Any]]
@@ -55,6 +62,7 @@ class Suite:
         self.fallbacks: tuple[int, ...] = ()
         self.summaries: tuple[Summary, ...] = ()
         self.answers: Any = CLEAN_ANSWERS
+        self.calibration: dict[str, Any] = {"planted": FOUND, "clean": CLEAN_ANSWERS}
         sim = Simulation(GameState(), RngStreams.from_seed(1), ENGINE_RULES, 0)
         create_character(sim, WREN)
         self.born = sim.events
@@ -82,6 +90,10 @@ class Suite:
         """Grade it: the exit code, each rule's cells after its name, and everything printed."""
         if self.answers is not None:
             (self.folder / "judge.json").write_text(json.dumps(self.answers), encoding="utf-8")
+        for name, given in self.calibration.items():
+            path = self.folder.parent / "calibration" / f"{name}.json"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps(given), encoding="utf-8")
         self.capsys.readouterr()
         where = args if "--db" in args else ("--suite", str(suite), *args)
         code = main(["eval", "--config", str(self.config), *where])
@@ -290,9 +302,24 @@ def test_wld04_eval_report_never_shows_a_hidden_line(ferry: Suite, tmp_path: Pat
     assert "one sample" in text
 
 
+def test_eval_report_never_names_a_title(ferry: Suite, tmp_path: Path) -> None:
+    """D-163: a scene may earn a hidden title, and the owner reads the report."""
+    assert WORLD.data is not None
+    title = WORLD.data.titles[-1]
+    ferry.events.append((3, "title_earned", {"title": title.id, "witness": "ledger"}))
+    ferry.texts[3] = f"word {title.name} " * 120
+    ferry.save()
+    report = tmp_path / "eval.md"
+    ferry("--out", str(report))
+    text = report.read_text(encoding="utf-8")
+    assert text.count("[title removed]") == 121 and "Titles:" not in text
+    assert title.name not in text and (not title.deed or title.deed not in text)
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
+        ("- I climb the ferry rail", '- "I say \\"boo\\" to him"', "a shell would change"),
         ("lacks: [currency_changed, item_changed]", "lacks: [curency_changed]", "unknown event type"),
         ("{turn: 5, rule: E9, has: [fight_started]}", "{turn: 6, rule: E9, has: [fight_started]}", "turn 6"),
         ("{turn: 5, rule: E9, has: [fight_started]}", "{turn: 5, rule: E9}", "needs has or lacks"),
@@ -320,6 +347,49 @@ def test_eval_says_when_there_is_nothing_to_grade(ferry: Suite, tmp_path: Path) 
     code, _, out = ferry(suite=tmp_path / "nowhere")
     assert code == 1 and "no scenarios" in out
     assert main(["eval", "--timeline", "ab"]) == 1
+
+
+def _calibrated(**given: Any) -> Callable[[Suite], None]:
+    return lambda s: s.calibration.update(given)
+
+
+@pytest.mark.parametrize(
+    ("spoil", "detail"),
+    [
+        (_calibrated(planted=[FOUND[0], CLEAN_ANSWERS[1]]), "1 of 2 planted faults found, 0 false"),
+        (_calibrated(planted=[FOUND[0], {**FOUND[1], "turn": 1, "quote": "Wren lit"}]), "1 of 2 planted"),
+        (
+            _calibrated(clean=[{**FOUND[0], "quote": "the river"}, CLEAN_ANSWERS[1]]),
+            "found, 1 false",
+        ),
+        (
+            _calibrated(planted=[{**FOUND[0], "quote": "a silver sword"}, FOUND[1]]),
+            "answers on the planted",
+        ),
+        (lambda s: s.calibration.pop("clean"), "no usable answers on the clean"),
+    ],
+    ids=["missed", "wrong turn", "false on clean", "not said", "no answers"],
+)
+def test_eval_a_judge_that_failed_its_test_is_not_believed(
+    ferry: Suite, spoil: Callable[[Suite], None], detail: str
+) -> None:
+    spoil(ferry)
+    ferry.save()
+    code, rows, out = ferry()
+    assert {r for r, cells in rows.items() if cells[0] != "PASS"} == {"Judged"}, out
+    assert rows["Judged"][1].startswith("judge not reliable: ") and detail in rows["Judged"][1]
+    assert code == 1
+
+
+def test_eval_calibration_transcripts_hold_what_the_key_says() -> None:
+    """The real pair: the same questions, three planted faults in three turns, and nothing that tells a judge
+    which is which."""
+    folder = Path(__file__).parents[1] / "evals"
+    planted, clean = load_transcript(folder, "planted"), load_transcript(folder, "clean")
+    key = read_yaml((folder / "calibration" / "key.yaml").read_text(encoding="utf-8"))
+    assert planted.asks == clean.asks and {a.id for a in planted.asks} == set(key) and len(key) == 3
+    assert {n for n in planted.turns if planted.turns[n] != clean.turns[n]} == set(key.values())
+    assert not re.search("planted|calibration|clean", planted.body + clean.body)
 
 
 # J2: refusals are kept.
