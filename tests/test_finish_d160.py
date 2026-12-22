@@ -82,7 +82,7 @@ def test_d160_a_refused_call_commits_nothing_and_a_fixed_file_goes_through(game:
     before = turn_file(game)
     bad = {"name": "register_hook", "args": {"nonsense": 1}}
     code, out = finish(game, PROSE, [HOOK, bad, {"name": "request_check", "args": {}}, SUGGESTED])
-    assert code == 0
+    assert code == 1  # D-183: a refused turn is not a success to a caller that reads the exit code.
     assert "register_hook: Rejected (2 retries left)" in out
     assert "request_check: also refused: not available now" in out
     assert "Nothing was committed" in out
@@ -99,7 +99,7 @@ def test_nar06_finish_drops_a_tool_after_its_two_retries_and_then_commits(game: 
     calls = [{"name": "register_hook", "args": {"nonsense": 1}}, SUGGESTED]
     for _ in range(3):
         code, out = finish(game, PROSE, calls)
-        assert code == 0 and game.state()[1] == 1, out
+        assert code == 1 and game.state()[1] == 1, out
     assert "register_hook is dropped for this turn" in out
     code, out = finish(game, PROSE, calls)
     assert code == 0 and game.state()[1] == 2, out
@@ -110,7 +110,7 @@ def test_nar04_finish_refuses_prose_with_an_invented_number_and_applies_no_call(
     game.started()
     game("begin", "I give the rope back")
     code, out = finish(game, "The ferryman counted 9417 coins.", [HOOK, SUGGESTED])
-    assert code == 0 and "Not accepted" in out
+    assert code == 1 and "Not accepted" in out
     held = turn_file(game)
     assert held["narration"] is None and held["calls"] == [] and held["rejections"] == {"prose": 1}
 

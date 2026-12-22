@@ -49,7 +49,9 @@ def way_back(state: GameState, data: GameData) -> WayBack | None:
     )
     if hooks:
         hook = hooks[0]
-        return WayBack(f"hook:{hook.id}", hook.description, _label("Follow up:", hook.description))
+        return WayBack(
+            f"hook:{hook.id}", hook.description, _label("Follow up:", hook.shown or "what is still unsettled")
+        )
     moved = []
     for order, clock in enumerate(data.clocks):
         value = clock_value(state, data, clock.id)
