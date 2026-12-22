@@ -1550,6 +1550,74 @@ def test_mf_s6_a_companion_joins_fights_and_parts_through_the_session(game: Game
     assert game("companion", "part")[0] == 1  # Not with a turn open.
 
 
+def _becomes(game: Game, class_id: str) -> None:
+    """The character is of another class, saved as an earlier turn."""
+    state, _ = game.state()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline() or ""
+        rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
+        sim = Simulation(state, rng, rules_for(WORLD), db.last_turn(tid) + 1)
+        sim.emit("class_chosen", {"class_id": class_id})
+        db.commit_events(tid, sim.turn, sim.events, sim.rng.state())
+    assert game("begin", "I wait")[0] == 1  # The new class's skill pick comes first.
+    game.pick_class_skill()
+
+
+def test_mf_s6c_a_beast_bonds_is_named_fights_and_waits_through_the_session(
+    game: Game, tmp_path: Path
+) -> None:
+    """D-181: only the player answers and names it, and the page reads what the engine fills in."""
+    _with_tam(game)
+    _becomes(game, "wildkin")
+    seen = "A lean shape sat down at the edge of the lamplight and did not leave."
+    code, out = game("begin", "I look around the ferry house")
+    assert code == 0 and "A beast may bond with the character" in out
+    assert game("abandon")[0] == 0
+    out = _story(game, "I hold out my hand", seen, "offer_beast", {"kind": "marsh wolf", "way": "hide"})
+    assert "session beast yes" in out
+    screen = _screen(game, tmp_path)
+    assert [o["id"] for o in screen["offers"]] == ["beast:yes", "beast:no"] and screen["beast_naming"] is None
+    code, out = game("beast", "yes")
+    assert code == 0 and 'session begin "[The marsh wolf bonds with me' in out
+    assert _screen(game, tmp_path)["beast_naming"]["kind"] == "marsh wolf"
+    assert game("beast", "name", "Tam")[0] == 1
+    code, out = game("beast", "name", "Old", "Bracken")
+    assert code == 0 and "is now called Old Bracken" in out and "Next:" not in out
+    screen = _screen(game, tmp_path)
+    assert screen["beast_naming"] is None and screen["cast"][0]["name"] == "Old Bracken"
+    assert screen["cast"][0]["beast"] == {"do": "wait", "label": "Let Old Bracken wait here"}
+    assert game("beast", "call")[0] == 1
+    assert game("beast", "wait")[0] == 0 and _screen(game, tmp_path)["cast"][0]["waiting"]
+    assert game("beast", "call")[0] == 0
+    assert game("beast", "trick", "quick")[0] == 1  # Nothing is earned yet.
+    hound = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
+    met = "Two shapes the colour of soot came round the landing, low and quick."
+    _story(game, "We go down", met, "start_fight", {"foes": [hound, hound], "reason": "they come"})
+    ally = _screen(game, tmp_path)["fight"]["companion"]
+    assert (ally["name"], ally["hits_left"], ally["up"]) == ("Old Bracken", 4, []) and "trait" not in ally
+    assert game("begin", "I hold the stair", "--ally-trait", "on")[0] == 1  # A Wildkin has none.
+    assert game.state()[0].fight is not None
+
+
+def test_mf_s6c_a_class_trait_goes_along_with_the_next_move(game: Game, tmp_path: Path) -> None:
+    """D-181: Bulwark is a button on the companion's row; a refused move turns nothing on."""
+    _with_tam(game)
+    _becomes(game, "warden")
+    quiet = "Tam looked up from the rope and said nothing for a while."
+    offer = {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"}
+    _story(game, "I ask Tam to come along", quiet, "offer_companion", offer)
+    assert game("companion", "yes")[0] == 0
+    hound = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
+    met = "Two shapes the colour of soot came round the landing, low and quick."
+    _story(game, "We go down", met, "start_fight", {"foes": [hound, hound], "reason": "they come"})
+    trait = _screen(game, tmp_path)["fight"]["companion"]["trait"]
+    assert (trait["label"], trait["on"]) == ("Bulwark", False)
+    code, out = game("begin", "I hold the stair", "--ally-trait", "on", "--companion", "strike")
+    assert code == 0, out
+    held = game.state()[0].fight
+    assert held is not None and held.ally is not None and held.ally.guarded and held.ally.act == "strike"
+
+
 def test_mf_s9_a_vow_is_sworn_read_and_given_up_through_the_session(game: Game, tmp_path: Path) -> None:
     """D-177: the player's typed words, the card, the Journal, and a price shown before anything changes."""
     _with_tam(game)

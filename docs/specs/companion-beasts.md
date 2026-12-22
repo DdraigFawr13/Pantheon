@@ -1,8 +1,7 @@
 # MF.S6c Beasts and ally skills
 
-- **Status:** Draft, waits for the owner's answers (form round `questions-beasts-1`, mock-up round `mockup-approval-beasts-1`). Nothing is built.
+- **Status:** Approved (owner, 2026-12-22, form rounds `questions-beasts-1` and `mockup-approval-beasts-1`: every recommendation, no veto). Built in D-181.
 - **Extends:** `docs/specs/companion.md` (D-170, slice C, journey J7). Its rules hold here unless this file says otherwise. **Decision number:** D-181, written when the owner has answered.
-- **(form)** marks what the owner decides; the text follows the recommendation.
 
 ## Problem
 
@@ -48,20 +47,20 @@ New tests in `tests/engine/test_beasts.py` and `tests/engine/test_ally_skills.py
 
 ### J1 A beast bonds
 - **Given** someone entitled to a beast with none (below) **when** the narrator calls `offer_beast`, **then** the player sees an offer with its kind and way, and only the player's yes bonds it; the player then names it. A no costs nothing, and another may be offered from the next day. **Check:** `test_wildkin_beast`, `test_hurrow_beast`, `test_only_the_player_bonds`, `test_offer_beast_refusals`.
-- **Entitled:** a Wildkin or its three evolutions; Hurrow's Chosen (`beast_companion`); **(form)** on the affinity rules, a character whose Beast value is 25 or more. An entitlement that ends later does not take the beast away.
+- **Entitled:** a Wildkin or its three evolutions; Hurrow's Chosen (`beast_companion`); on the affinity rules, a character whose Beast value is 25 or more. An entitlement that ends later does not take the beast away.
 
 ### J2 It fights and grows
 - **Given** a fit beast beside the character **then** a fight takes it in as it takes a person: it acts, takes blows, is ordered, makes the fight grow, and falls hurt for 3 days. **Check:** `test_beast_fights_by_the_companion_rules`.
-- **(form)** **Given** level 3, 6 and 9 **then** the player picks one trick each time from those left; a beast bonded later starts with the picks its character's level has earned. **Check:** `test_tricks_by_level`, one test for each trick.
+- **Given** level 3, 6 and 9 **then** the player picks one trick each time from those left; a beast bonded later starts with the picks its character's level has earned. **Check:** `test_tricks_by_level`, one test for each trick.
 
 ### J3 One place
 - **Given** no fight and nobody left behind **when** the player says so **then** the beast waits, or comes back, at no cost. Accepting a person sends the beast to wait. Calling the beast while a person is along is refused with the reason "part with them first". **Check:** `test_beast_and_person_share_one_place`.
 
 ### J4 It can be lost
-- **(form)** **Given** the beast is down when the character flees or meets a Reckoning **then** the 7-day search opens as for a person, and keeps the place taken as theirs does; `session companion part` gives it up. Past it the beast is lost, and a new one may be offered 7 days later. **Check:** `test_lost_beast_and_the_next_one`.
+- **Given** the beast is down when the character flees or meets a Reckoning **then** the 7-day search opens as for a person, and keeps the place taken as theirs does; `session companion part` gives it up. Past it the beast is lost, and a new one may be offered 7 days later. **Check:** `test_lost_beast_and_the_next_one`.
 
 ### J5 Ally skills
-- **(form)** **Given** a companion in the fight, person or beast **when** a skill with an ally part has a clean outcome **then** the character gets what the skill gives today and the companion gets the ally part, at no extra cost. **Check:** `test_every_ally_skill_is_mapped` (all 46 live rows are in the mapping or on the story-only list with a reason), `test_every_ally_part_fires` (each mapped skill, cast cleanly in a real fight, changes something for the companion by the next drawn blow or act), `test_ally_part_shows_in_the_preview`.
+- **Given** a companion in the fight, person or beast **when** a skill with an ally part has a clean outcome **then** the character gets what the skill gives today and the companion gets the ally part, at no extra cost. **Check:** `test_every_ally_skill_is_mapped` (all 46 live rows are in the mapping or on the story-only list with a reason), `test_every_ally_part_fires` (each mapped skill, cast cleanly in a real fight, changes something for the companion by the next drawn blow or act), `test_ally_part_shows_in_the_preview`.
 - **Guard:** with nobody in the fight, a use of each of the 46 gives the same events as before. **Check:** `test_ally_skills_alone_unchanged`.
 
 ### J6 Traits

@@ -1227,6 +1227,57 @@ class CompanionStory(_Strict):
     steps: tuple[StoryStep, ...] = Field(min_length=3, max_length=3)
 
 
+type WayId = Literal["fang", "hide"]
+type TrickId = Literal["sure_bite", "tough", "quick", "bring_down", "good_nose", "finds_its_way"]
+type AllyPart = Literal["mend", "raise", "shield", "take", "steady", "sharpen", "again", "hardy"]
+PART_NEEDS: dict[str, tuple[str, ...]] = {
+    "mend": ("hits",),
+    "raise": ("hits",),
+    "shield": ("blows",),
+    "take": ("percent", "blows"),
+    "steady": ("amount", "exchanges"),
+    "sharpen": ("exchanges",),
+    "again": (),
+    "hardy": ("hits",),
+}
+
+
+class BeastRules(_Strict):
+    """Who a beast bonds with, when it learns, and how soon another comes (`companions.yaml`, D-181)."""
+
+    classes: tuple[str, ...]
+    affinity: str
+    affinity_value: int = Field(gt=0, le=100)
+    trick_levels: tuple[int, ...] = Field(min_length=1)
+    again_days: int = Field(gt=0)
+    after_loss_days: int = Field(gt=0)
+
+
+class Trick(_Strict):
+    """One thing a beast learns; each field left out does nothing."""
+
+    name: str
+    text: str  # What it does, as the player reads it.
+    sure: bool = False  # Once a fight, its first miss hits instead.
+    hits: int = Field(default=0, ge=0)
+    hit: int = Field(default=0, ge=0)  # Points on its chance to hit.
+    prone: int = Field(default=0, ge=0)  # Exchanges its first hit of a fight leaves a foe Prone.
+    check: str = ""  # The everyday skill it helps with.
+    check_bonus: int = Field(default=0, ge=0)
+    returns: bool = False  # Left behind, it comes back by itself on the last day.
+
+
+class AllyTrait(_Strict):
+    """What a class trait does for the companion in a fight (`companions.yaml`, D-181)."""
+
+    kind: Literal["bulwark", "edge", "rally"]
+    name: str
+    does: str  # Under the page's button.
+    mana: int = Field(default=0, ge=0)
+    hits: int = Field(default=0, ge=0)
+    hit: int = Field(default=0, ge=0)  # Points on their chance to hit, always.
+
+
 class Companions(_Strict):
     """One companion's rules (MF.S6, D-170)."""
 
@@ -1241,6 +1292,38 @@ class Companions(_Strict):
     step_gap_days: int = Field(gt=0)
     values: CompanionValues
     styles: dict[StyleId, CompanionStyle] = Field(min_length=3)
+    ways: dict[WayId, CompanionStyle] = Field(default_factory=dict)  # Beasts (MF.S6c, D-181).
+    beast: BeastRules | None = None  # None in canon without them: no beast bonds.
+    tricks: dict[TrickId, Trick] = Field(default_factory=dict)
+    ally_traits: dict[str, AllyTrait] = Field(default_factory=dict)  # Base class id to its trait.
+
+
+class AllySkill(_Strict):
+    """What one skill does for the companion in a fight (`ally_skills.yaml`, MF.S6c, D-181): a part, its
+    summon told as theirs (`named`), or the reason it has none (`story`)."""
+
+    part: AllyPart | None = None
+    hits: int = Field(default=0, ge=0)
+    blows: int = Field(default=0, ge=0)
+    percent: int = Field(default=0, ge=0, le=100)
+    amount: int = Field(default=0, ge=0, le=100)
+    exchanges: int = Field(default=0, ge=0)
+    named: bool = False
+    story: str = ""
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> AllySkill:
+        if bool(self.part) + self.named + bool(self.story) != 1:
+            raise ValueError("an ally skill has a part, is named, or says why it has none")
+        given = {k for k in ("hits", "blows", "percent", "amount", "exchanges") if getattr(self, k)}
+        if given != set(PART_NEEDS[self.part] if self.part else ()):
+            raise ValueError(f"{self.part or 'no part'} does not take {sorted(given)}")
+        return self
+
+
+class AllySkills(_Strict):
+    skills: dict[str, AllySkill] = Field(default_factory=dict)
+    beasts: tuple[str, ...] = ()  # Skills that name "your beast" and keep their effects.
 
 
 VowKind = Literal["foes", "rift", "jobs", "rule", "rolls"]
@@ -1378,6 +1461,7 @@ class GameData(_Strict):
     petitions: tuple[PetitionTemplate, ...] = ()
     rival: Rival | None = None
     companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
+    ally_skills: AllySkills = Field(default_factory=AllySkills)  # MF.S6c.
     companion_stories: tuple[CompanionStory, ...] = ()  # From `world/companions/*.yaml` (`world/companions.py`).
     vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.

@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import bestiary, companion, effects, grudges, jobs, talents, vows
+from pantheon.engine import ally_parts, bestiary, companion, effects, grudges, jobs, talents, vows
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -598,8 +598,9 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
             else []
         )
         heal = mend_heal(sim, skill, outcome)
-        if not heal:
-            return [*said, f"{skill.name} gives nothing."]
+        if not heal:  # With no wounds it may still be for the companion (D-181).
+            helps = outcome in CLEAN and ally_parts.helps(state, data, skill)
+            return said if helps else [*said, f"{skill.name} gives nothing."]
         sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name})
         sim.emit("form_applied", {**applied, "heal": heal})
         return [f"{skill.name} restores {heal} HP.", *said]
@@ -663,6 +664,8 @@ def resolve_exchange(
         before, block = block, rider_effect(sim, skill, target, block)  # Second Nature's added form (D-079).
         if block != before:
             words.append(f"The spell's edge wards {block} percent of what comes.")
+    if skill is not None and outcome in CLEAN and ended is None:
+        words += ally_parts.apply(sim, skill)  # Before a Surge's early return: up at once (D-181).
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
     if ended is None:
         strayed = effects.stray(sim, [f for f in acting if _blow_percent(sim, f) > 0])
@@ -681,9 +684,13 @@ def resolve_exchange(
     if slip and hitters:
         block = 100
         words.append(f"{slip}: the blows slide off.")
+    before = len(sim.events)
     drawn, said = companion.draw(sim, hitters if block < 100 else [])
     words += said
-    percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn) * (100 - block) // 100
+    shares = companion.shared(sim.events[before:])  # Part of a blow meant for the companion (D-181).
+    percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
+    percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
+    percent = percent * (100 - block) // 100
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     damage = _hurt(sim, percent, "blows in the exchange")

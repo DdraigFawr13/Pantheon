@@ -35,7 +35,14 @@ STEPS = frozenset(
 # The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two
 # commands, such as parting ways or selling the home, is no answer.
 ANSWERS = frozenset(
-    {("companion", "yes"), ("companion", "no"), ("home", "welcome", "yes"), ("home", "welcome", "no")}
+    {
+        ("companion", "yes"),
+        ("companion", "no"),
+        ("beast", "yes"),
+        ("beast", "no"),
+        ("home", "welcome", "yes"),
+        ("home", "welcome", "no"),
+    }
 )
 _JUDGE = """\
 You are checking the narrator of a text game. Below is one scene, turn by turn. For each turn you see the

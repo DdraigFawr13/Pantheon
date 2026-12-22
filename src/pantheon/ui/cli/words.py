@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import effects, grudges
+from pantheon.engine import ally_parts, effects, grudges
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import skill_data
@@ -97,9 +97,10 @@ def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
     size = size_of(state, data, skill.id)
     tail = " Every foe still strikes."
     if skill.form == "mend":
-        return f"Heals you {size['mend_percent']} % of max HP, half at a cost.{tail}"
+        return f"Heals you {size['mend_percent']} % of max HP, half at a cost.{_beside(state, data, skill)}{tail}"
     if skill.form == "sense":
-        return f"On a success, +{size['sense_bonus']} on every check against that foe this fight.{tail}"
+        gives = f"On a success, +{size['sense_bonus']} on every check against that foe this fight."
+        return gives + _beside(state, data, skill) + tail
     if skill.form == "bind":
         held = _exchanges(size["condition_exchanges"])
         return f"On a success, holds that foe for {held}: it cannot strike.{_signatures(state, data, skill)}"
@@ -110,7 +111,13 @@ def _signatures(state: GameState, data: GameData, skill: Skill | None) -> str:
     """The skill's element signatures, worded by `effects.preview`, which the commit's Ledger tags match
     (GAME-02)."""
     line = effects.preview_line(state, data, skill)
-    return f" Signature: {line}." if line else ""
+    return (f" Signature: {line}." if line else "") + _beside(state, data, skill)
+
+
+def _beside(state: GameState, data: GameData, skill: Skill | None) -> str:
+    """What a clean use does for the companion in the fight (MF.S6c); empty with nobody there."""
+    does = ally_parts.preview(state, data, skill)
+    return f" On a clean result, {does}." if does else ""
 
 
 def skill_words(state: GameState, data: GameData, skill_id: str) -> str:

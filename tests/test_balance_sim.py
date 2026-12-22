@@ -243,9 +243,9 @@ def test_mf_s6_companion_sim_plays_every_fight_beside_every_style(monkeypatch) -
     solo = _sim()
     sim = importlib.import_module("companion_sim")
     rules = solo.load_rules()
-    rows = sim.run_loadout((rules, solo.loadouts_for(rules.data)[0], 1))
+    rows = sim.run_loadout((rules, solo.loadouts_for(rules.data)[0], 1, sim.WHO))
     assert {(r[0], r[1]) for r in rows} == {(who, name) for who in sim.WHO for name in sim.FIGHTS}
     assert not any(r[5] for r in rows if r[0] == sim.ALONE)
-    won, lost = ("3 minions", True, 3, 50.0, False), ("3 minions", False, 3, 0.0, True)
+    won, lost = ("3 minions", True, 3, 50.0, False, False), ("3 minions", False, 3, 0.0, True, False)
     found = sim.problems([(sim.ALONE, *won), ("blade", *lost), ("shield", *won), ("mender", *won)])
     assert found == ["blade: -100.0 points from alone, outside 0 to 15"]

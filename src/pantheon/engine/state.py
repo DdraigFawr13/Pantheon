@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
+from string import capwords
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -144,11 +145,36 @@ class CompanionOffer(BaseModel):
     turn: int
 
 
-class Companion(BaseModel):
-    """The one person travelling with the character (MF.S6, D-170, `engine/companion.py`). Their name, trust
-    and hurt stay on their `Npc`."""
+class Beast(BaseModel):
+    """The animal bonded to the character (MF.S6c, D-181, `engine/beasts.py`). It has the companion's place
+    while `Companion.beast` is set, and waits safely out of play otherwise."""
 
-    npc: str
+    kind: str
+    way: str
+    since_day: int
+    name: str = ""  # Until the player names it, it goes by its kind.
+    tricks: list[str] = Field(default_factory=list)
+    hurt_until: int | None = None
+
+    @property
+    def called(self) -> str:
+        return self.name or capwords(self.kind)
+
+
+class BeastOffer(BaseModel):
+    """A beast that would bond if the player says yes; it lapses at the next turn."""
+
+    kind: str
+    way: str
+    turn: int
+
+
+class Companion(BaseModel):
+    """Who has the one place beside the character (MF.S6, D-170, `engine/companion.py`). A person's name,
+    trust and hurt stay on their `Npc`, a beast's on `GameState.beast`."""
+
+    npc: str | None = None  # None for a beast.
+    beast: bool = False
     style: str
     since_day: int
     search_until: int | None = None  # Left behind: the last day they can still be found.
@@ -159,14 +185,30 @@ class Companion(BaseModel):
 class Ally(BaseModel):
     """The companion in the running fight."""
 
-    npc: str
+    npc: str | None = None  # None for a beast.
     name: str
     style: str
     tier: int
     trusted: bool = False
     hits_left: int
     act: str
-    bond: bool = False  # Their first miss of this fight will hit instead (MF.S6b).
+    bond: bool = False  # Their first miss of this fight will hit instead (MF.S6b; Sure Bite, S6c).
+    # MF.S6c (D-181); all absent from older fights.
+    beast: bool = False
+    more_hits: int = 0  # Hits they started with above their style's.
+    hit_bonus: int = 0  # On their chance to hit for the whole fight: Quick, Rally.
+    prone: int = 0  # Bring Down, until its first hit.
+    raised: bool = False  # Revive's one use this fight.
+    shield: int = 0  # Blows still to come that take 1 hit less.
+    take_percent: int = 0  # Of each of the next `take_blows`, on the character; it costs them nothing.
+    take_blows: int = 0
+    steady: int = 0  # On their chance to hit for `steady_left` exchanges, this one counted.
+    steady_left: int = 0
+    sharpen_left: int = 0  # Exchanges their hits still take 1 more.
+    again: int = 0  # Times they act once more this exchange.
+    guarded: bool = False  # Bulwark, the trait, is on.
+    touched: bool = False  # Sworn Edge was used this exchange.
+    rallied: bool = False  # Rally was used this fight.
 
 
 class Location(BaseModel):
@@ -572,6 +614,10 @@ class GameState(BaseModel):
     npcs: list[Npc] = Field(default_factory=list)
     companion: Companion | None = None  # MF.S6; absent from older saves.
     companion_offer: CompanionOffer | None = None
+    beast: Beast | None = None  # MF.S6c; all four absent from older saves.
+    beast_offer: BeastOffer | None = None
+    beast_refused_day: int | None = None  # The day the last offer was turned down or lapsed.
+    beast_lost_day: int | None = None
     vows: list[Vow] = Field(default_factory=list)  # Open ones (MF.S9); all four absent from older saves.
     vow_offer: Vow | None = None  # Weighed by the engine, and waiting for the player's yes.
     vows_made: int = 0
@@ -1113,6 +1159,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
                 state.fight.extra_move = False
+                if state.fight.ally is not None:
+                    _ally_tick(state.fight.ally)
                 state.fight.weave_skill, state.fight.weave = None, []
                 if "self_left" in payload:
                     state.fight.self_effects = [
@@ -1370,6 +1418,46 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "companion_hit":
             assert state.fight is not None and state.fight.ally is not None
             state.fight.ally.hits_left = payload["left"]
+            if payload.get("shielded"):
+                state.fight.ally.shield -= 1
+        case "companion_spared":
+            assert state.fight is not None and state.fight.ally is not None
+            if payload["how"] == "take":
+                state.fight.ally.take_blows -= 1
+        case "ally_part":
+            assert state.fight is not None and state.fight.ally is not None
+            _ally_part(state.fight.ally, payload)
+        case "ally_trait":
+            assert state.fight is not None and state.fight.ally is not None
+            _ally_trait(state, state.fight.ally, payload)
+        case "beast_prone":
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.ally.prone = 0
+        case "beast_offered":
+            state.beast_offer = BeastOffer(**{k: payload[k] for k in ("kind", "way", "turn")})
+        case "beast_declined":
+            state.beast_offer, state.beast_refused_day = None, payload["day"]
+        case "beast_bonded":
+            state.beast = Beast(**{k: payload[k] for k in ("kind", "way", "since_day")})
+            state.beast_offer = None
+            if payload["beside"]:
+                state.companion = Companion(beast=True, style=payload["way"], since_day=payload["since_day"])
+        case "beast_named":
+            assert state.beast is not None
+            state.beast.name = payload["name"]
+            if state.fight is not None and state.fight.ally is not None and state.fight.ally.beast:
+                state.fight.ally.name = payload["name"]
+        case "beast_trick":
+            assert state.beast is not None
+            state.beast.tricks.append(payload["trick"])
+        case "beast_waits":
+            state.companion = None
+        case "beast_called":
+            assert state.beast is not None
+            state.companion = Companion(beast=True, style=state.beast.way, since_day=payload["day"])
+        case "companion_hurt" if payload.get("beast"):
+            assert state.beast is not None
+            state.beast.hurt_until = payload["until"]
         case "companion_hurt":
             next(n for n in state.npcs if n.id == payload["npc"]).hurt_until = payload["until"]
         case "companion_warned":
@@ -1387,7 +1475,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.companion = None
             if state.fight is not None:
                 state.fight.ally = None
-            if payload["reason"] == "lost":
+            if payload.get("beast"):  # A beast is only ever lost; choosing to go on without it is a wait.
+                state.beast, state.beast_lost_day = None, payload["day"]
+            elif payload["reason"] == "lost":
                 next(n for n in state.npcs if n.id == payload["npc"]).gone = True
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
@@ -1431,6 +1521,42 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.released.append(payload["id"])
         case _:
             raise ValueError(f"unknown event type: {type_}")
+
+
+def _ally_part(ally: Ally, p: dict[str, Any]) -> None:
+    """A skill's part for the companion (MF.S6c). One of the same kind replaces the last."""
+    match p["part"]:
+        case "mend":
+            ally.hits_left += p["hits"]
+        case "raise":
+            ally.hits_left, ally.raised = p["hits"], True
+        case "shield":
+            ally.shield = p["blows"]
+        case "take":
+            ally.take_percent, ally.take_blows = p["percent"], p["blows"]
+        case "steady":
+            ally.steady, ally.steady_left = p["amount"], p["exchanges"]
+        case "sharpen":
+            ally.sharpen_left = p["exchanges"]
+        case "again":
+            ally.again += 1
+
+
+def _ally_trait(state: GameState, ally: Ally, p: dict[str, Any]) -> None:
+    match p["kind"]:
+        case "bulwark":
+            ally.guarded = p["on"]
+        case "edge":
+            ally.hits_left, ally.touched = ally.hits_left + p["hits"], True
+            state.mana_spent += p["mana"]
+        case "rally":
+            ally.rallied, ally.again = True, ally.again + 1
+
+
+def _ally_tick(ally: Ally) -> None:
+    ally.again, ally.touched = 0, False
+    ally.steady_left = max(0, ally.steady_left - 1)
+    ally.sharpen_left = max(0, ally.sharpen_left - 1)
 
 
 def _hold_values(state: GameState, payload: dict[str, Any]) -> None:

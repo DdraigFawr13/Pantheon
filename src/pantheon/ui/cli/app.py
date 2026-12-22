@@ -19,7 +19,7 @@ from rich.panel import Panel
 
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
-from pantheon.engine import affinity, companion, home, talents, titles, vows
+from pantheon.engine import affinity, ally_parts, beasts, companion, home, talents, titles, vows
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
@@ -109,7 +109,8 @@ _HELP = (
     "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
     "home repair · home sell · home part (your housemate moves out)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
-    "/companion part (or strike, cover, tend, back in a fight) · "
+    "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
+    "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
 _NO_LIST = "There is no list outside a fight; type what you do."
@@ -513,9 +514,47 @@ def _housemate_lines(type_: str, p: dict[str, Any]) -> list[str]:
     return [f"[bold]{name} moves out:[/bold] {why}"]
 
 
+def _beast_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
+    """The beast's own Ledger lines (MF.S6c); fights, hurt and searches are a companion's."""
+    match type_:
+        case "beast_offered":
+            way = companion.style_of(data, p["way"]) if data is not None else None
+            return [
+                f"[bold]{beasts.a(p['kind'])} would bond with you[/bold]"
+                + (f", as {way.label}" if way else "")
+            ]
+        case "beast_declined":
+            return [
+                f"The {p['kind']} goes its own way"
+                + (": the offer lapsed" if p["reason"] == "lapsed" else "")
+            ]
+        case "beast_bonded":
+            return [f"[bold]The {p['kind']} bonds with you[/bold]" + ("" if p["beside"] else ", and waits")]
+        case "beast_named":
+            return [f"{p['was']} is now called [bold]{escape(p['name'])}[/bold]"]
+        case "beast_trick":
+            does = p["text"][:1].lower() + p["text"][1:]
+            return [f"[bold]{escape(p['name'])} learns {p['label']}:[/bold] {does}"]
+        case "beast_waits":
+            return [f"{escape(p['name'])} waits somewhere safe"]
+        case "beast_called":
+            return [f"{escape(p['name'])} is back at your side"]
+    return []  # Bring Down's condition has its own line.
+
+
 def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """One companion's Ledger lines (MF.S6): joining, orders, blows, hurt, search, and why they left."""
     name = p["name"]
+    if p.get("beast"):  # Where a beast reads otherwise (MF.S6c).
+        match type_:
+            case "companion_bond":
+                return [f"{name}'s Sure Bite turns a miss into a hit"]
+            case "companion_left_behind":
+                return [f"[bold]{name} is left behind.[/bold] Find it by {day_and_month(p['until'])}"]
+            case "companion_searched" if p.get("returned"):
+                return [f"[bold]{name} finds its way back to you[/bold]"]
+            case "companion_parted":
+                return [f"[bold]{name} is lost:[/bold] it was never found"]
     match type_:
         case "companion_offered":
             return [f"[bold]{name} would travel with you[/bold], as {p['label']}"]
@@ -523,6 +562,11 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
             return [f"[bold]{name} travels with you[/bold], as {p['label']}"]
         case "companion_declined":
             return [f"{name} goes their own way" + (": the offer lapsed" if p["reason"] == "lapsed" else "")]
+        case "companion_spared":
+            part = "" if p["percent"] == 100 else f"{p['percent']}% of "
+            return [f"You take {part}{p['by']}'s blow, meant for {name}"]
+        case "companion_hit" if not p["hits"]:
+            return [f"{p['by']}'s blow is turned from {name}"]
         case "companion_hit":
             down = f", {p['left']} left" if p["left"] else " and goes down"
             return [f"{name} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''} from {p['by']}{down}"]
@@ -727,6 +771,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines += _vow_lines(type_, p)
             case str() if type_.startswith("housemate_"):
                 lines += _housemate_lines(type_, p)
+            case str() if type_.startswith("beast_"):
+                lines += _beast_lines(type_, p, data)
+            case "ally_part":
+                lines.append(f"{p['by']}: {p['words']}")
+            case "ally_trait":
+                guard = f"you stand in front of {p['name']}" if p.get("on") else "off"
+                does = {"edge": f"{p['name']} gets back a hit", "rally": f"{p['name']} acts again"}
+                lines.append(f"{p['trait']}: {does.get(p['kind'], guard)}")
             case str() if type_.startswith("companion_"):
                 lines += _companion_lines(type_, p, data)
             case "location_introduced":
@@ -1305,7 +1357,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
     offers gods make on notice (D-059), then someone's offer to come along (MF.S6) or move in (MF.S8). Ids
     carry no spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`,
-    `housemate:<yes|no>`, `vow:<swear|leave>`."""
+    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `vow:<swear|leave>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1330,6 +1382,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
         choices.append((f"refuse:{oath_id}", f"Refuse the {oath.name}"))
     choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
     choices += [(i, label) for i, label, _ in home.offer_choices(state, world.data)]
+    choices += [(i, label) for i, label, _ in beasts.offer_choices(state, world.data)]
     vow = vows.card(state, world.data)  # The player's own vow, once nothing else waits (MF.S9).
     choices += [(f"vow:{c['id']}", c["label"]) for c in vow["choices"]] if vow else []
     return choices
@@ -1371,6 +1424,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
         )
     terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
     terms |= {i: text for i, _, text in home.offer_choices(state, data)}
+    terms |= {i: text for i, _, text in beasts.offer_choices(state, data)}
     vow = vows.card(state, data)
     if vow is not None:
         terms["vow:swear"] = f"{vow['vow']} " + " ".join(f"{k}: {t}" for k, t in vow["terms"])
@@ -1402,6 +1456,9 @@ def settle_offer(sim: Simulation, choice: str) -> str:
         return settle_clash(sim, choice.removeprefix("clash:"))
     if choice.startswith("companion:"):
         return companion.answer(sim, choice == "companion:yes")
+    if choice.startswith("beast:"):
+        word = choice.removeprefix("beast:")
+        return tell_beast(sim, [word] if word in ("yes", "no") else ["trick", word])
     if choice in ("vow:swear", "vow:leave"):
         vows.answer(sim, choice == "vow:swear")
         return ""  # The scene that holds the vow is already told.
@@ -1457,7 +1514,29 @@ def tell_companion(sim: Simulation, word: str) -> str:
         return companion.answer(sim, word == "yes")
     if word == "part":
         return companion.part(sim)
+    if word in ("trait", "trait-off"):  # The class trait that helps them (MF.S6c).
+        ally_parts.use_trait(sim, word == "trait")
+        return ""
     companion.order(sim, word)
+    return ""
+
+
+def tell_beast(sim: Simulation, words: list[str]) -> str:
+    """The player's word on their beast (MF.S6c): yes or no to an offer, name <name>, trick <id>, wait or
+    call. Returns the line the narrator is told, or nothing when it needs no turn."""
+    match words:
+        case ["yes" | "no"]:
+            return beasts.answer(sim, words[0] == "yes")
+        case ["name", *name] if name:
+            beasts.name(sim, " ".join(name))
+        case ["trick", trick]:
+            beasts.teach(sim, trick)
+        case ["wait"]:
+            beasts.wait(sim)
+        case ["call"]:
+            beasts.call(sim)
+        case _:
+            raise Rejected("say yes, no, name <name>, trick <id>, wait or call")
     return ""
 
 
@@ -1508,6 +1587,7 @@ class Game:
         return Simulation(self.state, rng, self.rules, self.db.last_turn(self.tid) + 1)
 
     def _commit_commands(self, sim: Simulation) -> None:
+        beasts.settle(sim, story=False)
         companion.settle(sim, story=False)
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
@@ -1671,6 +1751,19 @@ class Game:
             self.console.print(f"  {line}")
         return text or None
 
+    def _beast(self, words: list[str]) -> str | None:
+        """`/beast yes|no|name <name>|trick <id>|wait|call` (MF.S6c)."""
+        sim = self._command_sim()
+        try:
+            text = tell_beast(sim, words)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return None
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        return text or None
+
     def _settle_offer(self, choice: str) -> str | None:
         sim = self._command_sim()
         try:
@@ -1739,6 +1832,8 @@ class Game:
                 self._vow(rest.split())
             case "/companion":
                 return self._companion(rest.strip().lower())
+            case "/beast":
+                return self._beast(rest.split())
             case _:
                 self.console.print(_HELP)
         return None

@@ -239,6 +239,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows",
+    "ally_skills",
 )
 
 
@@ -366,6 +367,26 @@ def _home_problems(data: GameData, items: set[str]) -> list[str]:
     problems += [f"home: {t} has no board, so no home stands there" for t in data.home.place_percent if t not in towns]
     if data.home.tonic_item not in items:
         problems.append(f"home: unknown item {data.home.tonic_item}")
+    return problems
+
+
+def _beast_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
+    """Beasts and ally skills name real classes, affinities, checks and live skills (D-181)."""
+    live = {s.id for s in data.skills if not s.cut}
+    named = [*data.ally_skills.skills, *data.ally_skills.beasts]
+    problems = [f"ally_skills: {i} is not a live skill" for i in named if i not in live]
+    rules = data.companions
+    if rules is None or rules.beast is None:
+        return problems
+    if len(rules.ways) != 2 or not rules.tricks:
+        problems.append("companions: a beast needs both ways and some tricks")
+    problems += [f"companions: unknown class {c}" for c in (*rules.beast.classes, *rules.ally_traits) if c not in classes]
+    if rules.beast.affinity not in affinities:
+        problems.append(f"companions: unknown affinity {rules.beast.affinity}")
+    everyday = data.everyday_ids()
+    problems += [
+        f"companions: trick {i} helps unknown check {t.check}" for i, t in rules.tricks.items() if t.check and t.check not in everyday
+    ]
     return problems
 
 
@@ -678,6 +699,7 @@ def _check_references(data: GameData, folder: Path) -> None:
     problems += _martial_problems(data, affinities)
     problems += _kit_problems(data, affinities)
     problems += _basic_problems(data, affinities)
+    problems += _beast_problems(data, affinities, classes)
     special = {"any_basic", "birth_rift"}
     for people in data.peoples:
         problems += [
