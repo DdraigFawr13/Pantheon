@@ -900,17 +900,26 @@ class JobRules(_Strict):
         return found or next((r for r in self.ranks if r.tier == tier), self.ranks[-1])
 
 
-HomeGives = Literal["work_bonus", "tonics", "training_days", "cure_cost_cp"]
+HomeGives = Literal["work_bonus", "tonics", "training_days", "cure_cost_cp", "housemate"]
 
 
 class HomeRoom(_Strict):
-    """A room a home can gain (D-176). `gives` names its one effect in `engine/home.py`; `value` is its size."""
+    """A room a home can gain (D-176). `gives` names its one effect in `engine/home.py`; `value` is its size,
+    `kept` its size while a housemate runs it. The guest room has neither: it gives the housemate."""
 
     id: str = Field(pattern=_ID)
     name: str
     cost_cp: int = Field(gt=0)
     gives: HomeGives
-    value: int = Field(gt=0)
+    value: int = Field(default=0, ge=0)
+    kept: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _sized(self) -> HomeRoom:
+        sized = self.value > 0 and self.kept > 0
+        if sized if self.gives == "housemate" else not sized:
+            raise ValueError(f"room {self.id}: value and kept go with every room but the guest room")
+        return self
 
 
 class HomeRules(_Strict):
@@ -918,7 +927,9 @@ class HomeRules(_Strict):
 
     place_cp: int = Field(gt=0)
     place_percent: dict[str, int] = Field(default_factory=dict)  # Town to its share of `place_cp`; 100 if none.
+    max_housemates: int = Field(ge=0)
     sell_percent: int = Field(ge=0, le=100)
+    repair_percent: int = Field(ge=0, le=100)
     rested_bonus: int = Field(ge=0)
     tonic_item: str
     tonic_hold: int = Field(ge=0)

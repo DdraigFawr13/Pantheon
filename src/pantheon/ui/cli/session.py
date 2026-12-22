@@ -389,6 +389,7 @@ class Session:
     def commit_commands(self, sim: Simulation) -> None:
         companion.settle(sim, story=False)
         vows.settle(sim, story=False)
+        home.settle(sim, story=False)
         titles.settle(sim, award=False)
         mark_due(sim)
         release(sim)
@@ -941,6 +942,7 @@ class Session:
         stored = self.summaries_to_store(pending, run)
         companion.settle(run.sim)
         vows.settle(run.sim)
+        home.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -1477,7 +1479,7 @@ class Session:
             self.no_pending()
         sim = self.command_sim(living=bool(words))
         try:
-            said = home_step(sim, words, "session home")
+            said, told = home_step(sim, words, "session home")
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         if sim.events:
@@ -1486,6 +1488,8 @@ class Session:
             self.console.print(f"  {line}")
         for line in said:
             self.console.print(line, markup=False, highlight=False)
+        if told:
+            self.console.print(f'Next: `session begin "{told}"`')
 
     def shard_step(self, verb: str, what: list[str]) -> None:
         """Player commands for shards (D-123): fuse fragments, pick a fused skill, absorb a shard."""
@@ -2294,7 +2298,11 @@ def add_parser(sub: Any) -> None:
         shard = steps.add_parser(verb, help=about)
         shard.add_argument("what", nargs="+", help=args_help)
     house = steps.add_parser("home", help="your home, or one you could buy here (D-176)")
-    house.add_argument("what", nargs="*", help="buy, name <words>, build <room>, sell, or sell yes")
+    house.add_argument(
+        "what",
+        nargs="*",
+        help="buy, name <words>, build <room>, repair, welcome yes|no, part, sell, or sell yes",
+    )
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -2464,6 +2472,8 @@ def _offer_command(state: GameState, choice_id: str) -> str:
         return f"`session choose vow {choice_id.removeprefix('vow:')}`"
     if choice_id.startswith("companion:"):
         return f"`session companion {choice_id.removeprefix('companion:')}`"
+    if choice_id.startswith("housemate:"):
+        return f"`session home welcome {choice_id.removeprefix('housemate:')}`"
     if choice_id == "refuse" or choice_id in state.opening_gods:
         return f"`session choose offer {choice_id}`"
     if choice_id.startswith("refuse:"):

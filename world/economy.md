@@ -26,6 +26,8 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | A room at home: Herb bed | 70 sp |
 | A room at home: Practice yard | 90 sp |
 | A room at home: Sickroom | 90 sp |
+| A room at home: Guest room | 70 sp |
+| Repairing a shut room at home | a quarter of its price |
 | Tallyhouse registration | 5 sp |
 | Tier 1 bounty, typical reward | 5 to 30 sp |
 | Shard fragment (Common) | 20 sp |

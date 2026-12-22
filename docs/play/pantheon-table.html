@@ -577,7 +577,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
-    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || o.id.startsWith("companion:")).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, `Pantheon choose: offer ${o.id}`)));
+    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
     renderClash(s.oath_clash, groups.length > 0);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;

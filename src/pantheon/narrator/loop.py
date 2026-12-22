@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import companion, titles, vows, wayback
+from pantheon.engine import companion, home, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -80,7 +80,8 @@ SCRIBE_PROMPT = (
     "who and wants when someone now waits on the player, and promise when the character gave a known "
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
     "kept for a promise). offer_companion when a known person would now travel with the character: someone "
-    "Trusted, or Friendly after a passed check with asks. introduce_npc or introduce_location the first "
+    "Trusted, or Friendly after a passed check with asks. offer_housemate only when the player asked "
+    "someone to move into their home and they would. introduce_npc or introduce_location the first "
     "time an invented person or place matters, and reuse the known ones; someone from the story so far who "
     "is not in the known people is introduced when they next appear, with why. advance_time whenever the "
     "scene took real time, such as a journey or a sleep (rest is a full rest of about six hours; "
@@ -132,6 +133,7 @@ SCRIBE_TOOLS = (
     "introduce_npc",
     "remember_deed",
     "offer_companion",
+    "offer_housemate",
     "introduce_location",
     "set_flag",
     "advance_time",
@@ -568,6 +570,7 @@ def take_turn(
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
+    home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

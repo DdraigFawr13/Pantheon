@@ -272,6 +272,17 @@ def test_mf_s9_an_oath_offer_goes_first() -> None:
     assert vows.card(sim.state, DATA) is not None
 
 
+def test_mf_s9_an_offer_to_move_in_goes_first() -> None:
+    sim = tam(make())
+    propose(sim)
+    assert vows.waiting(sim.state) is not None
+    sim.emit(
+        "housemate_offered",
+        {"npc": person(sim).id, "name": "Tam", "room": "kitchen", "room_name": "Kitchen", "turn": sim.turn},
+    )
+    assert vows.waiting(sim.state) is None
+
+
 def test_mf_s9_a_vow_against_an_oath_says_so() -> None:
     sim = make()
     oath = DATA.oaths[0]

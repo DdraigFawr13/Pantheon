@@ -239,8 +239,10 @@ def offer(
 
 
 def waiting(state: GameState) -> Vow | None:
-    """The vow put to the player now. A god's offer, a clash or a companion's offer goes first."""
-    first = state.offered_on or state.clash or state.companion_offer or not state.offer_resolved
+    """The vow put to the player now. A god's offer, a clash, or someone's offer to come along or
+    move in goes first."""
+    someone = state.companion_offer or state.housemate_offer
+    first = state.offered_on or state.clash or someone or not state.offer_resolved
     if first or state.vow_offer is None:
         return None
     return state.vow_offer.model_copy(update={"tier": state.tier})  # It may have waited through a rise.
