@@ -144,7 +144,12 @@ def test_g15_full_rest_with_nothing_to_heal_still_resets_short_rests() -> None:
 
 def test_g15_no_short_rest_in_a_fight() -> None:
     sim = make()
-    call(sim, "start_fight", foes=[{"name": "Rat", "tier": 1, "threat": "minion"}], reason="rats")
+    call(
+        sim,
+        "start_fight",
+        foes=[{"name": "Rat", "tier": 1, "threat": "minion", "person": True}],
+        reason="rats",
+    )
     refused(sim, "advance_time", span="short_rest", reason="no")
 
 
@@ -283,7 +288,12 @@ def test_g40_travel_to_a_known_invented_place_and_refusals() -> None:
     sim = turn(sim)
     assert "already" in refused(sim, "travel_to", place="drowned_cellar", reason="again")
     assert "no known place" in refused(sim, "travel_to", place="atlantis", reason="?")
-    call(sim, "start_fight", foes=[{"name": "Rat", "tier": 1, "threat": "minion"}], reason="rats")
+    call(
+        sim,
+        "start_fight",
+        foes=[{"name": "Rat", "tier": 1, "threat": "minion", "person": True}],
+        reason="rats",
+    )
     refused(sim, "travel_to", place="cinder_ford", reason="run")
 
 
@@ -399,7 +409,12 @@ def test_g27_training_refusals() -> None:
     call(sim, "train", skill="lore", days=1, reason="one day")
     assert "once" in refused(sim, "train", skill="lore", days=1, reason="again")
     sim = turn(sim)
-    call(sim, "start_fight", foes=[{"name": "Rat", "tier": 1, "threat": "minion"}], reason="rats")
+    call(
+        sim,
+        "start_fight",
+        foes=[{"name": "Rat", "tier": 1, "threat": "minion", "person": True}],
+        reason="rats",
+    )
     refused(sim, "train", skill="lore", days=1, reason="mid-fight")
 
 

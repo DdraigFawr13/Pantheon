@@ -16,7 +16,7 @@ from tests.engine.test_magic import DATA, HOUND, RULES, WOLF, character, damage,
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
-BRUTE = {"name": "Brute", "tier": 1, "threat": "elite"}  # 3 hits, so a bonus hit shows.
+BRUTE = {"name": "Brute", "tier": 1, "threat": "elite", "person": True}  # 3 hits, so a bonus hit shows.
 
 
 def _skill(id_: str, affinity: str, form: str, effects: tuple[str, ...], rarity: str = "common") -> Skill:

@@ -39,13 +39,16 @@ REFEREE_PROMPT = (
     "[Referee step, no story yet. If the player is attempting something physical, risky, stealthy, forceful "
     "or deceptive whose result is not certain, call request_check now and choose the stat, difficulty and "
     "challenge_tier. If the player uses a skill on the sheet to open, mend, find, cross or persuade, call "
-    "cast instead; its purpose sets the difficulty. If the action names a stat in brackets, use that stat. "
+    "cast instead; its purpose sets the difficulty. If the player studies a creature (reading up, asking a "
+    "hunter, following tracks), call request_check with study naming it. If the action names a stat in "
+    "brackets, use that stat. "
     "Asking a question, talking, looking around and walking somewhere safe are never checks: for those, "
     "reply with the single word NONE.]"
 )
 FIGHT_REFEREE_PROMPT = (
     "[Referee step, no story yet. A fight is on, so unless the player is only talking, call fight_move now. "
-    "move is attack (with target, a foe's id from the Due list), guard or flee; stat is the stat the action "
+    "move is attack (with target, a foe's id from the Due list), guard, flee or study (with target: watch a "
+    "creature to learn its ways); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for pure "
     "talk, in which case no exchange happens.]"
 )
@@ -88,7 +91,8 @@ SCRIBE_PROMPT = (
     "beat:<clock> after a bounty tied to it failed. take_bounty when the character takes one from the "
     "Tallyhouse board; record_beat when a taken bounty is done or failed, or when a due beat happens in "
     "the story. start_fight when foes attack or the player attacks them (give a foe that is plainly of an "
-    "element its affinity), and end_fight only if the story ends one early; the engine sets all fight "
+    "element its affinity; name each creature's sort in creature, or person: true for people), and "
+    "end_fight only if the story ends one early; the engine sets all fight "
     "damage, and searches won fights itself. grant_loot when a passed check opened a stash (cache:<what>) "
     "or earned a bounty (bounty:<who>). At a rift's place, enter_rift to go down; inside, fights use the "
     "floor's foe kinds (kind), foes_per_fight of them, clear_floor once its fight is won, descend from a "

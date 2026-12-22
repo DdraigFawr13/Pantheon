@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine import bestiary
 from pantheon.engine.checks import Outcome, resolve_check
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.state import GameState, Hook
@@ -249,7 +250,13 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
             "complication": result.complication,
         },
     )
-    return {"check_id": check_id, "outcome": result.outcome.value, "complication": result.complication}
+    studied = sim.studies.get(check_id)
+    return {
+        "check_id": check_id,
+        "outcome": result.outcome.value,
+        "complication": result.complication,
+        **({"summary": bestiary.study(sim, *studied, result.outcome)} if studied else {}),
+    }
 
 
 def boon_growth(state: GameState, data: GameData, item_id: str) -> int:

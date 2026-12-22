@@ -93,7 +93,10 @@ def test_d116_a_rift_is_entered_at_its_place() -> None:
 def test_d116_rift_fights_use_the_floors_foe_kinds_and_their_own_intents() -> None:
     sim = inside()
     assert "foes are kinds from" in refused(
-        sim, "start_fight", foes=[{"name": "Wolf", "tier": 1, "threat": "standard"}], reason="x"
+        sim,
+        "start_fight",
+        foes=[{"name": "Wolf", "tier": 1, "threat": "standard", "person": True}],
+        reason="x",
     )
     assert "Tier 1 minion" in refused(sim, "start_fight", foes=[{**RAT_ARG, "threat": "elite"}], reason="x")
     call(sim, "start_fight", foes=[RAT_ARG], reason="they come")

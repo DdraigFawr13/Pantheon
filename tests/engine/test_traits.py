@@ -44,7 +44,7 @@ CHOICES = CharacterChoices(
     debt="A name owed",
     stats={"vigor": 30, "agility": 27, "intellect": 24, "resolve": 20, "presence": 18},
 )
-HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard"}
+HOUND = {"name": "Ash Hound", "tier": 1, "threat": "standard", "person": True}
 ATTACK = {"move": "attack", "stat": "vigor", "target": "f1"}
 
 

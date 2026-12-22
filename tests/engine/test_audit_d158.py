@@ -123,7 +123,9 @@ def test_d147_an_oath_in_an_open_clash_is_not_breached_by_its_burden() -> None:
 
 def test_d059_a_harvest_and_the_exchanges_regen_stop_at_the_full_pool() -> None:
     for seed in range(80):
-        sim = _hurt_fight(_at("last_rest", "chosen"), seed, [{"name": "Rat", "tier": 1, "threat": "minion"}])
+        sim = _hurt_fight(
+            _at("last_rest", "chosen"), seed, [{"name": "Rat", "tier": 1, "threat": "minion", "person": True}]
+        )
         spent = sim.state.mana_spent
         sim.emit("skill_spent", {"skill": "x", "pool": "mana", "cost": 1 - spent, "cooldown": 0})
         assert sim.state.mana == sim.state.max_mana - 1

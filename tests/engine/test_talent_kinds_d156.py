@@ -21,7 +21,7 @@ from tests.engine.test_talents import T_RULES
 
 _ = force  # The fixture, re-exported for pytest.
 
-OGRE = {"name": "Hill Ogre", "tier": 1, "threat": "elite"}
+OGRE = {"name": "Hill Ogre", "tier": 1, "threat": "elite", "person": True}
 LOCAL = (
     _skill("rock_fist", "stone", "strike"),
     _skill("iron_wall", "iron", "guard"),

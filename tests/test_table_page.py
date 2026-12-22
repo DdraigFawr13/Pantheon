@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 
-from pantheon.ui.cli.session import Session
+from pantheon.engine.state import Creature
+from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
 from tests.test_session import Game, _start_a_fight
@@ -158,3 +159,14 @@ def test_d160_the_page_starts_a_new_comment_thread_after_ten_moves() -> None:
     assert "if (threadId && threadMoves < THREAD_MOVES)" in body
     assert body.index("threadMoves = 0;") < body.index("threadMoves += 1;")
     assert 'localStorage.setItem("pantheon-thread-moves", String(threadMoves))' in body
+
+
+def test_mfs3_the_codex_draws_every_field_of_a_creature_entry(world: World) -> None:
+    """D-165: a field the engine fills in and the page forgets would never be seen."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    start = html.index("bestiary: (c.bestiary || []).map(")
+    row = html[start : html.index("classes: (c.classes", start)]
+    learning, known = (creature_entry(world.data, Creature(name="ash hound", tier=1, down=n)) for n in (0, 3))
+    fields = learning.keys() | known.keys()
+    assert {"learned", "habits", "edge"} <= fields
+    assert [f for f in fields if f"b.{f}" not in row] == []

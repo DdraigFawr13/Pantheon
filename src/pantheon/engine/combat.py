@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import effects, talents
+from pantheon.engine import bestiary, effects, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -76,7 +76,9 @@ def start_fight(
     tracked: bool = False,
     affinities: Sequence[str | None] = (),
     kinds: Sequence[str | None] = (),
+    creatures: Sequence[str | None] = (),
 ) -> dict[str, Any]:
+    """`creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3)."""
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
     named = sim.rules.data.affinities.all_named()
@@ -106,12 +108,30 @@ def start_fight(
                 else {}
             ),
             **({"kind": kinds[number - 1]} if number <= len(kinds) and kinds[number - 1] else {}),
+            **(
+                {"creature": bestiary.key_of(creatures[number - 1] or "")}
+                if number <= len(creatures) and creatures[number - 1]
+                else {}
+            ),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
     sim.emit(
         "fight_started",
         {"foes": drawn, **({"ambush": True} if ambush else {}), **({"tracked": True} if tracked else {})},
+    )
+    bestiary.meet(
+        sim,
+        [
+            (
+                creature,
+                listed[n][1],
+                affinities[n] if n < len(affinities) else None,
+                kinds[n] if n < len(kinds) else None,
+            )
+            for n, creature in enumerate(creatures)
+            if creature
+        ],
     )
     return {"foes": len(drawn)}
 
@@ -135,7 +155,7 @@ def move_terms(
         raise Rejected("there is no fight")
     if move == "cast" and form == "mend":
         return "routine", state.tier
-    if move in ("attack", "cast"):
+    if move in ("attack", "cast", "study"):
         foe = foe_of(fight, target)
         return table.threats[foe.threat].difficulty, foe.tier
     highest = max(f.tier for f in fight.standing)
@@ -269,6 +289,7 @@ def _end_exchange(
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
     pay_kills(sim)  # Each foe's XP as it falls (D-080 (8)).
+    bestiary.learn_fallen(sim)
     wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or ("victory" if not state.fight.standing else None)
     used: list[str] = []
@@ -583,6 +604,9 @@ def resolve_exchange(
             acting = [f for f in acting if f.id != target]
     elif move == "cast" and outcome is not None and skill is not None:
         words = _cast(sim, target, outcome, skill)
+    elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
+        foe = foe_of(state.fight, target)
+        words.append(bestiary.study(sim, state.creatures[foe.creature or ""].name, foe.tier, outcome))
     elif move == "item" or outcome is None:
         words.append("The character spends the exchange on it while the foes strike.")
     else:
