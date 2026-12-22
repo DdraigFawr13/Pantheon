@@ -72,3 +72,4 @@
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
 - 2026-12-22 **Master v10.7.0 synced** (from v10.5.0): cost figures in the `audit` and `research` skills; no rule or project instructions text changed.
+- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed and merged as PR #148 (owner's yes on a decision card, 2026-12-22), 8 were the owner's choices (round `questions-audit-1`, answered; see D-159). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.

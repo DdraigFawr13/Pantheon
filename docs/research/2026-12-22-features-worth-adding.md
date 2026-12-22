@@ -10,7 +10,7 @@ Depth: Quick (web searches and pages in this session, plus a check of the code).
 
 Phone version, with what each idea looks like in play and its risk: https://claude.ai/artifact/Vxn3D93itobDg7nMSJBFJt
 
-All of these are Proposed; none is approved. The order is judgement, not a measurement. Sizes are estimates (small about 1 build session, medium 2 to 3, large 4 or more).
+The owner approved all 11 on 2026-12-22 and set the build order (D-161): 4, 9, 8, 3, then 1, 2, 5, 10, then 6, 7, 11. The ranking below is judgement, not a measurement. Sizes are estimates (small about 1 build session, medium 2 to 3, large 4 or more).
 
 | Rank | Feature | Size | Gap in the game today | Main risk |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ All of these are Proposed; none is approved. The order is judgement, not a measu
 | 10 | A place of your own | Large | Holdings are on D-015's "after" list; no coin sink yet | Hollow without 1, 2 and 7 |
 | 11 | Past characters live on | Medium | Runs are separate (D-149) | Pays off late |
 
-Suggested order: 4 and 9 first (small), then 1 (2, 5 and 10 build on it), then 3, then 2 starting with the Wildkin's beast.
+My suggestion before the owner chose: 4 and 9 first (small), then 1 (2, 5 and 10 build on it), then 3, then 2 starting with the Wildkin's beast.
 
 Left out: a full party, images and voice (deferred in the roadmap); AI-run lives for every character (turn time, D-160); hunger and thirst upkeep (short sessions).
 
