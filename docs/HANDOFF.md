@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed on branch `claude/project-thread-yt1eqp` (draft PR, waits for the owner's yes to merge), 8 are the owner's choices (round `questions-audit-1`). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.
+- 2026-12-22 **Whole-game audit** (`docs/audit/2026-12-22-repo.md`, D-158): 24 findings, 16 fixed and merged as PR #148 (owner's yes on a decision card, 2026-12-22), 8 are the owner's choices (round `questions-audit-1`). Rules 2026.12.51. Full pytest 2 min 25 s with coverage, 6 min 50 s before; still over the 60 s budget.
 - 2026-12-15 **M5.S3 cleaner Table page built** (D-157): the ten mock-up changes plus a header Auto/Light/Dark toggle (`pantheon-theme` in localStorage, 44 px tap); tests in `tests/test_table_page.py`; flows checked with the recipe's `flows.cjs` on run ashes. Live once the table thread republishes `main`'s page. Left: the owner's look on the phone (VER-07). Note: full pytest took 122 s on a cloud container (budget 60 s); the 3 new tests only read the page, so the time is elsewhere: find the slow tests (`--durations=10`) next.
 - 2026-12-15 **Five new Talent rule kinds** (D-156, owner rounds `questions-talentkinds-1` and `-2`): momentum, riposte, echo, windfall, tradecraft, 2 Talents each (52 in all); fight marks ride `exchange_ended`'s `talent` payload. Rules 2026.12.50.
 - 2026-12-15 **Ledger lines name skills** (PR #143) (owner's runs showed "y quicken"): every Ledger line that names a skill uses its sheet name; `pantheon log` and the chronicle now pass the game data too.
