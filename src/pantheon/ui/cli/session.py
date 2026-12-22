@@ -2070,7 +2070,8 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
-            "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0],
+            "effects": [effects.chip(self.world.data, e) for e in fight.self_effects if e.left > 0]
+            + effects.count_chips(self.world.data, fight),
             "companion": self.companion_row(state),
             "foes": [
                 {
