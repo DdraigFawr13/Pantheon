@@ -178,7 +178,7 @@ Slice C gets its own short spec and form before it is built. It must settle: the
 ### MF.S6d Written companions
 
 - **The owner tries:** meeting one of a few people written in advance, with a longer story than a dealt one (the owner's answer "both").
-- **Waits on:** S6c, and its own short spec and form. Their text is kept from the owner, like the hidden stories.
+- **Waits on:** S6c, and its own short spec and form (`docs/specs/companion-written.md`). Their text is kept from the owner, like the hidden stories.
 
 ## Verification
 
