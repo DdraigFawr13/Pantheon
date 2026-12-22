@@ -32,6 +32,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
+- MF.S8 a place of your own: draft spec `docs/specs/home.md` (D-176 reserved, two builds) waits on rounds `spec-approval-home-1` and `mockup-approval-home-1` (2026-12-22); S6 and S7 build first.
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages
