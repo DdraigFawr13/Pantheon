@@ -1,8 +1,8 @@
 # MF.S8 A place of your own: a home that grows and uses your coin
 
-- **Status:** Draft
-- **Planned in:** D-161 (feature 10 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. Open choices are on round `spec-approval-home-1`. **Decisions:** D-176 (written on approval).
-- Items marked **(form)** follow the recommended answer and change if the owner picks another. Items marked **(assumed)** are first guesses.
+- **Status:** Approved 2026-12-22 with the owner's changes, except the price of the place, which waits on one question in the thread
+- **Planned in:** D-161 (feature 10 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. Answers: rounds `spec-approval-home-1` and `mockup-approval-home-1`. **Decisions:** D-176.
+- Items marked **(form)** are the owner's answers. Items marked **(assumed)** are first guesses.
 
 ## Problem
 
@@ -36,7 +36,7 @@ The owner picked "a home that grows and uses your coin". Coin has little to do t
 New tests are in `tests/engine/test_home.py` unless named otherwise, and fail at the starting commit except guards.
 
 ### J1 Buy it (slice A)
-- **Given** a character in a board town with 25 sp, outside a fight and a rift, not Downed, with no turn open, **when** the player says `session home buy`, **then** the coin is gone, the home stands in that town and the Ledger says so. Without the coin, outside a board town, or with a home already, it is refused with the reason and nothing changes. **Check:** `test_buy_a_home`, `test_buy_refusals`.
+- **Given** a character in a board town with the town's price in coin, outside a fight and a rift, not Downed, with no turn open, **when** the player says `session home buy`, **then** the coin is gone, the home stands in that town and the Ledger says so. Without the coin, outside a board town, or with a home already, it is refused with the reason and nothing changes. **Check:** `test_buy_a_home`, `test_buy_refusals`.
 - **When** `session home name "<words>"` is given **then** the home has that name (trimmed, 1 to 40 characters, no line break; allowed anywhere); before that it is "Your home in <town>". **Check:** `test_name_the_home`.
 
 ### J2 It grows (slice A)
@@ -71,12 +71,12 @@ New tests are in `tests/engine/test_home.py` unless named otherwise, and fail at
 
 ## Decisions
 
-Proposed; recorded as D-176 on approval.
+Recorded as D-176.
 
 1. **(form)** Rooms help outside fights only.
 2. **(form)** The player picks which room comes next. There is no fixed order.
-3. **(form)** Prices as in Design: with half the coin going to it, the place comes in about session 3, two rooms by about session 12, and the rest late in Tier 1 or in Tier 2.
-4. **(form)** One person can live there, and runs one room.
+3. **(form)** Rooms cost 70 to 90 sp, the dearest of the three offers. The place costs a sum someone would really pay on local wages (owner's note on the mock-up), so its price differs by town (assumed: double in Halewick, Kaulgard and Saltmere, the two capitals and the largest port). The figure for Cinder Ford is the open question.
+4. **(form)** One person can live there, and runs one room. The owner's note: "Potentially more to open up." Read as: one now, with room for more later, so housemates are stored as a list with a limit in data (1).
 5. **(form)** Trouble can shut a room until it is repaired. The home is never lost.
 6. One home, in any of the seven board towns. Selling returns half.
 7. A room is ready at once. Days pass too slowly in play for building time to mean anything.
@@ -98,6 +98,7 @@ Proposed; recorded as D-176 on approval.
 - **Still hollow.** Without S10 there is little reason to linger. The rooms therefore pay on things done anyway, and S10 can add home activities later.
 - **Trouble at the door will be rare.** It needs someone Wary or Hostile with a deed from an earlier day, and visits are a week apart. The form says so.
 - **Never used away from the home town.** The character can sell and buy elsewhere at a loss of half. If play moves between regions often, that loss is too high; ask the owner after play.
+- **The rooms may feel dear for what they give.** A herb bed at 70 sp grows a 2 sp tonic. The owner chose this price; ask after play.
 - **Income in real play is lower than simulated.** Run `main` earned 2.33 sp in 22 turns, before jobs existed. The simulated 13.1 sp a session rests on an estimated play pattern. Prices are data, so they can be tuned.
 - **Tonics from the herb bed make fights easier.** The cap of 3 carried and once a day holds it down. Not measured.
 - **The narrator invents rooms or harm.** The `Home:` line lists what is there, and the prompt says nothing else about the home is the narrator's to change.
@@ -108,38 +109,44 @@ Proposed; recorded as D-176 on approval.
 
 `scripts/jobs_sim.py`'s Tier 1 pattern (1,000 runs, seed 1, 10 turns a session), recording the purse as it grows, 2026-12-22 (throwaway script). Starting coin 12 sp counts in full. Each cell is the median session, among runs that get there in Tier 1, in which the running total is reached; the share of runs is given when it is under 95 %. Tier 1 lasts about 19 sessions and earns a median 251 sp with jobs and small rifts, 85 sp without.
 
-| Prices: place, then five rooms | Share of coin earned that goes to it | Place | 1st room | 2nd | 3rd | 4th | 5th |
-|---|---|---|---|---|---|---|---|
-| Low: 15; 15, 15, 20, 20, 20 (105) | half | 2.1 | 4.1 | 6.7 | 8.9 | 12.0 | 14.4 (90 %) |
-| **Middle: 25; 30, 30, 30, 40, 40 (195)** | half | 3.0 | 7.6 | 12.0 | 15.5 (78 %) | 18.0 (16 %) | 21.1 (1 %) |
-| Middle | all | 2.1 | 4.5 | 7.1 | 8.7 | 11.7 | 14.3 (91 %) |
-| High: 60; 70, 70, 90, 90, 90 (470) | half | 8.2 | 16.4 (52 %) | not in Tier 1 | | | |
-| Middle, no jobs or rifts taken | all | 3.9 | 10.4 | 14.8 (64 %) | 16.3 (16 %) | not in Tier 1 | |
+| Place, then rooms at 70, 70, 70, 90, 90 | Share of coin earned that goes to it | Place | 1st room | 2nd | 3rd |
+|---|---|---|---|---|---|
+| 60 | half | 8.2 | 16.4 (52 %) | not in Tier 1 | |
+| 60 | all | 4.7 | 9.8 | 14.5 (88 %) | 17.2 (35 %) |
+| 120 | half | 15.9 (70 %) | 20.4 (1 %) | not in Tier 1 | |
+| 120 | all | 9.0 | 14.0 (92 %) | 16.8 (42 %) | 19.1 (4 %) |
+| 200 | half | 20.6 (under 1 %) | not in Tier 1 | | |
+| 200 | all | 14.5 (88 %) | 17.2 (35 %) | 19.3 (3 %) | not in Tier 1 |
+| 60, no jobs or rifts taken | all | 11.4 | 16.3 (5 %) | not in Tier 1 | |
 
-What is left at the middle price comes in Tier 2, whose income this simulation does not cover.
+So a home is mostly a Tier 2 project. Job pay before other effects is about 2.9 times higher there (`loot.tier_scale`), which this simulation does not play out.
+
+**Wages.** Canon names no wage. Nearest prices: a teacher of a Common skill 2 sp a day (`affinity_rules.yaml`), a Tier 0 job 1 to 4 sp (`jobs.yaml`), an inn bed 1 sp and a hot meal 50 cp (`world/economy.md`). An ordinary worker's 2 sp a day is an estimate from these (assumed), so 60, 120 and 200 sp are about 30, 60 and 100 days' pay.
 
 ### Data: `world/data/home.yaml` (`canon:` commit; first guesses)
 
 ```yaml
-place_cp: 2500          # 25 sp
+place_cp: OPEN          # the owner's answer; 6000, 12000 or 20000
+place_percent: {halewick: 200, kaulgard: 200, saltmere: 200}  # any other town 100 (assumed)
+max_housemates: 1       # slice B; more may open later
 sell_percent: 50
 repair_percent: 25
 rested_bonus: 5
 tonic_item: healing_tonic
 tonic_hold: 3           # a rest gives min(value, this - carried), never below 0
 rooms:                  # value: the room alone; kept: with the housemate running it (kept is added in slice B)
-  - {id: workshop,  name: Workshop,      cost_cp: 3000, gives: work_bonus,    value: 5,    kept: 10}    # on craft and gather
-  - {id: herb_bed,  name: Herb bed,      cost_cp: 3000, gives: tonics,        value: 1,    kept: 2}     # a rest at home, once a day
-  - {id: yard,      name: Practice yard, cost_cp: 4000, gives: training_days, value: 3,    kept: 2}     # days for one more point
-  - {id: sickroom,  name: Sickroom,      cost_cp: 4000, gives: cure_cost_cp,  value: 5000, kept: 2500}  # canon price is 10000
-  - {id: guest_room, name: Guest room,   cost_cp: 3000, gives: housemate}                                # slice B
+  - {id: workshop,  name: Workshop,      cost_cp: 7000, gives: work_bonus,    value: 5,    kept: 10}    # on craft and gather
+  - {id: herb_bed,  name: Herb bed,      cost_cp: 7000, gives: tonics,        value: 1,    kept: 2}     # a rest at home, once a day
+  - {id: yard,      name: Practice yard, cost_cp: 9000, gives: training_days, value: 3,    kept: 2}     # days for one more point
+  - {id: sickroom,  name: Sickroom,      cost_cp: 9000, gives: cure_cost_cp,  value: 5000, kept: 2500}  # canon price is 10000
+  - {id: guest_room, name: Guest room,   cost_cp: 7000, gives: housemate}                                # slice B
 ```
 
 `gives` is a closed list in the schema, with one reader each in `engine/home.py` (GAME-04). The loader checks that `tonic_item` is an item and room ids are unique. Slice A ships the first four rooms; slice B adds the guest room. `world/economy.md` gains the price rows in the same commit.
 
 ### State and events (`engine/home.py`, `engine/state.py`)
 
-- `GameState.home: Home | None` = `{town, name, rooms: list[str], spent_cp, rested_day: int | None, tonic_day: int | None}`; `GameState.rested: bool = False`. Slice B adds `shut: str | None`, `housemate: str | None` (Npc id), `runs: str | None` to `Home`, and `housemate_offer` to the state.
+- `GameState.home: Home | None` = `{town, name, rooms: list[str], spent_cp, rested_day: int | None, tonic_day: int | None}`; `GameState.rested: bool = False`. Slice B adds `shut: str | None`, `housemates: list[Housemate]` (`{npc, room}`) to `Home`, and `housemate_offer` to the state.
 - Events: `home_bought {town, name, cost_cp}`, `home_named {name}`, `home_built {room, cost_cp}`, `home_sold {back_cp}`, `home_rested {day}` (sets `rested` and `rested_day`; only on the day's first rest), `home_tonic {day}` (sets `tonic_day`, only when a tonic was given), `rested_spent`. Slice B: `housemate_offered`, `housemate_joined`, `housemate_declined`, `housemate_left {reason}` (`choice`, `trust`, `betrayal`, `sold`), `home_harmed {room}`, `home_repaired {cost_cp}`. Coin moves only through `currency_changed` and tonics through `item_changed`, as everywhere. `spent_cp` counts the place and rooms.
 - `home.after_rest(sim)` runs at the end of `calendar.pass_time` when `span == "rest"`. Both ways to rest fully (`_advance_time` and `_apply_effect` with `source: rest`) go through it. Only a rest counts, not days that pass.
 - `home.rested_bonus(state, args)` gives `[("Rested at home", 5)]` or nothing. It takes the `RequestCheck` and gives nothing for one with a `trial_hook`. Both `_request_check` and the last branch of `check_preview` pass its result as `extra`, so odds and roll agree (GAME-02). `_request_check` emits `rested_spent` after the roll. A reroll keeps the first roll's terms, as today.
@@ -171,7 +178,7 @@ As in the mock-up (`mockups/home.html`): a "Your home" card on the Character tab
 - **Checks that fail now:** J1 to J4, J7, and `tests/test_table_page.py::test_home_card`.
 - **Files:** `world/data/home.yaml`, `world/economy.md`: prices; `src/pantheon/world/schemas.py`, `loader.py`: the schema; `src/pantheon/engine/home.py`: the rules; `engine/state.py`, `calendar.py`, `tools.py`, `version.py`; `narrator/assemble.py`: the line; `ui/cli/session.py`, `app.py`: commands, Ledger lines, screen data; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `docs/architecture.md`.
 - **Also:** `scripts/jobs_sim.py` gains a line for when each room is reached, so the table above can be measured again.
-- **Waits on:** this approval and the mock-up.
+- **Waits on:** the price of the place, and a build slot after S6 and S7.
 
 ### MF.S8b Someone living there, and trouble at the door
 
@@ -187,4 +194,4 @@ As in the mock-up (`mockups/home.html`): a "Your home" card on the Character tab
 
 ## Open questions
 
-The five on round `spec-approval-home-1`, marked (form) above.
+- What the place costs in Cinder Ford: 60, 120 (recommended) or 200 sp.
