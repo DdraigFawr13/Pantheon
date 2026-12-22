@@ -28,7 +28,8 @@ _OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is re
 _PROMPT = Path(__file__).resolve().parents[3] / "prompts" / "narrator.md"
 _MAX_HOOKS_SHOWN = 12
 _MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
-SCENE_LENGTH = "150 to 250 words"  # The one home of the scene length (D-033 as amended by D-052).
+SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length (D-052, amended by D-162).
+SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
     f"[Narrator: write the scene once: {SCENE_LENGTH}, third person, past tense, close on the character, in "

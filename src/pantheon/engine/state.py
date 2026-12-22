@@ -980,7 +980,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.locations.append(Location(**payload))
         case "actions_suggested":
             state.suggested = [Action(**a) for a in payload["actions"]]
-        case "tool_call_dropped":
+        case "tool_call_dropped" | "refusals_counted":  # A record of the narrator's misses, not state.
             pass
         case "secret_released":
             if payload["id"] not in state.released:

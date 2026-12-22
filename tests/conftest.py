@@ -28,7 +28,7 @@ def world() -> World:
 @pytest.fixture(autouse=True)
 def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
     """Memoise `load_world` where the CLI imports it (F22); production code is untouched."""
-    from pantheon.ui.cli import app, session
+    from pantheon.ui.cli import app, evals, session
 
     real: Callable[[Path], World] = loader.load_world
     cache = _WORLD_CACHE
@@ -41,6 +41,7 @@ def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(session, "load_world", cached)
     monkeypatch.setattr(app, "load_world", cached)
+    monkeypatch.setattr(evals, "load_world", cached)
 
 
 _WORLD_CACHE: dict[Path, World] = {WORLD_DIR.resolve(): WORLD}
