@@ -18,6 +18,7 @@ from pantheon.engine import (
     arcs,
     bestiary,
     effects,
+    home,
     jobs,
     magic,
     professions,
@@ -364,7 +365,8 @@ class NameTeacher(_Args):
 
 class CureInjury(_Args):
     """Cure a lasting Injury: with the character's own Rare or better Life or healing profession skill, or
-    by a healer met in the story (a shrine priest at a shrine, a physician at the Tallyhouse) for a price."""
+    by a healer met in the story (a shrine priest at a shrine, a physician at the Tallyhouse) for a price.
+    Either healer comes to the character's own home once it has a sickroom, for less."""
 
     skill: str = Field(default="", description="The skill on the sheet that heals; leave empty for a healer.")
     healer: Literal["shrine_priest", "physician"] | None = Field(
@@ -805,7 +807,10 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
         return check_odds(
             _check_request(state, data, request, cast.purpose.lower(), extra=_woven(data, cast))
         )
-    return check_odds(_check_request(state, data, RequestCheck.model_validate(check)))
+    plain = RequestCheck.model_validate(check)
+    return check_odds(
+        _check_request(state, data, plain, extra=home.rested_bonus(state, data, plain.trial_hook))
+    )
 
 
 def check_tool(check: dict[str, Any]) -> str:
@@ -826,7 +831,10 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         raise Rejected("one study a turn")
     if args.job is not None and sim.job_checks:
         raise Rejected("one job check a turn")
-    result = _roll_check(sim, args)
+    rested = home.rested_bonus(sim.state, sim.rules.data, args.trial_hook)
+    result = _roll_check(sim, args, extra=rested)
+    if rested:
+        sim.emit("rested_spent", {})
     if args.job is not None:
         sim.job_checks[result["check_id"]] = args.job
     if args.study is not None:
@@ -927,6 +935,13 @@ def _rest_helps(state: GameState) -> bool:
     )
 
 
+def _sleep(sim: Simulation, reason: str) -> None:
+    """A full rest's hours, and what sleeping at home leaves (D-176)."""
+    sim.rested = True
+    pass_time(sim, REST_MINUTES, "rest", reason)
+    home.after_rest(sim)
+
+
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     state = sim.state
     table = sim.rules.data.rewards
@@ -954,8 +969,7 @@ def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             if sim.rested:
                 raise Rejected("the character has already rested this turn")
             amount = state.wounds
-            sim.rested = True
-            pass_time(sim, REST_MINUTES, "rest", args.reason)
+            _sleep(sim, args.reason)
         elif args.source.startswith("aid:"):
             amount = min(math.ceil(state.max_hp * table.heal_percent["aid"] / 100), state.wounds)
         else:
@@ -1120,8 +1134,9 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         )
     elif args.span == "rest" and _rest_helps(state):
         _apply_effect(sim, ApplyEffect(kind="heal", source="rest", reason=args.reason))
+    elif args.span == "rest":
+        _sleep(sim, args.reason)
     else:
-        sim.rested = sim.rested or args.span == "rest"
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     if args.span == "rest":
         record_shrine(sim)
@@ -1578,7 +1593,7 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     _count(sim, "train", 1, "training happens once a turn")
     if fee:
         sim.emit("currency_changed", {"delta_cp": -fee, "reason": f"{args.days} days with {args.teacher}"})
-    progress = state.skill_progress.get(skill, 0) + args.days
+    progress = state.skill_progress.get(skill, 0) + args.days + home.yard_points(state, data, args.days)
     new_rank = rank
     while new_rank < cap and progress >= terms.points_per_rank * (new_rank + 1):
         progress -= terms.points_per_rank * (new_rank + 1)
@@ -1674,23 +1689,21 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
     """G-44 (D-069): a shrine priest at a shrine, or the Tallyhouse physician, for a price and days' rest."""
     state, data = sim.state, sim.rules.data
     terms = data.rewards.healer_cure
+    house_call = home.cure_cost(state, data)  # A sickroom at home: the healer comes, for less (D-176).
+    cost = terms.cost_cp if house_call is None else house_call
     place = data.regions.place_of(state.place or START_SHRINE)  # Before any travel the character is at home.
-    if healer == "shrine_priest" and not (place and place.shrine):
+    if house_call is None and healer == "shrine_priest" and not (place and place.shrine):
         raise Rejected("a shrine priest cures at a shrine; travel to one first")
-    if healer == "physician" and (place is None or place.id != TALLYHOUSE):
+    if house_call is None and healer == "physician" and (place is None or place.id != TALLYHOUSE):
         raise Rejected("a physician cures at the Tallyhouse; travel there first")
-    if state.purse_cp < terms.cost_cp:
-        raise Rejected(
-            f"the cure costs {format_cp(terms.cost_cp)}; the character has {format_cp(state.purse_cp)}"
-        )
-    sim.emit(
-        "currency_changed", {"delta_cp": -terms.cost_cp, "reason": f"a {healer.replace('_', ' ')}'s cure"}
-    )
+    if state.purse_cp < cost:
+        raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
+    sim.emit("currency_changed", {"delta_cp": -cost, "reason": f"a {healer.replace('_', ' ')}'s cure"})
     pass_time(sim, terms.days * MINUTES_PER_DAY, "days", args.reason)
-    cured = _emit_cure(sim, args, {"skill": "", "healer": healer, "cost_cp": terms.cost_cp})
+    cured = _emit_cure(sim, args, {"skill": "", "healer": healer, "cost_cp": cost})
     if healer == "shrine_priest":
         record_shrine(sim)
-    return {**cured, "paid": format_cp(terms.cost_cp)}
+    return {**cured, "paid": format_cp(cost)}
 
 
 def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict[str, Any]:
@@ -1734,6 +1747,7 @@ def _work_check(
     )
     extra = [professions.level_bonus(sim.state, sim.rules.data)]
     extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
+    extra += home.work_bonus(sim.state, sim.rules.data)
     result = _roll_check(sim, args, extra=tuple(extra))
     return Outcome(result["outcome"]), result
 

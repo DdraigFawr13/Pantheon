@@ -107,17 +107,17 @@ Recorded as D-176.
 
 ### Measured
 
-`scripts/jobs_sim.py`'s Tier 1 pattern (1,000 runs, seed 1, 10 turns a session), recording the purse as it grows, 2026-12-22 (throwaway script). Starting coin 12 sp counts in full. Each cell is the median session, among runs that get there in Tier 1, in which the running total is reached; the share of runs is given when it is under 95 %. Tier 1 lasts about 19 sessions and earns a median 251 sp with jobs and small rifts, 85 sp without.
+`scripts/jobs_sim.py` (1,000 runs, seed 1, 10 turns a session, 2026-12-22; it prints this for the price in `home.yaml`). Starting coin 12 sp counts in full. Each cell is the median session, among runs that get there in Tier 1, in which the running total is reached, with the share of runs that get there. Tier 1 lasts about 19 sessions and earns a median 251 sp with jobs and small rifts, 85 sp without.
 
-| Place, then rooms at 70, 70, 70, 90, 90 | Share of coin earned that goes to it | Place | 1st room | 2nd | 3rd |
+| Place, then rooms at 70, 70, 90, 90 | Share of coin earned that goes to it | Place | 1st room | 2nd | 3rd |
 |---|---|---|---|---|---|
-| 60 | half | 8.2 | 16.4 (52 %) | not in Tier 1 | |
-| 60 | all | 4.7 | 9.8 | 14.5 (88 %) | 17.2 (35 %) |
-| 120 | half | 15.9 (70 %) | 20.4 (1 %) | not in Tier 1 | |
-| 120 | all | 9.0 | 14.0 (92 %) | 16.8 (42 %) | 19.1 (4 %) |
-| 200 | half | 20.6 (under 1 %) | not in Tier 1 | | |
-| 200 | all | 14.5 (88 %) | 17.2 (35 %) | 19.3 (3 %) | not in Tier 1 |
-| 60, no jobs or rifts taken | all | 11.4 | 16.3 (5 %) | not in Tier 1 | |
+| 60 | half | 8.2 (100 %) | 16.7 (62 %) | 21.9 (1 %) | not in Tier 1 |
+| 60 | all | 4.6 (100 %) | 9.7 (100 %) | 14.5 (92 %) | 18.2 (29 %) |
+| 120 | half | 16.0 (78 %) | 20.6 (2 %) | not in Tier 1 | |
+| 120 | all | 8.9 (100 %) | 14.0 (95 %) | 17.2 (52 %) | 20.6 (4 %) |
+| 200 | half | 21.9 (1 %) | not in Tier 1 | | |
+| 200 | all | 14.5 (92 %) | 17.8 (44 %) | 20.0 (5 %) | 21.2 (under 1 %) |
+| 60, no jobs or rifts taken | all | 11.4 (96 %) | 17.6 (8 %) | not in Tier 1 | |
 
 So a home is mostly a Tier 2 project. Job pay before other effects is about 2.9 times higher there (`loot.tier_scale`), which this simulation does not play out.
 
@@ -126,11 +126,11 @@ So a home is mostly a Tier 2 project. Job pay before other effects is about 2.9 
 ### Data: `world/data/home.yaml` (`canon:` commit; first guesses)
 
 ```yaml
-place_cp: OPEN          # the owner's answer; 6000, 12000 or 20000
+place_cp: 12000         # not settled: the owner's answer sets it (6000, 12000 or 20000)
 place_percent: {halewick: 200, kaulgard: 200, saltmere: 200}  # any other town 100 (assumed)
-max_housemates: 1       # slice B; more may open later
+max_housemates: 1       # slice B adds it; more may open later
 sell_percent: 50
-repair_percent: 25
+repair_percent: 25      # slice B adds it
 rested_bonus: 5
 tonic_item: healing_tonic
 tonic_hold: 3           # a rest gives min(value, this - carried), never below 0
@@ -147,9 +147,9 @@ rooms:                  # value: the room alone; kept: with the housemate runnin
 ### State and events (`engine/home.py`, `engine/state.py`)
 
 - `GameState.home: Home | None` = `{town, name, rooms: list[str], spent_cp, rested_day: int | None, tonic_day: int | None}`; `GameState.rested: bool = False`. Slice B adds `shut: str | None`, `housemates: list[Housemate]` (`{npc, room}`) to `Home`, and `housemate_offer` to the state.
-- Events: `home_bought {town, name, cost_cp}`, `home_named {name}`, `home_built {room, cost_cp}`, `home_sold {back_cp}`, `home_rested {day}` (sets `rested` and `rested_day`; only on the day's first rest), `home_tonic {day}` (sets `tonic_day`, only when a tonic was given), `rested_spent`. Slice B: `housemate_offered`, `housemate_joined`, `housemate_declined`, `housemate_left {reason}` (`choice`, `trust`, `betrayal`, `sold`), `home_harmed {room}`, `home_repaired {cost_cp}`. Coin moves only through `currency_changed` and tonics through `item_changed`, as everywhere. `spent_cp` counts the place and rooms.
-- `home.after_rest(sim)` runs at the end of `calendar.pass_time` when `span == "rest"`. Both ways to rest fully (`_advance_time` and `_apply_effect` with `source: rest`) go through it. Only a rest counts, not days that pass.
-- `home.rested_bonus(state, args)` gives `[("Rested at home", 5)]` or nothing. It takes the `RequestCheck` and gives nothing for one with a `trial_hook`. Both `_request_check` and the last branch of `check_preview` pass its result as `extra`, so odds and roll agree (GAME-02). `_request_check` emits `rested_spent` after the roll. A reroll keeps the first roll's terms, as today.
+- Events: `home_bought {town, name, cost_cp}` (`name` is the town's), `home_named {name}`, `home_built {room, name, cost_cp}`, `home_sold {name, back_cp}`, `home_rested {day}` (sets `rested` and `rested_day`; only on the day's first rest), `home_tonic {day}` (sets `tonic_day`, only when a tonic was given), `rested_spent`. Slice B: `housemate_offered`, `housemate_joined`, `housemate_declined`, `housemate_left {reason}` (`choice`, `trust`, `betrayal`, `sold`), `home_harmed {room}`, `home_repaired {cost_cp}`. Coin moves only through `currency_changed` and tonics through `item_changed`, as everywhere. `spent_cp` counts the place and rooms.
+- `home.after_rest(sim)` runs from `tools._sleep`, which both ways to rest fully (`_advance_time` and `_apply_effect` with `source: rest`) go through. `calendar.py` cannot import `home.py`: `jobs` and `small_rifts` import the calendar. Only a rest counts, not days that pass.
+- `home.rested_bonus(state, data, trial_hook)` gives `[("Rested at home", 5)]` or nothing. It gives nothing for a check with a `trial_hook`, or in a fight. Both `_request_check` and the last branch of `check_preview` pass its result as `extra`, so odds and roll agree (GAME-02). `_request_check` emits `rested_spent` after the roll. A reroll keeps the first roll's terms, as today.
 - Workshop: another entry in `_work_check`'s `extra`. Yard: added to `progress` in `_train`, where `args.days` is added; XP and fees do not change. Sickroom: `_healer_cure` skips the place check at home and uses the room's price; the player's own skill cure is unchanged. The `CureInjury` description says a healer comes to a home with a sickroom.
 - `RULES_VERSION` moves in each slice.
 
@@ -178,7 +178,7 @@ As in the mock-up (`mockups/home.html`): a "Your home" card on the Character tab
 - **Checks that fail now:** J1 to J4, J7, and `tests/test_table_page.py::test_home_card`.
 - **Files:** `world/data/home.yaml`, `world/economy.md`: prices; `src/pantheon/world/schemas.py`, `loader.py`: the schema; `src/pantheon/engine/home.py`: the rules; `engine/state.py`, `calendar.py`, `tools.py`, `version.py`; `narrator/assemble.py`: the line; `ui/cli/session.py`, `app.py`: commands, Ledger lines, screen data; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `docs/architecture.md`.
 - **Also:** `scripts/jobs_sim.py` gains a line for when each room is reached, so the table above can be measured again.
-- **Waits on:** the price of the place, and a build slot after S6 and S7.
+- **Built** 2026-12-22 on PR #166. **Merge waits on:** the price of the place (one number in `home.yaml` and its row in `world/economy.md`).
 
 ### MF.S8b Someone living there, and trouble at the door
 

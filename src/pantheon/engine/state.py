@@ -336,6 +336,17 @@ class Deeds(BaseModel):
 VIOLENCE_LEVELS = ("low", "moderate", "graphic")
 
 
+class Home(BaseModel):
+    """The one place the character owns (MF.S8, D-176). Prices and effects are in `world/data/home.yaml`."""
+
+    town: str  # A board town's id.
+    name: str = ""  # The player's own name for it.
+    rooms: list[str] = Field(default_factory=list)  # Built rooms, oldest first.
+    spent_cp: int = 0  # What the place and its rooms cost; selling returns a share.
+    rested_day: int | None = None  # The day a rest here last left the bonus.
+    tonic_day: int | None = None  # The day the herb bed last gave.
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -442,6 +453,8 @@ class GameState(BaseModel):
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     boards: dict[str, Board] = Field(default_factory=dict)  # Region id to its towns' board (MF.S4).
     jobs: list[Job] = Field(default_factory=list)  # Jobs held.
+    home: Home | None = None  # The one home owned (MF.S8, D-176).
+    rested: bool = False  # Slept at home: the next check outside a fight gets its bonus.
     jobs_made: int = 0  # Jobs ever posted; numbers the next one.
     last_job: str | None = None  # The template of the last job closed: never the next one posted.
     small_rifts: list[SmallRift] = Field(default_factory=list)  # Open ones.
@@ -982,6 +995,25 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rift_cleared.pop(payload["rift"], None)
             if "counted_day" in payload:
                 state.rift_fed = payload["counted_day"]
+        case "home_bought":
+            state.home = Home(town=payload["town"], spent_cp=payload["cost_cp"])
+        case "home_named":
+            assert state.home is not None
+            state.home.name = payload["name"]
+        case "home_built":
+            assert state.home is not None
+            state.home.rooms.append(payload["room"])
+            state.home.spent_cp += payload["cost_cp"]
+        case "home_sold":
+            state.home = None
+        case "home_rested":
+            assert state.home is not None
+            state.home.rested_day, state.rested = payload["day"], True
+        case "home_tonic":
+            assert state.home is not None
+            state.home.tonic_day = payload["day"]
+        case "rested_spent":
+            state.rested = False
         case "board_posted":
             state.boards[payload["region"]] = Board(day=payload["day"], jobs=payload["jobs"])
             state.jobs_made += len(payload["jobs"])

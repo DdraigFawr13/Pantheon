@@ -333,6 +333,9 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .person .why .date { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .person .older summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brass); font: 600 .95rem var(--prose); }
 .person .none { color: var(--muted); font: .95rem/1.45 var(--prose); }
+/* A place of your own (MF.S8): the home card on the Character tab. */
+.home h4 { margin: 14px 0 2px; font: 600 1rem/1.3 var(--prose); }
+.home .gearbtn { min-height: 44px; padding: 8px 14px; }
 /* A run's settings (M6.S5): on the new-character form and on the Character tab. */
 .setpick { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .setpick legend { font: .8rem var(--mono); color: var(--muted); padding: 0; margin-bottom: 4px; }
@@ -1185,10 +1188,44 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     if (ny) box.append(ny);
   }
 
+  // The home card (MF.S8, D-176): ready-made strings from the engine; `off` says why a button can't be used.
+  function homeCard(s) {
+    const h = s.home;
+    if (!h) return null;
+    const c = card(h.name || "A place of your own", h.sub || "", "Rooms work while you are in this town. Nothing here gives a bonus in a fight. To sell, type it: you get back half of what the place and rooms cost.");
+    c.classList.add("home");
+    const act = (label, message, off) => {
+      const b = el("button", "gearbtn", label); b.type = "button"; b.disabled = Boolean(off) || busy() || sendState !== "available";
+      b.addEventListener("click", () => send(message, b)); return b;
+    };
+    const row = (r, button) => {
+      const li = el("li", "gear"), head = el("div");
+      head.append(el("strong", null, r.name));
+      if (r.pill) head.append(el("span", "pill", r.pill));
+      li.append(head, el("div", "sub", r.gives));
+      if (r.off) li.append(el("div", "sub", r.off));
+      if (button) li.append(button);
+      return li;
+    };
+    if (h.buy) {
+      c.append(el("p", "sub", h.pitch));
+      if (h.off) c.append(el("div", "sub", h.off));
+      c.append(act(h.buy, "Pantheon home: buy", h.off));
+      return c;
+    }
+    c.append(list(h.rooms.map((r) => row(r, r.repair ? act(r.repair, "Pantheon home: repair", r.off) : null)), ""));
+    if (h.next.length) {
+      c.append(el("h4", null, "You could add"));
+      c.append(list(h.next.map((r) => row(r, act(`Build · ${r.price}`, `Pantheon home: build ${r.id}`, r.off))), ""));
+    }
+    return c;
+  }
+
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
     const purse = card("Purse", "", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
+    const home = homeCard(s);
     const items = card("Carried", "", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");
     items.append(list((s.gear || []).map((g) => {
       const li = el("li", "gear");
@@ -1209,7 +1246,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const shards = (s.shards || []).length ? card("Shards", "", "Absorb a shard to grow a skill or affinity. Three fragments fuse into one.") : null;
     if (shards) shards.append(list(s.shards, ""));
     const empty = [...charEmpty, ...(shards ? [] : [["Shards", "absorb one to grow a skill or affinity"]])];
-    box.append(...[purse, items, shards, notYet(empty), s.settings ? settingsCard(s) : null].filter(Boolean));
+    box.append(...[purse, home, items, shards, notYet(empty), s.settings ? settingsCard(s) : null].filter(Boolean));
   }
 
   // The Codex keeps its own sub-tab and search, so a new screen from the game never clears what you typed.

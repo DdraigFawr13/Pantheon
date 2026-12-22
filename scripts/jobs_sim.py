@@ -3,6 +3,8 @@
 Plays `pacing_sim.py`'s Tier 1 pattern, then the same with a job paid every `--job-every` turns and a small
 rift gone through every `--rift-every`. The tables are the real ones (`world/data/jobs.yaml`, `rewards.yaml`);
 the pattern, those two numbers included, is an estimate. A job's own work is taken to be the pattern's turns.
+It also says in which session a home and each room are reached, cheapest first (D-176), when half or all of
+the coin earned goes to it.
 Run: `uv run python scripts/jobs_sim.py`.
 """
 
@@ -19,7 +21,7 @@ import pacing_sim as pacing
 
 from pantheon.engine.loot import gap_xp, tier_scale
 from pantheon.engine.small_rifts import CORE_LOOT, FLOOR_LOOT
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import CP_PER_SP, GameState, xp_to_next
 from pantheon.world.loader import load_data
 from pantheon.world.schemas import GameData, JobRules
 
@@ -33,6 +35,7 @@ class Totals:
     ranks: Counter[str] = field(default_factory=Counter)
     rifts: int = 0
     finds: Counter[str] = field(default_factory=Counter)
+    earned: list[tuple[int, int]] = field(default_factory=list)  # Turn, and the copper earned by then.
 
 
 def job(data: GameData, rules: JobRules, rng: random.Random, totals: Totals) -> int:
@@ -96,6 +99,7 @@ def play(data: GameData, args: argparse.Namespace, pattern: argparse.Namespace, 
         if args.job_every and totals.turns >= next_job:
             next_job = totals.turns + args.job_every
             xp += job(data, data.jobs, rng, totals)
+        totals.earned.append((totals.turns, totals.run.coin_cp))
         while level < 10 and xp >= xp_to_next(level):
             xp -= xp_to_next(level)
             level += 1
@@ -115,6 +119,21 @@ def report(label: str, runs: list[Totals]) -> str:
         f"fragments {fragments:4.1f}; rare finds a run {finds['rare'] / len(runs):.2f}, "
         f"very rare {finds['very rare'] / len(runs):.2f}"
     )
+
+
+def report_home(data: GameData, runs: list[Totals], share: float) -> str:
+    """The median session each step of a Cinder Ford home is paid for, among runs that get there in Tier 1."""
+    assert data.home is not None
+    start, total, steps = data.origins.start_coin_silver * CP_PER_SP, 0, []
+    for cost in [data.home.place_cp, *sorted(r.cost_cp for r in data.home.rooms)]:
+        total += cost
+        paid = [next((t for t, cp in r.earned if start + cp * share >= total), None) for r in runs]
+        there = [t / TURNS_A_SESSION for t in paid if t is not None]
+        reached = (
+            f"{statistics.median(there):.1f} ({len(there) / len(runs):.0%})" if there else "not in Tier 1"
+        )
+        steps.append(reached)
+    return f"  home, {share:.0%} of coin: place {steps[0]}; rooms {', '.join(steps[1:])}"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -142,7 +161,10 @@ def main(argv: list[str] | None = None) -> None:
     for label, change in cases.items():
         case = argparse.Namespace(**{**vars(args), **change})
         rng = random.Random(args.seed)
-        print(report(label, [play(data, case, pattern, rng) for _ in range(args.runs)]))
+        runs = [play(data, case, pattern, rng) for _ in range(args.runs)]
+        print(report(label, runs))
+        for share in (0.5, 1.0):
+            print(report_home(data, runs, share))
 
 
 if __name__ == "__main__":
