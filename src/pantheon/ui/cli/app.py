@@ -626,6 +626,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Found: {p['name']} ({p['region_name']})")
             case "disposition_changed":
                 lines.append(f"{p['npc']}: {p['from']} to {p['to']}")
+            case "deed_remembered":
+                felt = "thinks better of you" if p["delta"] > 0 else "thinks worse of you"
+                told = p["text"][:1].lower() + p["text"][1:]
+                now = f" Now {p['to'].capitalize()}." if p["to"] != p["from"] else ""
+                lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{now}")
             case "spell_worked":
                 lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.

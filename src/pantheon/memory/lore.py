@@ -262,6 +262,7 @@ class LoreIndex:
         for npc in state.npcs:
             told = [t for t in scenes if _named(t, npc.name, firsts[npc.id])]
             head = f"{npc.name}, {npc.role}, Tier {npc.tier}, {npc.disposition} (met turn {npc.turn})."
+            told = [f"Remembers: {d.text}" for d in npc.deeds[-3:]] + told
             rows.append(("person", npc.id, npc.name, "\n".join([head, *told]), "person dossier"))
         for place in state.locations:
             told = [t for t in scenes if _contains(t, place.name)]

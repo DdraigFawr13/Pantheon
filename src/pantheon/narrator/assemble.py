@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, arcs, bestiary, jobs, rifts, rival, small_rifts, talents, titles
+from pantheon.engine import affinity, arcs, bestiary, jobs, rifts, rival, small_rifts, talents, titles, trust
 from pantheon.engine.calendar import clock_value, date_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
@@ -214,6 +214,34 @@ def _beat_lines(state: GameState, data: GameData) -> list[str]:
     return lines
 
 
+def _trust_lines(state: GameState, data: GameData) -> list[str]:
+    """People who wait on the character but are not in the People list, and who may act unasked (MF.S5)."""
+    lines = []
+    waiting = dict.fromkeys(
+        h.who for h in state.hooks if h.who and not (h.resolved or h.job or h.bounty)
+    )  # A job's client is often an office, and the board pays for it.
+    missing = [who for who in waiting if trust.find(state, who) is None]
+    if missing:
+        lines.append(
+            "Not in the known people yet, so nothing they learn is remembered; introduce_npc each one that "
+            f"is a person when they next appear: {', '.join(missing)}."
+        )
+    coming = trust.visitor(state, data.rival.id if data.rival else None)
+    if coming is not None:
+        person, kind = coming
+        what = (
+            "offers help the character did not ask for: a warning, a loan, a word in the right ear"
+            if kind == "help"
+            else "makes trouble, never a fight: a refused door, a bad word spread, a debt called in"
+        )
+        lines.append(
+            f"Unasked: {person.name} may come to the character over what they remember, and {what}. Only if "
+            "this scene has room; then register_hook with visit true, who and wants. It can wait for a later "
+            "turn."
+        )
+    return lines
+
+
 def _rival_lines(state: GameState, data: GameData) -> list[str]:
     """The rival's card and a due scene (D-124). Their Level is engine data and may be told."""
     found = rival.rival_of(data, state)
@@ -334,11 +362,10 @@ def due_material(state: GameState, world: World) -> str:
             )
             lines += [f"- {t.id} ({t.kind}): {t.ask}" for t in picks]
     if state.npcs:
-        lines.append("Known people:")
-        lines += [
-            f"- {n.name}, {n.role}, Tier {n.tier}, {n.disposition} (turn {n.turn})"
-            for n in state.npcs[-_MAX_HOOKS_SHOWN:]
-        ]
+        lines.append("Known people, how they see the character and why (they act and speak from it):")
+        lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))
+        lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
+    lines += _trust_lines(state, world.data)
     if state.locations:
         lines.append("Known places:")
         lines += [

@@ -6,7 +6,7 @@ import math
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from pantheon.world.schemas import Rift, Skill
 
@@ -53,6 +53,9 @@ class Hook(BaseModel):
     due_day: int | None = None  # The day `due` first held (`hook_due`); None while not due.
     who: str = ""  # Who waits on the player, and what they want of them (MF.S2, `engine/leftoff.py`).
     wants: str = ""
+    promise: str = ""  # What the character gave `who` their word to do (MF.S5, `engine/trust.py`).
+    visit: str | None = None  # help or trouble: `who` came unasked over what they remember (MF.S5).
+    day: int | None = None  # The day a visit or a promise was registered.
 
     @property
     def oath_hook(self) -> bool:
@@ -60,11 +63,33 @@ class Hook(BaseModel):
         return bool(self.atones or self.burden_test or self.oath_request)
 
 
-DISPOSITIONS = ("hostile", "wary", "neutral", "friendly")  # A clean persuade moves one step up (magic S5).
+DISPOSITIONS = ("hostile", "wary", "neutral", "friendly", "trusted")  # Coldest first (MF.S5, D-167).
+# The least trust that still reads as each word: the Standing bands of world/power_tiers.md.
+TRUST_FLOORS = {"hostile": -100, "wary": -59, "neutral": -19, "friendly": 20, "trusted": 60}
+# Where someone met with that word starts: inside the band, so one small deed does not change it.
+TRUST_STARTS = {"hostile": -70, "wary": -30, "neutral": 0, "friendly": 30, "trusted": 70}
+FULL_WARMTH = 10  # The most one day can warm a person: one real help.
+
+
+def disposition_of(trust: int) -> str:
+    return next(word for word in reversed(DISPOSITIONS) if trust >= TRUST_FLOORS[word])
+
+
+class Remembered(BaseModel):
+    """Something the character did that a person knows of, in words the player reads."""
+
+    text: str
+    up: bool
+    day: int
+    turn: int
 
 
 class Npc(BaseModel):
-    """A person the narrator introduced. The `npc_introduced` payload is exactly these fields."""
+    """A person the story introduced, and what they remember of the character (MF.S5).
+
+    An `npc_introduced` payload may leave out everything after `turn`, as saves from before D-167 do: trust
+    then starts from the disposition.
+    """
 
     id: str
     name: str
@@ -72,6 +97,18 @@ class Npc(BaseModel):
     tier: int
     disposition: str
     turn: int
+    trust: int
+    deeds: list[Remembered] = Field(default_factory=list)  # Oldest first.
+    betrayed: bool = False  # A betrayal not yet made right: they cannot be Trusted.
+    warm_day: int | None = None  # The last day they warmed, and by how much that day.
+    warm_today: int = 0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _trust_from_word(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "trust" not in data and data.get("disposition") in TRUST_STARTS:
+            return {**data, "trust": TRUST_STARTS[data["disposition"]]}
+        return data
 
 
 class Location(BaseModel):
@@ -1059,7 +1096,21 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
         case "disposition_changed":
-            next(n for n in state.npcs if n.id == payload["id"]).disposition = payload["to"]
+            person = next(n for n in state.npcs if n.id == payload["id"])
+            person.disposition, person.trust = payload["to"], TRUST_FLOORS[payload["to"]]
+            person.warm_day, person.warm_today = state.day, FULL_WARMTH
+        case "deed_remembered":
+            person = next(n for n in state.npcs if n.id == payload["id"])
+            person.deeds.append(
+                Remembered(
+                    text=payload["text"], up=payload["size"] > 0, day=payload["day"], turn=payload["turn"]
+                )
+            )
+            person.trust, person.disposition = payload["trust"], payload["to"]
+            person.betrayed = payload["betrayed"]
+            if payload["size"] > 0:
+                before = person.warm_today if person.warm_day == payload["day"] else 0
+                person.warm_day, person.warm_today = payload["day"], max(before, payload["size"])
         case "spell_worked":
             pass
         case "rival_chosen":
