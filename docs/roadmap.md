@@ -109,6 +109,14 @@ Eleven approved ideas in the owner's order (D-161; evidence in `docs/research/20
 
 **Acceptance:** each slice settles its own design with the owner first and meets it with tests; the pacing and balance checks still hold.
 
+## MP: Play types
+
+New ways to play an affinity, tried on three first (D-180; spec `docs/specs/play-types.md`):
+
+- S1 a count built and spent in a fight, with Frost; S2 stances, with Water and Spirit; S3 uses outside fights, and one offer of the new skills for each of the three affinities.
+
+**Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight; the class bars don't move. The other 16 affinities wait until the owner has played these.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.

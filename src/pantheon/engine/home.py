@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import grudges, jobs, trust
+from pantheon.engine import grudges, jobs, past, trust
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState, Hook, Housemate, Npc
 from pantheon.engine.timeline import Rejected, Simulation
@@ -189,6 +189,7 @@ def _check_housemate(sim: Simulation, person: Npc, room_id: str) -> None:
         raise Rejected(f"{person.name} has been left behind; find them first")
     if data.rival is not None and person.id == data.rival.id:
         raise Rejected(f"{person.name} is the rival and walks their own road")
+    past.refuse_joining(state, person)
     if person.betrayed:
         raise Rejected(f"{person.name} holds a betrayal not made right")
     if grudges.held_by(state, person.name) is not None:

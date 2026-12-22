@@ -6,7 +6,7 @@ import math
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
 
@@ -61,6 +61,7 @@ class Hook(BaseModel):
     tests_vow: int | None = None  # A chance or a temptation about this vow of the player's own (MF.S9).
     at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
     lead: bool = False  # A week followed it up: the next check that follows it gets a bonus (MF.S10).
+    past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
 
     @property
     def oath_hook(self) -> bool:
@@ -493,6 +494,39 @@ class Week(BaseModel):
     lines: list[str] = Field(default_factory=list)  # What it brought, for the narrator.
 
 
+class PastRecord(BaseModel):
+    """What one ended character leaves for a later game to read (MF.S11, D-179). This list is all of it: no
+    date, place event, person met or secret comes along."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    people: str
+    ended: Literal["retired", "dead"]
+    age: int
+    flaw: str = ""
+    class_id: str | None = None  # The evolved class, once evolved.
+    path: str | None = None
+    affinities: dict[str, int] = Field(default_factory=dict)
+    unwritten: bool = False
+    level: int = 0
+    renown: int = 0
+    tier: int = 0
+    titles: list[str] = Field(default_factory=list)
+    vows_kept: int = 0
+    town: str  # Where their home stood, or the last town they were in.
+    skill: str | None = None  # Their best everyday skill.
+
+
+class PastCharacter(PastRecord):
+    """The past character of this game, and how far the new one has got with them."""
+
+    hook: int | None = None  # The thread that brought word of them.
+    npc: str | None = None  # Their id in the People list, once a retired one is met.
+    visited: bool = False  # Met, or their grave found.
+    gift: Literal["lesson", "keepsake"] | None = None  # Given once.
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -649,6 +683,8 @@ class GameState(BaseModel):
     grudges_made: int = 0
     creatures: dict[str, Creature] = Field(default_factory=dict)  # Creature key to what is known (MF.S3).
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
+    retired: bool = False  # The player ended this story while the character lives (MF.S11); it can be undone.
+    past: PastCharacter | None = None  # Someone from an earlier game, copied in at creation.
 
     @property
     def purse_cp(self) -> int:
@@ -1173,6 +1209,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rift_cleared.pop(payload["rift"], None)
             if "counted_day" in payload:
                 state.rift_fed = payload["counted_day"]
+        case "retired" | "unretired":
+            state.retired = type_ == "retired"
+        case "past_character_set":
+            state.past = PastCharacter(**payload)
+        case "past_word_came" | "past_visited" | "past_gift_given":
+            assert state.past is not None
+            state.past = state.past.model_copy(update=payload["set"])
         case "home_bought":
             state.home = Home(town=payload["town"], spent_cp=payload["cost_cp"])
         case "home_named":

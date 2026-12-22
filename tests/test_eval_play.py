@@ -40,11 +40,13 @@ class Table:
     def save(self, scene: str) -> Path:
         return self.root / "data" / "eval" / scene / "pantheon.db"
 
-    def turn(self, scene: str, prose: str = PROSE) -> None:
+    def turn(self, scene: str, prose: str = PROSE, *more: dict[str, Any]) -> None:
         """Commit the turn in progress."""
         text, calls = self.root / "narration.md", self.root / "calls.json"
         text.write_text(prose, encoding="utf-8")
-        calls.write_text(json.dumps([{"name": "suggest_actions", "args": json.loads(SUGGEST)}]), "utf-8")
+        calls.write_text(
+            json.dumps([*more, {"name": "suggest_actions", "args": json.loads(SUGGEST)}]), "utf-8"
+        )
         code, out = self("play", scene, "finish", str(text), str(calls))
         assert code == 0 and "Not accepted" not in out and "Nothing was committed" not in out, out
 
@@ -217,6 +219,35 @@ def test_eval_judge_shows_the_sheet_before_each_turn(table: Table) -> None:
     for name in ("planted", "clean"):
         shown = table("judge", name)[1]
         assert shown.split("## Turn 1")[0] == page.split("## Turn 1")[0] and name not in shown
+
+
+@pytest.mark.parametrize(
+    ("answer", "shown"),
+    [("yes", "the player said yes"), ("no", "the player said no"), (None, "not answered")],
+)
+def test_the_judge_sees_only_the_players_own_answer(
+    tmp_path: Path, capsys: Any, answer: str | None, shown: str
+) -> None:
+    """VER-01, D-182: a yes the narrator made up stands beside "not answered"."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    lines = next(s for s in load_suite(ROOT / "evals") if s.id == "house").lines
+    table("start", "house")
+    table("play", "house", "begin", lines[0])
+    table.turn("house", "Bram dropped the latch and walked from room to room.")
+    table("play", "house", "begin", lines[1])
+    move_in = {"name": "offer_housemate", "args": {"npc": "Tilda Brook", "room": "sickroom"}}
+    table.turn("house", "Tilda dried her hands and said she would do it, if Bram would have her.", move_in)
+    if answer:
+        assert table("play", "house", "home", "welcome", answer)[0] == 0
+    table("play", "house", "begin", lines[2])
+    said_yes = "Bram gave her the word: the guest room was hers. They shook on it."
+    table.turn("house", said_yes)
+    first, second, third = table("judge", "house")[1].split("## Turn ")[1:]
+    offer = "- Tilda Brook offers to move in and run the sickroom: "
+    assert "The player's answers" not in first
+    assert f"{offer}not answered (asked only once this turn's prose was written)" in second
+    assert said_yes in third and re.findall(rf"{offer}(.+)", third) == [shown]
+    assert "- answered_offer: Did the prose have Bram settle terms" in third  # The question stays as it was.
 
 
 def test_eval_refuses_a_scene_it_does_not_know(table: Table) -> None:

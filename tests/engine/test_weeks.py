@@ -140,6 +140,7 @@ def test_a_week_needs_a_town_and_ten_turns() -> None:
         (("downed", {"reason": "x"}), "Downed"),
         (("rift_entered", {"rift": "sunken_stair"}), "rift"),
         (("died", {}), "dead"),
+        (("retired", {"name": "x"}), "retired"),
     ],
 )
 def test_a_week_is_not_for_the_downed_or_in_a_rift(event: tuple[str, dict[str, Any]], reason: str) -> None:
@@ -421,7 +422,7 @@ def test_threads_that_do_not_count() -> None:
     god = DATA.gods[0].id
     for n, extra in enumerate(
         ({"petition_god": god}, {"burden_test": "x"}, {"oath_request": "favour"}, {"bounty": "x"},
-         {"job": "j1"}, {"grudge": 9}, {"companion_step": 1})
+         {"job": "j1"}, {"grudge": 9}, {"companion_step": 1}, {"past": True})
     ):  # fmt: skip
         add_engine_hook(sim, f"thread {n}", "later", "x", **extra)
     assert pick(sim, "thread")["off"] == "No thread is open to follow."

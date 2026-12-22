@@ -26,7 +26,7 @@ from rich.text import Text
 
 from pantheon import memory
 from pantheon.config import Config, load_config
-from pantheon.engine import affinity, companion, effects, home, talents, titles, vows, wayback, weeks
+from pantheon.engine import affinity, companion, effects, home, past, talents, titles, vows, wayback, weeks
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
@@ -120,7 +120,7 @@ from pantheon.narrator.loop import (
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
-from pantheon.ui.cli import phone
+from pantheon.ui.cli import past_games, phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     OPENING_INPUT,
@@ -140,6 +140,8 @@ from pantheon.ui.cli.app import (
     offer_start,
     offer_terms,
     recovery_line,
+    retire_card,
+    retire_step,
     rules_for,
     settle_offer,
     shard_label,
@@ -187,6 +189,7 @@ SCREEN_STEPS = frozenset(
         "absorb",
         "set",
         "home",
+        "retire",
     ]
 )
 _RECENT_SHOWN = 2
@@ -441,6 +444,11 @@ class Session:
             raise SessionError(
                 "This character is dead, and the death is final. `session fork N` goes back to the end of "
                 "turn N; `session create --fresh` starts a new character."
+            )
+        if state.retired:
+            raise SessionError(
+                f"{state.name} is retired, so this story has ended. `session retire undo` picks it up again; "
+                "`session create --fresh` starts a new character."
             )
 
     def no_pending(self) -> None:
@@ -947,6 +955,7 @@ class Session:
         companion.settle(run.sim)
         vows.settle(run.sim)
         home.settle(run.sim)
+        past.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -1397,6 +1406,11 @@ class Session:
         last = self.db.recent_turns(tid, 1)
         if last:
             self.console.print(escape(last[0][1]))
+        if (state := self.db.load_state(tid)).retired:
+            self.console.print(
+                f"{escape(state.name)} is retired. `session retire undo` picks the game up again."
+            )
+            return
         if pending is not None:
             self.console.print(
                 f"\n[bold]Turn {pending.turn} is in progress[/bold]: {escape(pending.player_input)}"
@@ -1528,6 +1542,19 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
+
+    def retire(self, words: list[str]) -> None:
+        """`session retire` says what it means, `yes` does it and `undo` takes it back (MF.S11, D-179)."""
+        self.no_pending()
+        sim = self.command_sim(living=words != ["undo"])
+        try:
+            said = retire_step(sim, words, "session retire")
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        self.console.print(said, markup=False, highlight=False)
 
     def vow_step(self, words: list[str]) -> None:
         """`session vow drop <n>` shows what giving up a vow costs; `yes` after it does it (MF.S9, D-177)."""
@@ -1713,6 +1740,7 @@ class Session:
                     "disposition": n.disposition,
                     "turn": n.turn,
                     **({"gone": True} if n.gone else {}),
+                    **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
                     **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
                     "why": [
                         {
@@ -1794,6 +1822,8 @@ class Session:
                 "violence": state.violence or self.config.violence,
             },
             "dead": state.dead,
+            "retired": state.retired,
+            "retire": retire_card(state, data),
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.skills,
             "oaths": [oaths[o] for o in state.oaths],
@@ -2074,7 +2104,11 @@ class Session:
             "flaws": list(data.origins.flaws),
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
+            **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),
         }
+
+    def past_found(self) -> past_games.Found:
+        return past_games.read(self.db_path.with_name(past_games.FILE))
 
     # A new character.
 
@@ -2102,11 +2136,28 @@ class Session:
             "`session set violence` changes it."
         )
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
+        came = past_games.form(self.past_found(), data)
+        if came is not None:
+            out(f"  --past <id>: someone who came before, or nobody. {came['hint']}", highlight=False)
+            for key, name, text in came["rows"]:
+                out(f"    {key}: {escape(name)}. {escape(text)}", highlight=False)
 
     def create(self, args: argparse.Namespace) -> None:
         tid = self.db.latest_timeline()
         if tid is not None and self.db.load_state(tid).created and not args.fresh:
             raise SessionError("A character exists. Pass --fresh to start a new timeline beside it.")
+        if tid is not None and (left := self.db.load_state(tid)).retired and not args.leave_retired:
+            raise SessionError(
+                f"{left.name} is retired in this save, and `session retire undo` reaches only its newest "
+                "character, so they could not be picked up again. Tell the player, then add --leave-retired."
+            )
+        came = None
+        if args.past:
+            came = self.past_found().ended.get(args.past)
+            if came is None:
+                raise SessionError(
+                    f"No ended character is listed as {args.past}; `session setup` lists them."
+                )
         # Check everything that can fail before a timeline is written.
         parts = args.stats.lower().replace(",", " ").split()
         order = [next((s for s in STATS if s.startswith(p)), "") for p in parts]
@@ -2135,7 +2186,9 @@ class Session:
             ruleset=args.ruleset,
         )
         try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
-            create_character(Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0), choices)
+            create_character(blank, choices)
+            if came is not None:
+                past.begin(blank, came)
         except (Rejected, ValueError, KeyError) as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         if tid is None or args.fresh:
@@ -2150,8 +2203,12 @@ class Session:
         sim.emit(
             "settings_set", {"permadeath": permadeath, "violence": args.violence or self.config.violence}
         )
+        if came is not None:
+            past.begin(sim, came)
         self.db.commit_events(tid, 0, sim.events, rng.state())
         self.console.print(sheet(sim.state, self.world), soft_wrap=False)
+        if came is not None:
+            self.console.print(f"Someone who came before: {came.name}.", markup=False, highlight=False)
         if args.unwritten:
             self.console.print(UNWRITTEN_WARNING)
         self.console.print("Next: `session begin` with no text plays the opening.")
@@ -2271,6 +2328,10 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
+    create.add_argument("--past", help="an ended character from another game, as `session setup` lists them")
+    create.add_argument(
+        "--leave-retired", action="store_true", help="with --fresh: the retired character here stays retired"
+    )
     settings = steps.add_parser("set", help="change the violence level between turns (ENG-14)")
     settings.add_argument("setting", choices=("violence",))
     settings.add_argument("level", choices=VIOLENCE_LEVELS)
@@ -2337,6 +2398,12 @@ def add_parser(sub: Any) -> None:
         nargs="*",
         help="buy, name <words>, build <room>, repair, welcome yes|no, part, sell, or sell yes",
     )
+    end = steps.add_parser("retire", help="end this story while the character lives (D-179)")
+    end.add_argument("what", nargs="*", help="nothing to hear what it means, yes, or undo")
+    came = steps.add_parser(
+        "ended", help="list the ended characters of other saves; scripts/saves.sh runs it"
+    )
+    came.add_argument("folder", help="a folder of saves as text, one <run>.sql each")
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -2378,6 +2445,13 @@ def run(args: argparse.Namespace, console: Console) -> int:
         world = load_world(config.world_dir)
         if world.data is None:
             raise SessionError("world/data/ is missing.")
+        if args.step == "ended":  # Before the save here is opened: a new run has none, and gets none.
+            found = past_games.gather(Path(args.folder), world.data)
+            past_games.write(found, db_path.with_name(past_games.FILE))
+            for problem in found.unread:
+                console.print(f"[yellow]Not read, so nobody from it is listed: {escape(problem)}[/yellow]")
+            console.print(f"Ended characters found: {len(found.ended)}.")
+            return 0
         with Database.open(db_path) as db:
             session = Session(db, db_path, world, config, console)
             try:
@@ -2454,6 +2528,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.gear(args.step, args.what)
         case "home":
             session.home(args.what)
+        case "retire":
+            session.retire(args.what)
         case "fuse" | "pick" | "absorb":
             session.shard_step(args.step, args.what)
         case "sheet":

@@ -153,8 +153,9 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
     assert names <= set(after)
-    assert after == tuple(n for n in SCRIBE_TOOLS if n != "propose_vow")  # Only when they swear (MF.S9).
-    assert turn_tools(state, "I vow to come back", narrated=True, checked=True) == SCRIBE_TOOLS
+    everyday = tuple(n for n in SCRIBE_TOOLS if n != "meet_past_character")  # Only with one to meet (MF.S11).
+    assert after == tuple(n for n in everyday if n != "propose_vow")  # Only when they swear (MF.S9).
+    assert turn_tools(state, "I vow to come back", narrated=True, checked=True) == everyday
     unanswered = GameState(offers=["fair_wager", "open_hand"], created=True)
     assert turn_tools(unanswered, "I listen", narrated=True) == ("suggest_actions",)
     foe = Foe(id="f1", name="Ash Hound", tier=0, threat="standard", hits_left=2, intent="strike")
@@ -338,6 +339,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         *turn_tools(fighting, "I strike"),
         "summarize_scene",
         "summarize_chapter",  # Offered only when the save owes a summary (M3).
+        "meet_past_character",  # Offered only while one waits (MF.S11; tests/engine/test_past.py).
     }
     assert {d["name"] for d in tool_definitions()} <= offered
     assert {"craft", "gather"} <= set(turn_tools(state, "I work the seam"))  # They roll, so before the prose.

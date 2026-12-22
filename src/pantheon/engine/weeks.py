@@ -126,6 +126,8 @@ def refusal(state: GameState, data: GameData, turn: int) -> str:
         return "there is no week to take in this world"
     if state.dead:
         return "the character is dead"
+    if state.retired:
+        return "the character is retired"
     if state.fight is not None:
         return "not in the middle of a fight"
     if state.rift is not None:
@@ -238,6 +240,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         if not (h.resolved or h.lead or h.petition_god or h.bounty or h.job or h.oath_hook)
         and h.grudge is None
         and h.companion_step is None
+        and not h.past
     ]
 
 

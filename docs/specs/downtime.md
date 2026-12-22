@@ -1,6 +1,6 @@
 # MF.S10 Time between adventures: choose how to spend a week while the world moves
 
-- **Status:** Approved (2026-12-22): the owner took every recommendation on `questions-downtime-1`, vetoed nothing and approved the mock-up on `mockup-approval-downtime-1`. Mock-up https://claude.ai/artifact/8WkChf454bUb1UNxUwAw4M (`mockups/week.html`, `mockups/week-table.html`).
+- **Status:** Approved (2026-12-22): the owner took every recommendation on `questions-downtime-1`, vetoed nothing and approved the mock-up on `mockup-approval-downtime-1`. Mock-up https://claude.ai/artifact/8WkChf454bUb1UNxUwAw4M (`mockups/week.html`, `mockups/week-table.html`). Built in PR #172.
 - **Planned in:** D-161 (feature 7 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md` (Blades in the Dark's downtime). **Decisions:** D-178.
 - **(form)** marks an answer the owner chose. **(default)** marks a default the owner did not veto. The rest are first guesses (assumed).
 

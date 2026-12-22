@@ -371,6 +371,10 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .week .prow { display: flex; gap: 8px; }
 .week .prow button { min-height: 44px; }
 .week .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
+/* Past characters (MF.S11, D-179). */
+.retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
+.person .past { font: .95rem/1.4 var(--prose); }
 /* D-157 (2): the theme toggle looks like Full screen but takes a 44 px tap. */
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
@@ -485,7 +489,8 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     restoreSent(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
-    note.hidden = !s.note;
+    else if (s.retired) { note.append(el("strong", null, "Retired"), document.createTextNode(`${s.name}'s story has ended. To pick it up again, open Settings on the Character tab.`)); }
+    note.hidden = !s.note && !s.retired;
     if (!s.created) {
       $("tabs").hidden = true; $("tab-story").style.display = "none";
       $("meta").textContent = "A new life";
@@ -524,7 +529,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
-    const groups = s.choice_groups || [];
+    const groups = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
     groups.forEach((g) => {
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
@@ -578,7 +583,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     due.hidden = !groups.length;
 
     const choices = $("choices"); choices.replaceChildren();
-    const blocked = groups.length > 0 || !!s.oath_clash; // M4.S5: a clash blocks every other move.
+    const blocked = groups.length > 0 || !!s.oath_clash || !!s.retired; // M4.S5: a clash blocks every other move.
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
@@ -595,7 +600,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     }
     renderWeek(s.week, blocked);
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
-    renderClash(s.oath_clash, groups.length > 0);
+    renderClash(s.oath_clash, groups.length > 0 || !!s.retired);
     const naming = renderNaming(s.talent_naming, blocked) && !s.talent_naming.optional;
     $("actions").hidden = blocked || naming || !choices.children.length;
     // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
@@ -1238,8 +1243,10 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
       head.append(el("strong", null, n.name), el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
       if (n.companion) head.append(el("span", "pill", "With you"));
+      if (n.past) head.append(el("span", "pill", "Once yours"));
       if (n.gone) head.append(el("span", "pill warn", "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
+      if (n.past) li.append(el("div", "past", n.past));
       (n.companion || []).forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
       const why = (rows) => {
         const box = el("ul", "why");
@@ -1303,7 +1310,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const c = card(h.name || "A place of your own", h.sub || "", "Rooms work while you are in this town. Nothing here gives a bonus in a fight. To sell, type it: you get back half of what the place and rooms cost.");
     c.classList.add("home");
     const act = (label, message, off) => {
-      const b = el("button", "gearbtn", label); b.type = "button"; b.disabled = Boolean(off || s.in_progress || s.dead) || busy() || sendState !== "available";
+      const b = el("button", "gearbtn", label); b.type = "button"; b.disabled = Boolean(off || s.in_progress || s.dead || s.retired) || busy() || sendState !== "available";
       b.addEventListener("click", () => send(message, b)); return b;
     };
     const row = (r, button) => {
@@ -1334,7 +1341,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const purse = card("Purse", "", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const home = homeCard(s);
-    const items = card("Carried", "", "Equip a weapon or armour between fights; a tonic heals at once, or as your move in a fight.");
+    const items = card("Carried", "", "Equip a weapon, armour or a charm between fights; a tonic heals at once, or as your move in a fight.");
     items.append(list((s.gear || []).map((g) => {
       const li = el("li", "gear");
       const head = el("div");
@@ -1342,10 +1349,10 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
       if (g.in_use) head.append(el("span", "pill", "in use"));
       if (g.bound) head.append(el("span", "pill lvlpill", "bound to your Oath"));
       li.append(head, el("div", "sub", g.detail));
-      const verb = g.kind === "consumable" ? "use" : (g.kind === "weapon" || g.kind === "armour") ? (g.in_use ? "unequip" : "equip") : null;
+      const verb = g.kind === "consumable" ? "use" : ["weapon", "armour", "charm"].includes(g.kind) ? (g.in_use ? "unequip" : "equip") : null;
       if (verb && !(screen && screen.fight)) {
         const b = el("button", "gearbtn", verb === "use" ? "Use" : verb === "equip" ? "Equip" : "Take off"); b.type = "button";
-        b.disabled = busy() || sendState !== "available";
+        b.disabled = Boolean(s.dead || s.retired) || busy() || sendState !== "available";
         b.addEventListener("click", () => send(`Pantheon gear: ${verb} ${verb === "unequip" ? g.kind : g.id}`, b));
         li.append(b);
       }
@@ -1452,19 +1459,37 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     });
     say.id = "settings-say";
     v.append(vt, row, say); c.append(d, v); c.id = "settings-card";
+    if (s.retire) c.append(retireSetting(s));
     return c;
   }
+  // MF.S11: ending the story while the character lives takes a second tap, and one tap picks it up again.
+  function retireSetting(s) {
+    const box = el("div", "setting retire"), text = el("p"), ask = el("div");
+    const button = (label, act) => { const b = el("button", null, label); b.type = "button"; b.addEventListener("click", () => act(b)); return b; };
+    const row = (...buttons) => { const line = el("div", "row"); line.append(...buttons); return line; };
+    text.append(el("b", null, "Retire: "), document.createTextNode(s.retire.text));
+    const first = () => ask.replaceChildren(s.retired
+      ? row(button("Pick it up again", (b) => send("Pantheon retire undo", b, `Pick up ${s.name}'s game again`)))
+      : row(button(`Retire ${s.name}`, () => {
+        ask.replaceChildren(el("div", "sub", s.retire.confirm), row(button("Yes, retire", (b) => send("Pantheon retire yes", b, `Retire ${s.name}`)), button("Keep playing", first)));
+        status();
+      })), ...(s.retire.off ? [el("div", "sub", s.retire.off)] : []));
+    first(); box.append(text, ask);
+    return box;
+  }
   // Runs with every status change, so a tap, a failed send and a closed session all answer on this card.
-  const settingSent = () => sentMsg !== null && sentMsg.startsWith("Pantheon set violence:");
+  const settingSent = () => sentMsg !== null && /^Pantheon (set violence:|retire )/.test(sentMsg);
   function syncSettings(note, blocked) {
     const card = $("settings-card"); if (!card || !screen) return;
-    const mine = settingSent() ? sentMsg.split(": ")[1] : null, off = Boolean(screen.dead) || busy() || Boolean(screen.in_progress) || sendState !== "available";
+    const mine = settingSent() ? sentMsg.split(": ")[1] || null : null, off = Boolean(screen.dead || screen.retired) || busy() || Boolean(screen.in_progress) || sendState !== "available";
     card.querySelectorAll(".levels button").forEach((b) => {
       const id = b.dataset.v, on = id === (mine || screen.settings.violence);
       b.textContent = mine === id ? "Sent ✓" : LEVELS.find(([v]) => v === id)[1];
       b.setAttribute("aria-pressed", String(on)); b.disabled = off || on;
     });
-    $("settings-say").textContent = screen.dead ? "This run is over, so its settings stay as they are." : note || (mine ? "Sent. This card changes when the narrator has saved it." : busy() || screen.in_progress ? "Finish this turn first, then you can change it." : blocked || "Tap to change. It counts from your next turn.");
+    const still = busy() || Boolean(screen.in_progress) || sendState !== "available" || Boolean(screen.retire && screen.retire.off);
+    card.querySelectorAll(".retire button").forEach((b) => { b.disabled = still; });
+    $("settings-say").textContent = screen.dead || screen.retired ? "This run is over, so its settings stay as they are." : note || (mine ? "Sent. This card changes when the narrator has saved it." : busy() || screen.in_progress ? "Finish this turn first, then you can change it." : blocked || "Tap to change. It counts from your next turn.");
   }
   function renderCreate(setup) {
     const box = $("create"); box.hidden = false;
@@ -1496,6 +1521,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
     const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
     const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
+    const past = setup.past ? setPick("c-past", "Someone who came before", [["", "Nobody", "A world where none of your characters ever lived."], ...setup.past.rows], "", setup.past.hint) : "";
     const err = el("p", "err");
     const go = el("button", "primary go", "Begin"); go.type = "button"; go.style.padding = "10px 16px";
     function sync() {
@@ -1522,12 +1548,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
         ...(rules.value === "affinity" ? ["ruleset=affinity"] : []),
-        `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`];
+        `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
+        ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, death, violence, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, death, violence, past, err, go);
   }
 
   async function start() {
