@@ -23,8 +23,9 @@ Requirement IDs are stable. Reference them in commits and tests.
 - **ENG-09** The narrator shall choose the kind of an XP, Standing or damage change; the engine shall set its size from a rules table. The narrator may choose other rewards (items, coin, information, favours) within engine-validated bounds.
 - **ENG-10** Each timeline shall record the rules version it was created under. Saves shall carry a schema version and upgrade on load; an unreadable save shall never be overwritten.
 - **ENG-11** In-world time shall be engine state (a day counter from 1,140 AS), advanced only by events. The engine shall never read the wall clock for game state.
-- **ENG-12** Fights shall run in exchanges, one per turn, with each foe's intent drawn by the engine and shown before the player moves. At 0 HP the character shall be Downed; each turn in a fight while Downed shall add a Last Breath mark, and three marks shall be death. With `permadeath = false` (the default) death shall bring a Reckoning and the fourth Reckoning shall be final; with it on, the first death shall be final. Rules detail: `world/power_tiers.md` Combat and Death; numbers in `world/data/combat.yaml` (D-039).
+- **ENG-12** Fights shall run in exchanges, one per turn, with each foe's intent drawn by the engine and shown before the player moves. At 0 HP the character shall be Downed; each turn in a fight while Downed shall add a Last Breath mark, and three marks shall be death. With the run's `permadeath` setting off (the default) death shall bring a Reckoning and the fourth Reckoning shall be final; with it on, the first death shall be final (the setting: ENG-14). Rules detail: `world/power_tiers.md` Combat and Death; numbers in `world/data/combat.yaml` (D-039).
 - **ENG-13** A class signature trait that the engine runs shall be data in `world/data/combat.yaml`, shall show in the odds of the moves it changes, and shall be named on the roll's Ledger line (D-045).
+- **ENG-14** A run's `permadeath` and `violence` settings shall be events in its save, with `config.toml` as the value where the save holds none. `permadeath` shall be fixed when the run is created; `violence` (low, moderate or graphic) may change between turns, and the narrator shall be told what the level means (D-162, M6.S4).
 
 ### 2.2 Narrator (NAR)
 
@@ -43,6 +44,7 @@ Requirement IDs are stable. Reference them in commits and tests.
 - **MEM-02** At each scene boundary the system shall produce a scene summary. At each chapter boundary (default every 10 scenes) it shall produce a chapter summary. Summaries shall be stored, not regenerated.
 - **MEM-03** Lore and NPC dossier retrieval shall use SQLite FTS5 keyed on tags, names, and current location. Embeddings are out of scope until a measured retrieval failure justifies them.
 - **MEM-04** Input context per turn shall target at most 20,000 tokens, excluding the cached canon prefix. The budget shall be configurable. The system shall log input, cached, and output tokens per turn.
+- **MEM-05** A timeline shall export to Markdown as a novel in chapters of whole scenes, with no dice notice, odds, player line or Ledger line in it, and no other word changed (D-162, M6.S3).
 
 ### 2.4 World data (WLD)
 
@@ -58,6 +60,7 @@ Requirement IDs are stable. Reference them in commits and tests.
 - **OPS-03** Network calls shall use timeouts and exponential backoff with jitter. Failures shall not corrupt the event log. A turn is committed atomically or not at all.
 - **OPS-04** Prompt caching shall be applied to the canon prefix.
 - **OPS-05** Engine code shall have at least 90 % line coverage. Narrator-loop code shall be tested against `MockClient` with recorded tool-call transcripts.
+- **OPS-06** One command shall grade a saved scenario suite and report pass or fail per narrator rule. It shall run on demand, never in CI and never through the paid API (D-162, M6.S1 and S2).
 
 ## 3. Technology decisions
 
