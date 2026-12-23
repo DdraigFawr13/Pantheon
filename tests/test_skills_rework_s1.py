@@ -98,6 +98,8 @@ MP = {
     "follow_the_drop",
     # MP2.S6 (D-198): stances that do more.
     "wickskin", "gutter", "raise_the_lamp", "hold_your_breath", "strike_up", "go_light",
+    # MP2.S7 (D-198): spare health.
+    "rimecoat", "shed_ice", "layer_on", "burst_the_buckles", "new_bark", "overfull", "gather_bones", "rattle",
 }  # fmt: skip
 
 

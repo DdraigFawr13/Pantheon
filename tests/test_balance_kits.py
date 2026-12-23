@@ -26,7 +26,9 @@ def kits(monkeypatch: pytest.MonkeyPatch) -> Any:
 def test_frost_kits_hold(kits: Any) -> None:
     rules = kits.bench.load_rules()
     rows = {k.name: kits.measure(rules, k, SEEDS) for k in kits.KITS if k.affinity == "frost"}
-    assert set(rows) == {"Frost today", "Icebreaker", "Icicle Rack", "Long Freeze"}
+    assert set(rows) == {
+        "Frost today", "Icebreaker", "Icicle Rack", "Long Freeze", "Cold Shell", "Cold Shell, Common",
+    }  # fmt: skip
     frost = [k for k in kits.KITS if k.name in rows]
     wrong = {k.name: kits.problems(k, rows[k.name], rows["Frost today"]) for k in frost}
     assert wrong["Icebreaker"] == wrong["Long Freeze"] == [], rows
@@ -54,10 +56,10 @@ PUSHED = {
     "storm": "First Strike, Common",
     "stone": "Statue-maker",
     "iron": "Lodestone, Common",
-    "growth": "Spore-farmer, Common",
+    "growth": "Barkwarden",
     "beast": "Many-shapes",
     "light": "Judge, Common",
-    "life": "Field Healer, Common",
+    "life": "Brimming",
     "death": "Reaper, Common",
     "flame": "Smelter, Common",
     "mind": "Illusionist, Common",

@@ -1,4 +1,4 @@
-"""Element signatures in fights: 27 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
+"""Element signatures in fights: 29 effect kinds (skills rework S3, S4; spec skills-rework.md; D-102, D-103).
 
 A signature is a row of `world/data/effects.yaml` (data); its `kind` is one rule here (code). A skill's
 `effects` name its signatures, and they replace its affinity's `applied_by` condition
@@ -8,7 +8,8 @@ die here is the `strays` check, on the `world` stream. S3 built ten kinds and S4
 above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdrive`. MP.S1 (D-180) adds
 `charge`, which builds a count up in a fight, and `release`, which spends it (`counts.yaml`); MP.S2 adds
 `stance`, a lasting way of fighting, one at a time; MP2.S6 (D-198) lets one mark who strikes, cost or give
-back HP, bar healing, or climb.
+back HP, bar healing, or climb. MP2.S7 adds `shell`, spare health that blows take first, and `shed`, which
+throws it off for more hits.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from pantheon.engine.magic import apply_condition, size_of
-from pantheon.engine.state import Fight, Foe, GameState, SelfEffect
+from pantheon.engine.state import Fight, Foe, GameState, SelfEffect, Shell
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, Effect, GameData, Skill, StanceSide
@@ -52,6 +53,8 @@ BUILT = frozenset(
         "charge",
         "release",
         "stance",
+        "shell",
+        "shed",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
@@ -73,14 +76,14 @@ STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
-    "detonate", "execute", "steal", "release",
+    "detonate", "execute", "steal", "release", "shed",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
-    "trigger", "field", "summon", "charge", "stance",
+    "trigger", "field", "summon", "charge", "stance", "shell",
 )  # fmt: skip
 _ON_MEND = (
-    "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon",
+    "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
 )  # fmt: skip
 _ON_BIND = ("condition", "tether", "story", "steal")
 # Whole-number params an `overdrive` multiplies on the skill's other signatures (a FIGHT span is left alone).
@@ -137,6 +140,20 @@ def _trigger_words(n: dict[str, Any]) -> str:
         *([f"{n['condition']} ({n['exchanges']})"] if n.get("condition") else []),
     ]
     return f"the first foe to strike you takes {' and '.join(said)}"
+
+
+def _shell_words(n: dict[str, Any]) -> str:
+    if n.get("overheal"):
+        return f"what heals you past full becomes a shell, up to {n['to']} % HP"
+    most, burst = n.get("to", n["percent"]), n.get("burst")
+    said = [
+        f"a shell of {n['percent']} % HP",
+        *([f"up to {most} %"] if most > n["percent"] else []),
+        *([f"{n['regrow']} % back each turn until it breaks"] if n.get("regrow") else []),
+        *([f"{n['fallen']} % more for each foe that falls"] if n.get("fallen") else []),
+        *([f"whoever breaks it is {burst['condition']} ({burst['exchanges']})"] if burst else []),
+    ]
+    return ", ".join(said)
 
 
 def tag(effect: Effect, params: dict[str, Any]) -> str:
@@ -200,6 +217,10 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: +1 hit for each of up to {n['limit']} {n['label'].lower()}"
         case "stance":  # `params` is one side of it, as it is up on the character.
             return f"{n['name']}: {n['does']}"
+        case "shell":
+            return f"{name}: {_shell_words(n)}"
+        case "shed":
+            return f"{name}: +{n['hits']} hit{_s(n['hits'])} if you throw off your shell"
     return f"{name}: story only"
 
 
@@ -342,7 +363,7 @@ def _where(skill: Skill, a: Active) -> str:
         )
     if a.kind in ("field", "summon"):
         return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
-    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release"):
+    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed"):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -362,6 +383,9 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
             continue
         if a.kind == "stance":
             found += _stance_preview(data, state.fight, a)
+            continue
+        if a.kind == "shell":
+            found += _shell_preview(state, a, _where(skill, a))
             continue
         found.append((a.tag, _where(skill, a) + (_when_words(a.params) if a.kind in WHEN_KINDS else "")))
     return found
@@ -445,8 +469,10 @@ def spend(sim: Simulation, by: str, count: str, spent: int) -> str:
 
 
 def chips(data: GameData, fight: Fight) -> list[str]:
-    """What the fight panel shows on the character: a tag for each effect, then for each count."""
-    return [chip(data, e) for e in fight.self_effects if e.left > 0] + count_chips(data, fight)
+    """What the fight panel shows on the character: a tag for each effect, the shell, then each count."""
+    up = [chip(data, e) for e in fight.self_effects if e.left > 0]
+    shell = [f"{fight.shell.name}: {_holds(fight.shell)}"] if fight.shell is not None else []
+    return up + shell + count_chips(data, fight)
 
 
 def count_chips(data: GameData, fight: Fight) -> list[str]:
@@ -456,6 +482,147 @@ def count_chips(data: GameData, fight: Fight) -> list[str]:
         for c, n in fight.counts.items()
         if n > 0 and c in data.counts
     ]
+
+
+# A shell (MP2.S7) -------------------------------------------------------------------------------------------
+
+
+def _part(state: GameState, percent: Any) -> int:
+    """A percent of max HP, rounded up."""
+    return -(-state.max_hp * int(percent) // 100)
+
+
+def _most(state: GameState, a: Active) -> int:
+    return _part(state, a.params.get("to", a.params.get("percent", 0)))
+
+
+def _holds(shell: Shell) -> str:
+    return f"shell {shell.hp} of {shell.max} HP"
+
+
+def _same_shell(state: GameState, a: Active) -> Shell | None:
+    """The shell that is up, if this signature is the one that made it."""
+    up = state.fight.shell if state.fight is not None else None
+    return up if up is not None and up.effect == a.effect.id else None
+
+
+def _shell_preview(state: GameState, a: Active, where: str) -> list[tuple[str, str]]:
+    up, same = state.fight.shell if state.fight is not None else None, _same_shell(state, a)
+    if same is not None and same.hp >= _most(state, a):
+        return [(f"{same.name}: the shell stays at {same.hp} HP", where)]
+    when = "if a new one forms" if a.params.get("overheal") else "when cast"
+    lost = [(f"your {up.name} shell is gone", when)] if up is not None and same is None else []
+    return [(a.tag, where), *lost]
+
+
+def _set_shell(sim: Simulation, shell: Shell | None, said: str) -> str:
+    sim.emit("shell_changed", {"shell": shell.model_dump() if shell is not None else None, "tag": said})
+    return f"{said}."
+
+
+def _down(fight: Fight) -> int:
+    """Foes that have fallen so far; one that was talked down has not."""
+    return sum(not f.hits_left and not f.settled for f in fight.foes)
+
+
+def _raise_shell(sim: Simulation, a: Active, gain: int) -> list[str]:
+    """Put up a shell of `gain` HP. The same skill's shell is added to, up to its most; another's is gone."""
+    state = sim.state
+    fight, most, same = state.fight, _most(state, a), _same_shell(state, a)
+    assert fight is not None
+    if gain <= 0:
+        return []
+    if same is not None and same.hp >= most:
+        return [f"{same.name}: the shell stays at {same.hp} HP."]
+    words = []
+    if fight.shell is not None and same is None:
+        words.append(_set_shell(sim, None, f"The {fight.shell.name} shell is gone"))
+    up = Shell(
+        effect=a.effect.id,
+        name=a.effect.name,
+        hp=min(most, (same.hp if same is not None else 0) + gain),
+        max=most,
+        params=a.params,
+        felled=same.felled if same is not None else _down(fight),
+    )
+    return [*words, _set_shell(sim, up, f"{up.name}: {_holds(up)}")]
+
+
+def overfills(state: GameState, data: GameData, skill: Skill | None) -> bool:
+    """Whether a Mend has a use with no wounds: what it heals past full goes to a shell with room."""
+    for a in active(state, data, skill):
+        if a.kind == "shell" and a.params.get("overheal"):
+            same = _same_shell(state, a)
+            return same is None or same.hp < _most(state, a)
+    return False
+
+
+def overfill(sim: Simulation, acts: list[Active], spare: int) -> list[str]:
+    """After a Mend: the `spare` HP it healed past full goes to its `overheal` shell."""
+    return [
+        w for a in acts if a.kind == "shell" and a.params.get("overheal") for w in _raise_shell(sim, a, spare)
+    ]
+
+
+def soak(sim: Simulation, amount: int) -> int:
+    """The shell takes a blow's HP before the character does. Returns what gets through."""
+    shell = sim.state.fight.shell if sim.state.fight is not None else None
+    if shell is None or amount <= 0:
+        return amount
+    taken = min(amount, shell.hp)
+    left = shell.model_copy(update={"hp": shell.hp - taken})
+    if left.hp:
+        _set_shell(sim, left, f"{shell.name}: the shell takes {taken} HP, {left.hp} left")
+    else:
+        _set_shell(sim, None, f"{shell.name}: the shell takes {taken} HP and breaks")
+    return amount - taken
+
+
+def burst(sim: Simulation, shell: Shell, hitters: list[Foe]) -> list[str]:
+    """A shell with a `burst` broke: its condition goes on each foe whose blow was above 0."""
+    put = shell.params.get("burst")
+    if not put:
+        return []
+    name, turns = str(put["condition"]), int(put["exchanges"])
+    said = f"{shell.name}: {name} ({turns})"
+    return [apply_condition(sim, foe, name, turns, tag=said) or "" for foe in hitters]
+
+
+def tend_shell(sim: Simulation) -> None:
+    """At the exchange's end a shell still up gains its `fallen` percent for each foe that fell since it was
+    last counted, then its `regrow` percent, up to its most, while the character is up and a foe stands."""
+    state, fight = sim.state, sim.state.fight
+    if fight is None or fight.shell is None or not fight.standing or state.downed:
+        return
+    fell = _down(fight) - fight.shell.felled
+    for key, times, why in (("fallen", fell, "grows as a foe falls"), ("regrow", 1, "grows back")):
+        shell = fight.shell
+        gain = _part(state, shell.params.get(key, 0)) * times
+        if gain <= 0 or (shell.hp >= shell.max and key == "regrow"):
+            continue
+        up = shell.model_copy(update={"hp": min(shell.max, shell.hp + gain), "felled": shell.felled + fell})
+        fell = 0
+        said = (
+            f"{up.name} {why}: {_holds(up)}"
+            if up.hp > shell.hp
+            else f"{up.name}: the shell stays at {up.hp} HP"
+        )
+        _set_shell(sim, up, said)
+
+
+def shedding(fight: Fight, acts: list[Active], base: int, hits_left: int) -> Active | None:
+    """The `shed` that throws the shell off for its hits on a clean hit that already does `base`; None keeps
+    the shell: none is up, the hit itself does nothing, or the foe needs no more."""
+    if fight.shell is None or not 0 < base < hits_left:
+        return None
+    return next((a for a in acts if a.kind == "shed"), None)
+
+
+def throw_shell(sim: Simulation, a: Active) -> str:
+    fight = sim.state.fight
+    assert fight is not None and fight.shell is not None
+    hits = f"{a.params['hits']} hit{_s(a.params['hits'])}"
+    return _set_shell(sim, None, f"{a.effect.name} throws off the {fight.shell.name} shell for {hits} more")
 
 
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
@@ -860,7 +1027,8 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
     """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow` and `sustain` become timed
-    effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, and a `stance` is taken."""
+    effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a `stance` is taken, and a
+    `shell` goes up."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
@@ -873,6 +1041,8 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
             words.append(_charge(sim, a))
         elif a.kind == "stance":
             words += _take_stance(sim, skill, a)
+        elif a.kind == "shell" and not a.params.get("overheal"):  # That one waits for the heal: `overfill`.
+            words += _raise_shell(sim, a, _part(sim.state, a.params["percent"]))
     return words
 
 

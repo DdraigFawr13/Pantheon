@@ -401,8 +401,13 @@ def bolt_targets(fight: Fight, target: str, count: int) -> list[Foe]:
 
 
 def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
-    """HP a Mend restores: the size's percent of max HP (half on a costly success), times an Oath's
-    `mend_boost` (D-060), never more than the wounds."""
+    """HP a Mend restores: its size, never more than the wounds."""
+    return min(mend_size(sim, skill, outcome), sim.state.wounds)
+
+
+def mend_size(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
+    """HP a Mend is worth, wounds or not: its size's percent of max HP (half on a costly success), times an
+    Oath's `mend_boost` (D-060)."""
     state, data = sim.state, sim.rules.data
     percent = int(size_of(state, data, skill.id)["mend_percent"])
     if state.fight is not None:  # A `mend` bonus (Heal), up to the hard cap (Sizing).
@@ -415,7 +420,7 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     elif outcome not in CLEAN:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
-    return min(math.ceil(state.max_hp * percent / 100) * boost, state.wounds)
+    return math.ceil(state.max_hp * percent / 100) * boost
 
 
 def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:

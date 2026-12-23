@@ -39,7 +39,7 @@ from pantheon.engine.magic import (
     hit_conditions,
     hit_length,
     hits_after_modifiers,
-    mend_heal,
+    mend_size,
     no_blow_words,
     pair_ends,
     rider_effect,
@@ -58,6 +58,7 @@ from pantheon.world.schemas import GameData, Skill
 
 _INJURY_AMOUNT = 10
 _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
+GATHERED = ("count_changed", "shell_changed")  # What the exchange's end tells of the character's own.
 
 
 def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
@@ -232,7 +233,8 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
 
 def _hurt(sim: Simulation, percent: int, reason: str) -> int:
     state = sim.state
-    amount = min(math.ceil(state.max_hp * percent / 100), state.hp)
+    amount = effects.soak(sim, math.ceil(state.max_hp * percent / 100))  # A shell goes first (MP2.S7).
+    amount = min(amount, state.hp)
     if amount and amount >= state.hp and talents.stands_left(state, sim.rules.data):
         # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
         sim.emit("last_stand", {"talent": state.talent, "name": talents.label(state, sim.rules.data)})
@@ -339,6 +341,8 @@ def _end_exchange(
         effects.stance_price(sim)
     fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    if not ended:
+        effects.tend_shell(sim)  # After burning, so what it felled counts (MP2.S7).
     leaps = talent_moves.jumps(sim) if not ended else []
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
@@ -548,22 +552,26 @@ def _spends(
     acts: list[effects.Active],
     hits: int,
     plus: int,
-) -> tuple[int, list[effects.Spend]]:
-    """The hits a clean hit does with every other bonus counted, and what a `release` or the stance then
-    spends for more (MP.S1, MP.S2)."""
+) -> tuple[int, effects.Active | None, list[effects.Spend]]:
+    """The hits a clean hit does with every other bonus counted, and what it gives up for more: the shell, to
+    a `shed` (MP2.S7), then what a `release` or the stance spends (MP.S1, MP.S2)."""
     assert state.fight is not None
     mine = skill_affinities(state, data, skill) if skill is not None else []
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
-    return base, effects.spending(state.fight, skill, acts, base, foe.hits_left)
+    shed = effects.shedding(state.fight, acts, base, foe.hits_left)
+    thrown = base + (int(shed.params["hits"]) if shed is not None else 0)
+    return base, shed, effects.spending(state.fight, skill, acts, thrown, foe.hits_left)
 
 
-def would_spend(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> list[effects.Spend]:
+def would_spend(
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None
+) -> tuple[effects.Active | None, list[effects.Spend]]:
     """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
     plus = effects.extra_hits(acts, effects.facts(data, foe))
-    _, spends = _spends(state, data, foe, skill, acts, hits, plus)
-    return spends
+    _, shed, spends = _spends(state, data, foe, skill, acts, hits, plus)
+    return shed, spends
 
 
 def _attack(
@@ -583,7 +591,10 @@ def _attack(
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     if outcome in CLEAN:
-        base, spends = _spends(state, data, foe, skill, acts, hits, plus)
+        base, shed, spends = _spends(state, data, foe, skill, acts, hits, plus)
+        if shed is not None:
+            melted.append(effects.throw_shell(sim, shed))
+            plus += int(shed.params["hits"])
         for s in spends:
             if s.spent:
                 melted.append(effects.spend(sim, *s))
@@ -674,13 +685,18 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
             if outcome is not Outcome.FAILURE
             else []
         )
-        heal = mend_heal(sim, skill, outcome)
+        worth = mend_size(sim, skill, outcome)
+        heal = min(worth, state.wounds)
+        spare = effects.active(state, data, skill), worth - heal  # Past full: an `overheal` shell (MP2.S7).
+        if not heal and (filled := effects.overfill(sim, *spare)):
+            sim.emit("form_applied", {**applied, "heal": 0})
+            return [*filled, *said]
         if not heal:  # With no wounds it may still be for the companion (D-181).
             helps = outcome in CLEAN and ally_parts.helps(state, data, skill)
             return said if helps else [*said, f"{skill.name} gives nothing."]
         sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name})
         sim.emit("form_applied", {**applied, "heal": heal})
-        return [f"{skill.name} restores {heal} HP.", *said]
+        return [f"{skill.name} restores {heal} HP.", *effects.overfill(sim, *spare), *said]
     foe = foe_of(state.fight, target)
     if outcome not in CLEAN:
         return [f"{skill.name} fails to take hold of {foe.name}."]
@@ -809,7 +825,12 @@ def resolve_exchange(
     percent = percent * (100 - block) // 100
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
+    shell, before = state.fight.shell, len(sim.events)
     damage = _hurt(sim, percent, "blows in the exchange")
+    soaked = [f"{p['tag']}." for t, p in sim.events[before:] if t == "shell_changed"]
+    words += soaked
+    if shell is not None and state.fight.shell is None:
+        words += effects.burst(sim, shell, [f for f in hitters if f.hits_left])
     if state.fight.sustain_used != sustained:
         words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
     if sum(e.kind == "trigger" for e in state.fight.self_effects) < triggers:
@@ -821,6 +842,8 @@ def resolve_exchange(
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
         if ended is None and not state.downed:
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
+    elif soaked:
+        words.append("None of it reaches the character.")
     else:
         words.append("No blow lands on the character." if drawn else "No blow lands.")
     if act == "turn" and outcome in CLEAN and turned is not None:
@@ -839,7 +862,11 @@ def resolve_exchange(
         move,
         skill,
         outcome in CLEAN,
-        move == "guard" and ended is None and bool(hitters) and not damage,
+        move == "guard"
+        and ended is None
+        and bool(hitters)
+        and not damage
+        and not soaked,  # A shell that took a blow is no full stop.
         move == "attack" and bool(dropped) and paying,
     )
     before = len(sim.events)
@@ -860,7 +887,7 @@ def resolve_exchange(
     )
     helped = companion.told(sim.events[before:], hp)
     words += helped.words
-    words += [f"{p['tag']}." for t, p in sim.events[before:] if t == "count_changed"]  # Gathered (MP.S2).
+    words += [f"{p['tag']}." for t, p in sim.events[before:] if t in GATHERED]  # MP.S2, MP2.S7.
     hp += helped.healed
     words += [
         f"{p['name']} is {p['condition']}."

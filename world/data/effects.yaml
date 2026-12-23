@@ -712,3 +712,15 @@
 - {id: own_hold_your_breath, affinity: death, name: Hold Your Breath, kind: stance, params: {sides: [{name: Cold, gives: {defence: 25, attack: -5}, no_heal: true}]}, grows: {}}
 - {id: own_strike_up, affinity: song, name: Strike Up, kind: stance, params: {sides: [{name: March, climbs: {stat: attack, by: 5, to: 15}}, {name: Refrain, climbs: {stat: defence, by: 5, to: 20}}]}, grows: {}}
 - {id: own_go_light, affinity: space, name: Go Light, kind: stance, params: {sides: [{name: Light, gives: {defence: 15, attack: -10}, sure_flee: true}, {name: Heavy, gives: {attack: 5}, strikers: {condition: prone, exchanges: 2}}]}, grows: {}}
+# MP2.S7 (D-198): spare health. A `shell` is a percent of max HP that blows take first, `to` its most: the same skill
+# adds to it, another skill's replaces it. `burst` marks who breaks it; `regrow` and `fallen` add to it; `overheal` fills
+# it with what a Mend heals past full. A `shed` throws it off for its `hits` on a clean hit that has a use for them.
+- {id: own_rimecoat, affinity: frost, name: Rimecoat, kind: shell, params: {percent: 12, burst: {condition: chilled, exchanges: 2}}, grows: {}}
+- {id: own_shed_ice, affinity: frost, name: Shed Ice, kind: shed, params: {hits: 2}, grows: {}}
+- {id: own_shed_ice_2, affinity: frost, name: Shed Ice, kind: condition, params: {condition: chilled, exchanges: 2}, grows: {}}
+- {id: own_layer_on, affinity: iron, name: Layer On, kind: shell, params: {percent: 8, to: 24}, grows: {}}
+- {id: own_burst_the_buckles, affinity: iron, name: Burst the Buckles, kind: shed, params: {hits: 2}, grows: {}}
+- {id: own_new_bark, affinity: growth, name: New Bark, kind: shell, params: {percent: 10, regrow: 3}, grows: {}}
+- {id: own_overfull, affinity: life, name: Overfull, kind: shell, params: {overheal: 1, to: 20}, grows: {}}
+- {id: own_gather_bones, affinity: death, name: Gather Bones, kind: shell, params: {percent: 8, to: 24, fallen: 8}, grows: {}}
+- {id: own_rattle, affinity: death, name: Rattle, kind: shed, params: {hits: 2}, grows: {}}

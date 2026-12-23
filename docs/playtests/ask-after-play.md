@@ -26,6 +26,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP2.S4 Flame, Mind and Song** (D-198): do these kits feel different from each other and from the old skills? Furnace, Nightmare-weaver and Versemaker all build a count behind a guard and throw it: do they feel like one kit with three names? Does putting a foe to sleep with Hush Now make a fight dull?
 - **MP2.S5 Binding, Space, Blood** (D-198): do the kits feel different from each other? Is Seal-setter so safe that fights drag? Is choosing Blood, Space or Binding better than rolling the second affinity?
 - **MP2.S6 Stances that do more** (D-198): is Living Torch too strong, since being Lit costs little in a short fight? Is it clear what the Cold stops (every kind of healing)? Do you turn a stance over in a fight, or set it once and forget it?
+- **MP2.S7 Spare health** (D-198): do Rimecoat and New Bark feel worth their turn, since their shells are small? Is it a real choice to throw a shell or keep it? Is it clear that another skill's shell replaces the one you wear?
 
 ## Check in the saves, not with the owner
 
