@@ -1299,3 +1299,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **Old kits:** Space today, both Blink-fighters and both Illusionists moved by at most 2 points of wins. The rules did not cause it: with the six skills taken out, the three of them checked at 60 seeds (Space today, and Blink-fighter and Illusionist with Common skills) score exactly as before. A longer skill list changes the offers drawn while the character is built, on the same dice a confused foe's stray blow uses.
   - **The Talents** (200 seeds) and **Seer** (25 seeds, before and after): every row is the same; no Talent wins too much. The Talents are graded on older skills, not on these kits.
   - **Saves** (copies): all four load and replay the same.
+
+## D-199 Affinities of their own, and joined skills
+
+- **Status:** Proposed (round `questions-affinity-own-1`, form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Spec `docs/specs/affinity-own.md`. MP2.S12 (the changing ground, D-198) is held until it is answered.
+- **Proposed:** (1) One thing for each affinity that no other has, with 32 new skills; the counts that exist take the new rules. (2) 19 joined skills, each needing two affinities. (3) Nine Talents that bend them. (4) No automatic reactions beyond `shatter` and `conduct`.
+- **Why:** the owner, 2026-12-23: resource skills "unique to the affinities", "combination style abilities", and, like The Path of Ascension, "everyone has some sort of uniqueness". Our counts all fill to 3 and are thrown for a hit each, so they play alike. Fights are too short for automatic reactions (measured in the spec).

@@ -1,0 +1,60 @@
+no condition on lifesear
+no condition on y_ghost_touch
+flame: Heat -none            1.24   6.2 0.00 0.03 | 100% 100%  98%  
+flame: Heat -start           1.64   6.2 0.00 0.03 | 100% 100%  99%  
+flame: Heat -badluck         1.51   6.2 0.00 0.03 | 100% 100% 100%  
+flame: Heat -empty           1.29   7.2 0.00 0.08 | 100% 100% 100%  
+flame: Heat -wrongway        1.19   6.2 0.00 0.03 | 100% 100%  98%  
+frost: Icicles -none         0.84  18.1 0.92 3.02 | 100% 100%  93%  OVER control
+frost: Icicles -start        1.09  18.7 0.96 3.71 | 100% 100%  98%  OVER control
+frost: Icicles -badluck      1.01  18.1 0.98 3.02 | 100% 100% 100%  OVER control
+frost: Icicles -empty        0.86  18.1 0.93 3.02 | 100% 100%  96%  OVER control
+frost: Icicles -wrongway     0.84  18.1 0.92 3.02 | 100% 100%  93%  OVER control
+storm: Charge -none          0.71  16.1 0.65 2.59 | 100%  94%  90%  OVER control
+storm: Charge -start         0.71  16.1 0.71 2.59 | 100%  96%  94%  OVER control
+storm: Charge -badluck       0.71  16.1 0.68 2.59 | 100%  95%  96%  OVER control
+storm: Charge -empty         0.79  18.8 0.66 3.39 | 100% 100%  98%  OVER control
+storm: Charge -wrongway      0.71  16.1 0.65 2.59 | 100%  94%  90%  OVER control
+wind: Height -none           0.85   4.9 0.02 0.00 | 100%  95%  96%  
+wind: Height -start          0.90   4.9 0.01 0.00 | 100%  95%  96%  
+wind: Height -badluck        0.89   4.9 0.01 0.00 | 100%  95%  96%  
+wind: Height -empty          0.85   6.0 0.02 0.02 | 100%  99%  96%  
+wind: Height -wrongway       0.74   4.9 0.03 0.00 | 100%  95%  95%  
+iron: Blades -none           1.03   6.1 0.00 0.03 | 100%  88%  88%  
+iron: Blades -start          1.58   6.1 0.00 0.03 | 100%  88%  92%  
+iron: Blades -badluck        1.23   6.1 0.00 0.03 | 100%  88%  90%  
+iron: Blades -empty          1.03   6.1 0.00 0.03 | 100%  88%  88%  
+iron: Blades -wrongway       0.99   6.1 0.00 0.03 | 100%  88%  88%  
+beast: Frenzy -none          1.24   4.8 0.00 0.00 | 100% 100%  86%  
+beast: Frenzy -start         1.51   4.8 0.00 0.00 | 100% 100%  92%  
+beast: Frenzy -badluck       1.52   4.8 0.00 0.00 | 100% 100%  96%  
+beast: Frenzy -empty         1.30   6.0 0.00 0.02 | 100% 100%  92%  
+beast: Frenzy -wrongway      1.01   4.8 0.00 0.00 | 100% 100%  86%  
+shadow: Quiet -none          0.89   7.1 0.44 0.03 | 100% 100%  91%  
+shadow: Quiet -start         0.93   7.1 0.42 0.03 | 100% 100%  93%  
+shadow: Quiet -badluck       0.90   7.1 0.44 0.03 | 100% 100%  92%  
+shadow: Quiet -empty         0.98   7.5 0.44 0.05 | 100% 100%  94%  
+shadow: Quiet -wrongway      0.89   7.1 0.43 0.03 | 100% 100%  91%  
+life: Heartbeat -none        0.56   6.1 0.00 0.03 | 100%  84%  81%  
+life: Heartbeat -start       0.66   6.1 0.00 0.03 | 100%  84%  82%  
+life: Heartbeat -badluck     0.63   6.1 0.00 0.03 | 100%  84%  83%  
+life: Heartbeat -empty       0.58   7.1 0.00 0.07 | 100%  95%  84%  
+life: Heartbeat -wrongway    0.47   6.1 0.00 0.03 | 100%  84%  76%  
+death: Last breaths -none    0.97   4.8 0.30 0.00 | 100% 100%  84%  
+death: Last breaths -start   1.03   4.8 0.23 0.00 | 100% 100%  86%  
+death: Last breaths -badluck 1.06   4.8 0.26 0.00 | 100% 100%  93%  
+death: Last breaths -empty   1.02   6.0 0.31 0.02 | 100% 100%  92%  
+death: Last breaths -wrongway 0.88   4.8 0.30 0.00 | 100% 100%  82%  
+song: Verses -none           0.77   6.1 0.00 0.03 | 100%  85%  90%  
+song: Verses -start          1.06   6.1 0.00 0.03 | 100%  93%  93%  
+song: Verses -badluck        0.99   6.1 0.00 0.03 | 100%  87%  92%  
+song: Verses -empty          0.80   6.3 0.00 0.03 | 100%  88%  90%  
+song: Verses -wrongway       0.77   6.1 0.00 0.03 | 100%  85%  90%  
+iron kit with frost -none    1.00   6.1 0.00 0.03 | 100%  88%  88%  
+iron kit with frost -bothhands 1.00   6.1 0.00 0.03 | 100%  88%  88%  
+death kit with mind -none    0.77   4.8 0.01 0.00 | 100% 100%  79%  
+death kit with mind -bothhands 0.96   4.8 0.02 0.00 | 100% 100%  83%  
+song kit with light -none    0.73   6.1 0.18 0.03 | 100%  85%  80%  
+song kit with light -bothhands 0.81   6.1 0.16 0.03 | 100%  85%  84%  
+storm kit with tide -none    0.71  16.1 0.66 2.59 | 100%  94%  79%  OVER control
+storm kit with tide -bothhands 0.71  16.1 0.68 2.59 | 100%  94%  86%  OVER control

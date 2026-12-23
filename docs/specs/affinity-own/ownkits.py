@@ -1,0 +1,126 @@
+"""PROTOTYPE kits for the affinities' own things and finishers. PYTHONPATH=src python ownkits.py <runs> own|pair [filter ...]"""
+import sys
+sys.path[:0]=['scripts','src','docs/specs/play-types-2']
+import balance_kits as K; ORIG=K.KITS
+import kits2 as B, balance_sim as bench
+from balance_kits import Kit,_first,_heavy,_guard,_hit
+from pantheon.engine import own, effects
+from concurrent.futures import ProcessPoolExecutor
+F=lambda s:s.state.fight
+C=lambda s,k:F(s).counts.get(k,0)
+has=lambda c:(lambda s:_first(s).conditions.get(c,0)>0)
+need=lambda s:_first(s).hits_left
+def flee(k,x): return {'move':'flee','stat':k,'skill':x}
+def R(*rules,ward=(),heavy=()):
+    """rules: skill or (test, skill), best first. ward: heavy blow answers (test, skill)|skill. Moves by form."""
+    def mv(sim,k,x):
+        if x=='guard': return {'move':'guard','stat':k}
+        fo=next(s.form for s in sim.rules.data.skills if s.id==x)
+        return flee(k,x) if fo=='move' else _guard(k,x) if fo in('ward','guard') else _hit(sim,k,x)
+    def pol(sim,k,mode):
+        out=[]; forms={s.id:s.form for s in sim.rules.data.skills}
+        ok=lambda r:(r[0](sim),r[1]) if isinstance(r,tuple) else (True,r)
+        if mode=='defend' or (mode=='fight' and _heavy(sim)):
+            for r in ward:
+                y,x=ok(r)
+                if y: out.append(mv(sim,k,x))
+            if mode=='defend': return out
+        for r in rules:
+            y,x=ok(r)
+            if y: out.append(mv(sim,k,x))
+        return out
+    return pol
+more=lambda c,n=1:(lambda s:C(s,c)>=n)
+less=lambda c,n:(lambda s:C(s,c)<n)
+fin=lambda c,base=1:(lambda s:C(s,c)>=1 and C(s,c)+base>=need(s))   # enough to finish it
+hurt=lambda p:(lambda s:s.state.hp*100<p*s.state.max_hp)
+crowd=lambda s:len(F(s).standing)>1
+A=lambda *t:(lambda s:all(x(s) for x in t))
+N=lambda t:(lambda s:not t(s))
+OWNK=[
+('flame','Heat','intellect',('cinder_shot','ember_mantle','flashover'),R((A(more('heat',2),lambda s:need(s)>1 or crowd(s)),'flashover'),'cinder_shot',ward=('ember_mantle',))),
+('frost','Icicles','intellect',('rime_dart','grow_a_fang','all_teeth','break_it'),R((A(fin('icicle')),'all_teeth'),'rime_dart',(less('icicle',1),'grow_a_fang'),ward=((more('icicle'),'break_it'),'grow_a_fang'))),
+('storm','Charge','agility',('spark_bolt','static_skin','hop_spark'),R((A(more('static',1),lambda s:not F(s).extra_move and C(s,'static')<3),'hop_spark'),'spark_bolt',ward=((more('static'),'hop_spark'),'static_skin'))),
+('tide','Gathered water','intellect',('water_lash','drink_flood','floodmark'),R((A(fin('tide')),'floodmark'),(A(more('tide',2),hurt(60)),'drink_flood'),'water_lash',ward=((more('tide',1),'drink_flood'),))),
+('wind','Height','agility',('hard_gust','leave_the_ground','stoop','sky_down'),R((lambda s:effects.stance_of(F(s)) is None,'leave_the_ground'),(A(fin('height')),'stoop'),(A(more('height'),lambda s:not has('prone')(s)),'sky_down'),'hard_gust',ward=('guard',))),
+('stone','Rooted','vigor',('rock_fist','bedrock','long_coming'),R((more('_guards'),'long_coming'),'rock_fist','long_coming',ward=('bedrock',))),
+('iron','Blades','vigor',('tempered_edge','hanging_knife','send_them_all','call_home'),R((more('_thrown'),'call_home'),(fin('blade'),'send_them_all'),(A(less('blade',1),lambda s:need(s)>1),'hanging_knife'),'tempered_edge','call_home',ward=('hanging_knife',))),
+('growth','Rings','presence',('thorn_spray','put_roots','full_bloom'),R((N(more('_roots')),'put_roots'),(lambda s:C(s,'ring')>=2 and 1+C(s,'ring')//2>=need(s),'full_bloom'),'thorn_spray',ward=((N(more('_roots')),'put_roots'),(more('ring',2),'full_bloom')))),
+('beast','Frenzy','vigor',('rending_claws','worry_at','pull_down'),R((A(more('frenzy',2),lambda s:need(s)>1),'pull_down'),'worry_at','rending_claws')),
+('light','Guilt','resolve',('glare','weigh_them','verdict'),R((lambda s:C(s,'_named:'+_first(s).id) and 1+C(s,'guilt')>=need(s),'verdict'),(A(lambda s:not any(C(s,'_named:'+x.id) for x in F(s).standing),lambda s:need(s)>1),'weigh_them'),'glare','verdict',ward=('weigh_them',))),
+('shadow','Quiet','agility',('pinch_of_night','quiet_feet','out_nowhere'),R((lambda s:C(s,'quiet')+1>=need(s),'out_nowhere'),'pinch_of_night','out_nowhere',ward=('quiet_feet',))),
+('life','Heartbeat','resolve',('lifesear','keep_beat','strong_heart'),R((A(fin('beat')),'strong_heart'),(lambda s:C(s,'_beatlast')==1 and C(s,'beat')<2,'keep_beat'),'lifesear','strong_heart',ward=('keep_beat',))),
+('death','Last breaths','resolve',('last_gasp','borrowed_air','exhale'),R((A(more('breath',2),hurt(60)),'borrowed_air'),(A(fin('breath')),'exhale'),'last_gasp','exhale',ward=((more('breath',2),'borrowed_air'),))),
+('mind','A thought','intellect',('dread_word','small_thought','let_grow'),R((lambda s:not C(s,'_th:'+_first(s).id) and need(s)>1,'small_thought'),(lambda s:crowd(s) and not all(C(s,'_th:'+x.id) for x in F(s).standing),'let_grow'),'dread_word','small_thought',ward=('let_grow',))),
+('song','Verses','presence',('cracking_note','steady_note','bring_it_home','round_room'),R((A(more('verse',2),crowd),'round_room'),(fin('verse'),'bring_it_home'),'cracking_note','bring_it_home',ward=('steady_note',))),
+('blood','Debt','vigor',('paper_cuts','red_loan','collect'),R((lambda s:C(s,'_owed') and has('bleeding')(s),'collect'),(A(N(more('_owed')),lambda s:not hurt(40)(s) and need(s)>1),'red_loan'),'paper_cuts','collect')),
+('binding','Knots','intellect',('loose_end','pull_thread','debt_ward'),R((lambda s:1+min(3,sum(v>0 for v in _first(s).conditions.values()))>=need(s)>1,'pull_thread'),'loose_end','pull_thread',ward=('debt_ward',))),
+('spirit','The circle','resolve',('y_ghost_touch','open_circle','ask_again'),R((N(more('_guest')),'open_circle'),'y_ghost_touch',ward=((A(more('_guest'),hurt(80)),'ask_again'),))),
+('space','Saved moments','agility',('rend','fold_moment','spend_moment'),R((A(more('fold'),lambda s:not F(s).extra_move),'spend_moment'),'rend',ward=('fold_moment',))),
+]
+
+TOD={k.affinity:k for k in ORIG if k.today}
+BASIC={a:(k.skills[0],k.stat) for a,k in TOD.items()}
+MARK={'flame':('hard_gust' ,)}
+import yaml
+SK={s['id']:s for s in yaml.safe_load(open('world/data/skills.yaml'))}
+EF={e['id']:e for e in yaml.safe_load(open('world/data/effects.yaml'))}
+def cond(i): return next((EF[e]['params'].get('condition') for e in SK[i].get('effects',()) if EF[e]['kind']=='condition'),None)
+# marker skills: (skill, condition) that another affinity leaves
+PAIRS=[('storm','frost'),('storm','flame'),('wind','shadow'),('wind','growth'),('frost','death'),('tide','life'),('life','tide'),('stone','growth'),('iron','binding'),('beast','blood'),('beast','spirit'),('light','mind'),('shadow','flame'),('space','binding'),('mind','flame'),('song','flame'),('spirit','flame'),('death','flame'),('blood','flame'),('growth','flame'),('flame','frost'),('binding','death')]
+MK={'frost':'rime_dart','flame':'tinderline','shadow':'something_behind_you','growth':'thorn_spray','death':'grey_touch','life':'lifesear','tide':'water_lash','binding':'loose_end','blood':'paper_cuts','spirit':'y_ghost_touch','mind':'dread_word'}
+RK=[]
+for a,k in TOD.items(): RK.append(('own',Kit(a.upper()+' today',a,k.skills,k.policy,'',stat=k.stat,today=True)))
+for a,n,st,sk,p in OWNK: RK.append(('own',Kit(a+': '+n,a,sk,p,'',stat=TOD[a].stat)))
+def ownmark(sim): 
+    f=_first(sim); return any(v>0 for v in f.conditions.values())
+for a,b in PAIRS:
+    m=MK[b]; h=BASIC[a][0]; c=cond(m)
+    if c is None: print('no condition on',m,file=sys.stderr); continue
+    for on in (0,1):
+        # mark first, then finish while the mark is fresh
+        test=(lambda s,on=on,c=c: _first(s).conditions.get(c,0)>0 and (C(s,f"_s:{_first(s).id}:{c}") or C(s,'_x')))
+        RK.append(('pair',Kit(f"{b}>{a} {'finisher' if on else 'off'}",a+('' if on else '!'),(m,h),R((has(c),h),m,h),'',stat=BASIC[a][1])))
+JP=[('wind','shadow','j_lights'),('wind','growth','j_seeds'),('storm','frost','j_cold_snap'),('storm','tide','j_pool'),('flame','iron','j_forge'),('flame','stone','j_molten'),('frost','death','j_ground'),('tide','life','j_rain'),('stone','growth','j_roots'),('iron','binding','j_chain'),('beast','blood','j_smell'),('beast','spirit','j_pack'),('light','mind','j_mirror'),('light','life','j_morning'),('shadow','space','j_shadow_door'),('space','binding','j_same_spot'),('mind','song','j_earworm'),('song','spirit','j_choir'),('death','blood','j_owed')]
+ready=lambda x:(lambda s:True)
+EARLY={'j_forge':N(has('sundered')),'j_ground':A(N(has('held')),lambda s:need(s)>1),'j_cold_snap':lambda s:has('chilled')(s) or has('held')(s),'j_smell':has('bleeding'),'j_owed':lambda s:need(s)==1,'j_earworm':lambda s:need(s)>1 and not C(s,'_worm:'+_first(s).id),'j_pack':lambda s:not C(s,'_pack') and need(s)>1,'j_choir':lambda s:not C(s,'_choir') and need(s)>1,'j_chain':lambda s:need(s)>1 or crowd(s),'j_seeds':crowd}
+WARD={'j_lights','j_molten','j_rain','j_roots','j_morning'}
+for a,b,j in JP:
+    x,y=BASIC[a][0],BASIC[b][0]; st=BASIC[a][1]
+    base=((A(N(lambda s:any(v>0 for v in _first(s).conditions.values())),lambda s:need(s)>1),y),x,y)
+    RK.append(('join',Kit(f"{a}+{b} without",j,(x,y),R(*base),'',stat=st,today=True)))
+    r=base if j in WARD else ((EARLY.get(j,lambda s:need(s)>1),j),*base)
+    if j in('j_rain','j_morning'): r=((hurt(45),j),*base)
+    RK.append(('join',Kit(f"{a}+{b} {j}",j,(x,y,j),R(*r,ward=((j,) if j in WARD else (j,) if j=='j_shadow_door' else ())),'',stat=st)))
+TL=['start','badluck','empty','wrongway']
+for q,k in list(RK):
+    if q=='own' and not k.today and any(k.name.endswith(z) for z in('Heat','Icicles','Charge','Height','Blades','Frenzy','Quiet','breaths','Verses','Heartbeat')):
+        RK.append(('tal',Kit(k.name+' -none',k.affinity,k.skills,k.policy,'',stat=k.stat)))
+        for t_ in TL: RK.append(('tal',Kit(k.name+' -'+t_,k.affinity,k.skills,k.policy,'',stat=k.stat)))
+for a,b in (('iron','frost'),('death','mind'),('song','light'),('storm','tide')):
+    k=next(k for q,k in RK if q=='own' and k.affinity==a and not k.today)
+    # opens with the other affinity's attack, then plays its own kit
+    def pp(sim,st,mode,k=k,b=b,a=a): return [*([_hit(sim,st,BASIC[b][0])] if mode!='defend' and C(sim,own.COUNT[a])<1 and need(sim)>1 else []),*k.policy(sim,st,mode)]
+    for t_ in ('none','bothhands'): RK.append(('tal',Kit(f'{a} kit with {b} -{t_}',a,(*k.skills,BASIC[b][0]),pp,'',stat=k.stat)))
+from pantheon.engine.timeline import Simulation
+_emit=Simulation.emit
+def _e(self,k,*a,**kw):
+    o=_emit(self,k,*a,**kw)
+    pass
+    return o
+Simulation.emit=_e
+_r=None
+def one(a):
+    global _r
+    if _r is None: _r=bench.load_rules()
+    i,runs=a; k=RK[i][1]; own.FIN=k.name.endswith('finisher'); own.settal(k.name.split(' -')[1].replace('none','') or None if ' -' in k.name else None); return K.measure(_r,k,runs)
+if __name__=='__main__':
+    runs=int(sys.argv[1]); kind=sys.argv[2]; only=sys.argv[3:]
+    idx=[i for i,(q,k) in enumerate(RK) if q==kind and (not only or k.affinity.strip('!') in only)]
+    idx.sort(key=lambda i:(RK[i][1].affinity.strip('!'),i)) if kind=='own' else None
+    with ProcessPoolExecutor(4) as p: rows=dict(zip(idx,p.map(one,[(i,runs) for i in idx])))
+    today={RK[i][1].affinity:rows[i] for i in idx if RK[i][1].today}
+    for i in idx:
+        r,k=rows[i],RK[i][1]; pr=K.problems(k,r,today[k.affinity]) if kind in('own','join') and not k.today else []
+        over=[c for c,b in (('offense',2*1.325),('defense',2*10.905),('control',2*.2678),('sustain',2*1.9949)) if r[c]>b]
+        print(f"{k.name:28} {r['offense']:.2f} {r['defense']:5.1f} {r['control']:.2f} {r['sustain']:.2f} | "+' '.join(f'{r[f]:4.0%}' for f in K.FIGHTS),'; '.join(pr),('OVER '+','.join(over)) if over else '',flush=True)
