@@ -243,9 +243,16 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     return percent
 
 
-def _hurt(sim: Simulation, percent: int, reason: str) -> int:
+def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:
+    """The blows land. A `hold` keeps their harm for later (MP2.S10), else a shell goes first (MP2.S7).
+    Returns the HP lost, and the words for what is held."""
+    amount, held = effects.withhold(sim, math.ceil(sim.state.max_hp * percent / 100))
+    return _lose(sim, effects.soak(sim, amount), "exchange", reason), held
+
+
+def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
+    """HP lost to blows, or to held harm as it comes off: what saves from a Down is tried first."""
     state = sim.state
-    amount = effects.soak(sim, math.ceil(state.max_hp * percent / 100))  # A shell goes first (MP2.S7).
     amount = min(amount, state.hp)
     if amount and amount >= state.hp and talents.stands_left(state, sim.rules.data):
         # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
@@ -262,9 +269,7 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> int:
     if amount and amount >= state.hp:
         amount = effects.downed_by(sim, amount)  # A `downed` trigger (D-128), after Unfallen and Sustain.
     if amount:
-        sim.emit(
-            "effect_applied", {"kind": "damage", "amount": amount, "source": "exchange", "reason": reason}
-        )
+        sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": source, "reason": reason})
     if amount and state.hp == 0:
         sim.emit("downed", {"reason": reason})
         effects.stance_falls(sim)
@@ -348,11 +353,14 @@ def _end_exchange(
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.land_due(sim) if not ended else 0  # What waited for this turn (MP2.S9).
+    if not ended and state.fight.standing:  # If the fight is won, `pay_debts` takes it, never the last HP.
+        _lose(sim, effects.harm_due(sim), effects.HARM, "held harm")  # MP2.S10.
     effects.share(sim, begun)  # What the character's effects just put on a tied foe (MP2.S8).
     dropped += effects.summoned(sim) if not ended else 0
     if not ended:
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
         effects.gather(sim)  # Low Water (MP.S2).
+        effects.scar(sim, hurt)  # MP2.S10.
         own.end(sim, act, hurt)  # Each affinity's own thing (MP3).
     regrown = effects.regrow(sim) if not ended else 0
     if not ended:
@@ -729,11 +737,15 @@ def _hasten(sim: Simulation, acts: list[effects.Active]) -> tuple[int, list[str]
 
 
 def landed_words(events: Sequence[tuple[str, dict[str, Any]]], foes: dict[str, Foe]) -> list[str]:
-    """What effects that waited did in these events (MP2.S9)."""
+    """What effects that waited did in these events (MP2.S9), and held harm as it came off (MP2.S10)."""
     words = []
     for type_, p in events:
         if type_ == "self_effect_ended" and p.get("landed"):
             words.append(f"{p['tag']}.")
+        elif type_ in ("last_stand", "sustain_used") or p.get("saved"):
+            words.append(f"{p['name']} keeps the held harm from bringing the character down.")
+        elif p.get("source") == effects.HARM:
+            words.append(f"Held harm costs the character {p['amount']} HP.")
         elif p.get("source") != effects.LATER:
             continue
         elif type_ == "effect_applied" and p["kind"] == "heal":
@@ -950,7 +962,8 @@ def resolve_exchange(
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     shell, before = state.fight.shell, len(sim.events)
-    damage = _hurt(sim, percent, "blows in the exchange")
+    damage, held = _hurt(sim, percent, "blows in the exchange")
+    words.append(held)
     soaked = [f"{p['tag']}." for t, p in sim.events[before:] if t == "shell_changed"]
     words += soaked
     if shell is not None and state.fight.shell is None:
@@ -966,7 +979,7 @@ def resolve_exchange(
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
         if ended is None and not state.downed:
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
-    elif soaked:
+    elif soaked or held:
         words.append("None of it reaches the character.")
     else:
         words.append("No blow lands on the character." if drawn else "No blow lands.")
@@ -990,7 +1003,8 @@ def resolve_exchange(
         and ended is None
         and bool(hitters or met)
         and not damage
-        and not soaked,  # A shell that took a blow is no full stop.
+        and not soaked
+        and not held,  # A shell that took a blow, or harm that is held, is no full stop.
         move == "attack" and bool(dropped) and paying,
     )
     words += effects.share(sim, begun)
@@ -1060,8 +1074,9 @@ def resolve_exchange(
 
 
 def _by_later(events: Sequence[tuple[str, dict[str, Any]]]) -> int:
-    """HP that effects which waited gave back in these events, less what they took."""
-    found = [p for t, p in events if t == "effect_applied" and p["source"] == effects.LATER]
+    """HP that effects which waited gave back in these events, less what they and held harm took."""
+    late = (effects.LATER, effects.HARM)
+    found = [p for t, p in events if t == "effect_applied" and p["source"] in late]
     return sum(p["amount"] if p["kind"] == "heal" else -p["amount"] for p in found)
 
 

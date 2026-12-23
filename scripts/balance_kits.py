@@ -492,6 +492,52 @@ def _exiler(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [*(away if worth else []), _hit(sim, stat, "rend")]
 
 
+def _rewinding(*wards: str, undo: bool = True) -> Callable[[Simulation, str, str], list[Move]]:
+    """Spread the Pain for a heavy blow, or else the `wards`; with `undo`, Turn Back Time once a turn has cost
+    15 % HP or more (MP2.S10)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        lost = min(fight.lost_last, sim.state.wounds) * 100 >= sim.state.max_hp * 15
+        found = [_guard(stat, "turn_back_time")] if undo and lost and not fight.undone else []
+        if mode == "defend" or (mode == "fight" and _heavy(sim)):
+            found += [_guard(stat, w) for w in ("spread_the_pain", *wards)]
+        return found if mode == "defend" else [*found, _hit(sim, stat, "rend")]
+
+    return moves
+
+
+def _bearing(*wards: str, ease: bool = True) -> Callable[[Simulation, str, str], list[Move]]:
+    """Take Their Pain for a heavy blow, or else the `wards`; with `ease`, Ease the Pain first while 10 % HP
+    or more is held (MP2.S10)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        much = sum(fight.harm) * 100 >= sim.state.max_hp * 10
+        found = [_guard(stat, "ease_the_pain")] if ease and much else []
+        if mode == "defend" or (mode == "fight" and _heavy(sim)):
+            found += [_guard(stat, w) for w in ("take_their_pain", *wards)]
+        return found if mode == "defend" else [*found, _hit(sim, stat, "lifesear")]
+
+    return moves
+
+
+def _scarred(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Gather Scars for the first heavy blow, Thick Blood for the others; Avenge Scars once there are as many
+    as the foe needs, Bloodletting Cut between (MP2.S10)."""
+    fight = sim.state.fight
+    assert fight is not None
+    up = any(e.kind == "charge" for e in fight.self_effects)
+    gather, ward = _guard(stat, "gather_scars"), _guard(stat, "thick_blood")
+    if mode == "defend" or (mode == "fight" and _heavy(sim)):
+        return [ward, gather] if up else [gather]
+    held = fight.counts.get("scar", 0)
+    enough = held and held >= min(3, _first(sim).hits_left - 1) > 0
+    return [*([_hit(sim, stat, "avenge_scars")] if enough else []), _hit(sim, stat, "bloodletting_cut")]
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -893,6 +939,20 @@ KITS = (
         "Exile on a foe with three hits or more that shows a strike, Strike the Fallen while it is down, "
         "Crooked Space for another's heavy blow, Rend between, and a plain guard while none is in reach",
         stat="agility"),
+    # MP2.S10 (D-198): holding harm.
+    Kit("Rewinder", "space", ("rend", "spread_the_pain", "turn_back_time"), _rewinding(),
+        "Rend, Spread the Pain for a heavy blow, and Turn Back Time after a turn that cost 15 % HP or more",
+        stat="agility"),
+    Kit("Rewinder, Common", "space", ("rend", "spread_the_pain"), _rewinding(undo=False),
+        "Rend, and Spread the Pain for a heavy blow", stat="agility"),
+    Kit("Burden-bearer", "life", ("lifesear", "take_their_pain", "ease_the_pain"), _bearing(),
+        "Lifesear, Take Their Pain for a heavy blow, and Ease the Pain while 10 % HP or more is held",
+        stat="resolve"),
+    Kit("Burden-bearer, Common", "life", ("lifesear", "take_their_pain"), _bearing(ease=False),
+        "Lifesear, and Take Their Pain for a heavy blow", stat="resolve"),
+    Kit("Scarred", "blood", ("bloodletting_cut", "gather_scars", "avenge_scars", "thick_blood"), _scarred,
+        "Bloodletting Cut, Avenge Scars once there are as many as the foe needs, Gather Scars for the first "
+        "heavy blow and Thick Blood for the others", stat="vigor"),
 )  # fmt: skip
 
 

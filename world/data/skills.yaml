@@ -1041,5 +1041,12 @@
 - {id: pass_the_debt, name: Pass the Debt, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit; a debt you have waiting becomes the foe's: +2 hits, and you pay nothing", effects: [own_pass_the_debt]}
 - {id: exile, name: Exile, affinity: space, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], fx: "The foe is out of the world, 2 turns: it cannot act or be hit; it comes back on its back, 2 turns", effects: [own_exile]}
 - {id: strike_the_fallen, name: Strike the Fallen, affinity: space, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a foe that is down on the ground", effects: [own_strike_the_fallen]}
+# MP2.S10 (D-198; docs/specs/play-types-2.md, Part B): holding harm; no class lists them.
+- {id: spread_the_pain, name: Spread the Pain, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], fx: "Guard; the harm of this turn comes off over the next 3", effects: [own_spread_the_pain]}
+- {id: turn_back_time, name: Turn Back Time, affinity: space, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], fx: "Guard, and get back the HP the last turn cost you, once a fight", effects: [own_turn_back_time]}
+- {id: take_their_pain, name: Take Their Pain, affinity: life, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Guard; your companion's harm this turn is yours instead, and all of it comes off over the next 3 turns", effects: [own_take_their_pain]}
+- {id: ease_the_pain, name: Ease the Pain, affinity: life, form: guard, rarity: uncommon, pool: stamina, cost: 8, cooldown: 2, classes: [], fx: "Guard; half of the harm still held is gone", effects: [own_ease_the_pain]}
+- {id: gather_scars, name: Gather Scars, affinity: blood, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard; for the fight, each turn a blow hurts you adds a scar, to 3", effects: [own_gather_scars]}
+- {id: avenge_scars, name: Avenge Scars, affinity: blood, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit, +1 hit for each scar you need", effects: [own_avenge_scars]}
 # MP3.S1 (D-199; docs/specs/affinity-own.md): Wind's own thing, momentum; for the affinity rules only.
 - {id: crashing_winds, name: Crashing Winds, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends all your momentum for +1 hit, and every foe falls, 2 turns", effects: [own_crashing_winds]}

@@ -49,6 +49,7 @@ skills:
   x_marshal_resupply: {story: "restores stamina and arrows, which a companion does not have"}
   y_work_song: {story: "used outside fights"}
   x_marshal_banner: {story: "guards against conditions, which a companion does not have"}
+  take_their_pain: {story: "its own effect takes their blows (kind `hold`, MP2.S10)"}
   x_votary_purify: {story: "ends conditions, which a companion does not have"}
   x_sellsword_watchful: {story: "a companion is never ambushed"}
   x_oathknight_righteous_fury: {story: "it pays the character, not the companion"}
