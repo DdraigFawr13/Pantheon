@@ -140,7 +140,7 @@ The owner lifted the wait on 2026-12-23 (D-198; spec `docs/specs/play-types-2.md
 Approved 2026-12-23 (D-199; spec `docs/specs/affinity-own.md`):
 
 - S1 the shared module and Wind (momentum; built 2026-12-23).
-- S2 paths: opening, carrying two, swapping at a full rest; Shadow, and Wind's second path.
+- S2 paths: opening, carrying two, swapping at a full rest; Shadow, and Wind's second path (built 2026-12-23).
 - S3 Storm and Frost; S4 Growth and Water; S5 Flame and Iron; S6 Stone, Beast, Life; S7 Light and Mind; S8 Death and Blood; S9 Binding and Song; S10 Spirit and Space. Any two at once after S2.
 - S11 joined skills, the first 19; S12 the other 20; S13 nine Talents. MP2.S12 (the ground) follows S11.
 

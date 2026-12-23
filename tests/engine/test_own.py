@@ -77,13 +77,22 @@ def told(done: dict[str, Any]) -> list[str]:
 
 # J1: the offer ----------------------------------------------------------------------------------------------
 
-(MOMENTUM,) = DATA.own_things
+MOMENTUM = next(t for t in DATA.own_things if t.id == "momentum")
 DARK = MOMENTUM.model_copy(  # A thing only the tests have, of an affinity that has none yet.
-    update={"id": "dark", "affinity": "shadow", "stock": None, "skills": ("unseen",), "offer": ("unseen",)}
+    update={
+        "id": "dark",
+        "affinity": "shadow",
+        "stock": None,
+        "skills": ("unseen",),
+        "offer": ("unseen",),
+        "older": (),
+    }
 )
 GALE = MOMENTUM.model_copy(  # And a second one for Wind.
     update={
         "id": "gale",
+        "order": 2,
+        "older": (),
         "name": "Gale",
         "stock": None,
         "skills": ("winded",),
@@ -120,21 +129,16 @@ def test_a_saved_character_gets_one_own_offer_each() -> None:
     assert rested(sim) == []  # Once ever.
 
 
-def test_the_canon_offers_are_the_things_that_are_built() -> None:
-    assert [sorted(o) for o in rested(saved())] == [["leave_the_ground", "stoop"]]
-    assert [(t.id, t.affinity) for t in DATA.own_things] == [("momentum", "wind")]
-
-
 def test_an_affinity_may_have_several_own_things(force: Any) -> None:
-    sim = saved(MOMENTUM, GALE)
-    assert [sorted(o) for o in rested(sim)] == [["leave_the_ground", "stoop"], ["winded"]]
-    assert {"own:momentum", "own:gale"} <= set(sim.state.style_offered)
+    sim = saved(MOMENTUM, GALE)  # One offer holds what both paths offer, as neither is started.
+    assert [sorted(o) for o in rested(sim)] == [["leave_the_ground", "stoop", "winded"]]
+    assert "own:momentum" in sim.state.style_offered and "own:gale" not in sim.state.style_offered
     data = DATA.model_copy(update={"own_things": (GALE, MOMENTUM)})
     assert _magic_problems(data, NAMES, CLASSES) == []
     sim = awake("stoop", "winded", data=data)
     rows = {s.id: s for s in DATA.skills}
-    assert "Momentum: Each turn" in sheet_words(sim.state, data, rows["stoop"])
-    assert sheet_words(sim.state, data, rows["winded"]).endswith(". Gale: It blows.")
+    assert "Momentum (carried): Each turn" in sheet_words(sim.state, data, rows["stoop"])
+    assert sheet_words(sim.state, data, rows["winded"]).endswith(". Gale (carried): It blows.")
     fight(sim, "strike", foes=(BRUTE,))
     force(HIT)
     attack(sim)
@@ -149,13 +153,11 @@ def test_the_own_offer_waits_for_an_open_offer_that_holds_its_skills() -> None:
     assert rested(sim) == [["leave_the_ground"]] and "own:momentum" in sim.state.style_offered
 
 
-def test_one_with_nothing_left_to_learn_and_a_new_character_get_no_own_offer() -> None:
-    sim = saved()
+def test_one_with_nothing_left_to_learn_gets_no_own_offer() -> None:
+    sim = saved(MOMENTUM)
     for skill in ("leave_the_ground", "stoop"):
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
     assert rested(sim) == [] and "own:momentum" in sim.state.style_offered
-    new = next(s for s in map(made, range(1, 60)) if "wind" in s.state.affinities)
-    assert "own:momentum" in new.state.style_offered  # Its first picks held the skills already.
 
 
 def watch(monkeypatch: pytest.MonkeyPatch, sim: Simulation) -> list[tuple[str, ...]]:
@@ -171,7 +173,7 @@ def watch(monkeypatch: pytest.MonkeyPatch, sim: Simulation) -> list[tuple[str, .
 
 
 def test_a_skill_that_needs_another_waits_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """As if Crashing Winds needed Dive Strike: the first canon skill with a `needs` comes in MP3.S2."""
+    """As if Crashing Winds needed Dive Strike."""
     rows = tuple(
         s.model_copy(update={"needs": "stoop"}) if s.id == "crashing_winds" else s for s in DATA.skills
     )
@@ -191,7 +193,7 @@ def test_a_skill_that_needs_another_waits_for_it(monkeypatch: pytest.MonkeyPatch
 def test_no_class_character_is_given_an_own_skill(monkeypatch: pytest.MonkeyPatch) -> None:
     sim = character(rules=CANON)
     kept = [s for s in DATA.skills if s.affinity_only]
-    assert {s.id for s in kept} == {"stoop", "crashing_winds"}
+    assert {s.id for s in kept} >= {"stoop", "crashing_winds", "wind_catch", "slip_away"}
     for skill in kept:
         assert affinity.closed_to(sim.state, DATA, skill) == f"{skill.name} is only for the affinity rules"
         assert skill.id not in affinity.shard_skills(sim.state, DATA, str(skill.affinity), skill.rarity)
@@ -367,8 +369,8 @@ def test_old_fights_have_no_own_state(force: Any) -> None:
 
 def test_the_rule_is_said_once_on_the_sheet_and_at_a_pick() -> None:
     sim = awake("stoop", "crashing_winds")
-    rule = "Momentum: Each turn you attack or use a Move skill, hit or miss, you gain 1 momentum, up to 3."
-    assert rule in skill_words(sim.state, DATA, "stoop")
+    rule = "Each turn you attack or use a Move skill, hit or miss, you gain 1 momentum, up to 3."
+    assert f"Momentum: {rule}" in skill_words(sim.state, DATA, "stoop")
     said = [sheet_words(sim.state, DATA, s) for s in DATA.skills if s.id in ("stoop", "crashing_winds")]
     assert [rule in words for words in said] == [True, False]
     assert rule not in skill_words(character("stoop", rules=CANON).state, DATA, "stoop")

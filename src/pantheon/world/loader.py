@@ -22,6 +22,7 @@ from pantheon.world.schemas import (
     ANY_PURPOSE,
     EFFECT_WHEN,
     LATER_DOES,
+    OWN_DOES,
     TIE_SHARES,
     FORMS,
     PRICES,
@@ -534,11 +535,15 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
 
 
 def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
-    """Each own thing has its own id, a count and skills that exist, and offers Common skills of its own; a
-    skill `needs` another of its affinity (MP3, D-199)."""
+    """Each own thing has its own id and place in its affinity, a count and skills that exist, and offers
+    Common skills of its own; a skill `needs` another of its affinity (MP3, D-199)."""
     skills = {s.id: s for s in data.skills}
     ids = [t.id for t in data.own_things]
     problems = ["own thing ids must be unique"] if len(set(ids)) != len(ids) else []
+    listed = [s for t in data.own_things for s in t.skills]
+    problems += [f"skill {s}: in more than one own thing" for s in sorted({s for s in listed if listed.count(s) > 1})]
+    places = [(t.affinity, t.order) for t in data.own_things]
+    problems += [f"{a}: two own things of order {n}" for a, n in sorted({p for p in places if places.count(p) > 1})]
     for thing in data.own_things:
         where = f"own thing {thing.id}"
         if thing.affinity not in affinities:
@@ -550,6 +555,7 @@ def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
             for s in thing.skills
             if s not in skills or skills[s].affinity != thing.affinity
         ]
+        problems += [f"{where}: {s} is older, but not in skills" for s in thing.older if s not in thing.skills]
         problems += [
             f"{where}: offers {s}, which is not a Common skill of its own"
             for s in thing.offer
@@ -580,7 +586,11 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             for k in (when if isinstance(when, dict) else ())
             if k not in EFFECT_WHEN
         ]
-        if effect.kind in ("charge", "release", "own") and effect.params.get("count") not in data.counts:
+        does = effect.params.get("does")
+        if effect.kind == "own" and (does not in OWN_DOES or (does != "spend_all" and "says" not in effect.params)):
+            problems.append(f"effect {effect.id}: an own effect does one of {OWN_DOES}, and says what in words")
+        counted = effect.kind in ("charge", "release") or (effect.kind == "own" and does == "spend_all")
+        if counted and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         problems += _answer_problems(data, effect) + _later_problems(effect)

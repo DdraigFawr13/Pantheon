@@ -25,9 +25,9 @@ from pantheon.engine import (
     ally_parts,
     beasts,
     companion,
-    effects,
     home,
     lasting,
+    own,
     past,
     talents,
     titles,
@@ -1217,7 +1217,20 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 pass  # A part comes off: its HP has a line of its own (MP2.S10).
             case "turn_undone":
                 lines.append(f"[bold]{p['tag']}[/bold]")
-            case "count_changed" | "shell_changed" | "tie_changed" | "harm_changed" | "body_changed":
+            case "own_changed" if not p.get("tag"):
+                pass  # A path's own note, with nothing for the player.
+            case "own_swap_opened":
+                lines.append("You may choose which 2 paths to carry, until the next fight or the next day")
+            case "own_carried":
+                lines.append(f"[bold]Paths carried:[/bold] {' and '.join(p['names'])}")
+            case (
+                "own_changed"
+                | "count_changed"
+                | "shell_changed"
+                | "tie_changed"
+                | "harm_changed"
+                | "body_changed"
+            ):
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
                 lines.append(f"[bold]{p['tag']}[/bold]")
@@ -1473,7 +1486,7 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
-    if on_you := effects.chips(world.data, state.fight):
+    if on_you := own.chips(state, world.data):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:

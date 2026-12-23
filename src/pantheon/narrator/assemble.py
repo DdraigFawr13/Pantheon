@@ -22,6 +22,7 @@ from pantheon.engine import (
     home,
     jobs,
     lasting,
+    own,
     past,
     rifts,
     rival,
@@ -366,6 +367,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             lines.append(
                 f"The character's stance: {effects.chip(world.data, stance)}. Never state its numbers."
             )
+        if paths := own.words(state, world.data):  # What its paths hold, and what it can't use (MP3.S2).
+            lines.append(paths)
         trait = trait_of(state, world.data)
         if trait is not None:
             spent = "spent" if state.fight.trait_used else "ready"

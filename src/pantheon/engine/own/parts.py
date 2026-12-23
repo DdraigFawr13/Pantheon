@@ -1,0 +1,286 @@
+"""What the paths' rules are made of (MP3, D-199): the hooks a path may fill in, and the few ways it may
+change a fight. One module per affinity fills them in; `engine/own/__init__.py` calls them.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from pantheon.engine import own_paths
+from pantheon.engine.affinity import on as affinity_on
+from pantheon.engine.checks import Outcome
+from pantheon.engine.effects import Active, Facts, Spend
+from pantheon.engine.magic import apply_condition
+from pantheon.engine.state import Fight, Foe, GameState
+from pantheon.engine.timeline import Simulation
+from pantheon.world.schemas import GameData, OwnThing, Skill
+
+SOURCE = "own"  # The `source` of a hit that a path costs a foe: no attack, so nothing else answers it.
+LOCK = 3  # Exchanges in which a foe that was stopped can't be stopped again by a path.
+
+
+@dataclass(frozen=True)
+class Blow:
+    """A clean attack once it has landed. `hits` is 0 when a guard took it: it builds and spends nothing."""
+
+    foe: Foe
+    skill: Skill | None
+    hits: int
+    acts: list[Active]
+    seen: Facts  # The foe just before it.
+    spends: list[Spend]
+
+    @property
+    def felled(self) -> bool:
+        return self.foe.hits_left <= 0
+
+
+@dataclass(frozen=True)
+class Found:
+    """What one scan of an exchange's events saw: the conditions that came off a foe, and who fell."""
+
+    ended: list[tuple[Foe, str]] = field(default_factory=list)
+    fell: list[Foe] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Turn:
+    """An exchange as its end sees it."""
+
+    acts: frozenset[str]  # What its moves were (`act_of`): one, or two with a second move.
+    damage: int  # The HP the blows cost.
+    hitters: tuple[Foe, ...]  # Who had a blow above 0 %, landed or not.
+    found: Found
+
+    @property
+    def guarded(self) -> bool:
+        """It counts as a guard: neither move was an attack, and one was a guard or a ward."""
+        return "guard" in self.acts and "attack" not in self.acts
+
+
+@dataclass(frozen=True)
+class Later:
+    """A condition a path puts on once the exchange is closed, so its own tick does not count it."""
+
+    foe: Foe
+    condition: str
+    exchanges: int
+    tag: str
+
+
+class Path:
+    """A path's rule. Each method is one moment the fight calls in at; the ones here do nothing. `row` is the
+    path's own data. Only a path that is carried is asked."""
+
+    def started(self, sim: Simulation, row: OwnThing) -> None:
+        """A fight begins."""
+
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        """Why one of its skills can't be used now, before anything is paid."""
+        return None
+
+    def choices(self, skill: Skill) -> tuple[str, ...]:
+        """What a skill asks the player to choose between (`FightMove.choice`)."""
+        return ()
+
+    def aims(self, skill: Skill) -> bool:
+        """Whether a ward, guard or move of its own needs a `target`."""
+        return False
+
+    def attack_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return 0
+
+    def defence_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return 0
+
+    def blow_cut(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> int:
+        """Percent points off this foe's blow."""
+        return 0
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return False
+
+    def reaches(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None) -> bool:
+        """Whether this attack reaches a foe that is far."""
+        return False
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        """Hits a clean attack adds, and what they cost. `own.spending` caps them."""
+        return []
+
+    def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """A clean attack has landed, a plain one too, also one that did nothing (`blow.hits` 0)."""
+        return []
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        """Any skill but an attack has been used, whatever its roll."""
+        return []
+
+    def block(self, sim: Simulation, row: OwnThing) -> tuple[int, str]:
+        """Percent more that this exchange's block stops, and why."""
+        return 0, ""
+
+    def slips(self, state: GameState, row: OwnThing) -> str | None:
+        """The name of what lets every blow of this exchange slide off."""
+        return None
+
+    def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
+        """The words for this foe's blow being gone, once the slip, the shades, the body and companion have
+        had theirs. Asked for each blow still coming, in fight order."""
+        return None
+
+    def soften(self, state: GameState, data: GameData, row: OwnThing, percent: int) -> tuple[int, str]:
+        """The blows' percent, all together, after this path's part, and the words for it."""
+        return percent, ""
+
+    def cap(self, state: GameState, data: GameData, row: OwnThing, amount: int) -> int:
+        """The most HP this exchange's blows may cost, before a shell takes its part."""
+        return amount
+
+    def counts_down(self, state: GameState, row: OwnThing, foe: Foe, condition: str) -> bool:
+        """Whether a condition loses a turn now. Nobody is asked about one that stops a foe: it does."""
+        return True
+
+    def heals_past_full(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> bool:
+        """Whether a Mend has a use with no wounds."""
+        return False
+
+    def healed(self, sim: Simulation, row: OwnThing, skill: Skill | None, asked: int, given: int) -> None:
+        """A skill healed: what it was worth, and what of it there was room for."""
+
+    def between(self, sim: Simulation, row: OwnThing, found: Found) -> None:
+        """The first of two moves is done. Its events are not in the second one's `found`."""
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        """The exchange's end, once, with the character up and a foe standing."""
+
+    def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
+        """The conditions have ticked and `found` is the whole move's; victory is not tested yet."""
+        return []
+
+    def won(self, sim: Simulation, row: OwnThing) -> None:
+        """The fight is won and not yet over."""
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        """What the fight panel says of the character, besides the counts."""
+        return []
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        """What it shows on a foe's row, as a condition is shown."""
+        return {}
+
+
+# Reading ----------------------------------------------------------------------------------------------------
+
+
+def running(state: GameState, data: GameData) -> dict[str, OwnThing]:
+    """The paths whose rules run for this character, by id: the ones carried, on the affinity ruleset."""
+    return {t.id: t for t in own_paths.carried(state, data)} if affinity_on(state) else {}
+
+
+def met(state: GameState, data: GameData, affinity: str) -> bool:
+    """Whether both paths of an affinity run."""
+    return sum(t.affinity == affinity for t in running(state, data).values()) > 1
+
+
+def fight_of(state: GameState) -> Fight:
+    assert state.fight is not None
+    return state.fight
+
+
+def doing(acts: list[Active], does: str) -> Active | None:
+    """A skill's `own` effect that does this, if it has one."""
+    return next((a for a in acts if a.kind == "own" and a.params["does"] == does), None)
+
+
+def marked(state: GameState, key: str) -> bool:
+    """Whether `mark` noted this key in the exchange now being played."""
+    return state.fight is not None and state.fight.own.get(key) == state.fight.exchange
+
+
+# Changing ---------------------------------------------------------------------------------------------------
+
+
+def note(sim: Simulation, key: str, to: int | str | None, foe: Foe | None = None, tag: str = "") -> None:
+    """Set a path's own number or word, on the fight or on a foe; None takes it off. `tag` is for reading."""
+    held: dict[str, Any] = foe.own if foe is not None else {**fight_of(sim.state).own}
+    if foe is None:
+        held |= fight_of(sim.state).own_words
+    if held.get(key) == to:
+        return
+    where = {"foe": foe.id} if foe is not None else {}
+    sim.emit("own_changed", {"key": key, "to": to, **where, **({"tag": tag} if tag else {})})
+
+
+def mark(sim: Simulation, key: str) -> None:
+    """Note that something happened in this exchange. It goes stale by itself (`marked`)."""
+    note(sim, key, fight_of(sim.state).exchange)
+
+
+def move_stock(sim: Simulation, row: OwnThing, to: int, said: str = "") -> None:
+    """Set a path's count; `said` is why, before where it stands. The exchange's words read the event."""
+    fight = fight_of(sim.state)
+    assert row.stock is not None
+    rule = sim.rules.data.counts[row.stock]
+    to = max(0, min(rule.max, to))
+    if to == fight.counts.get(row.stock, 0):
+        return
+    tag = f"{said}{rule.name}: {to} of {rule.max}"
+    sim.emit("count_changed", {"count": row.stock, "to": to, "tag": tag})
+
+
+def lose(sim: Simulation, foe: Foe, hits: int, tag: str) -> None:
+    """A foe loses hits to a path: no attack, so it leaves no mark and builds nothing."""
+    hits = min(hits, foe.hits_left)
+    if hits:
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": SOURCE, "tag": tag})
+
+
+def heal(sim: Simulation, percent: int, name: str) -> int:
+    """A path heals a percent of max HP, never past full and never against a stance. Returns the HP."""
+    state = sim.state
+    healed = min(-(-state.max_hp * percent // 100), state.mendable) if state.hp > 0 else 0
+    if healed > 0:
+        sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})
+    return max(0, healed)
+
+
+def stops(data: GameData, condition: str) -> bool:
+    """Whether a condition keeps a foe from acting."""
+    known = data.condition_of(condition)
+    return known is not None and known.effect == "no_blow"
+
+
+def can_stop(sim: Simulation, foe: Foe) -> bool:
+    """No lock: a path can't stop a foe that anything stopped in the last 3 exchanges, or that still is."""
+    if foe.far or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items()):
+        return False
+    last = foe.own.get("stopped")
+    return last is None or fight_of(sim.state).exchange > last + LOCK
+
+
+def put(sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str) -> str:
+    """A path puts a condition on a foe, under the rule against locking one. Returns the words."""
+    if stops(sim.rules.data, condition) and not can_stop(sim, foe):
+        return f"{foe.name} can't be stopped again so soon."
+    return apply_condition(sim, foe, condition, exchanges, tag=tag) or ""

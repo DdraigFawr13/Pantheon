@@ -31,9 +31,9 @@ from pantheon.engine import (
     ally_parts,
     beasts,
     companion,
-    effects,
     home,
     lasting,
+    own,
     past,
     talents,
     titles,
@@ -83,6 +83,7 @@ from pantheon.engine.preview import (
 )
 from pantheon.engine.progression import (
     absorb_shard,
+    carry_paths,
     choose_evolution,
     evolution_options,
     fuse_fragments,
@@ -204,6 +205,7 @@ SCREEN_STEPS = frozenset(
         "foresee",
         "companion",
         "beast",
+        "carry",
         "vow",
         "use",
         "equip",
@@ -1709,6 +1711,18 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def carry(self, paths: list[str]) -> None:
+        """`session carry <path> <path>`: the two paths to carry, after a full rest (MP3.S2, D-199)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            carry_paths(sim, paths)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def trial(self) -> None:
         self.no_pending()
         sim = self.command_sim()
@@ -2154,7 +2168,7 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
-            "effects": effects.chips(self.world.data, fight),
+            "effects": own.chips(state, self.world.data),
             "companion": self.companion_row(state),
             "foes": [
                 {
@@ -2167,7 +2181,7 @@ class Session:
                     "foreseen": [intent_label(self.world.data, i, f.kind) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,
                     "conditions": dict(f.conditions),  # Magic S1; the panel shows them from S3 (mock-up).
-                    **self._foe_magic(f),
+                    **self._foe_magic(state, f),
                 }
                 for f in fight.standing
             ],
@@ -2178,7 +2192,7 @@ class Session:
         row = companion.fight_card(state, self.world.data)
         return {**row, **ally_parts.card(state, self.world.data)} if row is not None else None
 
-    def _foe_magic(self, foe: Foe) -> dict[str, Any]:
+    def _foe_magic(self, state: GameState, foe: Foe) -> dict[str, Any]:
         """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
         data = self.world.data
         assert data is not None
@@ -2194,6 +2208,8 @@ class Session:
         shown["condition_list"] = [
             {"name": k.name, "left": left, "does": _condition_chip(k)} for k, left in listed if k is not None
         ]
+        marks = own.foe_marks(state, data, foe)  # What the character's paths left on it (MP3).
+        shown["condition_list"] += [{"name": k, "left": n, "does": ""} for k, n in marks.items()]
         by_effect = {k.effect: k.name for k, _ in listed if k is not None}
         intent = next(i for i in data.combat.intents if i.id == foe.intent)
         notes = []
@@ -2550,6 +2566,8 @@ def add_parser(sub: Any) -> None:
     ally.add_argument("word", choices=COMPANION_WORDS)
     pet = steps.add_parser("beast", help="yes, no, name <name>, trick <id>, wait or call (MF.S6c)")
     pet.add_argument("words", nargs="+")
+    two = steps.add_parser("carry", help="after a full rest, the two paths to carry (D-199)")
+    two.add_argument("paths", nargs=2, help='each by name or id, such as "On the Wind" hidden')
     for verb, about in (
         ("use", "use a consumable item"),
         ("equip", "wield or wear an item"),
@@ -2700,6 +2718,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.companion_step(args.word)
         case "beast":
             session.beast_step(args.words)
+        case "carry":
+            session.carry(args.paths)
         case "vow":
             session.vow_step(args.words)
         case "use" | "equip" | "unequip":

@@ -246,6 +246,7 @@ EffectKind = Literal[
     "own",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied", "body_stands")
+OWN_DOES = ("spend_all", "from_hiding", "wake", "swap", "catch", "drop")  # What an `own` effect does (MP3).
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
 
@@ -319,17 +320,21 @@ class Count(_Strict):
 
 
 class OwnThing(_Strict):
-    """Something one affinity has that no other does; it may have several (MP3, D-199,
-    `world/data/own_things.yaml`). `engine/own.py` holds the rule, by `id`; the numbers are here."""
+    """A path: something one affinity has that no other does. It may have two (MP3, D-199,
+    `world/data/own_things.yaml`). `engine/own/` holds the rule, by `id`; the numbers are here."""
 
     id: str = Field(pattern=_ID)
     affinity: str
+    order: Literal[1, 2] = 1  # Which of its affinity's paths it is.
     name: str
     stock: str | None = None  # The count its rule moves (`counts.yaml`).
-    skills: tuple[str, ...] = Field(min_length=1)  # The rule runs for a character who holds one of these.
+    skills: tuple[str, ...] = Field(min_length=1)  # Learning one of these starts the path.
+    older: tuple[str, ...] = ()  # Those of them that work without the rule, being older than it.
     offer: tuple[str, ...] = ()  # The Common ones a full rest offers, once.
+    second_affinity: bool = False  # Open only to a character with another affinity too.
     params: dict[str, int] = Field(default_factory=dict)
     text: str  # The rule as the player reads it.
+    meets: str = ""  # What both paths of the affinity do together, on one row of the two.
 
 
 class ElementRow(_Strict):

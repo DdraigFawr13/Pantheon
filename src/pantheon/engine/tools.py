@@ -27,6 +27,7 @@ from pantheon.engine import (
     jobs,
     lasting,
     magic,
+    own,
     own_story,
     past,
     professions,
@@ -95,8 +96,8 @@ from pantheon.engine.progression import (
     evolution_options,
     gain_xp,
     level_up,
-    offer_styles,
     rank_cap,
+    rested,
     settle_levels,
 )
 from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, GameState, Hook
@@ -766,9 +767,14 @@ class FightMove(_Args):
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
         default=None,
-        description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none.",
+        description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
+        "guard or a move takes one only if its skill needs a foe.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
+    choice: str | None = Field(
+        default=None,
+        description="Only for a skill that asks the player to choose; a refusal lists the choices.",
+    )
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")
     pay_with_hp: bool = Field(
@@ -988,6 +994,7 @@ def _named_bonuses(
     return [
         *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
         *magic.bonuses(state, data, args.skill, move, target, args.stat),
+        *own.attack_bonuses(state, data, move),
         *_speciality_bonus(state, data, args, category),
         *trust.ask_bonus(state, args.asks),
         *_lead_bonus(state, data, args),
@@ -1312,7 +1319,7 @@ def full_rest(sim: Simulation, reason: str) -> None:
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     done = _change_hp(sim, args)
     if args.source == "rest":  # A full rest called this way ends with the offers it owes too.
-        offer_styles(sim)
+        done |= rested(sim)
     return done
 
 
@@ -1489,6 +1496,7 @@ def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
 def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     state = sim.state
     minutes_each, most = _SPANS[args.span]
+    more: dict[str, str] = {}
     if state.fight is not None and args.span != "minutes":
         raise Rejected("a fight takes minutes; end it first")
     if args.count > most:
@@ -1516,11 +1524,11 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         )
     elif args.span == "rest":
         full_rest(sim, args.reason)
-        offer_styles(sim)
+        more = rested(sim)
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     date = date_of(state.day)
-    return {"date": date.view()}
+    return {"date": date.view(), **more}
 
 
 def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
@@ -2487,6 +2495,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     used = skill_data(state, data, args.skill)
     effects.check_waiting(state, data, used)
     effects.check_body(state, data, used)
+    own.check(state, data, used, args.target, args.choice)
     talent_moves.check(state, data, args, used)
     used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
@@ -2497,9 +2506,10 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         and not state.wounds
         and not ally_parts.helps(state, data, used)
         and not effects.overfills(state, data, used)
+        and not own.heals_past_full(state, data, used)
     ):
         raise Rejected("HP is full; there is nothing to mend")
-    difficulty, tier = move_terms(state, data, args.move, args.target, used.form if used else None)
+    difficulty, tier = move_terms(state, data, args.move, args.target, used)
     if args.move == "study":
         bestiary.check_study_foe(state, foe_of(fight, args.target))
     trait = trait_of(state, data)
@@ -2684,6 +2694,7 @@ def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int,
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
     free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
     swapped = args.pay_with_stamina and not free
+    waits = own.shared_wait(sim.state, sim.rules.data, skill) if cooldown else []
     sim.emit(
         "skill_spent",
         {
@@ -2691,6 +2702,7 @@ def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int,
             "pool": pool,
             "cost": cost,
             "cooldown": cooldown,
+            **({"shared": waits} if waits else {}),
             **({"free": True} if free else {}),
             **({"swapped": True} if swapped else {}),
         },
@@ -2858,6 +2870,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         if args.weave:
             raise Rejected("an item takes no weave")
         return _fight_item(sim, args)
+    opened = len(sim.events)
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
@@ -2901,8 +2914,10 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
-    own = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
-    resolved = resolve_exchange(sim, args.move, args.target, outcome, used, act, own)
+    in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
+    resolved = resolve_exchange(
+        sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
+    )
     resolved["summary"] = " ".join(w for w in (called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act == "release" else used, args.move, outcome)
     return {

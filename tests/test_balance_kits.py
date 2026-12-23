@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -104,3 +105,58 @@ def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(kits: Any, name: str) 
     level = {**dict.fromkeys(kits.COLUMNS, 0.9), "crowd": 0.9}
     assert kits.problems(kit, level, level) == ["beats its affinity's today row in nothing"]
     assert kits.problems(kit, {**level, "crowd": 0.91}, level) == []
+
+
+# MP3's paths (docs/specs/affinity-own.md, Strength; D-199) --------------------------------------------------
+
+OWN = ("Hidden", "Your shadow", "Hidden, with a shadow", "On the wind", "On the wind, at speed")
+
+
+@pytest.mark.parametrize("name", OWN)
+def test_a_paths_kit_wins_enough(kits: Any, name: str) -> None:
+    """At 20 seeds only the floor can be held; the 200-seed report holds the whole band."""
+    (kit,) = (k for k in kits.KITS if k.name == name)
+    assert kit.path
+    row = kits.measure(kits.bench.load_rules(), kit, SEEDS)
+    assert [f for f in kits.FIGHTS if row[f] < kits.bench.FLOOR] == [], row
+
+
+def test_a_path_out_of_its_band_is_named(kits: Any) -> None:
+    kit = next(k for k in kits.KITS if k.name == "Hidden")
+    today = {"offense": 0.7, "defense": 9.0, "control": 0.1, "sustain": 0.3,
+             "standard": 1.0, "minions": 1.0, "elite": 0.8}  # fmt: skip
+    better = {**today, "standard": 1.0, "offense": 0.75, "elite": 0.84}
+    assert kits.problems(kit, better, today) == []  # Within 5 points of today.
+    far = {**better, "elite": 0.9}
+    assert kits.problems(kit, far, today) == [
+        "wins 90.0% of elite, far from today's, and leads by a tenth in nothing"
+    ]
+    assert kits.problems(kit, {**far, "offense": 0.77}, today) == []
+    assert kits.problems(kit, {**far, "offense": 0.8, "elite": 0.975}, today) == [
+        "wins 97.5% of elite, over 97.0%"
+    ]
+    assert kits.problems(kit, {**far, "offense": 0.8, "elite": 0.975}, {**today, "elite": 0.98}) == []
+    assert kits.problems(kit, {**better, "control": 0.6}, today) == [
+        "control 0.60, over twice the class bar of 0.2678, which today is not"
+    ]
+    assert kits.problems(kit, {**better, "control": 0.6}, {**today, "control": 0.55}) == []
+    named = replace(kit, point=("control",))
+    assert kits.problems(named, {**better, "control": 0.6}, today) == []
+
+
+def test_two_paths_together_may_not_lose_to_the_same_two_apart(kits: Any) -> None:
+    row = {"standard": 1.0, "minions": 0.95, "elite": 0.9}
+    assert kits.met_worse(row, {**row, "elite": 0.92}) == []
+    assert kits.met_worse(row, {**row, "elite": 0.93}) == [
+        "wins 90.0% of elite, and 93.0% with the paths apart"
+    ]
+
+
+def test_a_kit_played_apart_never_meets_and_leaves_the_rule_as_it_was(kits: Any) -> None:
+    from pantheon.engine.own import wind
+
+    (kit,) = (k for k in kits.KITS if k.apart)
+    kept = wind.met
+    with kits._apart(kit):
+        assert wind.met is not kept and not wind.met(None, None, "wind")
+    assert wind.met is kept

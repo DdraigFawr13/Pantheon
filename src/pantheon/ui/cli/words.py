@@ -105,8 +105,9 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         text += _shed_words(fight, effects.active(state, data, skill), shed)
         text += _body_words(fight, effects.active(state, data, skill), given)
         text += _tie_words(state, data, foe, skill)
-    if spends:
-        text += f" A success now spends {' and '.join(data.counts[s.kind].said(s.spent) for s in spends)}."
+    text += "".join(f" {s.free}." for s in spends if s.free)  # Hits a path adds at no cost (MP3).
+    if paid := [data.counts[s.kind].said(s.spent) for s in spends if s.kind]:
+        text += f" A success now spends {' and '.join(paid)}."
     return text[0].upper() + text[1:]
 
 

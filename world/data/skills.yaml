@@ -1059,3 +1059,18 @@
 - {id: corpse_burst, name: Corpse Burst, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit; if you burst your risen corpse, every other foe loses 1 hit too", effects: [own_corpse_burst]}
 # MP3.S1 (D-199; docs/specs/affinity-own.md): Wind's own thing, momentum; for the affinity rules only.
 - {id: crashing_winds, name: Crashing Winds, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends all your momentum for +1 hit, and every foe falls, 2 turns", effects: [own_crashing_winds]}
+# MP3.S2 (D-199): Shadow's two paths and Wind's second.
+- {id: slip_away, name: Slip Away, affinity: shadow, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "No blow lands this turn, and you are hidden", effects: [own_slip_away]}
+- {id: unseen_strike, name: Unseen Strike, affinity: shadow, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; from hiding, 2 extra hits instead of 1", effects: [own_unseen_strike]}
+- {id: wake_your_shadow, name: Wake Your Shadow, affinity: shadow, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard; your shadow follows you for the fight", effects: [own_wake_your_shadow]}
+- {id: shadow_swap, name: Shadow Swap, affinity: shadow, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, needs: wake_your_shadow, fx: "No blow lands this turn, and your shadow strikes twice", effects: [own_shadow_swap, own_shadow_swap_2]}
+- {id: wind_catch, name: Wind Catch, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "No blow lands this turn, and you catch every mark there is; they come off", effects: [own_wind_catch, own_wind_catch_2]}
+- {id: wind_drop, name: Wind Drop, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: wind_catch, fx: "Hit, +1 hit, and every mark you carry lands on the foe, 2 turns", effects: [own_wind_drop]}
+# MP3.S3: Storm, Frost
+# MP3.S4: Growth, Water
+# MP3.S5: Flame, Iron
+# MP3.S6: Stone, Beast, Life
+# MP3.S7: Light, Mind
+# MP3.S8: Death, Blood
+# MP3.S9: Binding, Song
+# MP3.S10: Spirit, Space
