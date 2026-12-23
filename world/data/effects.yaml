@@ -828,5 +828,15 @@
 - {id: own_spill_over, affinity: life, name: Spill Over, kind: own, params: {does: spill, says: "spends all the life you hold past full: +1 hit for each"}, grows: {}}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
+- {id: own_dying_breath, affinity: death, name: Dying Breath, kind: condition, params: {condition: withered, exchanges: 3}, grows: {}}
+- {id: own_inhale, affinity: death, name: Inhale, kind: own, params: {does: inhale, heal: 7, says: "spends all your breaths: heal {heal} % for each"}, grows: {}}
+- {id: own_exhale, affinity: death, name: Exhale, kind: own, params: {does: exhale, says: "spends breaths: +1 hit for each"}, grows: {}}
+- {id: own_set_the_hour, affinity: death, name: Set the Hour, kind: own, params: {does: hour, turns: 4, says: "sets the foe's hour, {turns} turns away"}, grows: {}}
+- {id: own_hasten_the_hour, affinity: death, name: Hasten the Hour, kind: own, params: {does: hasten, closer: 2, says: "brings the foe's hour {closer} closer, not 1"}, grows: {}}
+- {id: own_blood_debt, affinity: blood, name: Blood Debt, kind: own, params: {does: lend, pay: 8, says: "pay {pay} % HP, which you are owed"}, grows: {}}
+- {id: own_blood_debt_2, affinity: blood, name: Blood Debt, kind: bonus, params: {stat: attack, amount: 20, exchanges: 3}, grows: {}}
+- {id: own_collect_debt, affinity: blood, name: Collect Debt, kind: own, params: {does: collect, says: "a bleeding foe pays back all you are owed, any other foe half"}, grows: {}}
+- {id: own_cut_deep, affinity: blood, name: Cut Deep, kind: own, params: {does: cut, pay: 8, hits: 1, says: "pay {pay} % HP: +{hits} hit"}, grows: {}}
+- {id: own_hold_the_edge, affinity: blood, name: Hold the Edge, kind: own, params: {does: brink, floor: 10, exchanges: 2, says: "for {exchanges} turns no blow takes you under {floor} % HP"}, grows: {}}
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space
