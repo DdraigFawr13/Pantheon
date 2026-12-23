@@ -220,6 +220,48 @@ def _mixed(
     return moves
 
 
+def _banking(attack: str, build: str, throw: str, count: str, most: int = 3) -> Callable[..., list[Move]]:
+    """Build a count until it would fell the foe or holds `most`, then throw it. A ward builds for a
+    heavy blow too; a step, which leaves its turn free, builds whenever it is ready (MP2, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        assert sim.state.fight is not None
+        form = next(s.form for s in sim.rules.data.skills if s.id == build)
+        step: Move = {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": build}
+        if mode == "defend":
+            return [step] if form != "move" else []
+        warding = form != "move" and mode == "fight" and _heavy(sim)
+        stepping = form == "move" and not sim.state.fight.extra_move
+        enough = sim.state.fight.counts.get(count, 0) >= min(most, _first(sim).hits_left - 1)
+        if not enough:
+            return [*([step] if stepping or form != "move" else []), _hit(sim, stat, attack)]
+        return [*([step] if stepping or warding else []), _hit(sim, stat, throw), _hit(sim, stat, attack)]
+
+    return moves
+
+
+def _two_arms(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Long for a heavy blow and the defense fight, Heavy to strike."""
+    now, turn = effects.stance_of(sim.state.fight), _guard(stat, "change_arms")
+    if now is None:
+        return [turn]
+    if mode == "defend":
+        return [turn] if now.name == "Heavy" else []
+    if (mode == "fight" and _heavy(sim)) or (mode == "offense" and now.name == "Long"):
+        return [turn]
+    return [_hit(sim, stat, "tempered_edge")]
+
+
+def _bramblehide(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    assert sim.state.fight is not None
+    wards = [_guard(stat, "bristle"), _guard(stat, "deep_bark")]
+    if mode == "defend":
+        return wards
+    answering = any(e.kind == "retaliate" for e in sim.state.fight.self_effects)
+    found = wards if mode == "fight" and _heavy(sim) else [] if answering or mode == "offense" else wards[:1]
+    return [*found, _hit(sim, stat, "thorn_spray")]
+
+
 def _stooping(sim: Simulation, stat: str, mode: str) -> list[Move]:
     fight = sim.state.fight
     assert fight is not None
@@ -311,6 +353,59 @@ KITS = (
     Kit("Skydancer, Stoop", "wind", ("hard_gust", "leave_the_ground", "stoop"), _stooping,
         "Leave the Ground once, Shove while climbing, Stoop once the height would fell the foe",
         stat="agility"),
+    Kit("Storm today", "storm", ("spark_bolt", "static_skin"), _plain("spark_bolt", "static_skin"),
+        "Static Dart, and Static Skin for a heavy blow", stat="agility", today=True),
+    Kit("Forklight", "storm", ("jumping_spark", "grounding_strike"),
+        _mixed(("held", "grounding_strike"), "jumping_spark", "grounding_strike"),
+        "Jumping Spark to hold, Grounding Strike while it lasts; plain guards", stat="agility"),
+    Kit("Stormcell", "storm", ("spark_bolt", "static_coat", "discharge_all"),
+        _banking("spark_bolt", "static_coat", "discharge_all", "static", 1),
+        "Static Coat whenever it is ready, then Discharge All, or Static Dart with no charge held",
+        stat="agility"),
+    Kit("First Strike", "storm", ("before_the_thunder", "eyeblink"),
+        _mixed("before_the_thunder", surge="eyeblink"),
+        "Eyeblink whenever it is ready, then Before the Thunder", stat="agility"),
+    Kit("First Strike, Common", "storm", ("before_the_thunder",), _plain("before_the_thunder"),
+        "Before the Thunder over and over; plain guards", stat="agility"),
+    Kit("Stone today", "stone", ("rock_fist", "granite_hide"), _plain("rock_fist", "granite_hide"),
+        "Rock Fist, and Granite Hide for a heavy blow", stat="vigor", today=True),
+    Kit("Bastion", "stone", ("rock_fist", "dig_in", "not_today"),
+        _mixed("rock_fist", wards=("not_today", "dig_in")),
+        "Rock Fist, and Not Today or else Dig In for a heavy blow", stat="vigor"),
+    Kit("Bastion, Common", "stone", ("rock_fist", "dig_in"), _plain("rock_fist", "dig_in"),
+        "Rock Fist, and Dig In for a heavy blow", stat="vigor"),
+    Kit("Statue-maker", "stone", ("rock_fist", "heavy_feet", "last_expression"),
+        _mixed(("held", "last_expression"), "heavy_feet", "rock_fist"),
+        "Heavy Feet to hold, Last Expression while it lasts, Rock Fist between; plain guards", stat="vigor"),
+    Kit("Iron today", "iron", ("tempered_edge", "iron_skin"), _plain("tempered_edge", "iron_skin"),
+        "Tempered Edge, and Iron Skin for a heavy blow", stat="vigor", today=True),
+    Kit("Arms-breaker", "iron", ("shear_the_rivets", "finders_keepers"),
+        _mixed(("sundered", "finders_keepers"), "shear_the_rivets"),
+        "Shear the Rivets, then Finders Keepers while the guard is broken; plain guards", stat="vigor"),
+    Kit("Arms-breaker, Common", "iron", ("shear_the_rivets",), _plain("shear_the_rivets"),
+        "Shear the Rivets over and over; plain guards", stat="vigor"),
+    Kit("Rack of Arms", "iron", ("tempered_edge", "change_arms"), _two_arms,
+        "Change Arms to Long for a heavy blow, and to Heavy when next it is turned; Tempered Edge",
+        stat="vigor"),
+    Kit("Bladecaller", "iron", ("tempered_edge", "hanging_knife", "send_them_all"),
+        _banking("tempered_edge", "hanging_knife", "send_them_all", "blade"),
+        "Hanging Knife until the blades held would fell the foe, then Send Them All", stat="vigor"),
+    Kit("Lodestone", "iron", ("drag_by_the_mail", "clash_together"),
+        _mixed(("prone", "clash_together"), "drag_by_the_mail"),
+        "Drag by the Mail, then Clash Together while the foe is down; plain guards", stat="vigor"),
+    Kit("Lodestone, Common", "iron", ("drag_by_the_mail",), _plain("drag_by_the_mail"),
+        "Drag by the Mail over and over; plain guards", stat="vigor"),
+    Kit("Growth today", "growth", ("thorn_spray", "barkskin"), _plain("thorn_spray", "barkskin"),
+        "Thorn Spray, and Barkskin for a heavy blow", stat="presence", today=True),
+    Kit("Bramblehide", "growth", ("thorn_spray", "bristle", "deep_bark"), _bramblehide,
+        "Bristle whenever it has run out, Thorn Spray between, and Deep Bark for a heavy blow",
+        stat="presence"),
+    Kit("Bramblehide, Common", "growth", ("thorn_spray", "deep_bark"), _plain("thorn_spray", "deep_bark"),
+        "Thorn Spray, and Deep Bark for a heavy blow", stat="presence"),
+    Kit("Spore-farmer", "growth", ("puffball", "dream_cap"), _mixed("dream_cap", "puffball"),
+        "Dream Cap whenever it is ready, Puffball between; plain guards", stat="presence"),
+    Kit("Spore-farmer, Common", "growth", ("puffball",), _plain("puffball"),
+        "Puffball over and over; plain guards", stat="presence"),
 )  # fmt: skip
 
 

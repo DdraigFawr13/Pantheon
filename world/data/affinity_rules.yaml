@@ -26,6 +26,10 @@ style_offer:                          # each awake affinity offers 3 of its row 
   spirit: [aunts_warning, cold_hand, let_the_bear_in, let_the_thief_in, leave_the_chair]
   shadow: [unseen, something_behind_you, scared_stiff, lift_the_nerve, borrow_a_face, door_in_the_dark]   # MP2.S1 (D-198)
   wind: [in_and_out, lee_side, winded, leave_the_ground, stoop, word_on_the_wind]
+  storm: [jumping_spark, grounding_strike, static_coat, discharge_all, before_the_thunder, turn_the_weather]   # MP2.S2 (D-198)
+  stone: [dig_in, heavy_feet, open_the_seam]
+  iron: [shear_the_rivets, change_arms, hanging_knife, drag_by_the_mail, true_ring]
+  growth: [deep_bark, puffball, ask_the_oldest_tree, set_a_table]
 weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
 teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, basic_fee_silver_per_day: 1, max_skills: 3,
           max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare

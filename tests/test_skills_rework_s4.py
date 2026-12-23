@@ -43,7 +43,10 @@ def test_s4_every_fight_form_skill_has_effects_or_is_listed() -> None:
 
 
 def _named(effect: Effect, said: str) -> bool:
-    """A stance is told by the name of each of its sides (MP.S2), anything else by its own."""
+    """A stance is told by the name of each of its sides (MP.S2), a charge by its count's (MP.S1), anything
+    else by its own."""
+    if effect.kind == "charge":
+        return DATA.counts[str(effect.params["count"])].name in said
     sides = effect.params["sides"] if effect.kind == "stance" else ()
     assert isinstance(sides, list | tuple)
     return all(name in said for name in ([getattr(s, "name", "") for s in sides] or [effect.name]))
