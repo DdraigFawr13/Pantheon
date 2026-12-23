@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-23 **MP2.S10 Holding harm merged** (D-198, PR #NNN): a skill can now spread a turn's harm over the next three, cut what is still held, give back the HP the last turn cost, or build scars from blows and spend them; 6 skills use it (Space, Life and Blood 2 each). All five kits hold and no Talent wins too much. They come by level-up, a teacher or a shard. Rules 2026.12.95. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
+- 2026-12-23 **MP2.S10 Holding harm merged** (D-198, PR #216): a skill can now spread a turn's harm over the next three, cut what is still held, give back the HP the last turn cost, or build scars from blows and spend them; 6 skills use it (Space, Life and Blood 2 each). All five kits hold and no Talent wins too much. They come by level-up, a teacher or a shard. Rules 2026.12.95. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
 - 2026-12-23 **MP3.S1 Wind's momentum merged** (D-199, PR #214): the shared module `engine/own.py`, its data file and the own offer, and Wind: moving builds momentum, which softens blows; guarding or standing still loses it. New skill Crashing Winds; Dive Strike spends momentum and Take Flight keeps it. Height is gone. Next for the owner: a full rest and a fight with Garin.
 
 ## Next
