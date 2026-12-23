@@ -175,6 +175,19 @@ def has_effect(data: GameData, foe: Foe, *effects: str) -> bool:
     )
 
 
+_STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198).
+    HELD: "is held and cannot strike",
+    "frightened": "is too frightened to strike",
+    "lulled": "sleeps and does not strike",
+}
+
+
+def no_blow_words(foe: Foe) -> str:
+    """Why a foe cannot strike this exchange, for the summary; empty if nothing stops it."""
+    why = next((said for c, said in _STOPPED.items() if foe.conditions.get(c, 0) > 0), None)
+    return f"{foe.name} {why}." if why else ""
+
+
 def guarding(data: GameData, foe: Foe) -> bool:
     """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
     guards = next(i for i in data.combat.intents if i.id == foe.intent).guards

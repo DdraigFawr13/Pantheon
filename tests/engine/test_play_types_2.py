@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import lasting, tools
+from pantheon.engine import effects, lasting, tools
 from pantheon.engine.checks import Outcome, resolve_check
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
@@ -43,6 +43,95 @@ def marks(done: dict[str, Any]) -> list[tuple[str, str, int]]:
 
 def taken(done: dict[str, Any], foe: str = "f1") -> int:
     return sum(p["hits"] for p in of(done["events"], "foe_hit") if p["foe"] == foe)
+
+
+# J0 -------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("condition", "said"),
+    [
+        ("held", "Brute is held and cannot strike."),
+        ("frightened", "Brute is too frightened to strike."),
+        ("lulled", "Brute sleeps and does not strike."),
+    ],
+)
+@pytest.mark.parametrize("intent", ["strike", "heavy"])
+def test_a_frightened_or_sleeping_foe_does_not_strike(
+    force: Any, condition: str, said: str, intent: str
+) -> None:
+    sim = fight(character(rules=CANON), intent, foes=(BRUTE,))
+    force(Outcome.FAILURE)  # Nothing the character does stops the blow.
+    put(sim, condition, 1)
+    done = move(sim, move="attack", target="f1")
+    assert damage(done["events"]) == 0 and said in done["result"]["summary"]
+    done = move(armed(sim), move="attack", target="f1")  # It ran out: the next blow lands.
+    assert damage(done["events"]) > 0 and said not in done["result"]["summary"]
+
+
+def test_only_the_frightened_foe_stops(force: Any) -> None:
+    sim = fight(character(rules=CANON), "strike", "strike")
+    force(Outcome.FAILURE)
+    both = damage(move(sim, move="flee")["events"])
+    sim.state.wounds = 0
+    put(sim, "frightened", 1)
+    one = damage(move(armed(sim), move="flee")["events"])
+    assert 0 < one < both
+
+
+def test_every_no_blow_condition_has_its_words() -> None:
+    from pantheon.engine.magic import _STOPPED
+
+    assert {c.id for c in DATA.conditions if c.effect == "no_blow"} == set(_STOPPED)
+
+
+def stops_all() -> dict[str, int]:
+    """Every skill that puts a `no_blow` condition on all who strike, on the field or on the other foes, and
+    the ranks it grows to. `held` is left out: a foe shakes a second hold off (no stun-lock)."""
+    stop = {c.id for c in DATA.conditions if c.effect == "no_blow"} - {"held"}
+    rows = {e.id: e for e in DATA.effects}
+    found = {}
+    for s in DATA.skills:
+        for e in (rows[i] for i in s.effects):
+            wide = e.kind in ("field", "spread") or (e.kind == "condition" and s.form in effects.SELF_FORMS)
+            if wide and e.params.get("condition") in stop:
+                found[s.id] = s.cooldown
+    return found
+
+
+def test_no_skill_stops_every_foe_without_a_wait() -> None:
+    assert stops_all() == {
+        "grave_shroud": 3, "barrow_wall": 3, "y_spirit_ward": 3, "lights_going_out": 3,
+        "t2_cutpurse_mantle_of_dusk": 5, "t2_wildblood_dead_calm": 5,
+        "t2_cantor_cradlesong": 4, "t2_seer_doom_bell": 4,
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize("rank", [1, 5])
+@pytest.mark.parametrize("skill", sorted(stops_all()))
+def test_blows_land_between_two_uses_of_a_skill_that_stops_every_foe(
+    force: Any, skill: str, rank: int
+) -> None:
+    """Used every time it is ready, and nothing else done well, a skill still lets blows through."""
+    shades = tuple({**f, "affinity": "death"} for f in (TITAN, TITAN))  # Spirit Ward stops only such foes.
+    sim = fight(character(skill, rules=CANON), "strike", "strike", foes=shades)
+    sim.state.skills[skill] = rank
+    assert sim.state.fight is not None
+    form = next(s.form for s in DATA.skills if s.id == skill)
+    hurt = []
+    for _ in range(12):
+        sim.state.wounds = sim.state.mana_spent = sim.state.stamina_spent = 0
+        for foe in armed(sim).state.fight.foes:
+            foe.hits_left = 30
+        if sim.state.cooldowns.get(skill):
+            force(Outcome.FAILURE)
+            done = move(sim, move="attack", target="f1")
+        else:
+            force(Outcome.SUCCESS)
+            how = {"move": "attack", "target": "f1"} if form == "bolt" else {"move": "guard"}
+            done = move(sim, **how, skill=skill)
+        hurt.append(damage(done["events"]) > 0)
+    assert hurt.count(False) >= 3 and hurt.count(True) >= 3, hurt
 
 
 # J1: the fight skills --------------------------------------------------------------------------------------
