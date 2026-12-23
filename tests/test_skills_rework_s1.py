@@ -107,6 +107,8 @@ MP = {
     # MP2.S9 (D-198): now or later.
     "delayed_blast", "detonate", "start_a_rockslide", "avalanche", "healing_seed", "early_harvest",
     "borrow_strength", "pass_the_debt", "exile", "strike_the_fallen",
+    # MP2.S10 (D-198): holding harm.
+    "spread_the_pain", "turn_back_time", "take_their_pain", "ease_the_pain", "gather_scars", "avenge_scars",
 }  # fmt: skip
 
 # D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.

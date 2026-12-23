@@ -70,7 +70,7 @@ def test_every_ally_skill_is_mapped() -> None:
         for s in DATA.skills
         if not s.cut and re.search(r"\b(ally|allies|companions?)\b", s.fx, re.IGNORECASE)
     }
-    assert len(live) == 46 and set(MAPPED) == live
+    assert len(live) == 47 and set(MAPPED) == live
     for skill, rule in MAPPED.items():
         assert (rule.part is not None) + rule.named + bool(rule.story) == 1, skill
 

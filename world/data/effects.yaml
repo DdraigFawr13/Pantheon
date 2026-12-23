@@ -758,6 +758,16 @@
 - {id: own_pass_the_debt, affinity: binding, name: Pass the Debt, kind: pass_debt, params: {hits: 2}, grows: {}}
 - {id: own_exile, affinity: space, name: Exile, kind: away, params: {exchanges: 2}, grows: {}}
 - {id: own_strike_the_fallen, affinity: space, name: Strike the Fallen, kind: extra_hit, params: {hits: 1, when: {target_has: prone}}, grows: {}}
+# MP2.S10 (D-198): holding harm. A `hold` keeps this turn's blows from costing HP; the harm comes off over the next `turns`,
+# and with `companion` the blows on the companion are the character's too. An `ease` cuts what is held by its percent. An
+# `undo` heals the HP the turn before cost, once a fight. A `charge` with `on: hurt` goes up for the fight and adds to its
+# count each turn a blow costs HP.
+- {id: own_spread_the_pain, affinity: space, name: Spread the Pain, kind: hold, params: {turns: 3}, grows: {}}
+- {id: own_turn_back_time, affinity: space, name: Turn Back Time, kind: undo, params: {}, grows: {}}
+- {id: own_take_their_pain, affinity: life, name: Take Their Pain, kind: hold, params: {turns: 3, companion: 1}, grows: {}}
+- {id: own_ease_the_pain, affinity: life, name: Ease the Pain, kind: ease, params: {percent: 50}, grows: {}}
+- {id: own_gather_scars, affinity: blood, name: Gather Scars, kind: charge, params: {count: scar, add: 1, "on": hurt}, grows: {}}
+- {id: own_avenge_scars, affinity: blood, name: Avenge Scars, kind: release, params: {count: scar}, grows: {}}
 # MP3.S1 (D-199): what only one affinity does (engine/own.py, own_things.yaml). An `own` that does `spend_all` spends all of
 # its count, with `least` or more held, on a clean hit that gets through: `hits` more, and its condition on every foe.
 - {id: own_crashing_winds, affinity: wind, name: Crashing Winds, kind: own, params: {does: spend_all, count: momentum, least: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}

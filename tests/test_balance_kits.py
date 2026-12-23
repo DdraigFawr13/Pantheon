@@ -59,7 +59,7 @@ PUSHED = {
     "growth": "Seed-sower, Common",
     "beast": "Many-shapes",
     "light": "Judge, Common",
-    "life": "Brimming",
+    "life": "Burden-bearer, Common",
     "death": "Reaper, Common",
     "flame": "Smelter, Common",
     "mind": "Illusionist, Common",

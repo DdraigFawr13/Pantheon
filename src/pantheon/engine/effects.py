@@ -12,7 +12,9 @@ back HP, bar healing, or climb. MP2.S7 adds `shell`, spare health that blows tak
 throws it off for more hits. MP2.S8 adds `answer`, which meets a blow a foe shows, `foresee`, which shows
 their next moves, and `tie`, which makes foes share hits or conditions. MP2.S9 adds `later`, which waits and
 lands some exchanges on, `hasten`, which lands what waits now, `pass_debt`, which makes a waiting price the
-foe's, and `away`, which sends a foe out of the world. MP3.S1 (D-199)
+foe's, and `away`, which sends a foe out of the world. MP2.S10 adds `hold`, which spreads this exchange's
+harm over the next ones, `ease`, which cuts what is held, and `undo`, which gives back what the last exchange
+cost; and a `charge` may build when a blow hurts. MP3.S1 (D-199)
 adds `own`, what only one affinity's skills do; `engine/own.py` holds those rules.
 """
 
@@ -66,12 +68,16 @@ BUILT = frozenset(
         "hasten",
         "pass_debt",
         "away",
+        "hold",
+        "ease",
+        "undo",
         "own",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
 STANCE = "stance"  # The `source` of the HP a stance costs.
 LATER = "later"  # The `source` of the hits, healing and price of an effect that waited.
+HARM = "held_harm"  # The `source` of held harm as it comes off.
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
 SELF_KINDS = (
@@ -85,6 +91,7 @@ SELF_KINDS = (
     "summon",
     "answer",
     "later",
+    "hold",
 )  # Timed on the character, from `on_cast`.
 WHEN_KINDS = ("condition", "extra_hit", "drain")  # The kinds whose `when` the preview words.
 STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
@@ -97,7 +104,7 @@ _ON_HIT = (
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
     "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
-    "later", "hasten",
+    "later", "hasten", "hold", "ease", "undo",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
@@ -202,6 +209,11 @@ def _later_words(n: dict[str, Any], when: str) -> str:
     return f"{when} {who} loses {n['amount']} hit{_s(n['amount'])}{more}"
 
 
+def _hold_words(n: dict[str, Any]) -> str:
+    both = "your companion's harm this turn is yours, and all of it" if n.get("companion") else ""
+    return f"{both or 'the harm of this turn'} comes off over the next {n['turns']}"
+
+
 def _own_words(n: dict[str, Any]) -> str:
     """An `own` that spends all of a count on a clean hit (MP3)."""
     most = f"{n['least']} or more {n['label'].lower()}" if n["least"] > 1 else n["label"].lower()
@@ -268,7 +280,8 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
         case "overdrive":
             return f"{name}: pay {n['hp_percent']} % HP, effects x{n['multiplier']}"
         case "charge":
-            return f"{n['label']} +{n['add']}"
+            each = " each turn a blow hurts you" if n.get("on") == "hurt" else ""
+            return f"{n['label']} +{n['add']}{each}"
         case "release":
             return f"{name}: +1 hit for each of up to {n['limit']} {n['label'].lower()}"
         case "stance":  # `params` is one side of it, as it is up on the character.
@@ -294,6 +307,12 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: +{n['hits']} hit{_s(n['hits'])} if you owe a debt, and you pay nothing"
         case "away":
             return f"{name}: out of the world, it cannot act or be hit ({n['exchanges']})"
+        case "hold":
+            return f"{name}: {_hold_words(n)}"
+        case "ease":
+            return f"{name}: {n['percent']} % of the harm still held is gone"
+        case "undo":
+            return f"{name}: get back the HP the last turn cost you, once a fight"
     return f"{name}: story only"
 
 
@@ -476,7 +495,10 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
     for a in active(state, data, skill):
         if not _carries(skill, a.kind):
             continue
-        if a.kind == "charge" and _full(state.fight, a):
+        if a.kind in ("ease", "undo") and state.fight is not None:
+            found.append((_relief_words(state, a), _where(skill, a)))
+            continue
+        if a.kind == "charge" and not a.params.get("on") and _full(state.fight, a):
             found.append((_stays(a), "on you when cast"))
             continue
         if a.kind == "stance":
@@ -576,13 +598,14 @@ def spend(sim: Simulation, by: str, count: str, spent: int) -> str:
 
 
 def chips(data: GameData, fight: Fight) -> list[str]:
-    """What the fight panel shows on the character: a tag for each effect, the shell, the tie, then each
-    count."""
+    """What the fight panel shows on the character: a tag for each effect, the shell, the harm held, the
+    tie, then each count."""
     up = [chip(data, e) for e in fight.self_effects if e.left > 0]
     shell = [f"{fight.shell.name}: {_holds(fight.shell)}"] if fight.shell is not None else []
     both = tied(fight)
     tie = [f"{fight.tie.name}: {_knot(fight.tie, both)}"] if fight.tie is not None and both else []
-    return up + shell + tie + count_chips(data, fight)
+    harm = [f"Held harm: {_harm_words(fight.harm)}"] if sum(fight.harm) else []
+    return up + shell + harm + tie + count_chips(data, fight)
 
 
 def count_chips(data: GameData, fight: Fight) -> list[str]:
@@ -938,9 +961,17 @@ def hasten(sim: Simulation) -> int:
 
 
 def pay_debts(sim: Simulation) -> None:
-    """The fight is about to end: a price still waiting is paid now, never with the last HP."""
-    for e in waiting(sim.state.fight, "pay"):
+    """The fight is about to end: a price still waiting is paid now, then all the harm still held is taken
+    (MP2.S10), neither with the last HP."""
+    state = sim.state
+    for e in waiting(state.fight, "pay"):
         _land_later(sim, e)
+    held = sum(state.fight.harm) if state.fight is not None else 0
+    if held:
+        _set_harm(sim, [])
+        amount = max(0, min(held, state.hp - 1))
+        if amount:
+            sim.emit("effect_applied", _harm_lost(amount))
 
 
 def passing(fight: Fight, acts: list[Active], base: int) -> tuple[Active, SelfEffect] | None:
@@ -961,6 +992,117 @@ def pass_on(sim: Simulation, a: Active, debt: SelfEffect) -> str:
 def exiling(acts: list[Active]) -> Active | None:
     """The `away` a Bind carries in place of its hold."""
     return next((a for a in acts if a.kind == "away"), None)
+
+
+# Holding harm (MP2.S10) -------------------------------------------------------------------------------------
+
+
+def _set_harm(sim: Simulation, parts: list[int], said: str = "") -> None:
+    sim.emit("harm_changed", {"parts": parts if any(parts) else [], **({"tag": said} if said else {})})
+
+
+def _harm_lost(amount: int) -> dict[str, Any]:
+    return {"kind": "damage", "amount": amount, "source": HARM, "reason": "held harm"}
+
+
+def _harm_words(parts: list[int]) -> str:
+    """How much is held and when it comes off. `parts` starts with the end of the exchange in progress."""
+    due = [(n, p) for n, p in enumerate(parts) if p]
+    when = [f"{p} {'at the end of this turn' if not n else f'in {n} turn{_s(n)}'}" for n, p in due]
+    return f"{sum(parts)} HP, {listed(when)}"
+
+
+def holding(fight: Fight, companion: bool = False) -> SelfEffect | None:
+    """The `hold` up for this exchange's blows; with `companion`, only one that takes the companion's too."""
+    up = [e for e in fight.self_effects if e.kind == "hold" and e.left > 0]
+    return next((e for e in up if e.params.get("companion") or not companion), None)
+
+
+def withhold(sim: Simulation, amount: int) -> tuple[int, str]:
+    """A `hold` takes the blows' HP before a shell or the character does. It comes off at the ends of the next
+    exchanges, each part rounded up and the last what is left. Returns what gets through, and the words."""
+    fight = sim.state.fight
+    up = holding(fight) if fight is not None else None
+    if fight is None or up is None or amount <= 0:
+        return amount, ""
+    turns = int(up.params["turns"])
+    each, left, parts = -(-amount // turns), amount, [0]  # Nothing at this exchange's own end.
+    for _ in range(turns):
+        parts.append(min(each, left))
+        left -= parts[-1]
+    long = max(len(parts), len(fight.harm))
+    both = zip(parts + [0] * (long - len(parts)), fight.harm + [0] * (long - len(fight.harm)), strict=True)
+    said = f"{up.name}: {amount} HP of harm is held, to come off over the next {turns} turns"
+    _set_harm(sim, [a + b for a, b in both], said)
+    return 0, f"{said}."
+
+
+def harm_due(sim: Simulation) -> int:
+    """At the exchange's end: the part of the held harm that comes off now. The caller takes it."""
+    fight = sim.state.fight
+    if fight is None or not fight.harm:
+        return 0
+    due = fight.harm[0]
+    _set_harm(sim, fight.harm[1:])
+    return due
+
+
+def _eased(fight: Fight, percent: int) -> list[int]:
+    """What is still held after an `ease`, each part rounded up."""
+    return [-(-p * (100 - percent) // 100) for p in fight.harm]
+
+
+def _given_back(state: GameState) -> int:
+    """The HP an `undo` would heal now: what the exchange before cost, never more than the wounds."""
+    fight = state.fight
+    return 0 if fight is None or fight.undone else min(fight.lost_last, state.mendable)
+
+
+def _relief_words(state: GameState, a: Active) -> str:
+    """What an `ease` or an `undo` would do now."""
+    fight, name = state.fight, a.effect.name
+    assert fight is not None
+    if a.kind == "ease":
+        held = sum(fight.harm)
+        gone = held - sum(_eased(fight, int(a.params["percent"])))
+        return f"{name}: {gone} of the {held} HP held is gone" if gone else f"{name}: no harm to ease"
+    if fight.undone:
+        return f"{name}: the one time it works in a fight is spent"
+    back = _given_back(state)
+    return f"{name}: get back {back} HP, once a fight" if back else f"{name}: nothing to get back"
+
+
+def _relieve(sim: Simulation, a: Active) -> str:
+    """An `ease` or an `undo` at work, before this exchange's blows. One that does nothing is not spent."""
+    fight = sim.state.fight
+    assert fight is not None
+    said = _relief_words(sim.state, a)
+    if a.kind == "ease":
+        parts = _eased(fight, int(a.params["percent"]))
+        if parts != fight.harm:
+            _set_harm(sim, parts, said)
+    elif back := _given_back(sim.state):
+        said = f"{a.effect.name}: the last turn's {back} HP comes back"
+        sim.emit("turn_undone", {"effect": a.effect.id, "name": a.effect.name, "tag": said})
+        sim.emit(
+            "effect_applied", {"kind": "heal", "amount": back, "source": "undo", "reason": a.effect.name}
+        )
+    return f"{said}."
+
+
+def scar(sim: Simulation, hurt: int) -> None:
+    """At the exchange's end each `charge` that builds when `hurt` adds to its count, if the blows cost HP,
+    while the character is up and a foe stands."""
+    fight = sim.state.fight
+    if fight is None or not hurt or sim.state.downed or not fight.standing:
+        return
+    for e in [e for e in fight.self_effects if e.kind == "charge" and e.left > 0]:
+        count, most = str(e.params["count"]), int(e.params["limit"])
+        held = fight.counts.get(count, 0)
+        to = min(most, held + int(e.params["add"]))
+        if to > held:
+            said = f"{e.params['label']}: {to} of {most}"
+            sim.emit("count_changed", {"count": count, "to": to, "tag": said})
 
 
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
@@ -1369,22 +1511,28 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 
 
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
-    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain`, `answer` and
-    `later` become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a
-    `stance` is taken, and a `shell` goes up."""
+    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain`, `answer`,
+    `later` and `hold` become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its
+    count, or goes up for the fight if it builds when `hurt`, a `stance` is taken, a `shell` goes up, and an
+    `ease` or `undo` does its work."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
             left = {"slip": "blows", "trigger": "window"}.get(a.kind, "exchanges")
-            span = 1 if a.kind == "answer" else FIGHT  # An answer is for this exchange's blows.
+            span = 1 if a.kind in ("answer", "hold") else FIGHT  # Those are for this exchange's blows.
             if a.kind == "later":
                 span = int(a.params["turns"]) + 1  # This exchange's own end does not count.
             _self(sim, skill, a, int(a.params[left]) if left in a.params else span, dict(a.params))
             words.append(f"{a.tag}.")
         elif a.kind == "cleanse":
             words += _cleanse(sim, skill, a)
+        elif a.kind == "charge" and a.params.get("on") == "hurt":
+            _self(sim, skill, a, FIGHT, dict(a.params))
+            words.append(f"{a.tag}.")
         elif a.kind == "charge":
             words.append(_charge(sim, a))
+        elif a.kind in ("ease", "undo"):
+            words.append(_relieve(sim, a))
         elif a.kind == "stance":
             words += _take_stance(sim, skill, a)
         elif a.kind == "shell" and not a.params.get("overheal"):  # That one waits for the heal: `overfill`.
@@ -1488,9 +1636,10 @@ def triggered(sim: Simulation, hitters: list[Foe]) -> int:
     return dropped
 
 
-def ended(sim: Simulation, e: SelfEffect) -> None:
-    """A self effect's one use is spent: it comes off the character."""
-    sim.emit("self_effect_ended", {"effect": e.effect, "name": e.name, "tag": tag_of(sim.rules.data, e)})
+def ended(sim: Simulation, e: SelfEffect, saved: bool = False) -> None:
+    """A self effect's one use is spent: it comes off the character. `saved`: it kept them from a Down."""
+    said = {"effect": e.effect, "name": e.name, "tag": tag_of(sim.rules.data, e)}
+    sim.emit("self_effect_ended", {**said, **({"saved": True} if saved else {})})
 
 
 def downed_by(sim: Simulation, amount: int) -> int:
@@ -1513,7 +1662,7 @@ def downed_by(sim: Simulation, amount: int) -> int:
     if held is None or amount < state.hp:
         return amount
     floor = max(1, math.ceil(state.max_hp * int(held.params["heal_percent"]) / 100))
-    ended(sim, held)
+    ended(sim, held, saved=True)
     return max(0, state.hp - floor)
 
 

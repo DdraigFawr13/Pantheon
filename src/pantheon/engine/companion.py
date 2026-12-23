@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import grudges, own_story, past, trust, written
+from pantheon.engine import effects, grudges, own_story, past, trust, written
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
@@ -336,21 +336,22 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     """Each foe about to land a blow may strike the companion instead. Returns those foes and the words.
 
     One thing at most spares them each blow (D-181): the Bulwark trait takes the first of the exchange, then
-    a `take` part, then a `shield` part. A blow that lands on the character whole is not in the list; a share
+    a `take` part, then a `shield` part. Before all of them, a `hold` that takes their harm (MP2.S10) lets no
+    blow through to them. A blow that lands on the character whole is not in the list; a share
     of one is read from the events by `shared`."""
     fight, drawn, words = sim.state.fight, [], []
     ally = fight.ally if fight is not None else None
-    if ally is None:
+    if fight is None or ally is None:
         return [], []
     rules = _rules(sim.rules.data)
     chance = _act_of(sim.rules.data, ally.style, ally.act).draw
-    guarded = ally.guarded
+    guarded, held = ally.guarded, effects.holding(fight, companion=True) is not None
     for foe in hitters if chance else ():
         if not ally.hits_left or sim.rng.roll("companion", 100) > chance:
             continue
-        if guarded or ally.take_blows:
-            percent = 100 if guarded else ally.take_percent
-            how = "trait" if guarded else "take"
+        if held or guarded or ally.take_blows:
+            percent = 100 if held or guarded else ally.take_percent
+            how = "hold" if held else "trait" if guarded else "take"
             sim.emit(
                 "companion_spared",
                 {"name": ally.name, "foe": foe.id, "by": foe.name, "how": how, "percent": percent},
