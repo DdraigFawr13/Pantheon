@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import re
 
-from pantheon.engine import rival, trust
+from pantheon.engine import bestiary, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
-from pantheon.engine.state import Fight, Foe, GameState, Grudge
+from pantheon.engine.loot import pay_settled
+from pantheon.engine.state import WON, Fight, Foe, GameState, Grudge, settled_before
 from pantheon.engine.timeline import Rejected, Simulation
 
 MAX_OPEN = 2
@@ -69,7 +70,8 @@ def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
         if cause is not None:
             _again(sim, grudge, cause)
         elif result != "death":
-            _end(sim, grudge, "beaten" if result == "victory" else "peace")
+            felled = result in WON and foe is not None and not foe.settled
+            _end(sim, grudge, "beaten" if felled else "peace")
     elif cause is not None and foe is None:
         _form(sim, fight, cause)
 
@@ -179,11 +181,11 @@ def _again(sim: Simulation, grudge: Grudge, cause: str) -> None:
         _remembered(sim, grudge)
 
 
-def _end(sim: Simulation, grudge: Grudge, how: str) -> None:
+def _end(sim: Simulation, grudge: Grudge, how: str, **more: bool) -> None:
     _close_hook(sim, grudge, f"the grudge ended: {how}")
     if how == "peace" and grudge.person:
         _turn_to(sim, grudge, "wary")
-    sim.emit("grudge_ended", {"grudge": grudge.id, "name": grudge.name, "how": how})
+    sim.emit("grudge_ended", {"grudge": grudge.id, "name": grudge.name, "how": how, **more})
 
 
 # After every commit: checks counted, trails lost, and the next foe heard of.
@@ -199,7 +201,22 @@ def settle(sim: Simulation) -> None:
         if sim.checks[check_id] is Outcome.FAILURE:
             sim.emit("grudge_refused", {"grudge": grudge.id, "name": grudge.name})
         else:
-            _end(sim, grudge, "peace")
+            _talked_round(sim, grudge)
+
+
+def _talked_round(sim: Simulation, grudge: Grudge) -> None:
+    """It ends on one roll, so it pays half of what beating the foe pays, and a person pays once (D-189)."""
+    again = grudge.person and settled_before(sim.state, grudge.name)
+    _end(sim, grudge, "peace", **({"settled_person": True} if grudge.person else {}))
+    if not again:
+        pay_settled(sim, grudge.name, grudge.threat, grudge.tier)
+    if grudge.creature is not None:
+        bestiary.learn_settled(sim, grudge.creature)
+
+
+def talked_round(sim: Simulation) -> bool:
+    """Whether a roll that stands is about to end a grudge: its XP is the engine's."""
+    return any(sim.checks[c] is not Outcome.FAILURE for c in sim.grudge_checks)
 
 
 def refresh(sim: Simulation) -> None:

@@ -15,7 +15,7 @@ from pantheon.engine import bestiary, grudges, jobs, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.loot import scaled_xp
 from pantheon.engine.progression import gain_xp
-from pantheon.engine.state import Fight, Foe, GameState, Job, Vow
+from pantheon.engine.state import WON, Fight, Foe, GameState, Job, Vow
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Item, Rift, VowRule, Vows, VowSize
 
@@ -295,8 +295,8 @@ def _progress(sim: Simulation, vow: Vow, add: int) -> None:
 
 def _bodies(sim: Simulation, vow: Vow, fight: Fight) -> int:
     """How much this fight's fallen add to a vow to bring foes down. The one more foe a companion brings
-    counts toward nothing (D-170)."""
-    fallen = [f for f in fight.foes if f.hits_left <= 0 and not f.extra]
+    counts toward nothing (D-170), nor does a foe that was settled (D-189)."""
+    fallen = [f for f in fight.foes if f.hits_left <= 0 and not f.extra and not f.settled]
     if vow.target.isdigit():
         return sum(f.grudge == int(vow.target) for f in fallen)
     counted = [f for f in fallen if f.creature == vow.target and f.tier >= vow.tier]
@@ -310,14 +310,16 @@ def _tried(sim: Simulation, vow: Vow, fight: Fight, result: str) -> bool:
     data = sim.rules.data
     worthy = [f for f in fight.foes if f.threat in _WORTHY and f.tier >= vow.tier and not f.extra]
     if vow.target == "people":
-        return result == "story" and any(_worn(data, f) for f in worthy)
+        return result in ("story", "settled") and any(_worn(data, f) for f in worthy)
     seen = sim.deeds.fight
     half = _rules(data).tried_below
     low = seen is not None and seen.low < half <= seen.start  # Walking in hurt is no trial.
-    return result == "victory" and bool(worthy) and low
+    return result in WON and bool(worthy) and low
 
 
 def _worn(data: GameData, foe: Foe) -> bool:
+    if foe.settled:  # Every roll it took was passed while it fought back (D-189).
+        return foe.creature is None
     return foe.creature is None and 0 < foe.hits_left * 2 <= data.combat.threats[foe.threat].hits
 
 
@@ -327,7 +329,7 @@ def fight_ending(sim: Simulation, result: str) -> None:
     fight = sim.state.fight
     if fight is None:
         return
-    slain = any(f.creature is None and f.hits_left <= 0 for f in fight.foes)
+    slain = any(f.creature is None and f.hits_left <= 0 and not f.settled for f in fight.foes)
     for vow in list(sim.state.vows):
         if vow.kind == "foes":
             _progress(sim, vow, _bodies(sim, vow, fight))

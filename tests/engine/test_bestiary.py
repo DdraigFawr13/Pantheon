@@ -213,7 +213,7 @@ def test_mfs3_the_codex_entry_fills_in_once_known() -> None:
     )
     burning = creature_entry(DATA, Creature(name="ash hound", tier=1, affinity="flame", down=10))
     assert burning["element"] == "Flame; weak to frost, water; resists flame"
-    assert burning["edge"] == "+10 on attacks and spells aimed at one"
+    assert burning["edge"] == "+10 on attacks, spells and settling aimed at one"  # Settling: D-189.
 
 
 def test_mfs3_every_canon_foe_has_habits_and_its_own_key() -> None:

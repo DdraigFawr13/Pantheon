@@ -1,8 +1,9 @@
 """What the character knows of each creature, and the edge it gives (MF.S3, D-165).
 
 A foe is a creature (a kind from `foes.yaml`, or the plain name the narrator gives) or a person. Knowledge
-points come from bringing the creature down and from studying it; enough points make it Known, then Mastered,
-and each adds a bonus to attacks and casts aimed at one. People are never studied and never give an edge.
+points come from bringing the creature down, settling it (D-189) and studying it; enough points make it
+Known, then Mastered, and each adds a bonus to attacks, casts and settling aimed at one. People are never
+studied and never give an edge.
 """
 
 from __future__ import annotations
@@ -16,10 +17,10 @@ from pantheon.world.schemas import GameData
 
 KNOWN_POINTS = 3
 MASTERED_POINTS = 10
-STUDY_POINTS = 2  # A foe brought down is 1.
+STUDY_POINTS = 2  # A foe brought down or settled is 1.
 MAX_STUDIES = 2  # Successful studies that count: study alone makes a creature Known, never Mastered.
 EDGES = {"known": 5, "mastered": 10}
-_EDGE_MOVES = ("attack", "cast")
+_EDGE_MOVES = ("attack", "cast", "settle")
 _ARTICLE = re.compile(r"^(?:the|an|a) ")
 _MAX_LISTED = 20
 
@@ -31,7 +32,7 @@ def key_of(name: str) -> str:
 
 
 def points(creature: Creature) -> int:
-    return creature.down + STUDY_POINTS * creature.studies
+    return creature.down + creature.settled + STUDY_POINTS * creature.studies
 
 
 def level_of(points_held: int) -> str | None:
@@ -41,7 +42,8 @@ def level_of(points_held: int) -> str | None:
 
 
 def edge(state: GameState, foe: Foe, move: str | None) -> tuple[str, int] | None:
-    """The check bonus against this foe as (label, amount), for an attack or a cast aimed at it."""
+    """The check bonus against this foe as (label, amount), for an attack, a cast or a settle
+    aimed at it."""
     known = state.creatures.get(foe.creature or "")
     level = level_of(points(known)) if known is not None and move in _EDGE_MOVES else None
     return (f"{level.capitalize()} foe", EDGES[level]) if level else None
@@ -87,12 +89,19 @@ def _learn(sim: Simulation, key: str, name: str, how: str, gained: int, **more: 
 
 
 def learn_fallen(sim: Simulation) -> None:
-    """A point for each creature brought down, in the exchange it fell. A foe counts once."""
+    """A point for each creature brought down or settled, in the exchange it happened. A foe counts once."""
     fight = sim.state.fight
     for foe in fight.foes if fight is not None else []:
         if foe.hits_left <= 0 and foe.creature and not foe.learned:
             known = sim.state.creatures[foe.creature]
-            _learn(sim, foe.creature, known.name, "fallen", 1, foe=foe.id)
+            _learn(sim, foe.creature, known.name, "settled" if foe.settled else "fallen", 1, foe=foe.id)
+
+
+def learn_settled(sim: Simulation, name: str) -> None:
+    """A point for a creature talked round outside a fight, over its grudge (D-189)."""
+    known = sim.state.creatures.get(key_of(name))
+    if known is not None:
+        _learn(sim, key_of(name), known.name, "settled", 1)
 
 
 def studiable(state: GameState, key: str) -> str | None:

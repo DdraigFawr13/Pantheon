@@ -1,0 +1,327 @@
+"""MF2.S2 (D-189): clever and peaceful wins pay. The rules come from the owner's round `questions-peace-1`: a
+foe gives in after as many passed rolls as the hits it has left, pays the same experience as beating it with
+no body to search, and teaches as much of its kind; a grudge talked round pays half. Outcomes are forced."""
+
+from typing import Any
+
+import pytest
+
+from pantheon.engine import bestiary, vows
+from pantheon.engine.checks import Outcome
+from pantheon.engine.combat import _end_exchange
+from pantheon.engine.loot import foe_xp
+from pantheon.engine.preview import reasons
+from pantheon.engine.state import Creature, GameState, Job
+from pantheon.engine.timeline import Simulation
+from pantheon.engine.tools import check_preview
+from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.session import creature_entry
+from pantheon.ui.cli.words import move_rule
+from tests.engine.test_grudges import arrived, rematch, warned
+from tests.engine.test_magic import force, of  # noqa: F401
+from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
+from tests.engine.test_rifts import RAT_ARG, inside
+from tests.engine.test_vows import commit, swear
+
+WOLF = {"name": "Split-Ear", "tier": 1, "threat": "standard", "creature": "wolf"}
+PUP = {"name": "Pup", "tier": 1, "threat": "minion", "creature": "wolf"}
+MARA = {"name": "Mara Voss", "tier": 1, "threat": "standard", "person": True}
+TALK = {"stat": "presence", "difficulty": "hard", "challenge_tier": 1}
+
+
+def fight(*foes: dict[str, Any], sim: Simulation | None = None) -> Simulation:
+    sim = sim or make()
+    call(sim, "start_fight", foes=list(foes), reason="x")
+    return calm(sim)
+
+
+def calm(sim: Simulation) -> Simulation:
+    """No blow lands, so only the settling moves."""
+    assert sim.state.fight is not None
+    for foe in sim.state.fight.foes:
+        foe.intent = "guard"
+    return sim
+
+
+def settle(sim: Simulation, target: str = "f1", **more: Any) -> dict[str, Any]:
+    return call(sim, "fight_move", move="settle", stat="presence", target=target, **more)
+
+
+def paid(sim: Simulation) -> list[int]:
+    return [p["amount"] for p in of(sim.events, "xp_gained")]
+
+
+# What it takes.
+
+
+@pytest.mark.parametrize("passed", [Outcome.SUCCESS, Outcome.SUCCESS_AT_COST])
+def test_eng09_mf2_s2_a_foe_gives_in_after_as_many_passes_as_its_hits(force: Any, passed: Outcome) -> None:  # noqa: F811
+    force(passed)
+    sim = fight(WOLF)
+    worth = foe_xp(sim.state, DATA, sim.state.fight.foes[0])  # type: ignore[union-attr]
+    settle(sim)
+    assert sim.state.fight is not None and sim.state.fight.foes[0].hits_left == 1 and not paid(sim)
+    calm(sim)
+    assert "gives in" in settle(sim)["summary"]
+    assert paid(sim) == [worth]
+    assert sim.state.fight is None
+    assert of(sim.events, "fight_ended") == [{"result": "settled"}]
+    lines = "\n".join(ledger_lines(sim.events, DATA))
+    assert "Split-Ear gives in" in lines and f"+{worth} XP (settled Split-Ear)" in lines
+    assert_replays(sim)
+
+
+def test_eng09_mf2_s2_a_failure_moves_nothing_and_the_blow_lands(force: Any) -> None:  # noqa: F811
+    force(Outcome.FAILURE)
+    sim = fight(WOLF)
+    sim.state.fight.foes[0].intent = "strike"  # type: ignore[union-attr]
+    hp = sim.state.hp
+    settle(sim)
+    assert sim.state.fight is not None and sim.state.fight.foes[0].hits_left == 2
+    assert sim.state.hp < hp and not of(sim.events, "foe_settled")
+
+
+def test_eng09_mf2_s2_a_clean_pass_stops_that_foes_blow_and_a_triumph_counts_twice(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = fight(WOLF, PUP)
+    sim.state.fight.foes[0].intent = "heavy"  # type: ignore[union-attr]
+    hp = sim.state.hp
+    settle(sim)
+    fight_on = sim.state.fight
+    assert fight_on is not None and [f.id for f in fight_on.standing] == ["f2"]  # Nothing carries on.
+    assert sim.state.hp == hp and len(paid(sim)) == 1
+
+
+def test_eng09_mf2_s2_wounding_first_makes_it_easier_and_a_later_kill_is_a_kill(force: Any) -> None:  # noqa: F811
+    force(Outcome.SUCCESS)
+    sim = fight(MARA)
+    sim.state.fight.foes[0].intent = "strike"  # type: ignore[union-attr]
+    call(sim, "fight_move", move="attack", stat="vigor", target="f1")
+    settle(sim)
+    assert sim.state.fight is None and len(paid(sim)) == 1 and not of(sim.events, "loot_granted")
+    other = fight(MARA)
+    settle(other)
+    other.state.fight.foes[0].intent = "strike"  # type: ignore[union-attr]
+    call(other, "fight_move", move="attack", stat="vigor", target="f1")
+    assert of(other.events, "fight_ended") == [{"result": "victory"}] and of(other.events, "loot_granted")
+
+
+def test_gm02_mf2_s2_the_odds_are_an_attacks_without_the_weapon() -> None:
+    sim = fight(MARA)
+    sim.state.equipped.clear()
+    checks = [{"move": m, "stat": "presence", "target": "f1"} for m in ("attack", "settle")]
+    attack, talk = (check_preview(sim.state, DATA, c).chance for c in checks)
+    assert attack == talk
+    assert "pass" in move_rule(sim.state, DATA, checks[1])
+
+
+def test_eng02_mf2_s2_it_takes_no_skill_or_trait_and_needs_a_foe() -> None:
+    sim = fight(MARA)
+    skill = next(iter(sim.state.skills), "lore")
+    base = {"move": "settle", "stat": "presence", "target": "f1"}
+    assert "no skill" in refused(sim, "fight_move", **base, skill=skill)
+    assert "trait" in refused(sim, "fight_move", **base, trait=True)
+    assert "target" in refused(sim, "fight_move", **{**base, "target": "f9"})
+
+
+# What it pays.
+
+
+def test_eng09_mf2_s2_only_the_fallen_are_searched_in_a_mixed_fight(force: Any) -> None:  # noqa: F811
+    force(Outcome.SUCCESS)
+    sim = fight(PUP, MARA)
+    call(sim, "fight_move", move="attack", stat="vigor", target="f1")
+    while sim.state.fight is not None:
+        calm(sim)
+        if sim.state.fight.standing[0].id == "f1":
+            sim.state.fight.foes[0].intent = "strike"
+            call(sim, "fight_move", move="attack", stat="vigor", target="f1")
+        else:
+            settle(sim, "f2")
+    sources = {p["source"] for p in of(sim.events, "loot_granted")}
+    assert sources and not any("Mara" in s for s in sources) and len(paid(sim)) == 2
+    assert of(sim.events, "fight_ended")[-1]["result"] == "settled"
+
+
+def test_eng09_mf2_s2_a_person_never_pays_for_settling_twice(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = fight(MARA)
+    settle(sim)
+    assert len(paid(sim)) == 1
+    sim = fight({**MARA, "name": "mara voss"}, sim=turn(sim))
+    settle(sim)
+    assert not paid(sim) and any("before" in line for line in ledger_lines(sim.events, DATA))
+    assert_replays(sim)
+    pack = fight(PUP, sim=turn(sim))
+    settle(pack)
+    pack = fight(PUP, sim=turn(pack))
+    settle(pack)
+    assert len(paid(pack)) == 1  # Beasts of one name are not one beast.
+
+
+def test_eng09_mf2_s2_two_of_one_name_in_a_fight_both_pay(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = fight(MARA, MARA)
+    settle(sim)
+    settle(sim, "f2")
+    assert len(paid(sim)) == 2
+
+
+def test_eng09_mf2_s2_no_story_experience_on_top_and_none_without_a_roll(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = fight(PUP, MARA)
+    settle(sim)
+    assert sim.state.fight is not None
+    assert "gave in" in refused(sim, "grant_xp", kind="minor", reason="x")
+    other = fight(MARA)
+    call(other, "end_fight", reason="she yields")
+    assert not paid(other)
+
+
+def test_eng09_mf2_s2_no_grudge_is_left_and_running_leaves_the_others(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = fight(MARA, PUP)
+    settle(sim)
+    call(sim, "end_fight", reason="it bolts", got_away=True)
+    assert [g.name for g in sim.state.grudges] == ["Pup"]
+
+
+# What it teaches.
+
+
+def test_eng09_mf2_s2_a_settled_creature_gives_a_point_and_the_edge_helps(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = make()
+    sim.state.creatures["wolf"] = Creature(name="wolf", tier=1, down=1, settled=1)
+    fight(PUP, sim=sim)
+    check = {"move": "settle", "stat": "presence", "target": "f1"}
+    before = check_preview(sim.state, DATA, check).chance
+    settle(sim)
+    known = sim.state.creatures["wolf"]
+    assert (known.down, known.settled, bestiary.points(known)) == (1, 2, 3)
+    fight(PUP, sim=sim)
+    after = check_preview(sim.state, DATA, check).chance
+    assert before is not None and after is not None and after - before == 5
+    entry = creature_entry(DATA, known)
+    assert (entry["down"], entry["settled"]) == (1, 2)
+
+
+# What it does not count for.
+
+
+def test_eng09_mf2_s2_a_hunt_and_a_vow_to_bring_down_are_not_moved(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    quarry = DATA.foes[0]
+    sim = swear(make(), "I vow to bring down three", kind="foes", target=quarry.name)
+    sim.state.jobs.append(
+        Job.model_construct(id="job_9", foe=quarry.id, foes=3, fallen=0)  # type: ignore[call-arg]
+    )
+    arg = {"name": quarry.name, "tier": quarry.tier, "threat": quarry.threat, "creature": quarry.name}
+    fight(arg, sim=sim)
+    while sim.state.fight is not None:
+        settle(calm(sim))
+    assert sim.state.vows[0].done == 0 and sim.state.jobs[0].fallen == 0
+
+
+def test_eng09_mf2_s2_a_vow_to_spare_people_counts_it(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = swear(make(), "I swear to spare them", kind="rule", target="people")
+    settle(fight(MARA, sim=sim))
+    assert sim.state.vows[0].done == 1
+
+
+def test_eng09_mf2_s2_a_rift_floor_is_won_but_the_last_guardian_must_fall(force: Any) -> None:  # noqa: F811
+    force(Outcome.TRIUMPH)
+    sim = inside()
+    call(sim, "start_fight", foes=[RAT_ARG], reason="x")
+    while sim.state.fight is not None:
+        settle(calm(sim))
+    call(sim, "clear_floor", reason="quiet")
+    assert sim.state.rift is not None
+    call(sim, "descend", reason="on")
+    rift = next(r for r in sim.rules.data.rifts if r.id == sim.state.rift.rift)
+    while sim.state.rift.floor != rift.floors[-1].n:
+        sim.state.rift.floor += 1
+    sim.state.fight = fight(MARA).state.fight
+    assert "guardian" in refused(sim, "fight_move", move="settle", stat="presence", target="f1")
+
+
+# A grudge.
+
+
+def test_eng09_mf2_s2_a_grudge_talked_round_pays_half_of_beating_it() -> None:
+    sim = warned(MARA)
+    grudge = sim.state.grudges[0]
+    whole = DATA.rewards.foe_xp[grudge.threat]
+    check_id = call(sim, "request_check", grudge=1, **TALK)["check_id"]
+    sim.checks[check_id] = Outcome.SUCCESS
+    assert "grudge" in refused(sim, "grant_xp", kind="minor", reason="x")
+    sim = commit(sim)
+    history = sim.history  # type: ignore[attr-defined]
+    assert [p["amount"] for t, p in history if t == "xp_gained"] == [whole // 2]
+    assert_replays(sim)
+    fight(MARA, sim=sim)
+    assert "mara voss" in sim.state.settled_people
+
+
+def test_eng09_mf2_s2_a_grudge_that_will_not_listen_pays_nothing() -> None:
+    sim = warned(MARA)
+    sim.checks[call(sim, "request_check", grudge=1, **TALK)["check_id"]] = Outcome.FAILURE
+    call(sim, "grant_xp", kind="minor", reason="learned something")
+    sim = commit(sim)
+    assert sim.state.grudges
+
+
+def test_eng09_mf2_s2_settling_a_rematch_pays_in_full_and_ends_it(force: Any) -> None:  # noqa: F811
+    sim = rematch(arrived(PUP))
+    force(Outcome.SUCCESS)
+    worth = foe_xp(sim.state, DATA, sim.state.fight.foes[0])  # type: ignore[union-attr]
+    while sim.state.fight is not None:
+        settle(calm(sim))
+    assert paid(sim) == [worth] and not sim.state.grudges
+    assert of(sim.events, "grudge_ended")[0]["how"] == "peace"
+    assert sim.state.creatures["wolf"].settled == 1
+
+
+def test_eng09_mf2_s2_one_roll_never_pays_twice() -> None:
+    sim = warned(MARA)
+    sim = swear(sim, "I vow to find who sold my sister")
+    vow = sim.state.vows[0]
+    vow.roll_ready = True  # type: ignore[misc]
+    assert "one roll" in refused(sim, "request_check", grudge=1, vow=vow.id, **TALK)
+    assert "one roll" in refused(sim, "request_check", grudge=1, job="job_9", **TALK)
+    assert vows.find(sim.state, vow.id) is not None
+
+
+# Around it.
+
+
+def test_eng09_mf2_s2_a_companion_holds_back_while_the_character_talks(
+    force: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pantheon.engine import companion
+
+    seen: list[bool] = []
+    monkeypatch.setattr(companion, "act", lambda sim, target, strike=True: seen.append(strike))
+    force(Outcome.SUCCESS)
+    sim = fight(MARA)
+    settle(sim)
+    call(calm(sim), "fight_move", move="guard", stat="vigor")
+    assert seen == [False, True]
+
+
+def test_ops_mf2_s2_older_saves_load_and_a_win_is_still_a_win() -> None:
+    old = GameState.model_validate_json(GameState().model_dump_json(exclude={"settled_people"}))
+    assert old.settled_people == []
+    sim = fight(MARA)
+    sim.state.fight.foes[0].hits_left = 0  # type: ignore[union-attr]
+    _end_exchange(sim, None)
+    assert of(sim.events, "fight_ended") == [{"result": "victory"}]
+
+
+def test_gam02_mf2_s2_the_reasons_beside_a_settle_name_what_the_character_knows() -> None:
+    sim = fight(WOLF)
+    sim.state.creatures["wolf"] = Creature(name="wolf", tier=1, down=10)
+    check = {"move": "settle", "stat": "presence", "target": "f1"}
+    assert reasons(sim.state, DATA, check).for_you == "Mastered foe"

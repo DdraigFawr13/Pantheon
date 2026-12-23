@@ -32,6 +32,7 @@ from pantheon.engine import (
     professions,
     rifts,
     rival,
+    settle,
     talents,
     trust,
     vows,
@@ -95,7 +96,7 @@ from pantheon.engine.progression import (
     rank_cap,
     settle_levels,
 )
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, Action, GameState, Hook
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -749,13 +750,14 @@ class FightMove(_Args):
 
     A skill rides its form's move: Bolt and Strike attack; Ward, Guard and Wall guard; Move flees; Sense, Mend
     and Bind cast (a cast spends the exchange while the foes strike). Study watches one creature to learn its
-    ways, and the foes strike meanwhile. The engine sizes every effect."""
+    ways, and the foes strike meanwhile. Settle talks one foe down, calms, tricks or scares it off, with the
+    stat that fits how and no skill. The engine sizes every effect."""
 
-    move: Literal["attack", "guard", "flee", "item", "cast", "study"]
+    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
         default=None,
-        description="For attack, study, Sense and Bind: the foe's id, such as f1. Mend takes none.",
+        description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
@@ -985,6 +987,8 @@ def _check_request(
     other = args.job is not None or args.grudge is not None or args.trial_hook is not None
     if other and args.vow is not None and vows.is_last(vows.find(state, args.vow)):
         raise Rejected("this is the vow's last roll: it cannot settle a job, a grudge or a Trial as well")
+    if args.grudge is not None and (args.vow is not None or args.job is not None):
+        raise Rejected("one roll never pays twice: it settles the grudge, or it is for the vow or the job")
     if args.study is not None:
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
@@ -1317,6 +1321,10 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         raise Rejected("a job was paid this turn, XP and all; grant none for it")
     if vows.keeping(sim):
         raise Rejected("a vow is kept this turn and the engine pays its XP; grant none for it")
+    if settle.gave_in(sim):
+        raise Rejected("a foe gave in this turn and the engine sees to its XP; grant none for it")
+    if grudges.talked_round(sim):
+        raise Rejected("a grudge ends this turn and the engine pays its XP; grant none for it")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
@@ -1628,7 +1636,7 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
 
 def _paid_off(sim: Simulation) -> bool:
     """A check this turn that did not fail, or a won fight: the evidence a bounty or a beat is done."""
-    won = ("fight_ended", {"result": "victory"}) in sim.events
+    won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
     return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
 
 
@@ -2420,6 +2428,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("using an item does not roll")
     if args.weave:
         _weave_skill(state, data, args.skill, args.weave)
+    if args.move == "settle":
+        settle.check(state, data, args.skill, args.trait)
     used = skill_data(state, data, args.skill)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
     effects.check_bars(state, data, args.move, used)

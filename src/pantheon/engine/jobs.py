@@ -274,7 +274,7 @@ def fallen(sim: Simulation) -> None:
     """Count the foes brought down this exchange toward hunts, before the bestiary marks them learned."""
     fight, data = sim.state.fight, sim.rules.data
     for foe in fight.foes if fight is not None else []:
-        if foe.hits_left > 0 or foe.learned or foe.creature is None:
+        if foe.hits_left > 0 or foe.learned or foe.settled or foe.creature is None:
             continue
         for job in sim.state.jobs:
             quarry = data.foe_of(job.foe)

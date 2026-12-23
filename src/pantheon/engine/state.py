@@ -20,6 +20,8 @@ CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silv
 
 type EventRecord = tuple[str, dict[str, Any]]
 
+WON = ("victory", "settled")  # Fight results that count as won: a settled one had foes give in (D-189).
+
 
 def xp_to_next(level: int) -> int:
     cost: float = 100 * float(level) ** 1.5
@@ -307,6 +309,7 @@ class Foe(BaseModel):
     learned: bool = False  # Its fall has counted toward what is known of its creature.
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
+    settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
 
 
 class Grudge(BaseModel):
@@ -375,6 +378,7 @@ class Creature(BaseModel):
     affinity: str | None = None
     met: int = 0
     down: int = 0
+    settled: int = 0  # Talked down, calmed, tricked or driven off (MF2.S2, D-189).
     studies: int = 0  # Successful studies.
     studied_on: int | None = None  # The day of the last one.
 
@@ -785,6 +789,7 @@ class GameState(BaseModel):
     gift_used: int = 0  # Its uses that day.
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
+    settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
     creatures: dict[str, Creature] = Field(default_factory=dict)  # Creature key to what is known (MF.S3).
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
     retired: bool = False  # The player ended this story while the character lives (MF.S11); it can be undone.
@@ -886,6 +891,16 @@ def _fold_form(state: GameState, payload: dict[str, Any]) -> None:
         foe.sense_bonus = max(foe.sense_bonus, payload["sense_bonus"])
     elif payload["form"] == "wall" and payload.get("standing"):
         fight.wall = payload["standing"]
+
+
+def settled_before(state: GameState, name: str) -> bool:
+    """Whether this person gave in or was talked round in an earlier fight: that pays once (D-189)."""
+    return name.strip().casefold() in state.settled_people
+
+
+def _settled_with(state: GameState, name: str) -> None:
+    if not settled_before(state, name):
+        state.settled_people.append(name.strip().casefold())
 
 
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
@@ -1113,6 +1128,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             next(g for g in state.grudges if g.id == payload["grudge"]).refused = True
         case "grudge_ended":
             state.grudges = [g for g in state.grudges if g.id != payload["grudge"]]
+            if payload.get("settled_person"):
+                _settled_with(state, payload["name"])
         case "creature_met":
             old = state.creatures.pop(payload["creature"], None)  # Put back last: the latest met.
             state.creatures[payload["creature"]] = Creature(
@@ -1122,6 +1139,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 affinity=payload["affinity"] or (old.affinity if old else None),
                 met=(old.met if old else 0) + payload["count"],
                 down=old.down if old else 0,
+                settled=old.settled if old else 0,
                 studies=old.studies if old else 0,
                 studied_on=old.studied_on if old else None,
             )
@@ -1139,9 +1157,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 learned.studies += 1
                 learned.studied_on = state.day
             else:
-                assert state.fight is not None
-                state.creatures[payload["creature"]].down += 1
-                next(f for f in state.fight.foes if f.id == payload["foe"]).learned = True
+                if payload["how"] == "settled":
+                    state.creatures[payload["creature"]].settled += 1
+                else:
+                    state.creatures[payload["creature"]].down += 1
+                if "foe" in payload:  # A grudge talked round has no fight.
+                    assert state.fight is not None
+                    next(f for f in state.fight.foes if f.id == payload["foe"]).learned = True
         case "currency_changed":
             state.coin, state.coin_cp = divmod(state.purse_cp + payload["delta_cp"], CP_PER_SP)
         case "item_changed":
@@ -1169,6 +1191,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "foe_hit":
             assert state.fight is not None
             next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left -= payload["hits"]
+        case "foe_settled":
+            assert state.fight is not None
+            foe = next(f for f in state.fight.foes if f.id == payload["foe"])
+            foe.hits_left -= payload["hits"]
+            foe.settled = foe.hits_left <= 0
+            if payload.get("again"):
+                foe.xp_paid = True  # A person settled with in an earlier fight pays nothing more.
         case "talent_offered":
             state.talent_offers = list(payload["options"])
         case "talent_chosen":
@@ -1298,9 +1327,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     if "conditions" in payload:  # Exchanges before magic S1 carry no conditions.
                         foe.conditions = dict(payload["conditions"].get(foe.id, {}))
         case "fight_ended":
+            for foe in state.fight.foes if state.fight is not None else []:
+                if foe.settled and foe.creature is None:
+                    _settled_with(state, foe.name)
             state.fight = None
             state.cooldowns = {}
-            if state.rift is not None and payload["result"] == "victory":
+            if state.rift is not None and payload["result"] in WON:
                 state.rift.won = True
                 state.rift.won_day = state.day
         case "rift_entered":
