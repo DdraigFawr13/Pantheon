@@ -1671,3 +1671,34 @@ def test_mf_s9_a_vow_is_sworn_read_and_given_up_through_the_session(game: Game, 
     assert code == 0 and "Vow given up:" in out and "Tam thinks worse of you" in out, out
     state = game.state()[0]
     assert not state.vows and state.vow_shut and _screen(game, tmp_path)["vows"] == []
+
+
+def test_mf2_s3_a_vow_is_finished_early_through_the_session(game: Game, tmp_path: Path) -> None:
+    """D-190: the story does the deed, the page asks, and the player's next move makes the last roll."""
+    _with_tam(game)
+    said = "I vow to find who sold my sister"
+    _story(game, f'"{said}."', "The rope creaked.", "propose_vow", {"words": said, "kind": "rolls"})
+    assert game("choose", "vow", "swear")[0] == 0
+    code, out = game("vow", "finish", "1")
+    assert code == 1 and "deed is not done" in out
+    end = {"vow": 1, "reason": "the seller owned to it"}
+    out = _story(game, "I look over the ferry book", "The name was there.", "offer_vow_end", end)
+    assert "The deed is done." in out and "vow finish" not in out  # No step passed yet, so no question.
+    screen = _screen(game, tmp_path)
+    assert screen["vow_offer"] is None and "Pass one step" in screen["vows"][0]["end"]
+    code, out = game("vow", "finish", "1")
+    assert code == 1 and "one step" in out
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        step = {"vow": 1, "words": said, "done": 1, "need": 4, "turn": db.last_turn(tid)}
+        db.commit_events(tid, db.last_turn(tid) + 1, [("vow_progressed", step)], db.rng_state(tid))
+    screen = _screen(game, tmp_path)
+    assert screen["vow_offer"]["title"] == "Finish this vow now?" and screen["offers"] == []
+    assert "session choose vow finish" in game("status")[1]
+    code, out = game("choose", "vow", "carry")
+    assert code == 0 and "carry on" in out, out
+    code, out = game("vow", "finish", "1")
+    assert code == 0 and "makes the last roll" in out, out
+    code, out = game("begin", "I show the magistrate the page")
+    assert code == 0 and "The player finishes it now" in out

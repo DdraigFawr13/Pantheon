@@ -1,8 +1,9 @@
 """The player's own vows: a goal in their words, counted and paid by the engine (MF.S9, D-177).
 
 The narrator may only match a vow the player typed to one kind of proof (`offer`); the player swears it, and
-from then on the engine counts what it sees happen. No tool keeps, breaks or moves one. The numbers live in
-`world/data/vows.yaml`.
+from then on the engine counts what it sees happen. No tool keeps, breaks or moves one. When the story has
+done the deed of a vow settled by rolls, the player may make its last roll early, for a share of the pay
+(MF2.S3, D-190). The numbers live in `world/data/vows.yaml`.
 """
 
 from __future__ import annotations
@@ -366,7 +367,7 @@ def check_terms(state: GameState, data: GameData, vow_id: int, difficulty: Diffi
     vow = _open(state, vow_id)
     if vow.kind != "rolls":
         raise Rejected(f"no roll moves vow {vow_id}; it is kept when {needs(data, vow)}")
-    if not vow.roll_ready:
+    if not vow.roll_ready and not vow.closing:
         raise Rejected(f"vow {vow_id} moved on lately; other things happen before its next roll")
     least = _least(data, vow)
     if tier < vow.tier or _HARDER.index(difficulty) < _HARDER.index(least):
@@ -374,7 +375,12 @@ def check_terms(state: GameState, data: GameData, vow_id: int, difficulty: Diffi
 
 
 def _least(data: GameData, vow: Vow) -> Difficulty:
-    return Difficulty(_rules(data).last_roll[vow.size]) if vow.done == vow.need - 1 else Difficulty.HARD
+    return Difficulty(_rules(data).last_roll[vow.size]) if is_last(vow) else Difficulty.HARD
+
+
+def is_last(vow: Vow | None) -> bool:
+    """Whether this vow's next roll keeps it: its count is one short, or the player finishes it early."""
+    return vow is not None and vow.kind == "rolls" and (vow.closing or vow.done == vow.need - 1)
 
 
 def roll_words(sim: Simulation, vow_id: int, outcome: Outcome) -> str | None:
@@ -382,7 +388,7 @@ def roll_words(sim: Simulation, vow_id: int, outcome: Outcome) -> str | None:
     vow = find(sim.state, vow_id)
     if vow is None:
         return None
-    last = vow.done == vow.need - 1
+    last = is_last(vow)
     if outcome is Outcome.FAILURE:
         return "The last step of the vow slips back." if last else "The vow comes no closer."
     return f"The vow is kept: “{vow.words}.”" if last else "The vow comes a step closer."
@@ -395,8 +401,11 @@ def _count_rolls(sim: Simulation) -> None:
         if vow is None:
             continue
         if sim.checks[check_id] is not Outcome.FAILURE:
-            _progress(sim, vow, 1)
-        elif vow.done == vow.need - 1:
+            if vow.closing:
+                _keep(sim, vow)
+            else:
+                _progress(sim, vow, 1)
+        elif is_last(vow):
             _progress(sim, vow, -1)
 
 
@@ -405,7 +414,75 @@ def keeping(sim: Simulation) -> bool:
     if any(t == "vow_kept" for t, _ in sim.events):
         return True
     rolled = [(find(sim.state, v), sim.checks[c]) for c, v in sim.vow_checks.items()]
-    return any(v is not None and v.done == v.need - 1 and o is not Outcome.FAILURE for v, o in rolled)
+    return any(is_last(v) and o is not Outcome.FAILURE for v, o in rolled)
+
+
+# Finishing one early (MF2.S3, D-190): the story does the deed, the player decides, one last roll settles it.
+
+
+def _short(vow: Vow) -> bool:
+    """Whether it has more than its last roll to go, so there is something to finish early."""
+    return vow.kind == "rolls" and vow.done < vow.need - 1
+
+
+def could_end(state: GameState) -> bool:
+    """Whether the story may still do some open vow's deed early: when the tool for it is offered."""
+    return state.fight is None and any(_short(v) and not v.deed_done for v in state.vows)
+
+
+def deed_done(sim: Simulation, vow_id: int) -> dict[str, Any]:
+    """The narrator says the deed is done in the story. That keeps nothing: the player is asked."""
+    vow = _open(sim.state, vow_id)
+    if sim.state.fight is not None:
+        raise Rejected("no vow ends in a fight; say so once the fight is over")
+    if vow.kind != "rolls":
+        raise Rejected(f"vow {vow_id} is counted, and kept only when {needs(sim.rules.data, vow)}")
+    if not _short(vow):
+        raise Rejected(f"the next roll for vow {vow_id} is its last one anyway")
+    if vow.deed_done:
+        raise Rejected(f"the deed of vow {vow_id} is done already; the player decides when to finish")
+    sim.emit("vow_deed_done", {"vow": vow.id, "words": vow.words})
+    return {
+        "deed_done": vow.words,
+        "next": "the vow is not kept yet; once a step is passed the game asks the player whether to finish "
+        "it, so do not write their answer",
+    }
+
+
+def _can_finish(vow: Vow) -> bool:
+    return vow.deed_done and vow.done >= 1 and _short(vow)
+
+
+def ending(state: GameState) -> Vow | None:
+    """The vow whose early end the player is asked about now. A new vow's own card goes first."""
+    if state.dead or state.downed or state.fight is not None or state.vow_offer is not None:
+        return None
+    return next((v for v in state.vows if _can_finish(v) and not v.closing and not v.carried), None)
+
+
+def answer_end(sim: Simulation, finish: bool, vow_id: int | None = None) -> None:
+    """The player finishes a vow early, or carries on; either can be changed until the last roll is made."""
+    if vow_id is None:
+        shown = ending(sim.state)
+        if shown is None:
+            raise Rejected("no vow is waiting to be finished")
+        vow_id = shown.id
+    vow = _open(sim.state, vow_id)
+    if sim.state.fight is not None or sim.state.downed:
+        raise Rejected("finish the fight first")
+    if not _short(vow):
+        raise Rejected(
+            "its next roll is the last one anyway"
+            if vow.kind == "rolls"
+            else "only a vow settled by rolls can end early"
+        )
+    if not vow.deed_done:
+        raise Rejected("its deed is not done in the story yet")
+    if vow.done < 1:
+        raise Rejected("pass one step first; then it can be finished early")
+    if finish == vow.closing and finish != vow.carried:
+        raise Rejected("that is settled already")
+    sim.emit("vow_closing", {"vow": vow.id, "words": vow.words, "on": finish})
 
 
 # Its end.
@@ -436,9 +513,16 @@ def pays(state: GameState, data: GameData, size: VowSize) -> int:
     return scaled_xp(data.rewards.xp[_rules(data).xp[size]], state, data)
 
 
+def pays_early(state: GameState, data: GameData, vow: Vow) -> int:
+    """The share for the steps passed and the last roll: 1 of 4 passed pays 2 of 4."""
+    return pays(state, data, vow.size) * (vow.done + 1) // vow.need
+
+
 def _keep(sim: Simulation, vow: Vow) -> None:
-    amount = pays(sim.state, sim.rules.data, vow.size)
-    sim.emit("vow_kept", {"vow": vow.id, "words": vow.words, "xp": amount, "step": sim.state.steps})
+    state, data = sim.state, sim.rules.data
+    amount = pays_early(state, data, vow) if vow.closing else pays(state, data, vow.size)
+    early = {"early": f"{vow.done + 1} of {vow.need}"} if vow.closing else {}
+    sim.emit("vow_kept", {"vow": vow.id, "words": vow.words, "xp": amount, "step": state.steps, **early})
     _untest(sim, vow)
     gain_xp(sim, amount, "vow", f"vow kept: {vow.words}")
     _heard(sim, vow, "help", "kept your word")
@@ -549,11 +633,33 @@ def price(vow: Vow) -> str:
     return f"no XP, {colder}no new vow in its place until your next level"
 
 
+def _end_card(state: GameState, data: GameData, vow: Vow) -> dict[str, Any]:
+    trusts = f", and {vow.heard}, who heard you, trusts you more" if vow.heard else ""
+    last = f"one last roll, {_rules(data).last_roll[vow.size]}, with your next move for it"
+    return {
+        "title": "Finish this vow now?",
+        "vow": f"“{vow.words}.”",
+        "terms": [
+            ["So far", f"{vow.done} of {vow.need}. The deed is done in the story."],
+            ["If you finish now", f"{last}. It pays {pays_early(state, data, vow)} XP{trusts}."],
+            ["If that roll fails", "you lose a step."],
+            [
+                "If you carry on",
+                f"nothing changes. All {_n(vow.need)} steps pay {pays(state, data, vow.size)} XP.",
+            ],
+        ],
+        "foot": "Carrying on costs nothing, and you can still finish early later.",
+        "choices": [{"id": "finish", "label": "Finish it now"}, {"id": "carry", "label": "Carry on"}],
+    }
+
+
 def card(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The vow waiting for the player's yes, as the page and the terminal show it."""
+    """The vow waiting for the player's word, to swear it or to finish it early, as the page and the
+    terminal show it."""
     vow = waiting(state)
     if vow is None:
-        return None
+        end = ending(state)
+        return _end_card(state, data, end) if end is not None else None
     oath = next((o.name for o in data.oaths if o.id == vow.against), None)
     single = vow.kind == "foes" and vow.target.isdigit()
     who = f", and {vow.heard}, who heard you, trusts you more" if vow.heard else ". Nobody heard you swear it"
@@ -565,8 +671,10 @@ def card(state: GameState, data: GameData) -> dict[str, Any] | None:
         *([["Take care", f"This goes against your {oath}."]] if oath else []),
     ]
     return {
+        "title": "Swear this vow?",
         "vow": f"“{vow.words}.”",
         "terms": terms,
+        "foot": "To change it, type it again in other words. Walking away costs nothing.",
         "choices": [{"id": "swear", "label": "Swear it"}, {"id": "leave", "label": "Walk away"}],
     }
 
@@ -583,9 +691,23 @@ def rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
             "count": f"{v.done} of {v.need}",
             "pays": f"{pays(state, data, v.size)} XP",
             "heard": f"{v.heard} heard you swear it" if v.heard else "",
+            "end": _end_words(state, data, v),
         }
         for v in state.vows
     ]
+
+
+def _end_words(state: GameState, data: GameData, vow: Vow) -> str:
+    """What the Journal says of a vow whose deed is done before its count."""
+    if vow.closing:
+        return f"Your next move for it makes the last roll, for {pays_early(state, data, vow)} XP."
+    if _can_finish(vow):
+        return (
+            f"The deed is done. To finish it early for {pays_early(state, data, vow)} XP, type that you do."
+        )
+    if vow.deed_done and vow.done < 1:
+        return "The deed is done. Pass one step, and you can finish it early."
+    return ""  # One short of its count, its next roll is the last one anyway.
 
 
 def lines(state: GameState, data: GameData) -> list[str]:
@@ -599,7 +721,18 @@ def lines(state: GameState, data: GameData) -> list[str]:
         )
         if vow.heard:
             line += f" {vow.heard} heard it."
-        if vow.kind == "rolls":
+        if vow.closing:
+            line += (
+                " The player finishes it now: their next action that serves it makes the last roll, "
+                f"request_check with vow {vow.id}, {_least(data, vow).value} or harder at challenge_tier "
+                f"{vow.tier}."
+            )
+        elif vow.kind == "rolls":
+            line += (
+                " Its deed is done; the player decides when to finish it."
+                if vow.deed_done and _short(vow)
+                else ""
+            )
             line += (
                 f" When an action truly serves it, request_check with vow {vow.id}, {_least(data, vow).value}"
                 f" or harder at challenge_tier {vow.tier}."
