@@ -139,10 +139,12 @@ The owner lifted the wait on 2026-12-23 (D-198; spec `docs/specs/play-types-2.md
 
 Approved 2026-12-23 (D-199; spec `docs/specs/affinity-own.md`):
 
-- S1 the shared module and Wind (momentum; built 2026-12-23). The other 18, Shadow too, are held until the owner answers a new form on their designs.
-- As planned before that: S2 Storm and Frost; S3 Growth and Water; S4 Flame, Iron, Stone; S5 Beast, Light, Life; S6 Death, Blood, Binding (after MP2.S10); S7 Mind, Song, Spirit, Space (after MP2.S9); S8 joined skills; S9 nine Talents. MP2.S12 (the ground) follows S8.
+- S1 the shared module and Wind (momentum; built 2026-12-23).
+- S2 paths: opening, carrying two, swapping at a full rest; Shadow, and Wind's second path.
+- S3 Storm and Frost; S4 Growth and Water; S5 Flame and Iron; S6 Stone, Beast, Life; S7 Light and Mind; S8 Death and Blood; S9 Binding and Song; S10 Spirit and Space. Any two at once after S2.
+- S11 joined skills, the first 19; S12 the other 20; S13 nine Talents. MP2.S12 (the ground) follows S11.
 
-**Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight at 200 seeds; no Talent wins too much; the class bars don't move; a saved character gets one pick for each awake affinity.
+**Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight and at most 97 % against an elite (or its affinity's row today, if higher) at 200 seeds; no Talent wins too much; the class bars don't move; a saved character gets an offer for each awake affinity and carries two paths.
 
 ## Deferred (not scheduled)
 
