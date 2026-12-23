@@ -129,5 +129,5 @@ def test_s7_old_save_still_loads() -> None:
 def test_s7_tool_is_a_scribe_tool_and_version_moved() -> None:
     assert "invent_skill" in SCRIBE_TOOLS
     assert apply_tool(make(), "invent_skill", {}).accepted is False  # Missing fields refuse, not crash.
-    assert RULES_VERSION >= "2026.12.13"
+    assert tuple(int(n) for n in RULES_VERSION.split(".")) >= (2026, 12, 13)  # As numbers: .100 is after .13.
     assert replay([]) == GameState()

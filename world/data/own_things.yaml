@@ -107,6 +107,43 @@
   params: {defence: 2, attack: 3}   # defence: each water around you. attack: each water around the foes.
   text: "You always have 3 water. It is never used up, it only moves. Water around you softens blows. Water around your foes makes your attacks surer. A turn with a clean Water hit sends 1 out, and a turn spent guarding draws 1 back. Release the Flood sends out all of it."
 # MP3.S5: Flame, Iron
+- id: fire
+  affinity: flame
+  order: 1
+  name: A Fire You Feed
+  stock: heat
+  skills: [bank_the_fire, vent, heat_burst]
+  older: [bank_the_fire, vent]
+  offer: [bank_the_fire, vent]
+  params: {gain: 1, shrink: 1, hits: 1, burn: 6}   # hits: what each foe loses while it runs wild. burn: percent of your HP.
+  text: "Each turn with a clean Flame hit, the fire grows by 1. A turn without one, it shrinks by 1; Build Heat keeps it fed. At 3 it runs wild: every turn each foe loses 1 and you burn for 6 % HP. Release Heat and Heat Burst let all of it go."
+- id: embers
+  affinity: flame
+  order: 2
+  name: Embers
+  skills: [scatter_embers, wake_the_embers]
+  offer: [scatter_embers]
+  params: {most: 3}   # most: embers in one foe.
+  text: "Each clean Flame hit leaves an ember in the foe, up to 3. When a foe falls, its embers jump to the next. They do nothing until you wake them."
+  meets: "When your fire runs wild, it wakes every ember too."
+- id: metal
+  affinity: iron
+  order: 1
+  name: Metal You Forge
+  stock: metal
+  skills: [forge_blade, forge_armour]
+  offer: [forge_blade, forge_armour]
+  params: {gain: 1, pulled: 2, most: 24}   # gain: a turn. pulled: with both paths. most: of an edge, and of armour.
+  text: "Each turn you land a clean hit, or guard against a blow, hammers the metal by 1, up to 3. Then you choose what to make of it: an edge or armour. What you forge lasts the whole fight, up to 24 of each."
+- id: magnet
+  affinity: iron
+  order: 2
+  name: Magnet
+  skills: [pull_in, push_away]
+  offer: [pull_in, push_away]
+  params: {crash: 1, prone: 2}   # crash: hits the other foe loses. prone: turns it is down.
+  text: "Each clean Iron hit magnetises the foe for the fight. A magnetised foe can be pulled in or pushed away."
+  meets: "Pulling a magnetised foe in hammers your metal twice."
 # MP3.S6: Stone, Beast, Life
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood

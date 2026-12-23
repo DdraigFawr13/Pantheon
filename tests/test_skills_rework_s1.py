@@ -75,6 +75,8 @@ MP = {
     # MP3.S3 (D-199): Storm and Frost.
     "spark_dodge", "call_thunder", "rolling_thunder", "deep_chill", "cold_wave", "keep_on_ice", "thaw",
     "plant_a_seed", "harvest_growth", "feeding_vine", "strangle", "recall_the_tide",  # MP3.S4.
+    "heat_burst", "scatter_embers", "wake_the_embers", "forge_blade", "forge_armour", "pull_in",  # MP3.S5.
+    "push_away",
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",
