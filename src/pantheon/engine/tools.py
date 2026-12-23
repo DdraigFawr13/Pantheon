@@ -438,6 +438,17 @@ class RegisterHook(_Args):
     )
 
 
+class OfferVowEnd(_Args):
+    """The very thing one of the player's own vows swore to do has now happened in the story, though its rolls
+    are not all passed. Only for the whole deed, never for a step toward it, and never to be kind. It keeps
+    nothing: the game asks the player whether to finish the vow, so do not write their answer."""
+
+    vow: int = Field(description="The vow's number from the due material: one settled by rolls.")
+    reason: str = Field(
+        description="What in the story did the deed, in a few words. The player never reads it."
+    )
+
+
 class ProposeVow(_Args):
     """The player just swore a goal of their own in their typed move ("I vow to..."). Match it to what would
     prove it; the game shows them the terms and asks, so do not write their answer. Never for an Oath to a
@@ -970,6 +981,9 @@ def _check_request(
         best = max((state.standing.get(g, 0) for g in data.god_ids()), default=0)
         overcome = OvercomeClaim(OvercomeKind.DIVINE_FAVOR, standing=best)
     found = _named_bonuses(state, data, args, move, target, activating, extra)  # First: a lead refuses here.
+    other = args.job is not None or args.grudge is not None or args.trial_hook is not None
+    if other and args.vow is not None and vows.is_last(vows.find(state, args.vow)):
+        raise Rejected("this is the vow's last roll: it cannot settle a job, a grudge or a Trial as well")
     if args.study is not None:
         bestiary.check_study(state, data, args.study, args.challenge_tier)
     if args.job is not None:
@@ -2235,6 +2249,10 @@ def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any
     return {}
 
 
+def _offer_vow_end(sim: Simulation, args: OfferVowEnd) -> dict[str, Any]:
+    return vows.deed_done(sim, args.vow)
+
+
 def _propose_vow(sim: Simulation, args: ProposeVow) -> dict[str, Any]:
     return vows.offer(sim, args.words, args.kind, args.target, args.size, args.heard_by, args.against_oath)
 
@@ -3292,6 +3310,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "register_hook": (RegisterHook, _register_hook),
     "resolve_hook": (ResolveHook, _resolve_hook),
     "propose_vow": (ProposeVow, _propose_vow),
+    "offer_vow_end": (OfferVowEnd, _offer_vow_end),
     "introduce_npc": (IntroduceNpc, _introduce_npc),
     "remember_deed": (RememberDeed, _remember_deed),
     "offer_companion": (OfferCompanion, _offer_companion),

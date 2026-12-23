@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.76"  # D-180, MP.S3: spells that last outside fights, and one offer for each affinity
+RULES_VERSION = "2026.12.77"  # D-190, MF2.S3: a vow settled by rolls can end early, for a share of its pay
 SCHEMA_VERSION = 4

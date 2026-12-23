@@ -107,6 +107,7 @@ CALLS = st.one_of(
             {"words": SAID, "kind": kind, "target": "ash wolf" if kind == "foes" else "", "heard_by": "Tam"},
         )
     ),
+    st.just(("offer_vow_end", {"vow": 1, "reason": "x"})),
     st.just(("not_a_tool", {})),
 )
 SCRIPT = st.lists(st.lists(CALLS, max_size=4), min_size=11, max_size=14)

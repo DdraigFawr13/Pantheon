@@ -139,7 +139,7 @@ def test_eng01_mf_s9_only_the_players_words_make_a_vow() -> None:
     assert sim.state.vow_offer is not None and not sim.state.vows  # Offered, not sworn.
     assert sim.state.vow_offer.words == f"{FIND}, whatever it costs"
     made = {t["name"] for t in tool_definitions(DATA)}
-    assert "propose_vow" in made and not {n for n in made if "vow" in n} - {"propose_vow"}
+    assert {n for n in made if "vow" in n} == {"propose_vow", "offer_vow_end"}
 
 
 def test_mf_s9_the_typed_vow_is_matched_through_quotes_case_and_apostrophes() -> None:

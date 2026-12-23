@@ -113,7 +113,7 @@ Eleven approved ideas in the owner's order (D-161; evidence in `docs/research/20
 
 Ten approved ideas from two blind playtests (D-185; evidence in `docs/research/2026-12-22-features-from-blind-playtests.md`):
 
-- Now: S1 reasons beside the odds, S2 peaceful wins pay, S3 finish a vow early.
+- Now: S1 reasons beside the odds, S2 peaceful wins pay, S3 finish a vow early (built, D-190).
 - After the owner has played two sittings: S4 the things your story gives you, S5 one edge from good groundwork (needs S1), S6 people take a part in the plan, S7 class evolutions in the Codex, S8 your flaw tempts you, S9 your rivals' next step, S10 more people under your roof (after a home has been lived in).
 
 **Acceptance:** each slice settles its own design with the owner first and meets it with tests; the pacing and balance checks still hold.
