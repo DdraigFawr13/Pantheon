@@ -14,11 +14,28 @@ from collections.abc import Callable, Iterator
 
 from pantheon.engine import own_paths
 from pantheon.engine.checks import Outcome
-from pantheon.engine.effects import Active
-from pantheon.engine.own.parts import Blow, Path, fight_of, heal, put
-from pantheon.engine.state import Foe, GameState
+from pantheon.engine.effects import Active, Spend
+from pantheon.engine.magic import HELD
+from pantheon.engine.own.frost import is_cold
+from pantheon.engine.own.parts import (
+    Blow,
+    Path,
+    Turn,
+    fight_of,
+    heal,
+    lengthen,
+    lose,
+    mark,
+    marked,
+    note,
+    put,
+    running,
+)
+from pantheon.engine.state import AWAY, Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
+
+BLEEDING, CONFUSED, WITHERED = "bleeding", "confused", "withered"
 
 
 def _put(sim: Simulation, a: Active, foe: Foe) -> str:
@@ -91,7 +108,169 @@ def _shared(acts: list[Active]) -> list[Active]:
 # The skills -------------------------------------------------------------------------------------------------
 
 PLAIN = Joined()  # The rule of a joined skill with none of its own: what is `SHARED`.
-RULES: dict[str, Joined] = {}  # The others, by skill id.
+HAUNTS = "tune"  # Haunting Tune, on a foe: the turns until it takes its hit and moves on.
+PACK = "pack"  # Ghost Pack: its turns left, the one it is cast in too.
+
+
+def _others(sim: Simulation, foe: Foe) -> list[Foe]:
+    return [f for f in fight_of(sim.state).reachable if f is not foe]
+
+
+class ScatterSeeds(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """What the foe had before the hit goes on every other one; the bleeding of the hit is its own."""
+        had = [c for c in sorted(blow.seen.conditions) if c != AWAY]
+        marks = [(c, row.params["exchanges"]) for c in had] or [(BLEEDING, row.params["bare"])]
+        words = [
+            put(sim, f, c, turns, f"{row.name}: {c} ({turns})")
+            for f in _others(sim, blow.foe)
+            for c, turns in marks
+        ]
+        turns = row.params["bleeds"]
+        return [*words, put(sim, blow.foe, BLEEDING, turns, f"{row.name}: {BLEEDING} ({turns})")]
+
+
+class FrozenLightning(Joined):
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        mine = skill is not None and skill.id == row.id and is_cold(foe)
+        return [Spend(row.name, "", 0, row.params["hits"])] if mine else []
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        cold = [f for f in _others(sim, blow.foe) if is_cold(f)]
+        for foe in cold:
+            lose(sim, foe, row.params["others"], row.name)
+        return [f"{row.name} runs through the cold to {f.name}." for f in cold]
+
+
+class DeadlyFrost(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """Cold that deepens freezes the foe itself, by `deepen`; without it, this only holds it."""
+        if "cold" in running(sim.state, sim.rules.data) or blow.felled:
+            return []
+        turns = row.params["exchanges"]
+        return [put(sim, blow.foe, HELD, turns, f"{row.name}: {HELD} ({turns})")]
+
+
+class WallOfRoots(Joined):
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        mark(sim, row.id)
+        return []
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        turns = row.params["exchanges"]
+        for foe in turn.hitters if marked(sim.state, row.id) else ():
+            if foe.hits_left > 0:
+                put(sim, foe, HELD, turns, f"{row.name}: {HELD} ({turns})")
+
+
+class GhostPack(Joined):
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        return "the pack is already here" if fight_of(state).own.get(PACK) else None
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, PACK, row.params["exchanges"] + 1)
+        return ["The ghost pack gathers behind the character."]
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        left = fight_of(sim.state).own.get(PACK, 0)
+        if not left:
+            return
+        foes = fight_of(sim.state).reachable
+        if left <= row.params["exchanges"] and foes:
+            lose(sim, foes[-1], row.params["hits"], "your ghost pack")
+        note(sim, PACK, left - 1 or None)
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = min(fight_of(state).own.get(PACK, 0), row.params["exchanges"])
+        return [f"{row.name}: {left} turn{'s' if left > 1 else ''}"] if left else []
+
+
+class SecondDawn(Joined):
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        p, state = row.params, sim.state
+        low = state.hp * 100 < state.max_hp * p["under"]
+        healed = heal(sim, p["dawn" if low else "heal"], row.name, skill=True)
+        return [f"{row.name} heals {healed} HP."] if healed else []
+
+
+class PinInPlace(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if blow.felled:
+            return []
+        p, foe = row.params, blow.foe
+        kept = [
+            c for c in sorted(blow.seen.conditions) if lengthen(sim, foe, c, p["longer"], p["most"], row.name)
+        ]
+        named = [c.name if (c := sim.rules.data.condition_of(i)) else i for i in kept]
+        longer = [f"{foe.name} stays {' and '.join(named)} for longer."] if named else []
+        return [put(sim, foe, HELD, p["exchanges"], f"{row.name}: {HELD} ({p['exchanges']})"), *longer]
+
+
+class HauntingTune(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        return [] if blow.felled else [self._land(sim, row, blow.foe, row.params["turns"])]
+
+    def _land(self, sim: Simulation, row: OwnThing, foe: Foe, turns: int) -> str:
+        note(sim, HAUNTS, turns, foe)
+        confused = row.params["exchanges"]
+        return put(sim, foe, CONFUSED, confused, f"{row.name}: {CONFUSED} ({confused})")
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        """At 0 it takes its hit and moves on. The turn it moves in is the first of the next foe's. In a foe
+        out of reach it waits, as a thought does."""
+        due = []
+        for foe in fight_of(sim.state).reachable:
+            if foe.own.get(HAUNTS):
+                note(sim, HAUNTS, foe.own[HAUNTS] - 1 or None, foe)
+                due += [] if foe.own.get(HAUNTS) else [foe]
+        for foe in due:
+            lose(sim, foe, row.params["hits"], row.name)
+            free = [f for f in _others(sim, foe) if not f.own.get(HAUNTS)]
+            if free:
+                self._land(sim, row, free[0], row.params["turns"] - 1)
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        return {"haunting tune": foe.own[HAUNTS]} if foe.own.get(HAUNTS) else {}
+
+
+class LifeHarvest(Joined):
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        ripe = any(foe.conditions.get(c, 0) > 0 for c in (BLEEDING, WITHERED))
+        mine = skill is not None and skill.id == row.id and ripe
+        return [Spend(row.name, "", 0, row.params["hits"])] if mine else []
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        healed = heal(sim, row.params["heal"], row.name, skill=True) if blow.felled else 0
+        return [f"{row.name} heals {healed} HP."] if healed else []
+
+
+RULES: dict[str, Joined] = {  # The others, by skill id.
+    "scatter_seeds": ScatterSeeds(),
+    "frozen_lightning": FrozenLightning(),
+    "deadly_frost": DeadlyFrost(),
+    "wall_of_roots": WallOfRoots(),
+    "ghost_pack": GhostPack(),
+    "second_dawn": SecondDawn(),
+    "pin_in_place": PinInPlace(),
+    "haunting_tune": HauntingTune(),
+    "life_harvest": LifeHarvest(),
+}
 
 
 def row_of(data: GameData, skill: Skill) -> OwnThing:

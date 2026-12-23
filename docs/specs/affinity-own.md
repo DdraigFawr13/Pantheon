@@ -98,7 +98,7 @@ What the player reads. C is Common (cost 5), U is Uncommon (cost 8). Strikes and
 | Binding + Space | Pin in Place | Bolt | Held for a turn, and every other mark on the foe lasts 2 turns longer. |  | `held`, 2; every other condition already there +2, stopping ones aside |
 | Mind + Song | Haunting Tune | Bolt | Confused at once. Two turns later the foe loses 1 hit, and the tune moves to another foe. |  | confused, 2, whenever it lands on a foe; it counts down as a thought does, does not hold, and at 0 moves to the first standing foe without one |
 | Song + Spirit | Spirit Choir | Ward | For 3 turns your attacks gain 15 and you heal 2% a turn. |  | +15 attack, 3; heal 2 % at each of 3 Ends |
-| Death + Blood | Life Harvest | Bolt | If this hit fells the foe, heal 16%. |  | if this attack fells the target |
+| Death + Blood | Life Harvest | Bolt | 1 extra hit on a bleeding or withered foe. If this hit fells the foe, heal 16%. |  | +1 read before the hit, an own-path hit (S11 raised it); the heal if this attack fells the target |
 | Flame + Wind | Burning Gale | Bolt | Your fire jumps to every foe: each burns for 2 turns, and it grows by 1. | `fire` | every standing foe burns, 2; the fire +1, as a clean Flame hit |
 | Water + Growth | Water the Seed | Ward | Guard, and send out 1 water: your seed doubles twice. | `seed` | 1 water out if the tide is running; the seed doubles twice at End, in place of its own doubling; to 8 |
 | Frost + Shadow | Frozen Shadow | Bolt | Its shadow is frozen to the ground: held for 2 turns, and you are hidden. | `hidden` | `held`, 2; hidden, from End, whatever hiding it spent |

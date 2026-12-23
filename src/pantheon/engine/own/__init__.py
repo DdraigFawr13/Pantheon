@@ -92,7 +92,7 @@ AT_END = (
     "shadow_self", "portal", "far", "thought", "hour", "breath", "beat", "verse", "note", "oath", "momentum",
 )  # fmt: skip
 # A joined skill's rule comes just before the path it is nearest to; one that is not here, with the first.
-JOINED_BEFORE: dict[str, str] = {}
+JOINED_BEFORE: dict[str, str] = {"haunting_tune": "thought"}
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:

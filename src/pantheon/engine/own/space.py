@@ -35,6 +35,30 @@ def _portals(state: GameState, row: OwnThing) -> int:
     return fight_of(state).counts.get(row.stock or "", 0)
 
 
+def open_portal(sim: Simulation, row: OwnThing) -> list[str]:
+    """One more portal, which takes no blow in this exchange, and the words."""
+    held = _portals(sim.state, row)
+    move_stock(sim, row, held + 1)
+    if _portals(sim.state, row) == held:
+        return ["No more portals can be held open."]
+    note(sim, FRESH, fight_of(sim.state).own.get(FRESH, 0) + 1)
+    return ["A portal opens."]
+
+
+def put_far(sim: Simulation, foe: Foe, turns: int) -> list[str]:
+    """Put a foe far off for this exchange and `turns` after it, under the rule against locking one, and the
+    words. Only one foe is far at a time."""
+    if not can_stop(sim, foe):
+        return [f"{foe.name} can't be stopped again so soon."]
+    fight = fight_of(sim.state)
+    for other in fight.standing:
+        if other.far:
+            note(sim, FAR, None, other, tag=f"{other.name} is near again")
+    note(sim, FAR, turns + 1, foe, tag=f"{foe.name} is far off")
+    note(sim, "stopped", fight.exchange, foe)
+    return [f"{foe.name} is far off: it can't strike the character or be reached."]
+
+
 class Portal(Path):
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         return "you have no portal open" if skill.id == "step_through" and not _portals(state, row) else None
@@ -49,14 +73,7 @@ class Portal(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
-        held = _portals(sim.state, row)
-        if doing(acts, "open") is None:
-            return []
-        move_stock(sim, row, held + 1)
-        if _portals(sim.state, row) == held:
-            return ["No more portals can be held open."]
-        note(sim, FRESH, fight_of(sim.state).own.get(FRESH, 0) + 1)
-        return ["A portal opens."]
+        return open_portal(sim, row) if doing(acts, "open") is not None else []
 
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
@@ -142,15 +159,7 @@ class Distance(Path):
         if push is None or not fight.reachable:
             return []
         foe = next((f for f in fight.reachable if f.id == target), fight.reachable[-1])
-        if not can_stop(sim, foe):
-            return [f"{foe.name} can't be stopped again so soon."]
-        for other in fight.standing:
-            if other.far:
-                note(sim, FAR, None, other, tag=f"{other.name} is near again")
-        turns = int(push.params["turns"])
-        note(sim, FAR, turns + 1, foe, tag=f"{foe.name} is far off")  # This exchange, and those after it.
-        note(sim, "stopped", fight.exchange, foe)
-        return [f"{foe.name} is far off: it can't strike the character or be reached."]
+        return put_far(sim, foe, int(push.params["turns"]))
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in fight_of(sim.state).standing:
