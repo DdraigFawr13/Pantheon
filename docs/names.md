@@ -151,18 +151,18 @@ Older decisions, reports and specs use the old names. Skills not built yet have 
 | `let_the_bear_in` | Let the Bear In | Bear Spirit |
 | `let_the_thief_in` | Let the Thief In | Thief Spirit |
 | `leave_the_chair` | Leave the Chair | Spirit Walk |
-| `interrupt` (not built) | Skip a Beat | Interrupt |
-| `counter_shock` (not built) | Short the Arm | Counter Shock |
-| `heavy_parry` (not built) | Seen It | Heavy Parry |
-| `perfect_parry` (not built) | Face Me | Perfect Parry |
-| `read_the_guard` (not built) | Call It | Read the Guard |
-| `think_ahead` (not built) | Two Ahead | Think Ahead |
-| `tie_together` (not built) | Tied Ankles | Tie Together |
-| `tie_them_all` (not built) | Tight Circle | Tie Them All |
-| `link_minds` (not built) | Shared Thought | Link Minds |
-| `link_all_minds` (not built) | Echo in the Skull | Link All Minds |
-| `blood_link` (not built) | Same Vein | Blood Link |
-| `strike_the_link` (not built) | Cut the Weak One | Strike the Link |
+| `interrupt` | Skip a Beat | Interrupt |
+| `counter_shock` | Short the Arm | Counter Shock |
+| `heavy_parry` | Seen It | Heavy Parry |
+| `perfect_parry` | Face Me | Perfect Parry |
+| `read_the_guard` | Call It | Read the Guard |
+| `think_ahead` | Two Ahead | Think Ahead |
+| `tie_together` | Tied Ankles | Tie Together |
+| `tie_them_all` | Tight Circle | Tie Them All |
+| `link_minds` | Shared Thought | Link Minds |
+| `link_all_minds` | Echo in the Skull | Link All Minds |
+| `blood_link` | Same Vein | Blood Link |
+| `strike_the_link` | Cut the Weak One | Strike the Link |
 | `delayed_blast` (not built) | Buried Coal | Delayed Blast |
 | `detonate` (not built) | Short Fuse | Detonate |
 | `start_a_rockslide` (not built) | First Pebble | Start a Rockslide |

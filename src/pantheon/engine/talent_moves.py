@@ -195,10 +195,11 @@ def own_effect(sim: Simulation, skill: Skill, outcome: Outcome, hitters: list[Fo
     foe = max(hitters or state.fight.standing, key=lambda f: _shown_blow(data, f), default=None)
     if foe is None or not foe.hits_left:
         return []
-    said = [
+    said = effects.tie_first(sim, foe, acts)
+    said += [
         apply_condition(sim, foe, c, hit_length(data, c)) or "" for c in hit_conditions(state, data, skill)
     ]
-    return said + effects.on_hit(sim, foe, skill, acts, effects.facts(data, foe))
+    return said + effects.on_hit(sim, foe, skill, acts, effects.facts(data, foe, state.fight))
 
 
 def _shown_blow(data: GameData, foe: Foe) -> int:

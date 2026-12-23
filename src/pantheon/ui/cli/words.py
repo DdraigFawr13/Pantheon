@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import ally_parts, effects, grudges, lasting
-from pantheon.engine.combat import would_spend
+from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
-from pantheon.engine.state import Fight, GameState
+from pantheon.engine.state import Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData, Skill
 
@@ -52,7 +52,9 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         if skill is not None and skill.form in ("ward", "guard", "wall"):
             bonus = f" {skill.name} adds {size_of(state, data, skill.id)['ward_bonus']} % more."
         cost = table.block_percent["success_at_cost"]
-        return f"Blocks every blow on a success, {cost} % at a cost.{bonus}{_signatures(state, data, skill)}"
+        met = _answer_words(state, data, skill) if skill is not None else ""
+        said = f"Blocks every blow on a success, {cost} % at a cost.{bonus}"
+        return f"{said}{_signatures(state, data, skill)}{met}"
     if move == "flee" and effects.is_step(data, skill):  # D-112.
         return "A step: you stay in the fight, with no roll." + _signatures(state, data, skill)
     if move == "flee":
@@ -101,6 +103,7 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     shed, spends = would_spend(state, data, foe, skill) if foe is not None else (None, [])
     if fight is not None and foe is not None:
         text += _shed_words(fight, effects.active(state, data, skill), shed)
+        text += _tie_words(state, data, foe, skill)
     if spends:
         text += f" A success now spends {' and '.join(data.counts[s.kind].said(s.spent) for s in spends)}."
     return text[0].upper() + text[1:]
@@ -116,6 +119,26 @@ def _shed_words(fight: Fight, acts: list[effects.Active], shed: effects.Active |
         return f" A success now keeps your {fight.shell.name} shell."
     more = _hits(int(shed.params["hits"]))
     return f" A success now throws off your {fight.shell.name} shell for {more} more."
+
+
+def _tie_words(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> str:
+    """What a success now does through a tie that is up, and whom a skill that ties would tie (MP2.S8)."""
+    assert state.fight is not None
+    pulls, tie = would_pull(state, data, foe, skill)
+    others = [f.name for f in state.fight.standing if tie is not None and f.id in tie.foes and f.id != foe.id]
+    said = f" A success ties it to {effects.listed(others)}." if others else ""
+    if pulls:
+        each = " each" if len(pulls) > 1 else ""
+        said += f" A success also costs {effects.listed([f.name for f in pulls])} 1 hit{each}."
+    return said
+
+
+def _answer_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """Whose blow a skill that answers one would meet now (MP2.S8)."""
+    answers, foe = would_answer(state, data, skill)
+    if not answers:
+        return ""
+    return f" It answers {foe.name} now." if foe is not None else " No foe shows a blow it answers now."
 
 
 def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:

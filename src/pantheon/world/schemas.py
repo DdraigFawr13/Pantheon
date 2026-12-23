@@ -228,8 +228,12 @@ EffectKind = Literal[
     "stance",
     "shell",
     "shed",
+    "answer",
+    "foresee",
+    "tie",
 ]
-EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
+EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied")
+TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
 
 
 class StanceStrikers(_Strict):

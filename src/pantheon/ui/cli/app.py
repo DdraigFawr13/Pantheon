@@ -904,7 +904,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "intents_foreseen" | "intents_scouted":
                 labels = {i.id: i.label for i in data.combat.intents} if data is not None else {}
                 seen = ", ".join(labels.get(i, i) for i in p["intents"])
-                by = "Omens" if type_ == "intents_foreseen" else "Scouted"
+                by = "Omens" if type_ == "intents_foreseen" else p.get("by", "Scouted")
                 lines.append(f"{by}: {p['name']} will: {seen}")
             case "exchange_ended":
                 regen = p.get("oath_regen", {})
@@ -1210,7 +1210,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['name']} is {p['condition']} ({_exchanges(p['exchanges'])})")
             case "self_effect_applied" | "extra_move_granted" | "effect_fired":
                 lines.append(f"[bold]{p['tag']}[/bold]")
-            case "count_changed" | "shell_changed":
+            case "count_changed" | "shell_changed" | "tie_changed":
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance"):  # "The Bear leaves you" (MP.S2).
                 lines.append(f"[bold]{p['tag']}[/bold]")
