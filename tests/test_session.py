@@ -1486,14 +1486,22 @@ def test_mf_s6_story_text_never_on_the_page(game: Game, tmp_path: Path) -> None:
     offer = {"npc": "Tam", "style": "shield", "cares": "the_weak", "cannot_stand": "lies"}
     _story(game, "I ask Tam to come along", quiet, "offer_companion", offer)
     assert game("companion", "yes")[0] == 0
-    gone_by = {"span": "days", "count": 4, "reason": "the road"}
-    _story(
-        game,
-        "We take the road south",
+    gone_by = {"span": "hours", "count": 1, "reason": "the road"}
+    roads = (
         "The road south ran wet and empty under the alders.",
-        "advance_time",
-        gone_by,
+        "A heron lifted off the ditch and beat away west.",
+        "Rain came in sideways, and they walked with their hoods pulled low.",
+        "An old milestone leaned in the nettles with its letters worn away.",
+        "Somebody had mended the footbridge with a barn door.",
+        "Smoke stood over a farm on the hill, thin and straight.",
+        "Tam found dry kindling under a fallen elm and grinned about it.",
+        "The mud turned to gravel, and their boots began to crunch.",
+        "Two sheep watched them from the middle of the track.",
+        "Evening went slowly out of the sky behind the poplars.",
+        "They made a small fire in the lee of a wall.",
     )
+    for road in roads:  # `story_after_turns`, counted from the turn they joined.
+        _story(game, "We take the road south", road, "advance_time", gone_by)
     state = game.state()[0]
     held = next(n for n in state.npcs if n.name == "Tam").story
     data = WORLD.data

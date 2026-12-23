@@ -17,6 +17,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from pantheon.engine.state import GameState
+from pantheon.engine.trust import fate_words
 from pantheon.memory.budget import estimate
 from pantheon.storage.db import Summary
 from pantheon.world.loader import World
@@ -262,6 +263,7 @@ class LoreIndex:
         for npc in state.npcs:
             told = [t for t in scenes if _named(t, npc.name, firsts[npc.id])]
             head = f"{npc.name}, {npc.role}, Tier {npc.tier}, {npc.disposition} (met turn {npc.turn})."
+            head += fate_words(npc)
             told = [f"Remembers: {d.text}" for d in npc.deeds[-3:]] + told
             rows.append(("person", npc.id, npc.name, "\n".join([head, *told]), "person dossier"))
         for place in state.locations:

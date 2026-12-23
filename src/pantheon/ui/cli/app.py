@@ -534,6 +534,8 @@ def _housemate_lines(type_: str, p: dict[str, Any]) -> list[str]:
         "betrayal": "you betrayed them",
         "sold": "your home is sold",
         "lost": "they were never found",
+        "goes": "their road leads away from yours, for good",
+        "dies": "they are dead",
     }[p["reason"]]
     return [f"[bold]{name} moves out:[/bold] {why}"]
 
@@ -597,7 +599,7 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
         case "companion_hurt":
             return [f"{name} is hurt, and fights again on {day_and_month(p['until'])}"]
         case "companion_step_closed" if p["kept"]:
-            if p["step"] < 3:
+            if p["step"] < 3 or (p.get("written") and p.get("ending") != "stays"):
                 return [f"[bold]You stood by {name}[/bold] in a trouble of their own"]
             return [f"[bold]You and {name} share a bond:[/bold] once a fight, their first miss hits instead"]
         case "companion_bond":
@@ -614,6 +616,8 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
                 "trust": "they no longer trust you",
                 "betrayal": "you betrayed them",
                 "lost": "they were never found",
+                "goes": "their road leads away from yours, for good",
+                "dies": "they are dead",
             }[p["reason"]]
             return [f"[bold]{name} is gone from your side:[/bold] {why}"]
     return []  # An order shows on the fight screen.
