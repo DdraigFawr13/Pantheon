@@ -1,7 +1,7 @@
 no condition on lifesear
 no condition on y_ghost_touch
 BEAST today                  1.15   7.1 0.00 0.08 | 100%  96%  91%  
-beast: Frenzy                1.24   4.8 0.00 0.00 | 100% 100%  86%  
+beast: Frenzy                1.46   4.8 0.00 0.00 | 100% 100%  88%  
 BINDING today                0.77   6.2 0.28 0.03 | 100% 100%  98%  
 binding: Knots               1.02   6.2 0.26 0.03 | 100% 100%  98%  
 BLOOD today                  1.46   7.1 0.00 0.08 | 100%  96%  90%  
@@ -17,7 +17,7 @@ growth: Rings                0.84   5.8 0.00 1.01 | 100%  96%  88%
 IRON today                   0.80  11.6 0.00 0.97 | 100% 100%  91%  
 iron: Blades                 1.03   6.1 0.00 0.03 | 100%  88%  88%  
 LIFE today                   0.70   7.5 0.00 3.48 | 100%  89%  76%  
-life: Heartbeat              0.56   6.1 0.00 0.03 | 100%  84%  81%  
+life: Heartbeat              0.56   7.3 0.00 3.10 | 100%  89%  87%  
 LIGHT today                  0.70  12.5 1.14 1.10 | 100%  96%  89%  OVER control
 light: Guilt                 0.84   6.1 0.00 0.03 | 100%  83%  94%  
 MIND today                   0.76  16.8 0.00 2.61 | 100%  99%  82%  

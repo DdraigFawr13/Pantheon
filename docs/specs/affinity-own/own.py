@@ -80,7 +80,7 @@ def clean(sim,foe,skill):
             put(sim,'_arc',0)
             for x in others: d+=ends_hit(sim,x)
         else: add(sim,'static',1)
-    if has(s,'frenzy') and i!='pull_down': add(sim,'frenzy',1)
+    if has(s,'frenzy') and i!='pull_down': add(sim,'frenzy',2 if i=='worry_at' else 1)
     if i=='flashover' and G(f,'heat')>=2:
         put(sim,'heat',0)
         for x in others: d+=ends_hit(sim,x)
@@ -149,6 +149,7 @@ def end(sim,move,skill,damage,hitters,dropped):
     if has(s,'quiet'): put(sim,'quiet',0) if damage else add(sim,'quiet',1)
     if has(s,'beat'):
         k={'attack':1,'guard':2}.get(move,3)
+        if i=='keep_beat': k=4 if G(f,'_beatlast')!=4 else 5
         if G(f,'_beatlast') and G(f,'_beatlast')!=k: add(sim,'beat',1); heal(sim,3,'beat')
         elif G(f,'_beatlast'): put(sim,'beat',0)
         put(sim,'_beatlast',k)
