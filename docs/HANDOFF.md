@@ -13,7 +13,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-23 **MP2.S8 Answering a move, and ties merged** (D-198, PR #211): a skill can now stop the blow a foe shows and hurt that foe, show the next two moves, or tie foes so that hits, conditions or bleeding on one reach the others; 12 skills use it (Mind 4; Storm, Light, Binding and Blood 2 each). All eleven kits hold and no Talent wins too much; Champion (Light) is the safest kit beside Water's dodging. They come by level-up, a teacher or a shard. Rules 2026.12.92. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
-- 2026-12-23 **Simpler skill names merged** (D-200): 151 skills have a new display name, ids unchanged, and S8 to S11 are named in the spec. The standard for every new name is `docs/names.md`. Left: the table and play threads update to `main`; S12 is named when its design settles.
+- 2026-12-23 **Simpler skill names merged** (D-200): 151 skills renamed, ids kept; S8 to S11 named. The naming standard is `docs/names.md`, Pantheon only. Left: the table and play threads update to `main`; S12 is named when its design settles.
 
 ## Next
 

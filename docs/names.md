@@ -1,6 +1,6 @@
 # Names for skills and similar things
 
-The owner's standard (2026-12-23, D-200), for new skills and anything else that needs a name of the same sort: Talents, items, weaves, titles.
+The owner's standard (2026-12-23, D-200), for new skills and anything else that needs a name of the same sort: Talents, items, weaves, titles. It applies to Pantheon only (owner, 2026-12-23: "For now just this one").
 
 1. One to three words, usually two.
 2. Say what it does, or what you see happen, so the name makes sense without its description: Vanish, Take Flight, Melt Armour.
