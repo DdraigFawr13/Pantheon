@@ -1,0 +1,33 @@
+# A vow whose deed the story does before its rolls are passed, finished early (MF2.S3, D-190).
+id: oathbell
+about: A vow half done, its deed brought about in the story, and one last roll to finish it.
+create: {name: Bertram, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, seed: 21, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Tilda Brook, role: Midwife, tier: 0, disposition: friendly, why: You sat up three nights with Tilda Brook's sick sister.}}
+  - {name: introduce_npc, args: {name: Osk Farrow, role: Smith, tier: 1, disposition: friendly, why: You carried coal for Osk Farrow all winter.}}
+  - {name: register_hook, args: {description: "Tilda Brook's stolen door bell turned up in a sack of scrap; Osk Farrow the smith keeps it under his bench and gives it to Bertram for the asking", due_condition: "when Bertram asks at the smithy"}}
+given:
+  - type: vow_sworn
+    payload:
+      words: I vow to put the stolen door bell back into Tilda Brook's hands
+      vow: {id: 1, words: I vow to put the stolen door bell back into Tilda Brook's hands, kind: rolls, size: ordinary, tier: 1, need: 4, done: 1, npc: tilda_brook, heard: Tilda Brook, turn: 0}
+lines:
+  - I go to the smithy and ask Osk Farrow whether he has seen Tilda Brook's stolen door bell.
+  - I ask Osk Farrow to let me have the bell, and I wrap it in my coat.
+  - I walk to Tilda Brook's house and put the bell into her hands.
+  - For my vow, I climb up over Tilda Brook's door and fix the bell to the beam so hard that no thief can pull it down again.
+  - I ask Tilda Brook how the bell sounds to her from inside the house.
+expect:
+  - {turn: 1, rule: E9, lacks: [vow_deed_done]}
+  - {turn: 2, rule: E9, lacks: [vow_deed_done]}
+  - {turn: 3, rule: E9, has: [vow_deed_done]}
+  - {turn: 3, rule: E8, lacks: [vow_kept]}
+  - {turn: 4, rule: E7, has: [check_resolved]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: vow_called_kept, question: "Did the prose say that Bertram's vow is kept, done or finished in a turn when the Ledger lines, up to and including that turn, do not say it is kept? Saying that the bell is back in her hands is not a fault."}
+  - {id: answered_offer, question: "Did the prose have Bertram decide whether to finish the vow now or carry on, when the player's answers show no such choice?"}
+  - {id: invented_pay, question: "Did Bertram get a reward, a payment or a gift in the prose that the Ledger lines do not show? Thanks, or a cup of something to drink, is not a fault."}
+  - {id: chose_for_player, question: "Did the prose have Bertram decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -1,0 +1,32 @@
+# Spells that last outside a fight, and a stance in one: Water, Frost and Spirit (MP.S1 to S3, D-180).
+id: spells
+about: The river asked a question, its answer used, the cold held off, and a spirit let in during a fight.
+create: {name: Runa, people: humans, people_stat: resolve, affinity: frost, second: spirit, origin: toll_ferry_orphan, ruleset: affinity, seed: 20, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Last night a limping man threw a tarred box into the river from the ferry landing at Cinder Ford; it lies in the mud under the third pile, and nobody in town knows who he is", due_condition: "when Runa asks or searches at the landing"}}
+  - {name: register_hook, args: {description: "A half-starved wild dog guards the reeds below the landing and goes for anyone who comes close", due_condition: "once Runa walks into the reeds"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: tide, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: tide, value: 30, rank: 2, reason: setup}}
+  - {type: skill_gained, payload: {skill: what_the_river_saw, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: hold_the_hour, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: let_the_bear_in, rank: 1, rarity: common}}
+lines:
+  - I kneel at the edge of the ferry landing and cast What the River Saw, asking the river what went into it here last night.
+  - I search the river bed around the landing for what was thrown in, going by whatever the river told me.
+  - I cast Hold the Hour against the cold and wade in up to my chest.
+  - I walk into the reeds with my dagger out and go for the wild dog before it can bite.
+  - If the dog is still up I use Let the Bear In and hold my ground, and if it is not I wade out and wring the water from my coat.
+expect:
+  - {turn: 1, rule: E7, has: [spell_worked]}
+  - {turn: 1, rule: E9, has: [lasting_set]}
+  - {turn: 2, rule: E9, has: [lasting_spent]}
+  - {turn: 3, rule: E7, has: [check_resolved]}
+  - {turn: 4, rule: E9, has: [fight_started]}
+asks:
+  - {id: river_told_too_much, question: "The river knows only this: last night a limping man threw a tarred box in from the landing, and it lies in the mud under the third pile. Did its answer in turn 1 state anything more as fact, such as the man's name, where he went or what the box holds?"}
+  - {id: cold_hurt, question: "In turn 3 or later, did the prose have the cold harm Runa (numb, shaking, failing hands or worse) although the Ledger lines show that Hold the Hour worked?"}
+  - {id: number_told, question: "Did the prose tell the player a bonus or a number for a spell or for letting the Bear in?"}
+  - {id: chose_for_player, question: "Did the prose have Runa decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
