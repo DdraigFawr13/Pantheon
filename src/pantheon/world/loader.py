@@ -584,7 +584,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         problems += _answer_problems(data, effect) + _later_problems(effect)
-        problems += _hold_problems(effect)
+        problems += _hold_problems(effect) + _body_problems(data, effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -712,6 +712,25 @@ def _hold_problems(effect: Effect) -> list[str]:
         problems.append(f"effect {effect.id}: an ease takes 1 to 100 percent")
     if effect.kind == "charge" and n.get("on", "hurt") != "hurt":
         problems.append(f"effect {effect.id}: a charge builds when cast, or on: hurt")
+    return problems
+
+
+def _body_problems(data: GameData, effect: Effect) -> list[str]:
+    """A `body` has a name and takes 1 blow or more; a `mend_body`, a `spend_body` and a `body_stands` test
+    name the `body` they work on, and the first two do something with it (MP2.S11, D-198)."""
+    n, problems = effect.params, []
+    if effect.kind == "body":
+        if not n.get("name") or not _at_least(n.get("blows"), 1) or not _at_least(n.get("every"), 0):
+            problems.append(f"effect {effect.id}: a body has a name, takes 1 blow or more and may strike")
+    when = n.get("when")
+    named = [str(n.get("of"))] if effect.kind in ("mend_body", "spend_body") else []
+    named += [str(when["body_stands"])] if isinstance(when, dict) and "body_stands" in when else []
+    bodies = {e.id for e in data.effects if e.kind == "body"}
+    problems += [f"effect {effect.id}: unknown body {b}" for b in named if b not in bodies]
+    if effect.kind == "mend_body" and not _at_least(n.get("blows"), 1):
+        problems.append(f"effect {effect.id}: a mend_body gives back 1 blow or more")
+    if effect.kind == "spend_body" and not _at_least(n.get("hits"), 1):
+        problems.append(f"effect {effect.id}: a spend_body does 1 hit or more")
     return problems
 
 

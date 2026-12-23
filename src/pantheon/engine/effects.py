@@ -14,7 +14,9 @@ their next moves, and `tie`, which makes foes share hits or conditions. MP2.S9 a
 lands some exchanges on, `hasten`, which lands what waits now, `pass_debt`, which makes a waiting price the
 foe's, and `away`, which sends a foe out of the world. MP2.S10 adds `hold`, which spreads this exchange's
 harm over the next ones, `ease`, which cuts what is held, and `undo`, which gives back what the last exchange
-cost; and a `charge` may build when a blow hurts. MP3.S1 (D-199)
+cost; and a `charge` may build when a blow hurts. MP2.S11 adds `body`, a thing beside the character that takes
+the first blow of each exchange and may strike, `mend_body`, which lets it take more, and `spend_body`, which
+gives it up for hits. MP3.S1 (D-199)
 adds `own`, what only one affinity's skills do; `engine/own.py` holds those rules.
 """
 
@@ -25,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from pantheon.engine.magic import apply_condition, has_effect, size_of, wake
-from pantheon.engine.state import Fight, Foe, GameState, SelfEffect, Shell, Tie
+from pantheon.engine.state import Body, Fight, Foe, GameState, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, Effect, GameData, Skill, StanceSide
@@ -71,6 +73,9 @@ BUILT = frozenset(
         "hold",
         "ease",
         "undo",
+        "body",
+        "mend_body",
+        "spend_body",
         "own",
     }
 )
@@ -78,6 +83,7 @@ FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
 STANCE = "stance"  # The `source` of the HP a stance costs.
 LATER = "later"  # The `source` of the hits, healing and price of an effect that waited.
 HARM = "held_harm"  # The `source` of held harm as it comes off.
+BODY = "body"  # The `source` of the hits a body strikes, or costs the others as it is given up.
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
 SELF_KINDS = (
@@ -99,12 +105,12 @@ STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
     "detonate", "execute", "steal", "release", "shed", "tie", "own",
-    "hasten", "pass_debt",
+    "hasten", "pass_debt", "spend_body",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
     "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
-    "later", "hasten", "hold", "ease", "undo",
+    "later", "hasten", "hold", "ease", "undo", "body", "mend_body",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
@@ -143,6 +149,7 @@ class Facts:
     left: dict[str, int] = field(default_factory=dict)  # Exchanges left per condition (`detonate`).
     intent: str | None = None  # The blow it is about to land; None when it shows none, or cannot strike.
     tied: bool = False  # Tied to another foe that still stands.
+    body: str | None = None  # The effect of the body beside the character.
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
@@ -212,6 +219,18 @@ def _later_words(n: dict[str, Any], when: str) -> str:
 def _hold_words(n: dict[str, Any]) -> str:
     both = "your companion's harm this turn is yours, and all of it" if n.get("companion") else ""
     return f"{both or 'the harm of this turn'} comes off over the next {n['turns']}"
+
+
+def _body_words(n: dict[str, Any]) -> str:
+    turns = {1: "every turn", 2: "every second turn"}.get(n["every"], f"every {n['every']} turns")
+    strikes = f", and strikes {turns}" if n["every"] else ""
+    return f"a {n['name']} takes the first blow each turn, {n['blows']} in all{strikes}"
+
+
+def _spend_body_words(n: dict[str, Any]) -> str:
+    hits = f"{n['hits']} hit{_s(n['hits'])}"
+    gain = f"every other foe loses {hits}" if n.get("others") else f"+{hits}"
+    return f"{gain} if you give up your {n['noun']}"
 
 
 def _own_words(n: dict[str, Any]) -> str:
@@ -313,6 +332,12 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: {n['percent']} % of the harm still held is gone"
         case "undo":
             return f"{name}: get back the HP the last turn cost you, once a fight"
+        case "body":
+            return f"{name}: {_body_words(n)}"
+        case "mend_body":
+            return f"{name}: your {n['noun']} can take {n['blows']} more blow{_s(n['blows'])}, to {n['most']}"
+        case "spend_body":
+            return f"{name}: {_spend_body_words(n)}"
     return f"{name}: story only"
 
 
@@ -333,7 +358,15 @@ def sized(state: GameState, data: GameData, skill: Skill, effect: Effect) -> dic
         found |= {"label": counted.name, "limit": counted.max}
     if effect.kind == "stance":
         found["sides"] = _sides(data, effect)
+    body = data.effect_of(_works_on(effect.params))
+    if body is not None:  # What the words call it, and the most it can take.
+        found |= {"noun": body.params["name"], "most": body.params["blows"]}
     return found
+
+
+def _works_on(params: dict[str, Any]) -> str:
+    """The `body` effect that a `mend_body`, a `spend_body` or a `body_stands` test names; empty for none."""
+    return str(params.get("of") or (params.get("when") or {}).get("body_stands", ""))
 
 
 def active(state: GameState, data: GameData, skill: Skill | None) -> list[Active]:
@@ -379,6 +412,7 @@ def facts(data: GameData, foe: Foe, fight: Fight | None) -> Facts:
         {n: left for n, left in foe.conditions.items() if left > 0},
         intent.id if intent.damage_percent and not has_effect(data, foe, "no_blow") else None,
         foe.id in [f.id for f in tied(fight)],
+        fight.body.effect if fight is not None and fight.body is not None else None,
     )
 
 
@@ -393,6 +427,8 @@ def holds(params: dict[str, Any], seen: Facts) -> bool:
         return False
     if "target_tied" in when and bool(when["target_tied"]) != seen.tied:
         return False
+    if "body_stands" in when and when["body_stands"] != seen.body:
+        return False
     return not ("foe_element" in when and seen.element not in when["foe_element"])
 
 
@@ -403,6 +439,7 @@ def _when_words(params: dict[str, Any]) -> str:
         *(["it is guarding"] if when.get("target_guarding") else []),
         *([f"it is about to land a {when['foe_intent']} blow"] if "foe_intent" in when else []),
         *(["it is tied to another foe"] if when.get("target_tied") else []),
+        *([f"your {params['noun']} stands"] if "body_stands" in when else []),
         *([f"it is {' or '.join(when['foe_element'])}"] if "foe_element" in when else []),
     ]
     return f", if {' and '.join(said)}" if said else ""
@@ -479,6 +516,7 @@ def _where(skill: Skill, a: Active) -> str:
         "shed",
         "tie",
         "pass_debt",
+        "spend_body",
         "own",
     ):
         return "on a clean hit"
@@ -506,6 +544,9 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
             continue
         if a.kind == "shell":
             found += _shell_preview(state, a, _where(skill, a))
+            continue
+        if a.kind in ("body", "mend_body") and state.fight is not None:
+            found.append((_body_preview(state.fight, a), _where(skill, a)))
             continue
         if a.kind == "tie" and state.fight is not None and len(state.fight.standing) < 2:
             found.append((f"{a.effect.name}: there is no other foe to tie it to", _where(skill, a)))
@@ -598,14 +639,15 @@ def spend(sim: Simulation, by: str, count: str, spent: int) -> str:
 
 
 def chips(data: GameData, fight: Fight) -> list[str]:
-    """What the fight panel shows on the character: a tag for each effect, the shell, the harm held, the
-    tie, then each count."""
+    """What the fight panel shows on the character: a tag for each effect, the body beside them, the shell,
+    the harm held, the tie, then each count."""
     up = [chip(data, e) for e in fight.self_effects if e.left > 0]
     shell = [f"{fight.shell.name}: {_holds(fight.shell)}"] if fight.shell is not None else []
     both = tied(fight)
     tie = [f"{fight.tie.name}: {_knot(fight.tie, both)}"] if fight.tie is not None and both else []
     harm = [f"Held harm: {_harm_words(fight.harm)}"] if sum(fight.harm) else []
-    return up + shell + harm + tie + count_chips(data, fight)
+    body = [f"Your {fight.body.name}: takes {_more(fight.body)}"] if fight.body is not None else []
+    return up + body + shell + harm + tie + count_chips(data, fight)
 
 
 def count_chips(data: GameData, fight: Fight) -> list[str]:
@@ -1105,6 +1147,139 @@ def scar(sim: Simulation, hurt: int) -> None:
             sim.emit("count_changed", {"count": count, "to": to, "tag": said})
 
 
+# A body beside you (MP2.S11) --------------------------------------------------------------------------------
+
+
+def _more(body: Body) -> str:
+    return f"{body.blows} more blow{_s(body.blows)}"
+
+
+def _set_body(sim: Simulation, body: Body | None, said: str) -> str:
+    sim.emit("body_changed", {"body": body.model_dump() if body is not None else None, "tag": said})
+    return f"{said}."
+
+
+def _mine(fight: Fight, effect: str) -> Body | None:
+    """The body that is up, if this effect raised it."""
+    return fight.body if fight.body is not None and fight.body.effect == effect else None
+
+
+def _body_preview(fight: Fight, a: Active) -> str:
+    """What a `body` or a `mend_body` would do now."""
+    if a.kind == "mend_body":
+        up = _mine(fight, str(a.params["of"]))
+        if up is None:
+            return f"{a.effect.name}: you have no {a.params['noun']} to mend"
+        return a.tag if up.blows < up.max else f"{a.effect.name}: your {up.name} is whole"
+    up = _mine(fight, a.effect.id)
+    if up is not None:
+        whole = up.blows == int(a.params["blows"])
+        return f"{a.effect.name}: your {up.name} {'stands as it was' if whole else 'is whole again'}"
+    return a.tag + (f"; your {fight.body.name} is gone" if fight.body is not None else "")
+
+
+def check_body(state: GameState, data: GameData, skill: Skill | None) -> None:
+    """Refuse to raise the dead while no foe has fallen, before anything is spent."""
+    raises = any(a.kind == "body" and a.params.get("fallen") for a in active(state, data, skill))
+    if raises and state.fight is not None and not _down(state.fight):
+        raise Rejected("no foe has fallen yet, so there is nothing to raise")
+
+
+def _raise_body(sim: Simulation, a: Active) -> list[str]:
+    """Put a `body` beside the character. The same skill makes its own whole again, and it goes on striking
+    when it would have; any other body is gone."""
+    fight, blows = sim.state.fight, int(a.params["blows"])
+    assert fight is not None
+    same = _mine(fight, a.effect.id)
+    if same is not None:
+        if same.blows >= blows:
+            return [f"Your {same.name} stands as it was."]
+        whole = same.model_copy(update={"blows": blows, "max": blows})
+        return [_set_body(sim, whole, f"Your {same.name} is whole again and takes {_more(whole)}")]
+    words = [_set_body(sim, None, f"Your {fight.body.name} is gone")] if fight.body is not None else []
+    up = Body(
+        effect=a.effect.id,
+        name=str(a.params["name"]),
+        blows=blows,
+        max=blows,
+        every=int(a.params["every"]),
+        since=fight.exchange,
+    )
+    said = f"{a.effect.name}: a {up.name} stands beside you and takes {blows} blow{_s(blows)}"
+    return [*words, _set_body(sim, up, said)]
+
+
+def _mend_body(sim: Simulation, a: Active) -> str:
+    fight = sim.state.fight
+    assert fight is not None
+    up = _mine(fight, str(a.params["of"]))
+    if up is None or up.blows >= up.max:
+        return f"{_body_preview(fight, a)}."
+    mended = up.model_copy(update={"blows": min(up.max, up.blows + int(a.params["blows"]))})
+    return _set_body(sim, mended, f"{a.effect.name}: your {up.name} takes {_more(mended)}")
+
+
+def body_takes(sim: Simulation, foe: Foe) -> str:
+    """The body takes this foe's whole blow, and is gone once it has taken its number."""
+    fight = sim.state.fight
+    assert fight is not None and fight.body is not None
+    left = fight.body.model_copy(update={"blows": fight.body.blows - 1})
+    took = f"Your {left.name} takes {foe.name}'s blow"
+    if not left.blows:
+        return _set_body(sim, None, f"{took} and falls")
+    return _set_body(sim, left, f"{took} and can take {_more(left)}")
+
+
+def body_strikes(sim: Simulation) -> int:
+    """At the exchange's end a body whose turn it is costs the first foe within reach 1 hit, past any guard.
+    Returns how many foes it brought down."""
+    fight = sim.state.fight
+    assert fight is not None
+    up, foe = fight.body, next(iter(fight.reachable), None)
+    if up is None or foe is None or not up.every or (fight.exchange - up.since + 1) % up.every:
+        return 0
+    return _body_hits(sim, [foe], 1, f"your {up.name}")
+
+
+def _body_hits(sim: Simulation, foes: list[Foe], hits: int, by: str) -> int:
+    dropped = 0
+    for foe in foes:
+        took = min(hits, foe.hits_left)
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": took, "source": BODY, "tag": by})
+        wake(sim, foe)
+        dropped += 0 if foe.hits_left else 1
+    return dropped
+
+
+def giving_up(fight: Fight, foe: Foe, acts: list[Active], base: int) -> Active | None:
+    """The `spend_body` that gives up the body on a clean hit that already does `base`; None keeps it: it is
+    not up, the hit itself does nothing, or there is nothing more to gain."""
+    a = next((a for a in acts if a.kind == "spend_body"), None)
+    if a is None or not base or _mine(fight, str(a.params["of"])) is None:
+        return None
+    if a.params.get("others"):
+        return a if any(f.id != foe.id for f in fight.reachable) else None
+    return a if base < foe.hits_left else None
+
+
+def give_up(sim: Simulation, a: Active) -> str:
+    others = "every other foe" if a.params.get("others") else "it"
+    hits = f"{a.params['hits']} hit{_s(a.params['hits'])}"
+    more = "" if a.params.get("others") else " more"
+    return _set_body(
+        sim, None, f"{a.effect.name} gives up your {a.params['noun']}: {others} takes {hits}{more}"
+    )
+
+
+def burst_body(sim: Simulation, foe: Foe, a: Active) -> int:
+    """A body given up costs every other foe within reach its hits. Returns how many it brought down."""
+    fight = sim.state.fight
+    assert fight is not None
+    return _body_hits(
+        sim, [f for f in fight.reachable if f.id != foe.id], int(a.params["hits"]), a.effect.name
+    )
+
+
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
 
 
@@ -1513,8 +1688,8 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
     """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain`, `answer`,
     `later` and `hold` become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its
-    count, or goes up for the fight if it builds when `hurt`, a `stance` is taken, a `shell` goes up, and an
-    `ease` or `undo` does its work."""
+    count, or goes up for the fight if it builds when `hurt`, a `stance` is taken, a `shell` goes up, an
+    `ease` or `undo` does its work, and a `body` is raised or mended."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
@@ -1533,6 +1708,10 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
             words.append(_charge(sim, a))
         elif a.kind in ("ease", "undo"):
             words.append(_relieve(sim, a))
+        elif a.kind == "body":
+            words += _raise_body(sim, a)
+        elif a.kind == "mend_body":
+            words.append(_mend_body(sim, a))
         elif a.kind == "stance":
             words += _take_stance(sim, skill, a)
         elif a.kind == "shell" and not a.params.get("overheal"):  # That one waits for the heal: `overfill`.

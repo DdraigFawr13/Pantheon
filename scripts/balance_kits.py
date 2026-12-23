@@ -29,6 +29,7 @@ Move = dict[str, Any]
 FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)
+CROWD = bench.Scenario("crowd", "4 minions", "minion", 4)  # The three fights end too soon for such a kit.
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class Kit:
     stat: str = "intellect"
     today: bool = False  # The affinity before its play types: the row the others are held against.
     aside: bool = False  # Shown to compare; held to nothing.
+    crowd: bool = False  # Works only once a foe has fallen: also held against today in the `CROWD` fight.
 
 
 # Policies ---------------------------------------------------------------------------------------------------
@@ -538,6 +540,37 @@ def _scarred(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [*([_hit(sim, stat, "avenge_scars")] if enough else []), _hit(sim, stat, "bloodletting_cut")]
 
 
+def _raising(
+    skill: str, attack: str, *wards: str, mend: str = "", spend: str = "", least: int = 1
+) -> Callable[[Simulation, str, str], list[Move]]:
+    """A body from `skill` whenever none stands (MP2.S11), and `wards` for a heavy blow while it can't be had;
+    `mend` while it is one blow from falling, or `spend` on a foe with `least` hits left or more."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        found = [] if fight.body else [_guard(stat, skill)]
+        if fight.body and mend and fight.body.blows == 1 and mode != "offense":
+            found.append(_guard(stat, mend))
+        if mode == "defend" or (mode == "fight" and _heavy(sim) and not fight.body):
+            found += [_guard(stat, w) for w in wards]
+        if mode == "defend":
+            return found
+        ready = fight.body and spend and _first(sim).hits_left >= least
+        return [*found, *([_hit(sim, stat, spend)] if ready else []), _hit(sim, stat, attack)]
+
+    return moves
+
+
+def _corpse_raiser(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Raise the Dead once a foe has fallen, Corpse Burst while two foes are left, Grave Chill for the last
+    one; Grave Shroud for a heavy blow with no corpse up (MP2.S11)."""
+    fight = sim.state.fight
+    assert fight is not None
+    attack = "corpse_burst" if len(fight.reachable) > 1 else "grave_chill"
+    return _raising("raise_the_dead", attack, "grave_shroud")(sim, stat, mode)
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -953,6 +986,31 @@ KITS = (
     Kit("Scarred", "blood", ("bloodletting_cut", "gather_scars", "avenge_scars", "thick_blood"), _scarred,
         "Bloodletting Cut, Avenge Scars once there are as many as the foe needs, Gather Scars for the first "
         "heavy blow and Thick Blood for the others", stat="vigor"),
+    # MP2.S11 (D-198): a body beside you.
+    Kit("Rodsetter", "storm", ("spark_bolt", "lightning_rod", "blow_up_the_rod"),
+        _raising("lightning_rod", "spark_bolt", spend="blow_up_the_rod", least=3),
+        "Lightning Rod whenever none stands, Blow Up the Rod on a foe with three hits or more, Spark Bolt "
+        "between", stat="agility"),
+    Kit("Rodsetter, Common", "storm", ("spark_bolt", "lightning_rod"),
+        _raising("lightning_rod", "spark_bolt"), "Lightning Rod whenever none stands, and Spark Bolt",
+        stat="agility"),
+    Kit("Golem-maker", "stone", ("rock_fist", "stone_golem", "repair_golem"),
+        _raising("stone_golem", "rock_fist", mend="repair_golem"),
+        "Stone Golem whenever none stands, Repair Golem while it is one blow from falling, and Rock Fist",
+        stat="vigor"),
+    Kit("Pack-leader", "beast", ("rending_claws", "call_a_wolf", "hunt_together"),
+        _raising("call_a_wolf", "rending_claws", spend="hunt_together"),
+        "Call a Wolf whenever none stands, Hunt Together while it does, and Rending Claws", stat="vigor"),
+    Kit("Pack-leader, Common", "beast", ("rending_claws", "call_a_wolf"),
+        _raising("call_a_wolf", "rending_claws"), "Call a Wolf whenever none stands, and Rending Claws",
+        stat="vigor"),
+    Kit("Raiser", "death", ("grave_chill", "raise_the_dead", "corpse_burst", "grave_shroud"), _corpse_raiser,
+        "Raise the Dead once a foe has fallen, Corpse Burst while two foes are left, Grave Shroud for a "
+        "heavy blow, and Grave Chill", stat="resolve", crowd=True),
+    Kit("Raiser, Common", "death", ("grave_chill", "raise_the_dead", "grave_shroud"),
+        _raising("raise_the_dead", "grave_chill", "grave_shroud"),
+        "Raise the Dead once a foe has fallen, Grave Shroud for a heavy blow, and Grave Chill",
+        stat="resolve", crowd=True),
 )  # fmt: skip
 
 
@@ -997,14 +1055,17 @@ def measure(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
         return [*kit.policy(sim, stat, mode), *last]
 
     fights = [s for s in bench.scenarios_for(rules.data) if s.id in FIGHTS]
-    wins: dict[str, list[bool]] = {f: [] for f in FIGHTS}
+    if any(k.crowd for k in KITS if k is kit or (kit.today and k.affinity == kit.affinity)):
+        fights.append(CROWD)
+    wins: dict[str, list[bool]] = {s.id: [] for s in fights}
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
     for seed in range(1, runs + 1):
         for scenario in fights:
             got = bench.fight_once(build(rules, kit, seed), scenario, kit.stat, policy)
             wins[scenario.id].append(got["win"])
-            cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
+            if scenario is not CROWD:  # Control stays the three fights' own.
+                cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
         offense.append(bench.offense_fight(build(rules, kit, seed), kit.stat, policy))
         defended = bench.defense_fight(build(rules, kit, seed), kit.stat, policy)
         survived.append(defended["survived"])
@@ -1029,7 +1090,7 @@ def problems(kit: Kit, row: dict[str, float], today: dict[str, float]) -> list[s
     if kit.today or kit.aside:
         return []
     found = [f"wins {row[f]:.0%} of {f}, under {bench.FLOOR:.0%}" for f in FIGHTS if row[f] < bench.FLOOR]
-    if not any(row[c] > today[c] for c in COLUMNS):
+    if not any(row[c] > today[c] for c in (*COLUMNS, *([CROWD.id] if kit.crowd else []))):
         found.append("beats its affinity's today row in nothing")
     return found
 
@@ -1053,10 +1114,16 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         "| Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
-    high = []
+    high: list[str] = []
+    crowds: list[str] = []
     for kit, row in zip(KITS, rows, strict=True):
         wrong = problems(kit, row, today[kit.affinity])
         verdict = "baseline" if kit.today else "to compare" if kit.aside else "; ".join(wrong) or "yes"
+        if kit.crowd:
+            crowds.append(
+                f"- {kit.name}: wins {row[CROWD.id]:.0%} against {CROWD.label}, its affinity's today row "
+                f"{today[kit.affinity][CROWD.id]:.0%}"
+            )
         lines.append(
             f"| {kit.name} | {row['offense']:.2f} | {row['defense']:.1f} | {row['control']:.2f} "
             f"| {row['sustain']:.2f} | " + " | ".join(f"{row[f]:.0%}" for f in FIGHTS) + f" | {verdict} |"
@@ -1069,7 +1136,9 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     lines += [
         "",
         f"A kit holds if it wins at least {bench.FLOOR:.0%} of each fight and beats its affinity's today row "
-        "in at least one column.",
+        "in at least one column, or against four minions if it works only once a foe has fallen:",
+        "",
+        *crowds,
         "",
         "**Policies.** A move the engine refuses falls to a plain attack, or a plain guard in the defense "
         "fight.",
