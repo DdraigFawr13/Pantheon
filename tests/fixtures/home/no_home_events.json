@@ -90,10 +90,11 @@
 "talent_offered",
 {
 "options": [
-"night_bloom",
-"thunderhead_tide",
-"patient_hands"
-]
+"spite",
+"lucky_pockets",
+"practised_form"
+],
+"draw": 1
 }
 ],
 [
@@ -476,10 +477,11 @@
 "talent_offered",
 {
 "options": [
-"night_bloom",
-"thunderhead_tide",
-"patient_hands"
-]
+"spite",
+"lucky_pockets",
+"practised_form"
+],
+"draw": 1
 }
 ],
 [

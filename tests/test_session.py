@@ -14,6 +14,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main, rules_for
+from pantheon.world.schemas import OUTSIDE_KINDS
 from tests.conftest import WORLD
 
 SUGGEST = json.dumps(
@@ -1305,8 +1306,11 @@ def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Pa
             offers = db.load_state(db.latest_timeline() or "").skill_offers
         if offers:
             assert main([*base, "choose", "skill", offers[0][0]]) == 0
-    with Database.open(db_path) as db:  # Whichever Talent is offered first: the kits move the draws (MA.S3b).
-        talent = db.load_state(db.latest_timeline() or "").talent_offers[0]
+    with Database.open(
+        db_path
+    ) as db:  # One that works outside fights, so the fight's prices are plain (D-197).
+        offers = db.load_state(db.latest_timeline() or "").talent_offers
+    talent = next(o for o in offers if (t := WORLD.data.talent_of(o)) is not None and t.kind in OUTSIDE_KINDS)
     assert main([*base, "choose", "talent", talent]) == 0
     assert main([*base, "choose", "talent_name", "Salt Luck"]) == 0
     with Database.open(db_path) as db:

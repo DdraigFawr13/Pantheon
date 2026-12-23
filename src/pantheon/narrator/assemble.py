@@ -142,8 +142,11 @@ def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
             f"{r.id}: {r.output} from " + ", ".join(f"{n} {i}" for i, n in r.inputs.items()) for r in known
         ]
     }
-    if crafts.gathering_of(state.profession) is not None:
+    if (gathering := crafts.gathering_of(state.profession)) is not None:
         view["gathers"] = True
+        if picks := talents.finds_chosen(state, data):  # Green Thumb (D-197): what `gather` takes in `want`.
+            view["player_chooses"] = picks
+            view["finds"] = [f.item for f in gathering.finds]
     return {"trade": view}
 
 

@@ -783,6 +783,8 @@ class GameState(BaseModel):
     talent: str | None = None  # The Talent picked from the offer (magic S2, D-056).
     talent_name: str | None = None  # The player's own name for it (A11).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
+    talent_draw: int = 0  # Which draw rules made the open offer (D-197).
+    talent_cured_on: int | None = None  # The day a `cure` Talent last cured an Injury (D-197).
     talent_facets: list[int] = Field(default_factory=list)  # Tiers whose growth step it gained (A10).
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     gift_day: int = 0  # The day an Odd Gift was last used (D-079).
@@ -1200,6 +1202,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 foe.xp_paid = True  # A person settled with in an earlier fight pays nothing more.
         case "talent_offered":
             state.talent_offers = list(payload["options"])
+            state.talent_draw = payload.get("draw", 0)
         case "talent_chosen":
             state.talent, state.talent_offers = payload["talent"], []
             state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
@@ -1244,6 +1247,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.mends_on[payload["skill"]] = state.day
             elif payload.get("purpose") in LASTING_PURPOSES:  # A failed cast is its use too.
                 state.lasting_used.append(payload["skill"])
+        case "skill_refunded":  # A `refund` Talent gives a failed skill's cost back (D-197).
+            if payload["pool"] == "mana":
+                state.mana_spent -= payload["amount"]
+            else:
+                state.stamina_spent -= payload["amount"]
         case "overspend_rolled" | "condition_resisted":
             pass  # `overspend_rolled` is from saves before backlash (magic S4); it never changed state.
         case "backlash_rolled":
@@ -1507,6 +1515,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.last_shrine = payload["place"]
         case "injury_cured":
             del state.injuries[payload["index"]]
+            if payload.get("talent"):
+                state.talent_cured_on = state.day
             if payload.get("injured_skill"):
                 state.skills[payload["injured_skill"]] += payload["amount"]
             else:

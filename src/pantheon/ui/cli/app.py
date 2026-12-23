@@ -1115,6 +1115,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
+            case "skill_refunded":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] +{p['amount']} {p['pool']} back")
             case "skill_spent" if p.get("free"):
                 lines.append(f"{skill(p['skill'])}: free (Talent)")
             case "talent_offered" if p.get("swap"):

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import rifts
+from pantheon.engine import rifts, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -74,6 +74,7 @@ def finish_craft(sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str)
     if outcome is Outcome.FAILURE:
         units = [i for i, n in recipe.inputs.items() for _ in range(n)]
         lost = max(1, len(units) * terms.failure_lose_percent // 100) if terms.failure_lose_percent else 0
+        lost = 0 if talents.no_waste(state, sim.rules.data) else lost
         spent = {}
         for item in units[:lost]:
             spent[item] = spent.get(item, 0) + 1
@@ -108,14 +109,30 @@ def gathering_for(state: GameState, data: GameData) -> tuple[Gathering, Trade]:
     return found, trade
 
 
-def finish_gather(sim: Simulation, gathering: Gathering, outcome: Outcome, reason: str) -> dict[str, Any]:
-    """Draw the finds the outcome allows from the finds open at this profession level."""
+def check_wanted(state: GameState, data: GameData, gathering: Gathering, wanted: list[str]) -> None:
+    """Green Thumb's named finds (D-197), refused before anything rolls. They may be above the profession's
+    level: two trades have a single find open at level 1, and choosing from one would be no choice."""
+    if len(wanted) > (most := talents.finds_chosen(state, data)):
+        raise Rejected(f"the character chooses {most or 'none'} of what they gather")
+    able = [f.item for f in gathering.finds]
+    unknown = [w for w in wanted if w not in able]
+    if unknown:
+        raise Rejected(f"cannot gather {', '.join(unknown)} here; this trade finds: {', '.join(able)}")
+
+
+def finish_gather(
+    sim: Simulation, gathering: Gathering, outcome: Outcome, reason: str, wanted: list[str] | None = None
+) -> dict[str, Any]:
+    """Draw the finds the outcome allows from the finds open at this profession level. `wanted` finds take
+    the place of the first drawn (Green Thumb, D-197)."""
     state, terms = sim.state, sim.rules.data.rewards.profession
     open_finds = [f for f in gathering.finds if f.level <= state.profession_level]
     count = terms.gather_yield.get(outcome.value, 0)
     perk = sim.rules.data.crafts.perks.get(state.profession or "")
     if count and perk is not None:
         count += perk.gather_extra
+    if not count and talents.no_waste(state, sim.rules.data):
+        count = 1  # Sure Hands: a failed gathering still brings one thing home (D-197).
     total = sum(f.weight for f in open_finds)
     found: list[str] = []
     for _ in range(count):
@@ -126,6 +143,8 @@ def finish_gather(sim: Simulation, gathering: Gathering, outcome: Outcome, reaso
             if pick <= running:
                 found.append(find.item)
                 break
+    chosen = (wanted or [])[:count]
+    found[: len(chosen)] = chosen
     sim.emit("gathered", {"profession": state.profession, "outcome": outcome.value, "reason": reason})
     for item in sorted(set(found)):
         sim.emit("item_changed", {"item": item, "quantity": found.count(item), "reason": "gathered"})

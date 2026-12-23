@@ -141,7 +141,9 @@ def _talent_bonuses(
         and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
         "second_element": used.affinity is not None and used.affinity in (p.get("from"), p.get("also")),
         "rider": used.form in p.get("forms", []) or ("spell" in p.get("forms", []) and bool(used.affinity)),
-        "innate": fight is None and move == p.get("purpose"),
+        "innate": fight is None and move is not None and talents.gift_serves(p, move),
+        "refund": used.affinity == p.get("target"),
+        "cure": used.form == "mend",
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
         "echo": fight is not None and fight.echo_form == used.form and used.pool is not None,
