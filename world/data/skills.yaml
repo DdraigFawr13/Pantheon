@@ -866,7 +866,7 @@
 - {id: numbing_air, name: Numbing Air, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit + Chill, and the chill spreads to every other foe", effects: [frost_chill, own_numbing_air]}
 - {id: locked_joints, name: Locked Joints, affinity: frost, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], fx: "Hit; a foe already chilled freezes, 2 turns", effects: [frost_freeze]}
 - {id: hairline, name: Hairline, affinity: frost, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a frozen or held foe", effects: [frost_brittle]}
-- {id: grow_a_fang, name: Grow a Fang, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and grow an icicle (up to 3)", effects: [own_grow_a_fang]}
+- {id: grow_a_fang, name: Grow a Fang, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and grow an icicle (up to 3); with All Teeth, a fight starts with 1", effects: [own_grow_a_fang]}
 - {id: all_teeth, name: All Teeth, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit, +1 hit for each icicle you need", effects: [own_all_teeth]}
 # MP.S2 (D-180): Water and Spirit play types for fights.
 - {id: lungful, name: Lungful, affinity: tide, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; the foe drowns and takes 1 more hit as the exchange ends", effects: [own_lungful]}

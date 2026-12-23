@@ -1,5 +1,6 @@
 # Numbers a fight builds up and spends (MP.S1, D-180; docs/specs/play-types.md). A `charge` signature adds to one
 # and a `release` spends it (effects.yaml); it holds at most `max` and ends with the fight. `one` is how one reads.
-icicle: {name: Icicles, one: icicle, max: 3}
+# A fight begins with `start` held if the character has a skill that adds to it and one that spends it (D-180).
+icicle: {name: Icicles, one: icicle, max: 3, start: 1}
 # A stance builds this one (MP.S2): `gains` is how the stance says so. Players never see "Tide" for Water (D-088).
 tide: {name: Gathered water, one: gathered water, max: 3, gains: gathers water}

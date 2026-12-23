@@ -1,4 +1,4 @@
-# Questions for after the owner has played (milestone MF)
+# Questions for after the owner has played (milestones MF and MP)
 
 The 11 new features (MF, D-161) were built with some first guesses that only real play can judge. The owner's playtests are on hold, so nothing here is asked yet. Send them as `questions` rounds on the form inbox once the owner has played two sittings; ask only about features they met.
 
@@ -17,9 +17,11 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **S9 vows** (D-177, `world/data/vows.yaml`): how much each size of vow asks for; a rule is tried only in a hard fight; one vow settled by rolls for each level. MF2.S3 (finish a vow early) may change these first.
 - **S10 weeks** (D-178, `world/data/weeks.yaml`): a week cut short keeps its whole XP and full rest; training outside a week is at most 3 days a turn; the pay and bonus sizes.
 - **S11 past characters** (D-179 (7)): word of them from turn 10; Level 5 before they leave a lesson or keepsake; their vows shown as a count, not in words.
+- **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight? This also decides whether the other 16 affinities get theirs.
 
 ## Check in the saves, not with the owner
 
 - How often the narrator calls `remember_deed` and `introduce_npc` (S5).
 - How well it matches a typed vow to a kind of proof (S9), tells a week (S10), and brings in a companion's story step (S6).
 - Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
+- How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).
