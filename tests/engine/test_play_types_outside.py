@@ -311,6 +311,9 @@ def older(**changes: Any) -> Simulation:
     return sim
 
 
+OWN = [f"own:{t.id}" for t in DATA.own_things]  # The paths' own offers, counted in test_own (MP3).
+
+
 def offers(sim: Simulation, start: int) -> list[list[str]]:
     return [p["options"] for p in of(sim.events[start:], "skill_offered")]
 
@@ -351,14 +354,14 @@ def test_an_affinity_that_wakes_later_offers_at_the_next_rest() -> None:
 
 def test_the_offer_leaves_out_what_is_held() -> None:
     sim = older(innate_affinity="tide")
-    sim.state.style_offered = ["frost", "spirit"]  # Whatever else the rite woke.
+    sim.state.style_offered = ["frost", "spirit", *OWN]  # Whatever else the rite woke.
     for skill in ROWS["tide"][:-1]:
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
     start = len(sim.events)
     rest(sim)
     assert offers(sim, start) == [[ROWS["tide"][-1]]]
     sim = older(innate_affinity="tide")
-    sim.state.style_offered = ["frost", "spirit"]
+    sim.state.style_offered = ["frost", "spirit", *OWN]
     for skill in ROWS["tide"]:
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
     start = len(sim.events)
@@ -370,6 +373,7 @@ def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
     assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
     plain = older(people="stonekin", innate_affinity="stone")
+    plain.state.style_offered = [*OWN]  # It woke Frost, whose paths have their own offer.
     rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})
     plain.rules = replace(plain.rules, data=DATA.model_copy(update={"affinity_rules": rowless}))
     assert "tide" not in plain.state.affinities  # None of its affinities has a row.

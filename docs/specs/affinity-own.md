@@ -242,7 +242,7 @@ Rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted m
 | Affinity | Today | First path | Second path | Both, no meet rule | Knobs, in order |
 |---|---|---|---|---|---|
 | Flame | 100 / 98 | 100 / 88 | 100 / 98 | 100 / 98 | fire too weak: burn 6 → 4 %, Build Heat 2 → 1 if Furnace gets too strong; embers: Wake's cap |
-| Frost | 96 / 84 | 88 / 84 | 74 / 78 | 88 / 85 | cold: −10 → −15; on ice: Thaw, then `ice` turns, for minions |
+| Frost | 96 / 84 | 88 / 84 | 74 / 78 | 88 / 85 | settled in S3 as written: no knob turned |
 | Water | 100 / 78 | 100 / 98 |  |  | too strong: +5/+5 → +3/+3, the Flood at most 2 hits, heal 4 → 3 % |
 | Iron | 100 / 91 | 94 / 82 | 76 / 86 | 94 / 82 | forge too weak: 6 → 8 each, most 24; magnet: the crash costs 2, for minions |
 | Growth | 100 / 98 | 100 / 86 | 74 / 88 | 70 / 85 | seed too weak: heal 2 → 3 %, then Plant a Seed plants 2; vine: 3 → 4 %, moves with +1 strength; both paths lose to minions |
@@ -252,7 +252,7 @@ Rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted m
 | Spirit | 100 / 82 | 100 / 96 | 49 / 88 | 93 / 97 | wishes fine; out of body far too weak: Leave Your Body gives a second move, then +10 defence while out, then heal 5 % a turn |
 | Space | 92 / 84 | 92 / 98 | 73 / 99 | 78 / 98 | portals: Step Through waits 2 → 3; near and far too weak against minions: Push Far 2 → 3 turns |
 | Wind | 99 / 77 | 99 / 90 | 99 / 90 | 100 / 98 | momentum is built; on the wind: 2 → 1 exchange for a stopping mark |
-| Storm | 94 / 84 | 94 / 90 | 94 / 93 | 95 / 94 | control is over as today is; thunder: the clap costs only the foe struck last and one more |
+| Storm | 94 / 84 | 94 / 90 | 94 / 93 | 95 / 94 | settled in S3 as written: no knob turned; both paths stand near the 97 % line |
 | Stone | 100 / 89 | 90 / 92 |  |  | the cap 12 %, −5 attack |
 | Beast | 96 / 91 | 100 / 88 | 82 / 82 | 83 / 76 | +7; hunger: +10 → +12, or → +7 if 3 held meals pass the band |
 | Life | 89 / 76 | 89 / 87 | 99 / 88 | 92 / 88 | beat 3 %; overflow +5 → +3 defence |
@@ -273,7 +273,7 @@ S2 adds rules 2 to 4 to `balance_kits.problems` for path kits. A slice turns onl
 
 **Not yet tried anywhere,** and so measured where they are built: the 17 meet rules, each with the rule on and off (S2 to S10: on must not lose to off by more than 2 points in any fight, and must stay in the band); the 20 new joined skills and the five redrawn ones (S11, S12). A joined skill's kit must beat the same kit without it in at least one column or the elite row, and stay in the band. In the first rough copy Blood Hunt and Life Harvest barely moved anything: S11 raises them (knobs: their heals, then +1 hit for Life Harvest on a bleeding or withered foe).
 
-**Against MP2.S11's bodies.** S3, S6 and S8 each add one kit with both the path and the body skill of that affinity (Storm's Lightning Rod, Beast's Call a Wolf, Death's Raise the Dead) and hold it to the band. Beast's also runs with 3 meals held from the start. The things to look for: Death gaining breaths from its corpse's kills, and Corpse Burst feeding on the same fall; Beast eating what the wolf felled; Storm's rod doing the thunder's work.
+**Against MP2.S11's bodies.** S3, S6 and S8 each add one kit with both the path and the body skill of that affinity (Storm's Lightning Rod, Beast's Call a Wolf, Death's Raise the Dead) and hold it to the band. Beast's also runs with 3 meals held from the start. The things to look for: Death gaining breaths from its corpse's kills, and Corpse Burst feeding on the same fall; Beast eating what the wolf felled; Storm's rod doing the thunder's work. (S3: the rod with Static Skin and no path already wins every elite fight, so its path kits are held to that kit, not to the 97 %; D-199.)
 
 ## What fell short: automatic reactions
 

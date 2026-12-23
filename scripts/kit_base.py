@@ -28,6 +28,7 @@ class Kit:
     path: bool = False  # Plays a path of MP3 (D-199): also held to the band of docs/specs/affinity-own.md.
     point: tuple[str, ...] = ()  # The columns that are its path's whole point, so they may pass the bar.
     apart: str = ""  # The kit with both paths that this one is, with what happens when they meet left out.
+    against: str = ""  # The kit it is held to in place of today: its own skills with no path.
 
 
 def first(sim: Simulation) -> Foe:

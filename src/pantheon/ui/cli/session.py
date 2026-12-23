@@ -2208,8 +2208,6 @@ class Session:
         shown["condition_list"] = [
             {"name": k.name, "left": left, "does": _condition_chip(k)} for k, left in listed if k is not None
         ]
-        marks = own.foe_marks(state, data, foe)  # What the character's paths left on it (MP3).
-        shown["condition_list"] += [{"name": k, "left": n, "does": ""} for k, n in marks.items()]
         by_effect = {k.effect: k.name for k, _ in listed if k is not None}
         intent = next(i for i in data.combat.intents if i.id == foe.intent)
         notes = []
@@ -2220,6 +2218,8 @@ class Session:
             notes.append(f"{by_effect['no_guard']}: its guard takes no hit off")
         if "half_blow" in by_effect and intent.damage_percent and "no_blow" not in by_effect:
             notes.append(f"{by_effect['half_blow']}: half damage")
+        # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
+        notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
         if notes:
             shown["intent_note"] = "; ".join(notes)
         return shown

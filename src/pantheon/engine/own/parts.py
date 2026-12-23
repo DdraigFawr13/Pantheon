@@ -35,6 +35,10 @@ class Blow:
     def felled(self) -> bool:
         return self.foe.hits_left <= 0
 
+    def feeds(self, row: OwnThing) -> bool:
+        """Whether it is a clean hit of the path's own affinity, one that did something."""
+        return self.hits > 0 and self.skill is not None and self.skill.affinity == row.affinity
+
 
 @dataclass(frozen=True)
 class Found:
@@ -284,3 +288,15 @@ def put(sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str) -> 
     if stops(sim.rules.data, condition) and not can_stop(sim, foe):
         return f"{foe.name} can't be stopped again so soon."
     return apply_condition(sim, foe, condition, exchanges, tag=tag) or ""
+
+
+def lengthen(sim: Simulation, foe: Foe, condition: str, more: int, most: int, tag: str) -> bool:
+    """A condition the foe has lasts `more` turns longer, to `most`; never one that stops it. A Talent that
+    lengthens what is put on a foe has had its part, so this is not `apply_condition`. Returns whether."""
+    left = foe.conditions.get(condition, 0)
+    to = min(most, left + more)
+    if left <= 0 or to <= left or stops(sim.rules.data, condition):
+        return False
+    where = {"foe": foe.id, "name": foe.name, "condition": condition, "exchanges": to}
+    sim.emit("condition_applied", {**where, "tag": f"{tag}: {condition} ({to})"})
+    return True

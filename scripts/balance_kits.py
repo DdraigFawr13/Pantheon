@@ -1120,6 +1120,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         rows = [_measure(w) for w in work]
     today = {k.affinity: row for k, row in zip(KITS, rows, strict=True) if k.today}
     apart = {k.apart: row for k, row in zip(KITS, rows, strict=True) if k.apart}
+    named = {k.name: row for k, row in zip(KITS, rows, strict=True)}
+    plain = {k.name: named[k.against] for k in KITS if k.against}
     bars = bench.load_bars()
     lines = [
         f"# Affinity play types, {date}",
@@ -1134,7 +1136,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     high: list[str] = []
     crowds: list[str] = []
     for kit, row in zip(KITS, rows, strict=True):
-        wrong = problems(kit, row, today[kit.affinity])
+        wrong = problems(kit, row, plain.get(kit.name, today[kit.affinity]))
         wrong += met_worse(row, apart[kit.name]) if kit.name in apart else []
         verdict = "baseline" if kit.today else "to compare" if kit.aside else "; ".join(wrong) or "yes"
         if kit.crowd:
@@ -1162,7 +1164,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         f"if that is higher; is within {NEAR * 100:.0f} points of today or leads by a tenth in offense, "
         "defense or sustain; and passes twice a class bar only where today does or where that is the path's "
         f"point. With both paths it loses at most {MEET_LOSS * 100:.0f} points in any fight to the same kit "
-        "with the paths apart.",
+        "with the paths apart. One with a rod is held against the rod alone, which already wins them all.",
         "",
         "**Policies.** A move the engine refuses falls to a plain attack, or a plain guard in the defense "
         "fight.",

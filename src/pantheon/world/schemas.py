@@ -246,7 +246,13 @@ EffectKind = Literal[
     "own",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied", "body_stands")
-OWN_DOES = ("spend_all", "from_hiding", "wake", "swap", "catch", "drop")  # What an `own` effect does (MP3).
+OWN_DOES = (  # What an `own` effect does (MP3).
+    "spend_all",
+    *("from_hiding", "wake", "swap"),  # Shadow
+    *("catch", "drop"),  # Wind
+    *("call", "roll"),  # Storm
+    *("deepen", "spread_cold", "keep", "thaw"),  # Frost
+)
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
 

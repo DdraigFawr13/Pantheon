@@ -42,6 +42,42 @@
   text: "Your shadow does what you did, one turn later. Attack, and next turn it strikes for 1. Guard, and next turn it blocks for you."
   meets: "Your shadow's strike doesn't give you away while you are hidden."
 # MP3.S3: Storm, Frost
+- id: charge
+  affinity: storm
+  order: 1
+  name: Charge
+  stock: static
+  skills: [static_coat, discharge_all, spark_dodge]
+  older: [static_coat, discharge_all]
+  offer: [static_coat, discharge_all, spark_dodge]
+  params: {gain: 1, drop: 1, hits: 1, others: 1}   # gain: a clean Storm hit. drop: a turn on guard. hits: more on an overload; others: what it costs every other foe.
+  text: "A clean Storm hit adds 1 charge, up to 3, and a turn spent guarding loses 1. With 3 held, your next Storm hit overloads: it spends them all for 1 extra hit, and every other foe loses 1."
+- id: thunder
+  affinity: storm
+  order: 2
+  name: Thunder Follows
+  skills: [call_thunder, rolling_thunder]
+  offer: [call_thunder]
+  params: {hold: 2, clap: 1}   # hold: turns, this one's end counted. clap: what it costs each foe.
+  text: "A turn after a clean Storm hit, thunder rolls: the foe is shaken and can't act for a turn. Hit with Storm again on that turn and it claps instead: every foe loses 1."
+  meets: "The thunder after an overload always claps."
+- id: cold
+  affinity: frost
+  order: 1
+  name: Cold That Deepens
+  skills: [deep_chill, cold_wave]
+  offer: [deep_chill]
+  params: {gain: 1, most: 3, cut: 10, hold: 2, hits: 2}   # cut: points off its blow, each. hold: turns frozen, this one's end counted. hits: more on the hit that shatters it.
+  text: "Each clean Frost hit puts 1 cold on that foe, and each makes its blows weaker. At 3 it freezes: it can't act, and the next clean hit shatters it for 2 extra hits."
+- id: on_ice
+  affinity: frost
+  order: 2
+  name: Kept on Ice
+  skills: [keep_on_ice, thaw]
+  offer: [keep_on_ice]
+  params: {longer: 2, most: 6, hold: 3}   # longer: turns a clean Frost hit adds to a mark, to `most`. hold: turns a foe that freezes on ice stays so.
+  text: "Ice keeps things as they are. Each clean Frost hit makes every mark already on that foe last 2 turns longer, whoever put it there."
+  meets: "A foe that freezes while you keep the foes on ice stays frozen until you hit it, for 3 turns at most."
 # MP3.S4: Growth, Water
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life

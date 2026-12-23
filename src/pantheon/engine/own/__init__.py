@@ -19,7 +19,7 @@ from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.own import shadow, wind
+from pantheon.engine.own import frost, shadow, storm, wind
 from pantheon.engine.own.parts import (
     SOURCE,
     Blow,
@@ -42,7 +42,8 @@ __all__ = ["RULES", "SOURCE", "Blow", "met", "running"]
 RULES: dict[str, Path] = {
     **wind.RULES,
     **shadow.RULES,
-    # MP3.S3: storm and frost
+    **storm.RULES,
+    **frost.RULES,
     # MP3.S4: growth and tide
     # MP3.S5: flame and iron
     # MP3.S6: stone, beast and life
