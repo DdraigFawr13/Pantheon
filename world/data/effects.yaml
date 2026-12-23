@@ -570,5 +570,5 @@
 - {id: own_aunts_warning, affinity: spirit, name: Aunt's Warning, kind: slip, params: {blows: 1}, grows: {}}
 - {id: own_thin, affinity: spirit, name: Thin, kind: slip, params: {blows: 2}, grows: {}}
 - {id: own_cold_hand, affinity: spirit, name: Cold Hand, kind: ignore_guard, grows: {}}
-- {id: own_let_the_bear_in, affinity: spirit, name: Let the Bear In, kind: stance, params: {sides: [{name: Bear, gives: {defence: 10, attack: 5}, bars: [mana]}]}, grows: {}}
+- {id: own_let_the_bear_in, affinity: spirit, name: Let the Bear In, kind: stance, params: {sides: [{name: Bear, gives: {defence: 15, attack: 5}, bars: [mana]}]}, grows: {}}
 - {id: own_let_the_thief_in, affinity: spirit, name: Let the Thief In, kind: stance, params: {sides: [{name: Thief, gives: {attack: 10}, sure_flee: true, bars: [guard]}]}, grows: {}}
