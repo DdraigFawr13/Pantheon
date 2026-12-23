@@ -40,6 +40,7 @@ from pantheon.engine import (
     vows,
     wayback,
     weeks,
+    written,
 )
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
@@ -266,6 +267,7 @@ def god_codex_lines(world: World) -> dict[str, str]:
 
 
 # The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-078).
+_FATES = {"goes": "Gone", "dies": "Died"}  # On the People list; anyone else out of reach is Lost.
 _CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end", "strays": "its blow is lost 1 time in 2"}
 
 
@@ -1789,8 +1791,10 @@ class Session:
                         "disposition": n.disposition,
                         "turn": n.turn,
                         **({"gone": True} if n.gone else {}),
+                        **({"fate": _FATES[n.fate]} if n.fate in _FATES else {}),
                         **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
                         **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
+                        **({"rows": extra} if (extra := written.person_rows(n)) else {}),
                         "why": [
                             {
                                 "up": d.up,

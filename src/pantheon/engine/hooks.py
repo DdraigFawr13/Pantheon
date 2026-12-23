@@ -42,3 +42,13 @@ def add_engine_hook(sim: Simulation, description: str, due_condition: str, sourc
         return add_hook(sim, dated, due_condition, source, **extra)
     finally:
         sim.exempt_from_limits = exempt
+
+
+def told_today(sim: Simulation, description: str) -> str:
+    """`description`, reworded if `add_engine_hook` would refuse it because the same words are out today."""
+    from pantheon.engine.calendar import date_of, format_date  # Here: see above.
+
+    today = f"({format_date(date_of(sim.state.day))})"
+    while any(h.description == f"{description} {today}" for h in sim.state.hooks):
+        description += ", again"
+    return description

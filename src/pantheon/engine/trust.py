@@ -48,8 +48,16 @@ def known(state: GameState, name: str) -> Npc:
     if person is None:
         raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
     if person.gone:
-        raise Rejected(f"{person.name} is lost and cannot be reached")
+        raise Rejected(out_of_reach(person))
     return person
+
+
+def out_of_reach(person: Npc) -> str:
+    """Why nothing can be done with someone who is gone."""
+    return {
+        "goes": f"{person.name} has gone their own way for good",
+        "dies": f"{person.name} is dead",
+    }.get(person.fate, f"{person.name} is lost and cannot be reached")
 
 
 def deed_text(text: str) -> str:
@@ -71,16 +79,24 @@ def check_deed(person: Npc, kind: str, text: str) -> None:
         raise Rejected(f"{person.name} already remembers that")
 
 
-def remember(sim: Simulation, person: Npc, kind: str, text: str, touches: str = "", more: int = 0) -> str:
+def remember(
+    sim: Simulation,
+    person: Npc,
+    kind: str,
+    text: str,
+    touches: str = "",
+    more: int = 0,
+    beyond_day: bool = False,
+) -> str:
     """Record a deed this person knows of and move their trust. Returns how they see the character now.
     `touches` is the companion's value the deed touched, in words, and `more` what that adds to its size, in
-    the deed's own direction (MF.S6b)."""
+    the deed's own direction (MF.S6b). `beyond_day` leaves a day's one warming as it was (MF.S6d)."""
     size, day = SIZES[kind], sim.state.day
     size += more if size > 0 else -more
     betrayed = kind == "betrayal" or (person.betrayed and kind != "amends")
     trust = person.trust
     if size > 0:
-        already = person.warm_today if person.warm_day == day else 0
+        already = person.warm_today if person.warm_day == day and not beyond_day else 0
         top = max(trust, _BETRAYED_CAP) if betrayed else 100
         trust = min(top, trust + max(0, size - already))
     else:
@@ -101,6 +117,7 @@ def remember(sim: Simulation, person: Npc, kind: str, text: str, touches: str = 
             "to": disposition_of(trust),
             "betrayed": betrayed,
             **({"touches": touches} if touches else {}),
+            **({"beyond_day": True} if beyond_day else {}),
         },
     )
     return disposition_of(trust)
@@ -134,14 +151,22 @@ def persuade(sim: Simulation, person: Npc) -> str:
     return after
 
 
+def fate_words(person: Npc) -> str:
+    """Why they are out of reach, for the narrator; empty while they are not."""
+    return {
+        "lost": " Lost: left behind and never found.",
+        "goes": " Gone their own way for good.",
+        "dies": " Dead.",
+    }.get(person.fate, "")
+
+
 def person_line(person: Npc) -> str:
     """What the narrator reads of a person: how they see the character, and the deeds behind it."""
     line = f"{person.name}, {person.role}, Tier {person.tier}, {person.disposition}"
     if person.deeds:
         told = " ".join(f"({'warmer' if d.up else 'colder'}) {d.text}" for d in person.deeds[-SHOWN:][::-1])
         line += f"; remembers, newest first: {told}"
-    if person.gone:
-        line += " Lost: left behind and never found."
+    line += fate_words(person)
     if person.betrayed:
         line += " Holds a betrayal not made right."
     return line
@@ -178,7 +203,7 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
     One visit is open at a time and they start at least a week apart. The person must hold a deed from an
     earlier day that matches how they see the character. The strongest feeling comes first, and the last
     visitor only when nobody else would. `skip` is the rival, who has scenes of their own. The companion is
-    already there, and someone lost cannot come (MF.S6).
+    already there, someone lost cannot come (MF.S6), and a person whose own story waits has that to bring.
     """
     visits = [h for h in state.hooks if h.visit]
     if state.fight is not None or state.downed or any(not h.resolved for h in visits):
@@ -190,6 +215,7 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
         for n in state.npcs
         if n.id != skip
         and not n.gone
+        and not any(h.companion_step and not h.resolved and h.who == n.name for h in state.hooks)
         and (state.companion is None or n.id != state.companion.npc)
         and n.disposition != "neutral"
         and not any(g.person and g.name.casefold() == n.name.casefold() for g in state.grudges)

@@ -62,6 +62,8 @@ class Hook(BaseModel):
     tests_vow: int | None = None  # A chance or a temptation about this vow of the player's own (MF.S9).
     at_home: bool = False  # A visit that came to the character's own home (MF.S8), while they own it.
     lead: bool = False  # A week followed it up: the next check that follows it gets a bonus (MF.S10).
+    written: str | None = None  # Word of this written person (MF.S6d, `engine/written.py`); only it closes.
+    town: str = ""  # The town that word names.
     past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
     known: str | None = None  # The narrator's hook in the player's words; None: `description` (D-183).
 
@@ -111,11 +113,16 @@ class OwnStory(BaseModel):
     id: str
     ended: list[bool] = Field(default_factory=list)  # Whether each closed step ended well, in order.
     closed_on: int | None = None  # The day the last step closed.
+    closed_turn: int | None = None  # And the turn (MF.S6d); None in older saves.
+    # A written person's story only (MF.S6d): the way the turning took, and what the last step left.
+    branch: Literal["", "a", "b"] = ""
+    ending: Literal["", "stays", "goes", "dies"] = ""
 
     @property
     def bond(self) -> bool:
-        """The third step ended well."""
-        return len(self.ended) == 3 and self.ended[-1]
+        """The last step ended well and they are still here: the third of a dealt story."""
+        last = self.ending == "stays" if self.branch else len(self.ended) == 3
+        return last and self.ended[-1]
 
 
 class Npc(BaseModel):
@@ -137,12 +144,22 @@ class Npc(BaseModel):
     warm_day: int | None = None  # The last day they warmed, and by how much that day.
     warm_today: int = 0
     hurt_until: int | None = None  # Down in a fight as a companion: they fight again from this day (MF.S6).
-    gone: bool = False  # A companion left behind and never found.
+    gone: bool = False  # Out of reach for good: left behind and never found, or their story's end (`fate`).
     # MF.S6b, on the person so parting and coming back changes neither: ids of the two values, and the story.
     cares: str = ""
     cannot_stand: str = ""
     story: OwnStory | None = None
     region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
+    written: str = ""  # The id of the written person they are (MF.S6d).
+
+    @property
+    def fate(self) -> Literal["", "lost", "goes", "dies"]:
+        """Why they are out of reach; empty while they are not."""
+        if not self.gone:
+            return ""
+        if self.story is not None and self.story.ending in ("goes", "dies"):
+            return self.story.ending
+        return "lost"
 
     @model_validator(mode="before")
     @classmethod
@@ -192,6 +209,7 @@ class Companion(BaseModel):
     beast: bool = False
     style: str
     since_day: int
+    since_turn: int | None = None  # None in older saves until `companion_clock_set` (MF.S6d).
     search_until: int | None = None  # Left behind: the last day they can still be found.
     searched_on: int | None = None  # The day of the last search.
     warned: Literal["", "due", "told"] = ""  # Their word fell to Neutral; the narrator hears it once.
@@ -767,6 +785,8 @@ class GameState(BaseModel):
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
     retired: bool = False  # The player ended this story while the character lives (MF.S11); it can be undone.
     past: PastCharacter | None = None  # Someone from an earlier game, copied in at creation.
+    written_heard: list[str] = Field(default_factory=list)  # Written people word came of, latest last (S6d).
+    word_closed_turn: int | None = None  # When the last such word ended, met or not.
 
     @property
     def purse_cp(self) -> int:
@@ -1481,7 +1501,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             story = next(n for n in state.npcs if n.id == payload["npc"]).story
             assert story is not None
             story.ended.append(payload["kept"])
-            story.closed_on = payload["day"]
+            story.closed_on, story.closed_turn = payload["day"], payload.get("turn")
+            story.branch = payload.get("branch") or story.branch
+            story.ending = payload.get("ending", "")
+            if story.ending in ("goes", "dies"):
+                next(n for n in state.npcs if n.id == payload["npc"]).gone = True
+        case "companion_clock_set":
+            assert state.companion is not None
+            state.companion.since_turn = payload["turn"]
+        case "written_word":
+            heard = [w for w in state.written_heard if w != payload["person"]]
+            state.written_heard = [*heard, payload["person"]]
+        case "written_word_closed":
+            state.word_closed_turn = payload["turn"]
         case "companion_bond":
             assert state.fight is not None and state.fight.ally is not None
             state.fight.ally.bond = False
@@ -1520,7 +1552,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "companion_declined":
             state.companion_offer = None
         case "companion_joined":
-            state.companion = Companion(**{k: payload[k] for k in ("npc", "style", "since_day")})
+            given = ("npc", "style", "since_day", "since_turn")
+            state.companion = Companion(**{k: payload[k] for k in given if k in payload})
             state.companion_offer = None
         case "companion_ordered":
             assert state.fight is not None and state.fight.ally is not None
@@ -1608,7 +1641,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             person.trust, person.disposition = payload["trust"], payload["to"]
             person.betrayed = payload["betrayed"]
-            if payload["size"] > 0:
+            if payload["size"] > 0 and not payload.get("beyond_day"):
                 before = person.warm_today if person.warm_day == payload["day"] else 0
                 person.warm_day, person.warm_today = payload["day"], max(before, payload["size"])
         case "spell_worked":

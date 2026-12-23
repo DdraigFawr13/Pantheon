@@ -9,8 +9,14 @@ tier_step: 15            # Chance to hit: + or - this for each Tier between them
 trusted_bonus: 10        # Chance to hit while they trust the character.
 tougher: 2               # Where one more foe does not fit, each foe's hits are multiplied by this.
 value_bonus: 5           # A deed that touches a value counts this much more, in its own direction.
-story_after_days: 3      # On the road together before their own story starts.
-step_gap_days: 5         # From the end of one step to the next.
+story_after_turns: 10    # On the road together before their own story starts, or goes on after a parting.
+step_gap_turns: 15       # From the end of one step to the next.
+# People written in advance (MF.S6d, D-184). A game day is about 43 turns of play, so these count turns.
+written:
+  first_word_turn: 20    # Turns played before word of the first of them can come.
+  word_gap_turns: 40     # From the end of one word, met or not, to the next.
+  word_lasts_turns: 40   # Then the thread closes, and they go to the back of the queue.
+  first_step_lasts_turns: 40  # Their first step waits this long for someone who has not joined.
 # What a companion cares about and can't stand, one of each, shown on the page. The words fit "Cares about: ...".
 values:
   cares:

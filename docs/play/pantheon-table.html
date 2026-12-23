@@ -1280,10 +1280,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (!n.is_beast) head.append(el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
       if (n.companion) head.append(el("span", "pill", n.waiting ? "Waiting" : "With you"));
       if (n.past) head.append(el("span", "pill", "Once yours"));
-      if (n.gone) head.append(el("span", "pill warn", "Lost"));
+      if (n.gone) head.append(el("span", "pill warn", n.fate || "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
       if (n.past) li.append(el("div", "past", n.past));
-      (n.companion || []).forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
+      [...(n.companion || []), ...(n.rows || [])].forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
       if (n.is_beast) { // MF.S6c: a beast has no opinions; one button lets it wait or calls it back.
         if (n.beast) {
           const o = el("div", "orders"), b = el("button", null, n.beast.label); b.type = "button";
