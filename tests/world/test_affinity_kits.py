@@ -71,16 +71,16 @@ def test_mas3b_every_affinity_needs_a_kit(tmp_path: Path) -> None:
 
 # The cheap learnable basics (owner's rounds questions-core-2 and -3, 2026-12-14: two per affinity, 3 mana, half fee).
 BASICS = {
-    "flame": ("ember_keep", "Ember Keep", "shape"), "frost": ("rime_sign", "Rime Sign", "shape"),
-    "tide": ("dowse", "Dowse", "sense"), "storm": ("weather_eye", "Weatherwise", "sense"),
+    "flame": ("ember_keep", "Ember Keep", "shape"), "frost": ("rime_sign", "Frost Mark", "shape"),
+    "tide": ("dowse", "Find Water", "sense"), "storm": ("weather_eye", "Weatherwise", "sense"),
     "wind": ("gust", "Gust", "shape"), "stone": ("stone_flick", "Stone Flick", "shape"),
-    "iron": ("assayers_touch", "Assayer's Touch", "sense"), "growth": ("greenfind", "Greenfind", "sense"),
+    "iron": ("assayers_touch", "Test Metal", "sense"), "growth": ("greenfind", "Forage", "sense"),
     "beast": ("wolfs_ear", "Wolf's Ear", "sense"), "light": ("sun_clock", "Sun Clock", "sense"),
     "shadow": ("shadecloak", "Shadecloak", "shape"), "life": ("freshen", "Freshen", "shape"),
     "death": ("deaths_tale", "Death's Tale", "sense"), "mind": ("clear_mind", "Clear Mind", "shape"),
     "song": ("bellcall", "Bellcall", "shape"), "binding": ("thread_seal", "Thread Seal", "shape"),
     "space": ("waymark", "Waymark", "sense"), "blood": ("bloodread", "Bloodread", "sense"),
-    "spirit": ("spiritward", "Spiritward", "shape"),
+    "spirit": ("spiritward", "Quiet Camp", "shape"),
 }  # fmt: skip
 
 
@@ -92,7 +92,7 @@ SECOND = {
     "beast": ("beastcalm", "Beastcalm", "shape"), "light": ("glimmer", "Glimmer", "shape"),
     "shadow": ("shutter_shade", "Shutter Shade", "shape"), "life": ("small_mending", "Small Mending", "shape"),
     "death": ("gravecalm", "Gravecalm", "shape"), "mind": ("mindnote", "Mindnote", "shape"),
-    "song": ("worksong", "Worksong", "shape"), "binding": ("knotread", "Knotread", "sense"),
+    "song": ("worksong", "Labour Song", "shape"), "binding": ("knotread", "Knotread", "sense"),
     "space": ("lightpack", "Lightpack", "shape"), "blood": ("blood_bar", "Blood Bar", "shape"),
     "spirit": ("spirit_offering", "Spirit Offering", "shape"),
 }  # fmt: skip

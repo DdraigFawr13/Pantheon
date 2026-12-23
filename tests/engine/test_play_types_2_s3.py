@@ -184,7 +184,7 @@ def test_first_light_gathers_and_noonfall_spends_what_it_needs(force: Any) -> No
     sim.state.mana_spent = 0
     done = move(armed(sim), move="attack", target="f1", skill="noonfall")
     (spent,) = of(done["events"], "count_changed")
-    assert taken(done) == 3 and spent == {"count": "dawn", "to": 1, "tag": "Noonfall spends 2 light"}
+    assert taken(done) == 3 and spent == {"count": "dawn", "to": 1, "tag": "Sunburst spends 2 light"}
     assert counts(stood("first_light")) == {}  # One of the two alone starts with none.
 
 
@@ -226,7 +226,7 @@ def test_clean_hands_heals_ends_two_costs_and_guards_the_turn(force: Any) -> Non
     assert heals(done, "mend")[0] > 0
     assert [p["ended"] for p in of(done["events"], "backlash_cleansed")] == ["exhaustion", "resolve strain"]
     (up,) = of(done["events"], "self_effect_applied")
-    assert up["tag"] == "Clean Hands: +20 defence (1)"
+    assert up["tag"] == "Cleansing Heal: +20 defence (1)"
     assert terms(sim, "defence") == []  # It was up for the blows of its own turn.
 
 
@@ -310,7 +310,7 @@ def test_the_outside_skills_leave_their_spell(force: Any, skill: str, purpose: s
         why = no(
             sim, "apply_effect", kind="damage", severity="minor", source=f"hazard:{target}", reason="ill"
         )
-        assert "Strong Stomach keeps marsh fever from hurting" in why
+        assert "Immunity keeps marsh fever from hurting" in why
     assert replay(sim.events).model_dump() == sim.state.model_dump()
 
 

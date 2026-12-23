@@ -193,7 +193,7 @@
 - {id: own_x_inquisitor_holy_terror, affinity: light, name: Holy Terror, kind: extra_hit, params: {hits: 1}, grows: {}}
 - {id: own_x_gearwright_shock_jar, affinity: storm, name: Thunderjar, kind: extra_hit, params: {hits: 1}, grows: {}}
 - {id: own_x_arcanist_collapse, affinity: space, name: Collapse, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
-- {id: own_x_hexer_poppet, affinity: binding, name: Poppet, kind: tether, params: {hits: 1}, grows: {hits: 1}}
+- {id: own_x_hexer_poppet, affinity: binding, name: Cursed Doll, kind: tether, params: {hits: 1}, grows: {hits: 1}}
 - {id: own_t2_sellsword_ruin_stroke, affinity: iron, name: Ruin Stroke, kind: steal, params: {condition: disarmed, exchanges: 2, stat: attack, amount: 15}, grows: {}}
 - {id: own_t2_sellsword_ironclad, affinity: iron, name: Ironclad, kind: trigger, params: {"on": struck, window: 3, condition: disarmed, exchanges: 2}, grows: {}}
 - {id: own_t2_sellsword_unbroken, affinity: martial, name: Unbroken, kind: trigger, params: {"on": downed, window: 3, heal_percent: 25}, grows: {}}
@@ -428,7 +428,7 @@
 - {id: own_t2_oathknight_tighten, affinity: light, name: Tighten, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
 - {id: own_t2_oathknight_no_further, affinity: martial, name: No Further, kind: field, params: {exchanges: 3, condition: held, stat: defence, amount: 15}, grows: {}}
 - {id: own_t2_marshal_wrench, affinity: iron, name: Wrench, kind: condition, params: {condition: disarmed, exchanges: 1}, grows: {exchanges: 1}}
-- {id: own_t2_marshal_cadence, affinity: iron, name: Cadence, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_marshal_cadence, affinity: iron, name: Battle Rhythm, kind: bonus, params: {stat: attack, amount: 15, exchanges: 2}, grows: {amount: 5}}
 - {id: own_t2_marshal_breach, affinity: iron, name: Breach, kind: detonate, params: {condition: disarmed, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_marshal_levy, affinity: iron, name: Levy, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_marshal_levy_2, affinity: iron, name: Levy, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
@@ -455,8 +455,8 @@
 - {id: own_t2_riftwalker_fata_morgana, affinity: space, name: Haze, kind: steal, params: {condition: blinded, exchanges: 2, stat: defence, amount: 15}, grows: {}}
 - {id: own_t2_riftwalker_pole_star, affinity: space, name: Evenstar, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_riftwalker_pole_star_2, affinity: space, name: Evenstar, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
-- {id: own_t2_gravewalker_mortify, affinity: death, name: Mortify, kind: condition, params: {condition: withered, exchanges: 1}, grows: {exchanges: 1}}
-- {id: own_t2_gravewalker_cerements, affinity: death, name: Cerements, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
+- {id: own_t2_gravewalker_mortify, affinity: death, name: Wither, kind: condition, params: {condition: withered, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_gravewalker_cerements, affinity: death, name: Grave Wrappings, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
 - {id: own_t2_gravewalker_crumble, affinity: death, name: Crumble, kind: detonate, params: {condition: withered, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_gravewalker_tithe, affinity: death, name: Tithe, kind: steal, params: {condition: withered, exchanges: 2, stat: attack, amount: 15}, grows: {}}
 - {id: own_t2_gravewalker_charnel_air, affinity: death, name: Mourning Fog, kind: field, params: {exchanges: 3, condition: withered}, grows: {}}
@@ -483,7 +483,7 @@
 - {id: own_t2_greenwarden_taproot, affinity: growth, name: Taproot, kind: steal, params: {condition: withered, exchanges: 2, stat: defence, amount: 15}, grows: {}}
 - {id: own_t2_greenwarden_fester, affinity: growth, name: Fester, kind: detonate, params: {condition: poisoned, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_greenwarden_run_to_ground, affinity: martial, name: Run to Ground, kind: execute, params: {at_most: 3}, grows: {}}
-- {id: own_t2_wildkin_harry, affinity: beast, name: Harry, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_t2_wildkin_harry, affinity: beast, name: Ripping Bite, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_t2_wildkin_hackles, affinity: beast, name: Hackles, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
 - {id: own_t2_wildkin_gnaw, affinity: beast, name: Gnaw, kind: detonate, params: {condition: bleeding, hits_per: 1, max: 4}, grows: {}}
 - {id: own_t2_wildkin_kindred, affinity: beast, name: Kindred, kind: summon, params: {hits: 1, exchanges: 2}, grows: {}}
@@ -498,7 +498,7 @@
 - {id: own_t2_wildkin_brought_to_bay, affinity: martial, name: Brought to Bay, kind: detonate, params: {condition: held, hits_per: 2, max: 4}, grows: {}}
 - {id: own_t2_skinchanger_tusk, affinity: beast, name: Tusk, kind: condition, params: {condition: prone, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_t2_skinchanger_thick_pelt, affinity: beast, name: Thick Pelt, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {amount: 5}}
-- {id: own_t2_skinchanger_worry, affinity: beast, name: Worry, kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
+- {id: own_t2_skinchanger_worry, affinity: beast, name: Maul the Fallen, kind: detonate, params: {condition: prone, hits_per: 2, max: 4}, grows: {}}
 - {id: own_t2_skinchanger_red_hunger, affinity: beast, name: Feeding Frenzy, kind: overdrive, params: {hp_percent: 15, multiplier: 2}, grows: {}}
 - {id: own_t2_skinchanger_ninth_life, affinity: beast, name: Ninth Life, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
 - {id: own_t2_skinchanger_ninth_life_2, affinity: beast, name: Ninth Life, kind: trigger, params: {"on": downed, window: 3, heal_percent: 30}, grows: {}}
@@ -556,171 +556,171 @@
 - {id: own_t2_gearwright_hair_trigger, affinity: shadow, name: Hair Trigger, kind: trigger, params: {"on": struck, window: 3, hits: 2, condition: blinded, exchanges: 2}, grows: {}}
 - {id: own_t2_gearwright_sprung, affinity: martial, name: Sprung, kind: detonate, params: {condition: confused, hits_per: 2, max: 4}, grows: {}}
 # MP.S1 (D-180): the Frost play types' own signatures. `charge` and `release` build and spend a count (counts.yaml).
-- {id: own_numbing_air, affinity: frost, name: Numbing Air, kind: spread, params: {condition: chilled, foes: 3}, grows: {}}
+- {id: own_numbing_air, affinity: frost, name: Spreading Chill, kind: spread, params: {condition: chilled, foes: 3}, grows: {}}
 - {id: own_grow_a_fang, affinity: frost, name: Icicle, kind: charge, params: {count: icicle, add: 1}, grows: {}}
-- {id: own_all_teeth, affinity: frost, name: All Teeth, kind: release, params: {count: icicle}, grows: {}}
+- {id: own_all_teeth, affinity: frost, name: Launch Icicles, kind: release, params: {count: icicle}, grows: {}}
 # MP.S2 (D-180): the Water and Spirit play types' own signatures. A `stance` has 1 or 2 sides (StanceSide, schemas.py).
-- {id: own_lungful, affinity: tide, name: Lungful, kind: condition, params: {condition: drowning, exchanges: 1}, grows: {}}
-- {id: own_clear_spring, affinity: tide, name: Clear Spring, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 1}}
-- {id: own_round_again, affinity: tide, name: Round Again, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {exchanges: 1}}
+- {id: own_lungful, affinity: tide, name: Drown, kind: condition, params: {condition: drowning, exchanges: 1}, grows: {}}
+- {id: own_clear_spring, affinity: tide, name: Healing Spring, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {percent: 1}}
+- {id: own_round_again, affinity: tide, name: Returning Wave, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {exchanges: 1}}
 - {id: own_turn_the_tide, affinity: tide, name: Turn the Tide, kind: stance, params: {sides: [{name: Low Water, gives: {defence: 10, attack: -10}, gain: tide}, {name: High Water, gives: {attack: 5}, spend: tide}]}, grows: {}}
-- {id: own_floodmark, affinity: tide, name: Floodmark, kind: release, params: {count: tide}, grows: {}}
-- {id: own_name_the_guest, affinity: spirit, name: Name the Guest, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {exchanges: 1}}
-- {id: own_name_the_guest_2, affinity: spirit, name: Name the Guest, kind: ignore_guard, grows: {}}
-- {id: own_aunts_warning, affinity: spirit, name: Aunt's Warning, kind: slip, params: {blows: 1}, grows: {}}
-- {id: own_thin, affinity: spirit, name: Thin, kind: slip, params: {blows: 2}, grows: {}}
-- {id: own_cold_hand, affinity: spirit, name: Cold Hand, kind: ignore_guard, grows: {}}
-- {id: own_let_the_bear_in, affinity: spirit, name: Let the Bear In, kind: stance, params: {sides: [{name: Bear, gives: {defence: 15, attack: 5}, bars: [mana]}]}, grows: {}}
-- {id: own_let_the_thief_in, affinity: spirit, name: Let the Thief In, kind: stance, params: {sides: [{name: Thief, gives: {attack: 10}, sure_flee: true, bars: [guard]}]}, grows: {}}
+- {id: own_floodmark, affinity: tide, name: Release the Flood, kind: release, params: {count: tide}, grows: {}}
+- {id: own_name_the_guest, affinity: spirit, name: Spirit Breaker, kind: condition, params: {condition: sundered, exchanges: 1}, grows: {exchanges: 1}}
+- {id: own_name_the_guest_2, affinity: spirit, name: Spirit Breaker, kind: ignore_guard, grows: {}}
+- {id: own_aunts_warning, affinity: spirit, name: "Spirit's Warning", kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_thin, affinity: spirit, name: Ghost Form, kind: slip, params: {blows: 2}, grows: {}}
+- {id: own_cold_hand, affinity: spirit, name: Ghost Hand, kind: ignore_guard, grows: {}}
+- {id: own_let_the_bear_in, affinity: spirit, name: Bear Spirit, kind: stance, params: {sides: [{name: Bear, gives: {defence: 15, attack: 5}, bars: [mana]}]}, grows: {}}
+- {id: own_let_the_thief_in, affinity: spirit, name: Thief Spirit, kind: stance, params: {sides: [{name: Thief, gives: {attack: 10}, sure_flee: true, bars: [guard]}]}, grows: {}}
 # MP2.S1 (D-198): the Shadow and Wind play types' own signatures.
-- {id: own_unseen, affinity: shadow, name: Unseen, kind: slip, params: {blows: 1}, grows: {}}
-- {id: own_unseen_2, affinity: shadow, name: Unseen, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
-- {id: own_one_clean_cut, affinity: shadow, name: One Clean Cut, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
-- {id: own_something_behind_you, affinity: shadow, name: Something Behind You, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
-- {id: own_scared_stiff, affinity: shadow, name: Scared Stiff, kind: extra_hit, params: {hits: 1, when: {target_has: frightened}}, grows: {}}
-- {id: own_lights_going_out, affinity: shadow, name: Lights Going Out, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
-- {id: own_lights_going_out_2, affinity: shadow, name: Lights Going Out, kind: spread, params: {condition: frightened, foes: 3}, grows: {}}
-- {id: own_lift_the_nerve, affinity: shadow, name: Lift the Nerve, kind: condition, params: {condition: dismayed, exchanges: 2}, grows: {}}
-- {id: own_lift_the_nerve_2, affinity: shadow, name: Lift the Nerve, kind: bonus, params: {stat: attack, amount: 10, exchanges: 2}, grows: {}}
-- {id: own_in_and_out, affinity: wind, name: In and Out, kind: slip, params: {blows: 1}, grows: {}}
-- {id: own_in_and_out_2, affinity: wind, name: In and Out, kind: extra_move, params: {}, grows: {}}
-- {id: own_lee_side, affinity: wind, name: Lee Side, kind: slip, params: {blows: 1}, grows: {}}
-- {id: own_lee_side_2, affinity: wind, name: Lee Side, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
-- {id: own_return_post, affinity: wind, name: Return Post, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
-- {id: own_return_post_2, affinity: wind, name: Return Post, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
-- {id: own_winded, affinity: wind, name: Winded, kind: condition, params: {condition: winded, exchanges: 3}, grows: {}}
-- {id: own_stolen_breath, affinity: wind, name: Stolen Breath, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
-- {id: own_leave_the_ground, affinity: wind, name: Leave the Ground, kind: stance, params: {sides: [{name: Aloft, adjective: true, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
-- {id: own_stoop, affinity: wind, name: Stoop, kind: release, params: {count: height}, grows: {}}
+- {id: own_unseen, affinity: shadow, name: Vanish, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_unseen_2, affinity: shadow, name: Vanish, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_one_clean_cut, affinity: shadow, name: Clean Cut, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_something_behind_you, affinity: shadow, name: Sudden Fright, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
+- {id: own_scared_stiff, affinity: shadow, name: Prey on Fear, kind: extra_hit, params: {hits: 1, when: {target_has: frightened}}, grows: {}}
+- {id: own_lights_going_out, affinity: shadow, name: Wave of Fear, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
+- {id: own_lights_going_out_2, affinity: shadow, name: Wave of Fear, kind: spread, params: {condition: frightened, foes: 3}, grows: {}}
+- {id: own_lift_the_nerve, affinity: shadow, name: Steal Strength, kind: condition, params: {condition: dismayed, exchanges: 2}, grows: {}}
+- {id: own_lift_the_nerve_2, affinity: shadow, name: Steal Strength, kind: bonus, params: {stat: attack, amount: 10, exchanges: 2}, grows: {}}
+- {id: own_in_and_out, affinity: wind, name: Wind Dash, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_in_and_out_2, affinity: wind, name: Wind Dash, kind: extra_move, params: {}, grows: {}}
+- {id: own_lee_side, affinity: wind, name: Wind Shield, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_lee_side_2, affinity: wind, name: Wind Shield, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
+- {id: own_return_post, affinity: wind, name: Rebound, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
+- {id: own_return_post_2, affinity: wind, name: Rebound, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_winded, affinity: wind, name: Steal Breath, kind: condition, params: {condition: winded, exchanges: 3}, grows: {}}
+- {id: own_stolen_breath, affinity: wind, name: Breathless Strike, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
+- {id: own_leave_the_ground, affinity: wind, name: Take Flight, kind: stance, params: {sides: [{name: Aloft, adjective: true, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
+- {id: own_stoop, affinity: wind, name: Dive Strike, kind: release, params: {count: height}, grows: {}}
 # MP2.S2 (D-198): the Storm, Stone, Iron and Growth play types' own signatures.
-- {id: own_jumping_spark, affinity: storm, name: Jumping Spark, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
-- {id: own_jumping_spark_2, affinity: storm, name: Jumping Spark, kind: spread, params: {condition: held, foes: 1}, grows: {}}
+- {id: own_jumping_spark, affinity: storm, name: Forked Shock, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_jumping_spark_2, affinity: storm, name: Forked Shock, kind: spread, params: {condition: held, foes: 1}, grows: {}}
 - {id: own_grounding_strike, affinity: storm, name: Grounding Strike, kind: extra_hit, params: {hits: 1, when: {target_has: held}}, grows: {}}
-- {id: own_static_coat, affinity: storm, name: Static Coat, kind: charge, params: {count: static, add: 1}, grows: {}}
-- {id: own_static_coat_2, affinity: storm, name: Static Coat, kind: extra_move, params: {}, grows: {}}
-- {id: own_discharge_all, affinity: storm, name: Discharge All, kind: release, params: {count: static}, grows: {}}
-- {id: own_eyeblink, affinity: storm, name: Eyeblink, kind: extra_move, params: {}, grows: {}}
-- {id: own_eyeblink_2, affinity: storm, name: Eyeblink, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
-- {id: own_before_the_thunder, affinity: storm, name: Before the Thunder, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_static_coat, affinity: storm, name: Build Charge, kind: charge, params: {count: static, add: 1}, grows: {}}
+- {id: own_static_coat_2, affinity: storm, name: Build Charge, kind: extra_move, params: {}, grows: {}}
+- {id: own_discharge_all, affinity: storm, name: Release Charge, kind: release, params: {count: static}, grows: {}}
+- {id: own_eyeblink, affinity: storm, name: Lightning Speed, kind: extra_move, params: {}, grows: {}}
+- {id: own_eyeblink_2, affinity: storm, name: Lightning Speed, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_before_the_thunder, affinity: storm, name: Piercing Bolt, kind: ignore_guard, params: {}, grows: {}}
 - {id: own_dig_in, affinity: stone, name: Dig In, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
-- {id: own_not_today, affinity: stone, name: Not Today, kind: sustain, params: {}, grows: {}}
-- {id: own_not_today_2, affinity: stone, name: Not Today, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
-- {id: own_heavy_feet, affinity: stone, name: Heavy Feet, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
-- {id: own_last_expression, affinity: stone, name: Last Expression, kind: extra_hit, params: {hits: 2, when: {target_has: held}}, grows: {}}
-- {id: own_shear_the_rivets, affinity: iron, name: Shear the Rivets, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
-- {id: own_finders_keepers, affinity: iron, name: Finders Keepers, kind: extra_hit, params: {hits: 1, when: {target_has: sundered}}, grows: {}}
-- {id: own_change_arms, affinity: iron, name: Change Arms, kind: stance, params: {sides: [{name: Long, gives: {defence: 20}}, {name: Heavy, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
-- {id: own_hanging_knife, affinity: iron, name: Hanging Knife, kind: charge, params: {count: blade, add: 1}, grows: {}}
-- {id: own_send_them_all, affinity: iron, name: Send Them All, kind: release, params: {count: blade}, grows: {}}
-- {id: own_send_them_all_2, affinity: iron, name: Send Them All, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
-- {id: own_drag_by_the_mail, affinity: iron, name: Drag by the Mail, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
-- {id: own_clash_together, affinity: iron, name: Clash Together, kind: chain, params: {foes: 2}, grows: {}}
-- {id: own_clash_together_2, affinity: iron, name: Clash Together, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
-- {id: own_bristle, affinity: growth, name: Bristle, kind: retaliate, params: {hits: 2, exchanges: 2}, grows: {}}
-- {id: own_deep_bark, affinity: growth, name: Deep Bark, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
-- {id: own_deep_bark_2, affinity: growth, name: Deep Bark, kind: regrow, params: {percent: 2, exchanges: 3}, grows: {}}
-- {id: own_puffball, affinity: growth, name: Puffball, kind: condition, params: {condition: poisoned, exchanges: 3}, grows: {}}
-- {id: own_puffball_2, affinity: growth, name: Puffball, kind: spread, params: {condition: poisoned, foes: 1}, grows: {}}
-- {id: own_dream_cap, affinity: growth, name: Dream Cap, kind: condition, params: {condition: confused, exchanges: 3}, grows: {}}
-- {id: own_dream_cap_2, affinity: growth, name: Dream Cap, kind: spread, params: {condition: confused, foes: 3}, grows: {}}
+- {id: own_not_today, affinity: stone, name: Stand Fast, kind: sustain, params: {}, grows: {}}
+- {id: own_not_today_2, affinity: stone, name: Stand Fast, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
+- {id: own_heavy_feet, affinity: stone, name: Stone Feet, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_last_expression, affinity: stone, name: Statue Breaker, kind: extra_hit, params: {hits: 2, when: {target_has: held}}, grows: {}}
+- {id: own_shear_the_rivets, affinity: iron, name: Break Guard, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
+- {id: own_finders_keepers, affinity: iron, name: Scrap Strike, kind: extra_hit, params: {hits: 1, when: {target_has: sundered}}, grows: {}}
+- {id: own_change_arms, affinity: iron, name: Switch Weapon, kind: stance, params: {sides: [{name: Long, gives: {defence: 20}}, {name: Heavy, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
+- {id: own_hanging_knife, affinity: iron, name: Floating Blade, kind: charge, params: {count: blade, add: 1}, grows: {}}
+- {id: own_send_them_all, affinity: iron, name: Launch Blades, kind: release, params: {count: blade}, grows: {}}
+- {id: own_send_them_all_2, affinity: iron, name: Launch Blades, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_drag_by_the_mail, affinity: iron, name: Magnet Pull, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_clash_together, affinity: iron, name: Magnet Crash, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_clash_together_2, affinity: iron, name: Magnet Crash, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_bristle, affinity: growth, name: Sharp Thorns, kind: retaliate, params: {hits: 2, exchanges: 2}, grows: {}}
+- {id: own_deep_bark, affinity: growth, name: Healing Bark, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
+- {id: own_deep_bark_2, affinity: growth, name: Healing Bark, kind: regrow, params: {percent: 2, exchanges: 3}, grows: {}}
+- {id: own_puffball, affinity: growth, name: Poison Spores, kind: condition, params: {condition: poisoned, exchanges: 3}, grows: {}}
+- {id: own_puffball_2, affinity: growth, name: Poison Spores, kind: spread, params: {condition: poisoned, foes: 1}, grows: {}}
+- {id: own_dream_cap, affinity: growth, name: Dizzying Spores, kind: condition, params: {condition: confused, exchanges: 3}, grows: {}}
+- {id: own_dream_cap_2, affinity: growth, name: Dizzying Spores, kind: spread, params: {condition: confused, foes: 3}, grows: {}}
 # MP2.S3 (D-198): the Beast, Light, Life and Death play types' own signatures.
 - {id: own_blood_scent, affinity: beast, name: Blood Scent, kind: extra_move, params: {}, grows: {}}
 - {id: own_blood_scent_2, affinity: beast, name: Blood Scent, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
-- {id: own_run_it_down, affinity: beast, name: Run It Down, kind: extra_hit, params: {hits: 1, when: {target_has: bleeding}}, grows: {}}
-- {id: own_change_skin, affinity: beast, name: Change Skin, kind: stance, params: {sides: [{name: Boar, gives: {defence: 20}, bars: [mana]}, {name: Wolf, gives: {defence: 5, attack: 15}, bars: [mana], sure_flee: true}]}, grows: {}}
-- {id: own_no_leash, affinity: beast, name: No Leash, kind: stance, params: {sides: [{name: Rage, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
-- {id: own_taste_of_it, affinity: beast, name: Taste of It, kind: blood_price, params: {hits: 1}, grows: {}}
-- {id: own_taste_of_it_2, affinity: beast, name: Taste of It, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
-- {id: own_harsh_noon, affinity: light, name: Harsh Noon, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
-- {id: own_harsh_noon_2, affinity: light, name: Harsh Noon, kind: spread, params: {condition: blinded, foes: 3}, grows: {}}
-- {id: own_sentence, affinity: light, name: Sentence, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {}}
+- {id: own_run_it_down, affinity: beast, name: Hunt the Wounded, kind: extra_hit, params: {hits: 1, when: {target_has: bleeding}}, grows: {}}
+- {id: own_change_skin, affinity: beast, name: Shapeshift, kind: stance, params: {sides: [{name: Boar, gives: {defence: 20}, bars: [mana]}, {name: Wolf, gives: {defence: 5, attack: 15}, bars: [mana], sure_flee: true}]}, grows: {}}
+- {id: own_no_leash, affinity: beast, name: Go Feral, kind: stance, params: {sides: [{name: Rage, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
+- {id: own_taste_of_it, affinity: beast, name: Reckless Bite, kind: blood_price, params: {hits: 1}, grows: {}}
+- {id: own_taste_of_it_2, affinity: beast, name: Reckless Bite, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_harsh_noon, affinity: light, name: Blinding Flash, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_harsh_noon_2, affinity: light, name: Blinding Flash, kind: spread, params: {condition: blinded, foes: 3}, grows: {}}
+- {id: own_sentence, affinity: light, name: Strike the Blind, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {}}
 - {id: own_split_beam, affinity: light, name: Split Beam, kind: chain, params: {foes: 2}, grows: {}}
 - {id: own_split_beam_2, affinity: light, name: Split Beam, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
-- {id: own_bright_shield, affinity: light, name: Bright Shield, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
-- {id: own_bright_shield_2, affinity: light, name: Bright Shield, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_bright_shield, affinity: light, name: Blinding Shield, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
+- {id: own_bright_shield_2, affinity: light, name: Blinding Shield, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
 - {id: own_first_light, affinity: light, name: Light, kind: charge, params: {count: dawn, add: 1}, grows: {}}
-- {id: own_noonfall, affinity: light, name: Noonfall, kind: release, params: {count: dawn}, grows: {}}
-- {id: own_noonfall_2, affinity: light, name: Noonfall, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
-- {id: own_steady_pulse, affinity: life, name: Steady Pulse, kind: regrow, params: {percent: 5, exchanges: 4}, grows: {}}
-- {id: own_clean_hands, affinity: life, name: Clean Hands, kind: bonus, params: {stat: defence, amount: 20, exchanges: 1}, grows: {}}
-- {id: own_clean_hands_2, affinity: life, name: Clean Hands, kind: cleanse, params: {count: 2}, grows: {}}
-- {id: own_give_and_take, affinity: life, name: Give and Take, kind: drain, params: {percent: 4}, grows: {}}
-- {id: own_bright_blow, affinity: life, name: Bright Blow, kind: drain, params: {percent: 6}, grows: {}}
-- {id: own_bright_blow_2, affinity: life, name: Bright Blow, kind: ignore_guard, params: {}, grows: {}}
-- {id: own_one_more, affinity: life, name: One More, kind: sustain, params: {}, grows: {}}
-- {id: own_back_on_your_feet, affinity: life, name: Back on Your Feet, kind: regrow, params: {percent: 6, exchanges: 3}, grows: {}}
-- {id: own_gleaning, affinity: death, name: Gleaning, kind: drain, params: {percent: 5, when: {target_has: withered}}, grows: {}}
-- {id: own_call_time, affinity: death, name: Call Time, kind: extra_hit, params: {hits: 1, when: {target_has: withered}}, grows: {}}
-- {id: own_call_time_2, affinity: death, name: Call Time, kind: drain, params: {percent: 3}, grows: {}}
-- {id: own_grey_touch, affinity: death, name: Grey Touch, kind: condition, params: {condition: withered, exchanges: 4}, grows: {}}
-- {id: own_grey_touch_2, affinity: death, name: Grey Touch, kind: spread, params: {condition: withered, foes: 1}, grows: {}}
-- {id: own_years_at_once, affinity: death, name: Years at Once, kind: extra_hit, params: {hits: 2, when: {target_has: withered}}, grows: {}}
+- {id: own_noonfall, affinity: light, name: Sunburst, kind: release, params: {count: dawn}, grows: {}}
+- {id: own_noonfall_2, affinity: light, name: Sunburst, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_steady_pulse, affinity: life, name: Steady Healing, kind: regrow, params: {percent: 5, exchanges: 4}, grows: {}}
+- {id: own_clean_hands, affinity: life, name: Cleansing Heal, kind: bonus, params: {stat: defence, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_clean_hands_2, affinity: life, name: Cleansing Heal, kind: cleanse, params: {count: 2}, grows: {}}
+- {id: own_give_and_take, affinity: life, name: Healing Strike, kind: drain, params: {percent: 4}, grows: {}}
+- {id: own_bright_blow, affinity: life, name: Healing Bolt, kind: drain, params: {percent: 6}, grows: {}}
+- {id: own_bright_blow_2, affinity: life, name: Healing Bolt, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_one_more, affinity: life, name: Refuse to Fall, kind: sustain, params: {}, grows: {}}
+- {id: own_back_on_your_feet, affinity: life, name: Fast Recovery, kind: regrow, params: {percent: 6, exchanges: 3}, grows: {}}
+- {id: own_gleaning, affinity: death, name: Drain the Withered, kind: drain, params: {percent: 5, when: {target_has: withered}}, grows: {}}
+- {id: own_call_time, affinity: death, name: Reaping Strike, kind: extra_hit, params: {hits: 1, when: {target_has: withered}}, grows: {}}
+- {id: own_call_time_2, affinity: death, name: Reaping Strike, kind: drain, params: {percent: 3}, grows: {}}
+- {id: own_grey_touch, affinity: death, name: Withering Touch, kind: condition, params: {condition: withered, exchanges: 4}, grows: {}}
+- {id: own_grey_touch_2, affinity: death, name: Withering Touch, kind: spread, params: {condition: withered, foes: 1}, grows: {}}
+- {id: own_years_at_once, affinity: death, name: Rapid Decay, kind: extra_hit, params: {hits: 2, when: {target_has: withered}}, grows: {}}
 # MP2.S4 (D-198): the Flame, Mind and Song play types' own signatures.
-- {id: own_tinderline, affinity: flame, name: Tinderline, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
-- {id: own_tinderline_2, affinity: flame, name: Tinderline, kind: spread, params: {condition: burning, foes: 1}, grows: {}}
-- {id: own_last_match, affinity: flame, name: Last Match, kind: extra_hit, params: {hits: 2, when: {target_has: burning}}, grows: {}}
-- {id: own_bank_the_fire, affinity: flame, name: Bank the Fire, kind: charge, params: {count: heat, add: 2}, grows: {}}
-- {id: own_bank_the_fire_2, affinity: flame, name: Bank the Fire, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
-- {id: own_vent, affinity: flame, name: Vent, kind: release, params: {count: heat}, grows: {}}
-- {id: own_vent_2, affinity: flame, name: Vent, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
-- {id: own_glowing_hilt, affinity: flame, name: Glowing Hilt, kind: condition, params: {condition: disarmed, exchanges: 2}, grows: {}}
-- {id: own_slagged_plate, affinity: flame, name: Slagged Plate, kind: condition, params: {condition: sundered, exchanges: fight}, grows: {}}
-- {id: own_slagged_plate_2, affinity: flame, name: Slagged Plate, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
-- {id: own_wrong_friend, affinity: mind, name: Wrong Friend, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
-- {id: own_idle_hands, affinity: mind, name: Idle Hands, kind: condition, params: {condition: disarmed, exchanges: 3}, grows: {}}
-- {id: own_idle_hands_2, affinity: mind, name: Idle Hands, kind: spread, params: {condition: disarmed, foes: 3}, grows: {}}
-- {id: own_three_of_me, affinity: mind, name: Three of Me, kind: slip, params: {blows: 2}, grows: {}}
-- {id: own_crowded_room, affinity: mind, name: Crowded Room, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
-- {id: own_plant_a_doubt, affinity: mind, name: Plant a Doubt, kind: charge, params: {count: dread, add: 1}, grows: {}}
-- {id: own_wake_screaming, affinity: mind, name: Wake Screaming, kind: release, params: {count: dread}, grows: {}}
-- {id: own_pick_a_verse, affinity: song, name: Pick a Verse, kind: charge, params: {count: verse, add: 1}, grows: {}}
-- {id: own_pick_a_verse_2, affinity: song, name: Pick a Verse, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
-- {id: own_bring_it_home, affinity: song, name: Bring It Home, kind: release, params: {count: verse}, grows: {}}
-- {id: own_hush_now, affinity: song, name: Hush Now, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
-- {id: own_everybody_down, affinity: song, name: Everybody Down, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
-- {id: own_everybody_down_2, affinity: song, name: Everybody Down, kind: spread, params: {condition: lulled, foes: 3}, grows: {}}
+- {id: own_tinderline, affinity: flame, name: Spreading Flame, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
+- {id: own_tinderline_2, affinity: flame, name: Spreading Flame, kind: spread, params: {condition: burning, foes: 1}, grows: {}}
+- {id: own_last_match, affinity: flame, name: Fan the Flames, kind: extra_hit, params: {hits: 2, when: {target_has: burning}}, grows: {}}
+- {id: own_bank_the_fire, affinity: flame, name: Build Heat, kind: charge, params: {count: heat, add: 2}, grows: {}}
+- {id: own_bank_the_fire_2, affinity: flame, name: Build Heat, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_vent, affinity: flame, name: Release Heat, kind: release, params: {count: heat}, grows: {}}
+- {id: own_vent_2, affinity: flame, name: Release Heat, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_glowing_hilt, affinity: flame, name: Red-Hot Hilt, kind: condition, params: {condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_slagged_plate, affinity: flame, name: Melt Armour, kind: condition, params: {condition: sundered, exchanges: fight}, grows: {}}
+- {id: own_slagged_plate_2, affinity: flame, name: Melt Armour, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_wrong_friend, affinity: mind, name: Confuse, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_idle_hands, affinity: mind, name: Drop Your Weapons, kind: condition, params: {condition: disarmed, exchanges: 3}, grows: {}}
+- {id: own_idle_hands_2, affinity: mind, name: Drop Your Weapons, kind: spread, params: {condition: disarmed, foes: 3}, grows: {}}
+- {id: own_three_of_me, affinity: mind, name: Mirror Images, kind: slip, params: {blows: 2}, grows: {}}
+- {id: own_crowded_room, affinity: mind, name: Confusing Aura, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_plant_a_doubt, affinity: mind, name: Build Dread, kind: charge, params: {count: dread, add: 1}, grows: {}}
+- {id: own_wake_screaming, affinity: mind, name: Unleash Dread, kind: release, params: {count: dread}, grows: {}}
+- {id: own_pick_a_verse, affinity: song, name: Sing a Verse, kind: charge, params: {count: verse, add: 1}, grows: {}}
+- {id: own_pick_a_verse_2, affinity: song, name: Sing a Verse, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
+- {id: own_bring_it_home, affinity: song, name: Sing the Chorus, kind: release, params: {count: verse}, grows: {}}
+- {id: own_hush_now, affinity: song, name: Sleep Song, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
+- {id: own_everybody_down, affinity: song, name: Mass Slumber, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
+- {id: own_everybody_down_2, affinity: song, name: Mass Slumber, kind: spread, params: {condition: lulled, foes: 3}, grows: {}}
 - {id: own_strike_the_bell, affinity: song, name: Strike the Bell, kind: condition, params: {condition: shaken, exchanges: 3}, grows: {}}
-- {id: own_right_note, affinity: song, name: Right Note, kind: extra_hit, params: {hits: 1, when: {target_has: shaken}}, grows: {}}
+- {id: own_right_note, affinity: song, name: Piercing Note, kind: extra_hit, params: {hits: 1, when: {target_has: shaken}}, grows: {}}
 # MP2.S5 (D-198): the Binding, Space and Blood play types' own signatures.
-- {id: own_crossed_stars, affinity: binding, name: Crossed Stars, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
-- {id: own_crossed_stars_2, affinity: binding, name: Crossed Stars, kind: spread, params: {condition: cursed, foes: 1}, grows: {}}
-- {id: own_everything_at_once, affinity: binding, name: Everything at Once, kind: extra_hit, params: {hits: 2, when: {target_has: cursed}}, grows: {}}
-- {id: own_shared_skin, affinity: binding, name: Shared Skin, kind: tether, params: {hits: 1}, grows: {}}
-- {id: own_pull_the_knot, affinity: binding, name: Pull the Knot, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
-- {id: own_pull_the_knot_2, affinity: binding, name: Pull the Knot, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
-- {id: own_sealed_step, affinity: binding, name: Sealed Step, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
-- {id: own_written_ring, affinity: binding, name: Written Ring, kind: bonus, params: {stat: defence, amount: 15, exchanges: 3}, grows: {}}
-- {id: own_written_ring_2, affinity: binding, name: Written Ring, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
-- {id: own_half_a_step_out, affinity: space, name: Half a Step Out, kind: slip, params: {blows: 1}, grows: {}}
-- {id: own_half_a_step_out_2, affinity: space, name: Half a Step Out, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
-- {id: own_behind_you, affinity: space, name: Behind You, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
-- {id: own_bad_door, affinity: space, name: Bad Door, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
+- {id: own_crossed_stars, affinity: binding, name: Twin Curse, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
+- {id: own_crossed_stars_2, affinity: binding, name: Twin Curse, kind: spread, params: {condition: cursed, foes: 1}, grows: {}}
+- {id: own_everything_at_once, affinity: binding, name: Punish the Cursed, kind: extra_hit, params: {hits: 2, when: {target_has: cursed}}, grows: {}}
+- {id: own_shared_skin, affinity: binding, name: Shared Pain, kind: tether, params: {hits: 1}, grows: {}}
+- {id: own_pull_the_knot, affinity: binding, name: Tripping Rope, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
+- {id: own_pull_the_knot_2, affinity: binding, name: Tripping Rope, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_sealed_step, affinity: binding, name: Binding Seal, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_written_ring, affinity: binding, name: Cursed Circle, kind: bonus, params: {stat: defence, amount: 15, exchanges: 3}, grows: {}}
+- {id: own_written_ring_2, affinity: binding, name: Cursed Circle, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
+- {id: own_half_a_step_out, affinity: space, name: Phase Out, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_half_a_step_out_2, affinity: space, name: Phase Out, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_behind_you, affinity: space, name: Strike from Behind, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_bad_door, affinity: space, name: Portal Guard, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
 - {id: own_maze_of_doors, affinity: space, name: Maze of Doors, kind: condition, params: {condition: held, exchanges: 3}, grows: {}}
-- {id: own_paper_cuts, affinity: blood, name: Paper Cuts, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
-- {id: own_paper_cuts_2, affinity: blood, name: Paper Cuts, kind: spread, params: {condition: bleeding, foes: 1}, grows: {}}
-- {id: own_pull_the_thread, affinity: blood, name: Pull the Thread, kind: extra_hit, params: {hits: 2, when: {target_has: bleeding}}, grows: {}}
-- {id: own_pay_up_front, affinity: blood, name: Pay Up Front, kind: blood_price, params: {hits: 2}, grows: {}}
-- {id: own_drink_deep, affinity: blood, name: Drink Deep, kind: drain, params: {percent: 6, when: {target_has: bleeding}}, grows: {}}
-- {id: own_fresh_vigour, affinity: blood, name: Fresh Vigour, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
-- {id: own_fresh_vigour_2, affinity: blood, name: Fresh Vigour, kind: regrow, params: {percent: 4, exchanges: 3}, grows: {}}
+- {id: own_paper_cuts, affinity: blood, name: Bleeding Cuts, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
+- {id: own_paper_cuts_2, affinity: blood, name: Bleeding Cuts, kind: spread, params: {condition: bleeding, foes: 1}, grows: {}}
+- {id: own_pull_the_thread, affinity: blood, name: Tear the Wound, kind: extra_hit, params: {hits: 2, when: {target_has: bleeding}}, grows: {}}
+- {id: own_pay_up_front, affinity: blood, name: Costly Strike, kind: blood_price, params: {hits: 2}, grows: {}}
+- {id: own_drink_deep, affinity: blood, name: Drink Blood, kind: drain, params: {percent: 6, when: {target_has: bleeding}}, grows: {}}
+- {id: own_fresh_vigour, affinity: blood, name: Blood Renewal, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_fresh_vigour_2, affinity: blood, name: Blood Renewal, kind: regrow, params: {percent: 4, exchanges: 3}, grows: {}}
 # MP2.S6 (D-198): stances that do more (StanceSide, schemas.py): `strikers` marks who strikes, `pays` and `heals` are HP
 # a turn, `no_heal` lets nothing heal, `climbs` grows each turn. `adjective`: "You are Lit", not "The Lit comes in".
-- {id: own_wickskin, affinity: flame, name: Wickskin, kind: stance, params: {sides: [{name: Lit, adjective: true, gives: {attack: 10}, strikers: {condition: burning, exchanges: 1}, pays: 3}]}, grows: {}}
-- {id: own_gutter, affinity: flame, name: Gutter, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
-- {id: own_gutter_2, affinity: flame, name: Gutter, kind: spread, params: {condition: burning, foes: 3}, grows: {}}
+- {id: own_wickskin, affinity: flame, name: Living Torch, kind: stance, params: {sides: [{name: Lit, adjective: true, gives: {attack: 10}, strikers: {condition: burning, exchanges: 1}, pays: 3}]}, grows: {}}
+- {id: own_gutter, affinity: flame, name: Ring of Fire, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_gutter_2, affinity: flame, name: Ring of Fire, kind: spread, params: {condition: burning, foes: 3}, grows: {}}
 - {id: own_raise_the_lamp, affinity: light, name: Raise the Lamp, kind: stance, params: {sides: [{name: Lamp, gives: {defence: 10, attack: -5}, heals: 2}, {name: Unblinking, adjective: true, gives: {attack: 10}, strikers: {condition: blinded, exchanges: 2}, bars: [guard]}]}, grows: {}}
-- {id: own_hold_your_breath, affinity: death, name: Hold Your Breath, kind: stance, params: {sides: [{name: Cold, gives: {defence: 25, attack: -5}, no_heal: true}]}, grows: {}}
-- {id: own_strike_up, affinity: song, name: Strike Up, kind: stance, params: {sides: [{name: March, climbs: {stat: attack, by: 5, to: 15}}, {name: Refrain, climbs: {stat: defence, by: 5, to: 20}}]}, grows: {}}
-- {id: own_go_light, affinity: space, name: Go Light, kind: stance, params: {sides: [{name: Light, gives: {defence: 15, attack: -10}, sure_flee: true}, {name: Heavy, gives: {attack: 5}, strikers: {condition: prone, exchanges: 2}}]}, grows: {}}
+- {id: own_hold_your_breath, affinity: death, name: Deathly Cold, kind: stance, params: {sides: [{name: Cold, gives: {defence: 25, attack: -5}, no_heal: true}]}, grows: {}}
+- {id: own_strike_up, affinity: song, name: Rising Song, kind: stance, params: {sides: [{name: March, climbs: {stat: attack, by: 5, to: 15}}, {name: Refrain, climbs: {stat: defence, by: 5, to: 20}}]}, grows: {}}
+- {id: own_go_light, affinity: space, name: Shift Weight, kind: stance, params: {sides: [{name: Light, gives: {defence: 15, attack: -10}, sure_flee: true}, {name: Heavy, gives: {attack: 5}, strikers: {condition: prone, exchanges: 2}}]}, grows: {}}
 # MP2.S7 (D-198): spare health. A `shell` is a percent of max HP that blows take first, `to` its most: the same skill
 # adds to it, another skill's replaces it. `burst` marks who breaks it; `regrow` and `fallen` add to it; `overheal` fills
 # it with what a Mend heals past full. A `shed` throws it off for its `hits` on a clean hit that has a use for them.
-- {id: own_rimecoat, affinity: frost, name: Rimecoat, kind: shell, params: {percent: 12, burst: {condition: chilled, exchanges: 2}}, grows: {}}
-- {id: own_shed_ice, affinity: frost, name: Shed Ice, kind: shed, params: {hits: 2}, grows: {}}
-- {id: own_shed_ice_2, affinity: frost, name: Shed Ice, kind: condition, params: {condition: chilled, exchanges: 2}, grows: {}}
-- {id: own_layer_on, affinity: iron, name: Layer On, kind: shell, params: {percent: 8, to: 24}, grows: {}}
-- {id: own_burst_the_buckles, affinity: iron, name: Burst the Buckles, kind: shed, params: {hits: 2}, grows: {}}
-- {id: own_new_bark, affinity: growth, name: New Bark, kind: shell, params: {percent: 10, regrow: 3}, grows: {}}
-- {id: own_overfull, affinity: life, name: Overfull, kind: shell, params: {overheal: 1, to: 20}, grows: {}}
+- {id: own_rimecoat, affinity: frost, name: Ice Armour, kind: shell, params: {percent: 12, burst: {condition: chilled, exchanges: 2}}, grows: {}}
+- {id: own_shed_ice, affinity: frost, name: Shatter Ice, kind: shed, params: {hits: 2}, grows: {}}
+- {id: own_shed_ice_2, affinity: frost, name: Shatter Ice, kind: condition, params: {condition: chilled, exchanges: 2}, grows: {}}
+- {id: own_layer_on, affinity: iron, name: Armour Up, kind: shell, params: {percent: 8, to: 24}, grows: {}}
+- {id: own_burst_the_buckles, affinity: iron, name: Burst Armour, kind: shed, params: {hits: 2}, grows: {}}
+- {id: own_new_bark, affinity: growth, name: Bark Shell, kind: shell, params: {percent: 10, regrow: 3}, grows: {}}
+- {id: own_overfull, affinity: life, name: Overheal, kind: shell, params: {overheal: 1, to: 20}, grows: {}}
 - {id: own_gather_bones, affinity: death, name: Gather Bones, kind: shell, params: {percent: 8, to: 24, fallen: 8}, grows: {}}
-- {id: own_rattle, affinity: death, name: Rattle, kind: shed, params: {hits: 2}, grows: {}}
+- {id: own_rattle, affinity: death, name: Throw Bones, kind: shed, params: {hits: 2}, grows: {}}

@@ -57,7 +57,7 @@ def test_j2_path_offer_and_gated_picks() -> None:
                 seen_path_skill |= skill_id in PATH_SKILLS
         with pytest.raises(Rejected, match="no path is on offer"):
             choose_path(sim, "malefic")
-    assert seen_path_skill, "Poppet or Return to Sender must be offerable after the pick"
+    assert seen_path_skill, "Cursed Doll or Return to Sender must be offerable after the pick"
 
 
 def test_j2_old_save_offered() -> None:
