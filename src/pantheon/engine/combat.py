@@ -39,7 +39,6 @@ from pantheon.engine.magic import (
     hit_conditions,
     hit_length,
     hits_after_modifiers,
-    lose_hit_source,
     mend_heal,
     no_blow_words,
     pair_ends,
@@ -254,6 +253,7 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> int:
         )
     if amount and state.hp == 0:
         sim.emit("downed", {"reason": reason})
+        effects.stance_falls(sim)
     return amount
 
 
@@ -284,7 +284,7 @@ def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False, pool_rege
         )
 
     gained = {
-        "hp": _regen(state.wounds, state.max_hp, percent) if percent else 0,
+        "hp": _regen(state.mendable, state.max_hp, percent) if percent else 0,
         "mana": pool(state.mana_spent, state.max_mana),
         "stamina": pool(state.stamina_spent, state.max_stamina),
     }
@@ -326,6 +326,8 @@ def _end_exchange(
     table = sim.rules.data.combat
     assert state.fight is not None
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
+    if not ended:
+        effects.stance_strikers(sim, [f for f in hitters if f.hits_left])
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.summoned(sim) if not ended else 0
@@ -333,6 +335,8 @@ def _end_exchange(
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
         effects.gather(sim)  # Low Water (MP.S2).
     regrown = effects.regrow(sim) if not ended else 0
+    if not ended:
+        effects.stance_price(sim)
     fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
     leaps = talent_moves.jumps(sim) if not ended else []
@@ -825,11 +829,6 @@ def resolve_exchange(
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
-    losing = {  # Each foe a condition costs a hit at the exchange's end: burning, bleeding, drowning.
-        f.id: sim.rules.data.condition_of(lose_hit_source(sim.rules.data, f))
-        for f in state.fight.standing
-        if not ended and has_effect(sim.rules.data, f, "lose_hit")
-    }
     foes = {f.id: f for f in state.fight.foes}
     hp = state.hp
     # Felling only the one more foe a companion brings marks nothing (D-170): its XP counts as paid.
@@ -844,6 +843,7 @@ def resolve_exchange(
         move == "attack" and bool(dropped) and paying,
     )
     before = len(sim.events)
+    marked = effects.strikers_tag(effects.stance_of(state.fight))
     regrown = _end_exchange(
         sim,
         ended,
@@ -862,15 +862,27 @@ def resolve_exchange(
     words += helped.words
     words += [f"{p['tag']}." for t, p in sim.events[before:] if t == "count_changed"]  # Gathered (MP.S2).
     hp += helped.healed
+    words += [
+        f"{p['name']} is {p['condition']}."
+        for t, p in sim.events[before:]
+        if marked and t == "condition_applied" and p.get("tag") == marked
+    ]
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
-    words.append(_mended(sim, hp + regrown))
+    cost = [p for t, p in sim.events[before:] if t == "effect_applied" and p["source"] == effects.STANCE]
+    paid = sum(p["amount"] for p in cost)
+    words += [f"{p['reason']} costs the character {p['amount']} HP." for p in cost]
+    words.append(_mended(sim, hp + regrown - paid))
+    losing = {  # Each foe a condition cost a hit at the exchange's end: burning, bleeding, drowning.
+        p["foe"]: c
+        for t, p in sim.events[before:]
+        if t == "foe_hit" and (c := sim.rules.data.condition_of(str(p.get("source")))) is not None
+    }
     words += [
         f"{foes[i].name} {c.verb} and is down."
         if not foes[i].hits_left
         else _taken(foes[i].name, 1, foes[i].hits_left, f" from {c.name}")
         for i, c in losing.items()
-        if c is not None
     ]
     if state.downed:
         words.append("The character falls Downed.")

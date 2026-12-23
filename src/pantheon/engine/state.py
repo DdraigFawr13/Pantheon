@@ -407,9 +407,17 @@ class SelfEffect(BaseModel):
         if self.left <= 0:
             return 0
         if self.kind == "stance":
-            return int(self.params.get("gives", {}).get(stat, 0))
+            return int(self.params.get("gives", {}).get(stat, 0)) + self.climbed(stat)
         adds = self.kind in ("bonus", "field") and self.params.get("stat") == stat
         return int(self.params["amount"]) if adds else 0
+
+    def climbed(self, stat: str) -> int:
+        """What a stance that `climbs` gives a stat now: more for each exchange since it was first taken, as
+        `left` has counted them down from `since` (MP2.S6)."""
+        climb = self.params.get("climbs")
+        if not climb or climb["stat"] != stat:
+            return 0
+        return min(int(climb["to"]), int(climb["by"]) * (1 + int(self.params["since"]) - self.left))
 
 
 class RiftRun(BaseModel):
@@ -866,6 +874,12 @@ class GameState(BaseModel):
     @property
     def hp(self) -> int:
         return self.max_hp - self.wounds
+
+    @property
+    def mendable(self) -> int:
+        """The wounds healing can take off now: none while a stance lets nothing heal (MP2.S6)."""
+        up = self.fight.self_effects if self.fight is not None else []
+        return 0 if any(e.left > 0 and e.params.get("no_heal") for e in up) else self.wounds
 
     @property
     def offer_resolved(self) -> bool:

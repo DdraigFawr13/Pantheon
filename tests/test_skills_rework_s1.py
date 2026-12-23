@@ -96,6 +96,8 @@ MP = {
     "fair_terms", "half_a_step_out", "behind_you", "bad_door", "maze_of_doors", "familiar_door",
     "deep_pocket", "paper_cuts", "pull_the_thread", "pay_up_front", "drink_deep", "fresh_vigour",
     "follow_the_drop",
+    # MP2.S6 (D-198): stances that do more.
+    "wickskin", "gutter", "raise_the_lamp", "hold_your_breath", "strike_up", "go_light",
 }  # fmt: skip
 
 

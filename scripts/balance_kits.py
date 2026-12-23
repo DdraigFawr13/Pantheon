@@ -564,6 +564,25 @@ KITS = (
     Kit("Feaster, Common", "blood", ("bloodletting_cut", "drink_deep"),
         _mixed(("bleeding", "drink_deep"), "bloodletting_cut"),
         "Bloodletting Cut, then Drink Deep while it bleeds; plain guards", stat="vigor"),
+    # MP2.S6 (D-198): stances that do more.
+    Kit("Living Torch", "flame", ("cinder_shot", "wickskin", "gutter"),
+        _mixed("gutter", "cinder_shot", stance="wickskin"),
+        "Wickskin once, then Gutter whenever it is ready, Cinder Shot between; plain guards"),
+    Kit("Living Torch, Common", "flame", ("cinder_shot", "wickskin"),
+        _mixed("cinder_shot", stance="wickskin"),
+        "Wickskin once, then Cinder Shot, and a plain guard for a heavy blow"),
+    Kit("Sunbearer", "light", ("glare", "raise_the_lamp"), _turning("raise_the_lamp", "Unblinking", "glare"),
+        "Raise the Lamp at once and at each heavy blow, which turns it to its other side; Glare between",
+        stat="resolve"),
+    Kit("Cold One", "death", ("grave_chill", "hold_your_breath"),
+        _mixed("grave_chill", stance="hold_your_breath"),
+        "Hold Your Breath once, then Grave Chill, and a plain guard for a heavy blow", stat="resolve"),
+    Kit("Ballad-keeper", "song", ("cracking_note", "strike_up"),
+        _turning("strike_up", "March", "cracking_note"),
+        "Strike Up the March at once, and turn at each heavy blow; Shatter Note between", stat="presence"),
+    Kit("Weightless", "space", ("rend", "go_light"), _turning("go_light", "Heavy", "rend"),
+        "Go Light at once and at each heavy blow, which turns it to its other side; Rend between",
+        stat="agility"),
 )  # fmt: skip
 
 

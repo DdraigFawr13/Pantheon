@@ -7,7 +7,8 @@ die here is the `strays` check, on the `world` stream. S3 built ten kinds and S4
 `regrow`, `sustain`, `cleanse`, `tether`, `blood_price`, `sure_flee`). D-128 adds seven for Rare and
 above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdrive`. MP.S1 (D-180) adds
 `charge`, which builds a count up in a fight, and `release`, which spends it (`counts.yaml`); MP.S2 adds
-`stance`, a lasting way of fighting, one at a time.
+`stance`, a lasting way of fighting, one at a time; MP2.S6 (D-198) lets one mark who strikes, cost or give
+back HP, bar healing, or climb.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ BUILT = frozenset(
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
+STANCE = "stance"  # The `source` of the HP a stance costs.
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
 SELF_KINDS = (
@@ -476,6 +478,19 @@ def _sides(data: GameData, effect: Effect) -> list[dict[str, Any]]:
 def _side_words(data: GameData, side: StanceSide) -> str:
     gives = [(stat, side.gives[stat]) for stat in ("defence", "attack") if stat in side.gives]
     said = [f"{stat} {'+' if n > 0 else '\u2212'}{abs(n)}" for stat, n in gives]
+    if side.climbs:
+        climb = side.climbs
+        said.append(f"{climb.stat} +{climb.by}, and {climb.by} more each turn, to +{climb.to}")
+    if side.strikers:
+        put = data.condition_of(side.strikers.condition)
+        name = put.name if put else side.strikers.condition
+        said.append(f"whoever strikes you is {name} ({side.strikers.exchanges})")
+    if side.pays:
+        said.append(f"you lose {side.pays} % HP each turn")
+    if side.heals:
+        said.append(f"you heal {side.heals} % HP each turn")
+    if side.no_heal:
+        said.append("nothing heals you")
     if side.gain:
         said.append(data.counts[side.gain].gains)
     if side.spend:
@@ -501,7 +516,22 @@ def _two_sided(data: GameData, e: SelfEffect) -> bool:
 
 
 def _leaves(data: GameData, e: SelfEffect) -> str:
-    return f"{e.name} ends" if _two_sided(data, e) else f"the {e.name} leaves you"
+    if _two_sided(data, e):
+        return f"{e.name} ends"
+    return f"you stop being {e.name}" if e.params.get("adjective") else f"the {e.name} leaves you"
+
+
+def _climbing(e: SelfEffect) -> str:
+    """A climbing stance's bonus as it stands, for its words; empty for any other."""
+    climb = e.params.get("climbs")
+    return f"now +{e.climbed(climb['stat'])}" if climb else ""
+
+
+def _standing(effect: Effect, taken: dict[str, Any], side: int, now: SelfEffect | None) -> SelfEffect:
+    """A side of a stance as it goes up. `now` is its other side, if that is up: a climb keeps its count."""
+    left = now.left if now is not None and taken.get("climbs") else FIGHT
+    params = {"side": side, **taken, **({"since": FIGHT} if taken.get("climbs") else {})}
+    return SelfEffect(effect=effect.id, name=taken["name"], kind="stance", left=left, params=params)
 
 
 def _stance_preview(data: GameData, fight: Fight | None, a: Active) -> list[tuple[str, str]]:
@@ -509,6 +539,9 @@ def _stance_preview(data: GameData, fight: Fight | None, a: Active) -> list[tupl
     if now is not None and side is None:
         return [(_leaves(data, now), "when cast")]
     told = [f"{s['name']} ({s['does']})" for s in sides]
+    if now is not None and side is not None and now.effect == a.effect.id and sides[side].get("climbs"):
+        turned = _climbing(_standing(a.effect, sides[side], side, now))
+        told[side] = f"{sides[side]['name']} ({sides[side]['does']}, {turned})"
     found = [(told[side or 0], "on you when cast")]
     if fight is None and len(sides) > 1:  # A pick: the player reads both sides before learning it.
         found.append((told[1], "when cast again"))
@@ -520,18 +553,8 @@ def _stance_preview(data: GameData, fight: Fight | None, a: Active) -> list[tupl
 def _stand(sim: Simulation, effect: Effect, side: int, skill: str, said: str) -> str:
     """Put a side of a stance on the character; it replaces the stance's other side."""
     taken = _sides(sim.rules.data, effect)[side]
-    sim.emit(
-        "self_effect_applied",
-        {
-            "effect": effect.id,
-            "name": taken["name"],
-            "kind": "stance",
-            "left": FIGHT,
-            "params": {"side": side, **taken},
-            "skill": skill,
-            "tag": said,
-        },
-    )
+    up = _standing(effect, taken, side, stance_of(sim.state.fight))
+    sim.emit("self_effect_applied", {**up.model_dump(), "skill": skill, "tag": said})
     return f"{said}."
 
 
@@ -551,7 +574,11 @@ def _take_stance(sim: Simulation, skill: Skill, a: Active) -> list[str]:
     words = [_leave(sim, now)] if now is not None and now.effect != a.effect.id else []
     sides = a.params["sides"]
     name = sides[side or 0]["name"]
-    said = f"You turn to {name}" if len(sides) > 1 else f"The {name} comes in"
+    said = f"The {name} comes in"
+    if len(sides) > 1:
+        said = f"You turn to {name}"
+    elif sides[0].get("adjective"):
+        said = f"You are {name}"
     return [*words, _stand(sim, a.effect, side or 0, skill.id, said)]
 
 
@@ -583,17 +610,67 @@ def gather(sim: Simulation) -> None:
         sim.emit("count_changed", {"count": count, "to": held + 1, "tag": said})
 
 
+def strikers_tag(now: SelfEffect | None) -> str:
+    """The Ledger's words for what a stance puts on who strikes; empty for a stance that puts nothing."""
+    put = now.params.get("strikers") if now is not None else None
+    return f"{now.name}: {put['condition']} ({put['exchanges']})" if now is not None and put else ""
+
+
+def stance_strikers(sim: Simulation, hitters: list[Foe]) -> None:
+    """At the exchange's end, after `retaliate`: a stance with `strikers` marks each foe whose blow was above
+    0 (MP2.S6)."""
+    now = stance_of(sim.state.fight)
+    said = strikers_tag(now)
+    if now is None or not said:
+        return
+    put = now.params["strikers"]
+    for foe in hitters:
+        apply_condition(sim, foe, put["condition"], int(put["exchanges"]), tag=said)
+
+
+def stance_price(sim: Simulation) -> None:
+    """At the exchange's end a stance that `pays` takes its percent of max HP, never the last HP (MP2.S6)."""
+    state, now = sim.state, stance_of(sim.state.fight)
+    if now is None or not now.params.get("pays"):
+        return
+    amount = min(-(-state.max_hp * int(now.params["pays"]) // 100), state.hp - 1)
+    if amount > 0:
+        sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": STANCE, "reason": now.name})
+
+
+def stance_falls(sim: Simulation) -> None:
+    """A character who goes down leaves a stance that lets nothing heal, or no one could raise them."""
+    now = stance_of(sim.state.fight)
+    if now is not None and now.params.get("no_heal"):
+        _leave(sim, now)
+
+
+def check_healing(state: GameState) -> None:
+    """Refuse a heal that a stance would make nothing of, before anything is spent (MP2.S6)."""
+    now = stance_of(state.fight)
+    if now is not None and now.params.get("no_heal"):
+        raise Rejected(f"nothing heals the character {_while(now)}")
+
+
+def _while(now: SelfEffect) -> str:
+    if now.params.get("adjective"):
+        return f"while you are {now.name}"
+    return f"while the {now.name} is in you"
+
+
 def check_bars(state: GameState, data: GameData, move: str, skill: Skill | None) -> None:
     """Refuse a move the character's stance bars, before anything is spent. A skill with a `stance` is always
     allowed, so there is always a way out."""
     now = stance_of(state.fight)
     if now is None or any(a.kind == "stance" for a in active(state, data, skill)):
         return
+    if skill is not None and skill.form == "mend":
+        check_healing(state)
     bars = now.params.get("bars", [])
     if "mana" in bars and skill is not None and skill.pool == "mana":
-        raise Rejected(f"no skill that costs mana while the {now.name} is in you")
+        raise Rejected(f"no skill that costs mana {_while(now)}")
     if "guard" in bars and move == "guard":
-        raise Rejected(f"no guarding while the {now.name} is in you")
+        raise Rejected(f"no guarding {_while(now)}")
 
 
 # A hit ------------------------------------------------------------------------------------------------------
@@ -697,7 +774,7 @@ def drain(sim: Simulation, acts: list[Active], seen: Facts, hits: int) -> list[s
     for a in acts:
         if a.kind != "drain" or hits < 1 or not holds(a.params, seen):
             continue
-        healed = min(-(-state.max_hp * int(a.params["percent"]) // 100) * hits, state.wounds)
+        healed = min(-(-state.max_hp * int(a.params["percent"]) // 100) * hits, state.mendable)
         if healed > 0:
             sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": "drain", "reason": a.tag})
             words.append(f"{a.effect.name} heals {healed} HP.")
@@ -981,17 +1058,18 @@ def tethered(sim: Simulation, hurt: int) -> int:
 
 
 def regrow(sim: Simulation) -> int:
-    """At the exchange's end each `regrow` up heals its percent of max HP, never more than the wounds, and
-    never a character who is down. Returns the HP healed."""
+    """At the exchange's end each `regrow` up, and a stance that `heals`, heals its percent of max HP, never
+    more than the wounds, and never a character who is down. Returns the HP healed."""
     state, total = sim.state, 0
     fight = state.fight
     assert fight is not None
-    for e in [e for e in fight.self_effects if e.kind == "regrow" and e.left > 0]:
-        healed = min(-(-state.max_hp * int(e.params["percent"]) // 100), state.wounds)
+    for e in [e for e in fight.self_effects if e.kind in ("regrow", "stance") and e.left > 0]:
+        percent = int(e.params["percent"] if e.kind == "regrow" else e.params.get("heals", 0))
+        healed = min(-(-state.max_hp * percent // 100), state.mendable)
         if healed > 0 and state.hp > 0:
+            reason = tag_of(sim.rules.data, e) if e.kind == "regrow" else e.name
             sim.emit(
-                "effect_applied",
-                {"kind": "heal", "amount": healed, "source": "regrow", "reason": tag_of(sim.rules.data, e)},
+                "effect_applied", {"kind": "heal", "amount": healed, "source": "regrow", "reason": reason}
             )
             total += healed
     return total
@@ -1057,7 +1135,8 @@ def tick(fight: Fight) -> dict[str, Any]:
 def chip(data: GameData, e: SelfEffect) -> str:
     """The fight panel's tag for an effect on the character."""
     span = "" if e.left > FIGHT // 2 else f", {e.left} left"  # A fight-long effect ticks down from FIGHT.
-    return f"{tag_of(data, e)}{span}"
+    climb = f", {_climbing(e)}" if e.kind == "stance" and _climbing(e) else ""
+    return f"{tag_of(data, e)}{climb}{span}"
 
 
 def stray(sim: Simulation, foes: list[Foe]) -> list[Foe]:

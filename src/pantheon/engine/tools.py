@@ -1339,6 +1339,7 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     else:
         if state.wounds == 0 and not (args.source == "rest" and _rest_helps(state)):
             raise Rejected("the character has no wounds to heal")
+        effects.check_healing(state)
         if args.source == "rest":
             if sim.rested:
                 raise Rejected("the character has already rested this turn")
@@ -3122,11 +3123,13 @@ def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> I
     if item.kind != "consumable":
         raise Rejected(f"{item.name} is not something to use up")
     needs = (
-        (item.heal_percent and state.wounds > 0)
+        (item.heal_percent and state.mendable > 0)
         or (item.mana_percent and state.mana_spent > 0)
         or (item.stamina_percent and state.stamina_spent > 0)
     )
     if (item.heal_percent or item.mana_percent or item.stamina_percent) and not needs:
+        if item.heal_percent and state.wounds:
+            effects.check_healing(state)
         raise Rejected(
             "the character has no wounds to heal"
             if item.heal_percent
@@ -3138,7 +3141,7 @@ def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> I
 def use_consumable(sim: Simulation, item: Item) -> None:
     state = sim.state
     sim.emit("item_changed", {"item": item.id, "quantity": -1, "reason": "used"})
-    if item.heal_percent:
+    if item.heal_percent and (state.mendable or not state.wounds):  # A stance may let nothing heal.
         amount = min(math.ceil(state.max_hp * item.heal_percent / 100), state.wounds)
         sim.emit(
             "effect_applied",

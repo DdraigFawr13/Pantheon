@@ -425,8 +425,8 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
         return
     ally = fight.ally
     rule = _act_of(sim.rules.data, ally.style, ally.act)
-    if rule.heal and state.wounds and not state.downed:
-        amount = min(state.wounds, math.ceil(state.max_hp * rule.heal / 100))
+    if rule.heal and state.mendable and not state.downed:
+        amount = min(state.mendable, math.ceil(state.max_hp * rule.heal / 100))
         sim.emit(
             "effect_applied",
             {

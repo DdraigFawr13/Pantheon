@@ -588,6 +588,12 @@ def _stance_problems(data: GameData, effect: Effect) -> list[str]:
         for side in sides
         if side.gain in data.counts and not data.counts[side.gain].gains
     ]
+    known = {c.id for c in data.conditions}
+    problems += [
+        f"effect {effect.id}: unknown condition {side.strikers.condition}"
+        for side in sides
+        if side.strikers is not None and side.strikers.condition not in known
+    ]
     return problems
 
 

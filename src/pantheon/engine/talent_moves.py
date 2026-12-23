@@ -305,7 +305,7 @@ def wild(sim: Simulation, skill: Skill, outcome: Outcome, target: str | None) ->
             tail = apply_condition(sim, foe, str(row.condition), row.amount) or ""
         case "mend" | "hurt":
             size = math.ceil(state.max_hp * row.amount / 100)
-            size = min(size, state.wounds if row.does == "mend" else state.hp - 1)
+            size = min(size, state.mendable if row.does == "mend" else state.hp - 1)
             if size > 0:
                 kind = "heal" if row.does == "mend" else "damage"
                 sim.emit("effect_applied", {"kind": kind, "amount": size, "source": "talent", "reason": name})
