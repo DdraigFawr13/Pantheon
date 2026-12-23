@@ -448,6 +448,14 @@ def test_only_what_would_work_is_offered() -> None:
     assert both <= {t.id for t in NINE.values() if own_talents.fits(sim.state, DATA, t, [])}
 
 
+def test_a_path_that_a_skill_on_offer_starts_counts() -> None:
+    """The one Talent offer comes before the first skill is picked, so a carried path alone would never do."""
+    sim = awake()
+    on_offer = [s for s in DATA.skills if s.id in ("heat_burst", "rime_dart")]
+    got = {t.id for t in NINE.values() if own_talents.fits(sim.state, DATA, t, on_offer)}
+    assert {"head_start", "learn_from_misses", "carry_over", "shared_power", "empty_reserves"} <= got
+
+
 def test_a_character_of_the_old_rules_is_never_offered_one() -> None:
     sim = awake("heat_burst", "rime_dart", "molten_blade")
     sim.state.ruleset = "classes"

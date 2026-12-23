@@ -20,6 +20,7 @@ from dataclasses import dataclass, replace
 import balance_kits as kits
 import balance_sim as bench
 from kit_base import first
+from own_kits import KITS as OWN_KITS
 
 from pantheon.engine import own_paths, own_talents, talent_days, talents
 from pantheon.engine.timeline import Rules, Simulation
@@ -82,6 +83,28 @@ ROWS = (
     Row("two_rivers", "Mind", "runs by itself, with Mind and Death awake", pair=("mind", "death")),
     Row("party_tricks", "Mind", "holds the first foe that shows a heavy blow"),
 )
+# MP3.S13: of every kit each was tried on, the one it adds most to first, and one that shows its other side.
+_OWN = (
+    ("head_start", "A magnet, alone", "runs by itself"),
+    ("head_start", "The hour", "runs by itself"),
+    ("learn_from_misses", "Life that spills over", "runs by itself"),
+    ("empty_reserves", "Verses and a held note", "runs by itself; the kit does not play around it"),
+    ("empty_reserves", "Frenzy", "the same"),
+    ("carry_over", "A magnet, alone", "as if a step was held at the end of every fight before"),
+    ("heal_instead", "On the edge", "called on once a quarter of the HP is gone"),
+    ("heal_instead", "A note you hold", "the same"),
+    ("spend_early", "A moving tide", "its price: every fight starts with 1 less, and no check is counted"),
+    ("free_combination", "Overgrown Beast", "runs by itself; mana does not run out in one fight"),
+    ("repeat_combination", "Overgrown Beast", "called on the first time the skill is still waiting"),
+    ("repeat_combination", "Blinding Gust", "the same, though the kit would do better to attack"),
+)
+_SHARED = ("shared_power", "A magnet, alone", "runs by itself, with Icicle for the kit's own attack")
+ROWS += (
+    *(Row(None, kit, "no Talent", own=True) for kit in dict.fromkeys(kit for _, kit, _ in _OWN)),
+    *(Row(talent, kit, says, own=True) for talent, kit, says in _OWN),
+    Row(None, _SHARED[1], "no Talent", own=True, other="rime_dart"),
+    Row(*_SHARED, own=True, other="rime_dart"),
+)
 
 
 def policy_of(row: Row) -> Policy:
@@ -143,7 +166,7 @@ def own_policy(kit: kits.Kit, other: str) -> Policy:
 
 
 def _own_kit(row: Row) -> kits.Kit:
-    kit = next(k for k in kits.OWN_KITS if k.name == row.kit)
+    kit = next(k for k in OWN_KITS if k.name == row.kit)
     more = (row.other,) if row.other else ()
     return replace(kit, skills=(*kit.skills, *more), policy=own_policy(kit, row.other))
 
@@ -193,6 +216,10 @@ def _name(names: dict[str, str], row: Row) -> str:
     return names[row.talent] + (f" ({' and '.join(a.capitalize() for a in row.pair)})" if row.pair else "")
 
 
+def _played(skills: dict[str, str], row: Row) -> str:
+    return row.kit + (f", {skills[row.other]}" if row.other else "")
+
+
 def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     work = [(rules, row, runs) for row in ROWS]
     if jobs > 1:
@@ -200,11 +227,12 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
             got = list(pool.map(_measure, work))
     else:
         got = [_measure(w) for w in work]
-    base = {row.kit: g for row, g in zip(ROWS, got, strict=True) if row.talent is None}
-    gain = [g["all"] - base[row.kit]["all"] for row, g in zip(ROWS, got, strict=True)]
+    base = {(row.kit, row.other): g for row, g in zip(ROWS, got, strict=True) if row.talent is None}
+    gain = [g["all"] - base[row.kit, row.other]["all"] for row, g in zip(ROWS, got, strict=True)]
     best = max(n for row, n in zip(ROWS, gain, strict=True) if row.older)
     assert rules.data.talents is not None
     names = {t.id: t.name for t in rules.data.talents.talents}
+    skills = {s.id: s.name for s in rules.data.skills}
     lines = [
         f"# Fight Talents, {date}",
         "",
@@ -222,7 +250,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     for row, g, n in zip(ROWS, got, gain, strict=True):
         says = verdict(n, best) if row.talent and not row.older else ""
         lines.append(
-            f"| {_name(names, row)}{' (older)' if row.older else ''} | {row.kit} | "
+            f"| {_name(names, row)}{' (older)' if row.older else ''} | {_played(skills, row)} | "
             + " | ".join(f"{g[s.id]:.0%}" for s in FIGHTS)
             + f" | {g['all']:.1%} | {n:+.1%} | {g['hp']:.0%} | {says} |"
         )
@@ -233,7 +261,11 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
         "",
         "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
         "",
-        *(f"- {_name(names, row)}: {row.says}." for row in ROWS if row.talent and not row.older),
+        *(
+            f"- {_name(names, row)}{f' ({row.kit})' if row.own else ''}: {row.says}."
+            for row in ROWS
+            if row.talent and not row.older
+        ),
     ]
     return "\n".join(lines) + "\n"
 

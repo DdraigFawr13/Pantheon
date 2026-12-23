@@ -49,7 +49,9 @@ def _step(sim: Simulation, row: OwnThing, steps: int, foe: Foe | None, start: bo
 
 
 def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skill]) -> bool:
-    """Whether one of these Talents would do something for the character now; any other kind does not ask."""
+    """Whether one of these Talents would do something for the character; any other kind does not ask. As for
+    every Talent (D-197), `skills` are those held and those on open offers, so a path that one of them starts
+    counts as carried: the only offer comes before the first skill is picked."""
     kind = chosen.kind
     if kind not in (*STEPS, *JOINS, "own_empty", "own_heal", "own_early"):
         return True
@@ -57,18 +59,22 @@ def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skil
         return False
     if kind in JOINS:
         return any(all(a in state.affinities for a in s.affinities) for s in own_paths.joined_skills(data))
-    up = list(own.running(state, data).values())
-    if kind == "own_empty":
-        return any(t.stock is not None for t in up)
-    if kind == "own_heal":
-        return any(type(own.RULES[t.id]).extra_hits is not Path.extra_hits for t in up)
-    if kind == "own_early":
-        return _first_step(state, data) is not None
-    row = _mine(state, data, start=kind in ("own_start", "own_carry"))
-    if row is None or kind != "own_from_any":
-        return row is not None
-    others = [s for s in skills if s.form in _ATTACKS and any(a != row.affinity for a in s.affinities)]
-    return bool(others) and not own.RULES[row.id].any_hit
+    near, up = {s.id for s in skills}, own.running(state, data)
+    rows = [t for t in data.own_things if t.id in own.RULES and (t.id in up or near & set(t.skills))]
+    match kind:
+        case "own_empty":
+            return any(t.stock is not None for t in rows)
+        case "own_heal":
+            return any(type(own.RULES[t.id]).extra_hits is not Path.extra_hits for t in rows)
+        case "own_early":
+            return any(own.RULES[t.id].starts(state, data, t) > 0 for t in rows)
+        case "own_start" | "own_carry":
+            return any(t.step == "any" for t in rows)
+        case "own_on_miss":
+            return any(t.step for t in rows)
+    attacks = [s for s in skills if s.form in _ATTACKS]
+    steps = [t for t in rows if t.step and not own.RULES[t.id].any_hit]
+    return any(a != t.affinity for t in steps for s in attacks for a in s.affinities)
 
 
 # A fight's start and end ------------------------------------------------------------------------------------

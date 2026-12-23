@@ -331,7 +331,7 @@ One draft PR each, in a fresh thread. Each moves `RULES_VERSION`, updates HANDOF
 | **MP3.S10** | Spirit and Space | 8 | S2 |
 | **MP3.S11** | Joined skills: how they are learned, and the first 19 | 19 | S3 to S10 |
 | **MP3.S12** | The other 20 joined skills | 20 | S11 |
-| **MP3.S13** | The nine Talents | | S11 |
+| **MP3.S13** | The nine Talents (built 2026-12-23) | | S11 |
 | **MP2.S12** | The ground, with the two joined skills that use it | | S11 |
 
 **Side by side.** S2 alone. Then S3 to S10 in any order, two at a time: each needs only S2 and works in its own affinity files. The order given puts the live characters' affinities first: S3 with S4, S5 with S6, S7 with S8, S9 with S10. S11 alone. Then S12, S13 and MP2.S12, two at a time (S12 and S13 both read S11's joined code but change different files). Two, not three, because each PR moves `RULES_VERSION` and HANDOFF and the later one of a pair merges `main` and runs its checks and kits again. S6 reads `meals` across fights and S10 changes who can be reached, so each of those checks the other pair's worst cases if it merges second.
