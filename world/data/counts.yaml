@@ -14,5 +14,7 @@ dawn: {name: Light, one: light, max: 3, start: 1}
 heat: {name: Heat, one: heat, max: 3, start: 1}
 dread: {name: Dread, one: dread, max: 3, start: 1}
 verse: {name: Verses, one: verse, max: 3, start: 1}
+# MP2.S10 (D-198): once Gather Scars is up, a blow that hurts leaves one; Avenge Scars spends them.
+scar: {name: Scars, one: scar, max: 3, start: 1}
 # MP3.S1 (D-199): Wind's own thing (own_things.yaml); moving builds it, so no fight starts with any.
 momentum: {name: Momentum, one: momentum, max: 3}

@@ -172,12 +172,12 @@ Older decisions, reports and specs use the old names. Skills not built yet have 
 | `pass_the_debt` | Pass It On | Pass the Debt |
 | `exile` | Away With You | Exile |
 | `strike_the_fallen` | Welcome Back | Strike the Fallen |
-| `spread_the_pain` (not built) | Bank the Hurt | Spread the Pain |
-| `turn_back_time` (not built) | Take It Back | Turn Back Time |
-| `take_their_pain` (not built) | Give It Here | Take Their Pain |
-| `ease_the_pain` (not built) | Set It Down | Ease the Pain |
-| `gather_scars` (not built) | Keep Count | Gather Scars |
-| `avenge_scars` (not built) | Settle Up | Avenge Scars |
+| `spread_the_pain` | Bank the Hurt | Spread the Pain |
+| `turn_back_time` | Take It Back | Turn Back Time |
+| `take_their_pain` | Give It Here | Take Their Pain |
+| `ease_the_pain` | Set It Down | Ease the Pain |
+| `gather_scars` | Keep Count | Gather Scars |
+| `avenge_scars` | Settle Up | Avenge Scars |
 | `lightning_rod` (not built) | Set a Rod | Lightning Rod |
 | `blow_up_the_rod` (not built) | Overload the Rod | Blow Up the Rod |
 | `stone_golem` (not built) | Rough Shape | Stone Golem |

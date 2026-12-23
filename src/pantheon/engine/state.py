@@ -551,6 +551,10 @@ class Fight(BaseModel):
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
     tie: Tie | None = None  # Foes that share what befalls them (MP2.S8).
+    harm: list[int] = Field(default_factory=list)  # Held HP, by the exchange it is due at (MP2.S10).
+    lost_now: int = 0  # HP this exchange has cost so far, by any means.
+    lost_last: int = 0  # What the exchange before cost, for an `undo`.
+    undone: bool = False  # Its one use this fight is spent.
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
 
     @property
@@ -1105,6 +1109,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "effect_applied":
             if payload["kind"] == "damage":
                 state.wounds += payload["amount"]
+                if state.fight is not None:
+                    state.fight.lost_now += payload["amount"]
             else:
                 state.wounds -= payload["amount"]
                 state.downed = False
@@ -1372,6 +1378,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "tie_changed":
             assert state.fight is not None
             state.fight.tie = Tie(**payload["tie"])
+        case "harm_changed":
+            assert state.fight is not None
+            state.fight.harm = list(payload["parts"])
+        case "turn_undone":
+            assert state.fight is not None
+            state.fight.undone = True
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
@@ -1421,6 +1433,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.cooldowns = {k: v - 1 for k, v in state.cooldowns.items() if v > 1}
             if state.fight is not None:
                 state.fight.exchange += 1
+                state.fight.lost_last, state.fight.lost_now = state.fight.lost_now, 0
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
                 talent = payload.get("talent", {})  # The new Talent kinds' fight marks (D-156).
                 state.fight.streak = talent.get("streak", state.fight.streak)

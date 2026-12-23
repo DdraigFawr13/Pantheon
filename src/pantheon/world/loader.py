@@ -584,6 +584,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         problems += _answer_problems(data, effect) + _later_problems(effect)
+        problems += _hold_problems(effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -697,6 +698,20 @@ def _later_problems(effect: Effect) -> list[str]:
         problems.append(f"effect {effect.id}: a pass_debt adds 1 hit or more")
     if effect.kind == "away" and not _at_least(n.get("exchanges"), 1):
         problems.append(f"effect {effect.id}: an away lasts 1 exchange or more")
+    return problems
+
+
+def _hold_problems(effect: Effect) -> list[str]:
+    """A `hold` spreads its harm over 1 turn or more, an `ease` takes 1 to 100 percent, and a `charge` that
+    waits for something waits for a blow that hurts (MP2.S10, D-198)."""
+    n, problems = effect.params, []
+    if effect.kind == "hold" and not _at_least(n.get("turns"), 1):
+        problems.append(f"effect {effect.id}: a hold spreads its harm over 1 turn or more")
+    percent = n.get("percent")
+    if effect.kind == "ease" and not (isinstance(percent, int) and 1 <= percent <= 100):
+        problems.append(f"effect {effect.id}: an ease takes 1 to 100 percent")
+    if effect.kind == "charge" and n.get("on", "hurt") != "hurt":
+        problems.append(f"effect {effect.id}: a charge builds when cast, or on: hurt")
     return problems
 
 

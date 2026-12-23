@@ -237,6 +237,9 @@ EffectKind = Literal[
     "hasten",
     "pass_debt",
     "away",
+    "hold",
+    "ease",
+    "undo",
     "own",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied")
