@@ -325,6 +325,69 @@ def _brimming(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [*([fill] if mode == "fight" and _resting(sim) else []), _hit(sim, stat, "lifesear")]
 
 
+def _answering(attack: str, guard: str, heavy: str | None = None) -> Callable[..., list[Move]]:
+    """`guard` for a heavy blow, `attack` between; `heavy` is the attack for a foe about to land one instead,
+    if it is the only foe that is (MP2.S8, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        showing = [f for f in fight.standing if f.intent == "heavy" and not is_held(f)]
+        warding: Move = _guard(stat, guard) if guard != "guard" else {"move": "guard", "stat": stat}
+        if mode == "defend":
+            return [warding]
+        if heavy is not None and showing and (mode == "offense" or len(showing) == 1):
+            return [{**_hit(sim, stat, heavy), "target": showing[0].id}]
+        if mode == "fight" and showing:
+            return [warding]
+        return [_hit(sim, stat, attack)]
+
+    return moves
+
+
+def _champion(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Both answers when a blow they meet is coming; the attack while nothing is."""
+    if mode == "defend":
+        return [_guard(stat, "perfect_parry"), _guard(stat, "heavy_parry")]
+    if mode == "offense" or _resting(sim):
+        return [_hit(sim, stat, "glare")]
+    seen = [_guard(stat, "heavy_parry")] if _heavy(sim) else []
+    return [*([_guard(stat, "perfect_parry")]), *seen, _hit(sim, stat, "glare")]
+
+
+def _chess_player(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    fight = sim.state.fight
+    assert fight is not None
+    look = _guard(stat, "think_ahead")
+    if mode == "defend":
+        return [look]
+    if mode == "fight" and _heavy(sim):
+        return [look, {"move": "guard", "stat": stat}]
+    open_ = next((f for f in fight.standing if f.intent == "guard"), _first(sim))
+    return [{**_hit(sim, stat, "read_the_guard"), "target": open_.id}]
+
+
+def _tying(
+    attack: str, tie: str, ward: str | None = None, alone: str | None = None
+) -> Callable[..., list[Move]]:
+    """`tie` while two foes or more stand and none are tied, and the ward for a heavy blow; `attack` between,
+    or `alone` on a foe with no other beside it (MP2.S8, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        warding: list[Move] = [_guard(stat, ward)] if ward else [{"move": "guard", "stat": stat}]
+        if mode == "defend":
+            return warding
+        found = warding if mode == "fight" and _heavy(sim) else []
+        if len(fight.standing) > 1 and not effects.tied(fight):
+            found = [*found, _hit(sim, stat, tie)]
+        last = alone if alone is not None and len(fight.standing) == 1 else attack
+        return [*found, _hit(sim, stat, last)]
+
+    return moves
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -659,6 +722,41 @@ KITS = (
         _shelled("grave_chill", "gather_bones"),
         "Gather Bones for a heavy blow, or if none is up while no foe strikes, then Grave Chill",
         stat="resolve"),
+    # MP2.S8 (D-198): answering a move, and tied foes.
+    Kit("Circuit-breaker", "storm", ("interrupt", "counter_shock"),
+        _answering("interrupt", "guard", "counter_shock"),
+        "Interrupt, Counter Shock on a foe about to land a heavy blow, and a plain guard when two are",
+        stat="agility"),
+    Kit("Circuit-breaker, Common", "storm", ("interrupt",),
+        _answering("interrupt", "guard", "interrupt"),
+        "Interrupt, on a foe about to land a heavy blow first, and a plain guard when two are",
+        stat="agility"),
+    Kit("Champion", "light", ("glare", "heavy_parry", "perfect_parry"), _champion,
+        "Perfect Parry whenever it is ready and a foe strikes, Heavy Parry for a heavy blow, Glare between",
+        stat="resolve"),
+    Kit("Champion, Common", "light", ("glare", "heavy_parry"), _answering("glare", "heavy_parry"),
+        "Glare, and Heavy Parry for a heavy blow", stat="resolve"),
+    Kit("Chess-player", "mind", ("read_the_guard", "think_ahead"), _chess_player,
+        "Read the Guard, on a foe that guards first, and Think Ahead or a plain guard for a heavy blow"),
+    Kit("Knot-maker", "binding", ("tie_together", "tie_them_all", "debt_ward"),
+        _tying("tie_together", "tie_them_all", "debt_ward"),
+        "Tie Them All while no foes are tied, then Tie Together, and Returned in Kind for a heavy blow"),
+    Kit("Knot-maker, Common", "binding", ("tie_together", "debt_ward"),
+        _tying("tie_together", "tie_together", "debt_ward"),
+        "Tie Together over and over, and Returned in Kind for a heavy blow"),
+    Kit("Hive", "mind", ("wrong_friend", "link_minds", "link_all_minds", "foreseen_blow"),
+        _tying("wrong_friend", "link_all_minds", "foreseen_blow"),
+        "Link All Minds while no foes are tied, then Confuse, and Foreseen Blow for a heavy blow"),
+    Kit("Hive, Common", "mind", ("wrong_friend", "link_minds", "foreseen_blow"),
+        _tying("wrong_friend", "link_minds", "foreseen_blow"),
+        "Link Minds while no foes are tied, then Confuse, and Foreseen Blow for a heavy blow"),
+    Kit("Blood-twin", "blood", ("blood_link", "strike_the_link", "thick_blood"),
+        _tying("strike_the_link", "blood_link", "thick_blood", "blood_link"),
+        "Blood Link while no foes are tied and on a foe alone, then Strike the Link, and Thick Blood for a "
+        "heavy blow", stat="vigor"),
+    Kit("Blood-twin, Common", "blood", ("blood_link", "thick_blood"),
+        _tying("blood_link", "blood_link", "thick_blood"),
+        "Blood Link over and over, and Thick Blood for a heavy blow", stat="vigor"),
 )  # fmt: skip
 
 

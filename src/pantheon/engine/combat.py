@@ -51,7 +51,7 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
-from pantheon.engine.state import HP_PER_VIGOR, STATS, WON, Fight, Foe, GameState, Grudge
+from pantheon.engine.state import HP_PER_VIGOR, STATS, WON, Fight, Foe, GameState, Grudge, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -206,27 +206,32 @@ def move_terms(
 
 
 def _blow_percent(sim: Simulation, foe: Foe) -> int:
-    table = sim.rules.data.combat
+    return blow_percent(sim.state, sim.rules.data, foe)
+
+
+def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
+    """What the foe's shown blow costs, in percent of max HP, before the character's own block."""
+    table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
-    if intent.damage_percent == 0 or has_effect(sim.rules.data, foe, "no_blow"):  # Held, frightened, asleep.
+    if intent.damage_percent == 0 or has_effect(data, foe, "no_blow"):  # Held, frightened, asleep.
         return 0
-    gap = foe.tier - sim.state.tier
+    gap = foe.tier - state.tier
     percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
     percent = percent * table.threats[foe.threat].damage_percent // 100  # Minions hit softer (D-080 (2)).
-    trait = trait_of(sim.state, sim.rules.data)
-    fight = sim.state.fight
+    trait = trait_of(state, data)
+    fight = state.fight
     if trait and fight and fight.cursed == foe.id:
         percent = max(0, percent - trait.curse_damage_percent)  # Malediction: the cursed foe's blows weaken.
-    armour = sim.rules.data.item_of(sim.state.equipped.get("armour", ""))
+    armour = data.item_of(state.equipped.get("armour", ""))
     if armour is not None:
-        block = armour.block_percent + boon_growth(sim.state, sim.rules.data, armour.id)
+        block = armour.block_percent + boon_growth(state, data, armour.id)
         percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
     if fight and fight.wall:
         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
     if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
         percent = max(0, percent - sum(n for _, n in effects.bonus_of(fight, "defence")))
-    percent = max(0, percent - blow_cut(sim.rules.data, foe))
-    if has_effect(sim.rules.data, foe, "half_blow"):
+    percent = max(0, percent - blow_cut(data, foe))
+    if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
     return percent
 
@@ -327,11 +332,13 @@ def _end_exchange(
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
+    begun = len(sim.events)
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     if not ended:
         effects.stance_strikers(sim, [f for f in hitters if f.hits_left])
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
+    effects.share(sim, begun)  # What the character's effects just put on a tied foe (MP2.S8).
     dropped += effects.summoned(sim) if not ended else 0
     if not ended:
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
@@ -569,9 +576,32 @@ def would_spend(
     """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
-    plus = effects.extra_hits(acts, effects.facts(data, foe))
+    plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
     _, shed, spends = _spends(state, data, foe, skill, acts, hits, plus)
     return shed, spends
+
+
+def would_pull(
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None
+) -> tuple[list[Foe], Tie | None]:
+    """For the preview: the foes a success on this one also costs 1 hit, through a tie, and the tie the
+    skill puts on (MP2.S8)."""
+    assert state.fight is not None
+    acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
+    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
+    made = effects.knot(state.fight, foe, acts)
+    tie = made or state.fight.tie
+    pulls = effects.pulled(state.fight, tie, [foe.id] if hits else [])
+    return pulls, made
+
+
+def would_answer(state: GameState, data: GameData, skill: Skill) -> tuple[bool, Foe | None]:
+    """For the preview: whether the skill answers a blow, and the foe it would meet now (MP2.S8)."""
+    a = next((a for a in effects.active(state, data, skill) if a.kind == "answer"), None)
+    if a is None or state.fight is None:
+        return False, None
+    landing = [f for f in state.fight.standing if blow_percent(state, data, f) > 0]
+    return True, effects.answering(data, a, landing)
 
 
 def _attack(
@@ -585,7 +615,9 @@ def _attack(
     form = skill.form if skill is not None and outcome in CLEAN else None
     size = size_of(state, data, skill.id) if skill is not None and form else {}
     acts = effects.active(state, data, skill) if form in effects.HIT_FORMS else []
-    seen = effects.facts(data, foe)  # What the signatures' `when` read, before this hit changes the foe.
+    begun = len(sim.events)
+    # What the signatures' `when` read, before this hit changes the foe.
+    seen = effects.facts(data, foe, state.fight)
     plus = effects.extra_hits(acts, seen)
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
@@ -600,10 +632,12 @@ def _attack(
                 melted.append(effects.spend(sim, *s))
                 plus += s.spent
         melted += effects.run_dry(sim) if base else []
+    tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
+    knot = state.fight.tie
     hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
-    words = [*melted, _taken(foe.name, hits, left, why)]
+    words = [*melted, *tying, _taken(foe.name, hits, left, why)]
     words += effects.drain(sim, acts, seen, hits)
     if outcome is Outcome.TRIUMPH and spare and not left:
         carried, carry_words = _carry(
@@ -648,6 +682,12 @@ def _attack(
             dropped += 1 if got and not other.hits_left else 0
             words.append(_taken(other.name, got, other.hits_left, f" from {a.effect.name}{why_chain}"))
         effects.story_line(sim, skill, acts)
+    if outcome in CLEAN and knot is not None:
+        taking = [p["foe"] for t, p in sim.events[begun:] if t == "foe_hit"]
+        for other in effects.pulled(state.fight, knot, taking):  # No guard helps against it.
+            got, _, _ = _land(sim, other, 1, None, {"source": "tie", "tag": knot.name})
+            dropped += 1 if got and not other.hits_left else 0
+            words.append(_taken(other.name, got, other.hits_left, f" through {knot.name}"))
     return words, hits, left, dropped, struck
 
 
@@ -704,7 +744,7 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
         sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": size["sense_bonus"]})
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
     extra = bolt_targets(state.fight, foe.id, extra_count(state, data, skill))  # An extra_target Talent.
-    seen = effects.facts(data, foe)
+    seen = effects.facts(data, foe, state.fight)
     if foe.id in state.fight.held_last:
         said = [apply_condition(sim, foe, HELD, size["condition_exchanges"]) or ""]
     else:
@@ -728,6 +768,7 @@ def resolve_exchange(
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197)."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
+    begun = len(sim.events)
     acting = list(state.fight.standing)
     words: list[str] = []
     hits, left, block = 0, 0, 0
@@ -775,6 +816,8 @@ def resolve_exchange(
     if skill is not None and outcome in CLEAN and ended is None:
         words += ally_parts.apply(sim, skill)  # Before a Surge's early return: up at once (D-181).
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
+    words += effects.share(sim, begun)  # Before the blows: a held foe's tied one is held too (MP2.S8).
+    begun = len(sim.events)
     if ended is None:
         strayed = effects.stray(sim, [f for f in acting if _blow_percent(sim, f) > 0])
         words += [f"{f.name}'s blow strays." for f in strayed]
@@ -785,11 +828,13 @@ def resolve_exchange(
         said, second = effects.on_cast(
             sim, skill, outcome, effects.active(state, sim.rules.data, skill), hitters, state.fight.extra_move
         )
-        words += said
+        words += said + _foresee_all(sim, effects.active(state, sim.rules.data, skill))
         if second:  # A Surge: the second move comes before the foes' blows (D-102).
             return _first_of_two(sim, words, hits, left)
     if turned_skill is not None and outcome is not None and ended is None:
         words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
+        if outcome in CLEAN and turned_skill.form in talent_moves.GUARDS:
+            words += _foresee_all(sim, effects.active(state, sim.rules.data, turned_skill))
         hitters = [f for f in hitters if _blow_percent(sim, f) > 0]
     if act == "release" and ended is None and state.fight.standing:  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
@@ -805,6 +850,12 @@ def resolve_exchange(
         sim.emit("extra_move_granted", first)
         return _first_of_two(sim, words, hits, left)
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
+    met = effects.answer(sim, hitters)  # Before anything else meets a blow (MP2.S8).
+    for foe, name, lost in met:
+        acting = [f for f in acting if f is not foe]
+        hitters = [f for f in hitters if f is not foe]
+        dropped += 0 if foe.hits_left else 1
+        words.append(f"{name}: {foe.name}'s blow lands on nothing. {_taken(foe.name, lost, foe.hits_left)}")
     slip = effects.slipping(state.fight)
     if slip and hitters:
         block = 100
@@ -846,7 +897,7 @@ def resolve_exchange(
         words.append("None of it reaches the character.")
     else:
         words.append("No blow lands on the character." if drawn else "No blow lands.")
-    if act == "turn" and outcome in CLEAN and turned is not None:
+    if act == "turn" and outcome in CLEAN and turned is not None and turned.hits_left:
         words.append(talent_moves.turn_blow(sim, turned))
         dropped += 0 if turned.hits_left else 1
     momentum = next_momentum(
@@ -864,11 +915,12 @@ def resolve_exchange(
         outcome in CLEAN,
         move == "guard"
         and ended is None
-        and bool(hitters)
+        and bool(hitters or met)
         and not damage
         and not soaked,  # A shell that took a blow is no full stop.
         move == "attack" and bool(dropped) and paying,
     )
+    words += effects.share(sim, begun)
     before = len(sim.events)
     marked = effects.strikers_tag(effects.stance_of(state.fight))
     regrown = _end_exchange(
@@ -892,7 +944,7 @@ def resolve_exchange(
     words += [
         f"{p['name']} is {p['condition']}."
         for t, p in sim.events[before:]
-        if marked and t == "condition_applied" and p.get("tag") == marked
+        if t == "condition_applied" and (p.get("tied") or (marked and p.get("tag") == marked))
     ]
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
@@ -987,14 +1039,29 @@ def _draw_ahead(sim: Simulation, foe: Foe, count: int, last: str | None = None) 
 
 def see_ahead(sim: Simulation) -> None:
     """Far Eye (`foresight`, D-197): each foe's next moves are drawn as far ahead as the Talent sees."""
-    ahead = talent_moves.foresight(sim)
+    _fill_ahead(sim, talent_moves.foresight(sim), "intents_seen")
+
+
+def _fill_ahead(sim: Simulation, ahead: int, event: str, **more: Any) -> None:
+    """Draw each foe's moves up to `ahead` of its shown one; those already seen stay as they are."""
     fight = sim.state.fight
     for foe in fight.standing if fight is not None and ahead else []:
         missing = ahead - len(foe.intent_queue)
         if missing > 0:
             last = foe.intent_queue[-1] if foe.intent_queue else foe.intent
             drawn = [*foe.intent_queue, *_draw_ahead(sim, foe, missing, last)]
-            sim.emit("intents_seen", {"foe": foe.id, "name": foe.name, "intents": drawn})
+            sim.emit(event, {"foe": foe.id, "name": foe.name, "intents": drawn, **more})
+
+
+def _foresee_all(sim: Simulation, acts: list[effects.Active]) -> list[str]:
+    """A cast's `foresee`: every foe's next moves show, as in a scouted fight (MP2.S8). Returns the words."""
+    data, words = sim.rules.data, []
+    for a in [a for a in acts if a.kind == "foresee"]:
+        _fill_ahead(sim, int(a.params["intents"]), "intents_scouted", by=a.effect.name)
+        for foe in sim.state.fight.standing if sim.state.fight is not None else []:
+            shown = ", then ".join(intent_label(data, i, foe.kind) for i in foe.intent_queue)
+            words.append(f"{foe.name} will show {shown}.")
+    return words
 
 
 def scouted(sim: Simulation) -> None:

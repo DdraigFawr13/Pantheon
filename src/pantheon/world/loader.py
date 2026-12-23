@@ -21,6 +21,7 @@ from pantheon.world.schemas import (
     ACTS,
     ANY_PURPOSE,
     EFFECT_WHEN,
+    TIE_SHARES,
     FORMS,
     PRICES,
     RIDER_ADDS,
@@ -549,6 +550,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
         if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
+        problems += _answer_problems(data, effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -619,6 +621,33 @@ def _shell_problems(data: GameData, effect: Effect) -> list[str]:
         if not (known and isinstance(lasts, int) and lasts >= 1):
             problems.append(f"effect {effect.id}: a burst names a known condition and its exchanges")
     return problems
+
+
+def _answer_problems(data: GameData, effect: Effect) -> list[str]:
+    """An `answer` and a `foe_intent` test name a blow a foe can show, a `foresee` looks 1 move ahead or more,
+    and a `tie` holds 2 foes or more and shares something (MP2.S8, D-198)."""
+    n, problems = effect.params, []
+    blows = [i.id for i in data.combat.intents if i.damage_percent]
+    when = n.get("when")
+    if isinstance(when, dict) and "foe_intent" in when and when["foe_intent"] not in blows:
+        problems.append(f"effect {effect.id}: foe_intent is one of {blows}")
+    if effect.kind == "answer":
+        if n.get("intent") not in [*blows, "any"]:
+            problems.append(f"effect {effect.id}: an answer meets one of {[*blows, 'any']}")
+        if not _at_least(n.get("hits"), 1):
+            problems.append(f"effect {effect.id}: an answer costs the foe 1 hit or more")
+    if effect.kind == "foresee" and not _at_least(n.get("intents"), 1):
+        problems.append(f"effect {effect.id}: a foresee shows 1 move or more")
+    if effect.kind == "tie":
+        if not _at_least(n.get("foes"), 2):
+            problems.append(f"effect {effect.id}: a tie holds 2 foes or more")
+        if n.get("shares") not in TIE_SHARES:
+            problems.append(f"effect {effect.id}: a tie shares one of {list(TIE_SHARES)}")
+    return problems
+
+
+def _at_least(value: object, least: int) -> bool:
+    return isinstance(value, int) and value >= least
 
 
 def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:

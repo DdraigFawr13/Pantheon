@@ -100,6 +100,9 @@ MP = {
     "wickskin", "gutter", "raise_the_lamp", "hold_your_breath", "strike_up", "go_light",
     # MP2.S7 (D-198): spare health.
     "rimecoat", "shed_ice", "layer_on", "burst_the_buckles", "new_bark", "overfull", "gather_bones", "rattle",
+    # MP2.S8 (D-198): answering a move, and ties.
+    "interrupt", "counter_shock", "heavy_parry", "perfect_parry", "read_the_guard", "think_ahead",
+    "tie_together", "tie_them_all", "link_minds", "link_all_minds", "blood_link", "strike_the_link",
 }  # fmt: skip
 
 # D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.

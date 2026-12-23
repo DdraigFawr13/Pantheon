@@ -9,7 +9,8 @@ above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdri
 `charge`, which builds a count up in a fight, and `release`, which spends it (`counts.yaml`); MP.S2 adds
 `stance`, a lasting way of fighting, one at a time; MP2.S6 (D-198) lets one mark who strikes, cost or give
 back HP, bar healing, or climb. MP2.S7 adds `shell`, spare health that blows take first, and `shed`, which
-throws it off for more hits.
+throws it off for more hits. MP2.S8 adds `answer`, which meets a blow a foe shows, `foresee`, which shows
+their next moves, and `tie`, which makes foes share hits or conditions.
 """
 
 from __future__ import annotations
@@ -18,8 +19,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from pantheon.engine.magic import apply_condition, size_of
-from pantheon.engine.state import Fight, Foe, GameState, SelfEffect, Shell
+from pantheon.engine.magic import apply_condition, has_effect, size_of
+from pantheon.engine.state import Fight, Foe, GameState, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, Effect, GameData, Skill, StanceSide
@@ -55,6 +56,9 @@ BUILT = frozenset(
         "stance",
         "shell",
         "shed",
+        "answer",
+        "foresee",
+        "tie",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
@@ -70,17 +74,18 @@ SELF_KINDS = (
     "trigger",
     "field",
     "summon",
+    "answer",
 )  # Timed on the character, from `on_cast`.
 WHEN_KINDS = ("condition", "extra_hit", "drain")  # The kinds whose `when` the preview words.
 STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
-    "detonate", "execute", "steal", "release", "shed",
+    "detonate", "execute", "steal", "release", "shed", "tie",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
-    "trigger", "field", "summon", "charge", "stance", "shell",
+    "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
@@ -117,6 +122,8 @@ class Facts:
     guarding: bool
     element: str | None
     left: dict[str, int] = field(default_factory=dict)  # Exchanges left per condition (`detonate`).
+    intent: str | None = None  # The blow it is about to land; None when it shows none, or cannot strike.
+    tied: bool = False  # Tied to another foe that still stands.
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
@@ -154,6 +161,21 @@ def _shell_words(n: dict[str, Any]) -> str:
         *([f"whoever breaks it is {burst['condition']} ({burst['exchanges']})"] if burst else []),
     ]
     return ", ".join(said)
+
+
+def _answer_words(n: dict[str, Any]) -> str:
+    met = "blow of any kind" if n["intent"] == "any" else f"{n['intent']} blow"
+    return f"the first {met} lands on nothing, and that foe loses {n['hits']} hit{_s(n['hits'])}"
+
+
+def _tie_words(shares: str, foes: int) -> str:
+    """What passes between that many tied foes."""
+    if shares == "hits":
+        return "a clean hit on one costs " + ("the other" if foes == 2 else "each of the others") + " 1 hit"
+    every = "both" if foes == 2 else "all of them"
+    if shares == "bleeding":
+        return f"when one bleeds, {every} bleed"
+    return f"what you put on one goes on {every}"
 
 
 def tag(effect: Effect, params: dict[str, Any]) -> str:
@@ -221,6 +243,13 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: {_shell_words(n)}"
         case "shed":
             return f"{name}: +{n['hits']} hit{_s(n['hits'])} if you throw off your shell"
+        case "answer":
+            return f"{name}: {_answer_words(n)}"
+        case "foresee":
+            return f"{name}: see each foe's next {n['intents']} moves"
+        case "tie":
+            ties = "ties it to the next foe" if n["foes"] == 2 else f"ties up to {n['foes']} foes"
+            return f"{name}: {ties}: {_tie_words(n['shares'], n['foes'])}"
     return f"{name}: story only"
 
 
@@ -272,7 +301,7 @@ def overdrive_cost(state: GameState, data: GameData, skill: Skill | None) -> int
     return math.ceil(state.max_hp * int(found[0].params["hp_percent"]) / 100)
 
 
-def facts(data: GameData, foe: Foe) -> Facts:
+def facts(data: GameData, foe: Foe, fight: Fight | None) -> Facts:
     intent = next(i for i in data.combat.intents if i.id == foe.intent)
     blocked = any(
         left > 0 and (c := data.condition_of(n)) is not None and c.effect in ("no_blow", "no_guard")
@@ -283,6 +312,8 @@ def facts(data: GameData, foe: Foe) -> Facts:
         bool(intent.guards) and not blocked,
         foe.affinity,
         {n: left for n, left in foe.conditions.items() if left > 0},
+        intent.id if intent.damage_percent and not has_effect(data, foe, "no_blow") else None,
+        foe.id in [f.id for f in tied(fight)],
     )
 
 
@@ -293,6 +324,10 @@ def holds(params: dict[str, Any], seen: Facts) -> bool:
         return False
     if "target_guarding" in when and bool(when["target_guarding"]) != seen.guarding:
         return False
+    if "foe_intent" in when and when["foe_intent"] != seen.intent:
+        return False
+    if "target_tied" in when and bool(when["target_tied"]) != seen.tied:
+        return False
     return not ("foe_element" in when and seen.element not in when["foe_element"])
 
 
@@ -301,6 +336,8 @@ def _when_words(params: dict[str, Any]) -> str:
     said = [
         *([f"it is {when['target_has']}"] if "target_has" in when else []),
         *(["it is guarding"] if when.get("target_guarding") else []),
+        *([f"it is about to land a {when['foe_intent']} blow"] if "foe_intent" in when else []),
+        *(["it is tied to another foe"] if when.get("target_tied") else []),
         *([f"it is {' or '.join(when['foe_element'])}"] if "foe_element" in when else []),
     ]
     return f", if {' and '.join(said)}" if said else ""
@@ -363,7 +400,7 @@ def _where(skill: Skill, a: Active) -> str:
         )
     if a.kind in ("field", "summon"):
         return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
-    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed"):
+    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed", "tie"):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -386,6 +423,9 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
             continue
         if a.kind == "shell":
             found += _shell_preview(state, a, _where(skill, a))
+            continue
+        if a.kind == "tie" and state.fight is not None and len(state.fight.standing) < 2:
+            found.append((f"{a.effect.name}: there is no other foe to tie it to", _where(skill, a)))
             continue
         found.append((a.tag, _where(skill, a) + (_when_words(a.params) if a.kind in WHEN_KINDS else "")))
     return found
@@ -469,10 +509,13 @@ def spend(sim: Simulation, by: str, count: str, spent: int) -> str:
 
 
 def chips(data: GameData, fight: Fight) -> list[str]:
-    """What the fight panel shows on the character: a tag for each effect, the shell, then each count."""
+    """What the fight panel shows on the character: a tag for each effect, the shell, the tie, then each
+    count."""
     up = [chip(data, e) for e in fight.self_effects if e.left > 0]
     shell = [f"{fight.shell.name}: {_holds(fight.shell)}"] if fight.shell is not None else []
-    return up + shell + count_chips(data, fight)
+    both = tied(fight)
+    tie = [f"{fight.tie.name}: {_knot(fight.tie, both)}"] if fight.tie is not None and both else []
+    return up + shell + tie + count_chips(data, fight)
 
 
 def count_chips(data: GameData, fight: Fight) -> list[str]:
@@ -623,6 +666,123 @@ def throw_shell(sim: Simulation, a: Active) -> str:
     assert fight is not None and fight.shell is not None
     hits = f"{a.params['hits']} hit{_s(a.params['hits'])}"
     return _set_shell(sim, None, f"{a.effect.name} throws off the {fight.shell.name} shell for {hits} more")
+
+
+# Answers and ties (MP2.S8) ----------------------------------------------------------------------------------
+
+
+def answering(data: GameData, a: Active | SelfEffect, foes: list[Foe]) -> Foe | None:
+    """The foe an `answer` meets: the first of these, in fight order, whose shown blow it matches."""
+    wanted = a.params["intent"]
+    return next(
+        (f for f in foes if (shown := facts(data, f, None).intent) is not None and wanted in ("any", shown)),
+        None,
+    )
+
+
+def answer(sim: Simulation, hitters: list[Foe]) -> list[tuple[Foe, str, int]]:
+    """Before the blows: each `answer` up meets one of the foes whose blow would land. That foe loses the
+    hits, and the caller drops its blow. Returns each foe met, the answer's name and the hits."""
+    fight = sim.state.fight
+    assert fight is not None
+    met: list[tuple[Foe, str, int]] = []
+    for e in [e for e in fight.self_effects if e.kind == "answer" and e.left > 0]:
+        foe = answering(sim.rules.data, e, [f for f in hitters if f not in [m[0] for m in met]])
+        if foe is None:
+            continue
+        hits = min(int(e.params["hits"]), foe.hits_left)
+        met.append((foe, e.name, hits))
+        if hits:
+            sim.emit(
+                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": "answer", "tag": e.name}
+            )
+    return met
+
+
+def tied(fight: Fight | None) -> list[Foe]:
+    """The tied foes still standing; none once fewer than two are."""
+    if fight is None or fight.tie is None:
+        return []
+    found = [f for f in fight.standing if f.id in fight.tie.foes]
+    return found if len(found) > 1 else []
+
+
+def listed(names: list[str]) -> str:
+    """Names as a sentence lists them: "Wolf, Hound and Rat"."""
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+def _knot(tie: Tie, foes: list[Foe]) -> str:
+    return f"{listed([f.name for f in foes])} are tied; {_tie_words(tie.shares, len(foes))}"
+
+
+def knot(fight: Fight, foe: Foe, acts: list[Active]) -> Tie | None:
+    """The tie a clean hit on this foe makes: it and the next standing foes in fight order. None when the
+    skill has none, or no other foe stands."""
+    a = next((a for a in acts if a.kind == "tie"), None)
+    others = [f.id for f in fight.standing if f.id != foe.id][: int(a.params["foes"]) - 1] if a else []
+    if a is None or not others:
+        return None
+    return Tie(
+        effect=a.effect.id,
+        name=a.effect.name,
+        shares=str(a.params["shares"]),
+        foes=[foe.id, *others],
+        passed=fight.tie.passed if fight.tie is not None else 0,  # One an exchange, whichever tie it uses.
+    )
+
+
+def _tie(sim: Simulation, foe: Foe, acts: list[Active]) -> list[str]:
+    """Tie the foe that was hit to the next ones. The new tie replaces the old; one that is up on the same
+    foes stays as it is."""
+    fight = sim.state.fight
+    assert fight is not None
+    new, now = knot(fight, foe, acts), fight.tie
+    if new is None or (now and now.effect == new.effect and {f.id for f in tied(fight)} == set(new.foes)):
+        return []
+    said = f"{new.name}: {_knot(new, [f for f in fight.standing if f.id in new.foes])}"
+    sim.emit("tie_changed", {"tie": new.model_dump(), "tag": said})
+    return [f"{said}."]
+
+
+def _through_hits(acts: list[Active]) -> bool:
+    return any(a.kind == "tie" and a.params["shares"] == "hits" for a in acts)
+
+
+def tie_first(sim: Simulation, foe: Foe, acts: list[Active]) -> list[str]:
+    """A tie that shares hits goes on as the hit lands, so that hit goes through it too; `on_hit` puts on the
+    others, once it is known that the foe still stands."""
+    return _tie(sim, foe, acts) if _through_hits(acts) else []
+
+
+def pulled(fight: Fight, tie: Tie | None, struck: list[str]) -> list[Foe]:
+    """The foes a tie that shares hits costs 1 hit, when these ids took a clean one: every other foe tied to
+    the first of them, fallen or not. None if a hit has gone through a tie in this exchange already."""
+    if tie is None or tie.shares != "hits" or tie.passed == fight.exchange:
+        return []
+    first = next((i for i in struck if i in tie.foes), None)
+    return [f for f in fight.standing if f.id in tie.foes and f.id != first] if first is not None else []
+
+
+def share(sim: Simulation, since: int) -> list[str]:
+    """What the character has put on a tied foe since that event goes on the others tied to it, for the same
+    span, if the tie shares it."""
+    fight, words = sim.state.fight, []
+    foes = {f.id: f for f in tied(fight)}
+    if fight is None or fight.tie is None or fight.tie.shares == "hits":
+        return []
+    for type_, p in sim.events[since:]:
+        if type_ != "condition_applied" or p["foe"] not in foes:
+            continue
+        name, left = str(p["condition"]), int(p["exchanges"])
+        if fight.tie.shares == "bleeding" and name != "bleeding":
+            continue
+        known = sim.rules.data.condition_of(name)
+        said = f"{fight.tie.name}: {known.name if known else name} ({_span(left)})"
+        for other in foes.values():
+            if other.id != p["foe"] and other.conditions.get(name, 0) < left:
+                words.append(apply_condition(sim, other, name, left, tag=said, tied=True) or "")
+    return words
 
 
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
@@ -887,9 +1047,10 @@ def _put(sim: Simulation, foe: Foe, a: Active, condition: str, exchanges: int) -
 
 
 def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Facts) -> list[str]:
-    """After a clean hit's own landing: each `condition` whose `when` held before the hit, then each `spread`
-    of what the target now has to the next foes in fight order. Returns the summary words."""
-    words = []
+    """After a clean hit's own landing: a `tie` goes on, then each `condition` whose `when` held before the
+    hit, then each `spread` of what the target now has to the next foes in fight order. Returns the summary
+    words."""
+    words = _tie(sim, foe, acts) if foe.hits_left and not _through_hits(acts) else []
     for a in acts:  # A detonation uses its condition up (its extra hits landed with the hit).
         if a.kind == "detonate" and _detonation(a, seen) and foe.conditions.get(str(a.params["condition"])):
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": a.params["condition"]})
@@ -1026,14 +1187,15 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 
 
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
-    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow` and `sustain` become timed
-    effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a `stance` is taken, and a
-    `shell` goes up."""
+    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain` and `answer`
+    become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a `stance` is
+    taken, and a `shell` goes up."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
             left = {"slip": "blows", "trigger": "window"}.get(a.kind, "exchanges")
-            _self(sim, skill, a, int(a.params[left]) if left in a.params else FIGHT, dict(a.params))
+            span = 1 if a.kind == "answer" else FIGHT  # An answer is for this exchange's blows.
+            _self(sim, skill, a, int(a.params[left]) if left in a.params else span, dict(a.params))
             words.append(f"{a.tag}.")
         elif a.kind == "cleanse":
             words += _cleanse(sim, skill, a)
@@ -1064,7 +1226,7 @@ def on_cast(
     for a in acts:
         if a.kind == "condition":
             for foe in hitters:
-                if holds(a.params, facts(sim.rules.data, foe)):
+                if holds(a.params, facts(sim.rules.data, foe, sim.state.fight)):
                     words.append(_put(sim, foe, a, str(a.params["condition"]), int(a.params["exchanges"])))
         elif a.kind == "extra_move" and skill.form == "move" and not second:
             sim.emit(
