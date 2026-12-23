@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-22. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-23. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 
@@ -14,11 +14,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 - 2026-12-22 **MF.S6d Written companions merged** (D-184, PR #177): four people written in advance, met by following word of them, with a story of five steps, a choice and an ending; every companion's story now counts turns, not days. `engine/written.py`, `engine/own_story.py`, tests `tests/engine/test_written_companions.py` on made-up people. `world/companions/` is kept from the owner: give only counts. Rules 2026.12.75. Left: the table thread updates to `main`, rereads the narrator prompt and the play skill and republishes the page; the next narrator suite run covers `branch` and the warning, with a made-up person.
 - 2026-12-22 **MP.S2 Stances, Water and Spirit in fights merged** (D-180, PR #184): 12 skills; on the affinity rules a new character may choose Spirit as the second affinity. `engine/effects.py` (`stance`), tests `tests/engine/test_play_types.py`, report `docs/playtests/kits-2026-12-22.md`. Rules 2026.12.74. To try it: Saltborn, affinity rules, Spirit, seed 1 offers Turn the Tide and Let the Bear In. Left: the table thread updates to `main`, rereads the play skill and republishes the page (move box too); the next narrator suite run covers a stance.
-- 2026-12-22 **Blind playtest defects fixed** (D-183): a story hook's description stays with the narrator and the player reads `known`; a settled debt leaves the Character tab; `session tools`, a refused `session finish`, a `cast` with a vow, resting skills and an unlisted rift now say what is what. Rules 2026.12.73. Tests `tests/test_blind_playtest_fixes.py`. Left: the table thread updates to `main` and rereads the narrator prompt and the play skill; the next narrator suite run covers `known`.
 
 ## Next
 
-0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5, S7, S8 (the home, both builds) and S9 (vows) are merged; S6 is in four builds (`docs/specs/companion.md`): all four are merged, so MF is built and its close-out round is next. S10 (time between adventures, D-178) and S11 (past characters, D-179) are merged. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). Now: S1 reasons beside the odds, S2 peaceful wins pay, S3 finish a vow early, a fresh thread each, starting with its form or mock-up. S4 to S10 wait until the owner has played two sittings.
+0. **MF new features** (D-161; gaps and risks in `docs/research/2026-12-22-features-worth-adding.md`): S1 titles for feats, S2 where you left off, S3 bestiary, S4 bounties and rifts, S5 people who remember, S6 companion, S7 grudges, S8 a home, S9 to S11 vows, downtime, past characters. S1 to S5, S7, S8 (the home, both builds) and S9 (vows) are merged; S6 is in four builds (`docs/specs/companion.md`): all four are merged, so MF is built. Its close-out round `milestone-close-mf-1` is on the form inbox (2026-12-23); MF stays open until the owner answers. S10 (time between adventures, D-178) and S11 (past characters, D-179) are merged. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). Now: S1 reasons beside the odds, S2 peaceful wins pay, S3 finish a vow early, a fresh thread each, starting with its form or mock-up. S4 to S10 wait until the owner has played two sittings.
 0. **MP play types for Spirit, Water and Frost** (spec `docs/specs/play-types.md` approved 2026-12-22, D-180, PR #171): 20 skills, three new rules. S1 the count and Frost, S2 stances with Water and Spirit, S3 uses outside fights; a fresh thread each. S1 and S2 are merged; S3 (uses outside fights, and the offer to older characters) is next. Kit policies and patch to copy from: project files `pantheon-plan/tools/play-types/spec/`.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.
@@ -33,6 +32,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
 - Does run `main`'s novel read as a story (`docs/specs/polish-export.md`, M6.S3)? The owner had not read it when M6 closed (2026-12-22). The owner's phone check of the M6 pages is also open.
+- First guesses in the MF features wait for the owner's play: `docs/playtests/ask-after-play.md` (ask after two sittings, not before).
 - D-065's first-guess numbers (training cost, short rest, which profession heals) wait for the owner's playtest.
 
 ## Pages
