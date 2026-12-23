@@ -68,6 +68,7 @@ from pantheon.engine.oaths import (
     rerollable,
     strongest,
 )
+from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_missed, path_name, path_style
 from pantheon.engine.preview import (
     ODDS_MARKER,
@@ -193,6 +194,7 @@ SCREEN_STEPS = frozenset(
         "go",
         "reroll",
         "toll",
+        "early",
         "finish",
         "commit",
         "abandon",
@@ -1268,6 +1270,23 @@ class Session:
         pending.tolled.append(check_id)
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
+
+    def early(self) -> None:
+        """Spend Early: the next check gets a bonus, called for before anything rolls (MP3.S13). It takes no
+        turn, and may come while a preview waits for its `go`."""
+        pending = self.load_pending()
+        if pending is not None and (pending.narration is not None or self.replay(pending).sim.checks):
+            raise SessionError("The dice have rolled; it is called for before the roll.")
+        sim = self.command_sim()
+        try:
+            spend_early(sim)
+        except Rejected as exc:
+            raise SessionError(f"Not now: {exc}.") from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        if pending is not None:
+            self.next_step(pending, self.replay(pending))
 
     def go(self) -> None:
         """The player saw the preview and goes ahead: roll exactly the previewed check."""
@@ -2542,6 +2561,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     steps.add_parser("toll", help="Pay the Toll: buy the failed check with HP before the prose (D-197)")
+    steps.add_parser("early", help="Spend Early: a bonus on the next check, before it rolls (D-199)")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
@@ -2700,6 +2720,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.reroll()
         case "toll":
             session.toll()
+        case "early":
+            session.early()
         case "choose":
             session.choose(args.kind, args.choice)
         case "swear":

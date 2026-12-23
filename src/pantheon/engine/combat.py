@@ -19,6 +19,7 @@ from pantheon.engine import (
     grudges,
     jobs,
     own,
+    own_talents,
     settle,
     talent_moves,
     talents,
@@ -166,6 +167,7 @@ def start_fight(
     )
     effects.ready_counts(sim)
     own.started(sim)
+    own_talents.started(sim)
     see_ahead(sim)
     bestiary.meet(
         sim,
@@ -244,6 +246,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
         percent = max(0, percent - sum(n for _, n in effects.bonus_of(fight, "defence")))
         percent = max(0, percent - own.defence_bonus(state, data) - own.blow_cut(state, data, foe))  # MP3.
+        percent = max(0, percent - own_talents.defence_bonus(state, data))
     percent = max(0, percent - blow_cut(data, foe))
     if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
@@ -437,6 +440,7 @@ def _end_exchange(
             victory_loot(sim)
         companion.fight_over(sim, result)
         fight = state.fight
+        own_talents.fight_ending(sim)
         vows.fight_ending(sim, result)
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
@@ -598,10 +602,12 @@ def _spends(
     acts: list[effects.Active],
     hits: int,
     plus: int,
+    healing: bool = False,
 ) -> tuple[int, effects.Active | None, effects.Active | None, list[effects.Spend]]:
     """The hits a clean hit does with every other bonus counted, a debt passed on too (MP2.S9), and what it
     gives up for more: the shell, to a `shed` (MP2.S7), the body, to a `spend_body` (MP2.S11), then what an
-    `own` (MP3), a `release` or the stance spends (MP.S1, MP.S2)."""
+    `own` (MP3), a `release` or the stance spends (MP.S1, MP.S2). `healing`: the hits the character's own
+    thing adds are healing instead (MP3.S13)."""
     assert state.fight is not None
     mine = skill_affinities(state, data, skill) if skill is not None else []
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
@@ -614,6 +620,9 @@ def _spends(
         thrown += int(given.params["hits"])
     mine_too = own.spending(state, data, foe, skill, acts, thrown)
     room = own.room(state, data, mine_too)
+    if healing:
+        joined = skill.name if skill is not None and skill.joins is not None else None  # Its hit is its own.
+        mine_too = [s if s.by == joined else s._replace(hits=0, heals=s.hits) for s in mine_too]
     mine_too = [*mine_too, *ground.more_hits(state, data, skill, base)]  # MP2.S12.
     thrown += sum(s.hits for s in mine_too)
     return (
@@ -625,13 +634,13 @@ def _spends(
 
 
 def would_spend(
-    state: GameState, data: GameData, foe: Foe, skill: Skill | None
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None, healing: bool = False
 ) -> tuple[effects.Active | None, effects.Active | None, list[effects.Spend]]:
     """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
-    return _spends(state, data, foe, skill, acts, hits, plus)[1:]
+    return _spends(state, data, foe, skill, acts, hits, plus, healing)[1:]
 
 
 def would_pull(
@@ -658,10 +667,10 @@ def would_answer(state: GameState, data: GameData, skill: Skill) -> tuple[bool, 
 
 
 def _attack(
-    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None
+    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None, healing: bool = False
 ) -> tuple[list[str], int, int, int, bool]:
-    """The attack move: hits on the target, then a clean Bolt's or Strike's form. Returns (words, hits, left,
-    dropped, struck)."""
+    """The attack move: hits on the target, then a clean Bolt's or Strike's form. `healing` as in `_spends`.
+    Returns (words, hits, left, dropped, struck)."""
     state, table, data = sim.state, sim.rules.data.combat, sim.rules.data
     assert state.fight is not None
     foe = foe_of(state.fight, target, own.reached(state, data, skill))
@@ -678,7 +687,7 @@ def _attack(
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     given: effects.Active | None = None
     if outcome in CLEAN:
-        base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus)
+        base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus, healing)
         passed = effects.passing(state.fight, acts, base)
         if passed is not None:
             melted.append(effects.pass_on(sim, *passed))
@@ -695,6 +704,7 @@ def _attack(
             elif s.free:
                 melted.append(f"{s.free}.")
             plus += s.hits
+        melted += own_talents.heal_instead(sim, sum(s.heals for s in spends))
         melted += effects.run_dry(sim) if base else []
     tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
     knot = state.fight.tie
@@ -755,7 +765,8 @@ def _attack(
         effects.story_line(sim, skill, acts)
     if outcome in CLEAN:  # What each affinity's own path makes of it, a plain attack too (MP3).
         up, before = len(state.fight.standing), len(sim.events)
-        words += own.after_hit(sim, own.Blow(foe, skill, hits, acts, seen, spends))
+        blow = own.Blow(foe, skill, hits, acts, seen, spends)
+        words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)
         said, felled = ground.after_hit(sim, foe, skill, hits, acts, seen)  # MP2.S12.
@@ -899,7 +910,8 @@ def resolve_exchange(
     dropped, struck, walled = 0, False, False
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
-        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill)
+        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act == "heal")
+        words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
         if act != "open" and outcome not in _LANDED:  # Take the Hit: every blow lands, the target's too.
             acting = [f for f in acting if f.id != target]
         words.append(talent_moves.raise_shade(sim, skill, dropped))
@@ -1319,6 +1331,7 @@ def _die(sim: Simulation) -> None:
     if state.fight is not None:
         companion.fight_over(sim, "reckoning")
         fight = state.fight
+        own_talents.fight_ending(sim)
         vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
         grudges.fight_over(sim, fight, "reckoning")

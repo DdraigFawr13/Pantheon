@@ -38,10 +38,12 @@ def params(state: GameState, data: GameData) -> dict[str, Any]:
 
 
 def free_cast(state: GameState, data: GameData, skill: Skill) -> bool:
-    """`first_cast_free`: the first `casts` skill uses of each fight cost 0. Costless skills use none."""
+    """`first_cast_free` and `join_free`: the first `casts` uses of each fight cost 0. Costless use none."""
     fight = state.fight
-    if fight is None or skill.pool is None or kind(state, data) != "first_cast_free":
+    if fight is None or skill.pool is None or kind(state, data) not in ("first_cast_free", "join_free"):
         return False
+    if kind(state, data) == "join_free" and skill.joins is None:
+        return False  # Free Combination: joined skills only (MP3.S13).
     return fight.free_used < int(params(state, data)["casts"])
 
 
@@ -446,6 +448,46 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "no_waste":
             rule_ = "A failed craft wastes no materials, and a failed gathering still brings one thing home."
             return rule_ + _plus(p, "on crafting and gathering checks")
+        case "own_start":
+            how = "one step" if int(p["steps"]) == 1 else f"{p['steps']} steps"
+            rule_ = f"You start every fight {how} in: a portal open, a seed planted, or already hidden."
+            return rule_ + _plus(p, "on attacks")
+        case "join_free":
+            n = int(p["casts"])
+            first = "first joined skill" if n == 1 else f"first {n} joined skills"
+            rule_ = f"Your {first} each fight cost{'s' if n == 1 else ''} nothing."
+            return rule_ + _plus(p, "on joined skills")
+        case "own_on_miss":
+            return "A failed attack still moves your own thing one step." + _plus(p, "on attacks")
+        case "own_empty":
+            gain = f"gain {p['attack']}"
+            if p["attack"] == p["defence"]:
+                gains = f"your attacks and defence {gain}"
+            else:
+                gains = f"your attacks {gain} and your defence {p['defence']}"
+            return f"While you hold none of your own thing, {gains}. Spending everything is now a plan."
+        case "join_again":
+            n = int(p["uses"])
+            times = {1: "Once a fight", 2: "Twice a fight"}.get(n, f"{n} times a fight")
+            return f"{times}, use a joined skill again without waiting." + _plus(p, "on joined skills")
+        case "own_from_any":
+            return (
+                "Clean hits from your other affinities work your own thing too, "
+                "so a Frost dart can feed your fire." + _plus(p, "on attacks")
+            )
+        case "own_heal":
+            return (
+                "When your own thing would add extra hits, you may take "
+                f"{p['percent']} % healing for each instead." + _plus(p, "on attacks")
+            )
+        case "own_early":
+            return (
+                "Outside a fight, use up the step you would start the next one with, for "
+                f"+{p['bonus']} on one roll."
+            )
+        case "own_carry":
+            rule_ = "One step of what you still hold when a fight ends carries into the next."
+            return rule_ + _plus(p, "on attacks")
     return ""
 
 
@@ -517,6 +559,7 @@ def _named(affinities: list[str], bare: str = "an ") -> str:
 _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "percent": lambda n: f"{n} % more off",
     "bonus": lambda n: f"+{n} more",
+    "attack": lambda n: f"+{n} more on attacks",
     "count": lambda n: f"{n} more foe",
     "exchanges": lambda n: f"{n} more exchange",
     "casts": lambda n: "one more free skill" if n == 1 else f"{n} more free skills",
@@ -599,9 +642,14 @@ def next_facet(state: GameState, data: GameData) -> str | None:
         state.talent_facets.remove(tier)
 
 
+CALLED = {"join_again": "again", "own_heal": "heal"}  # Kinds called on with a move, and their act (MP3.S13).
+
+
 def act_of(state: GameState, data: GameData) -> str | None:
     if kind(state, data) == "held_spell":
         return "release"  # Called on like a `once`, while a spell is held.
+    if kind(state, data) in CALLED:
+        return CALLED[str(kind(state, data))]
     return str(params(state, data)["act"]) if kind(state, data) == "once" else None
 
 
@@ -611,11 +659,13 @@ def uses_left(state: GameState, data: GameData) -> int:
         return 0
     if kind(state, data) == "held_spell":
         return int(state.held_spell is not None)
+    if kind(state, data) == "own_heal":
+        return 1  # On any attack its own thing adds hits to.
     return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
 
 
 def _called_now(state: GameState, chosen: Talent) -> bool:
-    return chosen.kind in ("once", "held_spell") and state.fight is not None
+    return chosen.kind in ("once", "held_spell", *CALLED) and state.fight is not None
 
 
 def _now(state: GameState, data: GameData) -> str:
@@ -624,6 +674,11 @@ def _now(state: GameState, data: GameData) -> str:
         names = [s.name for s in data.skills if s.id in state.guest_skills]
         spells = f" ({_and(names)})" if names else ""
         return f" Visiting now: {data.affinities.label(state.guest)}{spells}."
+    kept = next((t.name for t in data.own_things if t.id == state.own_kept), None)
+    if kept is not None and kind(state, data) == "own_carry":
+        return f" Kept for the next fight: {kept}."
+    if state.own_early and kind(state, data) == "own_early":
+        return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
     held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
     return f" Held now: {held}." if held else ""
 

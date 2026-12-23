@@ -1,0 +1,206 @@
+"""Talents for the affinities' own things (docs/specs/affinity-own.md, "Talents"; MP3.S13, D-199).
+
+Most move the character's own thing by one step: the first path carried that has one (`own_paths.stepped`), by
+that path's own rule (`Path.step`). Heal Instead and Repeat Combination are called on with a move, so
+`talent_moves` settles whether they can be; Free Combination is a free use, as `talents.free_cast` has it.
+The numbers are the Talent's params. `combat` and `tools` call these where the moment comes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from pantheon.engine import affinity, own, own_paths, talents
+from pantheon.engine.own.parts import Path, heal, mark, marked
+from pantheon.engine.state import Foe, GameState
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.schemas import GameData, OwnThing, Skill, Talent
+
+SHARED = "shared_power"  # Marked by the turn's one step from another affinity.
+ARMED, SPENT = "armed", "spent"  # `GameState.own_early`.
+STEPS = ("own_start", "own_on_miss", "own_from_any", "own_carry")
+JOINS = ("join_free", "join_again")
+_ATTACKS = ("bolt", "strike")
+
+
+def _held(state: GameState, data: GameData, kind: str) -> dict[str, Any] | None:
+    """The Talent's params, if it is of this kind."""
+    return talents.params(state, data) if talents.kind(state, data) == kind else None
+
+
+def _mine(state: GameState, data: GameData, start: bool = False) -> OwnThing | None:
+    return own_paths.stepped(state, data, start) if affinity.on(state) else None
+
+
+def _step(sim: Simulation, row: OwnThing, steps: int, foe: Foe | None, start: bool = False) -> list[str]:
+    """Move it. It goes on `foe`, or on the first one standing if that one is down or there is none."""
+    fight = sim.state.fight
+    assert fight is not None
+    words = []
+    for _ in range(steps):
+        near = fight.reachable or fight.standing
+        on = foe if foe is not None and foe.hits_left else next(iter(near), None)
+        words += own.RULES[row.id].step(sim, row, on, start)
+    return words
+
+
+# Which of them an offer may hold ----------------------------------------------------------------------------
+
+
+def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skill]) -> bool:
+    """Whether one of these Talents would do something for the character; any other kind does not ask. As for
+    every Talent (D-197), `skills` are those held and those on open offers, so a path that one of them starts
+    counts as carried: the only offer comes before the first skill is picked."""
+    kind = chosen.kind
+    if kind not in (*STEPS, *JOINS, "own_empty", "own_heal", "own_early"):
+        return True
+    if not affinity.on(state):
+        return False
+    if kind in JOINS:
+        return any(all(a in state.affinities for a in s.affinities) for s in own_paths.joined_skills(data))
+    near, up = {s.id for s in skills}, own.running(state, data)
+    rows = [t for t in data.own_things if t.id in own.RULES and (t.id in up or near & set(t.skills))]
+    match kind:
+        case "own_empty":
+            return any(t.stock is not None for t in rows)
+        case "own_heal":
+            return any(type(own.RULES[t.id]).extra_hits is not Path.extra_hits for t in rows)
+        case "own_early":
+            return any(own.RULES[t.id].starts(state, data, t) > 0 for t in rows)
+        case "own_start" | "own_carry":
+            return any(t.step == "any" for t in rows)
+        case "own_on_miss":
+            return any(t.step for t in rows)
+    attacks = [s for s in skills if s.form in _ATTACKS]
+    steps = [t for t in rows if t.step and not own.RULES[t.id].any_hit]
+    return any(a != t.affinity for t in steps for s in attacks for a in s.affinities)
+
+
+# A fight's start and end ------------------------------------------------------------------------------------
+
+
+def _first_step(state: GameState, data: GameData) -> OwnThing | None:
+    """The first path carried whose stock a fight starts with: what Spend Early uses up."""
+    up = own.running(state, data).values()
+    return next((t for t in up if own.RULES[t.id].starts(state, data, t) > 0), None)
+
+
+def started(sim: Simulation) -> None:
+    """The fight begins with what Carry Over kept or Head Start gives, and without what was spent early."""
+    state, data = sim.state, sim.rules.data
+    kept, early, row = state.own_kept, state.own_early, _mine(state, data, start=True)
+    if kept is not None:
+        sim.emit("own_kept", {"path": None})
+    gives = _held(state, data, "own_start")
+    if kept is not None and row is not None and row.id == kept:
+        gives = _held(state, data, "own_carry") or gives
+    if gives is not None and row is not None:
+        _step(sim, row, int(gives["steps"]), None, start=True)
+    if early:
+        sim.emit("own_early", {"to": ""})
+        if early == SPENT and (first := _first_step(state, data)) is not None:
+            assert state.fight is not None and first.stock is not None
+            own.move_stock(sim, first, state.fight.counts.get(first.stock, 0) - 1, "Spent early. ")
+
+
+def fight_ending(sim: Simulation) -> None:
+    """Carry Over: whether there is any of it left to keep, read before the fight is gone."""
+    state, data = sim.state, sim.rules.data
+    row = _mine(state, data, start=True)
+    if state.fight is None or row is None or _held(state, data, "own_carry") is None:
+        return
+    if own.RULES[row.id].holds(state, row):
+        name = talents.label(state, data)
+        said = f"{name}: a step of {row.name} is kept for the next fight"
+        sim.emit("own_kept", {"path": row.id, "tag": said})
+
+
+# In a fight -------------------------------------------------------------------------------------------------
+
+
+def missed(sim: Simulation, target: str | None) -> list[str]:
+    """Learn from Misses: an attack has failed."""
+    state, data = sim.state, sim.rules.data
+    gives, row = _held(state, data, "own_on_miss"), _mine(state, data)
+    if gives is None or row is None or state.fight is None:
+        return []
+    foe = next((f for f in state.fight.standing if f.id == target), None)
+    return _step(sim, row, int(gives["steps"]), foe)
+
+
+def shared(sim: Simulation, blow: own.Blow) -> list[str]:
+    """Shared Power: a clean hit with a skill of another affinity moves it too, once a turn. Not when any hit
+    does already, nor when this one has just used it up; and a joined skill of its own affinity only if
+    nothing in it moves it."""
+    state, data = sim.state, sim.rules.data
+    gives, row = _held(state, data, "own_from_any"), _mine(state, data)
+    if gives is None or row is None or blow.skill is None or not blow.hits or marked(state, SHARED):
+        return []
+    rule, of = own.RULES[row.id], blow.skill.affinities
+    moved = row.affinity in of and (rule.fed or blow.skill.leans == row.id)
+    if rule.any_hit or moved or not any(a != row.affinity for a in of) or rule.used_up(row, blow):
+        return []
+    mark(sim, SHARED)
+    return _step(sim, row, int(gives["steps"]), blow.foe)
+
+
+def heal_instead(sim: Simulation, hits: int) -> list[str]:
+    """Heal Instead: what `hits` its own thing would have added are worth, together."""
+    if not hits:
+        return []
+    percent = int(talents.params(sim.state, sim.rules.data)["percent"])
+    name = talents.label(sim.state, sim.rules.data)
+    healed = heal(sim, percent * hits, name)
+    return [f"{name}: {hits} extra hit{'s' if hits > 1 else ''} not struck, {healed} HP healed instead."]
+
+
+def _empty(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """Empty Reserves' params, while the first path carried with a stock holds none."""
+    gives = _held(state, data, "own_empty")
+    if gives is None or state.fight is None:
+        return None
+    stock = next((t.stock for t in own.running(state, data).values() if t.stock is not None), None)
+    return gives if stock is not None and not state.fight.counts.get(stock, 0) else None
+
+
+def defence_bonus(state: GameState, data: GameData) -> int:
+    gives = _empty(state, data)
+    return int(gives["defence"]) if gives is not None else 0
+
+
+# On a check -------------------------------------------------------------------------------------------------
+
+
+def check_bonus(state: GameState, data: GameData, move: str | None) -> list[tuple[str, int]]:
+    """What they add to a check, by the Talent's name: an attack with none held, or the one roll outside a
+    fight that Spend Early was called for."""
+    if move == "attack" and (gives := _empty(state, data)) is not None:
+        return [(talents.label(state, data), int(gives["attack"]))]
+    early = _held(state, data, "own_early")
+    if early is None or state.fight is not None or state.own_early != ARMED:
+        return []
+    return [(talents.label(state, data), int(early["bonus"]))]
+
+
+def can_spend_early(state: GameState, data: GameData) -> bool:
+    ready = _held(state, data, "own_early") is not None and state.fight is None and not state.own_early
+    return ready and _first_step(state, data) is not None
+
+
+def spend_early(sim: Simulation) -> None:
+    """Spend Early: the next check outside a fight gets the bonus, and the next fight starts with 1 less."""
+    state, data = sim.state, sim.rules.data
+    gives, name = _held(state, data, "own_early"), talents.label(state, data)
+    if gives is None:
+        raise Rejected("no Talent of the character's spends a fight's first step early")
+    if state.fight is not None:
+        raise Rejected(f"{name} works outside a fight")
+    if state.own_early:
+        how = "ready for the next roll" if state.own_early == ARMED else "used until the next fight"
+        raise Rejected(f"{name} is {how} already")
+    row = _first_step(state, data)
+    if row is None or row.stock is None:
+        raise Rejected("a fight would start with nothing to spend early")
+    said = f"{name}: +{gives['bonus']} on the next roll, and the next fight starts with 1 less"
+    sim.emit("own_early", {"to": ARMED, "tag": f"{said} ({data.counts[row.stock].name})"})

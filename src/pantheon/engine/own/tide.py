@@ -26,6 +26,8 @@ def _out(state: GameState, data: GameData, row: OwnThing) -> int:
 
 
 class Tide(Path):
+    fed = True
+
     def started(self, sim: Simulation, row: OwnThing) -> None:
         move_stock(sim, row, sim.rules.data.counts[row.stock or ""].max)
 
@@ -79,6 +81,9 @@ class Tide(Path):
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         out = _out(state, data, row)
         return [f"Water around the foes {out}"] if out else []
+
+    def starts(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return data.counts[row.stock or ""].max
 
 
 RULES: dict[str, Path] = {"tide": Tide()}

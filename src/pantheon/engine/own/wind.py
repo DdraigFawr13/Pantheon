@@ -31,6 +31,8 @@ CAUGHT = "caught"  # The condition ids held, in `Fight.own_words`, in the order 
 
 
 class Momentum(Path):
+    any_hit = True
+
     def soften(self, state: GameState, data: GameData, row: OwnThing, percent: int) -> tuple[int, str]:
         less = row.params["soften"] * fight_of(state).counts.get(row.stock or "", 0)
         if not less:

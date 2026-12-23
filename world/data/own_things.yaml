@@ -2,13 +2,14 @@
 # row each; `order` says which is first. The rules are in engine/own/, by `id`; the numbers are here. `stock` is the count it
 # moves (counts.yaml), if it has one. Learning one of `skills` starts a path; those in `older` work without its rule. A rule
 # runs only on the affinity rules, for a character who carries the path. `offer` is the Common ones a full rest offers, `text`
-# the rule as the player reads it, and `meets`, on one row of the two, what both do together. Each slice adds its rows under
+# the rule as the player reads it, `step` whether a Talent can move it one step (`later`: not as a fight starts), and `meets`, on one row of the two, what both do together. Each slice adds its rows under
 # its own comment.
 # Wind (MP3.S1, MP3.S2)
 - id: momentum
   affinity: wind
   order: 1
   name: Momentum
+  step: any
   stock: momentum
   skills: [leave_the_ground, stoop, crashing_winds]
   older: [leave_the_ground, stoop]
@@ -28,6 +29,7 @@
   affinity: shadow
   order: 1
   name: Hidden
+  step: any
   skills: [slip_away, unseen_strike]
   offer: [slip_away]
   params: {defence: 8, hits: 1}   # defence: while hidden. hits: more on the clean hit that gives you away.
@@ -46,6 +48,7 @@
   affinity: storm
   order: 1
   name: Charge
+  step: any
   stock: static
   skills: [static_coat, discharge_all, spark_dodge]
   older: [static_coat, discharge_all]
@@ -56,6 +59,7 @@
   affinity: storm
   order: 2
   name: Thunder Follows
+  step: any
   skills: [call_thunder, rolling_thunder]
   offer: [call_thunder]
   params: {hold: 2, clap: 1}   # hold: turns, this one's end counted. clap: what it costs each foe.
@@ -65,6 +69,7 @@
   affinity: frost
   order: 1
   name: Cold That Deepens
+  step: any
   skills: [deep_chill, cold_wave]
   offer: [deep_chill]
   params: {gain: 1, most: 3, cut: 10, hold: 2, hits: 2}   # cut: points off its blow, each. hold: turns frozen, this one's end counted. hits: more on the hit that shatters it.
@@ -83,6 +88,7 @@
   affinity: growth
   order: 1
   name: A Seed That Doubles
+  step: any
   stock: seed
   skills: [plant_a_seed, harvest_growth]
   offer: [plant_a_seed, harvest_growth]
@@ -100,6 +106,7 @@
   affinity: tide
   order: 1
   name: A Tide That Moves
+  step: later
   stock: tide
   skills: [turn_the_tide, floodmark, recall_the_tide]
   older: [turn_the_tide, floodmark]
@@ -111,6 +118,7 @@
   affinity: flame
   order: 1
   name: A Fire You Feed
+  step: any
   stock: heat
   skills: [bank_the_fire, vent, heat_burst]
   older: [bank_the_fire, vent]
@@ -121,6 +129,7 @@
   affinity: flame
   order: 2
   name: Embers
+  step: any
   skills: [scatter_embers, wake_the_embers]
   offer: [scatter_embers]
   params: {most: 3}   # most: embers in one foe.
@@ -130,6 +139,7 @@
   affinity: iron
   order: 1
   name: Metal You Forge
+  step: any
   stock: metal
   skills: [forge_blade, forge_armour]
   offer: [forge_blade, forge_armour]
@@ -139,6 +149,7 @@
   affinity: iron
   order: 2
   name: Magnet
+  step: any
   skills: [pull_in, push_away]
   offer: [pull_in, push_away]
   params: {crash: 1, prone: 2}   # crash: hits the other foe loses. prone: turns it is down.
@@ -157,6 +168,7 @@
   affinity: beast
   order: 1
   name: Frenzy
+  step: any
   stock: frenzy
   skills: [build_frenzy, release_frenzy]
   offer: [build_frenzy]
@@ -175,6 +187,7 @@
   affinity: life
   order: 1
   name: A Heartbeat
+  step: any
   stock: beat
   skills: [steady_heartbeat, surging_heartbeat]
   offer: [steady_heartbeat, surging_heartbeat]
@@ -184,6 +197,7 @@
   affinity: life
   order: 2
   name: Life That Spills Over
+  step: any
   stock: overflow
   skills: [fill_to_the_brim, spill_over]
   offer: [fill_to_the_brim, spill_over]
@@ -195,6 +209,7 @@
   affinity: light
   order: 1
   name: What the Light Shows
+  step: any
   skills: [reveal_weakness, reveal_attack]
   offer: [reveal_attack]
   params: {hits: 1}   # hits: more on the clean hit that uses a weak spot.
@@ -213,6 +228,7 @@
   affinity: mind
   order: 1
   name: A Thought That Grows
+  step: any
   skills: [plant_thought, spread_thought]
   offer: [plant_thought, spread_thought]
   params: {turns: 3, hits: 1, hold: 2}   # turns: ends until it breaks the foe, this one's counted; hold the same way.
@@ -231,6 +247,7 @@
   affinity: death
   order: 1
   name: Last Breaths
+  step: any
   stock: breath
   skills: [dying_breath, inhale, exhale]
   offer: [dying_breath, inhale]
@@ -240,6 +257,7 @@
   affinity: death
   order: 2
   name: The Hour
+  step: any
   skills: [set_the_hour, hasten_the_hour]
   offer: [set_the_hour]
   params: {closer: 1, toll: 3}   # closer: turns a clean hit takes off. toll: hits the foe loses when it comes.
@@ -266,6 +284,7 @@
   affinity: binding
   order: 1
   name: A Knot That Tightens
+  step: later
   stock: knot
   skills: [tighten_the_knot, snap_the_knot]
   offer: [tighten_the_knot]
@@ -285,6 +304,7 @@
   affinity: song
   order: 1
   name: Verses That Must Differ
+  step: any
   stock: verse
   skills: [pick_a_verse, bring_it_home, resounding_chorus]
   older: [pick_a_verse, bring_it_home]
@@ -323,6 +343,7 @@
   affinity: space
   order: 1
   name: Portals
+  step: any
   stock: portal
   skills: [open_a_portal, step_through]
   offer: [open_a_portal]

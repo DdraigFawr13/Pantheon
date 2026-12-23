@@ -17,6 +17,7 @@ from pantheon.engine.own.parts import (
     lose,
     met,
     note,
+    on_foes,
     put,
 )
 from pantheon.engine.state import FOILED, Foe, GameState
@@ -76,6 +77,14 @@ class Thought(Path):
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"thought, turns left": foe.own[THOUGHT]} if foe.own.get(THOUGHT) else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        if foe is None or not foe.hits_left or foe.own.get(THOUGHT):
+            return []
+        return [_plant(sim, row, foe)]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, THOUGHT)
 
 
 class StepAhead(Path):

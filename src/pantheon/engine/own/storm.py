@@ -46,6 +46,8 @@ def _releases(row: OwnThing, acts: list[Active]) -> bool:
 
 
 class Charge(Path):
+    fed = True
+
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         if skill.id != "spark_dodge":
             return None
@@ -127,6 +129,8 @@ class Charge(Path):
 
 
 class Thunder(Path):
+    fed = True
+
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if not blow.feeds(row):
             return []
@@ -181,6 +185,19 @@ class Thunder(Path):
             return []
         left = fight.own.get(ROLLING, 0) - fight.exchange + 1
         return [f"Thunder: due this turn{f' and {left - 1} more' if left > 1 else ''}"]
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """It is due at the end of this exchange."""
+        now = fight_of(sim.state).exchange
+        if fight_of(sim.state).own.get(DUE) == now:
+            return []
+        note(sim, DUE, now, tag="Thunder is due this turn")
+        return ["Thunder is due this turn."]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        """Due in the exchange that has just closed, or to be due by a Storm hit in it."""
+        fight = fight_of(state)
+        return any(fight.own.get(k, -1) >= fight.exchange - 1 for k in (DUE, STORMED))
 
 
 RULES: dict[str, Path] = {"charge": Charge(), "thunder": Thunder()}

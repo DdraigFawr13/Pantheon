@@ -1011,6 +1011,42 @@ def test_d197_session_toll_buys_a_failed_check_before_the_prose(game: Game) -> N
     assert state.hp == before - -(-state.max_hp // 4) and state.rerolls_on == {}
 
 
+def test_d199_session_early_adds_to_a_roll_that_waits(game: Game) -> None:
+    """Spend Early: `session early` before the roll; the odds come again with the bonus, and it is saved."""
+    who = ("--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "3")
+    assert game("create", *who, "--ruleset", "affinity")[0] == 0
+    assert game("choose", "profession", "hunter")[0] == 0
+    while offers := game.state()[0].skill_offers:
+        assert game("choose", "skill", offers[0][0])[0] == 0
+    assert game("choose", "talent", game.state()[0].talent_offers[0])[0] == 0
+    assert game("choose", "talent_name", "Salt Luck")[0] == 0
+    game.opening(create=False)
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        pick = {"talent": "spend_early", "name": "Spend Early", "rarity": "uncommon", "settled": True}
+        events: list[EventRecord] = [
+            ("talent_chosen", pick),
+            ("skill_gained", {"skill": "recall_the_tide", "rank": 1, "rarity": "uncommon"}),
+        ]
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    assert game("begin", "I bet the purse on one throw.")[0] == 0
+    long_shot = {"stat": "presence", "difficulty": "heroic", "challenge_tier": 1, "stakes": "the purse"}
+    code, before = game("tool", "request_check", json.dumps(long_shot))
+    assert code == 0, before
+    code, out = game("early")
+    assert code == 0 and "+10 on the next roll" in out, out
+    assert game("early")[0] != 0  # Once.
+    code, out = game("go")
+    assert code == 0 and "Salt Luck" in out, out  # The player's own name for it, beside the roll.
+    assert game("early")[0] != 0  # Never after the dice.
+    assert game.narrate("She threw.\n<<CHECK>>\nThe dice settled.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert game.state()[0].own_early == "spent"
+
+
 def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
     """Oath S5 (J5): a breaking option shows its price, always waits for `go`, and breaches on it."""
     game.started()

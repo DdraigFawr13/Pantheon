@@ -62,6 +62,7 @@ from pantheon.engine.oaths import (
     settle_clash,
     swear,
 )
+from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_name, path_style
 from pantheon.engine.preview import chance, preview_text, reason_lines
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
@@ -130,6 +131,7 @@ _HELP = (
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
+    "/early (a Spend Early Talent, before a roll outside a fight) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -1147,6 +1149,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
+            case "talent_used" if p["act"] == "heal":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] the extra hits heal instead")
             case "talent_used":
                 target = f" on {p['foe_name']}" if p.get("foe_name") else ""
                 lines.append(f"[bold]{escape(p['name'])}[/bold]{escape(target)}: used this fight")
@@ -1217,6 +1221,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 pass  # A part comes off: its HP has a line of its own (MP2.S10).
             case "turn_undone":
                 lines.append(f"[bold]{p['tag']}[/bold]")
+            case "own_kept" | "own_early" if not p.get("tag"):
+                pass  # It is over: the fight's own lines say what came of it (MP3.S13).
+            case "own_kept" | "own_early":
+                lines.append(escape(p["tag"]))
             case "own_changed" if not p.get("tag"):
                 pass  # A path's own note, with nothing for the player.
             case "own_swap_opened":
@@ -1986,6 +1994,18 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _early(self) -> None:
+        """Spend Early: a bonus on the next check, which takes no turn (MP3.S13)."""
+        sim = self._command_sim()
+        try:
+            spend_early(sim)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return
+        self._commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def _vow(self, words: list[str]) -> None:
         """`/vow drop <number>`: what giving it up costs, and `yes` after it does it (MF.S9). `/vow finish
         <number>` ends one early, `/vow carry <number>` takes that back (MF2.S3)."""
@@ -2115,6 +2135,8 @@ class Game:
                 self._retire(rest.split())
             case "/foresee":
                 self._foresee(rest.strip())
+            case "/early":
+                self._early()
             case "/vow":
                 self._vow(rest.split())
             case "/companion":

@@ -23,6 +23,7 @@ from pantheon.engine import (
     jobs,
     lasting,
     own,
+    own_talents,
     past,
     rifts,
     rival,
@@ -98,6 +99,8 @@ def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
         view["fight_uses"] = found["fight_uses"]
     if talents.kind(state, data) == "toll":
         view["tolls_left_today"] = talents.tolls_left(state, data)
+    if talents.kind(state, data) == "own_early":  # `session early`, before a check (MP3.S13).
+        view["can_spend_early"] = own_talents.can_spend_early(state, data)
     if talents.kind(state, data) == "held_spell":
         view["held_spell"] = state.held_spell
         view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))

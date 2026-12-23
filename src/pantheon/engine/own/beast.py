@@ -35,6 +35,8 @@ PREY = "prey"  # On a fallen foe: 1 while it can be eaten, 0 once it was or if i
 
 
 class Frenzy(Path):
+    any_hit = True
+
     def attack_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
         return row.params["attack"] * fight_of(state).counts.get(row.stock or "", 0)
 

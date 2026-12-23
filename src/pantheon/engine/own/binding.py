@@ -175,6 +175,12 @@ class Knot(Path):
         tighten(sim, row, 0)  # A tied foe may have burned to the ground.
         return []
 
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """Only with a foe tied."""
+        if not tied(sim.state, sim.rules.data, row):
+            return []
+        return super().step(sim, row, foe, start)
+
 
 class Oath(Path):
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:

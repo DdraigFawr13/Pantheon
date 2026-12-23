@@ -29,6 +29,13 @@ def carried(state: GameState, data: GameData) -> list[OwnThing]:
     return [have[p] for p in order[:CARRIED]]
 
 
+def stepped(state: GameState, data: GameData, start: bool = False) -> OwnThing | None:
+    """The path a Talent moves by a step: the first one carried that has one. `start`: that has one as a fight
+    begins (MP3.S13)."""
+    wanted = ("any",) if start else ("any", "later")
+    return next((t for t in carried(state, data) if t.step in wanted), None)
+
+
 def is_open(state: GameState, data: GameData, path: OwnThing) -> bool:
     """Whether its skills may be learned: it is started, no path of its affinity is, or two skills of the
     other one are held."""

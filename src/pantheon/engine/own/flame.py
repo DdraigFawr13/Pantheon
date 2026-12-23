@@ -23,6 +23,7 @@ from pantheon.engine.own.parts import (
     met,
     move_stock,
     note,
+    on_foes,
 )
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -44,6 +45,8 @@ def _lets_go(row: OwnThing, acts: list[Active]) -> bool:
 
 
 class Fire(Path):
+    fed = True
+
     def extra_hits(
         self,
         state: GameState,
@@ -106,6 +109,11 @@ class Fire(Path):
             )
         burn(sim, row.params["burn"], row.name)
 
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """The fire was fed, so it does not shrink in this turn."""
+        mark(sim, KEPT)
+        return super().step(sim, row, foe, start)
+
 
 def _add(sim: Simulation, row: OwnThing, foe: Foe, more: int, why: str = "") -> str:
     """Put embers in a foe, up to the most it holds. Returns the words."""
@@ -126,6 +134,8 @@ def _jump(sim: Simulation, row: OwnThing) -> list[str]:
 
 
 class Embers(Path):
+    fed = True
+
     def extra_hits(
         self,
         state: GameState,
@@ -172,6 +182,12 @@ class Embers(Path):
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"embers": foe.own[EMBERS]} if foe.own.get(EMBERS) else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        return [_add(sim, row, foe, 1)] if foe is not None and foe.hits_left else []
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, EMBERS)
 
 
 RULES: dict[str, Path] = {"fire": Fire(), "embers": Embers()}

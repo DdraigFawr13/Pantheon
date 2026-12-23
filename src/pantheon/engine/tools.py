@@ -29,6 +29,7 @@ from pantheon.engine import (
     magic,
     own,
     own_story,
+    own_talents,
     past,
     professions,
     rifts,
@@ -995,6 +996,7 @@ def _named_bonuses(
         *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
         *magic.bonuses(state, data, args.skill, move, target, args.stat),
         *own.attack_bonuses(state, data, move),
+        *own_talents.check_bonus(state, data, move),
         *_speciality_bonus(state, data, args, category),
         *trust.ask_bonus(state, args.asks),
         *_lead_bonus(state, data, args),
@@ -2472,6 +2474,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     before = len(sim.events)
     effects.pay_debts(sim)
     paid = landed_words(sim.events[before:], {})
+    own_talents.fight_ending(sim)
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     grudges.fight_over(sim, fight, result)
@@ -2568,8 +2571,8 @@ def _pool_cost(
     name = (args.skill or "").lower()
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
-    if state.cooldowns.get(name):
-        raise Rejected(f"{args.skill} is cooling down")
+    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) == "again"):
+        raise Rejected(f"{args.skill} is cooling down")  # But for Repeat Combination (MP3.S13).
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)

@@ -10,7 +10,7 @@ from typing import Any
 from pantheon.engine import own_paths
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
-from pantheon.engine.effects import Active, Facts, Spend
+from pantheon.engine.effects import Active, Facts, Spend, starting_counts
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.state import Fight, Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -99,6 +99,10 @@ class Later:
 class Path:
     """A path's rule. Each method is one moment the fight calls in at; the ones here do nothing. `row` is the
     path's own data. Only a path that is carried is asked."""
+
+    fed = False  # A clean hit of its own affinity moves it by itself.
+    any_hit = False  # Any clean hit does, or any attack.
+    gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
         """A fight begins."""
@@ -216,6 +220,27 @@ class Path:
     def won(self, sim: Simulation, row: OwnThing) -> None:
         """The fight is won and not yet over."""
 
+    def starts(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        """How much of its stock a fight begins with."""
+        return starting_counts(state, data).get(row.stock or "", 0)
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """A Talent moves it one step, never past its most (MP3.S13): a path with a `step` in its row. `foe`
+        is the one to put it on, and `start` says that the fight begins now. Returns the words."""
+        if row.stock is None:
+            return []
+        begun = len(sim.events)
+        move_stock(sim, row, fight_of(sim.state).counts.get(row.stock, 0) + 1)
+        return [f"{p['tag']}." for _, p in sim.events[begun:]]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        """Whether there is any of it as the fight ends, on the character or on a foe."""
+        return row.stock is not None and fight_of(state).counts.get(row.stock, 0) > 0
+
+    def used_up(self, row: OwnThing, blow: Blow) -> bool:
+        """Whether this hit took what the path had to give."""
+        return any((s.spent and s.kind == row.stock) or (s.by and s.by == self.gives) for s in blow.spends)
+
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         """What the fight panel says of the character, besides the counts."""
         return []
@@ -332,6 +357,11 @@ def burn(sim: Simulation, percent: int, name: str) -> int:
     if amount > 0:
         sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": SOURCE, "reason": name})
     return max(0, amount)
+
+
+def on_foes(state: GameState, *keys: str) -> bool:
+    """Whether a path has left one of these on any foe, standing or not."""
+    return any(foe.own.get(k) for foe in fight_of(state).foes for k in keys)
 
 
 def stops(data: GameData, condition: str) -> bool:

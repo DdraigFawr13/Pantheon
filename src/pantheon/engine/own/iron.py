@@ -21,6 +21,7 @@ from pantheon.engine.own.parts import (
     met,
     move_stock,
     note,
+    on_foes,
     put,
 )
 from pantheon.engine.state import Foe, GameState
@@ -41,6 +42,8 @@ def _metal(state: GameState, row: OwnThing) -> int:
 
 
 class Metal(Path):
+    any_hit = True
+
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         return None if _metal(state, row) else "you have no metal to forge"
 
@@ -112,6 +115,8 @@ class Metal(Path):
 
 
 class Magnet(Path):
+    fed = True
+
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         if skill.id == "push_away" and not any(f.own.get(MAGNET) for f in fight_of(state).standing):
             return "no foe is magnetised"
@@ -160,6 +165,15 @@ class Magnet(Path):
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"magnetised": 1} if foe.own.get(MAGNET) else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        if foe is None or not foe.hits_left or foe.own.get(MAGNET):
+            return []
+        note(sim, MAGNET, 1, foe, tag=f"{foe.name} is magnetised")
+        return [f"{foe.name} is magnetised."]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, MAGNET)
 
 
 RULES: dict[str, Path] = {"metal": Metal(), "magnet": Magnet()}
