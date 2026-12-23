@@ -83,7 +83,7 @@ def test_a_failed_cast_costs_mana_leaves_nothing_and_is_the_skills_use(force: An
     assert sim.state.mana == mana - 5 and sim.state.lasting == {}
     assert "brings nothing" in done["result"]["summary"]
     why = no(sim, "cast", skill="what_the_river_saw", **SPEAK)
-    assert why == "What the River Saw can be used again after a full rest or on a new day"
+    assert why == "Ask the Water can be used again after a full rest or on a new day"
     do(sim, "cast", skill="y_call_a_spirit", **SPEAK)  # Another skill still may.
     assert sim.state.lasting == {}
     rest(sim)  # Nothing was held, but the use comes back.
@@ -101,12 +101,12 @@ def test_speak_helps_one_check_in_odds_and_roll(force: Any, monkeypatch: pytest.
     assert plain is not None and helped == plain + 15
     done = do(sim, "request_check", **SEARCH, uses="speak")
     (rolled,) = of(done["events"], "check_resolved")
-    assert rolled["chance"] == helped and ["What the River Saw", 15] in rolled["bonuses"]
+    assert rolled["chance"] == helped and ["Ask the Water", 15] in rolled["bonuses"]
     kinds = [t for t, _ in done["events"]]
     assert kinds.index("check_resolved") < kinds.index("lasting_spent")
     assert sim.state.lasting == {}
     assert "no speak spell" in no(sim, "request_check", **SEARCH, uses="speak")  # Once.
-    assert "What the River Saw is spent on this check" in ledger_lines(done["events"], DATA)
+    assert "Ask the Water is spent on this check" in ledger_lines(done["events"], DATA)
 
 
 def test_a_lasting_spell_is_refused_in_a_trial_a_fight_and_a_cast(force: Any) -> None:
@@ -181,7 +181,7 @@ def test_endure_stops_a_hazard(force: Any, target: str) -> None:
     assert of(done["events"], "check_resolved")[0]["difficulty"] == "routine"
     hurt = {"kind": "damage", "reason": "the pass"}
     why = no(sim, "apply_effect", **hurt, source="hazard: Cold ")
-    assert why.startswith("Hold the Hour keeps") and "from hurting the character" in why
+    assert why.startswith("Hold Off Harm keeps") and "from hurting the character" in why
     do(sim, "apply_effect", **hurt, source="hazard:fire")  # Other hazards still hurt.
     assert sim.state.wounds > 0
     rest(sim)
@@ -201,7 +201,7 @@ def test_lasting_spells_end_at_rest(force: Any) -> None:
     ended = [{"reason": "rest", "skills": ["what_the_river_saw", "hold_the_hour"]}]
     assert of(sim.events[start:], "lasting_cleared") == ended
     said = ledger_lines(sim.events[start:], DATA)
-    assert "No longer with you: What the River Saw, Hold the Hour" in said
+    assert "No longer with you: Ask the Water, Hold Off Harm" in said
     start = len(sim.events)
     rest(sim)
     assert of(sim.events[start:], "lasting_cleared") == []  # Nothing to end, nothing written.
@@ -413,25 +413,24 @@ def test_lasting_line(force: Any) -> None:
     do(sim, "cast", skill="hold_the_hour", **ENDURE)
     brief = due_material(sim.state, WORLD).splitlines()
     assert [line for line in brief if line.startswith("Lasting:")] == [
-        "Lasting: What the River Saw, the river about the ferry: one check that uses it gets +15 "
-        "(`uses: speak`).",
-        "Lasting: Leave the Chair, the mill: one check there gets +15 (`uses: scout`), or the next fight "
+        "Lasting: Ask the Water, the river about the ferry: one check that uses it gets +15 (`uses: speak`).",
+        "Lasting: Spirit Walk, the mill: one check there gets +15 (`uses: scout`), or the next fight "
         "shows each foe's next two moves (`scouted: true`).",
-        "Lasting: Hold the Hour, cold: `hazard:cold` can't hurt the character; name that harm exactly so.",
+        "Lasting: Hold Off Harm, cold: `hazard:cold` can't hurt the character; name that harm exactly so.",
     ]
     assert lasting.rows(sim.state, DATA) == [
         {
-            "name": "What the River Saw",
+            "name": "Ask the Water",
             "does": "You asked the river about the ferry. One roll that uses the answer gets +15.",
         },
         {
-            "name": "Leave the Chair",
+            "name": "Spirit Walk",
             "does": "You scouted the mill. One roll there gets +15, or the next fight shows each foe's next "
             "two moves.",
         },
-        {"name": "Hold the Hour", "does": "The cold can't hurt you."},
+        {"name": "Hold Off Harm", "does": "The cold can't hurt you."},
     ]
-    assert "Still with you: Hold the Hour. The cold can't hurt you." in str(
+    assert "Still with you: Hold Off Harm. The cold can't hurt you." in str(
         sheet(sim.state, WORLD).renderable
     )
 

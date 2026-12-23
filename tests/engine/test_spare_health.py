@@ -63,14 +63,14 @@ def test_a_shell_takes_the_blow_before_hp(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = ward(sim, "rimecoat")
     size = percent(sim, 12)
-    assert shell(sim) == ("Rimecoat", size, size) and damage(done["events"]) == 0
-    assert f"Rimecoat: shell {size} of {size} HP" in ledger_lines(done["events"], DATA)
+    assert shell(sim) == ("Ice Armour", size, size) and damage(done["events"]) == 0
+    assert f"Ice Armour: shell {size} of {size} HP" in ledger_lines(done["events"], DATA)
     force(Outcome.FAILURE)
     full = blow()
     assert full > size
     done = hit(armed(sim))
     assert damage(done["events"]) == full - size and shell(sim) is None
-    assert f"Rimecoat: the shell takes {size} HP and breaks" in ledger_lines(done["events"], DATA)
+    assert f"Ice Armour: the shell takes {size} HP and breaks" in ledger_lines(done["events"], DATA)
     assert f"Blows land for {full - size} HP" in done["result"]["summary"]
 
 
@@ -87,7 +87,7 @@ def test_a_blow_the_shell_takes_whole_is_no_hp_lost(force: Any) -> None:
     assert damage(done["events"]) == 0 and sim.state.wounds == 0 and taken(done) == 0
     up = shell(sim)
     assert up is not None and up[1] == 2
-    assert f"Layer On: the shell takes {full} HP, 2 left. None of it reaches" in done["result"]["summary"]
+    assert f"Armour Up: the shell takes {full} HP, 2 left. None of it reaches" in done["result"]["summary"]
     assert "No blow lands" not in done["result"]["summary"]
     wear(sim, "layer_on", full - 1)
     done = hit(armed(sim))
@@ -109,7 +109,7 @@ def test_the_last_hp_of_a_shell_bursts_once_and_the_rest_reaches_hp(force: Any) 
     wear(sim, "rimecoat", 1)
     done = hit(armed(sim, "heavy"))
     assert damage(done["events"]) == full - 1 and marks(done) == [("f1", "chilled", 2)]
-    assert "Rimecoat: chilled (2) on Titan" in ledger_lines(done["events"], DATA)
+    assert "Ice Armour: chilled (2) on Titan" in ledger_lines(done["events"], DATA)
     assert marks(hit(armed(sim))) == []
 
 
@@ -189,7 +189,7 @@ def test_the_same_skill_adds_to_its_shell_up_to_its_most(force: Any) -> None:
         sizes.append(up[1:])
     one, most = percent(sim, 8), percent(sim, 24)
     assert sizes == [(one, most), (2 * one, most), (most, most), (most, most)]
-    assert f"Layer On: the shell stays at {most} HP on you when cast" in move_rule(sim.state, DATA, use)
+    assert f"Armour Up: the shell stays at {most} HP on you when cast" in move_rule(sim.state, DATA, use)
 
 
 def test_another_skills_shell_replaces_it_and_the_preview_says_so(force: Any) -> None:
@@ -197,10 +197,10 @@ def test_another_skills_shell_replaces_it_and_the_preview_says_so(force: Any) ->
     force(Outcome.SUCCESS)
     ward(sim, "layer_on")
     shown = move_rule(sim.state, DATA, {"move": "guard", "skill": "new_bark"})
-    assert "your Layer On shell is gone when cast" in shown
+    assert "your Armour Up shell is gone when cast" in shown
     done = ward(sim, "new_bark")
-    assert shell(sim) == ("New Bark", percent(sim, 10), percent(sim, 10))
-    assert "The Layer On shell is gone" in ledger_lines(done["events"], DATA)
+    assert shell(sim) == ("Bark Shell", percent(sim, 10), percent(sim, 10))
+    assert "The Armour Up shell is gone" in ledger_lines(done["events"], DATA)
 
 
 def test_bark_grows_back_until_it_breaks(force: Any) -> None:
@@ -275,7 +275,7 @@ def test_a_foe_that_burns_down_feeds_the_bones_and_one_talked_down_does_not(forc
     assert got == [1 + percent(sim, 8), 1]
 
 
-# Overfull --------------------------------------------------------------------------------------------------
+# Overheal --------------------------------------------------------------------------------------------------
 
 
 def test_overfull_turns_what_is_past_full_into_a_shell(force: Any) -> None:
@@ -290,7 +290,7 @@ def test_overfull_turns_what_is_past_full_into_a_shell(force: Any) -> None:
         done = move(sim, **cast)
         assert heals(done, "mend") == ([min(heal, wounds)] if wounds else [])
         spare = heal - min(heal, wounds)
-        assert shell(sim) == (("Overfull", spare, cap) if spare else None)
+        assert shell(sim) == (("Overheal", spare, cap) if spare else None)
         assert sim.state.cooldowns == {"overfull": 2} and sim.state.mana_spent > 0
         assert "gives nothing" not in done["result"]["summary"]
 
@@ -329,10 +329,10 @@ def test_a_throw_ends_the_shell_for_two_hits(force: Any, skill: str) -> None:
     assert "You have no shell to throw off." in move_rule(sim.state, DATA, use)
     assert taken(hit(sim, skill)) == 1  # A plain hit without one.
     wear(sim, "layer_on", 4)
-    assert "A success now throws off your Layer On shell for 2 hits more." in move_rule(sim.state, DATA, use)
+    assert "A success now throws off your Armour Up shell for 2 hits more." in move_rule(sim.state, DATA, use)
     done = hit(armed(sim), skill)
     assert taken(done) == 3 and shell(sim) is None
-    assert "throws off the Layer On shell for 2 hits more." in done["result"]["summary"]
+    assert "throws off the Armour Up shell for 2 hits more." in done["result"]["summary"]
     assert (("f1", "chilled", 2) in marks(done)) == (skill == "shed_ice")
     assert "if you throw off your shell" in skill_words(character(skill, rules=CANON).state, DATA, skill)
 
@@ -358,7 +358,7 @@ def test_a_throw_with_nothing_to_gain_keeps_the_shell(
     wear(sim, "layer_on", 14)
     if outcome is Outcome.SUCCESS:
         shown = move_rule(sim.state, DATA, {"move": "attack", "skill": "rattle", "target": "f1"})
-        assert "A success now keeps your Layer On shell." in shown
+        assert "A success now keeps your Armour Up shell." in shown
     force(outcome)
     done = move(sim, move="attack", target="f1", skill="rattle")
     assert not any("throws off" in line for line in ledger_lines(done["events"], DATA))
@@ -397,16 +397,16 @@ def test_a_stance_marks_who_strikes_the_shell_and_the_cold_lets_it_grow(force: A
     ward(sim, "hold_your_breath")
     wear(sim, "new_bark", 1)
     move(armed(sim, "guard"), move="guard")
-    assert shell(sim) == ("New Bark", 1 + percent(sim, 3), percent(sim, 10))  # A shell is not healing.
+    assert shell(sim) == ("Bark Shell", 1 + percent(sim, 3), percent(sim, 10))  # A shell is not healing.
 
 
 def test_a_shell_reads_the_same_everywhere_and_ends_with_the_fight(force: Any) -> None:
     said = {
-        "rimecoat": "Rimecoat: a shell of 12 % HP, whoever breaks it is chilled (2)",
-        "layer_on": "Layer On: a shell of 8 % HP, up to 24 %",
-        "new_bark": "New Bark: a shell of 10 % HP, 3 % back each turn until it breaks",
+        "rimecoat": "Ice Armour: a shell of 12 % HP, whoever breaks it is chilled (2)",
+        "layer_on": "Armour Up: a shell of 8 % HP, up to 24 %",
+        "new_bark": "Bark Shell: a shell of 10 % HP, 3 % back each turn until it breaks",
         "gather_bones": "Gather Bones: a shell of 8 % HP, up to 24 %, 8 % more for each foe that falls",
-        "overfull": "Overfull: what heals you past full becomes a shell, up to 20 % HP",
+        "overfull": "Overheal: what heals you past full becomes a shell, up to 20 % HP",
     }
     for skill, words in said.items():
         assert words in skill_words(character(skill, rules=CANON).state, DATA, skill)
@@ -415,7 +415,7 @@ def test_a_shell_reads_the_same_everywhere_and_ends_with_the_fight(force: Any) -
     force(Outcome.TRIUMPH)
     ward(sim, "rimecoat")
     size = percent(sim, 12)
-    assert _panel(sim.state)["effects"] == [f"Rimecoat: shell {size} of {size} HP"]
+    assert _panel(sim.state)["effects"] == [f"Ice Armour: shell {size} of {size} HP"]
     move(armed(sim), move="flee")
     assert sim.state.fight is None
     fight(sim, "strike", foes=(HOUND,))

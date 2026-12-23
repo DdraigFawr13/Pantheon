@@ -23,7 +23,7 @@
 # Step 4b (D-106; owner, form s4bsig: keep both, same numbers, different story): Poison and a Song's Dirge.
 - {id: poisoned, name: poisoned, effect: weakened, blow_cut: 10, check_bonus: 10}
 - {id: dismayed, name: dismayed, effect: weakened, blow_cut: 10, check_bonus: 10}
-# MP.S2 (D-180): Lungful's, the same rule as burning. `verb` is what a lose_hit foe does as it costs a hit.
+# MP.S2 (D-180): Drown's, the same rule as burning. `verb` is what a lose_hit foe does as it costs a hit.
 - {id: drowning, name: drowning, effect: lose_hit, verb: drowns}
 # MP2.S1 (D-198): Wind takes the breath; the numbers `poisoned` has.
 - {id: winded, name: winded, effect: weakened, blow_cut: 10, check_bonus: 10}

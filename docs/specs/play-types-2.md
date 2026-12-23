@@ -26,198 +26,198 @@ The owner wants "a large list of potential play types for each affinity", with "
 
 C is Common (cost 5), U is Uncommon (cost 8). Strikes and Guards cost stamina, the rest mana. Wait is exchanges between uses. The exact rows, with every effect and number, are what `play-types-2/gen.py` writes (Data, below).
 
-**Reading a line.** "Hit" is a normal hit, which is 2 for an Uncommon Strike (`combat.py`, magic S1) and passes a guard for any Strike; "+1 hit" comes on top. "N turns" is the number the tag shows, counting the turn of the cast, as in `play-types.md`: a foe frightened for 2 turns by your hit loses that turn's blow, which a clean hit stops anyway, and the next. A foe felled by the hit passes nothing on to "1 more" or "every foe", as Numbing Air does today; left alone.
+**Reading a line.** "Hit" is a normal hit, which is 2 for an Uncommon Strike (`combat.py`, magic S1) and passes a guard for any Strike; "+1 hit" comes on top. "N turns" is the number the tag shows, counting the turn of the cast, as in `play-types.md`: a foe frightened for 2 turns by your hit loses that turn's blow, which a clean hit stops anyway, and the next. A foe felled by the hit passes nothing on to "1 more" or "every foe", as Spreading Chill does today; left alone.
 
 **Shadow** (S1)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Backstabber | Unseen | move | C | 3 | Vanish: for 1 turn no blow lands on you, and your next attack gets +20 |
-| Backstabber | One Clean Cut | strike | U | 2 | Hit, and +1 hit |
-| Terror | Something Behind You | bolt | C | 2 | Hit; the foe is too frightened to strike, 2 turns |
-| Terror | Scared Stiff | strike | C |  | Hit; +1 hit on a frightened foe |
-| Terror | Lights Going Out | bolt | U | 3 | Hit; every foe is too frightened to strike, 2 turns |
-| Strength-thief | Lift the Nerve | ward | C |  | Guard; whoever strikes you hits weaker, 2 turns, and you get +10 attack, 2 turns |
-| Faceless | Borrow a Face | shape | C |  | Outside fights: look like someone you have seen |
-| Faceless | Door in the Dark | shape | C |  | Outside fights: put your head through one shadow and look out of another |
+| Backstabber | Vanish | move | C | 3 | Vanish: for 1 turn no blow lands on you, and your next attack gets +20 |
+| Backstabber | Clean Cut | strike | U | 2 | Hit, and +1 hit |
+| Terror | Sudden Fright | bolt | C | 2 | Hit; the foe is too frightened to strike, 2 turns |
+| Terror | Prey on Fear | strike | C |  | Hit; +1 hit on a frightened foe |
+| Terror | Wave of Fear | bolt | U | 3 | Hit; every foe is too frightened to strike, 2 turns |
+| Strength-thief | Steal Strength | ward | C |  | Guard; whoever strikes you hits weaker, 2 turns, and you get +10 attack, 2 turns |
+| Faceless | Change Face | shape | C |  | Outside fights: look like someone you have seen |
+| Faceless | Shadow Window | shape | C |  | Outside fights: put your head through one shadow and look out of another |
 
 **Wind** (S1)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Skirmisher | In and Out | move | C | 3 | For 1 turn no blow lands on you, and you take a second move |
-| Arrow-turner | Lee Side | ward | C | 3 | Guard; for 1 turn no blow lands on you, and your next attack gets +10 |
-| Arrow-turner | Return Post | ward | U | 2 | Guard; for 2 turns whoever strikes you takes 1 hit back; whoever strikes you this turn is thrown down, 2 turns |
-| Breath-taker | Winded | bolt | C |  | Hit; the foe is winded and strikes weaker, 3 turns |
-| Breath-taker | Stolen Breath | strike | U |  | Hit; +1 hit on a winded foe |
-| Skydancer | Leave the Ground | ward | C |  | Guard, and take to the air: +15 defence, −5 attack, a sure escape, and height each turn (up to 3) for Stoop |
-| Skydancer | Stoop | strike | C |  | Drop on a foe: hit, +1 hit for each height you need |
-| Whisper-runner | Word on the Wind | sense | C |  | Outside fights: ask the wind what was said here today |
+| Skirmisher | Wind Dash | move | C | 3 | For 1 turn no blow lands on you, and you take a second move |
+| Arrow-turner | Wind Shield | ward | C | 3 | Guard; for 1 turn no blow lands on you, and your next attack gets +10 |
+| Arrow-turner | Rebound | ward | U | 2 | Guard; for 2 turns whoever strikes you takes 1 hit back; whoever strikes you this turn is thrown down, 2 turns |
+| Breath-taker | Steal Breath | bolt | C |  | Hit; the foe is winded and strikes weaker, 3 turns |
+| Breath-taker | Breathless Strike | strike | U |  | Hit; +1 hit on a winded foe |
+| Skydancer | Take Flight | ward | C |  | Guard, and take to the air: +15 defence, −5 attack, a sure escape, and height each turn (up to 3) for Dive Strike |
+| Skydancer | Dive Strike | strike | C |  | Drop on a foe: hit, +1 hit for each height you need |
+| Whisper-runner | Wind's Memory | sense | C |  | Outside fights: ask the wind what was said here today |
 
 **Storm** (S2)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Forklight | Jumping Spark | bolt | C | 2 | Hit; the foe and 1 more are held by the shock, 2 turns |
+| Forklight | Forked Shock | bolt | C | 2 | Hit; the foe and 1 more are held by the shock, 2 turns |
 | Forklight | Grounding Strike | strike | C |  | Hit; +1 hit on a held foe |
-| Stormcell | Static Coat | move | C | 2 | Gain 1 charge (up to 3) for Discharge All, and take a second move |
-| Stormcell | Discharge All | bolt | C |  | Hit, +1 hit for each charge you need |
-| First Strike | Eyeblink | move | U | 3 | Take a second move; attacks get +20 this turn and next |
-| First Strike | Before the Thunder | bolt | C |  | Hit through any guard |
-| Weatherhand | Turn the Weather | shape | C |  | Outside fights: turn aside one kind of weather until you rest |
+| Stormcell | Build Charge | move | C | 2 | Gain 1 charge (up to 3) for Release Charge, and take a second move |
+| Stormcell | Release Charge | bolt | C |  | Hit, +1 hit for each charge you need |
+| First Strike | Lightning Speed | move | U | 3 | Take a second move; attacks get +20 this turn and next |
+| First Strike | Piercing Bolt | bolt | C |  | Hit through any guard |
+| Weatherhand | Weather Shield | shape | C |  | Outside fights: turn aside one kind of weather until you rest |
 
 **Stone** (S2)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
 | Bastion | Dig In | guard | C |  | Guard; +15 defence, 2 turns |
-| Bastion | Not Today | ward | U | 3 | Guard; +10 defence, 3 turns, and once a fight a blow that would Down you leaves 1 HP |
-| Statue-maker | Heavy Feet | strike | C | 2 | Hit; the foe's feet turn to stone: held, 2 turns |
-| Statue-maker | Last Expression | strike | U |  | Hit; +2 hits on a held foe |
-| Delver | Open the Seam | shape | C |  | Outside fights: part a stone wall a finger wide and look through |
+| Bastion | Stand Fast | ward | U | 3 | Guard; +10 defence, 3 turns, and once a fight a blow that would Down you leaves 1 HP |
+| Statue-maker | Stone Feet | strike | C | 2 | Hit; the foe's feet turn to stone: held, 2 turns |
+| Statue-maker | Statue Breaker | strike | U |  | Hit; +2 hits on a held foe |
+| Delver | Stone Peephole | shape | C |  | Outside fights: part a stone wall a finger wide and look through |
 
 **Iron** (S2)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Arms-breaker | Shear the Rivets | strike | C |  | Hit; its guard does nothing, 3 turns |
-| Arms-breaker | Finders Keepers | strike | U |  | Hit; +1 hit on a foe whose guard you broke, with what fell off it |
-| Rack of Arms | Change Arms | guard | C |  | Guard, and change your weapon: Long is +20 defence; Heavy is +20 attack, no guarding |
-| Bladecaller | Hanging Knife | ward | C |  | Guard, and hang a blade in the air (up to 3) for Send Them All |
-| Bladecaller | Send Them All | bolt | U |  | Hit, +1 hit for each blade you need; the foe bleeds, 1 turn |
-| Lodestone | Drag by the Mail | bolt | C |  | Hit; the foe is dragged down and its blows are halved, 2 turns |
-| Lodestone | Clash Together | bolt | U |  | Hit; the foe falls, 2 turns; jumps to 2 more foes that already suffer something |
-| Field Smith | True Ring | sense | C |  | Outside fights: strike metal and hear who carried it last |
+| Arms-breaker | Break Guard | strike | C |  | Hit; its guard does nothing, 3 turns |
+| Arms-breaker | Scrap Strike | strike | U |  | Hit; +1 hit on a foe whose guard you broke, with what fell off it |
+| Rack of Arms | Switch Weapon | guard | C |  | Guard, and change your weapon: Long is +20 defence; Heavy is +20 attack, no guarding |
+| Bladecaller | Floating Blade | ward | C |  | Guard, and hang a blade in the air (up to 3) for Launch Blades |
+| Bladecaller | Launch Blades | bolt | U |  | Hit, +1 hit for each blade you need; the foe bleeds, 1 turn |
+| Lodestone | Magnet Pull | bolt | C |  | Hit; the foe is dragged down and its blows are halved, 2 turns |
+| Lodestone | Magnet Crash | bolt | U |  | Hit; the foe falls, 2 turns; jumps to 2 more foes that already suffer something |
+| Field Smith | Metal Memory | sense | C |  | Outside fights: strike metal and hear who carried it last |
 
 **Growth** (S2)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Bramblehide | Bristle | ward | U | 2 | Guard; whoever strikes you takes 2 hits back, 2 turns |
-| Bramblehide | Deep Bark | guard | C |  | Guard; +10 defence and heal a little each turn, 3 turns |
-| Spore-farmer | Puffball | bolt | C |  | Hit; the foe and 1 more are poisoned, 3 turns |
-| Spore-farmer | Dream Cap | bolt | U | 2 | Hit; every foe is confused and may lose its blow, 3 turns |
-| Green-tongue | Ask the Oldest Tree | sense | C |  | Outside fights: ask an old tree what has passed this way |
-| Green-tongue | Set a Table | shape | C |  | Outside fights: grow enough that hunger cannot hurt you until you rest |
+| Bramblehide | Sharp Thorns | ward | U | 2 | Guard; whoever strikes you takes 2 hits back, 2 turns |
+| Bramblehide | Healing Bark | guard | C |  | Guard; +10 defence and heal a little each turn, 3 turns |
+| Spore-farmer | Poison Spores | bolt | C |  | Hit; the foe and 1 more are poisoned, 3 turns |
+| Spore-farmer | Dizzying Spores | bolt | U | 2 | Hit; every foe is confused and may lose its blow, 3 turns |
+| Green-tongue | Ask a Tree | sense | C |  | Outside fights: ask an old tree what has passed this way |
+| Green-tongue | Grow Food | shape | C |  | Outside fights: grow enough that hunger cannot hurt you until you rest |
 
 **Beast** (S3)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
 | Quarry-hunter | Blood Scent | move | C | 3 | Take a second move; attacks get +10 this turn and next |
-| Quarry-hunter | Run It Down | strike | C |  | Hit; +1 hit on a bleeding foe, such as after Rending Claws |
-| Many-shapes | Change Skin | ward | C |  | Guard, and change shape: the Boar is +20 defence; the Wolf is +15 attack, +5 defence and a sure escape. No other skill that costs mana |
-| Red Mist | No Leash | ward | C |  | Guard, and let go: +20 attack, no guarding |
-| Red Mist | Taste of It | strike | U |  | Paid in HP: hit, +1 hit, and the foe bleeds, 1 turn |
-| Beast-speaker | Errand Crow | sense | C |  | Outside fights: send a bird ahead to look |
-| Beast-speaker | Low Voices | sense | C |  | Outside fights: ask an animal what it saw |
+| Quarry-hunter | Hunt the Wounded | strike | C |  | Hit; +1 hit on a bleeding foe, such as after Rending Claws |
+| Many-shapes | Shapeshift | ward | C |  | Guard, and change shape: the Boar is +20 defence; the Wolf is +15 attack, +5 defence and a sure escape. No other skill that costs mana |
+| Red Mist | Go Feral | ward | C |  | Guard, and let go: +20 attack, no guarding |
+| Red Mist | Reckless Bite | strike | U |  | Paid in HP: hit, +1 hit, and the foe bleeds, 1 turn |
+| Beast-speaker | Scout Bird | sense | C |  | Outside fights: send a bird ahead to look |
+| Beast-speaker | Ask an Animal | sense | C |  | Outside fights: ask an animal what it saw |
 
 **Light** (S3)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Judge | Harsh Noon | bolt | U | 2 | Hit; every foe is blinded, 2 turns |
-| Judge | Sentence | strike | C |  | Hit; +1 hit on a blinded foe |
+| Judge | Blinding Flash | bolt | U | 2 | Hit; every foe is blinded, 2 turns |
+| Judge | Strike the Blind | strike | C |  | Hit; +1 hit on a blinded foe |
 | Mirror-smith | Split Beam | bolt | U |  | Hit; the foe is blinded, 2 turns; jumps to 2 more foes that already suffer something |
-| Mirror-smith | Bright Shield | ward | C | 2 | Guard; whoever strikes you takes 1 hit back, and is blinded, 2 turns |
-| Dawnkeeper | First Light | ward | C |  | Guard, and gather a measure of light (up to 3) for Noonfall |
-| Dawnkeeper | Noonfall | bolt | U |  | Hit, +1 hit for each light you need; the foe is blinded, 2 turns |
+| Mirror-smith | Blinding Shield | ward | C | 2 | Guard; whoever strikes you takes 1 hit back, and is blinded, 2 turns |
+| Dawnkeeper | Gather Light | ward | C |  | Guard, and gather a measure of light (up to 3) for Sunburst |
+| Dawnkeeper | Sunburst | bolt | U |  | Hit, +1 hit for each light you need; the foe is blinded, 2 turns |
 | Truth-seer | Plain Speech | sense | C |  | Outside fights: one person speaks plainly to you for a minute |
 
 **Life** (S3)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Field Healer | Steady Pulse | ward | C | 2 | Guard, and heal each turn, 4 turns |
-| Field Healer | Clean Hands | mend | U | 2 | A strong heal that ends 2 backlash costs, and +20 defence, 1 turn |
-| Battle-mender | Give and Take | strike | C |  | Hit; heal a little for each hit you deal |
-| Battle-mender | Bright Blow | bolt | U |  | Hit; heal more for each hit you deal; through any guard |
-| Won't Stay Down | One More | guard | C | 3 | Guard; once a fight a blow that would Down you leaves 1 HP |
-| Won't Stay Down | Back on Your Feet | ward | U | 3 | Guard, and heal well each turn, 3 turns |
-| Physician | Name the Sickness | sense | C |  | Outside fights: read what ails someone, and what would cure it |
-| Physician | Strong Stomach | shape | C |  | Outside fights: one sickness or poison cannot hurt you until you rest |
+| Field Healer | Steady Healing | ward | C | 2 | Guard, and heal each turn, 4 turns |
+| Field Healer | Cleansing Heal | mend | U | 2 | A strong heal that ends 2 backlash costs, and +20 defence, 1 turn |
+| Battle-mender | Healing Strike | strike | C |  | Hit; heal a little for each hit you deal |
+| Battle-mender | Healing Bolt | bolt | U |  | Hit; heal more for each hit you deal; through any guard |
+| Won't Stay Down | Refuse to Fall | guard | C | 3 | Guard; once a fight a blow that would Down you leaves 1 HP |
+| Won't Stay Down | Fast Recovery | ward | U | 3 | Guard, and heal well each turn, 3 turns |
+| Physician | Diagnose | sense | C |  | Outside fights: read what ails someone, and what would cure it |
+| Physician | Immunity | shape | C |  | Outside fights: one sickness or poison cannot hurt you until you rest |
 
 **Death** (S3)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Reaper | Gleaning | strike | C |  | Hit; heal for each hit you deal to a withered foe, such as after Witherhand Blow |
-| Reaper | Call Time | strike | U |  | Hit; +1 hit on a withered foe, and heal a little for each hit |
-| Witherer | Grey Touch | bolt | C |  | Hit; the foe and 1 more wither, 4 turns |
-| Witherer | Years at Once | bolt | U | 2 | Hit; +2 hits on a withered foe |
-| Gravespeaker | Three Questions | sense | C |  | Outside fights: sit with the dead and ask |
-| Gravespeaker | Still Watch | sense | C |  | Outside fights: look through dead eyes at a place ahead |
+| Reaper | Drain the Withered | strike | C |  | Hit; heal for each hit you deal to a withered foe, such as after Witherhand Blow |
+| Reaper | Reaping Strike | strike | U |  | Hit; +1 hit on a withered foe, and heal a little for each hit |
+| Witherer | Withering Touch | bolt | C |  | Hit; the foe and 1 more wither, 4 turns |
+| Witherer | Rapid Decay | bolt | U | 2 | Hit; +2 hits on a withered foe |
+| Gravespeaker | Question the Dead | sense | C |  | Outside fights: sit with the dead and ask |
+| Gravespeaker | Eyes of the Dead | sense | C |  | Outside fights: look through dead eyes at a place ahead |
 
 **Flame** (S4)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Slow Burner | Tinderline | bolt | C |  | Hit; the foe and 1 more burn, 2 turns |
-| Slow Burner | Last Match | bolt | U | 2 | Hit; +2 hits on a burning foe |
-| Furnace | Bank the Fire | ward | C |  | Guard, and bank 2 heat (up to 3) for Vent; whoever strikes you burns, 1 turn |
-| Furnace | Vent | bolt | C |  | Hit, +1 hit for each heat you need; the foe burns, 1 turn |
-| Smelter | Glowing Hilt | bolt | C |  | Hit; the foe drops its weapon and its blows are halved, 2 turns |
-| Smelter | Slagged Plate | strike | U |  | Hit; its guard does nothing for the fight, and it burns, 1 turn |
-| Hearth-reader | What the Ashes Saw | sense | C |  | Outside fights: watch the last hour around a dead fire |
+| Slow Burner | Spreading Flame | bolt | C |  | Hit; the foe and 1 more burn, 2 turns |
+| Slow Burner | Fan the Flames | bolt | U | 2 | Hit; +2 hits on a burning foe |
+| Furnace | Build Heat | ward | C |  | Guard, and bank 2 heat (up to 3) for Release Heat; whoever strikes you burns, 1 turn |
+| Furnace | Release Heat | bolt | C |  | Hit, +1 hit for each heat you need; the foe burns, 1 turn |
+| Smelter | Red-Hot Hilt | bolt | C |  | Hit; the foe drops its weapon and its blows are halved, 2 turns |
+| Smelter | Melt Armour | strike | U |  | Hit; its guard does nothing for the fight, and it burns, 1 turn |
+| Hearth-reader | Read the Ashes | sense | C |  | Outside fights: watch the last hour around a dead fire |
 
 **Mind** (S4)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Puppeteer | Wrong Friend | bolt | C |  | Hit; the foe is confused and may lose its blow, 2 turns |
-| Puppeteer | Idle Hands | bolt | U | 2 | Hit; every foe drops its weapon and its blows are halved, 3 turns |
-| Illusionist | Three of Me | ward | U | 3 | Guard; for 2 turns every blow hits a false you |
-| Illusionist | Crowded Room | ward | C |  | Guard; whoever strikes you is confused and may lose its next blow, 2 turns |
-| Nightmare-weaver | Plant a Doubt | ward | C |  | Guard, and feed its fear (up to 3 dread) for Wake Screaming |
-| Nightmare-weaver | Wake Screaming | bolt | C |  | Hit, +1 hit for each dread you need |
+| Puppeteer | Confuse | bolt | C |  | Hit; the foe is confused and may lose its blow, 2 turns |
+| Puppeteer | Drop Your Weapons | bolt | U | 2 | Hit; every foe drops its weapon and its blows are halved, 3 turns |
+| Illusionist | Mirror Images | ward | U | 3 | Guard; for 2 turns every blow hits a false you |
+| Illusionist | Confusing Aura | ward | C |  | Guard; whoever strikes you is confused and may lose its next blow, 2 turns |
+| Nightmare-weaver | Build Dread | ward | C |  | Guard, and feed its fear (up to 3 dread) for Unleash Dread |
+| Nightmare-weaver | Unleash Dread | bolt | C |  | Hit, +1 hit for each dread you need |
 | Dreamwalker | Surface Thoughts | sense | C |  | Outside fights: hear what someone is trying not to say |
 
 **Song** (S4)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Versemaker | Pick a Verse | ward | C |  | Guard, and sing a verse (up to 3) for Bring It Home; your next attack gets +10 |
-| Versemaker | Bring It Home | bolt | C |  | The chorus: hit, +1 hit for each verse you need |
-| Lullabist | Hush Now | bolt | C | 2 | Hit; the foe sleeps until it is hit, 3 turns |
-| Lullabist | Everybody Down | bolt | U | 3 | Hit; every foe sleeps until it is hit, 3 turns |
+| Versemaker | Sing a Verse | ward | C |  | Guard, and sing a verse (up to 3) for Sing the Chorus; your next attack gets +10 |
+| Versemaker | Sing the Chorus | bolt | C |  | The chorus: hit, +1 hit for each verse you need |
+| Lullabist | Sleep Song | bolt | C | 2 | Hit; the foe sleeps until it is hit, 3 turns |
+| Lullabist | Mass Slumber | bolt | U | 3 | Hit; every foe sleeps until it is hit, 3 turns |
 | Bellringer | Strike the Bell | strike | C |  | Hit; the foe is shaken and its guard does nothing, 3 turns |
-| Bellringer | Right Note | bolt | C |  | Hit; +1 hit on a shaken foe |
-| Crowd-mover | Everyone Listen | shape | C |  | Outside fights: hold a crowd so nobody looks where you do not want them to |
-| Crowd-mover | Catchy Tune | sense | C |  | Outside fights: loose a tune, and hear the gossip it brings back |
+| Bellringer | Piercing Note | bolt | C |  | Hit; +1 hit on a shaken foe |
+| Crowd-mover | Hold the Crowd | shape | C |  | Outside fights: hold a crowd so nobody looks where you do not want them to |
+| Crowd-mover | Gossip Tune | sense | C |  | Outside fights: loose a tune, and hear the gossip it brings back |
 
 **Binding** (S5)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Jinx-layer | Crossed Stars | bolt | C |  | Hit; the foe and 1 more are cursed for the fight |
-| Jinx-layer | Everything at Once | bolt | U | 2 | Hit; +2 hits on a cursed foe |
-| Same Rope | Shared Skin | strike | C |  | Hit, and tie it to you: when you are hurt it loses 1 hit |
-| Same Rope | Pull the Knot | guard | U | 2 | Guard; whoever strikes you takes 1 hit back and is pulled down, 2 turns |
-| Seal-setter | Sealed Step | wall | C | 3 | Guard; whoever strikes you steps on a seal and is held, 2 turns |
-| Seal-setter | Written Ring | wall | U | 3 | Guard; +15 defence for 3 turns, and whoever strikes you is cursed |
-| Deal-maker | Fair Terms | sense | C |  | Outside fights: ask one question at a price both sides must honour |
+| Jinx-layer | Twin Curse | bolt | C |  | Hit; the foe and 1 more are cursed for the fight |
+| Jinx-layer | Punish the Cursed | bolt | U | 2 | Hit; +2 hits on a cursed foe |
+| Same Rope | Shared Pain | strike | C |  | Hit, and tie it to you: when you are hurt it loses 1 hit |
+| Same Rope | Tripping Rope | guard | U | 2 | Guard; whoever strikes you takes 1 hit back and is pulled down, 2 turns |
+| Seal-setter | Binding Seal | wall | C | 3 | Guard; whoever strikes you steps on a seal and is held, 2 turns |
+| Seal-setter | Cursed Circle | wall | U | 3 | Guard; +15 defence for 3 turns, and whoever strikes you is cursed |
+| Deal-maker | Trade Answers | sense | C |  | Outside fights: ask one question at a price both sides must honour |
 
 **Space** (S5)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Blink-fighter | Half a Step Out | move | C | 3 | For 1 turn no blow lands on you, and whoever tried is confused, 2 turns |
-| Blink-fighter | Behind You | strike | U |  | Hit, and knock the foe flat: its blows are halved, 2 turns |
-| Doorkeeper | Bad Door | ward | C |  | Guard; this turn, whoever strikes you takes 1 hit back |
+| Blink-fighter | Phase Out | move | C | 3 | For 1 turn no blow lands on you, and whoever tried is confused, 2 turns |
+| Blink-fighter | Strike from Behind | strike | U |  | Hit, and knock the foe flat: its blows are halved, 2 turns |
+| Doorkeeper | Portal Guard | ward | C |  | Guard; this turn, whoever strikes you takes 1 hit back |
 | Doorkeeper | Maze of Doors | wall | U | 3 | Guard; whoever comes at you is lost in the doors: held, 3 turns |
-| Wayfarer | Familiar Door | shape | C |  | Outside fights: open a door a finger wide on the place ahead |
-| Wayfarer | Deep Pocket | shape | C |  | Outside fights: hide a thing where no search will find it |
+| Wayfarer | Spy Door | shape | C |  | Outside fights: open a door a finger wide on the place ahead |
+| Wayfarer | Hidden Pocket | shape | C |  | Outside fights: hide a thing where no search will find it |
 
 **Blood** (S5)
 
 | Play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|
-| Bleeder | Paper Cuts | bolt | C |  | Hit; the foe and 1 more bleed, 2 turns |
-| Bleeder | Pull the Thread | strike | U | 2 | Hit; +2 hits on a bleeding foe |
-| Blood-payer | Pay Up Front | strike | C | 2 | Paid in HP: hit, +2 hits |
-| Feaster | Drink Deep | strike | C |  | Hit; heal for each hit you deal to a bleeding foe |
-| Feaster | Fresh Vigour | ward | U | 3 | Guard; whoever strikes you bleeds, 1 turn, and you heal each turn, 3 turns |
-| Kin-tracker | Follow the Drop | sense | C |  | Outside fights: see where the one who bled this went |
+| Bleeder | Bleeding Cuts | bolt | C |  | Hit; the foe and 1 more bleed, 2 turns |
+| Bleeder | Tear the Wound | strike | U | 2 | Hit; +2 hits on a bleeding foe |
+| Blood-payer | Costly Strike | strike | C | 2 | Paid in HP: hit, +2 hits |
+| Feaster | Drink Blood | strike | C |  | Hit; heal for each hit you deal to a bleeding foe |
+| Feaster | Blood Renewal | ward | U | 3 | Guard; whoever strikes you bleeds, 1 turn, and you heal each turn, 3 turns |
+| Kin-tracker | Track by Blood | sense | C |  | Outside fights: see where the one who bled this went |
 
 
 ### What the drafts became
@@ -242,7 +242,7 @@ The columns and the bars are those of `play-types.md`. 200 seeds, a Level 5 char
 | wind: Arrow-turner, Common | 0.71 | 7.1 | 0.44 | 0.06 | 100% | 100% | 88% | yes |
 | wind: Breath-taker | 1.20 | 4.9 | 0.32 | 0.00 | 100% | 100% | 88% | yes |
 | wind: Skydancer | 0.51 | 9.7 | 0.05 | 0.33 | 100% | 99% | 80% | yes |
-| wind: Skydancer, Stoop | 0.81 | 9.7 | 0.02 | 0.33 | 100% | 100% | 97% | yes |
+| wind: Skydancer, Dive Strike | 0.81 | 9.7 | 0.02 | 0.33 | 100% | 100% | 97% | yes |
 | *STORM today* | 0.71 | 16.1 | 0.58 | 2.59 | 100% | 94% | 84% | baseline |
 | storm: Forklight | 0.92 | 4.9 | 0.18 | 0.00 | 100% | 100% | 86% | yes |
 | storm: Stormcell | 1.17 | 4.9 | 0.00 | 0.00 | 100% | 99% | 90% | yes |
@@ -325,7 +325,7 @@ The columns and the bars are those of `play-types.md`. 200 seeds, a Level 5 char
 
 All 76 kit rows hold. The thinnest win 77 % against an elite (Illusionist with Common skills only) and 78 % (Reaper, the same); the lowest score against three minions is 80 %. **Listed for the owner, over twice a class bar:** control for Strength-thief, Arrow-turner, Mirror-smith, Illusionist, Same Rope and Seal-setter; defense for Bastion and Seal-setter; sustain for Field Healer, Won't Stay Down and Seal-setter. **Over the offense bar (1.325), not twice it:** Bleeder 1.89, Slow Burner 1.85, Red Mist 1.78, Blood-payer 1.49.
 
-Changed after a first run: Aloft and the two weapon stances were too weak, Burn and Bleed ended before the skill that feeds on them could act, a healing spell that cost a turn lost a third of elite fights (so Steady Pulse guards), and a step that promised a sure escape ended the fight each time (Half a Step Out confuses instead).
+Changed after a first run: Aloft and the two weapon stances were too weak, Burn and Bleed ended before the skill that feeds on them could act, a healing spell that cost a turn lost a third of elite fights (so Steady Healing guards), and a step that promised a sure escape ended the fight each time (Phase Out confuses instead).
 
 ## Part B: eight new rules
 
@@ -333,56 +333,56 @@ The skills. "Shell", "waiting", "tied", "body" and "ground" are the rules below.
 
 | Slice | Affinity: play type | Skill | Form | | Wait | What it does |
 |---|---|---|---|---|---|---|
-| S6 | Flame: Living Torch | Wickskin | ward | C |  | Lit: +10 attack; whoever strikes you burns, 1 turn; you lose 3 % HP a turn |
-| S6 | Flame: Living Torch | Gutter | bolt | U | 2 | Hit; every foe burns, 1 turn (built kinds) |
+| S6 | Flame: Living Torch | Living Torch | ward | C |  | Lit: +10 attack; whoever strikes you burns, 1 turn; you lose 3 % HP a turn |
+| S6 | Flame: Living Torch | Ring of Fire | bolt | U | 2 | Hit; every foe burns, 1 turn (built kinds) |
 | S6 | Light: Sunbearer | Raise the Lamp | ward | C |  | Lamp: +10 defence, −5 attack, heal 2 % a turn. Unblinking: +10 attack, whoever strikes you is blinded, 2 turns, no guarding |
-| S6 | Death: Cold One | Hold Your Breath | ward | C |  | Cold: +25 defence, −5 attack, and nothing heals you |
-| S6 | Song: Ballad-keeper | Strike Up | ward | C |  | March: attack +5, and 5 more each turn, to 15. Refrain: the same for defence, to 20. Turning keeps the climb |
-| S6 | Space: Weightless | Go Light | ward | C |  | Light: +15 defence, −10 attack, a sure escape. Heavy: +5 attack, whoever strikes you falls, 2 turns |
-| S7 | Frost: Cold Shell | Rimecoat | ward | C | 3 | Shell of 12 % HP; when it breaks, whoever struck you is chilled, 2 turns |
-| S7 | Frost: Cold Shell | Shed Ice | bolt | U |  | Hit, +2 hits if you break your shell for it; chilled, 2 turns |
-| S7 | Iron: Plate-shedder | Layer On | guard | C |  | Guard; shell of 8 % HP, and 8 % more each use, to 24 % |
-| S7 | Iron: Plate-shedder | Burst the Buckles | bolt | U |  | Hit, +2 hits if you throw off your shell |
-| S7 | Growth: Barkwarden | New Bark | ward | C | 3 | Shell of 10 % HP that grows back 3 % a turn until it breaks |
-| S7 | Life: Brimming | Overfull | mend | U | 2 | Heal; what is past full becomes a shell, to 20 % HP |
+| S6 | Death: Cold One | Deathly Cold | ward | C |  | Cold: +25 defence, −5 attack, and nothing heals you |
+| S6 | Song: Ballad-keeper | Rising Song | ward | C |  | March: attack +5, and 5 more each turn, to 15. Refrain: the same for defence, to 20. Turning keeps the climb |
+| S6 | Space: Weightless | Shift Weight | ward | C |  | Light: +15 defence, −10 attack, a sure escape. Heavy: +5 attack, whoever strikes you falls, 2 turns |
+| S7 | Frost: Cold Shell | Ice Armour | ward | C | 3 | Shell of 12 % HP; when it breaks, whoever struck you is chilled, 2 turns |
+| S7 | Frost: Cold Shell | Shatter Ice | bolt | U |  | Hit, +2 hits if you break your shell for it; chilled, 2 turns |
+| S7 | Iron: Plate-shedder | Armour Up | guard | C |  | Guard; shell of 8 % HP, and 8 % more each use, to 24 % |
+| S7 | Iron: Plate-shedder | Burst Armour | bolt | U |  | Hit, +2 hits if you throw off your shell |
+| S7 | Growth: Barkwarden | Bark Shell | ward | C | 3 | Shell of 10 % HP that grows back 3 % a turn until it breaks |
+| S7 | Life: Brimming | Overheal | mend | U | 2 | Heal; what is past full becomes a shell, to 20 % HP |
 | S7 | Death: Bone-wearer | Gather Bones | ward | C |  | Shell of 8 % HP, and 8 % more for each foe that falls, to 24 % |
-| S7 | Death: Bone-wearer | Rattle | bolt | U |  | Hit, +2 hits if you throw your shell |
-| S8 | Storm: Circuit-breaker | Skip a Beat | bolt | C |  | Hit; a foe about to land a heavy blow is held, 2 turns |
-| S8 | Storm: Circuit-breaker | Short the Arm | strike | U |  | Hit; +2 hits on a foe about to land a heavy blow |
-| S8 | Light: Champion | Seen It | guard | C |  | Guard; a heavy blow lands on nothing, and the foe loses 1 hit |
-| S8 | Light: Champion | Face Me | ward | U | 2 | Guard; the first blow of any kind lands on nothing, and that foe loses 2 hits |
-| S8 | Mind: Chess-player | Call It | bolt | C |  | Hit through its guard; +1 hit on a foe that is guarding |
-| S8 | Mind: Chess-player | Two Ahead | ward | C | 3 | Guard, and see each foe's next two moves |
-| S8 | Binding: Knot-maker | Tied Ankles | bolt | C |  | Hit; ties the foe to the next one: a clean hit on either costs the other 1 hit |
-| S8 | Binding: Knot-maker | Tight Circle | bolt | U |  | The same, tying up to 3 foes |
-| S8 | Mind: Hive | Shared Thought | bolt | C |  | Hit; ties the foe to the next one: what you put on one goes on both |
-| S8 | Mind: Hive | Echo in the Skull | bolt | U | 2 | Ties up to 3 foes the same way; the foe is shaken, 2 turns |
-| S8 | Blood: Blood-twin | Same Vein | strike | C |  | Hit; ties the foe to the next one, and it bleeds, 2 turns: when one bleeds, both do |
-| S8 | Blood: Blood-twin | Cut the Weak One | strike | U |  | Hit; +1 hit on a tied foe |
-| S9 | Flame: Fuse-layer | Buried Coal | ward | C |  | Guard; in 3 turns the first foe loses 2 hits |
-| S9 | Flame: Fuse-layer | Short Fuse | bolt | C |  | Hit, and what you have waiting lands now |
-| S9 | Stone: Slow Avalanche | First Pebble | ward | C |  | Guard; in 3 turns the first foe loses 1 hit, and 1 more for each guard until then, to 4 |
-| S9 | Stone: Slow Avalanche | The Whole Slope | ward | U | 4 | Guard; in 3 turns every foe loses 2 hits |
-| S9 | Growth: Seed-sower | Plant a Seed | ward | C |  | Guard; in 3 turns you heal 15 % HP |
+| S7 | Death: Bone-wearer | Throw Bones | bolt | U |  | Hit, +2 hits if you throw your shell |
+| S8 | Storm: Circuit-breaker | Interrupt | bolt | C |  | Hit; a foe about to land a heavy blow is held, 2 turns |
+| S8 | Storm: Circuit-breaker | Counter Shock | strike | U |  | Hit; +2 hits on a foe about to land a heavy blow |
+| S8 | Light: Champion | Heavy Parry | guard | C |  | Guard; a heavy blow lands on nothing, and the foe loses 1 hit |
+| S8 | Light: Champion | Perfect Parry | ward | U | 2 | Guard; the first blow of any kind lands on nothing, and that foe loses 2 hits |
+| S8 | Mind: Chess-player | Read the Guard | bolt | C |  | Hit through its guard; +1 hit on a foe that is guarding |
+| S8 | Mind: Chess-player | Think Ahead | ward | C | 3 | Guard, and see each foe's next two moves |
+| S8 | Binding: Knot-maker | Tie Together | bolt | C |  | Hit; ties the foe to the next one: a clean hit on either costs the other 1 hit |
+| S8 | Binding: Knot-maker | Tie Them All | bolt | U |  | The same, tying up to 3 foes |
+| S8 | Mind: Hive | Link Minds | bolt | C |  | Hit; ties the foe to the next one: what you put on one goes on both |
+| S8 | Mind: Hive | Link All Minds | bolt | U | 2 | Ties up to 3 foes the same way; the foe is shaken, 2 turns |
+| S8 | Blood: Blood-twin | Blood Link | strike | C |  | Hit; ties the foe to the next one, and it bleeds, 2 turns: when one bleeds, both do |
+| S8 | Blood: Blood-twin | Strike the Link | strike | U |  | Hit; +1 hit on a tied foe |
+| S9 | Flame: Fuse-layer | Delayed Blast | ward | C |  | Guard; in 3 turns the first foe loses 2 hits |
+| S9 | Flame: Fuse-layer | Detonate | bolt | C |  | Hit, and what you have waiting lands now |
+| S9 | Stone: Slow Avalanche | Start a Rockslide | ward | C |  | Guard; in 3 turns the first foe loses 1 hit, and 1 more for each guard until then, to 4 |
+| S9 | Stone: Slow Avalanche | Avalanche | ward | U | 4 | Guard; in 3 turns every foe loses 2 hits |
+| S9 | Growth: Seed-sower | Healing Seed | ward | C |  | Guard; in 3 turns you heal 15 % HP |
 | S9 | Growth: Seed-sower | Early Harvest | ward | U | 2 | Guard; what you have waiting comes now, and heal 3 % a turn, 3 turns |
-| S9 | Binding: Borrower | On Account | ward | C | 3 | Guard; +25 attack, 3 turns; in 3 turns you pay 10 % HP, never your last |
-| S9 | Binding: Borrower | Pass It On | bolt | U |  | Hit; a debt you have waiting is the foe's: +2 hits, and you pay nothing |
-| S9 | Space: Exiler | Away With You | bind | U | 4 | The foe is out of the world, 2 turns: it cannot act or be hit; it comes back on its back, 2 turns |
-| S9 | Space: Exiler | Welcome Back | strike | C |  | Hit; +1 hit on a foe that is down (built kinds) |
-| S10 | Space: Rewinder | Bank the Hurt | ward | C | 3 | Guard; the harm of this turn comes off over the next 3 |
-| S10 | Space: Rewinder | Take It Back | ward | U | 4 | Guard, and get back the HP the last turn cost you |
-| S10 | Life: Burden-bearer | Give It Here | ward | C | 2 | Guard; your companion's harm this turn is yours instead, and all of it comes off over 3 turns |
-| S10 | Life: Burden-bearer | Set It Down | guard | U | 2 | Guard; half of the harm still held is gone |
-| S10 | Blood: Scarred | Keep Count | ward | C |  | Guard; for the fight, each turn you lose HP adds a scar (to 3) |
-| S10 | Blood: Scarred | Settle Up | strike | C |  | Hit, +1 hit for each scar you need |
-| S11 | Storm: Rodsetter | Set a Rod | ward | C | 3 | A rod that takes 2 blows and strikes every second turn |
-| S11 | Storm: Rodsetter | Overload the Rod | bolt | U |  | Hit, +2 hits if you blow up your rod |
-| S11 | Stone: Golem-maker | Rough Shape | ward | C | 3 | A stone body that takes 3 blows |
-| S11 | Stone: Golem-maker | Mend the Cracks | guard | C |  | Guard; your stone body can take 1 more blow, to 3 |
-| S11 | Beast: Pack-leader | Come to Heel | ward | C | 3 | A wolf that takes 2 blows and bites every second turn |
-| S11 | Beast: Pack-leader | At the Throat | strike | U |  | Hit; +1 hit while your wolf stands |
-| S11 | Death: Raiser | Up You Get | ward | C | 2 | Once a foe has fallen: it stands for you, takes 2 blows and strikes every second turn |
-| S11 | Death: Raiser | Burst the Bones | bolt | U |  | Hit; if you spend your dead, every other foe loses 1 hit too |
+| S9 | Binding: Borrower | Borrow Strength | ward | C | 3 | Guard; +25 attack, 3 turns; in 3 turns you pay 10 % HP, never your last |
+| S9 | Binding: Borrower | Pass the Debt | bolt | U |  | Hit; a debt you have waiting is the foe's: +2 hits, and you pay nothing |
+| S9 | Space: Exiler | Exile | bind | U | 4 | The foe is out of the world, 2 turns: it cannot act or be hit; it comes back on its back, 2 turns |
+| S9 | Space: Exiler | Strike the Fallen | strike | C |  | Hit; +1 hit on a foe that is down (built kinds) |
+| S10 | Space: Rewinder | Spread the Pain | ward | C | 3 | Guard; the harm of this turn comes off over the next 3 |
+| S10 | Space: Rewinder | Turn Back Time | ward | U | 4 | Guard, and get back the HP the last turn cost you |
+| S10 | Life: Burden-bearer | Take Their Pain | ward | C | 2 | Guard; your companion's harm this turn is yours instead, and all of it comes off over 3 turns |
+| S10 | Life: Burden-bearer | Ease the Pain | guard | U | 2 | Guard; half of the harm still held is gone |
+| S10 | Blood: Scarred | Gather Scars | ward | C |  | Guard; for the fight, each turn you lose HP adds a scar (to 3) |
+| S10 | Blood: Scarred | Avenge Scars | strike | C |  | Hit, +1 hit for each scar you need |
+| S11 | Storm: Rodsetter | Lightning Rod | ward | C | 3 | A rod that takes 2 blows and strikes every second turn |
+| S11 | Storm: Rodsetter | Blow Up the Rod | bolt | U |  | Hit, +2 hits if you blow up your rod |
+| S11 | Stone: Golem-maker | Stone Golem | ward | C | 3 | A stone body that takes 3 blows |
+| S11 | Stone: Golem-maker | Repair Golem | guard | C |  | Guard; your stone body can take 1 more blow, to 3 |
+| S11 | Beast: Pack-leader | Call a Wolf | ward | C | 3 | A wolf that takes 2 blows and bites every second turn |
+| S11 | Beast: Pack-leader | Hunt Together | strike | U |  | Hit; +1 hit while your wolf stands |
+| S11 | Death: Raiser | Raise the Dead | ward | C | 2 | Once a foe has fallen: it stands for you, takes 2 blows and strikes every second turn |
+| S11 | Death: Raiser | Corpse Burst | bolt | U |  | Hit; if you spend your dead, every other foe loses 1 hit too |
 | S12 | Frost: Rink-maker | Sheet Ice | ward | C |  | Guard, and the ground is icy |
 | S12 | Frost: Rink-maker | Thin Ice | strike | U |  | Hit; +2 hits on icy ground, which breaks |
 | S12 | Water: Rain-caller | Cloudburst | ward | C |  | Guard, and the ground is wet |
@@ -401,12 +401,12 @@ The skills. "Shell", "waiting", "tied", "body" and "ground" are the rules below.
 Seven are listed here and the eighth, the ground, below them. Each is one or two new effect kinds or keys in `engine/effects.py`, shown by the tags and chips the fight panel already has, so no screen changes. All end with the fight.
 
 1. **Stances that do more (S6).** `StanceSide` gains `strikers {condition, exchanges}` (put on each foe whose blow was above 0, where `retaliate` runs; blinded and prone go on for 2 exchanges, so the next blow is halved, and burning for 1, which costs its hit at once), `pays` and `heals` (percent of max HP at each exchange's end; `pays` stops at 1 HP), `no_heal` (no HP comes back from any source, an Oath's regen in `exchange_ended` too, and a Mend is refused before its cost) and `climbs {stat, by, to}` (counts exchanges since the stance was first taken, so turning to the other side keeps the count and gives it to that side's stat). Still one stance at a time, and none lowers defence.
-2. **Spare health (S7).** Kinds `shell {percent, to?, regrow?, fallen?, overheal?, burst?}` and `shed {hits}`. One shell at a time, kept as `Fight.shell {effect, hp, max}`; the same skill adds to it, another replaces it. `_hurt` takes damage off it after block, slip and the companion's share, and before every rule that saves from a Down (Unfallen, Sustain, triggers). Damage the shell takes is not HP lost: a Tether does not fire. `burst` puts its condition on this exchange's strikers when the shell reaches 0. `shed` ends the shell for its hits on a clean hit; it keeps the shell when there is none to spend on, because the guard stopped the hit or the hit alone fells the foe. `fallen` adds only while the shell stands. Overfull may be cast with no wounds, as an ally's mend may (D-181 (9)).
+2. **Spare health (S7).** Kinds `shell {percent, to?, regrow?, fallen?, overheal?, burst?}` and `shed {hits}`. One shell at a time, kept as `Fight.shell {effect, hp, max}`; the same skill adds to it, another replaces it. `_hurt` takes damage off it after block, slip and the companion's share, and before every rule that saves from a Down (Unfallen, Sustain, triggers). Damage the shell takes is not HP lost: a Tether does not fire. `burst` puts its condition on this exchange's strikers when the shell reaches 0. `shed` ends the shell for its hits on a clean hit; it keeps the shell when there is none to spend on, because the guard stopped the hit or the hit alone fells the foe. `fallen` adds only while the shell stands. Overheal may be cast with no wounds, as an ally's mend may (D-181 (9)).
 3. **Answering a move (S8).** Foes show their intent already. A `when` may test `foe_intent: heavy`, read before the hit. Kind `answer {intent: heavy | any, hits}` on a Guard or Ward: the first foe in fight order whose blow this exchange matches lands nothing and loses the hits. Kind `foresee {intents}` fills `intent_queue` through `intents_scouted`, as a scouted fight does, and draws only the moves not already shown.
 4. **Tied foes (S8).** Kind `tie {foes, shares: hits | conditions | bleeding}` ties the target and the next standing foes in fight order for the fight. One tie at a time. `hits`: a clean hit by the character on a tied foe costs each other tied foe 1 hit, once an exchange, also when it fells its target, and that hit passes nothing further. `conditions`: a condition the character's skill puts on one goes on the others for the same span. With one foe standing the skill is a plain hit, and its preview says so. A `when` may test `target_tied`.
 5. **Now or later (S9).** Kind `later {turns, does: hits | heal | pay, amount, all?, per_guard?, to?}` waits as a `SelfEffect` and lands in `_end_exchange` after `retaliate`, on the first standing foe, at the end of the third exchange after the one it was cast in. A `pay` still waiting when the fight ends is paid then, never below 1 HP; waiting hits and heals are lost. One waiting effect for each skill; a second use while it waits is refused. `hasten` lands every waiting `hits` and `heal` now and never a `pay`. `pass_debt {hits}` ends a waiting `pay` for its hits. A Bind may carry `away`, which takes the place of `held`: no blow, no target, no hits. When it ends the foe is prone for 2 exchanges. If every standing foe is away the exchange still runs.
 6. **Holding harm (S10).** Kind `hold {turns, companion?}`: this exchange's damage is not taken; it is split over the next exchanges' ends, rounded up, and a character it would bring to 0 is Downed by the usual rules. A part coming off fires no Tether and adds no scar. What is held when a fight ends is taken at once, to no lower than 1 HP. `ease {percent}` cuts what is held. `undo` heals the HP lost in the exchange before, once a fight. `charge` gains `on: hurt`.
-7. **A body beside you (S11).** Kind `body {blows, every}`: it takes the first blow each exchange, after `slip` and before the companion, until it has taken its number, and strikes the first foe for 1 hit every `every` exchanges (0: never). One body at a time. It is a thing in this fight only: it has no name, takes no companion's place (D-181), and pays no XP. A Talent's shade that takes one blow (D-197) goes first, as a `slip` does. **It is close to `summon`, which D-128 keeps for Rare skills**; it differs by standing in the way, by falling, and by striking only every second turn, and the owner approved it so. Up You Get is refused, before its cost, until a foe has fallen. `mend_body` and `spend_body {hits}` serve the second skills; a `when` may test `body_stands`.
+7. **A body beside you (S11).** Kind `body {blows, every}`: it takes the first blow each exchange, after `slip` and before the companion, until it has taken its number, and strikes the first foe for 1 hit every `every` exchanges (0: never). One body at a time. It is a thing in this fight only: it has no name, takes no companion's place (D-181), and pays no XP. A Talent's shade that takes one blow (D-197) goes first, as a `slip` does. **It is close to `summon`, which D-128 keeps for Rare skills**; it differs by standing in the way, by falling, and by striking only every second turn, and the owner approved it so. Raise the Dead is refused, before its cost, until a foe has fallen. `mend_body` and `spend_body {hits}` serve the second skills; a `when` may test `body_stands`.
 
 **The ground changes (S12)** is the largest and comes last. `world/data/grounds.yaml` holds four rows and `Fight.ground` names one; a new one replaces the old. Kinds `ground {to}`, `worst` (Hard Push: the foe falls, 2 turns, on plain, icy, wet or broken ground; is blinded, 2 turns, in the dark; is held, 2 turns, when it is overgrown) and `throw {hits}` (Two Birds: the next standing foe loses them). A `when` may test `ground`.
 
@@ -432,7 +432,7 @@ New tests are in `tests/engine/test_play_types_2.py` unless named otherwise.
 
 ### J1 Garin's new skills (S1)
 - **Given** a copy of the `newtest` save, **when** it takes a full rest, **then** there are two offers, one of 3 Common Shadow skills and one of 3 Common Wind skills, once ever. **Check:** `test_an_older_character_gets_one_offer_for_each`, and the builder pastes the same run on a copy of the save in the PR.
-- **Given** Borrow a Face, **when** it is cast with purpose `pass`, **then** any outcome but failure leaves a lasting spell, and one later `request_check` with `uses: pass` gets +15. **Check:** `test_pass_helps_one_check`.
+- **Given** Change Face, **when** it is cast with purpose `pass`, **then** any outcome but failure leaves a lasting spell, and one later `request_check` with `uses: pass` gets +15. **Check:** `test_pass_helps_one_check`.
 - **Given** the fight skills of S1, **then** each does what its line says. **Check:** `test_shadow_and_wind_skills`, one row for each skill, on a clean hit or a cast.
 
 ### J2 Each later batch (S2 to S5)
@@ -484,7 +484,7 @@ Recorded as D-198.
 
 - **Too much to read.** 173 skills is a lot, but a character sees only their own affinities, 5 to 8 skills each in Part A.
 - **Sameness**, above. After S1 the owner can say whether Shadow and Wind feel different before S2 to S5 are played.
-- **A pair skill drawn alone.** Scared Stiff needs a frightened foe, and a count needs both halves. A skill that builds a count names the one that spends it, a teacher sells the other half, and every hit is still a hit without its partner.
+- **A pair skill drawn alone.** Prey on Fear needs a frightened foe, and a count needs both halves. A skill that builds a count names the one that spends it, a teacher sells the other half, and every hit is still a hit without its partner.
 - **Rules that meet.** Eight rules in one exchange can meet in ways no kit plays. Each slice from S7 on tests its rule against every earlier Part B rule once, in the order below.
 - **Ties do nothing alone.** Against one foe they are plain hits.
 
@@ -494,13 +494,13 @@ Recorded as D-198.
 
 **Order in an exchange, with everything up:** the character's move and its hits, ties, then `stray`, holds and ground misses; `answer`; `slip`; `body`; the companion; block; `hold`; `shell`; the saves from a Down. At the end: `retaliate` and strikers' conditions, Tether, `later`, held harm coming off, the body's strike, the companion, counts, regrow and stance costs, conditions tick, then the victory test.
 
-**A usual fight, Garin at Shadow 23, one elite (3 hits).** Exchange 1: Something Behind You lands: 1 hit, frightened, 1 exchange left after the tick. Exchange 2: Scared Stiff: 2 hits, and it falls. **The worst case.** The elite guards: the bolt's hit is taken off, but the hit was clean, so it is frightened and its guard is gone; Scared Stiff then does 2. If the bolt misses, it strikes, and Something Behind You waits 2 exchanges; Unseen covers the heavy blow that follows a guard, once in 4 exchanges.
+**A usual fight, Garin at Shadow 23, one elite (3 hits).** Exchange 1: Sudden Fright lands: 1 hit, frightened, 1 exchange left after the tick. Exchange 2: Prey on Fear: 2 hits, and it falls. **The worst case.** The elite guards: the bolt's hit is taken off, but the hit was clean, so it is frightened and its guard is gone; Prey on Fear then does 2. If the bolt misses, it strikes, and Sudden Fright waits 2 exchanges; Vanish covers the heavy blow that follows a guard, once in 4 exchanges.
 
-**Worst cases to test in Part B.** A shell of 1 HP and a heavy blow (the rest reaches HP; it bursts once). Held harm that would Down the character on the turn the last foe falls (taken to 1 HP). A `later` hit that fells the last foe (victory in that exchange). Away With You on the only foe while a body strikes (no target, no hit). Hold Your Breath with Steady Pulse up (heals 0).
+**Worst cases to test in Part B.** A shell of 1 HP and a heavy blow (the rest reaches HP; it bursts once). Held harm that would Down the character on the turn the last foe falls (taken to 1 HP). A `later` hit that fells the last foe (victory in that exchange). Exile on the only foe while a body strikes (no target, no hit). Deathly Cold with Steady Healing up (heals 0).
 
 ### Data (`canon:` commits)
 
-`docs/specs/play-types-2/gen.py` writes the exact Part A rows into a scratch copy of `world/data/{skills,effects,conditions,counts,purposes}.yaml`; `partb.py` holds the Part B list and `kits2.py` the policies. A slice takes its affinities' rows from there, in the files' own style. Effects are `own_<skill>` (and `_2`), so no weave can add them. No name clashes with a skill, Talent or item in `world/data/`. `purposes.yaml` gains `{id: pass, difficulty: hard, skills: [borrow_a_face]}` in S1 (Everyone Listen joins in S4, Deep Pocket in S5), and `speak`, `scout` and `endure` gain the skills of the same slice only. `style_offer` gains a row for each affinity with all its new Common skills. `choosable_second` gains the three in S5.
+`docs/specs/play-types-2/gen.py` writes the exact Part A rows into a scratch copy of `world/data/{skills,effects,conditions,counts,purposes}.yaml`; `partb.py` holds the Part B list and `kits2.py` the policies. A slice takes its affinities' rows from there, in the files' own style. Effects are `own_<skill>` (and `_2`), so no weave can add them. No name clashes with a skill, Talent or item in `world/data/`. `purposes.yaml` gains `{id: pass, difficulty: hard, skills: [borrow_a_face]}` in S1 (Hold the Crowd joins in S4, Hidden Pocket in S5), and `speak`, `scout` and `endure` gain the skills of the same slice only. `style_offer` gains a row for each affinity with all its new Common skills. `choosable_second` gains the three in S5.
 
 ### Code in Part A (S1 only)
 
@@ -527,7 +527,7 @@ One draft PR each, each in a fresh thread. Each moves `RULES_VERSION`, updates H
 
 S2 to S5 touch the same data files in different places, so two may build at once. S6 to S12 all change `effects.py` and `combat.py`, so they build one at a time.
 
-- **The owner tries:** S1, a full rest with Garin, then a fight and a Borrow a Face. S2, a full rest with Sarina or the third character. S3 to S5, a new character with one of those affinities. From S6, a teacher or a shard for the named skills.
+- **The owner tries:** S1, a full rest with Garin, then a fight and a Change Face. S2, a full rest with Sarina or the third character. S3 to S5, a new character with one of those affinities. From S6, a teacher or a shard for the named skills.
 - **Files, S1:** `world/data/{skills,effects,conditions,counts,purposes,affinity_rules}.yaml`, the code above, `scripts/balance_kits.py`, `tests/`, `docs/playtests/`. S2 to S5: the same data files, `balance_kits.py`, tests. S6 to S12: also `src/pantheon/world/{schemas,loader}.py`, `engine/{effects,combat,state,version}.py`, `ui/cli/app.py` for the Ledger lines, `engine/{progression,commands}.py` in the last one for the second offers, and `world/data/grounds.yaml` in S12.
 
 ## Verification

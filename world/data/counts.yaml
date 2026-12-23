@@ -4,14 +4,14 @@
 icicle: {name: Icicles, one: icicle, max: 3, start: 1}
 # A stance builds this one (MP.S2): `gains` is how the stance says so. Players never see "Tide" for Water (D-088).
 tide: {name: Gathered water, one: gathered water, max: 3, gains: gathers water}
-# MP2.S1 (D-198): Leave the Ground climbs, Stoop spends it. A stance builds it, so no fight starts with any.
+# MP2.S1 (D-198): Take Flight climbs, Dive Strike spends it. A stance builds it, so no fight starts with any.
 height: {name: Height, one: height, max: 3, gains: climbs higher}
-# MP2.S2 (D-198): Static Coat gains charges and Discharge All spends them; Hanging Knife hangs blades and Send Them All throws them.
+# MP2.S2 (D-198): Build Charge gains charges and Release Charge spends them; Floating Blade hangs blades and Launch Blades throws them.
 static: {name: Charges, one: charge, max: 3, start: 1}
 blade: {name: Blades, one: blade, max: 3, start: 1}
-# MP2.S3 (D-198): First Light gathers it, Noonfall spends it.
+# MP2.S3 (D-198): Gather Light gathers it, Sunburst spends it.
 dawn: {name: Light, one: light, max: 3, start: 1}
-# MP2.S4 (D-198): Bank the Fire banks heat for Vent, Plant a Doubt feeds dread to Wake Screaming, Pick a Verse builds to Bring It Home.
+# MP2.S4 (D-198): Build Heat banks heat for Release Heat, Build Dread feeds dread to Unleash Dread, Sing a Verse builds to Sing the Chorus.
 heat: {name: Heat, one: heat, max: 3, start: 1}
 dread: {name: Dread, one: dread, max: 3, start: 1}
 verse: {name: Verses, one: verse, max: 3, start: 1}

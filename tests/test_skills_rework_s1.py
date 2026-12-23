@@ -102,6 +102,21 @@ MP = {
     "rimecoat", "shed_ice", "layer_on", "burst_the_buckles", "new_bark", "overfull", "gather_bones", "rattle",
 }  # fmt: skip
 
+# D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.
+RENAMED = {
+    "rooted": "Anchored", "wind_path": "Wind Leap", "x_arcanist_marginalia": "Read Magic",
+    "x_cutpurse_lift": "Steal", "x_cutpurse_patter": "Distract", "x_hexer_poppet": "Cursed Doll",
+}  # fmt: skip
+
+
+def test_no_two_skills_share_a_name() -> None:
+    """D-200: "Rooted" was two skills, and "Worksong" stood beside "Work Song"."""
+    seen: dict[str, list[str]] = {}
+    for skill in DATA.skills:
+        if not skill.cut:
+            seen.setdefault("".join(c for c in skill.name.lower() if c.isalnum()), []).append(skill.id)
+    assert {name: ids for name, ids in seen.items() if len(ids) > 1} == {}
+
 
 def test_s1_every_workshop_skill_loaded() -> None:
     assert len(MA_S3) == 11
@@ -111,7 +126,7 @@ def test_s1_every_workshop_skill_loaded() -> None:
     for row in EXPORT:
         skill = loaded[row["id"]]
         assert (skill.name, skill.form, skill.rarity, skill.affinity) == (
-            row["name"],
+            RENAMED.get(row["id"], row["name"]),
             row["form"],
             row["rarity"],
             row["affinity"],

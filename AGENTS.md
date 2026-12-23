@@ -30,6 +30,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - `src/pantheon/engine/` never imports `narrator`, `llm` or `ui`; a test enforces it (SPEC section 4).
 - `world/` is canon and read-only. Edit it only when asked, with a `canon:` commit prefix (WLD-03). List gaps in `docs/canon_gaps.md`; never fill them silently.
 - Skills are the exception (owner, 2026-12-02, D-098): Claude may invent a new skill when the story needs one or a gap shows up, built from existing forms and effects, without asking. Record each one where D-098 says.
+- Name new skills, Talents, items and the like by `docs/names.md` (owner, 2026-12-23, D-200): one to three plain words that say what it does; rarer ones may sound grander or run a little longer.
 - Text from `world/secret/` and `world/sealed/` never appears in a prompt, log line or fixture except a test of the reveal gate (NAR-02).
 - Sealed canon (`world/sealed/`, `src/pantheon/sealed/`) is not shown to the owner: describe it only by file name and outline item; a reviewer agent checks every change (WLD-04).
 - Arc beats (`world/arcs/`) are kept from the owner the same way: show only the spoiler-free outline (arc name, beat count, region, gods and factions); a reviewer agent checks every change (owner, 2026-12-14, D-135).
