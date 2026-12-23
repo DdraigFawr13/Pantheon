@@ -293,6 +293,7 @@ class Injury(BaseModel):
 
 
 AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
+FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 
 
 class Foe(BaseModel):
@@ -313,11 +314,17 @@ class Foe(BaseModel):
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
+    own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
 
     @property
     def away(self) -> bool:
         """Out of the world for now (MP2.S9): it neither strikes nor can be reached."""
         return self.conditions.get(AWAY, 0) > 0
+
+    @property
+    def far(self) -> bool:
+        """Too far off to strike or be struck (MP3): a path of Space puts it there and brings it back."""
+        return self.own.get(FAR, 0) > 0
 
 
 class Grudge(BaseModel):
@@ -569,6 +576,8 @@ class Fight(BaseModel):
     lost_last: int = 0  # What the exchange before cost, for an `undo`.
     undone: bool = False  # Its one use this fight is spent.
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
+    own: dict[str, int] = Field(default_factory=dict)  # What the affinities' paths keep (MP3.S2, D-199):
+    own_words: dict[str, str] = Field(default_factory=dict)  # numbers, and words. `own_changed` moves them.
 
     @property
     def standing(self) -> list[Foe]:
@@ -576,8 +585,9 @@ class Fight(BaseModel):
 
     @property
     def reachable(self) -> list[Foe]:
-        """The standing foes something can be done to: not one that is out of the world (MP2.S9)."""
-        return [f for f in self.standing if not f.away]
+        """The standing foes something can be done to: not one that is out of the world (MP2.S9) or far
+        off (MP3)."""
+        return [f for f in self.standing if not f.away and not f.far]
 
 
 class FightDeeds(BaseModel):
@@ -831,6 +841,8 @@ class GameState(BaseModel):
     lasting: dict[str, Lasting] = Field(default_factory=dict)  # By purpose (MP.S3); absent from older saves.
     lasting_used: list[str] = Field(default_factory=list)  # Skills cast for one since the last rest or day.
     style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
+    own_carried: list[str] = Field(default_factory=list)  # The paths the player chose to carry (MP3.S2).
+    own_swap: bool = False  # A full rest has just ended and they may choose again.
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
@@ -970,6 +982,19 @@ class GameState(BaseModel):
                 return self.renown >= 1
             return self.renown >= self.renown_cap and self.xp >= renown_cost(self.renown)
         return self.level > 0 and self.level % 10 == 0 and self.xp >= xp_to_next(self.level)
+
+
+def _fold_own(fight: Fight, payload: dict[str, Any]) -> None:
+    """A path's own number or word, on the fight or on a foe; `to` None takes it off (MP3.S2)."""
+    key, to = payload["key"], payload["to"]
+    if "foe" in payload:
+        held: dict[str, Any] = next(f for f in fight.foes if f.id == payload["foe"]).own
+    else:
+        held = fight.own_words if isinstance(to, str) or key in fight.own_words else fight.own
+    if to is None:
+        held.pop(key, None)
+    else:
+        held[key] = to
 
 
 def _fold_form(state: GameState, payload: dict[str, Any]) -> None:
@@ -1211,6 +1236,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
+            state.own_swap = False
         case "grudge_formed":
             state.grudges.append(Grudge(**payload["grudge"]))
             state.grudges_made += 1
@@ -1345,6 +1371,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stamina_spent += payload["cost"]
             if payload["cooldown"]:
                 state.cooldowns[payload["skill"]] = payload["cooldown"]
+            for other in payload.get("shared", []):  # Path skills that slip share one wait (MP3.S2).
+                state.cooldowns[other] = max(state.cooldowns.get(other, 0), payload["cooldown"])
             if payload.get("purpose") == "persuade":  # A cast outside a fight uses the day's attempt.
                 state.persuaded_on[payload["npc"]] = state.day
             elif payload.get("purpose") == "mend":
@@ -1385,6 +1413,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "count_changed":
             assert state.fight is not None
             state.fight.counts[payload["count"]] = payload["to"]
+        case "own_changed":
+            assert state.fight is not None
+            _fold_own(state.fight, payload)
         case "shell_changed":
             assert state.fight is not None
             state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
@@ -1633,7 +1664,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if "trial_after" in payload:  # A Chosen Trial closed ungranted or lapsed (D-059 Levels).
                 state.trial_after = payload["trial_after"]
         case "time_advanced":
+            before = state.day
             state.minutes += payload["minutes"]
+            state.own_swap = state.own_swap and state.day == before
             if payload.get("span") == "rest":
                 state.short_rests = 0
         case "pools_restored":
@@ -1855,6 +1888,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _drop_uses(state)
         case "style_offered":
             state.style_offered.append(payload["affinity"])
+        case "own_swap_opened":
+            state.own_swap = True
+        case "own_carried":
+            state.own_carried = list(payload["paths"])
         case "rival_chosen":
             state.rival_god = payload["god"]
         case "rival_introduced":

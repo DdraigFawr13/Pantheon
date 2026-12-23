@@ -5,9 +5,10 @@ Each command validates first, then emits events. A refusal changes nothing and u
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import partial
 
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, own_paths, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -172,27 +173,93 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
 
 def offer_styles(sim: Simulation) -> None:
     """At the end of a full rest on the affinity rules, each awake affinity with new play types offers 3 of
-    their Common skills, once ever (MP.S3, D-180), then those of each own thing it has, once ever (MP3,
-    D-199). With none left to learn it makes no offer."""
+    their Common skills, once ever (MP.S3, D-180), then those of its paths (`_path_offers`). With none left to
+    learn it makes no offer."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
-    styles, known = data.affinity_rules.style_offer, {s.id: s for s in data.skills}
-    for name, row, made in (
-        *((a, styles[a], a) for a in sorted(styles)),
-        *((t.affinity, t.offer, own_offer_key(t)) for t in data.own_things if t.offer),
-    ):
-        if name not in state.affinities or made in state.style_offered:
-            continue
+    styles = data.affinity_rules.style_offer
+    for name in sorted(styles):
+        if name in state.affinities and name not in state.style_offered:
+            _offer_row(sim, name, styles[name])
+    for key, row in _path_offers(state, data):
         on_offer = {s for offer in state.skill_offers for s in offer}
-        left = [s for s in row if s not in state.skills and closed_to(state, data, known[s]) is None]
-        if made != name and on_offer & set(left):
-            continue  # An open offer holds one of them: ask at the next rest, once it is answered.
-        pool = tuple(sorted(s for s in left if s not in on_offer))
-        if pool:
-            options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
-            sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
-        sim.emit("style_offered", {"affinity": made})
+        if not on_offer & set(_left(state, data, row)):  # Else ask at the next rest, once that is answered.
+            _offer_row(sim, key, row)
+
+
+def _left(state: GameState, data: GameData, row: Sequence[str]) -> list[str]:
+    """The skills of a row that the character may still learn."""
+    known = {s.id: s for s in data.skills}
+    return [s for s in row if s not in state.skills and closed_to(state, data, known[s]) is None]
+
+
+def _offer_row(sim: Simulation, key: str, row: Sequence[str]) -> None:
+    """Offer 3 of a row's skills, and mark it as offered for good."""
+    on_offer = {s for offer in sim.state.skill_offers for s in offer}
+    pool = tuple(sorted(s for s in _left(sim.state, sim.rules.data, row) if s not in on_offer))
+    if pool:
+        options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
+        sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+    sim.emit("style_offered", {"affinity": key})
+
+
+def _path_offers(state: GameState, data: GameData) -> list[tuple[str, list[str]]]:
+    """The offers that the paths owe now, by the key that marks each (MP3, D-199). An affinity makes two, each
+    once ever: first the Common skills of every open path, then, once its other path has opened and is not
+    started, that one's."""
+    begun, found = {t.id for t in own_paths.started(state, data)}, []
+    for name in sorted({t.affinity for t in data.own_things} & set(state.affinities)):
+        pair = sorted((t for t in data.own_things if t.affinity == name), key=lambda t: t.order)
+        up = [t for t in pair if own_paths.is_open(state, data, t)]
+        key = own_offer_key(pair[0])
+        if key not in state.style_offered:
+            found.append((key, [s for t in up for s in t.offer]))
+            continue
+        fresh = [t for t in up if t.id not in begun]
+        if (
+            len(pair) == len(up) == 2
+            and len(fresh) == 1
+            and own_offer_key(pair[1]) not in state.style_offered
+        ):
+            found.append((own_offer_key(pair[1]), list(fresh[0].offer)))
+    return found
+
+
+def rested(sim: Simulation) -> dict[str, str]:
+    """What a full rest owes once it is over: the offers, and the choice of which two paths to carry for a
+    character with more. Returns what its result tells the narrator."""
+    offer_styles(sim)
+    state, data = sim.state, sim.rules.data
+    if not on_affinity_rules(state) or len(mine := own_paths.started(state, data)) <= own_paths.CARRIED:
+        return {}
+    if not state.own_swap:
+        sim.emit("own_swap_opened", {"turn": sim.turn})
+    up = own_paths.carried(state, data)
+    return {
+        "paths": "The player may choose which 2 paths to carry, until the next fight or the next day. "
+        f"Carried now: {', '.join(t.name for t in up)}. "
+        f"Not carried: {', '.join(t.name for t in mine if t not in up)}."
+    }
+
+
+def carry_paths(sim: Simulation, wanted: Sequence[str]) -> list[OwnThing]:
+    """Carry these two paths, by id or name, from the end of a full rest until the next fight or day (MP3)."""
+    state, data = sim.state, sim.rules.data
+    mine = own_paths.started(state, data) if on_affinity_rules(state) else []
+    if len(mine) <= own_paths.CARRIED:
+        raise Rejected("only a character with more than 2 paths chooses which to carry")
+    if not state.own_swap:
+        raise Rejected("paths are chosen at the end of a full rest, before the next fight or the next day")
+    names = {n.lower(): t for t in mine for n in (t.id, t.name)}
+    missing = [w for w in wanted if w.strip().lower() not in names]
+    if missing:
+        raise Rejected(f"no such path: {', '.join(missing)}; yours are {', '.join(t.name for t in mine)}")
+    chosen = [names[w.strip().lower()] for w in wanted]
+    if len(chosen) != own_paths.CARRIED or chosen[0] is chosen[1]:
+        raise Rejected("choose 2 different paths")
+    sim.emit("own_carried", {"paths": [t.id for t in chosen], "names": [t.name for t in chosen]})
+    return chosen
 
 
 def own_offer_key(thing: OwnThing) -> str:

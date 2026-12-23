@@ -10,61 +10,36 @@ Run: `uv run python scripts/balance_sim.py --kits --runs 200 --date 2026-12-22 -
 from __future__ import annotations
 
 import statistics
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from typing import Any
+from contextlib import contextmanager
 
 import balance_sim as bench
+from kit_base import Kit, Move
+from kit_base import first as _first
+from kit_base import guard as _guard
+from kit_base import heavy as _heavy
+from kit_base import hit as _hit
+from own_kits import KITS as OWN_KITS
 
-from pantheon.engine import effects
+from pantheon.engine import effects, own
 from pantheon.engine.commands import CharacterChoices, choose_profession, create_character
 from pantheon.engine.magic import is_held
 from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, Foe, GameState
+from pantheon.engine.state import STATS, GameState
 from pantheon.engine.timeline import Rules, Simulation
 
-Move = dict[str, Any]
 FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)
+LEADS = ("offense", "defense", "sustain")
+MOST_ELITE, NEAR, MEET_LOSS = 0.97, 0.05, 0.02  # The band of MP3's paths (D-199).
 CROWD = bench.Scenario("crowd", "4 minions", "minion", 4)  # The three fights end too soon for such a kit.
 
 
-@dataclass(frozen=True)
-class Kit:
-    name: str
-    affinity: str
-    skills: tuple[str, ...]
-    policy: Callable[[Simulation, str, str], list[Move]]  # Its moves, best first: (sim, stat, mode).
-    says: str
-    stat: str = "intellect"
-    today: bool = False  # The affinity before its play types: the row the others are held against.
-    aside: bool = False  # Shown to compare; held to nothing.
-    crowd: bool = False  # Works only once a foe has fallen: also held against today in the `CROWD` fight.
-
-
 # Policies ---------------------------------------------------------------------------------------------------
-
-
-def _first(sim: Simulation) -> Foe:
-    """The first foe within reach; with every foe out of the world (MP2.S9), the first still standing."""
-    assert sim.state.fight is not None
-    return [*sim.state.fight.reachable, *sim.state.fight.standing][0]
-
-
-def _heavy(sim: Simulation) -> bool:
-    assert sim.state.fight is not None
-    return any(f.intent == "heavy" for f in sim.state.fight.reachable)
-
-
-def _guard(stat: str, skill: str) -> Move:
-    return {"move": "guard", "stat": stat, "skill": skill}
-
-
-def _hit(sim: Simulation, stat: str, skill: str) -> Move:
-    return {"move": "attack", "stat": stat, "target": _first(sim).id, "skill": skill}
 
 
 def _plain(attack: str, ward: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:
@@ -652,7 +627,7 @@ KITS = (
         stat="agility"),
     Kit("Momentum", "wind", ("hard_gust", "stoop", "crashing_winds"), _racing,
         "Shove, Crashing Winds on a foe still standing up, Dive Strike to finish; never guards",
-        stat="agility"),
+        stat="agility", path=True),
     Kit("Storm today", "storm", ("spark_bolt", "static_skin"), _plain("spark_bolt", "static_skin"),
         "Static Dart, and Static Skin for a heavy blow", stat="agility", today=True),
     Kit("Forklight", "storm", ("jumping_spark", "grounding_strike"),
@@ -1011,6 +986,7 @@ KITS = (
         _raising("raise_the_dead", "grave_chill", "grave_shroud"),
         "Raise the Dead once a foe has fallen, Grave Shroud for a heavy blow, and Grave Chill",
         stat="resolve", crowd=True),
+    *OWN_KITS,  # MP3 (D-199): the paths, one file for each affinity in `own_kits/`.
 )  # fmt: skip
 
 
@@ -1044,8 +1020,27 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     return sim
 
 
+@contextmanager
+def _apart(kit: Kit) -> Iterator[None]:
+    """Play a kit marked `apart` with its affinity's two paths side by side, as if they never met."""
+    homes = {sys.modules[type(rule).__module__] for rule in own.RULES.values()} if kit.apart else set()
+    kept = {home: home.met for home in homes if hasattr(home, "met")}
+    for home in kept:
+        home.met = lambda state, data, affinity: False
+    try:
+        yield
+    finally:
+        for home, met in kept.items():
+            home.met = met
+
+
 def measure(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
     """The kit's seven columns over seeds 1 to `runs`."""
+    with _apart(kit):
+        return _columns(rules, kit, runs)
+
+
+def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
 
     def policy(sim: Simulation, stat: str, mode: str) -> list[Move]:
         """The kit's moves, then a plain attack and a plain guard, for when the engine refuses them."""
@@ -1092,7 +1087,28 @@ def problems(kit: Kit, row: dict[str, float], today: dict[str, float]) -> list[s
     found = [f"wins {row[f]:.0%} of {f}, under {bench.FLOOR:.0%}" for f in FIGHTS if row[f] < bench.FLOOR]
     if not any(row[c] > today[c] for c in (*COLUMNS, *([CROWD.id] if kit.crowd else []))):
         found.append("beats its affinity's today row in nothing")
+    return found + (_out_of_band(kit, row, today) if kit.path else [])
+
+
+def _out_of_band(kit: Kit, row: dict[str, float], today: dict[str, float]) -> list[str]:
+    """Rules 2 to 4 of the band a path's kits are held to (docs/specs/affinity-own.md, Strength; D-199)."""
+    found, most = [], max(MOST_ELITE, today["elite"])
+    if row["elite"] > most:
+        found.append(f"wins {row['elite']:.1%} of elite, over {most:.1%}")
+    near = abs(row["elite"] - today["elite"]) <= NEAR + 1e-9
+    if not near and not any(row[c] > today[c] and row[c] >= 1.1 * today[c] for c in LEADS):
+        found.append(f"wins {row['elite']:.1%} of elite, far from today's, and leads by a tenth in nothing")
+    bars = bench.load_bars()
+    for c in SCORES:
+        if row[c] > 2 * bars[c] >= today[c] and c not in kit.point:
+            found.append(f"{c} {row[c]:.2f}, over twice the class bar of {bars[c]}, which today is not")
     return found
+
+
+def met_worse(row: dict[str, float], apart: dict[str, float]) -> list[str]:
+    """The fights in which what two paths do together loses to the same kit without it."""
+    lost = [f for f in FIGHTS if apart[f] - row[f] > MEET_LOSS + 1e-9]
+    return [f"wins {row[f]:.1%} of {f}, and {apart[f]:.1%} with the paths apart" for f in lost]
 
 
 def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") -> str:
@@ -1103,6 +1119,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     else:
         rows = [_measure(w) for w in work]
     today = {k.affinity: row for k, row in zip(KITS, rows, strict=True) if k.today}
+    apart = {k.apart: row for k, row in zip(KITS, rows, strict=True) if k.apart}
     bars = bench.load_bars()
     lines = [
         f"# Affinity play types, {date}",
@@ -1118,6 +1135,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     crowds: list[str] = []
     for kit, row in zip(KITS, rows, strict=True):
         wrong = problems(kit, row, today[kit.affinity])
+        wrong += met_worse(row, apart[kit.name]) if kit.name in apart else []
         verdict = "baseline" if kit.today else "to compare" if kit.aside else "; ".join(wrong) or "yes"
         if kit.crowd:
             crowds.append(
@@ -1139,6 +1157,12 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         "in at least one column, or against four minions if it works only once a foe has fallen:",
         "",
         *crowds,
+        "",
+        f"A path's kit (MP3, D-199) also wins at most {MOST_ELITE:.0%} against the elite, or its today row "
+        f"if that is higher; is within {NEAR * 100:.0f} points of today or leads by a tenth in offense, "
+        "defense or sustain; and passes twice a class bar only where today does or where that is the path's "
+        f"point. With both paths it loses at most {MEET_LOSS * 100:.0f} points in any fight to the same kit "
+        "with the paths apart.",
         "",
         "**Policies.** A move the engine refuses falls to a plain attack, or a plain guard in the defense "
         "fight.",

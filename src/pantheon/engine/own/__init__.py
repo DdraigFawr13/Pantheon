@@ -1,0 +1,404 @@
+"""What each affinity has that no other does: its paths (MP3, D-199; docs/specs/affinity-own.md).
+
+A row of `world/data/own_things.yaml` is one path: its affinity, which may have two, the skills that bring it
+and its numbers. Its rule is a `Path` in the affinity's module here, by the row's id; `parts.py` says what a
+path may do. A path runs for a character on the affinity ruleset who carries it: two at most, from any
+affinities (`engine/own_paths.py`). When both paths of one affinity run they meet, which adds a rule.
+
+This file is what the rest of the engine calls. Each function asks every path that runs, and does nothing for
+anyone else. A path need not be a count; one that is has a `stock` in `Fight.counts`. All else a path keeps is
+in `Fight.own`, `Fight.own_words` and `Foe.own`, moved by `own_changed`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+
+from pantheon.engine import effects, own_paths
+from pantheon.engine.affinity import on as affinity_on
+from pantheon.engine.checks import Outcome
+from pantheon.engine.effects import Active, Spend
+from pantheon.engine.magic import apply_condition
+from pantheon.engine.own import shadow, wind
+from pantheon.engine.own.parts import (
+    SOURCE,
+    Blow,
+    Found,
+    Later,
+    Path,
+    Turn,
+    fight_of,
+    met,
+    put,
+    running,
+    stops,
+)
+from pantheon.engine.state import AWAY, Fight, Foe, GameState
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.schemas import GameData, OwnThing, Skill
+
+__all__ = ["RULES", "SOURCE", "Blow", "met", "running"]
+
+RULES: dict[str, Path] = {
+    **wind.RULES,
+    **shadow.RULES,
+    # MP3.S3: storm and frost
+    # MP3.S4: growth and tide
+    # MP3.S5: flame and iron
+    # MP3.S6: stone, beast and life
+    # MP3.S7: light and mind
+    # MP3.S8: death and blood
+    # MP3.S9: binding and song
+    # MP3.S10: spirit and space
+}
+CAP = 3  # Hits all the paths together add to one attack.
+# The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
+AT_END = (
+    "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "hidden", "shadow_self", "portal",
+    "thought", "hour", "beat", "verse", "note", "oath", "momentum",
+)  # fmt: skip
+
+
+def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
+    """The rules that run, with their data, in the order of `AT_END`."""
+    up = running(state, data)
+    for path_id in sorted(up, key=lambda p: AT_END.index(p) if p in AT_END else -1):
+        if path_id in RULES:
+            yield RULES[path_id], up[path_id]
+
+
+# What the player reads --------------------------------------------------------------------------------------
+
+
+def rule_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """The rule a skill brings with it, as the player reads it; empty for a skill that brings none."""
+    path = own_paths.path_of(data, skill)
+    return f"{path.name}: {path.text}" if path is not None and affinity_on(state) else ""
+
+
+def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """The same for a held skill, only under the first one learned of its path, with whether the path is
+    carried; and what happens when it meets the affinity's other one, under the second of the two."""
+    path = own_paths.path_of(data, skill)
+    if path is None or not affinity_on(state):
+        return ""
+    if skill.id != next((s for s in state.skills if s in path.skills), None):
+        return ""
+    up = list(running(state, data))
+    said = [f"{path.name} ({'carried' if path.id in up else 'not carried'}): {path.text}"]
+    pair = [t for t in own_paths.carried(state, data) if t.affinity == path.affinity]
+    if path in pair and met(state, data, path.affinity) and pair[-1] is path:
+        said += [f"With both paths: {t.meets}" for t in pair if t.meets]
+    return " ".join(said)
+
+
+def chips(state: GameState, data: GameData) -> list[str]:
+    """What the fight panel shows on the character: the effects, the counts, then what the paths hold."""
+    fight = fight_of(state)
+    return effects.chips(data, fight) + [
+        t for p, row in _paths(state, data) for t in p.tags(state, data, row)
+    ]
+
+
+def words(state: GameState, data: GameData) -> str:
+    """The narrator's line in a fight: what the paths hold, and which skills no path is carried for."""
+    held = [t for p, row in _paths(state, data) for t in p.tags(state, data, row)]
+    up, known = running(state, data), {s.id: s.name for s in data.skills}
+    idle = [
+        known[s]
+        for t in (own_paths.started(state, data) if affinity_on(state) else [])
+        if t.id not in up
+        for s in t.skills
+        if s in state.skills and s not in t.older
+    ]
+    said = [f"The character's paths: {'; '.join(held)}. Never state their numbers."] if held else []
+    said += [f"Not usable now, as their path is not carried: {', '.join(idle)}."] if idle else []
+    return " ".join(said)
+
+
+def foe_marks(state: GameState, data: GameData, foe: Foe) -> dict[str, int]:
+    """What the paths left on a foe, shown on its row as a condition is."""
+    return {k: n for p, row in _paths(state, data) for k, n in p.foe_marks(state, row, foe).items()}
+
+
+# Before a move is paid for ----------------------------------------------------------------------------------
+
+
+def check(
+    state: GameState, data: GameData, skill: Skill | None, target: str | None, choice: str | None
+) -> None:
+    """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
+    now, and one whose target or choice is missing. A skill older than the paths needs none."""
+    path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
+    if skill is None or path is None:
+        if choice is not None:
+            raise Rejected("this move has nothing to choose")
+        return
+    if path.id not in running(state, data) and skill.id not in path.older:
+        raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
+    rule = RULES.get(path.id, Path())
+    choices = rule.choices(skill)
+    if choice is not None and choice not in choices:
+        raise Rejected(
+            f"choice must be one of {list(choices)}" if choices else f"{skill.name} has nothing to choose"
+        )
+    if choices and choice is None:
+        raise Rejected(f"{skill.name} needs a choice: one of {list(choices)}")
+    within = [f.id for f in fight_of(state).reachable]
+    if rule.aims(skill) and target not in within:
+        raise Rejected(f"{skill.name} needs a target: one of {within}")
+    why = rule.refusal(state, data, path, skill) if path.id in running(state, data) else None
+    if why is not None:
+        raise Rejected(why)
+
+
+def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """The path skills that wait with this one: those that slip share one wait (the spec, "Terms")."""
+
+    def slips(s: Skill) -> bool:
+        path = own_paths.path_of(data, s)
+        fresh = path is not None and s.id not in path.older
+        return fresh and any((e := data.effect_of(i)) is not None and e.kind == "slip" for i in s.effects)
+
+    if skill is None or not affinity_on(state) or not slips(skill):
+        return []
+    return [s.id for s in data.skills if s.id != skill.id and s.id in state.usable_skills and slips(s)]
+
+
+def heals_past_full(state: GameState, data: GameData, skill: Skill) -> bool:
+    return any(p.heals_past_full(state, data, row, skill) for p, row in _paths(state, data))
+
+
+# An attack --------------------------------------------------------------------------------------------------
+
+
+def attack_bonuses(state: GameState, data: GameData, move: str | None) -> list[tuple[str, int]]:
+    """What the paths add to an attack's check, by name."""
+    if state.fight is None or move != "attack":
+        return []
+    found = [(row.name, p.attack_bonus(state, data, row)) for p, row in _paths(state, data)]
+    return [(name, n) for name, n in found if n]
+
+
+def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> bool:
+    return any(p.ignores_guard(state, data, row, foe, skill) for p, row in _paths(state, data))
+
+
+def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """The far foes, by id, that this attack reaches all the same."""
+    fight = state.fight
+    far = [f for f in fight.standing if f.far and not f.away] if fight is not None else []
+    return [f.id for f in far if any(p.reaches(state, data, row, f, skill) for p, row in _paths(state, data))]
+
+
+def spending(
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None, acts: list[Active], base: int
+) -> list[Spend]:
+    """The hits the paths add to a clean attack that already does `base`, `CAP` at most, and what each takes.
+
+    Free ones come first, then what spends a whole count, then what spends one for each hit the foe still
+    needs. A hit that does nothing, such as one a guard took, gets and spends nothing."""
+    found = _spends_all(fight_of(state), acts)
+    found += [s for p, row in _paths(state, data) for s in p.extra_hits(state, data, row, foe, skill, acts)]
+    if base < 1:
+        return [Spend(s.by, s.kind, 0, 0) for s in found if s.kind]
+    room, need, settled = CAP, max(0, foe.hits_left - base), []
+    for s in sorted(found, key=lambda s: (s.as_needed, bool(s.kind))):
+        hits = min(s.hits, room, need) if s.as_needed else min(s.hits, room)
+        settled.append(Spend(s.by, s.kind, hits if s.as_needed else s.spent, hits, s.as_needed))
+        room, need = room - hits, max(0, need - hits)
+    return settled
+
+
+def room(state: GameState, data: GameData, settled: Sequence[Spend]) -> dict[str, int]:
+    """What the cap leaves for a `release` that spends a running path's count, such as Dive Strike's."""
+    left = max(0, CAP - sum(s.hits for s in settled))
+    return {t.stock: left for t in running(state, data).values() if t.stock is not None}
+
+
+def _whole(acts: list[Active]) -> list[Active]:
+    return [a for a in acts if a.kind == "own" and a.params["does"] == "spend_all"]
+
+
+def _spends_all(fight: Fight, acts: list[Active]) -> list[Spend]:
+    """What each `own` that does `spend_all` takes off its count, all at once: nothing under its `least`."""
+    found = []
+    for a in _whole(acts):
+        count = str(a.params["count"])
+        held = fight.counts.get(count, 0)
+        spent = held if held >= int(a.params["least"]) else 0
+        found.append(Spend(a.effect.name, count, spent, int(a.params["hits"]) if spent else 0))
+    return found
+
+
+def after_hit(sim: Simulation, blow: Blow) -> list[str]:
+    """Once a clean attack has landed: what spending a whole count puts on every foe within reach, then each
+    path's own."""
+    state, spent = sim.state, {s.kind for s in blow.spends if s.spent}
+    words = []
+    for a in _whole(blow.acts):
+        if a.params["count"] not in spent or not a.params.get("condition"):
+            continue
+        name, turns = str(a.params["condition"]), int(a.params["exchanges"])
+        said = f"{a.effect.name}: {name} ({turns})"
+        words += [apply_condition(sim, f, name, turns, tag=said) or "" for f in fight_of(state).reachable]
+    for p, row in _paths(state, sim.rules.data):
+        words += p.after_hit(sim, row, blow)
+    return words
+
+
+# Any other skill --------------------------------------------------------------------------------------------
+
+
+def after_cast(
+    sim: Simulation,
+    skill: Skill,
+    outcome: Outcome,
+    acts: list[Active],
+    target: str | None = None,
+    choice: str | None = None,
+) -> list[str]:
+    return [
+        w
+        for p, row in _paths(sim.state, sim.rules.data)
+        for w in p.after_cast(sim, row, skill, outcome, acts, target, choice)
+    ]
+
+
+def healed(sim: Simulation, skill: Skill | None, asked: int, given: int) -> None:
+    for p, row in _paths(sim.state, sim.rules.data) if asked > 0 else ():
+        p.healed(sim, row, skill, asked, given)
+
+
+# The blows --------------------------------------------------------------------------------------------------
+
+
+def defence_bonus(state: GameState, data: GameData) -> int:
+    return sum(p.defence_bonus(state, data, row) for p, row in _paths(state, data))
+
+
+def blow_cut(state: GameState, data: GameData, foe: Foe) -> int:
+    return sum(p.blow_cut(state, data, row, foe) for p, row in _paths(state, data))
+
+
+def block(sim: Simulation, percent: int) -> tuple[int, list[str]]:
+    """The exchange's block with what the paths add, 100 at most, and why."""
+    found = [p.block(sim, row) for p, row in _paths(sim.state, sim.rules.data)]
+    return min(100, percent + sum(n for n, _ in found)), [w for n, w in found if n]
+
+
+def slipping(state: GameState, data: GameData) -> str | None:
+    return next((n for p, row in _paths(state, data) if (n := p.slips(state, row))), None)
+
+
+def take_blows(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:
+    """Of the blows still coming, in fight order, those a path makes nothing of, and the words."""
+    gone, words = [], []
+    for foe in coming:
+        for p, row in _paths(sim.state, sim.rules.data):
+            if (said := p.takes_blow(sim, row, foe)) is not None:
+                gone.append(foe)
+                words.append(said)
+                break
+    return gone, words
+
+
+def soften(state: GameState, data: GameData, percent: int) -> tuple[int, list[str]]:
+    """The blows' percent, all together, after the paths' part, and the words for it."""
+    words = []
+    for p, row in _paths(state, data) if percent > 0 else ():
+        percent, said = p.soften(state, data, row, percent)
+        words.append(said)
+    return percent, [w for w in words if w]
+
+
+def cap(state: GameState, data: GameData, amount: int) -> int:
+    for p, row in _paths(state, data) if amount > 0 else ():
+        amount = min(amount, p.cap(state, data, row, amount))
+    return amount
+
+
+# The turn, and the exchange's end ---------------------------------------------------------------------------
+
+
+def act_of(move: str, skill: Skill | None) -> str:
+    """What kind of turn a move makes: `attack`, `guard`, `step` (a Move skill), `run` (a plain flight) or
+    `still` (a cast, an item, a look, talk)."""
+    if move == "flee":
+        return "step" if skill is not None and skill.form == "move" else "run"
+    return move if move in ("attack", "guard") else "still"
+
+
+def first_act(state: GameState, data: GameData, move: str, skill: Skill | None) -> dict[str, str]:
+    """What `extra_move_granted` keeps of a first move, for a character with a path that runs only."""
+    return {"act": act_of(move, skill)} if running(state, data) else {}
+
+
+def scan(sim: Simulation, begun: int) -> Found:
+    """Which conditions came off a foe, and which foes fell, in the events since `begun`. One that fell keeps
+    its conditions until `exchange_ended`, so they can still be read."""
+    by_id = {f.id: f for f in fight_of(sim.state).foes}
+    ended, fell = [], []
+    for type_, p in sim.events[begun:]:
+        if type_ == "condition_ended":
+            ended.append((by_id[p["foe"]], str(p["condition"])))
+        elif type_ == "foe_hit" and by_id[p["foe"]].hits_left <= 0 and by_id[p["foe"]] not in fell:
+            fell.append(by_id[p["foe"]])
+    return Found(ended, fell)
+
+
+def started(sim: Simulation) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.started(sim, row)
+
+
+def between(sim: Simulation, begun: int) -> None:
+    """The first of two moves is done: what it saw is told now, as the second one's scan starts later."""
+    if up := list(_paths(sim.state, sim.rules.data)):
+        found = scan(sim, begun)
+        for p, row in up:
+            p.between(sim, row, found)
+
+
+def end(sim: Simulation, act: str, damage: int, hitters: Sequence[Foe] = (), begun: int = 0) -> int:
+    """The exchange's end, while the character is up and a foe stands. `act` is what the move was, `damage`
+    the HP the blows cost, `hitters` whose blow was above 0 %. Returns how many foes the paths felled. A path
+    whose turn comes once none stands is not asked: the fight is won."""
+    state, fight = sim.state, sim.state.fight
+    if fight is None or not (up := list(_paths(state, sim.rules.data))):
+        return 0
+    acts, up_first = frozenset({act, fight.first_act} - {""}), len(fight.standing)
+    for p, row in up:
+        if state.downed or not fight.standing:
+            break
+        p.end(sim, row, Turn(acts, damage, tuple(hitters), scan(sim, begun)))
+    return up_first - len(fight.standing)
+
+
+def ticks(sim: Simulation, foe: Foe, condition: str) -> bool:
+    """Whether a condition counts down at this exchange's end. One that stops a foe always does."""
+    data = sim.rules.data
+    if condition == AWAY or stops(data, condition):
+        return True
+    return all(p.counts_down(sim.state, row, foe, condition) for p, row in _paths(sim.state, data))
+
+
+def after_tick(sim: Simulation, begun: int) -> list[Later]:
+    """Once the conditions have ticked, before victory is tested. What it returns is put on by `land`."""
+    state = sim.state
+    if state.downed or state.fight is None or not state.fight.standing:
+        return []
+    up = list(_paths(state, sim.rules.data))
+    found = scan(sim, begun) if up else Found()
+    return [later for p, row in up for later in p.after_tick(sim, row, found)]
+
+
+def land(sim: Simulation, later: Sequence[Later]) -> None:
+    for x in later:
+        if x.foe.hits_left:
+            put(sim, x.foe, x.condition, x.exchanges, x.tag)
+
+
+def won(sim: Simulation) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.won(sim, row)

@@ -17,7 +17,7 @@ harm over the next ones, `ease`, which cuts what is held, and `undo`, which give
 cost; and a `charge` may build when a blow hurts. MP2.S11 adds `body`, a thing beside the character that takes
 the first blow of each exchange and may strike, `mend_body`, which lets it take more, and `spend_body`, which
 gives it up for hits. MP3.S1 (D-199)
-adds `own`, what only one affinity's skills do; `engine/own.py` holds those rules.
+adds `own`, what only one affinity's skills do; `engine/own/` holds those rules.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ _ON_HIT = (
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
     "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
-    "later", "hasten", "hold", "ease", "undo", "body", "mend_body",
+    "later", "hasten", "hold", "ease", "undo", "body", "mend_body", "own",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
@@ -234,7 +234,9 @@ def _spend_body_words(n: dict[str, Any]) -> str:
 
 
 def _own_words(n: dict[str, Any]) -> str:
-    """An `own` that spends all of a count on a clean hit (MP3)."""
+    """An `own` that spends all of a count on a clean hit; any other says it in its row (MP3)."""
+    if n["does"] != "spend_all":
+        return str(n["says"]).format(**n)
     most = f"{n['least']} or more {n['label'].lower()}" if n["least"] > 1 else n["label"].lower()
     said = [
         f"spends all your {most} for +{n['hits']} hit{_s(n['hits'])}",
@@ -517,8 +519,7 @@ def _where(skill: Skill, a: Active) -> str:
         "tie",
         "pass_debt",
         "spend_body",
-        "own",
-    ):
+    ) or (a.kind == "own" and form in HIT_FORMS):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -604,21 +605,35 @@ class Spend(NamedTuple):
     """What a clean hit takes off a count, for how many hits more, and what spends it."""
 
     by: str
-    kind: str  # The count's id.
+    kind: str  # The count's id; empty for hits that cost none.
     spent: int
     hits: int
+    as_needed: bool = False  # One of the count for each hit, and only those the foe still needs (MP3).
+
+    @property
+    def free(self) -> str:
+        """The words for hits that cost no count."""
+        return f"{self.by}: {self.hits} hit{_s(self.hits)} more" if self.hits and not self.kind else ""
 
 
-def spending(fight: Fight, skill: Skill | None, acts: list[Active], base: int, hits_left: int) -> list[Spend]:
+def spending(
+    fight: Fight,
+    skill: Skill | None,
+    acts: list[Active],
+    base: int,
+    hits_left: int,
+    most: dict[str, int] | None = None,
+) -> list[Spend]:
     """What a clean hit that already does `base` hits spends: a `release` one of its count for each hit the
     foe still has left, then a stance 1 of its own, unless the `release` spends that count. Nothing (a spend
-    of 0) when the hit itself does nothing or the foe needs no more."""
+    of 0) when the hit itself does nothing or the foe needs no more. `most` caps what a `release` takes of a
+    count (MP3, `own.room`)."""
     found: list[Spend] = []
     need = max(0, hits_left - base) if base else 0
     release = next((a for a in acts if a.kind == "release"), None)
     if release is not None and skill is not None:
         count = str(release.params["count"])
-        spent = min(fight.counts.get(count, 0), need)
+        spent = min(fight.counts.get(count, 0), need, (most or {}).get(count, need))
         found.append(Spend(skill.name, count, spent, spent))
         need -= found[0].spent
     stance = stance_of(fight)
@@ -1592,18 +1607,20 @@ def _tether(sim: Simulation, foe: Foe, skill: Skill, a: Active) -> str:
     return f"{a.tag}."
 
 
-def drain(sim: Simulation, acts: list[Active], seen: Facts, hits: int) -> list[str]:
+def drain(sim: Simulation, acts: list[Active], seen: Facts, hits: int) -> tuple[list[str], int]:
     """After a clean hit that dealt `hits` hits to its target: each `drain` whose `when` held before the hit
-    heals the percent of max HP for every hit dealt, never more than the wounds."""
-    state, words = sim.state, []
+    heals the percent of max HP for every hit dealt, never more than the wounds. Returns the words, and what
+    the drains were worth before that."""
+    state, words, worth = sim.state, [], 0
     for a in acts:
         if a.kind != "drain" or hits < 1 or not holds(a.params, seen):
             continue
-        healed = min(-(-state.max_hp * int(a.params["percent"]) // 100) * hits, state.mendable)
+        asked = -(-state.max_hp * int(a.params["percent"]) // 100) * hits
+        worth, healed = worth + asked, min(asked, state.mendable)
         if healed > 0:
             sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": "drain", "reason": a.tag})
             words.append(f"{a.effect.name} heals {healed} HP.")
-    return words
+    return words, worth
 
 
 def chain_targets(fight: Fight, foe: Foe, acts: list[Active]) -> list[tuple[Foe, Active]]:

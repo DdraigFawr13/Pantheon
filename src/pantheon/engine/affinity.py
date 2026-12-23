@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import cast
 
+from pantheon.engine import own_paths
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
@@ -281,9 +282,13 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
 
 def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
     """Why no offer, draw, shop or teacher gives this character the skill yet, or None: it is for the affinity
-    rules alone, or it needs another skill first (MP3, D-199). It says nothing of the value a skill needs."""
+    rules alone, its path is not open, or it needs another skill first (MP3, D-199). It says nothing of the
+    value a skill needs."""
     if skill.affinity_only and not on(state):
         return f"{skill.name} is only for the affinity rules"
+    path = own_paths.path_of(data, skill) if on(state) else None
+    if path is not None and not own_paths.is_open(state, data, path):
+        return f"{skill.name} belongs to a path that is not open yet: {path.name}"
     if skill.needs is not None and skill.needs not in state.skills:
         first = next((s.name for s in data.skills if s.id == skill.needs), skill.needs)
         return f"{skill.name} needs {first} first"

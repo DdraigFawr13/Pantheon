@@ -1,0 +1,55 @@
+"""What every kit of the affinity report is made of (`balance_kits.py`; docs/specs/play-types.md, D-180).
+
+It is apart from the report so that a path's kits, one file for each affinity in `own_kits/`, can use it."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from pantheon.engine.state import Foe
+from pantheon.engine.timeline import Simulation
+
+Move = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Kit:
+    name: str
+    affinity: str
+    skills: tuple[str, ...]
+    policy: Callable[[Simulation, str, str], list[Move]]  # Its moves, best first: (sim, stat, mode).
+    says: str
+    stat: str = "intellect"
+    today: bool = False  # The affinity before its play types: the row the others are held against.
+    aside: bool = False  # Shown to compare; held to nothing.
+    crowd: bool = False  # Works only once a foe has fallen: also held against today in the `CROWD` fight.
+    path: bool = False  # Plays a path of MP3 (D-199): also held to the band of docs/specs/affinity-own.md.
+    point: tuple[str, ...] = ()  # The columns that are its path's whole point, so they may pass the bar.
+    apart: str = ""  # The kit with both paths that this one is, with what happens when they meet left out.
+
+
+def first(sim: Simulation) -> Foe:
+    """The first foe within reach; with every foe out of the world (MP2.S9), the first still standing."""
+    assert sim.state.fight is not None
+    return [*sim.state.fight.reachable, *sim.state.fight.standing][0]
+
+
+def heavy(sim: Simulation) -> bool:
+    assert sim.state.fight is not None
+    return any(f.intent == "heavy" for f in sim.state.fight.reachable)
+
+
+def guard(stat: str, skill: str) -> Move:
+    return {"move": "guard", "stat": stat, "skill": skill}
+
+
+def hit(sim: Simulation, stat: str, skill: str) -> Move:
+    return {"move": "attack", "stat": stat, "target": first(sim).id, "skill": skill}
+
+
+def step(sim: Simulation, stat: str, skill: str) -> Move:
+    """A Move, a Ward or a Guard skill, as the move its form makes."""
+    form = next(s.form for s in sim.rules.data.skills if s.id == skill)
+    return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}

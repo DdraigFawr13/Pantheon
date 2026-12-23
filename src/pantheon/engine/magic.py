@@ -8,9 +8,10 @@ names the skill, the move, the target and a foe's element (ENG-01, NAR-04, GAME-
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
-from pantheon.engine import affinity, bestiary, talents
+from pantheon.engine import affinity, bestiary, own_paths, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -298,6 +299,10 @@ def apply_condition(
     more |= {**({"tied": True} if tied else {}), **({"back": True} if back else {})}
     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
     known = sim.rules.data.condition_of(condition)
+    stopped = known is not None and known.effect == "no_blow"
+    if stopped and affinity.on(sim.state) and own_paths.carried(sim.state, sim.rules.data):
+        # So that no path stops it again too soon (MP3.S2).
+        sim.emit("own_changed", {"key": "stopped", "to": fight.exchange, "foe": foe.id})
     return f"{foe.name} is {known.name if known else condition}."
 
 
@@ -380,9 +385,15 @@ def lose_hit_source(data: GameData, foe: Foe) -> str:
     return "burning" if "burning" in named else named[0]
 
 
-def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
+def _always(foe: Foe, condition: str) -> bool:
+    return True
+
+
+def tick_conditions(
+    sim: Simulation, counts_down: Callable[[Foe, str], bool] = _always
+) -> tuple[dict[str, Any], int]:
     """At the exchange's end, before the victory test: each burning foe loses 1 hit, then every condition
-    counts down one foe action (Build rules, Conditions).
+    counts down one foe action (Build rules, Conditions), unless `counts_down` says it waits (MP3).
 
     Emits the burning `foe_hit`s and a `condition_ended` for each condition that runs out on a standing
     foe; a foe that is down loses its conditions without a line. Returns the `exchange_ended` payload keys
@@ -403,7 +414,8 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     for foe in fight.foes:
         if not foe.conditions:
             continue
-        left = {c: n - 1 for c, n in foe.conditions.items() if n > 1} if foe.hits_left else {}
+        ticked = {c: n - counts_down(foe, c) for c, n in foe.conditions.items()} if foe.hits_left else {}
+        left = {c: n for c, n in ticked.items() if n > 0}
         for condition in sorted(set(foe.conditions) - set(left)) if foe.hits_left else []:
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": condition})
             if condition in (HELD, AWAY):

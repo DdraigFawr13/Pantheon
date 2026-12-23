@@ -1,0 +1,8 @@
+"""The kits of MP3's paths, one file for each affinity (docs/specs/affinity-own.md, D-199).
+
+Each affinity has a kit for each path alone and one with both. Where the two do something together, that one
+is played again `apart`, without it. A slice adds its file here."""
+
+from own_kits import shadow, wind
+
+KITS = (*shadow.KITS, *wind.KITS)

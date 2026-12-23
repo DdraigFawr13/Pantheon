@@ -18,3 +18,11 @@ verse: {name: Verses, one: verse, max: 3, start: 1}
 scar: {name: Scars, one: scar, max: 3, start: 1}
 # MP3.S1 (D-199): Wind's own thing (own_things.yaml); moving builds it, so no fight starts with any.
 momentum: {name: Momentum, one: momentum, max: 3}
+# MP3.S3: Storm, Frost
+# MP3.S4: Growth, Water
+# MP3.S5: Flame, Iron
+# MP3.S6: Stone, Beast, Life
+# MP3.S7: Light, Mind
+# MP3.S8: Death, Blood
+# MP3.S9: Binding, Song
+# MP3.S10: Spirit, Space

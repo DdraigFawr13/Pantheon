@@ -1761,3 +1761,30 @@ def test_d194_create_takes_a_wild_rite(game: Any, tmp_path: Path) -> None:
     assert game("screen", str(path))[0] == 0
     room = json.loads(path.read_text(encoding="utf-8"))["affinity_room"]
     assert room == f"No other can wake until Tier {awake - 1}."
+
+
+def test_mp3_s2_carry_chooses_the_two_paths_after_a_full_rest(game: Any, tmp_path: Path) -> None:
+    """D-199: the step costs no turn, the sheet marks the two, and a fight's panel shows what they hold."""
+    args = ["create", "--name", "Wren", "--people", "stonekin", "--origin", "toll_ferry_orphan"]
+    assert game(*args, "--ruleset", "affinity", "--rite", "wild")[0] == 0
+    learned = [
+        ("skill_gained", {"skill": s, "rank": 1, "rarity": "common"})
+        for s in ("stoop", "wind_catch", "slip_away")
+    ]
+    _record(game, *learned)
+    code, out = game("carry", "hidden", "momentum")
+    assert code == 1 and "at the end of a full rest" in out
+    _record(game, ("own_swap_opened", {"turn": 0}))
+    code, out = game("carry", "On the Wind", "moon")
+    assert code == 1 and "no such path: moon; yours are Momentum, On the Wind, Hidden" in out
+    code, out = game("carry", "On the Wind", "hidden")
+    assert code == 0 and "Paths carried: On the Wind and Hidden" in out
+    assert game.state()[0].own_carried == ["carried_marks", "hidden"]
+    assert "Momentum (not carried)" in " ".join(re.sub("│", " ", game("sheet")[1]).split())
+
+
+def _record(game: Any, *events: Any) -> None:
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid), list(events), db.rng_state(tid))

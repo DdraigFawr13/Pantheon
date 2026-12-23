@@ -1,12 +1,51 @@
-# What each affinity has that no other does (MP3, D-199; docs/specs/affinity-own.md). An affinity may have several, one row
-# each. The rules are in engine/own.py, by `id`; the numbers are here. `stock` is the count it moves (counts.yaml), if it has
-# one. A rule runs only on the affinity rules, for a character who holds one of `skills`; `offer` is the Common ones a full
-# rest offers once; `text` is the rule as the player reads it. More rows come later in MP3.
+# What each affinity has that no other does: its paths (MP3, D-199; docs/specs/affinity-own.md). An affinity may have two, one
+# row each; `order` says which is first. The rules are in engine/own/, by `id`; the numbers are here. `stock` is the count it
+# moves (counts.yaml), if it has one. Learning one of `skills` starts a path; those in `older` work without its rule. A rule
+# runs only on the affinity rules, for a character who carries the path. `offer` is the Common ones a full rest offers, `text`
+# the rule as the player reads it, and `meets`, on one row of the two, what both do together. Each slice adds its rows under
+# its own comment.
+# Wind (MP3.S1, MP3.S2)
 - id: momentum
   affinity: wind
+  order: 1
   name: Momentum
   stock: momentum
   skills: [leave_the_ground, stoop, crashing_winds]
+  older: [leave_the_ground, stoop]
   offer: [leave_the_ground, stoop]
   params: {gain: 1, soften: 10, drop: 1}   # gain: a turn in motion. soften: percent off blows, each. drop: a blow that hurts.
   text: "Each turn you attack or use a Move skill, hit or miss, you gain 1 momentum, up to 3. Each makes blows hurt you 10 % less. A turn spent guarding or standing still loses it all. A blow that hurts you costs 1."
+- id: carried_marks
+  affinity: wind
+  order: 2
+  name: On the Wind
+  skills: [wind_catch, wind_drop]
+  offer: [wind_catch, wind_drop]
+  text: "When a mark comes off a foe, or a marked foe falls, the wind catches it. You carry it until you set it down on someone else."
+  meets: "At 3 momentum, what you set down lands on every foe."
+# Shadow (MP3.S2)
+- id: hidden
+  affinity: shadow
+  order: 1
+  name: Hidden
+  skills: [slip_away, unseen_strike]
+  offer: [slip_away]
+  params: {defence: 8, hits: 1}   # defence: while hidden. hits: more on the clean hit that gives you away.
+  text: "A Shadow skill that isn't an attack hides you, and blows find you less often. Your next clean hit comes from nowhere: 1 extra hit, and then you are seen. Bring the foe down with it and you stay hidden."
+- id: shadow_self
+  affinity: shadow
+  order: 2
+  name: Your Shadow Follows
+  skills: [wake_your_shadow, shadow_swap]
+  offer: [wake_your_shadow]
+  params: {hits: 1, swapped: 2, block: 40}   # hits: what its strike costs a foe; swapped: after Shadow Swap. block: percent.
+  text: "Your shadow does what you did, one turn later. Attack, and next turn it strikes for 1. Guard, and next turn it blocks for you."
+  meets: "Your shadow's strike doesn't give you away while you are hidden."
+# MP3.S3: Storm, Frost
+# MP3.S4: Growth, Water
+# MP3.S5: Flame, Iron
+# MP3.S6: Stone, Beast, Life
+# MP3.S7: Light, Mind
+# MP3.S8: Death, Blood
+# MP3.S9: Binding, Song
+# MP3.S10: Spirit, Space

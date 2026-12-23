@@ -779,6 +779,23 @@
 - {id: own_hunt_together, affinity: beast, name: Hunt Together, kind: extra_hit, params: {hits: 1, when: {body_stands: own_call_a_wolf}}, grows: {}}
 - {id: own_raise_the_dead, affinity: death, name: Raise the Dead, kind: body, params: {name: risen corpse, blows: 2, every: 2, fallen: 1}, grows: {}}
 - {id: own_corpse_burst, affinity: death, name: Corpse Burst, kind: spend_body, params: {of: own_raise_the_dead, hits: 1, others: 1}, grows: {}}
-# MP3.S1 (D-199): what only one affinity does (engine/own.py, own_things.yaml). An `own` that does `spend_all` spends all of
+# MP3.S1 (D-199): what only one affinity does (engine/own/, own_things.yaml). An `own` that does `spend_all` spends all of
 # its count, with `least` or more held, on a clean hit that gets through: `hits` more, and its condition on every foe.
 - {id: own_crashing_winds, affinity: wind, name: Crashing Winds, kind: own, params: {does: spend_all, count: momentum, least: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}
+# MP3.S2 (D-199): any other `own` does what its path's rule says by name (`does`, engine/own/), and `says` it to the player.
+- {id: own_slip_away, affinity: shadow, name: Slip Away, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_unseen_strike, affinity: shadow, name: Unseen Strike, kind: own, params: {does: from_hiding, hits: 2, says: "from hiding, {hits} hits more instead of 1"}, grows: {}}
+- {id: own_wake_your_shadow, affinity: shadow, name: Wake Your Shadow, kind: own, params: {does: wake, says: "your shadow follows you for the fight"}, grows: {}}
+- {id: own_shadow_swap, affinity: shadow, name: Shadow Swap, kind: own, params: {does: swap, says: "a strike your shadow makes this turn costs 2"}, grows: {}}
+- {id: own_shadow_swap_2, affinity: shadow, name: Shadow Swap, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_wind_catch, affinity: wind, name: Wind Catch, kind: own, params: {does: catch, says: "every mark comes off every foe, and you carry it"}, grows: {}}
+- {id: own_wind_catch_2, affinity: wind, name: Wind Catch, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_wind_drop, affinity: wind, name: Wind Drop, kind: own, params: {does: drop, hits: 1, exchanges: 2, stop: 2, says: "{hits} hit more, and every mark you carry lands on the foe, {exchanges} turns"}, grows: {}}   # stop: turns for a mark that stops a foe.
+# MP3.S3: Storm, Frost
+# MP3.S4: Growth, Water
+# MP3.S5: Flame, Iron
+# MP3.S6: Stone, Beast, Life
+# MP3.S7: Light, Mind
+# MP3.S8: Death, Blood
+# MP3.S9: Binding, Song
+# MP3.S10: Spirit, Space
