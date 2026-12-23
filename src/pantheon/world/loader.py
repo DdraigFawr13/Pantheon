@@ -22,6 +22,7 @@ from pantheon.world.schemas import (
     ANY_PURPOSE,
     EFFECT_WHEN,
     FORMS,
+    PRICES,
     RIDER_ADDS,
     Effect,
     Flag,
@@ -619,6 +620,8 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
         pays_from = talent.params.get("pays_from")
         if pays_from is not None and pays_from != "stamina":
             problems.append(f"talent {talent.id}: Iron Breath pays from stamina (D-084)")
+        if talent.params.get("pays", PRICES[0]) not in PRICES:
+            problems.append(f"talent {talent.id}: pays in one of {', '.join(PRICES)}")
         purpose = talent.params.get("purpose")
         if purpose not in (None, ANY_PURPOSE) and data.purpose_of(str(purpose)) is None:
             problems.append(f"talent {talent.id}: unknown purpose {purpose}")

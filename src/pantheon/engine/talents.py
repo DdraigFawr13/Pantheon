@@ -413,6 +413,36 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "wild":
             rule_ = "Every clean spell in a fight also does something unasked. One result in six is bad."
             return rule_ + _plus(p, "on spells in fights")
+        case "two_rivers":
+            return (
+                "Your two strongest affinities count as each other: the better weakness applies, and once a "
+                "fight a clean hit leaves both marks." + _plus(p, "on their skills")
+            )
+        case "guest":
+            return (
+                "After each full rest, an affinity you don't have visits you. Its two everyday spells are "
+                "yours until the next one." + _plus(p, "on its spells")
+            )
+        case "toll":
+            n, cost = int(p["uses"]), int(p["hp_percent"])
+            times = "Once a day" if n == 1 else "Twice a day" if n == 2 else f"{n} times a day"
+            price = "a quarter" if cost == 25 else f"{cost} %"
+            return (
+                f"{times}, when a check outside a fight fails, pay {price} of your full HP and it succeeds."
+            )
+        case "price_swap":
+            price = "HP" if p["pays"] == "hp" else "coin"
+            each = "one for one" if p["rate"] == 1 else f"{p['rate']} copper a point"
+            return f"You may pay any mana cost in {price} instead, {each}, chosen each use." + _plus(
+                p, "on mana skills"
+            )
+        case "held_spell":
+            n = int(p["spells"])
+            many = "One until you rest." if n == 1 else f"One at a time, {n} between full rests."
+            return (
+                "Cast a fight spell ahead of time and hold it. In a fight, let it go on top of your normal "
+                f"move, with no roll; an attack leaves no mark. {many}" + _plus(p, "on the move after it")
+            )
         case "no_waste":
             rule_ = "A failed craft wastes no materials, and a failed gathering still brings one thing home."
             return rule_ + _plus(p, "on crafting and gathering checks")
@@ -500,6 +530,8 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "cap": lambda n: f"+{n} higher cap",
     "days": lambda n: f"{'a day' if n == -1 else f'{-n} days'} sooner",
     "picks": lambda n: "one more find to choose" if n == 1 else f"{n} more finds to choose",
+    "hp_percent": lambda n: f"{-n} % of full HP less to pay",
+    "spells": lambda n: "one more spell between full rests",
     "rolls": lambda n: "one more loot roll" if n == 1 else f"{n} more loot rolls",
 }
 
@@ -516,6 +548,26 @@ def pays_from(state: GameState, data: GameData) -> str | None:
     if kind(state, data) != "pool_swap":
         return None
     return str(params(state, data)["pays_from"])
+
+
+def pays_in(state: GameState, data: GameData) -> str | None:
+    """What a `price_swap` Talent pays a mana cost in, `hp` or `coin` (D-197), else None."""
+    return str(params(state, data)["pays"]) if kind(state, data) == "price_swap" else None
+
+
+def tolls_left(state: GameState, data: GameData) -> int:
+    """Failed checks a `toll` Talent can still turn today (D-197)."""
+    if kind(state, data) != "toll":
+        return 0
+    used = state.toll_used if state.toll_day == state.day else 0
+    return max(0, int(params(state, data)["uses"]) - used)
+
+
+def holds_left(state: GameState, data: GameData) -> int:
+    """Spells a `held_spell` Talent can still hold before a full rest (D-197)."""
+    if kind(state, data) != "held_spell":
+        return 0
+    return max(0, int(params(state, data)["spells"]) - state.spells_held)
 
 
 def gift_left(state: GameState, data: GameData) -> int:
@@ -548,6 +600,8 @@ def next_facet(state: GameState, data: GameData) -> str | None:
 
 
 def act_of(state: GameState, data: GameData) -> str | None:
+    if kind(state, data) == "held_spell":
+        return "release"  # Called on like a `once`, while a spell is held.
     return str(params(state, data)["act"]) if kind(state, data) == "once" else None
 
 
@@ -555,11 +609,23 @@ def uses_left(state: GameState, data: GameData) -> int:
     """How often the Talent can still be called on in this fight."""
     if state.fight is None or act_of(state, data) is None:
         return 0
+    if kind(state, data) == "held_spell":
+        return int(state.held_spell is not None)
     return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
 
 
 def _called_now(state: GameState, chosen: Talent) -> bool:
-    return chosen.kind == "once" and state.fight is not None
+    return chosen.kind in ("once", "held_spell") and state.fight is not None
+
+
+def _now(state: GameState, data: GameData) -> str:
+    """What the Talent is doing at this moment, after its rule on the sheet."""
+    if state.guest is not None:
+        names = [s.name for s in data.skills if s.id in state.guest_skills]
+        spells = f" ({_and(names)})" if names else ""
+        return f" Visiting now: {data.affinities.label(state.guest)}{spells}."
+    held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
+    return f" Held now: {held}." if held else ""
 
 
 def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
@@ -573,7 +639,7 @@ def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
         "named": state.talent_name is not None,
         "base": chosen.name,
         "rarity": chosen.rarity.capitalize(),
-        "rule": rule(chosen.kind, params(state, data)),
+        "rule": rule(chosen.kind, params(state, data)) + _now(state, data),
         "next": next_facet(state, data),
         **({"fight_uses": uses_left(state, data)} if _called_now(state, chosen) else {}),
     }

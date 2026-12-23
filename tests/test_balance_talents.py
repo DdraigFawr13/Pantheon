@@ -27,7 +27,7 @@ def found(monkeypatch: pytest.MonkeyPatch) -> Any:
 def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any, monkeypatch: Any) -> None:
     rules = found.bench.load_rules()
     judged = {r.talent: r for r in found.ROWS if r.talent and not r.older}
-    kinds = {"once", "jump", "shade", "second_wind", "foresight", "wild"}
+    kinds = {"once", "jump", "shade", "second_wind", "foresight", "wild", "held_spell", "two_rivers"}
     listed = {t.id: t for t in rules.data.talents.talents if t.kind in kinds}
     assert set(listed) - set(judged) == {"open_hand", "quiet_exit"} and set(judged) <= set(listed)
 
@@ -41,7 +41,7 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
 
     monkeypatch.setattr(found.bench, "fight_once", watched)
     monkeypatch.setattr(found, "FIGHTS", found.FIGHTS[1:2])
-    called = {i: r for i, r in judged.items() if listed[i].kind == "once"}
+    called = {i: r for i, r in judged.items() if listed[i].kind in ("once", "held_spell")}
     for row in called.values():
         found.measure(rules, row, 5)
     assert used == set(called)

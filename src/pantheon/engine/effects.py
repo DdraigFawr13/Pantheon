@@ -397,7 +397,7 @@ def ready_counts(sim: Simulation) -> None:
     """A fight begins: a count with a `start` is held by a character whose skills both build and throw it."""
     state, data = sim.state, sim.rules.data
     counted: dict[str, set[object]] = {"charge": set(), "release": set()}
-    for held in state.skills:
+    for held in state.usable_skills:
         for a in active(state, data, skill_data(state, data, held)):
             if a.kind in counted:
                 counted[a.kind].add(a.params["count"])

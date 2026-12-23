@@ -380,6 +380,11 @@ TalentKind = Literal[
     "second_wind",
     "foresight",
     "wild",
+    "two_rivers",
+    "guest",
+    "toll",
+    "price_swap",
+    "held_spell",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -415,10 +420,20 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "second_wind": frozenset(),
     "foresight": frozenset({"ahead"}),
     "wild": frozenset(),
+    # Affinities, prices and the day (MT.S3). `rate` is what a point of mana costs: HP, or copper.
+    "two_rivers": frozenset(),
+    "guest": frozenset(),
+    "toll": frozenset({"uses", "hp_percent"}),
+    "price_swap": frozenset({"pays", "rate"}),
+    "held_spell": frozenset({"spells"}),
 }
+PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
+HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
-OUTSIDE_KINDS = frozenset({"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste"})
+OUTSIDE_KINDS = frozenset(
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll"}
+)
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")
 RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).

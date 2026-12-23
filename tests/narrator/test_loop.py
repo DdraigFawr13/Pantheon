@@ -625,6 +625,31 @@ def test_d059_play_asks_for_a_fair_wager_reroll_before_the_prose() -> None:
             assert "Rerolled" in outcome.narration and outcome.state.rerolls_on == {outcome.state.day: 1}
 
 
+def test_d197_play_asks_for_the_toll_before_the_prose() -> None:
+    """`pantheon play`: a failed check may be bought with HP; the success binds and costs what was shown."""
+    long_shot = tools(
+        call("request_check", stat="presence", difficulty="heroic", challenge_tier=1, stakes="the purse")
+    )
+    for answer in (True, False):
+        state, rng = sworn_state()
+        state.oaths, state.talent = [], "pay_the_toll"  # No Oath reroll comes first.
+        hp, price = state.hp, -(-state.max_hp // 4)
+        client = MockClient(
+            [long_shot, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST]
+        )
+        asked: list[str] = []
+        outcome = take_turn(
+            client, WORLD, RULES, state, rng, [], "I climb.", 1,
+            reroll_ask=lambda text, answer=answer, asked=asked: asked.append(text) or answer,
+        )  # fmt: skip
+        assert asked == [f"The check failed. Pay {price} HP with Pay the Toll to make it succeed?"]
+        turned = [p for t, p in outcome.events if t == "check_rerolled"]
+        assert [p["outcome"] for p in turned] == (["success"] if answer else [])
+        assert outcome.state.hp == (hp - price if answer else hp)
+        assert ("paid with HP to turn the check" in str(client.calls[1])) is answer
+        assert ("Pay the Toll" in outcome.narration) is answer
+
+
 def _caster() -> tuple[GameState, dict[str, Any]]:
     """A sworn character holding canon Quiet Word, who knows a wary Tam (magic S5)."""
     state, rng = sworn_state()

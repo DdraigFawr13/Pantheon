@@ -1,0 +1,135 @@
+"""Talents about affinities, prices and the day (docs/specs/talents-rework.md MT.S3, D-197).
+
+`guest` lends an affinity's everyday spells from one full rest to the next, `toll` buys a failed check with
+HP, and `held_spell` casts a fight spell ahead and lets it go on top of a move. `two_rivers` lives in
+`magic.skill_affinities` and `price_swap` in `tools`, where costs are paid.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from pantheon.engine import talents
+from pantheon.engine.checks import Outcome, check_odds
+from pantheon.engine.oaths import settled_words
+from pantheon.engine.state import GameState
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.traits import skill_cost, skill_data
+from pantheon.world.schemas import HOLDABLE, GameData, Skill
+
+HOLD = "hold"  # A `cast` with this purpose holds the spell for the next fight.
+
+
+def after_rest(sim: Simulation) -> None:
+    """A full rest is over: another guest comes, and a spell can be held again."""
+    state, data = sim.state, sim.rules.data
+    kind = talents.kind(state, data)
+    if kind == "held_spell" and state.spells_held:
+        sim.emit("hold_ready", {})
+    if kind != "guest":
+        return
+    away = [a for a in data.affinities.all_named() if not state.affinities.get(a) and a in data.affinity_kits]
+    others = [a for a in away if a != state.guest] or away
+    if not others:
+        return
+    guest = others[sim.rng.roll("world", len(others)) - 1]
+    skills = [s for s in data.affinity_kits[guest] if s not in state.skills]
+    name = talents.label(state, data)
+    sim.emit("guest_arrived", {"affinity": guest, "skills": skills, "name": name})
+
+
+# Pay the Toll -----------------------------------------------------------------------------------------------
+
+
+def toll_price(state: GameState, data: GameData) -> int:
+    return math.ceil(state.max_hp * int(talents.params(state, data)["hp_percent"]) / 100)
+
+
+def tollable(sim: Simulation) -> str | None:
+    """The check a toll would turn now, or None: the last call rolled it, it failed by the dice, out of a
+    fight, a use is left today, and the character would still stand."""
+    state, data = sim.state, sim.rules.data
+    check_id = sim.last_check
+    if check_id is None or state.fight is not None or sim.checks.get(check_id) is not Outcome.FAILURE:
+        return None
+    if not talents.tolls_left(state, data) or state.hp <= toll_price(state, data):
+        return None
+    if check_odds(sim.check_requests[check_id]).outcome is not None:
+        return None  # The tier gap decided it, as for a reroll.
+    return check_id
+
+
+def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
+    """Pay HP, and the failed check is a success. It rides `check_rerolled`, so every reader of a check's
+    last word sees it; `toll` keeps it off the Oath's reroll count."""
+    state, data = sim.state, sim.rules.data
+    if tollable(sim) != check_id:
+        if talents.kind(state, data) != "toll":
+            raise Rejected("no Talent of the character's pays for a failed check")
+        if not talents.tolls_left(state, data):
+            raise Rejected(f"{talents.label(state, data)} has been used today")
+        if state.hp <= toll_price(state, data):
+            raise Rejected(f"it costs {toll_price(state, data)} HP, which would drop the character")
+        raise Rejected("it needs a check that just failed by the dice, out of a fight")
+    price, name = toll_price(state, data), talents.label(state, data)
+    outcome = Outcome.SUCCESS
+    sim.checks[check_id] = outcome
+    sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
+    sim.emit(
+        "check_rerolled",
+        {
+            "check_id": check_id,
+            "outcome": outcome.value,
+            "roll": None,
+            "chance": None,
+            "complication": False,
+            "toll": name,
+        },
+    )
+    words = settled_words(sim, check_id, outcome)
+    return {
+        "check_id": check_id,
+        "outcome": outcome.value,
+        "complication": False,
+        "hp_paid": price,
+        **({"summary": words} if words else {}),
+    }
+
+
+# Spell in Hand ----------------------------------------------------------------------------------------------
+
+
+def hold_terms(state: GameState, data: GameData, skill_id: str) -> tuple[Skill, int]:
+    """The spell to hold and its cost, or Rejected."""
+    name = skill_id.lower()
+    skill = skill_data(state, data, name)
+    if talents.kind(state, data) != "held_spell":
+        raise Rejected("only a Spell in Hand Talent holds a spell")
+    if state.fight is not None:
+        raise Rejected("a spell is held ahead of a fight, not in one")
+    if name not in state.skills or skill is None:
+        raise Rejected(f"{skill_id} is not on the sheet")
+    if skill.form not in HOLDABLE or skill.affinity is None or skill.pool is None:
+        raise Rejected(f"{skill.name} is not a fight spell that can be held")
+    if state.held_spell is not None:
+        raise Rejected("a spell is already held")
+    if not talents.holds_left(state, data):
+        raise Rejected("no more spells can be held until a full rest")
+    if state.cooldowns.get(name):
+        raise Rejected(f"{skill.name} is cooling down")
+    cost = skill_cost(state, data, skill)
+    if cost > (state.mana if skill.pool == "mana" else state.stamina):
+        raise Rejected(
+            f"{skill.name} costs more {skill.pool} than is left, and nobody overspends to hold one"
+        )
+    return skill, cost
+
+
+def hold(sim: Simulation, skill_id: str) -> dict[str, Any]:
+    """Cast it now, with no roll; it waits for the next fight."""
+    skill, cost = hold_terms(sim.state, sim.rules.data, skill_id)
+    sim.emit("skill_spent", {"skill": skill.id, "pool": skill.pool, "cost": cost, "cooldown": 0})
+    name = talents.label(sim.state, sim.rules.data)
+    sim.emit("spell_held", {"skill": skill.id, "name": name})
+    return {"outcome": Outcome.SUCCESS.value, "held": skill.name}

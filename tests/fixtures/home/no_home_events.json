@@ -90,9 +90,9 @@
 "talent_offered",
 {
 "options": [
-"second_thoughts",
-"lucky_pockets",
-"second_wind"
+"ready_hands",
+"lockpickers_ear",
+"paid_in_silver"
 ],
 "draw": 1
 }
@@ -477,9 +477,9 @@
 "talent_offered",
 {
 "options": [
-"second_thoughts",
-"lucky_pockets",
-"second_wind"
+"ready_hands",
+"lockpickers_ear",
+"paid_in_silver"
 ],
 "draw": 1
 }

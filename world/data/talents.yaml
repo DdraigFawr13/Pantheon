@@ -24,6 +24,10 @@
 # In fights: once {act, uses, affinities} (called on with a move, `uses` times a fight; acts in talent_moves.py),
 # jump {condition} (it leaves a fallen foe for another), shade {affinities}, second_wind {}, foresight {ahead}
 # (moves seen past the shown one), wild {} (a clean spell also does one of the `wild` rows).
+# Affinities, prices and the day: two_rivers {} (the two strongest affinities count as each other), guest {} (each
+# full rest lends the 2 everyday spells of an affinity the character lacks), toll {uses, hp_percent} (a failed
+# check outside a fight succeeds for HP), price_swap {pays, rate} (a mana cost paid in hp or coin; rate = HP or
+# copper a point), held_spell {spells} (a fight spell cast ahead, let go on top of a move).
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
@@ -98,6 +102,12 @@ talents:
   - {id: stare_down, name: Stare Down, rarity: uncommon, kind: once, params: {act: cow, uses: 1, affinities: [beast, mind]}}
   - {id: open_hand, name: Open Hand, rarity: uncommon, kind: once, params: {act: settle, uses: 1, affinities: []}}
   - {id: quiet_exit, name: Quiet Exit, rarity: uncommon, kind: once, params: {act: flee, uses: 1, affinities: []}}
+  - {id: two_rivers, name: Two Rivers, rarity: rare, kind: two_rivers, params: {}}
+  - {id: guest_in_the_blood, name: Guest in the Blood, rarity: rare, kind: guest, params: {}}
+  - {id: pay_the_toll, name: Pay the Toll, rarity: rare, kind: toll, params: {uses: 1, hp_percent: 25}}
+  - {id: paid_in_silver, name: Paid in Silver, rarity: uncommon, kind: price_swap, params: {pays: coin, rate: 10}}
+  - {id: red_ink, name: Red Ink, rarity: uncommon, kind: price_swap, params: {pays: hp, rate: 1}, tags: [blood], excludes_trait: wildblood}
+  - {id: spell_in_hand, name: Spell in Hand, rarity: uncommon, kind: held_spell, params: {spells: 1}}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}
@@ -134,3 +144,8 @@ growth:
   second_wind: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
   foresight: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
   wild: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  two_rivers: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  guest: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  toll: [{tiers: [2, 4, 6], add: {uses: 1}}, {tiers: [3, 5, 7], add: {hp_percent: -5}}]
+  price_swap: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  held_spell: [{tiers: [2, 4, 6], add: {spells: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
