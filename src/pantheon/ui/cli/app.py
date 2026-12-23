@@ -638,7 +638,7 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
     losing = {c.id for c in data.conditions if c.effect == "lose_hit"} if data else {"burning", "bleeding"}
     element = {"weak": "weak to {}", "resists": "resists {}"}.get(p.get("element", ""), "")
     said = [
-        element.format(p.get("affinity", "")) if element else "",
+        element.format(_element(data, p.get("affinity", "")).lower()) if element else "",
         p.get("pair", ""),
         *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
@@ -851,9 +851,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "lasting_cleared" if p["skills"]:
                 lines.append(f"No longer with you: {', '.join(skill(s) for s in p['skills'])}")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
-                lines.append(
-                    f"[bold]Oath sworn:[/bold] {p['oath']}. {p['affinity']} rank {p['affinity_rank']}."
-                )
+                opened = _element(data, p["affinity"])
+                lines.append(f"[bold]Oath sworn:[/bold] {p['oath']}. {opened} rank {p['affinity_rank']}.")
             case "oath_sworn":
                 which = "your main Oath" if p["main"] else "a second Oath, which stays Sworn"
                 lines.append(f"[bold]Sworn:[/bold] the {p['oath']} to {p['god']}, {which}")
@@ -1135,7 +1134,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "talent_swap_declined":
                 lines.append("[bold]Talent kept[/bold]: the swap offer is gone")
             case "element_lent":
-                lines.append(f"[bold]Stolen Weave:[/bold] the next spell is {p['element']}")
+                lines.append(
+                    f"[bold]Stolen Weave:[/bold] the next spell is {_element(data, p['element']).lower()}"
+                )
             case "gift_used":
                 lines.append(f"[bold]Odd Gift:[/bold] {p['purpose']}, {p['target']} (no roll)")
             case "talent_facet_gained" if data is not None:

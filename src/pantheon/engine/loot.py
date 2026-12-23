@@ -149,11 +149,18 @@ def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | Non
 
 
 def _shard_affinities(sim: Simulation) -> tuple[str, ...]:
-    """The affinities a found fragment may be of: the basic ones, and on the affinity ruleset a rare one the
-    character chose and woke (MP.S2)."""
+    """The affinities a found fragment may be of: the basic ones, and on the affinity ruleset an awake
+    rare one that a new character may choose (MP.S2) or that woke in the rite (D-194)."""
     state, data = sim.state, sim.rules.data
-    chosen = data.affinity_rules.choosable_second if on_affinity_rules(state) else ()
-    return (*data.affinities.basic, *(a for a in chosen if a in state.affinities))
+    if not on_affinity_rules(state):
+        return data.affinities.basic
+    rules = data.affinity_rules
+    born = (a for a, v in state.affinity_start.items() if v >= rules.awake_at)
+    open_ = {*rules.choosable_second, *born}
+    return (
+        *data.affinities.basic,
+        *(a for a in data.affinities.rare if a in state.affinities and a in open_),
+    )
 
 
 def _running(entries: tuple[Any, ...]) -> list[tuple[int, Any]]:

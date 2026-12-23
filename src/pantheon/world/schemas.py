@@ -510,6 +510,14 @@ class People(_Strict):
     rite: str = Field(min_length=1)  # The affinity ruleset's rite, one spoiler-light sentence (MA.S1, D-136).
 
 
+class ExtraAffinities(_Strict):
+    """How often a rite wakes more than two affinities, each one time in N (D-194)."""
+
+    more_one_in: int = Field(ge=1)  # The usual rite wakes three or four; a wild one always does.
+    four_one_in: int = Field(ge=1)  # It is four, not three.
+    rare_one_in: int = Field(ge=1)  # An extra affinity is a rare one.
+
+
 class AffinityRite(_Strict):
     """The rite's value ranges, inclusive (MA.S1)."""
 
@@ -517,6 +525,7 @@ class AffinityRite(_Strict):
     second: tuple[int, int]
     hidden_basic: tuple[int, int]
     hidden_rare: tuple[int, int]
+    extra: ExtraAffinities
 
 
 class AwakeCap(_Strict):
