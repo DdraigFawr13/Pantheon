@@ -69,7 +69,7 @@ KITS = (
         "a far foe once no other is near and on any that needs more than a hit, and Rend",
         stat="agility", path=True),
     Kit("Portals, near and far", "space", _ALL, _both, _SAYS, stat="agility", path=True,
-        point=("defense", "sustain")),
+        point=("sustain",)),
     Kit("Portals, near and far, apart", "space", _ALL, _both, _SAYS + "; the paths never meet",
         stat="agility", aside=True, apart="Portals, near and far"),
 )  # fmt: skip
