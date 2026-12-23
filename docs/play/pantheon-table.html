@@ -275,6 +275,19 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .runs .run .rname { font: 600 .82rem var(--mono); color: var(--brass); }
 .runs .run .rwho { font-size: .9rem; color: var(--muted); }
 .runs .run:disabled:not([aria-current="true"]) { opacity: .55; cursor: not-allowed; }
+/* D-192: delete a run, and bring it back. */
+.runs .runrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.runs .del, .runs .ask button, .runs .gone button { min-height: 48px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
+.runs .del, .runs .ask .yes { color: var(--blood); }
+.runs .ask .yes { border-color: var(--blood); font-weight: 600; }
+.runs .del:disabled, .runs .ask button:disabled, .runs .gone button:disabled { opacity: .55; cursor: not-allowed; }
+.runs .ask { display: grid; gap: 8px; border: 1px solid var(--blood); border-radius: 8px; padding: 12px; }
+.runs .ask p { margin: 0; font: 1rem/1.45 var(--prose); }
+.runs .ask .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.runs .gone summary { font: 600 .95rem var(--prose); color: var(--muted); cursor: pointer; padding: 12px 0; }
+.runs .gone .runrow { align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.runs .gone .rname { font: 600 .82rem var(--mono); }
+.runs .gone .rwho { display: block; font: .9rem var(--prose); color: var(--muted); }
 .runs form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .runs form input { font: 1rem var(--mono); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; }
 .runs form button { min-height: 44px; }
@@ -453,7 +466,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   let screen = null, comments = null, sendState = "off", sentAt = null, threadId = null;
   // M5.S1: the run list (`game/runs`), the screen doc being shown, and a switch waiting for the narrator.
   const RUN_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
-  let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false;
+  let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false, doomed = null, goneOpen = false;
   const runInfo = {};
   // The narrator reads a whole comment thread for each move, so a long one slows every turn: after this many
   // moves the next one starts a new thread (D-160). A thread kept from before the count existed is full.
@@ -527,6 +540,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     try { kept = JSON.parse(sessionStorage.getItem(SENT_KEY) || "null"); } catch {}
     if (!kept || kept.path !== screenPath || kept.version !== s.version || Date.now() - kept.at > 600000) return;
     sentAt = kept.version; sentMsg = kept.msg; sentLabel = kept.label || "";
+    moveDone(); // Deleted or brought back while this page was away.
   }
 
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
@@ -1000,7 +1014,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; fitDock(); return; }
-    if (waiting) st.textContent = settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
+    if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then reload.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
@@ -1038,7 +1052,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label) {
@@ -1693,6 +1707,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       const path = valid ? `game/${runIndex.current}` : "game/screen";
       if (!valid) runIndex = null;
       if (switching && runIndex && runIndex.current === switching) { switching = null; runsOpen = false; }
+      // Deleting or bringing back passes no turn, so the new list itself ends the wait.
+      moveDone();
       renderRuns();
       if (path !== screenPath) watchScreen(path);
       status();
@@ -1722,6 +1738,71 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return list;
   }
 
+  // Deleting a run and bringing it back (D-192). A tap sends a comment; the narrator moves the save and updates
+  // `game/runs`, whose `deleted` lists the runs put away. A delete or a bring back on its way to the narrator, read from the sent message so a reload keeps it.
+  function moving() {
+    const m = sentAt !== null && /^Pantheon (delete|bring back) run: ([a-z0-9-]+)$/.exec(sentMsg || "");
+    return m ? { name: m[2], back: m[1] !== "delete" } : null;
+  }
+
+  function moveDone() {
+    const m = moving();
+    if (!m || !runIndex || runNames().includes(m.name) !== m.back) return;
+    sentAt = null;
+    try { sessionStorage.removeItem(SENT_KEY); } catch {}
+  }
+
+  function goneNames() {
+    const list = runIndex && Array.isArray(runIndex.deleted) ? runIndex.deleted : [];
+    return list.filter((n) => typeof n === "string" && RUN_NAME.test(n) && !runNames().includes(n));
+  }
+
+  function lineOf(name) {
+    if (!(name in runInfo)) {
+      runInfo[name] = " ";
+      database.doc(`game/${name}`).get().then((snap) => {
+        runInfo[name] = snap.exists ? runLine(snap.data()) : "Not on this page yet: the narrator loads its save.";
+        if (runsOpen) renderRuns();
+      }).catch(() => {});
+    }
+    return runInfo[name];
+  }
+
+  async function moveSave(name, back) {
+    if (busy() || (screen && screen.in_progress)) return;
+    doomed = null;
+    await send(back ? `Pantheon bring back run: ${name}` : `Pantheon delete run: ${name}`, null, back ? `Bring back ${name}` : `Delete ${name}`);
+    renderRuns();
+  }
+
+  function runButton(text, cls, act, off) {
+    const b = el("button", cls, text); b.type = "button"; b.disabled = off; b.addEventListener("click", act); return b;
+  }
+
+  function askDelete(name, locked) {
+    const box = el("div", "ask"), row = el("div", "row"), line = el("p"), who = lineOf(name).trim().replace(/[.]$/, "");
+    line.append(el("b", null, `Delete ${name}?`), document.createTextNode(`${who ? ` ${who}.` : ""} It leaves this list. You can bring it back later from Deleted saves.`));
+    row.append(runButton("Yes, delete", "yes", () => moveSave(name, false), locked), runButton("Keep it", "", () => { doomed = null; renderRuns(); }, false));
+    box.append(line, row);
+    return box;
+  }
+
+  function renderGone(box, locked) {
+    const names = goneNames();
+    if (!names.length) return;
+    const all = el("details", "gone"); all.open = goneOpen;
+    all.addEventListener("toggle", () => { goneOpen = all.open; });
+    all.append(el("summary", null, `Deleted saves (${names.length})`));
+    names.forEach((name) => {
+      const row = el("div", "runrow"), what = el("div");
+      what.append(el("span", "rname", name), el("span", "rwho", lineOf(name)));
+      const m = moving(), mine = m && m.back && m.name === name;
+      row.append(what, runButton(mine ? "Bringing back…" : "Bring back", "", () => moveSave(name, true), locked));
+      all.append(row);
+    });
+    box.append(all);
+  }
+
   function renderRuns() {
     const btn = $("runBtn"), box = $("runs");
     btn.hidden = !runIndex;
@@ -1732,23 +1813,21 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (!runsOpen) return;
     const typed = box.querySelector("input"), kept = typed ? typed.value : "", focused = typed && document.activeElement === typed;
     box.replaceChildren(el("h2", null, "Your runs"));
-    const locked = busy() || sendState !== "available";
+    const locked = busy() || sendState !== "available", inTurn = Boolean(screen && screen.in_progress);
     runNames().forEach((name) => {
       const b = el("button", "run"); b.type = "button";
       const here = name === runIndex.current;
       b.setAttribute("aria-current", String(here));
-      const who = el("span", "rwho", here && screen ? runLine(screen) : (runInfo[name] || " "));
+      const who = el("span", "rwho", here && screen ? runLine(screen) : lineOf(name));
       b.append(el("span", "rname", here ? `${name} · playing` : name), who);
       b.disabled = here || locked;
       if (!here) b.addEventListener("click", () => switchTo(name, `Pantheon run: ${name}`));
-      box.append(b);
-      if (!here && !(name in runInfo)) {
-        runInfo[name] = " ";
-        database.doc(`game/${name}`).get().then((snap) => {
-          runInfo[name] = snap.exists ? runLine(snap.data()) : "Not on this page yet: the narrator loads its save.";
-          if (runsOpen) renderRuns();
-        }).catch(() => {});
-      }
+      if (here) { box.append(b); return; }
+      if (doomed === name) { box.append(askDelete(name, locked || inTurn)); return; }
+      const row = el("div", "runrow"), m = moving(), mine = m && !m.back && m.name === name;
+      const del = runButton(mine ? "Deleting…" : "Delete", "del", () => { doomed = name; delete runInfo[name]; renderRuns(); }, locked || inTurn);
+      del.setAttribute("aria-label", `Delete ${name}`);
+      row.append(b, del); box.append(row);
     });
     const form = el("form"); form.autocomplete = "off";
     const input = el("input"); input.maxLength = 32; input.placeholder = "new-run-name"; input.setAttribute("aria-label", "New run name");
@@ -1760,13 +1839,15 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       ev.preventDefault();
       const name = input.value.trim();
       const why = !RUN_NAME.test(name) || RESERVED.includes(name) ? "Use lowercase letters, digits and hyphens, up to 32, starting with a letter or digit."
-        : runNames().includes(name) ? `There is already a run called ${name}; pick it above.` : "";
+        : runNames().includes(name) ? `There is already a run called ${name}; pick it above.`
+        : goneNames().includes(name) ? `A deleted save is called ${name}. Pick another name, or bring it back below.` : "";
       if (why) { hint.textContent = why; hint.classList.add("err"); return; }
       switchTo(name, `Pantheon new run: ${name}`);
     });
     box.append(form, hint);
+    renderGone(box, locked || inTurn);
     if (focused) input.focus();
-    if (locked) box.append(el("p", "hint", busy() ? "Wait for this turn to finish before you switch." : "Switching needs a Claude Code session watching this page."));
+    if (locked || inTurn) box.append(el("p", "hint", moving() ? "The narrator is moving the save. No turn passes." : busy() || inTurn ? "Wait for this turn to finish before you switch or delete." : "Switching needs a Claude Code session watching this page."));
   }
 
   function runLine(s) {
