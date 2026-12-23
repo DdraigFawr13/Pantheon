@@ -55,3 +55,12 @@ TAL=[
 ('Spend Early','Odd','Outside a fight, spend what you would start the next one with, for +10 on one roll.',''),
 ('Carry Over','Odd','What you still hold when a fight ends waits for you: 1 carries into the next.',''),
 ]
+
+# Second set (2026-12-23): ten affinities redrawn, Wind settled by the owner, and what leans on them.
+from concepts2 import C2,WIND,KEEP,JN,TN
+STATE={a:('new idea' if a in C2 else 'settled' if a=='Wind' else 'unchanged') for a in OWN}
+OLD={a:v[3:5] for a,v in {**C2,'Wind':WIND}.items()}
+for a,v in {**C2,'Wind':WIND}.items(): OWN[a]=(v[0],v[1],v[2],v[5])
+JOIN=[(p,n,k,JN.get(n,x)) for p,n,k,x in JOIN]
+TAL=[(n,s,TN.get(n,x),k) for n,s,x,k in TAL]
+OWN=dict(sorted(OWN.items(),key=lambda kv:['new idea','settled','unchanged'].index(STATE[kv[0]])))

@@ -1,0 +1,221 @@
+diff --git a/src/pantheon/engine/combat.py b/src/pantheon/engine/combat.py
+index cca3e0a..ee7932e 100644
+--- a/src/pantheon/engine/combat.py
++++ b/src/pantheon/engine/combat.py
+@@ -10,6 +10,7 @@ import math
+ from collections.abc import Iterable, Sequence
+ from typing import Any
+ 
++from pantheon.engine import own
+ from pantheon.engine import (
+     ally_parts,
+     bestiary,
+@@ -158,6 +159,7 @@ def start_fight(
+         },
+     )
+     effects.ready_counts(sim)
++    own.started(sim)
+     see_ahead(sim)
+     bestiary.meet(
+         sim,
+@@ -223,7 +225,7 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
+     if fight and fight.wall:
+         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
+     if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
+-        percent = max(0, percent - sum(n for _, n in effects.bonus_of(fight, "defence")))
++        percent = max(0, percent - sum(n for _, n in effects.bonus_of(fight, "defence")) - own.defence(fight))
+     percent = max(0, percent - blow_cut(sim.rules.data, foe))
+     if has_effect(sim.rules.data, foe, "half_blow"):
+         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
+@@ -589,11 +591,16 @@ def _attack(
+                 melted.append(effects.spend(sim, *s))
+                 plus += s.spent
+         melted += effects.run_dry(sim) if base else []
++        if skill is not None and skill.id=='send_them_all' and own.newrule(state,'blade'): own.put(sim,'_thrown',min(3,own.G(state.fight,'_thrown')+sum(s.spent for s in spends if s.kind=='blade')))
++        plus += own.extra(sim, foe, skill, max(0,base+sum(s.spent for s in spends)))
++        marks = own.ready(state, foe, skill.affinity) if skill is not None and skill.affinity in own.AFF else []
+     hits, why, spare = _land(sim, foe, hits, skill, plus_tag, plus)
+     left = foe.hits_left
+     dropped = 1 if hits and not left else 0
+     words = [*melted, _taken(foe.name, hits, left, why)]
+     words += effects.drain(sim, acts, seen, hits)
++    if outcome in CLEAN:
++        dropped += own.clean(sim, foe, skill)
+     if outcome is Outcome.TRIUMPH and spare and not left:
+         carried, carry_words = _carry(
+             sim, foe, min(spare, table.attack_hits["triumph"] - table.attack_hits["success"])
+@@ -637,6 +644,7 @@ def _attack(
+             dropped += 1 if got and not other.hits_left else 0
+             words.append(_taken(other.name, got, other.hits_left, f" from {a.effect.name}{why_chain}"))
+         effects.story_line(sim, skill, acts)
++        if skill.affinity in own.AFF: dropped += own.finish(sim, foe, skill, marks)
+     return words, hits, left, dropped, struck
+ 
+ 
+@@ -712,6 +720,7 @@ def resolve_exchange(
+     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197)."""
+     state, table = sim.state, sim.rules.data.combat
+     assert state.fight is not None
++    own.CUR['aff'] = skill.affinity if skill else None
+     acting = list(state.fight.standing)
+     words: list[str] = []
+     hits, left, block = 0, 0, 0
+@@ -770,6 +779,7 @@ def resolve_exchange(
+             sim, skill, outcome, effects.active(state, sim.rules.data, skill), hitters, state.fight.extra_move
+         )
+         words += said
++        own.cast(sim, skill, hitters)
+         if second:  # A Surge: the second move comes before the foes' blows (D-102).
+             return _first_of_two(sim, words, hits, left)
+     if turned_skill is not None and outcome is not None and ended is None:
+@@ -789,6 +799,12 @@ def resolve_exchange(
+         sim.emit("extra_move_granted", first)
+         return _first_of_two(sim, words, hits, left)
+     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
++    if own.G(state.fight,'_go') and state.fight.standing and not state.fight.extra_move:
++        own.put(sim,'_go',0)
++        sim.emit('extra_move_granted', {'effect':'own_blood_scent','name':'Space','skill':skill.id if skill else '','tag':'Space'})
++        return _first_of_two(sim, words, hits, left)
++    own.put(sim,'_gd',1 if move=='guard' else 0) if own.G(state.fight,'_ask') else None
++    if state.fight.standing or True: block = min(100, block + own.block(state.fight))
+     slip = effects.slipping(state.fight)
+     if slip and hitters:
+         block = 100
+@@ -807,6 +823,9 @@ def resolve_exchange(
+     percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
+     percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
+     percent = percent * (100 - block) // 100
++    if own.G(state.fight,'_dodge'): percent=0; own.put(sim,'_dodge',0)
++    percent = own.portal(sim, percent, [f for f in acting if f not in drawn and _blow_percent(sim, f)>0])
++    if own.cap(state) is not None: percent = min(percent, own.cap(state))
+     stands, sustained = state.fight.stands_used, state.fight.sustain_used
+     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
+     damage = _hurt(sim, percent, "blows in the exchange")
+@@ -844,6 +863,7 @@ def resolve_exchange(
+     )
+     before = len(sim.events)
+     marked = effects.strikers_tag(effects.stance_of(state.fight))
++    dropped += own.end(sim, move, skill, damage, hitters, dropped) if ended is None else 0
+     regrown = _end_exchange(
+         sim,
+         ended,
+diff --git a/src/pantheon/engine/magic.py b/src/pantheon/engine/magic.py
+index 1f21487..5a8fb00 100644
+--- a/src/pantheon/engine/magic.py
++++ b/src/pantheon/engine/magic.py
+@@ -85,6 +85,8 @@ def bonuses(
+         ]
+     if move == "attack":  # A `bonus` on the character (Temper and its kin), or the stance they stand in.
+         found += [(e.name, n) for e in fight.self_effects if (n := e.gives("attack"))]
++        from pantheon.engine import own
++        found += own.attack(state)
+     found += [  # A `check` bonus (Ancestor) helps every check the character makes in the fight (D-103).
+         (e.name, n) for e in fight.self_effects if (n := e.gives("check"))
+     ]
+@@ -277,6 +279,8 @@ def apply_condition(
+         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
+     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
+     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
++    from pantheon.engine import own
++    own.marked(sim, foe, condition)
+     known = sim.rules.data.condition_of(condition)
+     return f"{foe.name} is {known.name if known else condition}."
+ 
+diff --git a/world/data/effects.yaml b/world/data/effects.yaml
+index 4e4b607..630df4a 100644
+--- a/world/data/effects.yaml
++++ b/world/data/effects.yaml
+@@ -712,3 +712,13 @@
+ - {id: own_hold_your_breath, affinity: death, name: Hold Your Breath, kind: stance, params: {sides: [{name: Cold, gives: {defence: 25, attack: -5}, no_heal: true}]}, grows: {}}
+ - {id: own_strike_up, affinity: song, name: Strike Up, kind: stance, params: {sides: [{name: March, climbs: {stat: attack, by: 5, to: 15}}, {name: Refrain, climbs: {stat: defence, by: 5, to: 20}}]}, grows: {}}
+ - {id: own_go_light, affinity: space, name: Go Light, kind: stance, params: {sides: [{name: Light, gives: {defence: 15, attack: -10}, sure_flee: true}, {name: Heavy, gives: {attack: 5}, strikers: {condition: prone, exchanges: 2}}]}, grows: {}}
++- {id: own_static_x, affinity: storm, name: Hop, kind: extra_move, params: {}, grows: {}}
++- {id: own_bedrock, affinity: stone, name: Bedrock, kind: stance, params: {sides: [{name: Bedrock, gives: {attack: -5}}]}, grows: {}}
++- {id: own_verdict, affinity: light, name: Verdict, kind: ignore_guard, params: {}, grows: {}}
++- {id: own_quiet, affinity: shadow, name: Quiet, kind: slip, params: {blows: 1}, grows: {}}
++- {id: own_last_gasp, affinity: death, name: Wither, kind: condition, params: {condition: withered, exchanges: 3}, grows: {}}
++- {id: own_loose, affinity: binding, name: Curse, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
++- {id: own_loose_2, affinity: binding, name: Undone, kind: condition, params: {condition: sundered, exchanges: 2}, grows: {}}
++- {id: own_spend_m, affinity: space, name: Moment, kind: extra_move, params: {}, grows: {}}
++- {id: own_sd, affinity: shadow, name: Door, kind: ignore_guard, params: {}, grows: {}}
++- {id: own_through, affinity: space, name: Through, kind: ignore_guard, params: {}, grows: {}}
+diff --git a/world/data/skills.yaml b/world/data/skills.yaml
+index 44925c0..b646798 100644
+--- a/world/data/skills.yaml
++++ b/world/data/skills.yaml
+@@ -1008,3 +1008,75 @@
+ - {id: hold_your_breath, name: Hold Your Breath, affinity: death, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and go cold: +25 defence, −5 attack, and nothing heals you. Used again, it ends", effects: [own_hold_your_breath]}
+ - {id: strike_up, name: Strike Up, affinity: song, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and strike up a tune that builds: the March is +5 attack, and 5 more each turn, to 15; the Refrain is the same for defence, to 20. Turning keeps the climb", effects: [own_strike_up]}
+ - {id: go_light, name: Go Light, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and change your weight: Light is +15 defence, −10 attack and a sure escape; Heavy is +5 attack, and whoever strikes you falls, 2 turns", effects: [own_go_light]}
++- {id: flashover, name: Flashover, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: break_it, name: Break It on Them, affinity: frost, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: hop_spark, name: Hop the Spark, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: [own_static_x]}
++- {id: drink_flood, name: Drink the Flood, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: sky_down, name: Bring the Sky Down, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: bedrock, name: Bedrock, affinity: stone, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: [own_bedrock]}
++- {id: long_coming, name: A Long Time Coming, affinity: stone, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: call_home, name: Call Them Home, affinity: iron, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: put_roots, name: Put Down Roots, affinity: growth, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: full_bloom, name: Full Bloom, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: worry_at, name: Worry at It, affinity: beast, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: pull_down, name: Pull It Down, affinity: beast, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: weigh_them, name: Weigh Them, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: verdict, name: The Verdict, affinity: light, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: [own_verdict]}
++- {id: quiet_feet, name: Quiet Feet, affinity: shadow, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, fx: proto, effects: [own_quiet]}
++- {id: out_nowhere, name: Out of Nowhere, affinity: shadow, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: keep_beat, name: Keep the Beat, affinity: life, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: strong_heart, name: Strong Heart, affinity: life, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: last_gasp, name: Last Gasp, affinity: death, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: [own_last_gasp]}
++- {id: borrowed_air, name: On Borrowed Air, affinity: death, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: exhale, name: Exhale, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: small_thought, name: A Small Thought, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: let_grow, name: Let It Grow, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: round_room, name: Round the Room, affinity: song, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: red_loan, name: Red Loan, affinity: blood, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, fx: proto, effects: []}
++- {id: collect, name: Collect, affinity: blood, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: loose_end, name: Loose End, affinity: binding, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: [own_loose,own_loose_2]}
++- {id: pull_thread, name: Pull Every Thread, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: open_circle, name: Open the Circle, affinity: spirit, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: ask_again, name: Ask Again, affinity: spirit, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: fold_moment, name: Fold the Moment, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: spend_moment, name: Spend the Moment, affinity: space, form: move, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: [own_spend_m]}
++- {id: j_lights, name: Lights Blown Out, affinity: shadow, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: [own_quiet]}
++- {id: j_seeds, name: Seeds on the Wind, affinity: growth, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_cold_snap, name: Cold Snap, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_pool, name: Standing in It, affinity: tide, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_forge, name: Fresh from the Forge, affinity: iron, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_molten, name: Molten Floor, affinity: stone, form: guard, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_ground, name: Hard Ground, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_rain, name: Rain on the Wounded, affinity: life, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_roots, name: Roots Through the Rock, affinity: stone, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_chain, name: Chained Together, affinity: iron, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_smell, name: Smell It on Them, affinity: beast, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_pack, name: The Pack That Was, affinity: spirit, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_mirror, name: Look at Yourself, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_morning, name: A Second Morning, affinity: life, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_shadow_door, name: Out of Its Own Shadow, affinity: shadow, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: [own_sd]}
++- {id: j_same_spot, name: Tied to This Spot, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_earworm, name: Stuck in Its Head, affinity: mind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_choir, name: Choir of the Dead, affinity: song, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: j_owed, name: What Was Owed, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: heat_burst2, name: Heat Burst2 P, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: deep_chill, name: Deep Chill P, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: cold_wave, name: Cold Wave P, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: undertow, name: Undertow P, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: forge_blade, name: Forge Blade P, affinity: iron, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: forge_armour, name: Forge Armour P, affinity: iron, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: plant_seed, name: Plant Seed P, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: harvest2, name: Harvest2 P, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: reveal_weak, name: Reveal Weak P, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: read_blow, name: Read Blow P, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, fx: proto, effects: []}
++- {id: slip_away, name: Slip Away P, affinity: shadow, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, fx: proto, effects: [own_quiet]}
++- {id: unseen_strike, name: Unseen Strike P, affinity: shadow, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: call_spirits, name: Call Spirits P, affinity: spirit, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: all_spirits, name: All Spirits P, affinity: spirit, form: guard, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, fx: proto, effects: []}
++- {id: open_portal, name: Open Portal P, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: step_through, name: Step Through P, affinity: space, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 0, fx: proto, effects: [own_through]}
++- {id: tie_two, name: Tie Two P, affinity: binding, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: pull_tight, name: Pull Tight P, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: sky_down2, name: Sky Down2 P, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: tighten, name: Tighten P, affinity: binding, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: snap_knot, name: Snap P, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
