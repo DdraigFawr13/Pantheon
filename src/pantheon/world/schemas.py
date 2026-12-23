@@ -226,6 +226,8 @@ EffectKind = Literal[
     "charge",
     "release",
     "stance",
+    "shell",
+    "shed",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
 
@@ -272,7 +274,7 @@ class Effect(_Strict):
     affinity: str
     name: str
     kind: EffectKind
-    params: dict[str, str | int | dict[str, str | bool | list[str]] | list[StanceSide]] = Field(
+    params: dict[str, str | int | dict[str, str | int | bool | list[str]] | list[StanceSide]] = Field(
         default_factory=dict
     )
     grows: dict[str, int] = Field(default_factory=dict)

@@ -2488,6 +2488,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         and used.form == "mend"
         and not state.wounds
         and not ally_parts.helps(state, data, used)
+        and not effects.overfills(state, data, used)
     ):
         raise Rejected("HP is full; there is nothing to mend")
     difficulty, tier = move_terms(state, data, args.move, args.target, used.form if used else None)
