@@ -15,6 +15,8 @@ from own_kits import (
     light,
     mind,
     shadow,
+    space,
+    spirit,
     stone,
     storm,
     tide,
@@ -26,4 +28,5 @@ KITS = (
     *stone.KITS, *beast.KITS, *life.KITS,
     *light.KITS, *mind.KITS,
     *death.KITS, *blood.KITS,
+    *spirit.KITS, *space.KITS,
 )  # fmt: skip

@@ -218,7 +218,7 @@ class Numbers(Path):
     def blow_cut(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> int:
         return int(self.gives.get("cut", 0)) if foe.id == "f1" else 0
 
-    def block(self, sim: Simulation, row: OwnThing) -> tuple[int, str]:
+    def block(self, sim: Simulation, row: OwnThing, acts: frozenset[str]) -> tuple[int, str]:
         return int(self.gives.get("block", 0)), "It helps."
 
     def soften(self, state: GameState, data: GameData, row: OwnThing, percent: int) -> tuple[int, str]:

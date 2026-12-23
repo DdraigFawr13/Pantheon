@@ -124,6 +124,8 @@ OWN = (
     "A thought", "A step ahead", "A thought, a step ahead",
     "Last breaths", "The hour", "Last breaths and the hour", "Last breaths with a corpse",
     "A debt", "On the edge", "A debt, on the edge",
+    "Spirits that ask", "Out of your body", "Spirits, out of your body",
+    "Portals", "Near and far", "Portals, near and far",
 )  # fmt: skip
 
 

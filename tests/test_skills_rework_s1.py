@@ -85,6 +85,9 @@ MP = {
     # MP3.S8 (D-199): Death and Blood.
     "dying_breath", "inhale", "exhale", "set_the_hour", "hasten_the_hour",
     "blood_debt", "collect_debt", "cut_deep", "hold_the_edge",
+    # MP3.S10 (D-199): Spirit and Space.
+    "spirit_circle", "grant_every_wish", "leave_your_body", "snap_back",
+    "open_a_portal", "step_through", "push_far", "pull_near",
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",

@@ -848,3 +848,12 @@
 - {id: own_hold_the_edge, affinity: blood, name: Hold the Edge, kind: own, params: {does: brink, floor: 10, exchanges: 2, says: "for {exchanges} turns no blow takes you under {floor} % HP"}, grows: {}}
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space
+- {id: own_spirit_circle, affinity: spirit, name: Spirit Circle, kind: own, params: {does: circle, says: "three spirits stay for the fight, and one at a time asks for something"}, grows: {}}
+- {id: own_grant_every_wish, affinity: spirit, name: Grant Every Wish, kind: own, params: {does: every_wish, says: "all three spirits help at once, whatever you did"}, grows: {}}
+- {id: own_leave_your_body, affinity: spirit, name: Leave Your Body, kind: own, params: {does: leave, says: "your spirit steps out, from the next turn"}, grows: {}}
+- {id: own_snap_back, affinity: spirit, name: Snap Back, kind: own, params: {does: snap, heal: 3, most: 4, says: "back in your body: heal {heal} % for each turn you were out, {most} at most"}, grows: {}}
+- {id: own_snap_back_2, affinity: spirit, name: Snap Back, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_open_a_portal, affinity: space, name: Open a Portal, kind: own, params: {does: open, says: "opens 1 portal"}, grows: {}}
+- {id: own_step_through, affinity: space, name: Step Through, kind: own, params: {does: step, hits: 1, says: "uses up a portal: +{hits} hit through any guard, and no blow lands this turn"}, grows: {}}
+- {id: own_push_far, affinity: space, name: Push Far, kind: own, params: {does: push, turns: 1, says: "one foe is far off: it can't reach you this turn or the next"}, grows: {}}
+- {id: own_pull_near, affinity: space, name: Pull Near, kind: own, params: {does: near, hits: 2, says: "on a far foe: +{hits} hits, and it is near again"}, grows: {}}
