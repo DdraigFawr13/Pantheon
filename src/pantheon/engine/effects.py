@@ -19,6 +19,7 @@ from typing import Any, NamedTuple
 from pantheon.engine.magic import apply_condition, size_of
 from pantheon.engine.state import Fight, Foe, GameState, SelfEffect
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, Effect, GameData, Skill, StanceSide
 
 BUILT = frozenset(
@@ -390,6 +391,20 @@ def _charge(sim: Simulation, a: Active) -> str:
     said = f"{a.params['label']}: {to} of {limit}"
     sim.emit("count_changed", {"count": count, "to": to, "tag": said})
     return f"{said}."
+
+
+def ready_counts(sim: Simulation) -> None:
+    """A fight begins: a count with a `start` is held by a character whose skills both build and throw it."""
+    state, data = sim.state, sim.rules.data
+    counted: dict[str, set[object]] = {"charge": set(), "release": set()}
+    for held in state.skills:
+        for a in active(state, data, skill_data(state, data, held)):
+            if a.kind in counted:
+                counted[a.kind].add(a.params["count"])
+    for name, count in data.counts.items():
+        if count.start and name in counted["charge"] & counted["release"]:
+            said = f"{count.name}: {count.start} of {count.max}"
+            sim.emit("count_changed", {"count": name, "to": count.start, "tag": said})
 
 
 class Spend(NamedTuple):

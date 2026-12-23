@@ -18,7 +18,7 @@ from pantheon.narrator.assemble import due_material
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.words import move_rule, skill_words
 from pantheon.world.loader import _effect_problems
-from pantheon.world.schemas import Condition, StanceSide
+from pantheon.world.schemas import Condition, Count, StanceSide
 from tests.conftest import WORLD
 from tests.engine.test_magic import DATA, HOUND, character, fight, force, move, of
 from tests.test_effects import BRUTE, armed
@@ -29,7 +29,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 def rack(*intents: str, foes: tuple[dict[str, Any], ...] = (BRUTE,), icicles: int = 0) -> Simulation:
     sim = fight(character("grow_a_fang", "all_teeth", rules=CANON), *(intents or ("strike",)), foes=foes)
-    if icicles:
+    if icicles != 1:  # A rack starts with 1 (D-180).
         sim.emit("count_changed", {"count": "icicle", "to": icicles, "tag": "set by the test"})
     return sim
 
@@ -111,13 +111,29 @@ def test_release_spends_nothing_without_a_hit(force: Any, outcome: Outcome, inte
 
 
 def test_count_ends_with_the_fight(force: Any) -> None:
-    sim = rack(icicles=3)
+    sim = rack(icicles=2)
     force(Outcome.SUCCESS)
     throw(sim)
     assert sim.state.fight is None
     assert replay(sim.events).model_dump() == sim.state.model_dump()
     fight(sim, "strike", foes=(BRUTE,))
-    assert counts(sim) == {}
+    assert counts(sim) == {"icicle": 1}  # The next one starts afresh.
+
+
+def test_a_fight_starts_with_one_icicle_for_who_can_throw_it(force: Any) -> None:
+    """The owner's answer on `questions-mp-strength-1` (D-180): both skills, or none."""
+    sim = fight(character("grow_a_fang", "all_teeth", rules=CANON), "strike", foes=(BRUTE,))
+    first = [{"count": "icicle", "to": 1, "tag": "Icicles: 1 of 3"}]
+    assert of(sim.events, "count_changed") == first and counts(sim) == {"icicle": 1}
+    assert "Icicles: 1 of 3" in ledger_lines(sim.events, DATA)
+    assert _panel(sim.state)["effects"] == ["Icicles 1 of 3"]
+    begun = replay(sim.events).fight
+    assert begun is not None and begun.counts == {"icicle": 1}
+    for skills in (("grow_a_fang",), ("all_teeth",), ("turn_the_tide", "floodmark"), ()):
+        other = fight(character(*skills, rules=CANON), "strike", foes=(BRUTE,))
+        assert of(other.events, "count_changed") == [] and counts(other) == {}
+    with pytest.raises(ValueError, match="starts above its most"):
+        Count(name="Icicles", one="icicle", max=3, start=4)
 
 
 def test_the_usual_fight_of_the_spec(force: Any) -> None:
@@ -199,7 +215,7 @@ def test_locked_joints_freezes_only_a_chilled_foe_and_hairline_breaks_it(force: 
 
 LOW = "Low Water: defence +10, attack \u221210, gathers water"
 HIGH = "High Water: attack +5, each clean hit spends 1 gathered water for 1 more hit"
-BEAR = "Bear: defence +10, attack +5, no skill that costs mana"
+BEAR = "Bear: defence +15, attack +5, no skill that costs mana"
 THIEF = "Thief: attack +10, a flight that cannot fail, no guarding"
 TITAN = {"name": "Titan", "tier": 2, "threat": "elite", "person": True}
 
@@ -376,7 +392,7 @@ def test_one_stance_at_a_time(force: Any) -> None:
     ward(sim, "turn_the_tide")
     bear = {"move": "guard", "skill": "let_the_bear_in"}
     shown = move_rule(sim.state, DATA, bear)
-    assert "Bear (defence +10, attack +5, no skill that costs mana) on you when cast; Low Water ends" in shown
+    assert "Bear (defence +15, attack +5, no skill that costs mana) on you when cast; Low Water ends" in shown
     done = ward(sim, "let_the_bear_in")
     assert _panel(sim.state)["effects"] == [BEAR, "Gathered water 1 of 3"]  # What was gathered stays.
     said = ledger_lines(done["events"], DATA)
@@ -532,7 +548,7 @@ def test_a_spirit_keeps_blows_off(force: Any, skill: str, blows: int, how: str) 
 
 
 def test_old_payloads_have_none(force: Any) -> None:
-    sim = rack()
+    sim = fight(character("rime_dart", rules=CANON), "strike", foes=(BRUTE,))
     force(Outcome.SUCCESS)
     move(sim, move="guard")
     assert sim.state.fight is not None

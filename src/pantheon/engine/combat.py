@@ -146,6 +146,7 @@ def start_fight(
             **({"ally": ally, "tougher": more is None} if ally else {}),
         },
     )
+    effects.ready_counts(sim)
     bestiary.meet(
         sim,
         [

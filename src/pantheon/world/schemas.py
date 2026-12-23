@@ -263,7 +263,14 @@ class Count(_Strict):
     name: str  # How several of it read: "Icicles".
     one: str  # How one reads, in lower case: "icicle".
     max: int = Field(ge=1)
+    start: int = Field(default=0, ge=0)  # Held as a fight begins by who can both build it and throw it.
     gains: str = ""  # What a stance that builds it does, for its words: "gathers water".
+
+    @model_validator(mode="after")
+    def _starts_within(self) -> Count:
+        if self.start > self.max:
+            raise ValueError(f"count {self.one}: starts above its most")
+        return self
 
     def said(self, n: int) -> str:
         return f"{n or 'no'} {self.one if n == 1 else self.name.lower()}"
