@@ -33,6 +33,7 @@ WANTS = {SOLDIER: "attack", AUNT: "guard", MIDWIFE: "use no skill"}
 SKILLED = "skilled"  # Marked by a skill in the first of two moves.
 CIRCLED = "circled"  # Marked by Spirit Circle: the Soldier asks from the next turn.
 EVERY = "every_wish"  # Marked by Grant Every Wish.
+BRIGHT = "bright_spirits"  # The last exchange in which Bright Spirits has all three help.
 
 OUT = "out"  # The whole turns the spirit has been out, in `Fight.own`; 0 on the turn it steps out.
 LEAVING = "leaving"  # Marked by Leave Your Body: it is out from the exchange's end.
@@ -40,6 +41,11 @@ LEAVING = "leaving"  # Marked by Leave Your Body: it is out from the exchange's 
 
 def _asks(state: GameState) -> str | None:
     return fight_of(state).own_words.get(ASKS)
+
+
+def _all_help(state: GameState) -> bool:
+    fight = fight_of(state)
+    return marked(state, EVERY) or fight.own.get(BRIGHT, 0) >= fight.exchange
 
 
 def _is_out(state: GameState) -> bool:
@@ -77,7 +83,7 @@ class Wishes(Path):
     def block(self, sim: Simulation, row: OwnThing, acts: frozenset[str]) -> tuple[int, str]:
         guards = "guard" in acts and "attack" not in acts
         asked = _asks(sim.state) == AUNT and (guards or self._any(sim, row, acts))
-        if not (asked or marked(sim.state, EVERY)):
+        if not (asked or (_asks(sim.state) and _all_help(sim.state))):
             return 0, ""
         return row.params["block"], f"{NAMES[AUNT]} blocks too: {row.params['block']} percent more."
 
@@ -88,7 +94,7 @@ class Wishes(Path):
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         """The spirit who asks helps if the turn granted it, and the next one asks. Grant Every Wish brings
         all three and changes nobody's turn. The circle stands from the end of the turn that made it."""
-        asks, every = _asks(sim.state), marked(sim.state, EVERY)
+        asks, every = _asks(sim.state), _all_help(sim.state)
         if asks is None:
             if marked(sim.state, CIRCLED):
                 self._ask(sim, SOLDIER)

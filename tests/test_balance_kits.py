@@ -206,7 +206,7 @@ def test_a_joined_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) 
     seen = []
     for kit in kits.KITS:
         if mine := joined & set(kit.skills):
-            base = named[kit.against]
+            base = named[kit.without or kit.against]
             assert set(kit.skills) - set(base.skills) == mine and set(base.skills) < set(kit.skills)
             assert kit.path and (kit.stat, kit.affinity) == (base.stat, base.affinity)
             seen += mine

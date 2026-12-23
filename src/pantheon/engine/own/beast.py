@@ -30,6 +30,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 
 DEVOUR = "devour"
 ATE = "ate"  # Marked by Devour.
+KEPT_UP = "kept_up"  # Marked by a joined skill whose turn does not cost the frenzy.
 PREY = "prey"  # On a fallen foe: 1 while it can be eaten, 0 once it was or if it is not yours to eat.
 
 
@@ -47,7 +48,27 @@ class Frenzy(Path):
         rule = sim.rules.data.counts[row.stock or ""]
         return [f"{rule.name}: {fight_of(sim.state).counts[row.stock or '']} of {rule.max}."]
 
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        howl = doing(acts, "howl")
+        if howl is not None or doing(acts, "stay_wild") is not None:
+            mark(sim, KEPT_UP)
+        if howl is not None:
+            held = fight_of(sim.state).counts.get(row.stock or "", 0)
+            move_stock(sim, row, held + int(howl.params["gain"]))
+        return []
+
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        if marked(sim.state, KEPT_UP):
+            return
         eating = marked(sim.state, ATE) and met(sim.state, sim.rules.data, row.affinity)
         if "attack" not in turn.acts and not eating:
             move_stock(sim, row, 0, "A turn without an attack. ")

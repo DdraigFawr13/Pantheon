@@ -892,3 +892,31 @@
 - {id: own_life_harvest, affinity: death, name: Life Harvest, kind: own, params: {does: reap, hits: 1, heal: 16, says: "+{hits} hit on a bleeding or withered foe; heal {heal} % if the foe falls to it"}, grows: {}}
 - {id: own_chain_two_foes, affinity: binding, name: Chain Two Foes, kind: tie, params: {foes: 2, shares: hits}, grows: {}}
 - {id: own_chain_two_foes_2, affinity: binding, name: Chain Two Foes, kind: own, params: {does: chain, condition: sundered, exchanges: 2, knot: 2, says: "both are {condition}, {exchanges} turns, and your knot is at {knot}, or 1 tighter"}, grows: {}}
+# MP3.S12: joined skills, the second 20 (engine/own/joined_second.py says where each has its rule)
+- {id: own_burning_gale, affinity: flame, name: Burning Gale, kind: own, params: {does: every, condition: burning, exchanges: 2, says: "every foe burns ({exchanges})"}, grows: {}}
+- {id: own_water_the_seed, affinity: tide, name: Water the Seed, kind: own, params: {does: water, says: "1 water goes out, and your seed doubles twice"}, grows: {}}
+- {id: own_frozen_shadow, affinity: frost, name: Frozen Shadow, kind: own, params: {does: stop, condition: held, exchanges: 2, says: "held ({exchanges})"}, grows: {}}
+- {id: own_frozen_shadow_2, affinity: frost, name: Frozen Shadow, kind: own, params: {does: hide, says: "you are hidden"}, grows: {}}
+- {id: own_draw_the_lightning, affinity: storm, name: Draw the Lightning, kind: own, params: {does: draw, exchanges: 2, says: "for {exchanges} turns every blow aimed at you adds a charge, and guarding loses none"}, grows: {}}
+- {id: own_mudslide, affinity: stone, name: Mudslide, kind: own, params: {does: every, condition: prone, exchanges: 2, says: "every foe falls ({exchanges})"}, grows: {}}
+- {id: own_mudslide_2, affinity: stone, name: Mudslide, kind: own, params: {does: every, condition: chilled, exchanges: 2, says: "every foe is chilled ({exchanges})"}, grows: {}}
+- {id: own_ice_lens, affinity: light, name: Ice Lens, kind: own, params: {does: lens, says: "the weak spot of every foe with cold on it shows"}, grows: {}}
+- {id: own_life_for_life, affinity: life, name: Life for Life, kind: own, params: {does: trade, heal: 10, more: 10, says: "heal {heal} %, and {more} % more if the foe falls"}, grows: {}}
+- {id: own_life_for_life_2, affinity: life, name: Life for Life, kind: condition, params: {condition: withered, exchanges: 3}, grows: {}}
+- {id: own_waking_nightmare, affinity: mind, name: Waking Nightmare, kind: own, params: {does: nightmare, exchanges: 3, says: "frightened ({exchanges}); from hiding every foe is, and you are seen"}, grows: {}}
+- {id: own_storm_song, affinity: song, name: Storm Song, kind: own, params: {does: tune, says: "a charge for each verse you hold, which stay; 1 charge if you carry no verses"}, grows: {}}
+- {id: own_wake_the_fallen, affinity: spirit, name: Wake the Fallen, kind: body, params: {name: fallen foe, blows: 1, every: 0, fallen: 1}, grows: {}}
+- {id: own_wake_the_fallen_2, affinity: spirit, name: Wake the Fallen, kind: own, params: {does: get_up, hits: 1, says: "as it goes it strikes the first foe for {hits}"}, grows: {}}
+- {id: own_overgrown_beast, affinity: beast, name: Overgrown Beast, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
+- {id: own_overgrown_beast_2, affinity: beast, name: Overgrown Beast, kind: own, params: {does: stay_wild, says: "your frenzy stays"}, grows: {}}
+- {id: own_iron_mountain, affinity: iron, name: Iron Mountain, kind: own, params: {does: mountain, says: "counts as 2 turns of guarding, and hammers your metal twice"}, grows: {}}
+- {id: own_rise_from_the_ashes, affinity: flame, name: Rise from the Ashes, kind: own, params: {does: rise, percent: 20, exchanges: 2, says: "the next blow that would Down you leaves {percent} % HP instead, and every foe burns ({exchanges})"}, grows: {}}
+- {id: own_war_howl, affinity: song, name: War Howl, kind: own, params: {does: every, condition: frightened, exchanges: 1, says: "every foe is {condition}, {exchanges} turn"}, grows: {}}
+- {id: own_war_howl_2, affinity: song, name: War Howl, kind: own, params: {does: howl, gain: 2, says: "{gain} frenzy, and this turn does not cost it"}, grows: {}}
+- {id: own_iron_in_the_blood, affinity: blood, name: Iron in the Blood, kind: own, params: {does: temper, pay: 5, each: 8, says: "uses all your metal for {pay} % HP: +{each} attack and +{each} defence for each, for the fight"}, grows: {}}
+- {id: own_sworn_truth, affinity: light, name: Sworn Truth, kind: own, params: {does: truth, says: "on a tied foe, the weak spot of every tied foe shows"}, grows: {}}
+- {id: own_swear_in_blood, affinity: blood, name: Swear in Blood, kind: own, params: {does: blood_oath, pay: 10, exchanges: 3, hits: 1, says: "pay {pay} % HP; for {exchanges} turns, a turn in which blows hurt you costs every tied foe {hits}; ties the first foe to you if none is tied"}, grows: {}}
+- {id: own_everywhere_at_once, affinity: space, name: Everywhere at Once, kind: extra_move, params: {}, grows: {}}
+- {id: own_everywhere_at_once_2, affinity: space, name: Everywhere at Once, kind: own, params: {does: elsewhere, says: "opens 1 portal, which can take a blow this turn"}, grows: {}}
+- {id: own_bright_spirits, affinity: light, name: Bright Spirits, kind: own, params: {does: shine, exchanges: 2, says: "all three spirits help for {exchanges} turns, whatever you do"}, grows: {}}
+- {id: own_endless_hallway, affinity: mind, name: Endless Hallway, kind: own, params: {does: hallway, turns: 1, exchanges: 2, says: "the foe is far off this turn and the next, then confused ({exchanges})"}, grows: {}}
