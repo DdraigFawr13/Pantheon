@@ -2282,7 +2282,7 @@ class Session:
             "`session set violence` changes it."
         )
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
-        chosen = ", ".join(data.affinity_rules.choosable_second)
+        chosen = "|".join(data.affinity_rules.choosable_second)
         out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
         out("  --rite wild: with those rules, three or four affinities wake and the dice pick them all;")
         out("  leave out --affinity and --second. The usual rite wakes two, and now and then more.")

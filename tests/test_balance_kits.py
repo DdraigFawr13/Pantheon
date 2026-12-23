@@ -59,6 +59,9 @@ PUSHED = {
     "light": "Judge, Common",
     "life": "Field Healer, Common",
     "death": "Reaper, Common",
+    "binding": "Jinx-layer, Common",
+    "space": "Blink-fighter, Common",
+    "blood": "Blood-payer",
 }
 
 

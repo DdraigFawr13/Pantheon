@@ -103,8 +103,8 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     own = [e for e in DATA.effects if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
     tier_2 = [e for e in own if e.id.startswith("own_t2_")]  # Counted in test_tier2_skills (D-128).
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),
-    # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1, 30 in MP2.S2 and 31 in MP2.S3 (D-198).
-    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 194
+    # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1, 30 in MP2.S2, 31 in MP2.S3 and 21 in MP2.S5 (D-198).
+    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 215
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
