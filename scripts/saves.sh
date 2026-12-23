@@ -8,9 +8,11 @@
 #   scripts/saves.sh pull ... --discard    the same, giving up turns here that were never pushed
 #   scripts/saves.sh push [--run <name>]   save this run; only its own files change on the branch
 #   scripts/saves.sh list                  every run on the branch, its last save and its page
+#   scripts/saves.sh delete --run <name>   put a run away: it leaves the list, and `restore` brings it back
+#   scripts/saves.sh restore --run <name>  bring a deleted run back exactly as it was
 #
-# `pull` also writes data/runs.json, {"current": <run>, "runs": [every run, main first]}, which the table
-# thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
+# `pull`, `delete` and `restore` also write data/runs.json, {"current": <run>, "runs": [every run, main first],
+# "deleted": [every deleted run]}, which the table thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
 # own doc names, so no run may take them.
 #
 # `pull` of a new run also writes data/past.json: the characters of the other runs who died for good or were
@@ -26,6 +28,11 @@
 #
 # `push` stops when the branch's copy of this run is not the one this save was loaded from or last pushed
 # (data/.branch), because another thread has pushed turns that a push from here would replace (D-159).
+#
+# `delete` moves a run's files to deleted/<run>.sql and .url on the branch (D-192), so nothing is lost and no
+# other step sees the run: not the list, not a new game's past characters. The run loaded here is refused.
+# Until it is restored its name stays taken, and `pull` and `push` refuse it, so a thread that still has it
+# open cannot save it back.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DUMP=data/pantheon.sql
@@ -39,7 +46,7 @@ PAST=data/past.json
 mkdir -p data
 
 usage() {
-  echo "usage: scripts/saves.sh pull|push [--run <name>] | pull [--run <name>] --discard | list" >&2
+  echo "usage: scripts/saves.sh pull|push [--run <name>] | pull [--run <name>] --discard | delete|restore --run <name> | list" >&2
   exit 2
 }
 
@@ -61,18 +68,104 @@ path_of() {
   if [ "$1" = main ]; then echo "pantheon.$2"; else echo "runs/$1.$2"; fi
 }
 
-# Every run's name, one a line: main first, then the rest in order. Run names never need JSON escaping.
+# Names on stdin, one a line, without repeats: main first, then the rest in order.
+main_first() {
+  sort -u | awk '$0 == "main" { print; next } { rest[++n] = $0 } END { for (i = 1; i <= n; i++) print rest[i] }'
+}
+
+# Every run's name, and the run named here even before its first push. Run names never need JSON escaping.
 run_names() {
   {
     git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^(pantheon|runs/[a-z0-9-]+)\.sql$' |
       sed -e 's#^runs/##' -e 's#\.sql$##' -e 's#^pantheon$#main#' || true
     echo "$1"
-  } | sort -u | awk '$0 == "main" { print; next } { rest[++n] = $0 } END { for (i = 1; i <= n; i++) print rest[i] }'
+  } | main_first
+}
+
+# Every deleted run's name.
+deleted_names() {
+  { git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^deleted/[a-z0-9-]+\.sql$' |
+    sed -e 's#^deleted/##' -e 's#\.sql$##' || true; } | main_first
+}
+
+# Names on stdin as the inside of a JSON list.
+quoted() {
+  sed 's/.*/"&"/' | paste -sd, -
+}
+
+# Write the run list for the Table page; $1 is the run being played.
+write_runs() {
+  printf '{"current": "%s", "runs": [%s], "deleted": [%s]}\n' "$1" "$(run_names "$1" | quoted)" "$(deleted_names | quoted)" > "$RUNS_JSON"
+}
+
+on_branch() {
+  git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null
+}
+
+# True when the run was deleted and is not in play.
+is_deleted() {
+  on_branch "deleted/$1.sql" && ! on_branch "$(path_of "$1" sql)"
+}
+
+# The branch's tree ($1, a commit or nothing) with the edits on stdin: `git update-index --index-info` lines.
+new_tree() {
+  local index
+  index="$(mktemp -u "${TMPDIR:-/tmp}/saves-index.XXXXXX")"
+  if [ -n "$1" ]; then GIT_INDEX_FILE="$index" git read-tree "$1"; else GIT_INDEX_FILE="$index" git read-tree --empty; fi
+  GIT_INDEX_FILE="$index" git update-index --add --index-info
+  GIT_INDEX_FILE="$index" git write-tree
+  rm -f "$index"
+}
+
+# An edit line for new_tree: put a blob at a path, or with no blob take the path away.
+edit() {
+  if [ -n "$1" ]; then printf '100644 %s\t%s\n' "$1" "$2"; else printf '0 %040d\t%s\n' 0 "$2"; fi
+}
+
+# Move a run between the runs in play and the deleted ones. $1 is the run, $2 "delete" or "restore".
+move_run() {
+  local wait ext parent tree commit from to blob done="Deleted" status
+  [ "$2" = delete ] || done="Restored"
+  for wait in 2 4 8 16 0; do
+    status=0
+    fetch || status=$?
+    [ "$status" != 3 ] || { echo "Could not reach the saves branch. Nothing was changed; try again." >&2; return 1; }
+    parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
+    from=$(path_of "$1" sql); to="deleted/$1.sql"
+    [ "$2" = delete ] || { from="deleted/$1.sql"; to=$(path_of "$1" sql); }
+    if ! on_branch "$from"; then
+      on_branch "$to" || { echo "There is no save for run $1." >&2; return 1; }
+      echo "$done run $1." # Already so, or done by a push whose reply never came.
+      return 0
+    fi
+    if on_branch "$to"; then
+      echo "Run $1 has both a save in play and a deleted one. Neither was touched." >&2
+      return 1
+    fi
+    tree=$(
+      for ext in sql url; do
+        from=$(path_of "$1" "$ext"); to="deleted/$1.$ext"
+        [ "$2" = delete ] || { from="deleted/$1.$ext"; to=$(path_of "$1" "$ext"); }
+        blob=$(git rev-parse -q --verify "$parent:$from") || continue
+        edit "" "$from"
+        edit "$blob" "$to"
+      done | new_tree "$parent"
+    )
+    commit=$(git commit-tree "$tree" -p "$parent" -m "$2 $1: $(date -u +%Y-%m-%dT%H:%MZ)")
+    if git push -q origin "$commit:refs/heads/saves" 2>/dev/null; then
+      git update-ref refs/remotes/origin/saves "$commit"
+      echo "$done run $1."
+      return 0
+    fi
+    [ "$wait" = 0 ] || sleep "$wait"
+  done
+  echo "Could not reach the saves branch. Run $1 is as it was." >&2
+  return 1
 }
 
 # Write the run's file to stdout, or fail when the branch does not have it.
 show() {
-  git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null && git show "refs/remotes/origin/saves:$1"
+  on_branch "$1" && git show "refs/remotes/origin/saves:$1"
 }
 
 # List the other runs' ended characters for a new game. A run that cannot be read only leaves nobody.
@@ -121,8 +214,8 @@ if [ "$step" = pull ] && [ $# -gt 0 ] && [ "${!#}" = --discard ]; then
   discard=yes
   set -- "${@:1:$#-1}"
 fi
-if [ "$step" = pull ] || [ "$step" = push ]; then
-  if [ $# -gt 0 ]; then
+if [ "$step" = pull ] || [ "$step" = push ] || [ "$step" = delete ] || [ "$step" = restore ]; then
+  if [ $# -gt 0 ] || [ "$step" = delete ] || [ "$step" = restore ]; then # These two always name their run.
     [ $# = 2 ] && [ "$1" = --run ] || usage
     run="$2"
   fi
@@ -147,6 +240,10 @@ case "$step" in
       echo "Could not reach the saves branch (network or login). Not starting a new game; try again." >&2
       exit 1
     fi
+    if is_deleted "$run"; then
+      echo "Run $run was deleted. \`scripts/saves.sh restore --run $run\` brings it back; a new game needs another name." >&2
+      exit 1
+    fi
     rm -f "$PAST"
     if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
       mv "$DUMP.new" "$DUMP"
@@ -167,8 +264,7 @@ case "$step" in
       [ "$status" = 1 ] || ended_characters
     fi
     echo "$run" > "$RUN_FILE"
-    names=$(run_names "$run" | sed 's/.*/"&"/' | paste -sd, -)
-    printf '{"current": "%s", "runs": [%s]}\n' "$run" "$names" > "$RUNS_JSON"
+    write_runs "$run"
     echo "Run: $run"
     ;;
   push)
@@ -188,19 +284,19 @@ case "$step" in
     # another run's push is rebuilt on top of it instead of replacing it.
     for wait in 2 4 8 16 0; do
       fetch || true
+      if is_deleted "$run"; then
+        echo "Not pushed: run $run was deleted. The save here is untouched. \`scripts/saves.sh restore --run $run\` brings the run back, and then a push goes through." >&2
+        exit 1
+      fi
       if moved "$run" "$sql_blob"; then
         echo "Not pushed: the saves branch holds newer turns of run $run than the ones this save was loaded from. Another thread has played it. The save here is untouched. \`scripts/saves.sh pull --run $run --discard\` loads the newer turns and keeps this save beside them as a .bak file." >&2
         exit 1
       fi
       parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
-      export GIT_INDEX_FILE
-      GIT_INDEX_FILE="$(mktemp -u "${TMPDIR:-/tmp}/saves-index.XXXXXX")"
-      if [ -n "$parent" ]; then git read-tree "$parent"; else git read-tree --empty; fi
-      git update-index --add --cacheinfo "100644,$sql_blob,$(path_of "$run" sql)"
-      [ -n "$url_blob" ] && git update-index --add --cacheinfo "100644,$url_blob,$(path_of "$run" url)"
-      tree=$(git write-tree)
-      rm -f "$GIT_INDEX_FILE"
-      unset GIT_INDEX_FILE
+      tree=$({
+        edit "$sql_blob" "$(path_of "$run" sql)"
+        [ -z "$url_blob" ] || edit "$url_blob" "$(path_of "$run" url)"
+      } | new_tree "$parent")
       if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
         echo "$sql_blob" | tee "$BASE" > "$BRANCH"
         echo "Save unchanged (run $run)."
@@ -219,6 +315,14 @@ case "$step" in
     echo "Push failed: the save is still in $DB and $DUMP." >&2
     exit 1
     ;;
+  delete|restore)
+    if [ "$step" = delete ] && [ "$loaded" = "$run" ]; then
+      echo "Run $run is the one loaded here. Pull another run first, then delete it." >&2
+      exit 1
+    fi
+    move_run "$run" "$step"
+    [ -z "$loaded" ] || write_runs "$loaded" # With no run loaded, the next pull writes the list.
+    ;;
   list)
     status=0
     fetch || status=$?
@@ -232,5 +336,6 @@ case "$step" in
       page=$(show "$(path_of "$name" url)" 2>/dev/null || echo "no page yet")
       echo "$name  last saved $when  $page"
     done
+    deleted_names | while read -r name; do echo "$name  deleted"; done
     ;;
 esac
