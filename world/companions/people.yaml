@@ -15,7 +15,7 @@ people:
     wants: "a day's honest work, and nobody asking why she left the mines"
     word: "People say the pulling hurts less than the remarks"
     steps:
-      - hook: "Ottla has a carter in her chair, mouth open, when he knows her by her hands. She was the mine-healer who signed the paper that stopped the digging after a roof fall. His brother was behind it."
+      - hook: "Ottla has a carter in her chair, mouth open, when he knows her by her hands. She was the mine-healer who signed the paper that stopped the digging after a roof fall. His brother was on the far side of the fall."
         way: "The character does not laugh it off or take the carter's side unheard, and Ottla gets to say one true thing about that day."
       - hook: "Word reaches Ottla that the old gallery has been opened again. On the inside of the fall somebody had scratched a tally of days. It goes on well past the day she signed. She tells it as a joke, and the joke does not work."
         way: "The character lets the joke fail, and asks who told her that nobody behind the fall was alive."
@@ -26,7 +26,7 @@ people:
           b: "the character helped her to go down herself first, and bring up whoever is still working there"
     after:
       a:
-        - hook: "The miners' families hear her out in a cold hall. Some want the owner. Some would rather have Ottla, who is standing in front of them, and one old man asks her only how long the tally was."
+        - hook: "The gallery is shut, the owner has sent his clerk, and the miners' families hear her out in a cold hall. Some want the owner. Some would rather have Ottla, who is standing in front of them, and one old man asks her only how long the tally was."
           way: "Ottla answers the old man with the true count, and the character keeps the hall from turning on her or on the owner's clerk."
         - hook: "The families have talked all night. They say she owes them, and that she may name what. The mine still has no healer, and she could stay there until she dies and call it fair."
           way: "The character helps her to tell a debt from a punishment, and she offers something that does the living some good."
@@ -35,7 +35,7 @@ people:
       b:
         - hook: "The gallery is low and the lamps burn small. There are people at the far face, paid double not to ask, and they will not leave on the word of a tooth-puller."
           way: "The character helps her to show them the air is bad, with proof they can see, before anyone drops."
-        - hook: "The last of them are coming out when the props start to talk. Someone is pinned behind the old fall, knocking. Ottla has heard this before, and this time she is already walking back in."
+        - hook: "The last of them are coming out when the props start to talk. Someone is pinned behind the old fall, knocking. Last time she was told there was no knocking. This time she hears it, and she is already walking back in."
           way: "The character goes about it with her and with sense, props first and hands second, so that nobody is left knocking."
           kept: stays
           failed: dies
@@ -49,13 +49,13 @@ people:
     cannot_stand: bullies
     voice: "warm and quick, agrees with everybody, and sounds most honest when he is lying"
     wants: "to stay two steps ahead, and for the money to end up where it should have been to begin with"
-    word: "People say his letters are better than the truth"
+    word: "People say he can make a bill for turnips sound handsome"
     steps:
       - hook: "Jessamy is selling a corn-factor a splendid letter of praise from a lord who never wrote it, and the coin is plainly meant for the widow the man cheated. He needs somebody to stand by and look impressed."
-        way: "The widow gets what she was owed, whether or not the character plays along, and Jessamy is told to his face what the character thinks of the trick."
+        way: "The widow gets what she was owed, by this trick or another way, and Jessamy is told to his face what the character thinks of the trick."
       - hook: "Jessamy turns pale over a clerk's idle talk. A village's old land grant is to be read again, seal and all. He knows that grant well. He wrote it, years ago, for people who were about to be put off their fields."
         way: "The character gets the truth of it from him without a threat, and helps him to learn what the clerk has noticed."
-      - hook: "The rightful heir to those fields turns up: poor, polite, sleeping in a barn, with the true will in a tin. The heir asks Jessamy, of all people, to write a letter to the court. Jessamy could answer it in either of his two ways."
+      - hook: "The rightful heir turns up with the true will in a tin: a grown man, poor, polite, and set on selling the fields from under everyone by spring. He asks Jessamy, of all people, to write to the court for him. Jessamy can write it true, or write it to fail."
         way: "Jessamy admits to the character what he owes on each side, and he does not harm the heir or run."
         branches:
           a: "the character helped him to tell the heir and the village the truth"
@@ -64,7 +64,7 @@ people:
       a:
         - hook: "The village takes it badly. They have ploughed that land for years, and here is the man they toasted every harvest, telling them the paper is his. Somebody has gone to fetch a rope, and somebody else the heir."
           way: "The character keeps hands off Jessamy and off the heir, and gets the two sides to the same table."
-        - hook: "A bargain is close: the village keeps the fields and the heir gets a share and a house. The court's officer will seal it, but first she wants the name of whoever forged the grant. Everyone at the table looks at their hands."
+        - hook: "The court's officer comes to seal whatever can be agreed: the fields to the village, say, and a share and a house to the heir. First she wants the name of whoever forged the grant. Everyone there looks at their hands."
           way: "Jessamy owns to it himself, and the character helps to win him a penalty he can pay off and walk away from."
           kept: stays
           failed: goes
@@ -85,11 +85,11 @@ people:
     cannot_stand: desertion
     voice: "grave and very courteous, takes every word as it is said, thanks doors and horses"
     wants: "to be asked back to the village where they were born, and to be of use to somebody until then"
-    word: "People say they bow to the door they are guarding"
+    word: "People say even the door gets a bow"
     steps:
       - hook: "A stallholder makes the sign against bad luck at Corrow's eyes, and Corrow apologises to him, sincerely, for the fright. They still have to cross the whole market for a loaf, and ask the character whether they would mind walking on the side with the most people."
         way: "The character walks with them as with anyone, and Corrow gets the loaf at the price that others pay."
-      - hook: "A letter comes, the first in Corrow's life, and they ask the character to be there when it is opened. It is from the village that sent them away, for being born on the night a rift opened there. The village asks how they are."
+      - hook: "A letter comes, the first in Corrow's life, and they ask the character to be there when it is opened. It is from the village that sent them away once they were grown, for being born on the night a rift opened there. The village asks how they are."
         way: "The character helps them to answer truthfully, and does not mock how much the letter matters to them."
       - hook: "The village has asked Corrow home at last. The rift above it has been restless, and the elders remember that it was quiet while Corrow was small. They would like Corrow to live beside it. There is already a hut."
         way: "Corrow hears from the character plainly what is being asked of them, and gives the elders an answer of their own."
@@ -126,7 +126,7 @@ people:
       - hook: "A grown man named Teal is waiting for Iska, sword on his back and hat in his hands. She raised him and taught him everything but the last cut, and he has come to ask for it again. She tells him his boots are a disgrace."
         way: "The character sees that she is afraid of something, and asks her about it when Teal is not there to hear."
       - hook: "Teal says it at supper, cheerfully. He has nearly found who killed his father in a duel before a clan moot, when he was too small to remember it. Iska drops nothing, and says nothing, and does not eat."
-        way: "The character learns it from her in private: it was a lawful duel, his father was her dearest friend, and she promised him as he died that the boy would be told."
+        way: "The character learns it from her in private: it was a lawful duel, the other blade was hers, his father was her dearest friend, and she promised him as he died that the boy would be told."
       - hook: "Teal has a name to follow, and it is the wrong one. He means to challenge that man within days. Iska can tell Teal now, or stop the duel some other way and let him go on thinking well of her a little longer."
         way: "The wrong man is in no danger any more, and Iska has made up her own mind with the character's honest view of it."
         branches:
@@ -136,14 +136,14 @@ people:
       a:
         - hook: "Teal has not shouted. He has sent a proper challenge, in the proper words, the way she taught him. Iska reads it twice and finds no mistakes in it, and is terribly proud."
           way: "The character gets each of them to hear one thing from the other before the day, and nobody tries to cheat or drug the matter away."
-        - hook: "They stand on the marked ground at dawn. Teal is fast and furious, and Iska has already decided not to lift her blade above her waist. The last cut is the one that stops short. She never taught him that it existed."
+        - hook: "They stand on the marked ground at dawn. Teal is fast and furious, and Iska has already decided not to lift her blade above her waist. The last cut, the one he keeps asking for, is how to stop short. She has never taught it to him, or told him why."
           way: "The character finds the words or the moment that makes her teach it to him there and then, and both swords go down."
           kept: stays
           failed: dies
       b:
-        - hook: "Teal hears it anyway, from a drunk who was there and thought he knew. He does not come back for his things. He has left the practice sword she carved for him standing in her doorway."
+        - hook: "Teal hears it anyway, from a drunk who was there and thought the lad already knew. He does not come back for his things. He has left the practice sword she carved for him standing in her doorway."
           way: "The character helps her to go after him at once, and to go without a blade."
-        - hook: "Teal is with his father's kin, about to swear before them never to speak her name. Iska has the promise she broke to answer for, and only one thing left that he might want from her: the years she has left, spent there, telling them who his father was."
+        - hook: "Teal is with his father's kin, about to swear before them never to speak her name. Iska has the promise she broke to answer for, and only one thing left that he might want from her: the years she has left, spent near them, telling Teal who his father was to her."
           way: "She tells the whole of it before his kin and asks for nothing, and Teal lets her sit down."
           kept: goes
-          failed: goes
+          failed: stays
