@@ -21,6 +21,7 @@ from pantheon.engine import (
     grudges,
     home,
     jobs,
+    lasting,
     past,
     rifts,
     rival,
@@ -432,6 +433,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
+    lines += lasting.lines(state, world.data)
     lines += vows.lines(state, world.data)
     if state.fight is None:
         lines += grudges.lines(state)

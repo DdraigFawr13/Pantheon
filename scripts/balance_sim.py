@@ -486,7 +486,7 @@ def utility_of(data: GameData, loadout: Loadout) -> dict[str, Any]:
     """Out-of-fight reach, no simulation (D-110 (3)): the purposes the loadout's skills can serve
     (`purposes.yaml`), plus its skills' `story` signatures."""
     held = [s for s in data.skills if s.id in loadout.skills]
-    purposes = sorted(p.id for p in data.purposes if any(s.form in p.forms for s in held))
+    purposes = sorted(p.id for p in data.purposes if any(p.serves(s) for s in held))
     stories = sorted(
         e for s in held for e in s.effects if (fx := data.effect_of(e)) is not None and fx.kind == "story"
     )

@@ -855,13 +855,27 @@ def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     foe = next((f for f in fight.standing if f.id == foe_id), None)
     if foe is None:
         raise Rejected(f"foe must be one of {[f.id for f in fight.standing]}")
-    intents: list[str] = []
-    last = foe.intent
-    for _ in range(count):  # Foreseen intents follow the same `then` rule as play (D-080 (4)).
-        last = _then(data, last) or _draw_intent(sim, foe.kind)
-        intents.append(last)
+    intents = _draw_ahead(sim, foe, count)
     sim.emit("intents_foreseen", {"foe": foe.id, "name": foe.name, "intents": intents})
     return {"foe": foe.id, "intents": intents}
+
+
+def _draw_ahead(sim: Simulation, foe: Foe, count: int) -> list[str]:
+    """A foe's next intents, drawn now. They follow the same `then` rule as play (D-080 (4))."""
+    intents: list[str] = []
+    last = foe.intent
+    for _ in range(count):
+        last = _then(sim.rules.data, last) or _draw_intent(sim, foe.kind)
+        intents.append(last)
+    return intents
+
+
+def scouted(sim: Simulation) -> None:
+    """The fight was scouted (MP.S3): every foe's next intents show from the start. Omens stay unspent."""
+    assert sim.state.fight is not None
+    for foe in sim.state.fight.standing:
+        intents = _draw_ahead(sim, foe, sim.rules.data.affinity_rules.lasting.intents)
+        sim.emit("intents_scouted", {"foe": foe.id, "name": foe.name, "intents": intents})
 
 
 def injure(sim: Simulation, reason: str, skill: str | None = None) -> None:

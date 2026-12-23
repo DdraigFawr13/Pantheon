@@ -114,6 +114,9 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         affinity.rite(sim, innate, second)
         for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
             offer_taught_skill(sim, element)
+        for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).
+            if element in data.affinity_rules.style_offer:
+                sim.emit("style_offered", {"affinity": element})
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
         item = data.item_of(item_id)
