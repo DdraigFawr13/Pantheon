@@ -91,7 +91,7 @@ The latest message holds layers 4, 5, 3, 6 and 8, in that order, together with t
 | `meta` | `schema_version` (ENG-10; upgraders run on open, a failed upgrade aborts without writing) |
 | `timeline` | `id`, `parent_id`, `fork_turn`, `seed`, `rng_state`, `rules_version`, `created_at` |
 | `event` | `timeline_id`, `seq`, `turn`, `type`, `payload_json` (resolved outcome) |
-| `snapshot` | `timeline_id`, `turn`, `state_json` (every 10 turns, replay accelerator) |
+| `snapshot` | `timeline_id`, `turn`, `state_json` (every 10 turns, replay accelerator; one that lacks a field this build has is passed over for the full log, D-196) |
 | `turn` | `timeline_id`, `turn`, `player_input`, `narration`, `is_fallback`, `tokens_in`, `tokens_cached`, `tokens_out` |
 | `summary` | `timeline_id`, `level` (`scene` or `chapter`), `span_start`, `span_end`, `text` |
 | `rng_checkpoint` | `timeline_id`, `turn`, `stream`, `state` (each RNG stream that moved in a turn, for forks; D-038) |
