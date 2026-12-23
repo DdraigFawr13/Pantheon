@@ -30,6 +30,10 @@ style_offer:                          # each awake affinity offers 3 of its row 
   stone: [dig_in, heavy_feet, open_the_seam]
   iron: [shear_the_rivets, change_arms, hanging_knife, drag_by_the_mail, true_ring]
   growth: [deep_bark, puffball, ask_the_oldest_tree, set_a_table]
+  beast: [blood_scent, run_it_down, change_skin, no_leash, errand_crow, low_voices]   # MP2.S3 (D-198)
+  light: [sentence, bright_shield, first_light, plain_speech]
+  life: [steady_pulse, give_and_take, one_more, name_the_sickness, strong_stomach]
+  death: [gleaning, grey_touch, three_questions, still_watch]
 weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
 teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, basic_fee_silver_per_day: 1, max_skills: 3,
           max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare

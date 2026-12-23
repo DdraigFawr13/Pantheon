@@ -186,11 +186,13 @@ def _mixed(
     dodge: str | None = None,
     surge: str | None = None,
     stance: str | None = None,
+    mend: str | None = None,
 ) -> Callable[[Simulation, str, str], list[Move]]:
     """The first attack that fits, where a (condition, skill) pair fits only a foe with that condition.
 
     A heavy blow, and the defense fight, get the `dodge`, then the `wards`; a character in a `stance` guards
-    plainly. `surge` is a step taken for its second move, whenever it is ready (MP2, D-198)."""
+    plainly. `surge` is a step taken for its second move, whenever it is ready. `mend` is cast under half HP
+    (MP2, D-198)."""
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
         fight = sim.state.fight
@@ -203,6 +205,8 @@ def _mixed(
             return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}
 
         found: list[Move] = []
+        if mend is not None and mode != "offense" and sim.state.hp * 2 < sim.state.max_hp:
+            found.append({"move": "cast", "stat": stat, "skill": mend})
         if mode == "defend" or (mode == "fight" and _heavy(sim)):
             found += [step(s) for s in (dodge, *wards) if s is not None]
             if mode == "defend":
@@ -240,16 +244,18 @@ def _banking(attack: str, build: str, throw: str, count: str, most: int = 3) -> 
     return moves
 
 
-def _two_arms(sim: Simulation, stat: str, mode: str) -> list[Move]:
-    """Long for a heavy blow and the defense fight, Heavy to strike."""
-    now, turn = effects.stance_of(sim.state.fight), _guard(stat, "change_arms")
-    if now is None:
-        return [turn]
-    if mode == "defend":
-        return [turn] if now.name == "Heavy" else []
-    if (mode == "fight" and _heavy(sim)) or (mode == "offense" and now.name == "Long"):
-        return [turn]
-    return [_hit(sim, stat, "tempered_edge")]
+def _turning(turn: str, off_guard: str, attack: str) -> Callable[[Simulation, str, str], list[Move]]:
+    """A stance with two sides: the guarding one for a heavy blow, `off_guard` to strike from (MP2, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        now = effects.stance_of(sim.state.fight)
+        off = now is not None and now.name == off_guard
+        wrong = now is None or (off if mode == "defend" else mode == "offense" and not off)
+        if wrong or (mode == "fight" and _heavy(sim)):
+            return [_guard(stat, turn)]
+        return [] if mode == "defend" else [_hit(sim, stat, attack)]
+
+    return moves
 
 
 def _bramblehide(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -384,7 +390,8 @@ KITS = (
         "Shear the Rivets, then Finders Keepers while the guard is broken; plain guards", stat="vigor"),
     Kit("Arms-breaker, Common", "iron", ("shear_the_rivets",), _plain("shear_the_rivets"),
         "Shear the Rivets over and over; plain guards", stat="vigor"),
-    Kit("Rack of Arms", "iron", ("tempered_edge", "change_arms"), _two_arms,
+    Kit("Rack of Arms", "iron", ("tempered_edge", "change_arms"),
+        _turning("change_arms", "Heavy", "tempered_edge"),
         "Change Arms to Long for a heavy blow, and to Heavy when next it is turned; Tempered Edge",
         stat="vigor"),
     Kit("Bladecaller", "iron", ("tempered_edge", "hanging_knife", "send_them_all"),
@@ -406,6 +413,67 @@ KITS = (
         "Dream Cap whenever it is ready, Puffball between; plain guards", stat="presence"),
     Kit("Spore-farmer, Common", "growth", ("puffball",), _plain("puffball"),
         "Puffball over and over; plain guards", stat="presence"),
+    Kit("Beast today", "beast", ("rending_claws", "thick_hide"), _plain("rending_claws", "thick_hide"),
+        "Rending Claws, and Thick Hide for a heavy blow", stat="vigor", today=True),
+    Kit("Quarry-hunter", "beast", ("rending_claws", "blood_scent", "run_it_down"),
+        _mixed(("bleeding", "run_it_down"), "rending_claws", surge="blood_scent"),
+        "Blood Scent whenever it is ready, Rending Claws, then Run It Down while it bleeds", stat="vigor"),
+    Kit("Many-shapes", "beast", ("rending_claws", "change_skin"),
+        _turning("change_skin", "Wolf", "rending_claws"),
+        "Change Skin at once and at each heavy blow, plain attacks between, as Claws costs mana",
+        stat="vigor"),
+    Kit("Red Mist", "beast", ("rending_claws", "no_leash", "taste_of_it"),
+        _mixed("taste_of_it", "rending_claws", stance="no_leash"),
+        "No Leash once, then Taste of It", stat="vigor"),
+    Kit("Red Mist, Common", "beast", ("rending_claws", "no_leash"),
+        _mixed("rending_claws", stance="no_leash"),
+        "No Leash once, then Rending Claws", stat="vigor"),
+    Kit("Light today", "light", ("glare", "bright_ward"), _plain("glare", "bright_ward"),
+        "Glare, and Bright Ward for a heavy blow", stat="resolve", today=True),
+    Kit("Judge", "light", ("glare", "sentence", "harsh_noon"),
+        _mixed(("blinded", "sentence"), "harsh_noon", "glare"),
+        "Harsh Noon or Glare to blind, Sentence while it lasts", stat="resolve"),
+    Kit("Judge, Common", "light", ("glare", "sentence"), _mixed(("blinded", "sentence"), "glare"),
+        "Glare to blind, Sentence while it lasts", stat="resolve"),
+    Kit("Mirror-smith", "light", ("glare", "split_beam", "bright_shield"),
+        _mixed(("blinded", "split_beam"), "glare", wards=("bright_shield",)),
+        "Glare, then Split Beam at a blinded foe, and Bright Shield for a heavy blow", stat="resolve"),
+    Kit("Mirror-smith, Common", "light", ("glare", "bright_shield"),
+        _mixed("glare", wards=("bright_shield",)),
+        "Glare, and Bright Shield for a heavy blow", stat="resolve"),
+    Kit("Dawnkeeper", "light", ("glare", "first_light", "noonfall"),
+        _banking("glare", "first_light", "noonfall", "dawn"),
+        "First Light until Noonfall would fell the foe, then Noonfall", stat="resolve"),
+    Kit("Life today", "life", ("lifesear", "hearthward"), _plain("lifesear", "hearthward"),
+        "Lifesear, and Hearthward for a heavy blow", stat="resolve", today=True),
+    Kit("Field Healer", "life", ("lifesear", "steady_pulse", "clean_hands"),
+        _mixed("lifesear", wards=("steady_pulse",), mend="clean_hands"),
+        "Lifesear, Steady Pulse for a heavy blow, and Clean Hands under half HP", stat="resolve"),
+    Kit("Field Healer, Common", "life", ("lifesear", "steady_pulse"),
+        _mixed("lifesear", wards=("steady_pulse",)),
+        "Lifesear, and Steady Pulse for a heavy blow", stat="resolve"),
+    Kit("Battle-mender", "life", ("give_and_take", "bright_blow"), _mixed("bright_blow", "give_and_take"),
+        "Bright Blow over and over, Give and Take without the mana; plain guards", stat="resolve"),
+    Kit("Battle-mender, Common", "life", ("give_and_take",), _mixed("give_and_take"),
+        "Give and Take over and over; plain guards", stat="resolve"),
+    Kit("Won't Stay Down", "life", ("lifesear", "one_more", "back_on_your_feet"),
+        _mixed("lifesear", wards=("back_on_your_feet", "one_more")),
+        "Lifesear, and Back on Your Feet or else One More for a heavy blow", stat="resolve"),
+    Kit("Won't Stay Down, Common", "life", ("lifesear", "one_more"), _mixed("lifesear", wards=("one_more",)),
+        "Lifesear, and One More for a heavy blow", stat="resolve"),
+    Kit("Death today", "death", ("grave_chill", "grave_shroud"), _plain("grave_chill", "grave_shroud"),
+        "Grave Chill, and Grave Shroud for a heavy blow", stat="resolve", today=True),
+    Kit("Reaper", "death", ("grave_chill", "gleaning", "call_time"),
+        _mixed(("withered", "call_time"), "grave_chill"),
+        "Grave Chill, then Call Time while it withers; plain guards", stat="resolve"),
+    Kit("Reaper, Common", "death", ("grave_chill", "gleaning"),
+        _mixed(("withered", "gleaning"), "grave_chill"),
+        "Grave Chill, then Gleaning while it withers; plain guards", stat="resolve"),
+    Kit("Witherer", "death", ("grey_touch", "years_at_once"),
+        _mixed(("withered", "years_at_once"), "grey_touch"),
+        "Grey Touch, then Years at Once whenever it is ready; plain guards", stat="resolve"),
+    Kit("Witherer, Common", "death", ("grey_touch",), _mixed("grey_touch"),
+        "Grey Touch over and over; plain guards", stat="resolve"),
 )  # fmt: skip
 
 

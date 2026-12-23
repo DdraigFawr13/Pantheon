@@ -80,6 +80,12 @@ MP = {
     "shear_the_rivets", "finders_keepers", "change_arms", "hanging_knife", "send_them_all",
     "drag_by_the_mail", "clash_together", "true_ring", "bristle", "deep_bark", "puffball", "dream_cap",
     "ask_the_oldest_tree", "set_a_table",
+    # MP2.S3 (D-198): Beast, Light, Life and Death.
+    "blood_scent", "run_it_down", "change_skin", "no_leash", "taste_of_it", "errand_crow", "low_voices",
+    "harsh_noon", "sentence", "split_beam", "bright_shield", "first_light", "noonfall", "plain_speech",
+    "steady_pulse", "clean_hands", "give_and_take", "bright_blow", "one_more", "back_on_your_feet",
+    "name_the_sickness", "strong_stomach", "gleaning", "call_time", "grey_touch", "years_at_once",
+    "three_questions", "still_watch",
 }  # fmt: skip
 
 

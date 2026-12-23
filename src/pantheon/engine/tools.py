@@ -873,10 +873,10 @@ class Cast(_Args):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
-    water, a height), persuade (move one known person's mind a step), speak (question a spirit, water or a
-    place), scout (look at a place ahead unseen), endure (one harm, such as the cold, cannot hurt the
-    caster) or pass (go by someone unseen or as someone else). Speak, scout, endure and pass last until a
-    full rest or a new day. The engine sets every effect.
+    water, a height), persuade (move one known person's mind a step), speak (question a spirit, water, a
+    place, a beast, a person or the dead), scout (look at a place ahead unseen), endure (one harm, such as
+    the cold, cannot hurt the caster) or pass (go by someone unseen or as someone else). Speak, scout,
+    endure and pass last until a full rest or a new day. The engine sets every effect.
     """
 
     skill: str = Field(

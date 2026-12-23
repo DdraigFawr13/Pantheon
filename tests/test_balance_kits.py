@@ -55,6 +55,10 @@ PUSHED = {
     "stone": "Statue-maker",
     "iron": "Lodestone, Common",
     "growth": "Spore-farmer, Common",
+    "beast": "Many-shapes",
+    "light": "Judge, Common",
+    "life": "Field Healer, Common",
+    "death": "Reaper, Common",
 }
 
 
