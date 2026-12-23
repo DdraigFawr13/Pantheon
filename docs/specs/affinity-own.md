@@ -116,7 +116,7 @@ What the player reads. C is Common (cost 5), U is Uncommon (cost 8). Strikes and
 | Flame + Life | Rise from the Ashes | Ward | The next time you would fall this fight, you rise with 20% health and every foe burns. |  | once a fight: a blow that would Down you leaves you at 20 % HP, and every standing foe burns, 2. It lasts the fight; refused while up or once used |
 | Light + Spirit | Bright Spirits | Ward | For 2 turns every spirit gets its wish. | `wishes` | this End and the next, all three spirits help whatever you did; who asks stays |
 | Mind + Space | Endless Hallway | Bolt | The foe walks and never arrives: far for 2 turns, and confused when it does. |  | far, by Push Far’s rule, then confused, 2, when it is near again (`after_tick`). Refused while a foe is far |
-| Song + Beast | War Howl | Ward | 2 frenzy at once, and every foe is frightened for a turn. | `frenzy` | +2 frenzy, and this turn does not cost it; every standing foe frightened, 2, under the lock rule |
+| Song + Beast | War Howl | Ward | 2 frenzy at once, and every foe is frightened for a turn. | `frenzy` | +2 frenzy, and this turn does not cost it; every standing foe frightened, 1 (S12; 2 won too often), under the lock rule |
 | Blood + Iron | Iron in the Blood | Strike | Pay 5% of your health and forge an edge and armour at the same time. | `metal` | pay 5 % HP, never the last; all metal goes to `edge` and to `plate`, 8 each |
 | Light + Binding | Sworn Truth | Bolt | A tied foe’s weak spot shows on everyone tied to it. | `weak_spot` | on a tied foe: the weak spot of every tied foe; on any other, its own |
 

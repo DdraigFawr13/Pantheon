@@ -1,0 +1,349 @@
+"""The second 20 joined skills (docs/specs/affinity-own.md, MP3.S12, D-199). Each does its line,
+what touches a path is done only while that path runs, and no worst case breaks a fight. ENG-01, ENG-02."""
+
+from typing import Any
+
+import pytest
+
+from pantheon.engine import own
+from pantheon.engine.checks import Outcome
+from pantheon.engine.own import joined_second
+from pantheon.engine.state import replay
+from pantheon.engine.timeline import Simulation
+from pantheon.ui.cli.app import ledger_lines
+from tests.engine.own.test_beast import enraged, frenzy, healed, part
+from tests.engine.own.test_flame import THREE, heat
+from tests.engine.own.test_iron import hammered, metal
+from tests.engine.own.test_light import marks, show, weak
+from tests.engine.own.test_shadow import TWO, hidden, the
+from tests.engine.test_magic import DATA, HOUND, damage, force, move, of
+from tests.engine.test_own import attack, facing, struck
+from tests.engine.test_play_types_outside import no
+from tests.test_effects import BRUTE, armed
+
+__all__ = ["force"]  # The fixture is imported so pytest finds it here.
+
+HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
+ROWS = {s.id: s for s in DATA.skills}
+STANDS = {**HOUND, "threat": "elite"}
+
+
+def cast(sim: Simulation, skill: str, how: str = "guard", intent: str = "strike") -> dict[str, Any]:
+    """A ward, a guard or a move of one of these, with every foe about to strike and all of it ready."""
+    sim.state.cooldowns.clear()
+    return move(armed(sim, intent), move=how, skill=skill)
+
+
+def again(sim: Simulation) -> Simulation:
+    sim.state.cooldowns.clear()
+    sim.state.wounds = 0
+    return sim
+
+
+def stock(sim: Simulation, count: str) -> int:
+    return the(sim).counts.get(count, 0)
+
+
+def give(sim: Simulation, count: str, n: int) -> Simulation:
+    sim.emit("count_changed", {"count": count, "to": n, "tag": "set by the test"})
+    return sim
+
+
+# Fire, water and frost --------------------------------------------------------------------------------------
+
+
+def test_burning_gale(force: Any) -> None:
+    force(HIT)
+    sim = facing("heat_burst", "burning_gale", foes=THREE)
+    done = attack(sim, "burning_gale")
+    assert struck(done) >= 1 and marks(done) == [(f, "burning", 2) for f in ("f1", "f2", "f3")]
+    assert heat(sim) == 1  # As any clean Flame hit.
+    alone = facing("burning_gale", foes=THREE)
+    assert len(marks(attack(alone, "burning_gale"))) == 3 and heat(alone) == 0
+    force(MISS)
+    assert marks(attack(again(sim), "burning_gale")) == []
+
+
+def test_water_the_seed(force: Any) -> None:
+    force(HIT)
+    sim = facing("plant_a_seed", "recall_the_tide", "water_the_seed", hits=30)
+    give(give(sim, "seed", 1), "tide", 2)
+    cast(sim, "water_the_seed")
+    assert (stock(sim, "seed"), stock(sim, "tide")) == (
+        4,
+        1,
+    )  # Not doubled once; 1 water is out.
+    cast(sim, "water_the_seed")
+    assert stock(sim, "seed") == 8 == DATA.counts["seed"].max
+    bare = give(facing("plant_a_seed", "water_the_seed", hits=30), "seed", 1)
+    cast(bare, "water_the_seed")
+    assert (stock(bare, "seed"), stock(bare, "tide")) == (4, 0)  # No tide runs.
+    none = facing("plant_a_seed", "water_the_seed", hits=30)
+    cast(none, "water_the_seed")
+    assert stock(none, "seed") == 0
+
+
+def test_frozen_shadow(force: Any) -> None:
+    force(HIT)
+    sim = facing("slip_away", "frozen_shadow", foes=TWO)
+    done = attack(sim, "frozen_shadow")
+    assert marks(done) == [("f1", "held", 2)] and hidden(sim)
+    sim.state.cooldowns.clear()
+    assert marks(attack(sim, "frozen_shadow")) == []  # Not twice in three exchanges.
+    assert hidden(sim)  # It spent the hiding, and hid the character again.
+    alone = facing("frozen_shadow", foes=TWO)
+    assert len(marks(attack(alone, "frozen_shadow"))) == 1 and not hidden(alone)
+
+
+def test_ice_lens(force: Any) -> None:
+    force(HIT)
+
+    def lens(sim: Simulation) -> list[bool]:
+        attack(again(sim), "ice_lens")
+        return weak(sim)
+
+    sim = facing("reveal_weakness", "ice_lens", foes=(BRUTE, STANDS, STANDS), hits=30)
+    sim.emit("condition_applied", {"foe": "f2", "name": "x", "condition": "chilled", "exchanges": 3})
+    assert lens(sim) == [True, True, False]  # The one it hit, as any Light hit, and the cold one.
+    assert lens(sim) == [False, True, False]  # The one it hit is not cold, and its weak spot was used.
+    show(sim, "f1").emit("own_changed", {"key": "cold", "to": 1, "foe": "f1"})
+    done = attack(again(sim), "ice_lens")
+    assert struck(done) == 2 and weak(sim) == [True, True, False]  # A cold one shows another.
+    attack(again(sim))
+    assert weak(sim) == [False, True, False]  # Used, and lit in that one turn only.
+    done = attack(again(sim), "ice_lens")
+    assert done["result"]["summary"].count("Brute's weak spot shows") == 1
+    force(MISS)
+    sim = facing("reveal_weakness", "ice_lens", foes=TWO)
+    sim.emit("own_changed", {"key": "cold", "to": 1, "foe": "f2"})
+    assert lens(sim) == [False, False]
+    force(HIT)
+    move(armed(again(sim), "guard"), move="attack", target="f1", skill="ice_lens")
+    assert weak(sim) == [False, False]  # A guard took it.
+
+
+def test_the_cold_a_lens_brings_does_not_count(force: Any) -> None:
+    """With Frost's path the hit itself chills: that cold came too late for this lens."""
+    force(HIT)
+    sim = show(facing("reveal_weakness", "deep_chill", "ice_lens", foes=TWO, hits=30), "f1")
+    attack(sim, "ice_lens")
+    assert the(sim).foes[0].own.get("cold") == 1 and weak(sim) == [False, False]
+
+
+# Storm, stone and iron --------------------------------------------------------------------------------------
+
+
+def test_draw_the_lightning(force: Any) -> None:
+    force(HIT)
+    sim = give(facing("spark_dodge", "draw_the_lightning", foes=TWO, hits=30), "static", 1)
+    cast(sim, "draw_the_lightning")
+    assert stock(sim, "static") == 3  # One for each foe that struck, and this guard loses none.
+    assert "Drawing the lightning: 1 turn" in own.chips(sim.state, DATA)
+    move(armed(again(sim)), move="guard")
+    assert stock(sim, "static") == min(5, DATA.counts["static"].max)
+    assert not [c for c in own.chips(sim.state, DATA) if c.startswith("Drawing")]
+    held = stock(sim, "static")
+    move(armed(again(sim)), move="guard")
+    assert stock(sim, "static") == held - 1  # It is over: a guard loses one again.
+
+
+def test_draw_the_lightning_draws_nothing_from_a_foe_that_does_not_strike(force: Any) -> None:
+    force(HIT)
+    sim = give(facing("spark_dodge", "draw_the_lightning", foes=TWO), "static", 1)
+    cast(sim, "draw_the_lightning", intent="guard")
+    assert stock(sim, "static") == 1
+    bare = facing("draw_the_lightning", foes=TWO)
+    cast(bare, "draw_the_lightning")
+    assert stock(bare, "static") == 0
+
+
+def test_mudslide(force: Any) -> None:
+    force(HIT)
+    done = attack(facing("mudslide", foes=TWO), "mudslide")
+    assert sorted(marks(done)) == [(f, c, 2) for f in ("f1", "f2") for c in ("chilled", "prone")]
+
+
+def test_storm_song_with_no_verses(force: Any) -> None:
+    force(HIT)
+    sim = give(facing("spark_dodge", "storm_song", hits=30), "static", 1)
+    cast(sim, "storm_song")
+    assert stock(sim, "static") == 2  # One more, and this guard loses none.
+    bare = facing("storm_song")
+    cast(bare, "storm_song")
+    assert stock(bare, "static") == 0
+
+
+def test_iron_mountain(force: Any) -> None:
+    force(HIT)
+    sim = facing("hold_firm", "forge_blade", "iron_mountain", hits=30)
+    cast(sim, "iron_mountain", intent="guard")
+    assert the(sim).own["guards"] == 2 and metal(sim) == 2  # Blow or none.
+    move(armed(again(sim), "guard"), move="guard")
+    assert the(sim).own["guards"] == 3 and metal(sim) == 2
+    cast(sim, "iron_mountain")
+    assert the(sim).own["guards"] == 3 and metal(sim) == 3  # The most of each.
+    bare = facing("iron_mountain")
+    cast(bare, "iron_mountain")
+    assert "guards" not in the(bare).own and metal(bare) == 0
+
+
+def test_iron_in_the_blood(force: Any) -> None:
+    force(HIT)
+    sim = hammered(facing("forge_blade", "iron_in_the_blood", hits=30), 3)
+    done = attack(again(sim), "iron_in_the_blood")
+    assert the(sim).own["edge"] == the(sim).own["plate"] == 24
+    paid = [e["amount"] for e in of(done["events"], "effect_applied") if "Blood" in str(e.get("reason"))]
+    assert paid == [part(sim, 5)]
+    assert metal(sim) == 1  # All of it went, and the hit hammered one more.
+    assert {"Forged edge: +24", "Forged armour: +24"} <= set(ledger_lines(done["events"], DATA))
+    none = facing("forge_blade", "iron_in_the_blood", hits=30)
+    done = attack(none, "iron_in_the_blood")
+    assert "Iron in the Blood costs" not in done["result"]["summary"] and "edge" not in the(none).own
+
+
+def test_iron_in_the_blood_never_takes_the_last_hp(force: Any) -> None:
+    force(HIT)
+    sim = hammered(facing("forge_blade", "iron_in_the_blood", hits=30), 1)
+    sim.state.wounds = sim.state.max_hp - 1
+    move(armed(sim, "guard"), move="attack", target="f1", skill="iron_in_the_blood")
+    assert sim.state.hp == 1 and the(sim).own["edge"] == 8
+
+
+# Life, death and dread --------------------------------------------------------------------------------------
+
+
+def test_life_for_life(force: Any) -> None:
+    force(HIT)
+    for hits, times in ((9, 1), (1, 2)):
+        sim = facing("life_for_life", foes=TWO, hits=hits)
+        sim.state.wounds = sim.state.max_hp // 2
+        done = attack(sim, "life_for_life")
+        assert healed(done) == [part(sim, 10 * times)], hits
+        assert marks(done) == ([("f1", "withered", 3)] if times == 1 else [])
+    force(MISS)
+    assert healed(attack(facing("life_for_life"), "life_for_life")) == []
+
+
+def test_waking_nightmare(force: Any) -> None:
+    force(HIT)
+    sim = facing("slip_away", "waking_nightmare", foes=THREE)
+    assert marks(attack(sim, "waking_nightmare")) == [("f1", "frightened", 3)]
+    sim = facing("slip_away", "waking_nightmare", foes=THREE)
+    cast(sim, "slip_away", "flee")
+    assert hidden(sim)
+    done = attack(sim, "waking_nightmare")
+    assert marks(done) == [(f, "frightened", 3) for f in ("f1", "f2", "f3")] and not hidden(sim)
+    assert damage(done["events"]) == 0  # None of them strikes.
+    force(MISS)
+    assert [damage(attack(sim)["events"]) > 0 for _ in range(3)] == [False, False, True]
+
+
+def test_a_nightmare_that_fells_its_foe_still_shows_you(force: Any) -> None:
+    force(HIT)
+    sim = facing("slip_away", "waking_nightmare", foes=TWO, hits=1)
+    cast(sim, "slip_away", "flee")
+    done = attack(sim, "waking_nightmare")
+    assert marks(done) == [("f2", "frightened", 3)] and not hidden(sim)
+
+
+def fallen(*skills: str) -> Simulation:
+    sim = facing(*skills, foes=THREE)
+    the(sim).foes[2].hits_left = 0
+    return again(sim)
+
+
+def test_wake_the_fallen(force: Any) -> None:
+    force(HIT)
+    sim = facing("wake_the_fallen", foes=THREE)
+    no(armed(sim), "fight_move", move="guard", stat="intellect", skill="wake_the_fallen")  # None has fallen.
+    sim = fallen("wake_the_fallen")
+    before = the(sim).foes[0].hits_left
+    cast(sim, "wake_the_fallen", intent="guard")
+    assert the(sim).body is not None and the(sim).foes[0].hits_left == before
+    why = no(again(sim), "fight_move", move="guard", stat="intellect", skill="wake_the_fallen")
+    assert "standing beside you already" in str(why)
+    force(MISS)
+    done = attack(sim)
+    assert the(sim).body is None and struck(done) == 1 == before - the(sim).foes[0].hits_left
+    attack(again(sim))
+    assert the(sim).foes[0].hits_left == before - 1  # Once.
+
+
+def test_the_fallen_one_may_strike_the_last_foe_down(force: Any) -> None:
+    force(MISS)  # A guard that stops everything leaves it no blow to take.
+    sim = facing("wake_the_fallen", foes=TWO, hits=1)
+    the(sim).foes[1].hits_left = 0
+    done = cast(sim, "wake_the_fallen")  # It takes this blow, and strikes in the same turn.
+    assert sim.state.fight is None and of(done["events"], "fight_ended")
+
+
+def test_rise_from_the_ashes(force: Any) -> None:
+    force(HIT)
+    sim = facing("rise_from_the_ashes", foes=TWO, hits=30)
+    sim.state.wounds = sim.state.max_hp - 1
+    move(armed(sim, "guard"), move="guard")
+    assert sim.state.hp == 1  # Knowing it does nothing.
+    done = cast(sim, "rise_from_the_ashes", intent="guard")
+    assert "Rise from the Ashes: the next blow that would Down you" in done["result"]["summary"]
+    why = no(again(sim), "fight_move", move="guard", stat="intellect", skill="rise_from_the_ashes")
+    assert "waiting already" in str(why)
+    force(MISS)
+    sim.state.wounds = sim.state.max_hp - 1
+    done = attack(sim)
+    assert not sim.state.downed and sim.state.hp == part(sim, 20)
+    assert marks(done) == [("f1", "burning", 2), ("f2", "burning", 2)]
+    assert "The character rises from the ashes" in ledger_lines(done["events"], DATA)
+    force(HIT)
+    why = no(again(sim), "fight_move", move="guard", stat="intellect", skill="rise_from_the_ashes")
+    assert "used once a fight" in str(why)
+    force(MISS)
+    sim.state.wounds = sim.state.max_hp - 1
+    attack(sim)
+    assert sim.state.downed  # Once a fight.
+
+
+# Beasts -----------------------------------------------------------------------------------------------------
+
+
+def test_overgrown_beast(force: Any) -> None:
+    force(HIT)
+    sim = enraged(facing("build_frenzy", "overgrown_beast", foes=(BRUTE, STANDS), hits=9), 2)
+    before = [f.hits_left for f in the(sim).foes]
+    armed(sim, "guard").state.fight.foes[1].intent = "strike"
+    move(sim, move="guard", skill="overgrown_beast")
+    assert [f.hits_left for f in the(sim).foes] == [before[0], before[1] - 1]  # Only who struck.
+    assert frenzy(sim) == 2
+    move(armed(again(sim)), move="guard")
+    assert frenzy(sim) == 0  # Any other guard costs it.
+
+
+def test_war_howl(force: Any) -> None:
+    force(HIT)
+    sim = facing("build_frenzy", "war_howl", foes=TWO)
+    done = cast(sim, "war_howl")
+    assert frenzy(sim) == 2 and marks(done) == [("f1", "frightened", 1), ("f2", "frightened", 1)]
+    assert damage(done["events"]) == 0
+    assert marks(cast(again(sim), "war_howl")) == []  # Not twice in three exchanges.
+    assert frenzy(sim) == min(4, DATA.counts["frenzy"].max)
+    bare = facing("war_howl", foes=TWO)
+    assert len(marks(cast(bare, "war_howl"))) == 2 and frenzy(bare) == 0
+
+
+# All of them ------------------------------------------------------------------------------------------------
+
+
+def test_each_rule_belongs_to_a_joined_skill() -> None:
+    assert all(ROWS[s].joins is not None for s in joined_second.RULES)
+
+
+@pytest.mark.parametrize("skill", [s.id for s in DATA.skills if s.joins is not None])
+def test_joined_skills(force: Any, skill: str) -> None:
+    """Each can be learned and used with no path, in a fight that saves and loads as it was."""
+    force(HIT)
+    row = ROWS[skill]
+    sim = armed(fallen(skill))
+    before, start = sim.state.model_copy(deep=True), len(sim.events)
+    how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
+    move(sim, move=how, skill=skill, **({"target": "f1"} if how == "attack" else {}))
+    assert sim.state.cooldowns[skill] > 0
+    assert replay(sim.events[start:], before) == sim.state

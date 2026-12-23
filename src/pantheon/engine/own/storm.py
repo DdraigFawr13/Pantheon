@@ -21,12 +21,15 @@ from pantheon.engine.own.parts import (
     move_stock,
     note,
     put,
+    running,
 )
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
 OVERLOAD = "Overload"
+DRAWING = "drawing"  # The last exchange that Draw the Lightning covers.
+TUNED = "tuned"  # Marked by Storm Song: this guard loses no charge.
 OVERLOADED = "overloaded"  # Marked by a hit that overloads, for the thunder after it.
 
 DUE = "thunder"  # The exchange at whose end it sounds.
@@ -90,14 +93,37 @@ class Charge(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
-        if skill.id != "spark_dodge" or row.stock is None:
+        if row.stock is None:
             return []
-        return [spend(sim, skill.name, row.stock, 1)]
+        if (draw := doing(acts, "draw")) is not None:
+            note(sim, DRAWING, fight_of(sim.state).exchange + int(draw.params["exchanges"]) - 1)
+        if doing(acts, "tune") is not None:
+            return self._tune(sim, row)
+        return [spend(sim, skill.name, row.stock, 1)] if skill.id == "spark_dodge" else []
+
+    def _tune(self, sim: Simulation, row: OwnThing) -> list[str]:
+        """Storm Song: a charge for each verse held, which stay; 1 while no verses are counted."""
+        mark(sim, TUNED)
+        counts, verse = fight_of(sim.state).counts, running(sim.state, sim.rules.data).get("verse")
+        more = counts.get(verse.stock or "", 0) if verse is not None else 1
+        move_stock(sim, row, counts.get(row.stock or "", 0) + more)
+        return []
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        if turn.guarded and row.stock is not None:
-            held = fight_of(sim.state).counts.get(row.stock, 0)
+        """A turn on guard loses one, but for one that Storm Song or Draw the Lightning makes. The latter adds
+        one for each foe whose blow was aimed at the character, landed or not."""
+        fight = fight_of(sim.state)
+        if row.stock is None:
+            return
+        held = fight.counts.get(row.stock, 0)
+        if fight.own.get(DRAWING, 0) >= fight.exchange:
+            move_stock(sim, row, held + len(turn.hitters), "The blows draw lightning. ")
+        elif turn.guarded and not marked(sim.state, TUNED):
             move_stock(sim, row, held - row.params["drop"], "Your guard lets a charge go. ")
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = fight_of(state).own.get(DRAWING, 0) - fight_of(state).exchange + 1
+        return [f"Drawing the lightning: {left} turn{'s' if left > 1 else ''}"] if left > 0 else []
 
 
 class Thunder(Path):

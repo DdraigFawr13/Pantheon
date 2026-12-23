@@ -85,6 +85,10 @@ MP = {
     # MP3.S8 (D-199): Death and Blood.
     "dying_breath", "inhale", "exhale", "set_the_hour", "hasten_the_hour",
     "blood_debt", "collect_debt", "cut_deep", "hold_the_edge",
+    # MP3.S12 (D-199): joined skills, the second 20.
+    "burning_gale", "water_the_seed", "frozen_shadow", "draw_the_lightning", "mudslide", "ice_lens",
+    "life_for_life", "waking_nightmare", "storm_song", "wake_the_fallen", "overgrown_beast", "iron_mountain",
+    "rise_from_the_ashes", "war_howl", "iron_in_the_blood",
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",

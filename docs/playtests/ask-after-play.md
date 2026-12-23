@@ -35,6 +35,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP3.S7 Light and Mind paths** (D-199): do you ever guess what a foe will do, or is it easier to just hit it? Is the rule for carrying both of Mind's paths worth having? It saves one turn at most, and no simulated fight went differently for it. Do Light's colours make you mix in other skills?
 - **MP3.S8 Death and Blood paths** (D-199): is staying under half health on purpose a thrill, or too safe a bet? On the Edge wins about half a point more of simulated elite fights than the plan's 97 % line, although it now gives 5 attack, not 10. Do you ever set an hour, or does the foe fall before it comes? Is a debt worth borrowing, or do fights end before you collect?
 - **MP3.S11 Joined skills** (D-199): do you use a joined skill whenever it is ready, or save it? Is Molten Floor or Ghost Pack too strong? Each wins 98 to 99 % of simulated elite fights in its strongest kit, a point or two over the plan's 97 % line. Does one offer a rest feel like enough?
+- **MP3.S12 More joined skills** (D-199): does Rise from the Ashes make a fight too safe? It wins 99 % of simulated elite fights with a kit that wins 76 % without it, and rising with less health wins as many, so only a real change to the skill would weaken it. Is Burning Gale too strong for how plain it is?
 
 ## Check in the saves, not with the owner
 

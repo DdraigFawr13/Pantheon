@@ -1101,6 +1101,13 @@ def met_worse(row: dict[str, float], apart: dict[str, float]) -> list[str]:
     return [f"wins {row[f]:.1%} of {f}, and {apart[f]:.1%} with the paths apart" for f in lost]
 
 
+def adds_nothing(kit: Kit, row: dict[str, float], without: dict[str, float]) -> list[str]:
+    """Why a joined skill's kit fails beside the same kit without the skill; empty when it adds something."""
+    if any(row[c] > without[c] for c in (*COLUMNS, *([CROWD.id] if kit.crowd else []))):
+        return []
+    return ["beats the same kit without its joined skill in nothing"]
+
+
 def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") -> str:
     work = [(rules, k.name, runs) for k in KITS]
     if jobs > 1:
@@ -1128,6 +1135,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     for kit, row in zip(KITS, rows, strict=True):
         wrong = problems(kit, row, plain.get(kit.name, today[kit.affinity]))
         wrong += met_worse(row, apart[kit.name]) if kit.name in apart else []
+        wrong += adds_nothing(kit, row, named[kit.without]) if kit.without else []
         verdict = "baseline" if kit.today else "to compare" if kit.aside else "; ".join(wrong) or "yes"
         if kit.crowd:
             crowds.append(
@@ -1155,7 +1163,9 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         "defense or sustain; and passes twice a class bar only where today does or where that is the path's "
         f"point. With both paths it loses at most {MEET_LOSS * 100:.0f} points in any fight to the same kit "
         "with the paths apart. One with a rod or a wolf is held against the rod or the wolf alone, "
-        "which already wins them all, and Blood's against Bleeding Cuts, which wins more than Blood Lash.",
+        "which already wins them all, and Blood's against Bleeding Cuts, which wins more than Blood Lash. "
+        "A joined skill's kit is held to the same band, and beats the same kit without it in at least one "
+        "column.",
         "",
         "**Policies.** A move the engine refuses falls to a plain attack, or a plain guard in the defense "
         "fight.",

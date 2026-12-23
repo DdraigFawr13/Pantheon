@@ -12,6 +12,7 @@ from pantheon.engine.own.parts import (
     Blow,
     Path,
     Turn,
+    burn,
     doing,
     fight_of,
     lose,
@@ -31,6 +32,7 @@ EDGE, PLATE = "edge", "plate"  # What is forged, in `Fight.own`: attack, and def
 FORGED = {EDGE: "Forged edge", PLATE: "Forged armour"}
 
 MAGNET = "magnet"  # On a foe, in its `own`, for the fight.
+HAMMERED = "hammered"  # Marked by Iron Mountain: this turn adds 2.
 PULLED = "pulled"  # Marked by Pull In on a foe that was magnetised already.
 
 
@@ -53,17 +55,33 @@ class Metal(Path):
         forge, metal = doing(acts, what), _metal(sim.state, row)
         if forge is None or not metal:
             return []
-        to = min(row.params["most"], fight_of(sim.state).own.get(what, 0) + int(forge.params["each"]) * metal)
         move_stock(sim, row, 0)
+        return [self._add(sim, row, what, int(forge.params["each"]) * metal)]
+
+    def _add(self, sim: Simulation, row: OwnThing, what: str, more: int) -> str:
+        to = min(row.params["most"], fight_of(sim.state).own.get(what, 0) + more)
         said = f"{FORGED[what]}: +{to}"
         note(sim, what, to, tag=said)
-        return [f"{said}."]
+        return f"{said}."
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if not blow.hits:
             return []
         mark(sim, LANDED)
+        if (temper := doing(blow.acts, "temper")) is not None:
+            return self._temper(sim, row, temper)
         return self._forge(sim, row, blow.acts, EDGE)
+
+    def _temper(self, sim: Simulation, row: OwnThing, temper: Active) -> list[str]:
+        """Iron in the Blood: HP is paid, and all the metal goes into an edge and into armour. With no metal
+        there is nothing to pay for."""
+        metal = _metal(sim.state, row)
+        if not metal:
+            return []
+        paid = burn(sim, int(temper.params["pay"]), temper.effect.name)
+        made = [self._add(sim, row, what, int(temper.params["each"]) * metal) for what in FORGED]
+        move_stock(sim, row, 0)
+        return [f"{temper.effect.name} costs the character {paid} HP.", *made]
 
     def after_cast(
         self,
@@ -75,11 +93,16 @@ class Metal(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
+        if doing(acts, "mountain") is not None:
+            mark(sim, HAMMERED)
         return self._forge(sim, row, acts, PLATE)
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        """Once a turn, after any forging: a clean hit, or a guard that a blow came at."""
-        if marked(sim.state, LANDED) or (turn.guarded and turn.hitters):
+        """Once a turn, after any forging: a clean hit, or a guard that a blow came at. Iron Mountain hammers
+        it twice, blow or none."""
+        if marked(sim.state, HAMMERED):
+            move_stock(sim, row, _metal(sim.state, row) + 2)
+        elif marked(sim.state, LANDED) or (turn.guarded and turn.hitters):
             twice = marked(sim.state, PULLED) and met(sim.state, sim.rules.data, row.affinity)
             move_stock(sim, row, _metal(sim.state, row) + row.params["pulled" if twice else "gain"])
 

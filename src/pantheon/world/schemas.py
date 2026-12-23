@@ -264,6 +264,8 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("inhale", "exhale", "hour", "hasten"),  # Death
     *("lend", "collect", "cut", "brink"),  # Blood
     *("every", "stop", "mend", "hide", "scatter_marks", "cold_arc", "root", "pack", "dawn", "pin", "haunt", "reap"),  # Joined skills (`engine/own/joined.py`)
+    *("water", "draw", "tune", "howl", "stay_wild", "mountain", "temper"),  # The second 20, for a path's own module
+    *("trade", "nightmare", "get_up", "rise", "lens"),  # and with a rule of theirs (`engine/own/joined_second.py`)
 )
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
