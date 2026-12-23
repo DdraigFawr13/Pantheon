@@ -11,3 +11,7 @@ static: {name: Charges, one: charge, max: 3, start: 1}
 blade: {name: Blades, one: blade, max: 3, start: 1}
 # MP2.S3 (D-198): First Light gathers it, Noonfall spends it.
 dawn: {name: Light, one: light, max: 3, start: 1}
+# MP2.S4 (D-198): Bank the Fire banks heat for Vent, Plant a Doubt feeds dread to Wake Screaming, Pick a Verse builds to Bring It Home.
+heat: {name: Heat, one: heat, max: 3, start: 1}
+dread: {name: Dread, one: dread, max: 3, start: 1}
+verse: {name: Verses, one: verse, max: 3, start: 1}

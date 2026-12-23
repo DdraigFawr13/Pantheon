@@ -86,6 +86,11 @@ MP = {
     "steady_pulse", "clean_hands", "give_and_take", "bright_blow", "one_more", "back_on_your_feet",
     "name_the_sickness", "strong_stomach", "gleaning", "call_time", "grey_touch", "years_at_once",
     "three_questions", "still_watch",
+    # MP2.S4 (D-198): Flame, Mind and Song.
+    "tinderline", "last_match", "bank_the_fire", "vent", "glowing_hilt", "slagged_plate",
+    "what_the_ashes_saw", "wrong_friend", "idle_hands", "three_of_me", "crowded_room", "plant_a_doubt",
+    "wake_screaming", "surface_thoughts", "pick_a_verse", "bring_it_home", "hush_now", "everybody_down",
+    "strike_the_bell", "right_note", "everyone_listen", "catchy_tune",
 }  # fmt: skip
 
 
