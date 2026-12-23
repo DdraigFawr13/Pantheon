@@ -156,7 +156,7 @@ class OutOfBody(Path):
     ) -> list[str]:
         if doing(acts, "leave") is not None:
             mark(sim, LEAVING)
-        snap, turns = doing(acts, "snap"), fight_of(sim.state).own.get(OUT)
+        snap, turns = doing(acts, "snap_back"), fight_of(sim.state).own.get(OUT)
         if snap is None or turns is None:
             return []
         note(sim, OUT, None, tag="You are back in your body")

@@ -5,6 +5,7 @@ is played again `apart`, without it. A slice adds its file here."""
 
 from own_kits import (
     beast,
+    binding,
     blood,
     death,
     flame,
@@ -16,6 +17,7 @@ from own_kits import (
     light,
     mind,
     shadow,
+    song,
     space,
     spirit,
     stone,
@@ -29,6 +31,7 @@ KITS = (
     *stone.KITS, *beast.KITS, *life.KITS,
     *light.KITS, *mind.KITS,
     *death.KITS, *blood.KITS,
+    *binding.KITS, *song.KITS,
     *spirit.KITS, *space.KITS,
     *joined.KITS,
 )  # fmt: skip

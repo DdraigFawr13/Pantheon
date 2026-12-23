@@ -85,6 +85,9 @@ MP = {
     # MP3.S8 (D-199): Death and Blood.
     "dying_breath", "inhale", "exhale", "set_the_hour", "hasten_the_hour",
     "blood_debt", "collect_debt", "cut_deep", "hold_the_edge",
+    # MP3.S9 (D-199): Binding and Song.
+    "tighten_the_knot", "snap_the_knot", "swear_an_oath", "call_in_the_oath",
+    "resounding_chorus", "hold_the_note", "let_it_ring",
     # MP3.S10 (D-199): Spirit and Space.
     "spirit_circle", "grant_every_wish", "leave_your_body", "snap_back",
     "open_a_portal", "step_through", "push_far", "pull_near",

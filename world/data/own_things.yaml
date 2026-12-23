@@ -262,6 +262,45 @@
   text: "Under half health your blood is up: your attacks are surer, and your Blood skills do 1 extra hit. Heal back over half and it stops."
   meets: "On the edge, any foe pays your debt in full."
 # MP3.S9: Binding, Song
+- id: knot
+  affinity: binding
+  order: 1
+  name: A Knot That Tightens
+  stock: knot
+  skills: [tighten_the_knot, snap_the_knot]
+  offer: [tighten_the_knot]
+  params: {gain: 1, cut: 5}   # gain: a turn in which a tie costs a foe a hit. cut: percent off a tied foe's blow, for each.
+  text: "Your ties are knots. Each turn a hit passes through one, the knot tightens by 1, up to 3, and tied foes hit softer for each. When no tied foe stands, it is loose again."
+- id: oath
+  affinity: binding
+  order: 2
+  name: An Oath
+  stock: oath
+  skills: [swear_an_oath, call_in_the_oath]
+  offer: [swear_an_oath]
+  params: {attack: 4, defence: 4, broken: 8, knot: 1}   # attack, defence: for each turn kept, 3 at most. broken: percent HP it costs. knot: with both paths.
+  text: "You bind yourself to a rule for the fight. Each turn you keep it makes your attacks and defence surer, up to 3 turns. Break it and you lose all of that and 8% of your health."
+  meets: "Each turn you keep your oath, your knot tightens by 1 while a foe is tied."
+- id: verse
+  affinity: song
+  order: 1
+  name: Verses That Must Differ
+  stock: verse
+  skills: [pick_a_verse, bring_it_home, resounding_chorus]
+  older: [pick_a_verse, bring_it_home]
+  offer: [pick_a_verse, bring_it_home]
+  params: {gain: 1}
+  text: "A turn with a Song skill different from your last one adds a verse, up to 3. Repeating yourself adds nothing, though Sing a Verse always adds one. The two choruses add none."
+- id: note
+  affinity: song
+  order: 2
+  name: A Note You Hold
+  stock: note
+  skills: [hold_the_note, let_it_ring]
+  offer: [hold_the_note]
+  params: {gain: 1, attack: 5, heal: 2}   # attack, and heal in percent, for each time it grew, 3 at most.
+  text: "You hold a note. Each turn you use no skill it grows by 1, up to 3, and for each your attacks are surer and you heal 2% a turn. Any skill ends it."
+  meets: "Each turn your note grows adds a verse."
 # MP3.S10: Spirit, Space
 - id: wishes
   affinity: spirit

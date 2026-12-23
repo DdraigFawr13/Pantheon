@@ -18,7 +18,7 @@ from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.ui.cli.app import ledger_lines
-from pantheon.world.schemas import GameData, OwnThing, Skill
+from pantheon.world.schemas import OWN_DOES, GameData, OwnThing, Skill
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, HOUND, WOLF, damage, fight, force, move, of
 from tests.engine.test_own import awake, struck
@@ -102,6 +102,11 @@ class Watcher(Path):
     def drain(self) -> list[Any]:
         said, self.seen = self.seen, []
         return said
+
+
+def test_no_two_paths_share_an_effect_word() -> None:
+    """Each rule is asked about every skill used, so a shared word would set off both."""
+    assert len(set(OWN_DOES)) == len(OWN_DOES)
 
 
 def test_a_path_is_told_of_each_moment_of_a_turn(monkeypatch: pytest.MonkeyPatch, force: Any) -> None:

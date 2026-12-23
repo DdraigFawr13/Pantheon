@@ -31,5 +31,8 @@ overflow: {name: Life past full, one: life past full, max: 3}
 # MP3.S8: Death, Blood
 breath: {name: Breaths, one: breath, max: 3}
 # MP3.S9: Binding, Song
+knot: {name: Knot, one: knot, max: 3}
+note: {name: Held note, one: held note, max: 3}
+oath: {name: Oath kept, one: oath kept, max: 3}
 # MP3.S10: Spirit, Space
 portal: {name: Portals, one: portal, max: 2}

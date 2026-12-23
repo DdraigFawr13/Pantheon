@@ -847,11 +847,18 @@
 - {id: own_cut_deep, affinity: blood, name: Cut Deep, kind: own, params: {does: cut, pay: 8, hits: 1, says: "pay {pay} % HP: +{hits} hit"}, grows: {}}
 - {id: own_hold_the_edge, affinity: blood, name: Hold the Edge, kind: own, params: {does: brink, floor: 10, exchanges: 2, says: "for {exchanges} turns no blow takes you under {floor} % HP"}, grows: {}}
 # MP3.S9: Binding, Song
+- {id: own_tighten_the_knot, affinity: binding, name: Tighten the Knot, kind: own, params: {does: tighten, by: 1, says: "tightens the knot by {by}; with nobody tied, it ties a foe to you first"}, grows: {}}
+- {id: own_snap_the_knot, affinity: binding, name: Snap the Knot, kind: own, params: {does: snap, exchanges: 2, says: "on a tied foe: +1 hit for each time the knot tightened, every tied foe is held for a turn, and the ties end"}, grows: {}}
+- {id: own_swear_an_oath, affinity: binding, name: Swear an Oath, kind: own, params: {does: swear, says: "swear one for the fight: never guard, strike only one foe, or use no mana"}, grows: {}}
+- {id: own_call_in_the_oath, affinity: binding, name: Call In the Oath, kind: own, params: {does: call_in, says: "ends the oath unbroken: +1 hit for each turn it was kept, up to 3"}, grows: {}}
+- {id: own_resounding_chorus, affinity: song, name: Resounding Chorus, kind: own, params: {does: resound, least: 2, others: 1, says: "with {least} verses or more, spends them all: every other foe loses {others}"}, grows: {}}
+- {id: own_hold_the_note, affinity: song, name: Hold the Note, kind: own, params: {does: hold_note, says: "starts a note; it grows each turn you use no skill"}, grows: {}}
+- {id: own_let_it_ring, affinity: song, name: Let It Ring, kind: own, params: {does: ring, says: "ends your note: +1 hit for each time it grew"}, grows: {}}
 # MP3.S10: Spirit, Space
 - {id: own_spirit_circle, affinity: spirit, name: Spirit Circle, kind: own, params: {does: circle, says: "three spirits stay for the fight, and one at a time asks for something"}, grows: {}}
 - {id: own_grant_every_wish, affinity: spirit, name: Grant Every Wish, kind: own, params: {does: every_wish, says: "all three spirits help at once, whatever you did"}, grows: {}}
 - {id: own_leave_your_body, affinity: spirit, name: Leave Your Body, kind: own, params: {does: leave, says: "your spirit steps out, from the next turn"}, grows: {}}
-- {id: own_snap_back, affinity: spirit, name: Snap Back, kind: own, params: {does: snap, heal: 3, most: 4, says: "back in your body: heal {heal} % for each turn you were out, {most} at most"}, grows: {}}
+- {id: own_snap_back, affinity: spirit, name: Snap Back, kind: own, params: {does: snap_back, heal: 3, most: 4, says: "back in your body: heal {heal} % for each turn you were out, {most} at most"}, grows: {}}
 - {id: own_snap_back_2, affinity: spirit, name: Snap Back, kind: slip, params: {blows: 1}, grows: {}}
 - {id: own_open_a_portal, affinity: space, name: Open a Portal, kind: own, params: {does: open, says: "opens 1 portal"}, grows: {}}
 - {id: own_step_through, affinity: space, name: Step Through, kind: own, params: {does: step, hits: 1, says: "uses up a portal: +{hits} hit through any guard, and no blow lands this turn"}, grows: {}}

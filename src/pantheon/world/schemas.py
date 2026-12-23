@@ -263,7 +263,9 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("plant_thought", "spread_thought", "predict"),  # Mind
     *("inhale", "exhale", "hour", "hasten"),  # Death
     *("lend", "collect", "cut", "brink"),  # Blood
-    *("circle", "every_wish", "leave", "snap"),  # Spirit
+    *("tighten", "snap", "swear", "call_in"),  # Binding
+    *("resound", "hold_note", "ring"),  # Song
+    *("circle", "every_wish", "leave", "snap_back"),  # Spirit
     *("open", "step", "push", "near"),  # Space
     *("every", "stop", "mend", "hide", "scatter_marks", "cold_arc", "root", "pack", "dawn", "pin", "haunt", "reap"),  # Joined skills (`engine/own/joined.py`)
 )
