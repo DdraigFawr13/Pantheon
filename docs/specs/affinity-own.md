@@ -108,7 +108,7 @@ What the player reads. C is Common (cost 5), U is Uncommon (cost 8). Strikes and
 | Life + Death | Life for Life | Bolt | Heal 10%. The foe withers for 3 turns. If it falls, heal 10% more. |  | the heal needs the clean hit; withered, 3; the second heal if this attack fells it |
 | Mind + Shadow | Waking Nightmare | Bolt | The foe is too frightened to strike for 2 turns. From hiding, every foe is. |  | frightened, 3, so it misses its next 2 actions; from hiding, every foe, and you are seen |
 | Song + Storm | Storm Song | Ward | Guard, and each verse you hold becomes a charge too. | `charge` | with `verse` running, +1 charge for each verse held, which stay; without it, +1 |
-| Blood + Binding | Swear in Blood | Ward | Pay 8% of your health. For 3 turns, whatever hurts you costs a tied foe 1. |  | with no tied foe it ties the first standing one to you; this exchange and the next 2, a turn in which you lose HP costs every tied foe 1, in place of Shared Pain’s own |
+| Blood + Binding | Swear in Blood | Ward | Pay 10% of your health. For 3 turns, whatever hurts you costs a tied foe 1. |  | with no tied foe it ties the first standing one to you; this exchange and the next 2, a turn in which you lose HP costs every tied foe 1, in place of Shared Pain’s own |
 | Spirit + Death | Wake the Fallen | Ward | A foe that fell gets up for you: it takes the next blow, then strikes for 1. |  | a body (MP2.S11) of 1 blow that strikes the first standing foe for 1 when it goes; refused with no fallen foe or a body already up |
 | Space + Wind | Everywhere at Once | Move | A second move, and a portal opens where you were. | `portal` | a second move; +1 portal, which can take a blow this turn. Refused as a second move |
 | Beast + Growth | Overgrown Beast | Guard | Thorns grow through your hide: whoever strikes you loses 1, and your frenzy stays. | `frenzy` | each foe that struck loses 1; this guard does not cost frenzy |
@@ -116,7 +116,7 @@ What the player reads. C is Common (cost 5), U is Uncommon (cost 8). Strikes and
 | Flame + Life | Rise from the Ashes | Ward | The next time you would fall this fight, you rise with 20% health and every foe burns. |  | once a fight: a blow that would Down you leaves you at 20 % HP, and every standing foe burns, 2. It lasts the fight; refused while up or once used |
 | Light + Spirit | Bright Spirits | Ward | For 2 turns every spirit gets its wish. | `wishes` | this End and the next, all three spirits help whatever you did; who asks stays |
 | Mind + Space | Endless Hallway | Bolt | The foe walks and never arrives: far for 2 turns, and confused when it does. |  | far, by Push Far’s rule, then confused, 2, when it is near again (`after_tick`). Refused while a foe is far |
-| Song + Beast | War Howl | Ward | 2 frenzy at once, and every foe is frightened for a turn. | `frenzy` | +2 frenzy, and this turn does not cost it; every standing foe frightened, 2, under the lock rule |
+| Song + Beast | War Howl | Ward | 2 frenzy at once, and every foe is frightened for a turn. | `frenzy` | +2 frenzy, and this turn does not cost it; every standing foe frightened, 1 (S12; 2 won too often), under the lock rule |
 | Blood + Iron | Iron in the Blood | Strike | Pay 5% of your health and forge an edge and armour at the same time. | `metal` | pay 5 % HP, never the last; all metal goes to `edge` and to `plate`, 8 each |
 | Light + Binding | Sworn Truth | Bolt | A tied foe’s weak spot shows on everyone tied to it. | `weak_spot` | on a tied foe: the weak spot of every tied foe; on any other, its own |
 

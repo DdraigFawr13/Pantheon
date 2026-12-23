@@ -29,6 +29,7 @@ from pantheon.engine.own import (
     growth,
     iron,
     joined,
+    joined_second,
     life,
     light,
     mind,
@@ -98,6 +99,7 @@ AT_END = (
 )  # fmt: skip
 # A joined skill's rule comes just before the path it is nearest to; one that is not here, with the first.
 JOINED_BEFORE: dict[str, str] = {"haunting_tune": "thought"}
+joined.RULES.update(joined_second.RULES)  # MP3.S12
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:

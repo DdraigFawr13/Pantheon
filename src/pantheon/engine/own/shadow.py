@@ -47,7 +47,10 @@ class Hidden(Path):
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if doing(blow.acts, "hide") is not None:  # A joined skill hides you again, whatever it gave away.
             mark(sim, HIDING)
-        if not fight_of(sim.state).own.get(HIDDEN) or not blow.hits or blow.felled:
+        if not fight_of(sim.state).own.get(HIDDEN):
+            return []
+        shown = doing(blow.acts, "nightmare") is not None  # Waking Nightmare shows you to every foe.
+        if not shown and (not blow.hits or blow.felled):
             return []
         mark(sim, SEEN)
         note(sim, HIDDEN, None, tag="You are seen")
