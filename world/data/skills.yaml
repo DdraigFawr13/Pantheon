@@ -1068,6 +1068,11 @@
 - {id: wind_drop, name: Wind Drop, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: wind_catch, fx: "Hit, +1 hit, and every mark you carry lands on the foe, 2 turns", effects: [own_wind_drop]}
 # MP3.S3: Storm, Frost
 # MP3.S4: Growth, Water
+- {id: plant_a_seed, name: Plant a Seed, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and plant your seed; used again, it doubles it", effects: [own_plant_a_seed]}
+- {id: harvest_growth, name: Harvest Growth, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: plant_a_seed, fx: "Hit; takes all the seed has grown: +1 hit for every 2, up to 3, and heal 3 % HP for each", effects: [own_harvest_growth]}
+- {id: feeding_vine, name: Feeding Vine, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and set your vine on the foe", effects: [own_feeding_vine]}
+- {id: strangle, name: Strangle, affinity: growth, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, needs: feeding_vine, fx: "Hit; +1 hit for each time the vine on this foe got stronger", effects: [own_strangle]}
+- {id: recall_the_tide, name: Recall the Tide, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard, and pull all the water back: heal 4 % HP for each", effects: [own_recall_the_tide]}
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life
 # MP3.S7: Light, Mind

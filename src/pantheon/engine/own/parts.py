@@ -38,10 +38,12 @@ class Blow:
 
 @dataclass(frozen=True)
 class Found:
-    """What one scan of an exchange's events saw: the conditions that came off a foe, and who fell."""
+    """What one scan of an exchange's events saw: the conditions that came off a foe, who fell, and the skills
+    used, hit or miss."""
 
     ended: list[tuple[Foe, str]] = field(default_factory=list)
     fell: list[Foe] = field(default_factory=list)
+    used: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
