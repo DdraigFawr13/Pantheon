@@ -75,7 +75,7 @@ OWNK=[
 ('shadow','Hidden','agility',('pinch_of_night','slip_away','unseen_strike'),R((hid,'unseen_strike'),(lambda s:need(s)>1,'slip_away'),'pinch_of_night',ward=('slip_away',))),
 ('spirit','Wishes','resolve',('y_ghost_touch','call_spirits','all_spirits'),R((N(more('_ask')),'call_spirits'),'y_ghost_touch',ward=(('all_spirits'),))),
 ('space','Portals','agility',('rend','open_portal','step_through'),R((A(more('portal'),lambda s:need(s)>1),'step_through'),(less('portal',1),'open_portal'),'rend',ward=('open_portal',))),
-('binding','Ties','intellect',('crossed_stars','tie_two','pull_tight','debt_ward'),R((N(tied),'tie_two'),(lambda s:need(s)>1,'pull_tight'),'crossed_stars','pull_tight',ward=('debt_ward',))),
+('binding','Knot','intellect',('crossed_stars','tie_two','tighten','snap_knot'),R((lambda s:C(s,'knot')>=1 and tied(s) and 1+C(s,'knot')>=need(s),'snap_knot'),(A(N(tied),crowd),'tie_two'),(A(N(tied),lambda s:need(s)>1),'tighten'),(lambda s:tied(s) and C(s,'knot')>=3,'snap_knot'),'crossed_stars','tie_two',ward=('tighten',))),
 ]
 
 CH={k[0] for k in OWNK}

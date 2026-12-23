@@ -258,12 +258,19 @@ def pair_ends(data: GameData, pair: str | None) -> str | None:
 
 
 def apply_condition(
-    sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str | None = None, second: bool = False
+    sim: Simulation,
+    foe: Foe,
+    condition: str,
+    exchanges: int,
+    tag: str | None = None,
+    second: bool = False,
+    tied: bool = False,
 ) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
 
     `tag` is a signature's short words (`engine/effects.py`); the Ledger shows it instead of the plain line.
-    `second` is Two Rivers' other mark, which lands once a fight (D-197).
+    `second` is Two Rivers' other mark, which lands once a fight (D-197). `tied` came through a tie from a
+    foe that has it, for the same span, so nothing lengthens it again (MP2.S8).
 
     A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules).
     """
@@ -273,9 +280,10 @@ def apply_condition(
     if condition == HELD and foe.id in fight.held_last:
         sim.emit("condition_resisted", where)
         return f"{foe.name} shakes off the hold."
-    if talents.kind(sim.state, sim.rules.data) == "lingering":
+    if talents.kind(sim.state, sim.rules.data) == "lingering" and not tied:
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
+    more |= {"tied": True} if tied else {}
     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
     known = sim.rules.data.condition_of(condition)
     return f"{foe.name} is {known.name if known else condition}."

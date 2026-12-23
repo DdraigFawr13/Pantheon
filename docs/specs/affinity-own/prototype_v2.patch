@@ -140,10 +140,10 @@ index 4e4b607..630df4a 100644
 +- {id: own_sd, affinity: shadow, name: Door, kind: ignore_guard, params: {}, grows: {}}
 +- {id: own_through, affinity: space, name: Through, kind: ignore_guard, params: {}, grows: {}}
 diff --git a/world/data/skills.yaml b/world/data/skills.yaml
-index 44925c0..9ab29ed 100644
+index 44925c0..b646798 100644
 --- a/world/data/skills.yaml
 +++ b/world/data/skills.yaml
-@@ -1008,3 +1008,73 @@
+@@ -1008,3 +1008,75 @@
  - {id: hold_your_breath, name: Hold Your Breath, affinity: death, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and go cold: +25 defence, −5 attack, and nothing heals you. Used again, it ends", effects: [own_hold_your_breath]}
  - {id: strike_up, name: Strike Up, affinity: song, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and strike up a tune that builds: the March is +5 attack, and 5 more each turn, to 15; the Refrain is the same for defence, to 20. Turning keeps the climb", effects: [own_strike_up]}
  - {id: go_light, name: Go Light, affinity: space, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and change your weight: Light is +15 defence, −10 attack and a sure escape; Heavy is +5 attack, and whoever strikes you falls, 2 turns", effects: [own_go_light]}
@@ -217,3 +217,5 @@ index 44925c0..9ab29ed 100644
 +- {id: tie_two, name: Tie Two P, affinity: binding, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
 +- {id: pull_tight, name: Pull Tight P, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
 +- {id: sky_down2, name: Sky Down2 P, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}
++- {id: tighten, name: Tighten P, affinity: binding, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 0, fx: proto, effects: []}
++- {id: snap_knot, name: Snap P, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 0, fx: proto, effects: []}

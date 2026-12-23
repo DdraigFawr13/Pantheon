@@ -724,3 +724,21 @@
 - {id: own_overfull, affinity: life, name: Overheal, kind: shell, params: {overheal: 1, to: 20}, grows: {}}
 - {id: own_gather_bones, affinity: death, name: Gather Bones, kind: shell, params: {percent: 8, to: 24, fallen: 8}, grows: {}}
 - {id: own_rattle, affinity: death, name: Throw Bones, kind: shed, params: {hits: 2}, grows: {}}
+# MP2.S8 (D-198): answering a move, and tied foes. An `answer` meets the first blow of its `intent` (or any) this turn: it
+# lands on nothing and that foe loses the `hits`. A `foresee` shows each foe's next `intents` moves. A `tie` ties the foe
+# that was hit to the next ones, `foes` in all, for the fight, and says what passes between them (`shares`).
+- {id: own_interrupt, affinity: storm, name: Interrupt, kind: condition, params: {condition: held, exchanges: 2, when: {foe_intent: heavy}}, grows: {}}
+- {id: own_counter_shock, affinity: storm, name: Counter Shock, kind: extra_hit, params: {hits: 2, when: {foe_intent: heavy}}, grows: {}}
+- {id: own_heavy_parry, affinity: light, name: Heavy Parry, kind: answer, params: {intent: heavy, hits: 1}, grows: {}}
+- {id: own_perfect_parry, affinity: light, name: Perfect Parry, kind: answer, params: {intent: any, hits: 2}, grows: {}}
+- {id: own_read_the_guard, affinity: mind, name: Read the Guard, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_read_the_guard_2, affinity: mind, name: Read the Guard, kind: extra_hit, params: {hits: 1, when: {target_guarding: true}}, grows: {}}
+- {id: own_think_ahead, affinity: mind, name: Think Ahead, kind: foresee, params: {intents: 2}, grows: {}}
+- {id: own_tie_together, affinity: binding, name: Tie Together, kind: tie, params: {foes: 2, shares: hits}, grows: {}}
+- {id: own_tie_them_all, affinity: binding, name: Tie Them All, kind: tie, params: {foes: 3, shares: hits}, grows: {}}
+- {id: own_link_minds, affinity: mind, name: Link Minds, kind: tie, params: {foes: 2, shares: conditions}, grows: {}}
+- {id: own_link_all_minds, affinity: mind, name: Link All Minds, kind: tie, params: {foes: 3, shares: conditions}, grows: {}}
+- {id: own_link_all_minds_2, affinity: mind, name: Link All Minds, kind: condition, params: {condition: shaken, exchanges: 2}, grows: {}}
+- {id: own_blood_link, affinity: blood, name: Blood Link, kind: tie, params: {foes: 2, shares: bleeding}, grows: {}}
+- {id: own_blood_link_2, affinity: blood, name: Blood Link, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
+- {id: own_strike_the_link, affinity: blood, name: Strike the Link, kind: extra_hit, params: {hits: 1, when: {target_tied: true}}, grows: {}}

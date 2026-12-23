@@ -331,8 +331,8 @@ def settal(t):
 # V2 (owner, 2026-12-23: height was dumb): ten affinities redrawn. State still lives in fight.counts. ------------
 NEW={'flame':('stoke','heat_burst2'),'frost':('deep_chill','cold_wave'),'tide':('undertow','floodmark'),'iron':('forge_blade','forge_armour'),
  'growth':('plant_seed','harvest2'),'light':('reveal_weak','read_blow'),'shadow':('slip_away','unseen_strike'),'spirit':('call_spirits','all_spirits'),
- 'space':('open_portal','step_through'),'binding':('tie_two','pull_tight'),'wind':('sky_down2',)}
-MAX.update(fire=3,metal=3,edge=18,plate=18,seed=8,portal=2,mom=3,wtr=3,hidden=1)
+ 'space':('open_portal','step_through'),'binding':('tighten','snap_knot'),'wind':('sky_down2',)}
+MAX.update(fire=3,metal=3,edge=18,plate=18,seed=8,portal=2,mom=3,wtr=3,hidden=1,knot=3)
 on=lambda st,a:any(s in st.usable_skills for s in NEW[a]) and (a!='tide' or 'undertow' in st.usable_skills)
 _o_attack,_o_def,_o_extra,_o_clean,_o_cast,_o_block,_o_end,_o_start=attack,defence,extra,clean,cast,block,end,started
 cold=lambda f,x:G(f,'_c:'+x.id)
@@ -349,6 +349,7 @@ def attack(state):
 def defence(f):
     n=_o_def(f)+G(f,'plate')+5*G(f,'wtr')+10*G(f,'mom')
     if f.standing: n+=round(10*sum(cold(f,x) for x in f.standing)/len(f.standing))
+    n+=10*G(f,'knot') if any(G(f,'_t:'+x.id) for x in f.standing) else 0
     return n+(15 if G(f,'hidden') else 0)
 def extra(sim,foe,skill,base):
     s=sim.state; f=s.fight; n=_o_extra(sim,foe,skill,base); i=skill.id if skill else ''
@@ -359,7 +360,7 @@ def extra(sim,foe,skill,base):
     need=max(0,foe.hits_left-base)
     if i=='floodmark' and on(s,'tide'): k=min(G(f,'wtr'),need); put(sim,'wtr',0); n+=k
     if i=='harvest2': k=min(3,G(f,'seed')//2,need); heal(sim,2*G(f,'seed'),'harvest'); put(sim,'seed',0); n+=k
-    if i=='pull_tight' and G(f,'_t:'+foe.id): n+=1
+    if i=='snap_knot' and G(f,'_t:'+foe.id): put(sim,'_snap',1); n+=min(G(f,'knot'),need); put(sim,'knot',0)
     if i=='heat_burst2' and G(f,'fire')>=2: n+=1
     if i=='sky_down2' and G(f,'mom'): n+=1
     if i=='step_through' and G(f,'portal'): add(sim,'portal',-1); put(sim,'_dodge',1); n+=1
@@ -393,10 +394,11 @@ def clean(sim,foe,skill):
         if i=='tie_two' : tie(sim,foe)
         elif G(f,'_t:'+foe.id):
             for x in others:
-                if G(f,'_t:'+x.id): d+=ends_hit(sim,x); break
-        if i=='pull_tight':
+                if G(f,'_t:'+x.id): d+=ends_hit(sim,x); add(sim,'knot',1); break
+        if G(f,'_snap'):
+            put(sim,'_snap',0)
             for x in f.standing:
-                if G(f,'_t:'+x.id): ac(sim,x,'held',1)
+                if G(f,'_t:'+x.id): ac(sim,x,'held',1); put(sim,'_t:'+x.id,0)
     if i=='sky_down2' and G(f,'mom'):
         put(sim,'mom',0)
         for x in f.standing: ac(sim,x,'prone',2)
@@ -405,6 +407,9 @@ def cast(sim,skill,hitters):
     _o_cast(sim,skill,hitters); s=sim.state; f=s.fight; i=skill.id
     if i=='undertow': n=3-G(f,'wtr'); put(sim,'wtr',3); heal(sim,4*n,'undertow')
     if i=='forge_armour': add(sim,'plate',6*G(f,'metal')); put(sim,'metal',0)
+    if i=='tighten' and f.standing:
+        if not any(G(f,'_t:'+x.id) for x in f.standing): put(sim,'_t:'+f.standing[0].id,2)
+        add(sim,'knot',1)
     if i=='read_blow': put(sim,'_see',1)
     if i=='slip_away': put(sim,'hidden',1)
     if i=='call_spirits' and not G(f,'_ask'): put(sim,'_ask',1)
@@ -437,7 +442,7 @@ def end(sim,move,skill,damage,hitters,dropped):
     if G(f,'_see'): put(sim,'_see',0); put(sim,'_dodge',1)
     if on(s,'binding') and damage:
         for x in list(f.standing):
-            if G(f,'_t:'+x.id)==2: d+=ends_hit(sim,x)
+            if G(f,'_t:'+x.id)==2: d+=ends_hit(sim,x); add(sim,'knot',1)
     if on(s,'wind'):
         fl=any(e.name=='Leave the Ground' and e.left>0 for e in f.self_effects)
         if move=='guard' and not fl: put(sim,'mom',0)

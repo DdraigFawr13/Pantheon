@@ -431,6 +431,16 @@ class Shell(BaseModel):
     felled: int = 0  # Foes already down when it was last counted, so each one feeds it once.
 
 
+class Tie(BaseModel):
+    """Foes tied to each other for the fight (MP2.S8, D-198). One at a time."""
+
+    effect: str
+    name: str
+    shares: str  # hits, conditions or bleeding.
+    foes: list[str]  # Their ids, the one that was struck first.
+    passed: int = 0  # The exchange in which a hit last went through it: one an exchange.
+
+
 class RiftRun(BaseModel):
     """Where the character is inside a rift (D-116): the floor, and whether a fight there was won."""
 
@@ -531,6 +541,7 @@ class Fight(BaseModel):
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
+    tie: Tie | None = None  # Foes that share what befalls them (MP2.S8).
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
 
     @property
@@ -1250,6 +1261,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "foe_hit":
             assert state.fight is not None
             next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left -= payload["hits"]
+            if payload.get("source") == "tie" and state.fight.tie is not None:
+                state.fight.tie.passed = state.fight.exchange
         case "foe_settled":
             assert state.fight is not None
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])
@@ -1342,6 +1355,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "shell_changed":
             assert state.fight is not None
             state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
+        case "tie_changed":
+            assert state.fight is not None
+            state.fight.tie = Tie(**payload["tie"])
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
