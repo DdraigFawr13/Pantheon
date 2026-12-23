@@ -611,6 +611,15 @@ class Session:
             return sim.state
         return state
 
+    def refresh_offer(self) -> None:
+        """Draw an open Talent offer again when an older draw made it, before a screen shows it (D-197)."""
+        tid = self.db.latest_timeline()
+        if tid is None or self.pending_path.exists():
+            return
+        state = self.db.load_state(tid)
+        if talents.stale(state) and state.created and not state.retired and not state.dead:
+            self.make_offers(state)
+
     def begin(
         self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
     ) -> None:
@@ -2589,6 +2598,7 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
 def _dispatch(session: Session, args: argparse.Namespace) -> None:
     match args.step:
         case "start" | "status":
+            session.refresh_offer()
             session.status()
         case "prompt":
             session.prompt()
@@ -2657,6 +2667,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             for line in hook_lines(session.state()):
                 session.console.print(line)
         case "screen":
+            session.refresh_offer()
             session.write_screen(Path(args.file))
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":

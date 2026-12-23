@@ -128,8 +128,10 @@ def test_d153_new_talents_batch_spreads_offers() -> None:
     """D-153: 22 more Talents on existing rule kinds; across 40 characters no Talent fills half the offers."""
     from pantheon.engine import talents
 
-    assert DATA.talents is not None and len(DATA.talents.talents) == 52  # 42 after D-153, 52 after D-156
-    batch = {"iron_thrift", "unbowed", "hard_breath", "folded_step", "storm_choir", "blood_price"}
+    assert (
+        DATA.talents is not None and len(DATA.talents.talents) == 61
+    )  # 52 after D-156, 9 more in D-197's first batch
+    batch = {"unbowed", "hard_breath", "folded_step", "storm_choir", "blood_price"}
     assert batch <= {t.id for t in DATA.talents.talents}
     seen: Counter[str] = Counter()
     for seed in range(1, 41):

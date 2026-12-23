@@ -7,7 +7,7 @@ fixtures. Outcomes are forced where a move rolls, so each rule is tested, not th
 from dataclasses import replace
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import talent_draw, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_class, choose_profession, create_character
 from pantheon.engine.progression import level_up
@@ -102,18 +102,23 @@ def test_d156_ten_talents_on_five_new_kinds_each_with_growth() -> None:
     assert not set(NEW) & set(data.talents.featured_kinds)  # Not first-pick kinds (veto default).
 
 
+def _fits(sim: Simulation, talent_id: str) -> bool:
+    chosen = RULES.data.talent_of(talent_id)
+    assert chosen is not None
+    return talent_draw.fits(sim.state, RULES.data, chosen)
+
+
 def test_d156_a_tied_talent_fits_only_its_affinities() -> None:
     sim = _character()
     sim.state.affinities = {"stone": 1}
-    data = RULES.data
-    assert talents.fits(sim.state, data, "rolling_stone")
-    assert talents.fits(sim.state, data, "follow_through")
-    assert talents.fits(sim.state, data, "iron_answer")  # Iron or Stone.
+    assert _fits(sim, "rolling_stone")
+    assert _fits(sim, "follow_through")
+    assert _fits(sim, "iron_answer")  # Iron or Stone.
     sim.state.affinities = {"flame": 1}
-    assert not talents.fits(sim.state, data, "iron_answer")
-    assert not talents.fits(sim.state, data, "rolling_stone")
-    assert not talents.fits(sim.state, data, "green_thumb")
-    assert talents.fits(sim.state, data, "sure_hands")
+    assert not _fits(sim, "iron_answer")
+    assert not _fits(sim, "rolling_stone")
+    assert not _fits(sim, "green_thumb")
+    assert _fits(sim, "sure_hands")
 
 
 def test_d156_rules_read_as_the_form_said() -> None:

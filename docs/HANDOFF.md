@@ -12,12 +12,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-23 **MT.S1 Talents that do something, part 1** (D-197, spec `docs/specs/talents-rework.md`): a new offer (one for fights, one for outside, one of any sort, all of them usable), 10 plain Talents reworked, 9 new gifts, and an unpicked offer drawn again. `engine/talent_draw.py`, tests `tests/engine/test_talents_d197.py`. Rules 2026.12.81. Left: the table thread updates to `main` and rereads the narrator prompt.
 - 2026-12-23 **Old saves can be deleted and brought back** (D-192, PR #192): a Delete button beside each run on the Table page and a Deleted saves list; `scripts/saves.sh delete|restore --run <name>`. Left: the table thread updates to `main`, rereads the play skill and republishes the page.
-- 2026-12-23 **Narrator suite run on round 2's first features** (D-195): four new scenes (`parley`, `spells`, `oathbell`, `kin`), twelve in all, each played once. 10 of 10 rows pass, 0 judged faults in 42, prompt unchanged. Report, gaps and cost (3.8 million tokens): `docs/playtests/eval-2026-12-23.md`.
-- 2026-12-23 **Old stats in a new run fixed** (D-191, owner's report): the Table page clears the last character when another run comes into view or a new one is being set up. Page only (`docs/play/pantheon-table.html`). Left: the table thread updates to `main` and republishes the page.
 
 ## Next
 
+0. **MT Talents** (D-197, approved 2026-12-23): S2 the fight Talents, tested in the balance simulator; then S3 the affinity and coin ones. Growth gets its own round before a character nears Tier 2.
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP play types for Spirit, Water and Frost** (spec `docs/specs/play-types.md` approved 2026-12-22, D-180, PR #171): 20 skills, three new rules. S1 the count and Frost, S2 stances with Water and Spirit, S3 uses outside fights; all merged. Closed 2026-12-23 (close-out: not tedious; audit at phase end). The other 16 affinities wait until the owner has played these.
 0. **M4 Branching structure** (spec `docs/specs/branching.md` approved 2026-12-14, D-135, PR #120): S1 to S6 built (D-143 to D-148). M4 closed 2026-12-14 (close-out: not tedious; audit at phase end). Arc beats live in `world/arcs/`, kept from the owner like sealed canon.

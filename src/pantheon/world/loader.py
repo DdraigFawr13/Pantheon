@@ -17,7 +17,17 @@ from pantheon.world.companions import StoryError, load_companions, people_proble
 from pantheon.world.feats import FeatError, load_feats
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
-from pantheon.world.schemas import EFFECT_WHEN, FORMS, RIDER_ADDS, Effect, Flag, FlagRegistry, GameData, Stat
+from pantheon.world.schemas import (
+    ANY_PURPOSE,
+    EFFECT_WHEN,
+    FORMS,
+    RIDER_ADDS,
+    Effect,
+    Flag,
+    FlagRegistry,
+    GameData,
+    Stat,
+)
 from pantheon.world.yamlio import read_yaml
 
 
@@ -609,7 +619,7 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
         if pays_from is not None and pays_from != "stamina":
             problems.append(f"talent {talent.id}: Iron Breath pays from stamina (D-084)")
         purpose = talent.params.get("purpose")
-        if purpose is not None and data.purpose_of(str(purpose)) is None:
+        if purpose not in (None, ANY_PURPOSE) and data.purpose_of(str(purpose)) is None:
             problems.append(f"talent {talent.id}: unknown purpose {purpose}")
         if talent.kind not in data.talents.growth:
             problems.append(f"talent {talent.id}: no growth for {talent.kind}")
