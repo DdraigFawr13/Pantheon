@@ -377,3 +377,28 @@ def test_d188_the_page_draws_the_reasons_the_feed_sends() -> None:
     assert "markOdds(story, s.odds || [])" in html  # An older feed has no `odds`.
     assert "if (s.preview.for || s.preview.against) preview.append(whyLines(s.preview))" in html
     assert 'b.setAttribute("aria-expanded", "false")' in html
+
+
+def _page_function(html: str, name: str) -> str:
+    start = html.index(f"  function {name}(")
+    return html[start : html.index("\n  }\n", start)]
+
+
+def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
+    """D-191: a run coming into view, or a new character's setup, shows nothing of the last character."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    clear = _page_function(html, "clearCharacter")
+    boxes = ["name", "bars", "tabs", "tab-character", "tab-journal", "story", "choices", "ledger"]
+    boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week"]
+    assert [b for b in boxes if f'"{b}"' not in clear] == []
+    watch = _page_function(html, "watchScreen")  # Before the new run's screen is asked for.
+    assert watch.index("clearCharacter(); clearCreate();") < watch.index("onSnapshot(")
+    setup = html[html.index("if (!s.created) {") : html.index("renderCreate(s.setup")]
+    assert "clearCharacter();" in setup and 'showTab("story");' in setup
+
+
+def test_d191_each_new_run_gets_its_own_empty_form() -> None:
+    """D-191: the form kept the last new run's name and list of past characters."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "delete box.dataset.ready" in html[html.index("function clearCreate()") :].split("\n", 1)[0]
+    assert 'clearCreate(); $("tabs").hidden = false;' in _page_function(html, "render")

@@ -529,6 +529,26 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     sentAt = kept.version; sentMsg = kept.msg; sentLabel = kept.label || "";
   }
 
+  // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
+  // sheet, journal or moves: while its screen is on the way, and while the new character is being made.
+  function clearCharacter() {
+    $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("tabs").hidden = true;
+    // The Codex is built once and refilled on every screen, so it is only out of sight here.
+    ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
+    ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "ledgerbox"].forEach((id) => {
+      const box = $(id); box.hidden = true;
+      if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
+    });
+    namingBox.hidden = true; namingBox.replaceChildren(); $("sent").after(namingBox); // It may sit on the Character tab (D-157).
+    delete $("earlier").dataset.key; delete $("roll").dataset.key;
+    $("actions").hidden = true; $("own").hidden = true; delete $("own").dataset.sentHid;
+    picks = {}; weekOpen = false; weekPicks = []; weekFor = {}; momentOn = null;
+    ["character", "journal", "codex"].forEach((t) => { $("tab-" + t).hidden = true; }); // The chosen tab is kept for the next screen.
+    $("tab-story").style.display = "grid";
+  }
+  // The new-character form keeps what was typed until its character exists or another run comes into view.
+  function clearCreate() { const box = $("create"); box.hidden = true; box.replaceChildren(); delete box.dataset.ready; }
+
   function render() {
     const s = screen;
     if (!s) return;
@@ -538,14 +558,16 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else if (s.retired) { note.append(el("strong", null, "Retired"), document.createTextNode(`${s.name}'s story has ended. To pick it up again, open Settings on the Character tab.`)); }
     note.hidden = !s.note && !s.retired;
     if (!s.created) {
-      $("tabs").hidden = true; $("tab-story").style.display = "none";
+      clearCharacter();
+      showTab("story"); // The opening is read there, whichever tab the last character was on.
+      $("tab-story").style.display = "none";
       $("meta").textContent = "A new life";
       renderCreate(s.setup || { peoples: [], origins: [], stats: [], stat_array: [], flaws: [] });
       if (sentAt !== null && s.version !== sentAt) sentAt = null;
       status();
       return;
     }
-    $("create").hidden = true; $("tabs").hidden = false;
+    clearCreate(); $("tabs").hidden = false;
     renderCharacter(s); renderJournal(s); renderGear(s); renderCodex(s); showTab(tab);
     $("name").textContent = s.name || "Pantheon";
     const meta = $("meta"); meta.replaceChildren();
@@ -1681,13 +1703,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // One subscription at a time: a switch drops the old run's screen before it shows the new one.
   function watchScreen(path) {
     if (typeof stopScreen === "function") stopScreen();
-    screenPath = path; screen = null; sentAt = null; momentOn = null;
-    $("leftoff").hidden = true;
+    screenPath = path; screen = null; sentAt = null;
+    clearCharacter(); clearCreate();
+    $("note").hidden = true; $("meta").textContent = "Loading this run…";
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     stopScreen = database.doc(path).onSnapshot((snap) => {
       if (path !== screenPath) return;
       if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
-      else { $("name").textContent = "Pantheon"; $("meta").textContent = "This run has no scene on the page yet."; status(); }
+      else { $("meta").textContent = "Not on the page yet"; $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
     }, () => status("Lost the connection to the game. Reload the page."));
   }
 

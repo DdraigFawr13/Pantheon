@@ -190,4 +190,7 @@ def test_mf_s2_the_page_shows_the_card_after_a_break_and_first_on_the_journal() 
     ):
         assert wait in hide  # It never sits above something that needs an answer now.
     watch = html[html.index("function watchScreen(path)") :]
-    assert watch.index('$("leftoff").hidden = true;') < watch.index("onSnapshot")  # A run switch clears it.
+    assert watch.index("clearCharacter();") < watch.index("onSnapshot")  # A run switch clears it (D-191).
+    clear = html[html.index("function clearCharacter()") : html.index("function clearCreate()")]
+    boxes = clear[clear.index('["leftoff"') :]
+    assert "const box = $(id); box.hidden = true;" in boxes and "box.replaceChildren()" in boxes
