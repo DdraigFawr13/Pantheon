@@ -24,7 +24,9 @@ ROUTINE = {**HARD, "difficulty": "routine", "stakes": "a slip"}
 BAD_STANDING = {"entity": "kaul", "kind": "enormous", "direction": "+", "reason": "seen"}
 BAD_PROSE = "Wren counted 12 coins in the dark."  # A number the engine never returned (NAR-04).
 _NOTICE = re.compile(r"\*\*\*.*?\*\*\*")
-_ODDS = re.compile(r"\((?:\w+ (?:unlikely|possible|likely|certain|no chance)|no roll)\)")  # D-080 (18)
+_ODDS = re.compile(
+    r"\((?:\w+ (?:unlikely|possible|fair|likely|certain|no chance)|no roll)\)"
+)  # D-080 (18), D-188
 _SCENES = itertools.cycle(
     (
         "The rail was wet, and the wind off the ford pulled at her coat.",

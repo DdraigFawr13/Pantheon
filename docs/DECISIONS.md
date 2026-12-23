@@ -1191,6 +1191,16 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** the full run with coverage had grown to 234 s against a 60 s budget. Building the shared canon once cut it to 125 s in one process (PR #181), and no single slow test was left to blame.
 - **Measured** (cloud container, 4 cores, 2,520 tests, coverage 96.06 % each time): 57 s on Python 3.13, 34 s on 3.14.
 
+## D-188 MF2.S1: see why your odds are what they are (milestone MF2)
+
+- **Status:** Accepted (owner, 2026-12-23: rounds `questions-odds-1` and `mockup-approval-odds-1` answered, every recommendation taken, the mock-up approved). Built in PR #186, RULES_VERSION 2026.12.79. Mock-up https://claude.ai/artifact/F9awKRTFtqJCzgzaSC4kAt (`mockups/odds.html`).
+- **Decision:** (1) Two lines beside the odds, "For you" and "Against you", at most three reasons each, the biggest first. (2) In a scene the player taps the odds; the preview card always shows them; a fight move shows them only when it has any. (3) A reason's size is a word: "a little" under 10, no tag from 10 to 14, "a lot" from 15; under 3 it is left out; the line after a roll says the same instead of numbers. (4) A fifth odds word, "fair", for 50 to 64; this amends D-080 (18). (5) With nothing helping, the card says "nothing yet". (6) A tier the player can already see (a foe in a fight, a Trial, someone under People) is named; any other tier difference says only "harder than it looks" or "easier than it looks".
+- **How it is built:** `check_terms` (`engine/tools.py`) is the one reading of a stored check; the odds and `reasons` (`engine/preview.py`) both take it, so the named parts add up to the chance (tested for plain checks, asks, casts, weaves, fights, leads, a rested roll and an Overcome Condition). The reasons are worked out when shown, never stored; the event `odds_shown` keeps only which suggestions a scene gave odds for, so a scene from an older save has odds without a tap.
+- **Assumed (2026-12-23):** (a) The risk of a backlash or an Injury keeps the four old words, since a "fair" risk reads as good news. (b) What never rolls gets one fixed line (a step, a sure flight, running from a grudge, an Odd Gift). (c) A person's tier counts as seen only while it is the tier the check uses. (d) An approach that closed after the scene says "No longer open to you". (e) A Routine check outside a fight still rolls at once, with no card. (f) Odds the tier gap has settled name only that gap. (g) Two bonuses of one trait count as one reason. (h) A plain check suggested during a fight has an unseen tier; only a fight move's is a foe's.
+- **For MF2.S5:** its edge joins as one more named bonus in `_named_bonuses`.
+- **Measured** (17 rolls in the saves `main` and `ashes`): 16 fall in "possible". Split at 50, 6 stay and 10 become "fair".
+- **Why:** both blind playtests prepared and saw the same word (D-185).
+
 ## D-190 MF2.S3: a vow can be finished early
 
 - **Status:** (1) to (4) Accepted (owner, 2026-12-23: both recommended answers on round `questions-vow-early-1`, no default vetoed; form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). (5) Assumed in the build. RULES_VERSION 2026.12.78. Amends D-177 (2), (3) and (8); spec `docs/specs/vows.md`, "Finishing early".

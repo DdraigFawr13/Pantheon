@@ -75,6 +75,8 @@ from pantheon.engine.preview import (
     lock,
     needs_preview,
     preview_text,
+    reason_lines,
+    reasons,
     settle,
     stamp_odds,
     strip_markers,
@@ -981,6 +983,8 @@ class Session:
             narration = strip_markers(pending.narration)
         else:
             narration, shown = self.stamp_odds(pending.narration, run.sim.state)
+            if shown:  # So the page can say why, long after this step (D-188).
+                run.sim.emit("odds_shown", {"actions": shown})
         if pending.narration is None or not run.sim.suggested:
             wayback.ensure(run.sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
@@ -1152,6 +1156,9 @@ class Session:
             return
         stakes = pending.preview.get("stakes")
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
+        assert self.world.data is not None
+        for line in reason_lines(state, self.world.data, pending.preview):
+            self.console.print(f"  {escape(line)}")
         if stakes:
             self.console.print(f"  At stake: {escape(str(stakes))}. Nothing has been rolled yet.")
 
@@ -1194,9 +1201,15 @@ class Session:
         assert self.world.data is not None
         price = breaking_price(self.world.data, pending.breaks) if pending.breaks else ""
         if pending.preview is None:
-            return {"text": price, "stakes": ""}
+            return {"text": price, "stakes": "", "for": "", "against": ""}
         text = self.preview_text(state, pending.preview)
-        return {"text": f"{price}. {text}" if price else text, "stakes": pending.preview.get("stakes", "")}
+        why = reasons(state, self.world.data, pending.preview)
+        return {
+            "text": f"{price}. {text}" if price else text,
+            "stakes": pending.preview.get("stakes", ""),
+            "for": why.for_you,
+            "against": why.against,
+        }
 
     def reroll(self) -> None:
         """Fair Wager: roll the failed check again before any prose (D-059). The new outcome binds."""
@@ -1415,6 +1428,9 @@ class Session:
                 odds = odds_text(state, self.world, action)
                 tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
                 out(f"  {number}. {tag}{escape(action.label)}{menu_price(self.world, action)}")
+                if action.check is not None and self.world.data is not None:
+                    for line in reason_lines(state, self.world.data, action.check, bare=False):
+                        out(f"     {escape(line)}")
         offers = offer_choices(state, self.world)
         terms = offer_terms(state, self.world)
         for oath_id, day in state.offered_on.items():
@@ -1696,6 +1712,9 @@ class Session:
                     "label": action.label,
                     "tag": action.tag.upper() if action.tag else "",
                     "odds": odds,
+                    "why": reason_lines(state, self.world.data, action.check, bare=False)
+                    if action.check is not None
+                    else [],
                     "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
                     "rule": move_rule(state, self.world.data, action.check),
                     "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
@@ -1821,6 +1840,7 @@ class Session:
             "version": self.screen_version(tid, len(logged)),
             "in_progress": self.pending_path.exists(),
             "preview": self.screen_preview(),
+            "odds": phone.shown_odds(prose, state, data),
             "date": format_date(date_of(state.day)),
             "name": state.name,
             "people": state.people,
@@ -1906,7 +1926,12 @@ class Session:
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
             "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
-            "known_weaves": known_weave_rows(state, data) if affinity.on(state) else [],
+            "known_weaves": [
+                {**row, "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)}
+                if row["odds"]
+                else row
+                for row in (known_weave_rows(state, data) if affinity.on(state) else [])
+            ],
         }
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:

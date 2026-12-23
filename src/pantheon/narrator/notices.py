@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import ODDS_BANDS, odds_band, shown_chance
+from pantheon.engine.checks import ODDS_BANDS, odds_band, reason_words, shown_chance
 from pantheon.engine.state import STATS, EventRecord
 
 CHECK_MARKER = "<<CHECK>>"
@@ -32,8 +32,10 @@ def check_notice(payload: dict[str, Any]) -> str:
         band = "certain" if payload["outcome"] != "failure" else "no chance"
         return f"***{stat} check: {band}, {outcome}, decided by the tier gap***"
     band = odds_band(shown_chance(int(payload["chance"])))  # The band and outcome, not the roll (D-080).
-    extra = "".join(f", {name} {amount:+d}" for name, amount in payload.get("bonuses", []))
-    return f"***{stat} check{extra}: {band}, {outcome}***"
+    named = [(name, amount) for name, amount in payload.get("bonuses", [])]
+    sides = (("for you", reason_words(named, helps=True)), ("against you", reason_words(named, helps=False)))
+    why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).
+    return f"***{stat} check: {band}, {outcome}{f' ({why})' if why else ''}***"
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:

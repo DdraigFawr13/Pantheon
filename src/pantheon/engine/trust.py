@@ -129,7 +129,7 @@ def ask_bonus(state: GameState, name: str | None) -> list[tuple[str, int]]:
         return []
     person = known(state, name)
     amount = ASK_BONUS[person.disposition]
-    return [(f"{person.name}, {person.disposition}", amount)] if amount else []
+    return [(f"{person.name} is {person.disposition}", amount)] if amount else []
 
 
 def check_persuade(state: GameState, person: Npc) -> None:

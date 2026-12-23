@@ -171,7 +171,7 @@ def test_mf_s5_how_they_see_you_changes_the_odds_of_asking(word: str, amount: in
     call(sim, "request_check", **ASK)
     rolled = next(p for name, p in sim.events if name == "check_resolved")
     assert rolled["chance"] == asked  # The preview is the roll (GAME-02).
-    assert rolled.get("bonuses", []) == ([[f"Tam, {word}", amount]] if amount else [])
+    assert rolled.get("bonuses", []) == ([[f"Tam is {word}", amount]] if amount else [])
 
 
 def test_mf_s5_asking_a_stranger_is_refused() -> None:

@@ -36,7 +36,7 @@ from pantheon.engine import (
 )
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
-from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, odds_band, resolve_check
+from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check, risk_band
 from pantheon.engine.combat import foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -63,7 +63,7 @@ from pantheon.engine.oaths import (
     swear,
 )
 from pantheon.engine.paths import choose_path, path_name, path_style
-from pantheon.engine.preview import chance, preview_text
+from pantheon.engine.preview import chance, preview_text, reason_lines
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
@@ -677,7 +677,7 @@ def _backlash_line(p: dict[str, Any], data: GameData | None) -> str:
     if p.get("source") == "weave":  # A weave's light risk (MA.S4): no overspend, never an Injury.
         head = f"[bold]Backlash[/bold] from the weave on {name}"
     else:
-        odds = f"{p['percent']}% over, Injury risk {odds_band(p['chance'])}"  # Odds as words (D-080 (18)).
+        odds = f"{p['percent']}% over, Injury risk {risk_band(p['chance'])}"  # Odds as words (D-080 (18)).
         head = f"[bold]Backlash[/bold] from {name} ({odds})"
     if p["row"] == "none":
         return f"{head}: no harm done"
@@ -1141,7 +1141,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
                 )
             case "overspend_rolled":
-                lines.append(f"Overspent {skill(p['skill'])}: Injury risk {odds_band(p['chance'])}")
+                lines.append(f"Overspent {skill(p['skill'])}: Injury risk {risk_band(p['chance'])}")
             case "backlash_rolled":
                 lines.append(_backlash_line(p, data))
             case "weave_cast":  # MA.S4: the changes woven into this one use.
@@ -1441,6 +1441,9 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
         odds = odds_text(state, world, action)
         tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
         console.print(f"  {number}. {tag}{escape(action.label)}{menu_price(world, action)}")
+        if action.check is not None and world.data is not None:
+            for line in reason_lines(state, world.data, action.check, bare=False):
+                console.print(f"     {escape(line)}")
 
 
 def breaking_option(state: GameState) -> int | None:
@@ -1483,6 +1486,8 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
             f"{stat.capitalize()} {state.stats[stat]}{skill} · {check['difficulty']} · "
             f"challenge Tier {check['challenge_tier']} · {odds}"
         )
+        assert world.data is not None
+        lines += [escape(line) for line in reason_lines(state, world.data, check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")
     shown_above = {*STATS, (action.check or {}).get("skill")}
@@ -1788,12 +1793,19 @@ class Game:
                 max_input=self.config.max_input_tokens_per_turn,
             )
 
+    def show_preview(self, check: dict[str, Any]) -> None:
+        """A check's odds and the reasons for them, before it rolls (NAR-08, D-188)."""
+        assert self.world.data is not None
+        self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
+        for line in reason_lines(self.state, self.world.data, check):
+            self.console.print(f"  {escape(line)}")
+
     def confirm_break(self, action: Action) -> bool:
         """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
         assert self.world.data is not None and action.breaks is not None
         self.console.print(f"[red bold]{escape(breaking_price(self.world.data, action.breaks))}[/red bold]")
         if action.check is not None:
-            self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, action.check))}")
+            self.show_preview(action.check)
         if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
             return True
         self.console.print("You back off. Nothing was rolled or saved.")
@@ -1808,10 +1820,7 @@ class Game:
         outcome = self._take(player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks)
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
-            assert self.world.data is not None
-            self.console.print(
-                f"Preview: {escape(preview_text(self.state, self.world.data, outcome.preview))}"
-            )
+            self.show_preview(outcome.preview)
             stakes = outcome.preview.get("stakes")
             at_stake = f"At stake: {stakes}. " if stakes else ""
             self.console.print(f"  {escape(at_stake)}Nothing has been rolled yet.")

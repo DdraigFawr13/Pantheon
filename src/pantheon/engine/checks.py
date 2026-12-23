@@ -135,12 +135,35 @@ def shown_chance(chance: int) -> int:
     return max(ALWAYS_SUCCEEDS, min(100, chance))
 
 
-ODDS_BANDS = ((95, "certain"), (65, "likely"), (35, "possible"), (0, "unlikely"))  # D-080 (18), Assumed.
+# D-080 (18), with "fair" from D-188.
+ODDS_BANDS = ((95, "certain"), (65, "likely"), (50, "fair"), (35, "possible"), (0, "unlikely"))
+_RISK_BANDS = tuple(band for band in ODDS_BANDS if band[1] != "fair")  # "Fair" would read as good news.
+SMALL_REASON, BIG_REASON = 10, 15  # Below the first a reason is "a little"; from the second, "a lot" (D-188).
+_LEAST_REASON, _MOST_REASONS = 3, 3
 
 
 def odds_band(percent: int) -> str:
     """The odds as a player reads them: a word, never a percentage (D-080 (18)). The engine rolls d100."""
     return next(word for floor, word in ODDS_BANDS if percent >= floor)
+
+
+def risk_band(percent: int) -> str:
+    """The chance of something bad, as a word: a backlash or an Injury."""
+    return next(word for floor, word in _RISK_BANDS if percent >= floor)
+
+
+def reason_words(reasons: Iterable[tuple[str, int]], helps: bool) -> str:
+    """The reasons on one side of a check, biggest first, each sized in words and never a number (D-188)."""
+    total: dict[str, int] = {}
+    for label, n in reasons:  # One trait can add twice (Thornhide in beast form): one reason, one size.
+        total[label] = total.get(label, 0) + n
+    side = [(label, abs(n)) for label, n in total.items() if (n > 0) == helps and abs(n) >= _LEAST_REASON]
+    side.sort(key=lambda reason: -reason[1])
+
+    def size(amount: int) -> str:
+        return " (a little)" if amount < SMALL_REASON else " (a lot)" if amount >= BIG_REASON else ""
+
+    return ", ".join(label + size(amount) for label, amount in side[:_MOST_REASONS])
 
 
 @dataclass(frozen=True, slots=True)
