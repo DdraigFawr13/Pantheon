@@ -11,6 +11,7 @@ from own_kits import (
     frost,
     growth,
     iron,
+    joined,
     life,
     light,
     mind,
@@ -26,4 +27,5 @@ KITS = (
     *stone.KITS, *beast.KITS, *life.KITS,
     *light.KITS, *mind.KITS,
     *death.KITS, *blood.KITS,
+    *joined.KITS,
 )  # fmt: skip
