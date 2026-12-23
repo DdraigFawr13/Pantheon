@@ -61,8 +61,8 @@ def leave(sim: Simulation, purpose: str, skill: str, target: str) -> str:
         )
     if purpose == "pass":
         return (
-            f"{name} holds: {target} does not see the character for who they are, or at all. One later "
-            "request_check to get past takes uses: pass."
+            f"{name} holds: {target} misses what it hides, be it who the character is, that they are there, "
+            "or a thing they carry. One later request_check to get past takes uses: pass."
         )
     return f"{name} holds: apply_effect with {HAZARD}{target} does nothing until a full rest or a new day."
 
@@ -130,7 +130,7 @@ def offers(data: GameData, purpose: str) -> str:
         "scout": f"look ahead, and one roll there gets +{bonus}, or the next fight shows each foe's "
         f"{_moves(data)}",
         "endure": "one harm, such as the cold or a fever, can't hurt you until you rest",
-        "pass": f"go by unseen or as someone else, and one roll to do it gets +{bonus}",
+        "pass": f"go by unseen, as someone else or with a thing hidden, and one roll to do it gets +{bonus}",
     }.get(purpose, "")
 
 

@@ -652,9 +652,9 @@ def test_a_failed_pass_leaves_nothing_and_is_the_skills_use(force: Any) -> None:
 
 def test_the_new_outside_skills_are_named_where_they_serve() -> None:
     listed = tool_definition("cast", DATA)["input_schema"]["properties"]["purpose"]["description"]
-    assert "pass (borrow_a_face, everyone_listen)" in listed
+    assert "pass (borrow_a_face, deep_pocket, everyone_listen)" in listed
     sim = character(rules=CANON)
-    said = "pass (go by unseen or as someone else, and one roll to do it gets +15)"
+    said = "pass (go by unseen, as someone else or with a thing hidden, and one roll to do it gets +15)"
     assert said in skill_words(sim.state, DATA, "borrow_a_face")
     serves = {p.id: set(p.skills) for p in DATA.purposes if p.skills}
     assert "word_on_the_wind" in serves["speak"] and "door_in_the_dark" in serves["scout"]

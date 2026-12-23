@@ -62,6 +62,9 @@ PUSHED = {
     "flame": "Smelter, Common",
     "mind": "Illusionist, Common",
     "song": "Lullabist, Common",
+    "binding": "Jinx-layer, Common",
+    "space": "Blink-fighter, Common",
+    "blood": "Blood-payer",
 }
 
 

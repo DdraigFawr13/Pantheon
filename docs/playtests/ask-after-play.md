@@ -24,6 +24,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP2.S2 Storm, Stone, Iron and Growth** (D-198): do these kits feel different from each other and from the old skills? Hanging Knife is on offer before Send Them All, its Uncommon partner, can be learned: does it feel like a dead pick until then?
 - **MP2.S3 Beast, Light, Life, Death** (D-198): do the kits feel different from each other? Is Field Healer or Won't Stay Down so safe that fights drag? Is Red Mist worth never guarding?
 - **MP2.S4 Flame, Mind and Song** (D-198): do these kits feel different from each other and from the old skills? Furnace, Nightmare-weaver and Versemaker all build a count behind a guard and throw it: do they feel like one kit with three names? Does putting a foe to sleep with Hush Now make a fight dull?
+- **MP2.S5 Binding, Space, Blood** (D-198): do the kits feel different from each other? Is Seal-setter so safe that fights drag? Is choosing Blood, Space or Binding better than rolling the second affinity?
 
 ## Check in the saves, not with the owner
 

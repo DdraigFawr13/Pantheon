@@ -91,6 +91,11 @@ MP = {
     "what_the_ashes_saw", "wrong_friend", "idle_hands", "three_of_me", "crowded_room", "plant_a_doubt",
     "wake_screaming", "surface_thoughts", "pick_a_verse", "bring_it_home", "hush_now", "everybody_down",
     "strike_the_bell", "right_note", "everyone_listen", "catchy_tune",
+    # MP2.S5 (D-198): Binding, Space and Blood.
+    "crossed_stars", "everything_at_once", "shared_skin", "pull_the_knot", "sealed_step", "written_ring",
+    "fair_terms", "half_a_step_out", "behind_you", "bad_door", "maze_of_doors", "familiar_door",
+    "deep_pocket", "paper_cuts", "pull_the_thread", "pay_up_front", "drink_deep", "fresh_vigour",
+    "follow_the_drop",
 }  # fmt: skip
 
 
