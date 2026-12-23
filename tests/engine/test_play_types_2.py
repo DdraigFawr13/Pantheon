@@ -523,6 +523,20 @@ def test_flame_mind_and_song_skills(
     assert sim.state.cooldowns.get(skill, 0) == row.cooldown
 
 
+def test_the_waits_of_s4() -> None:
+    mine = NEW["flame"] | NEW["mind"] | NEW["song"]
+    assert {s.id: s.cooldown for s in DATA.skills if s.id in mine and s.cooldown} == {
+        "last_match": 2, "idle_hands": 2, "three_of_me": 3, "hush_now": 2, "everybody_down": 3,
+    }  # fmt: skip
+
+
+def test_tinderline_catches_only_one_more_foe(force: Any) -> None:
+    sim = fight(character("tinderline", rules=CANON), *["strike"] * 3, foes=(TITAN,) * 3)
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill="tinderline")
+    assert marks(done) == [("f1", "burning", 2), ("f2", "burning", 2)]
+
+
 def test_tinderline_costs_each_burning_foe_two_hits(force: Any) -> None:
     sim = pair("tinderline")
     force(Outcome.SUCCESS)
@@ -560,6 +574,7 @@ def test_bank_the_fire_burns_whoever_strikes(force: Any) -> None:
     sim = pair("bank_the_fire")
     force(Outcome.SUCCESS)
     done = move(sim, move="guard", skill="bank_the_fire")
+    assert counts(sim) == {"heat": 2}  # Two at once, from none.
     assert marks(done) == [("f1", "burning", 1), ("f2", "burning", 1)]
 
 

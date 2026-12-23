@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-23 **MP2.S4 Flame, Mind and Song play types merged** (D-198, PR #PRNUM): 22 skills, three counts, one offer for each. All 14 kits hold; no saved character has one awake. Rules 2026.12.88. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
+- 2026-12-23 **MP2.S4 Flame, Mind and Song play types merged** (D-198, PR #205): 22 skills, three counts, one offer for each. All 14 kits hold; no saved character has one awake. Rules 2026.12.88. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
 - 2026-12-23 **MP2.S3 Beast, Light, Life and Death play types merged** (D-198, PR #204): 28 skills, a Light count, and one offer for each of the four at the next full rest. All 19 kits hold and no Talent wins too much. No saved character has one of the four awake, so nobody's offers change. Rules 2026.12.87. Left: the table and play threads update to `main` and reread the play skill; the Table page did not change.
 - 2026-12-23 **MP2.S2 Storm, Stone, Iron and Growth play types merged** (D-198, PR #203): 26 skills on rules the game has, two counts (charges, blades), and one offer for each of the four at the next full rest. All 17 kits hold. Rules 2026.12.86. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
 
