@@ -70,6 +70,10 @@ MP = {
     "lungful", "clear_spring", "backwash", "round_again", "turn_the_tide", "floodmark",
     "name_the_guest", "aunts_warning", "thin", "cold_hand", "let_the_bear_in", "let_the_thief_in",
     "hold_the_hour", "what_the_river_saw", "leave_the_chair",
+    # MP2.S1 (D-198): Shadow and Wind.
+    "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
+    "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",
+    "leave_the_ground", "stoop", "word_on_the_wind",
 }  # fmt: skip
 
 

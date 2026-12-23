@@ -18,8 +18,8 @@ from typing import Any
 import balance_sim as bench
 
 from pantheon.engine import effects
-from pantheon.engine.combat import is_held
 from pantheon.engine.commands import CharacterChoices, choose_profession, create_character
+from pantheon.engine.magic import is_held
 from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, Foe, GameState
@@ -180,6 +180,60 @@ def _host_thief(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [_hit(sim, stat, "y_ghost_touch")]
 
 
+def _mixed(
+    *attacks: str | tuple[str, str],
+    wards: tuple[str, ...] = (),
+    dodge: str | None = None,
+    surge: str | None = None,
+    stance: str | None = None,
+) -> Callable[[Simulation, str, str], list[Move]]:
+    """The first attack that fits, where a (condition, skill) pair fits only a foe with that condition.
+
+    A heavy blow, and the defense fight, get the `dodge`, then the `wards`; a character in a `stance` guards
+    plainly. `surge` is a step taken for its second move, whenever it is ready (MP2, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        if stance is not None and effects.stance_of(fight) is None:
+            return [_guard(stat, stance)]
+
+        def step(skill: str) -> Move:
+            form = next(s.form for s in sim.rules.data.skills if s.id == skill)
+            return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}
+
+        found: list[Move] = []
+        if mode == "defend" or (mode == "fight" and _heavy(sim)):
+            found += [step(s) for s in (dodge, *wards) if s is not None]
+            if mode == "defend":
+                return found
+            if stance is not None:
+                found.append({"move": "guard", "stat": stat})
+        if surge is not None and not fight.extra_move:
+            found.append(step(surge))
+        for attack in attacks:
+            needs, skill = attack if isinstance(attack, tuple) else (None, attack)
+            if needs is None or _first(sim).conditions.get(needs, 0) > 0:
+                found.append(_hit(sim, stat, skill))
+        return found
+
+    return moves
+
+
+def _stooping(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    fight = sim.state.fight
+    assert fight is not None
+    height = fight.counts.get("height", 0)
+    if effects.stance_of(fight) is None:
+        return [_guard(stat, "leave_the_ground")]
+    if mode == "defend":
+        return []
+    if mode == "fight" and _heavy(sim) and height < 3:
+        return [{"move": "guard", "stat": stat}]
+    enough = height and height >= min(3, _first(sim).hits_left - 1)
+    return [_hit(sim, stat, "stoop" if enough else "hard_gust")]
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -218,6 +272,45 @@ KITS = (
         "Let the Bear In once, then plain attacks, and a plain guard for a heavy blow", stat="resolve"),
     Kit("Host, the Thief", "spirit", ("y_ghost_touch", "let_the_thief_in"), _host_thief,
         "Let the Thief In once, then Ghost Touch", stat="resolve"),
+    Kit("Shadow today", "shadow", ("pinch_of_night", "veil_of_soot"),
+        _plain("pinch_of_night", "veil_of_soot"),
+        "Fistful of Dusk, and Smoke Veil for a heavy blow", stat="agility", today=True),
+    Kit("Backstabber", "shadow", ("pinch_of_night", "unseen", "one_clean_cut"),
+        _mixed("one_clean_cut", "pinch_of_night", dodge="unseen"),
+        "One Clean Cut whenever it is ready, Fistful of Dusk between, Unseen for a heavy blow",
+        stat="agility"),
+    Kit("Backstabber, Common", "shadow", ("pinch_of_night", "unseen"),
+        _mixed("pinch_of_night", dodge="unseen"),
+        "Fistful of Dusk, and Unseen for a heavy blow", stat="agility"),
+    Kit("Terror", "shadow", ("something_behind_you", "scared_stiff", "lights_going_out"),
+        _mixed(("frightened", "scared_stiff"), "lights_going_out", "something_behind_you", "scared_stiff"),
+        "Lights Going Out or Something Behind You to frighten, Scared Stiff while it lasts", stat="agility"),
+    Kit("Terror, Common", "shadow", ("something_behind_you", "scared_stiff"),
+        _mixed(("frightened", "scared_stiff"), "something_behind_you", "scared_stiff"),
+        "Something Behind You to frighten, Scared Stiff while it lasts", stat="agility"),
+    Kit("Strength-thief", "shadow", ("pinch_of_night", "lift_the_nerve"),
+        _mixed("pinch_of_night", wards=("lift_the_nerve",)),
+        "Fistful of Dusk, and Lift the Nerve for a heavy blow", stat="agility"),
+    Kit("Wind today", "wind", ("hard_gust",), _plain("hard_gust"),
+        "Shove over and over; plain guards", stat="agility", today=True),
+    Kit("Skirmisher", "wind", ("hard_gust", "in_and_out"),
+        _mixed("hard_gust", dodge="in_and_out", surge="in_and_out"),
+        "In and Out whenever it is ready, then Shove", stat="agility"),
+    Kit("Arrow-turner", "wind", ("hard_gust", "lee_side", "return_post"),
+        _mixed("hard_gust", dodge="lee_side", wards=("return_post",)),
+        "Shove, and Lee Side or else Return Post for a heavy blow", stat="agility"),
+    Kit("Arrow-turner, Common", "wind", ("hard_gust", "lee_side"),
+        _mixed("hard_gust", dodge="lee_side"),
+        "Shove, and Lee Side for a heavy blow", stat="agility"),
+    Kit("Breath-taker", "wind", ("winded", "stolen_breath"),
+        _mixed(("winded", "stolen_breath"), "winded"),
+        "Winded, then Stolen Breath while it lasts; plain guards", stat="agility"),
+    Kit("Skydancer", "wind", ("hard_gust", "leave_the_ground"),
+        _mixed("hard_gust", stance="leave_the_ground"),
+        "Leave the Ground once, then Shove, and a plain guard for a heavy blow", stat="agility"),
+    Kit("Skydancer, Stoop", "wind", ("hard_gust", "leave_the_ground", "stoop"), _stooping,
+        "Leave the Ground once, Shove while climbing, Stoop once the height would fell the foe",
+        stat="agility"),
 )  # fmt: skip
 
 

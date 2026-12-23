@@ -628,7 +628,7 @@ class Lasting(BaseModel):
     day: int
 
 
-LASTING_PURPOSES = ("speak", "scout", "endure")  # The purposes that leave one.
+LASTING_PURPOSES = ("speak", "scout", "endure", "pass")  # The purposes that leave one.
 
 
 class GameState(BaseModel):

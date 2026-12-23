@@ -230,10 +230,10 @@ class RequestCheck(_Args):
         "character's own, once a day.",
     )
 
-    uses: Literal["speak", "scout"] | None = Field(
+    uses: Literal["speak", "scout", "pass"] | None = Field(
         default=None,
-        description="On a `Lasting:` line in the due material: the spell whose answer or scouting this check "
-        "acts on. The engine adds its bonus, once.",
+        description="On a `Lasting:` line in the due material: the spell whose answer, scouting or "
+        "disguise this check acts on. The engine adds its bonus, once.",
     )
 
     @property
@@ -866,19 +866,20 @@ class Cast(_Args):
 
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
     water, a height), persuade (move one known person's mind a step), speak (question a spirit, water or a
-    place), scout (look at a place ahead unseen) or endure (one harm, such as the cold, cannot hurt the
-    caster). Speak, scout and endure last until a full rest or a new day. The engine sets every effect.
+    place), scout (look at a place ahead unseen), endure (one harm, such as the cold, cannot hurt the
+    caster) or pass (go by someone unseen or as someone else). Speak, scout, endure and pass last until a
+    full rest or a new day. The engine sets every effect.
     """
 
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
         "roll, no cost, its own purpose only, and only where its words fit)."
     )
-    purpose: str = Field(description="One of: open, mend, find, cross, persuade, speak, scout, endure.")
+    purpose: str = Field(description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass.")
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, who is asked and "
         "about what for speak (the river about the ferry), the place for scout (the mill), the one harm for "
-        "endure (cold), else the thing."
+        "endure (cold), who or what to get past for pass (the gate guards), else the thing."
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")

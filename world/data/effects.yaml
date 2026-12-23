@@ -572,3 +572,23 @@
 - {id: own_cold_hand, affinity: spirit, name: Cold Hand, kind: ignore_guard, grows: {}}
 - {id: own_let_the_bear_in, affinity: spirit, name: Let the Bear In, kind: stance, params: {sides: [{name: Bear, gives: {defence: 15, attack: 5}, bars: [mana]}]}, grows: {}}
 - {id: own_let_the_thief_in, affinity: spirit, name: Let the Thief In, kind: stance, params: {sides: [{name: Thief, gives: {attack: 10}, sure_flee: true, bars: [guard]}]}, grows: {}}
+# MP2.S1 (D-198): the Shadow and Wind play types' own signatures.
+- {id: own_unseen, affinity: shadow, name: Unseen, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_unseen_2, affinity: shadow, name: Unseen, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_one_clean_cut, affinity: shadow, name: One Clean Cut, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+- {id: own_something_behind_you, affinity: shadow, name: Something Behind You, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
+- {id: own_scared_stiff, affinity: shadow, name: Scared Stiff, kind: extra_hit, params: {hits: 1, when: {target_has: frightened}}, grows: {}}
+- {id: own_lights_going_out, affinity: shadow, name: Lights Going Out, kind: condition, params: {condition: frightened, exchanges: 2}, grows: {}}
+- {id: own_lights_going_out_2, affinity: shadow, name: Lights Going Out, kind: spread, params: {condition: frightened, foes: 3}, grows: {}}
+- {id: own_lift_the_nerve, affinity: shadow, name: Lift the Nerve, kind: condition, params: {condition: dismayed, exchanges: 2}, grows: {}}
+- {id: own_lift_the_nerve_2, affinity: shadow, name: Lift the Nerve, kind: bonus, params: {stat: attack, amount: 10, exchanges: 2}, grows: {}}
+- {id: own_in_and_out, affinity: wind, name: In and Out, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_in_and_out_2, affinity: wind, name: In and Out, kind: extra_move, params: {}, grows: {}}
+- {id: own_lee_side, affinity: wind, name: Lee Side, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_lee_side_2, affinity: wind, name: Lee Side, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
+- {id: own_return_post, affinity: wind, name: Return Post, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
+- {id: own_return_post_2, affinity: wind, name: Return Post, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_winded, affinity: wind, name: Winded, kind: condition, params: {condition: winded, exchanges: 3}, grows: {}}
+- {id: own_stolen_breath, affinity: wind, name: Stolen Breath, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
+- {id: own_leave_the_ground, affinity: wind, name: Leave the Ground, kind: stance, params: {sides: [{name: Aloft, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
+- {id: own_stoop, affinity: wind, name: Stoop, kind: release, params: {count: height}, grows: {}}
