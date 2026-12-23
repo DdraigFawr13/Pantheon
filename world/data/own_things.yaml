@@ -79,6 +79,33 @@
   text: "Ice keeps things as they are. Each clean Frost hit makes every mark already on that foe last 2 turns longer, whoever put it there."
   meets: "A foe that freezes while you keep the foes on ice stays frozen until you hit it, for 3 turns at most."
 # MP3.S4: Growth, Water
+- id: seed
+  affinity: growth
+  order: 1
+  name: A Seed That Doubles
+  stock: seed
+  skills: [plant_a_seed, harvest_growth]
+  offer: [plant_a_seed, harvest_growth]
+  text: "Plant one seed. Each turn you use a Growth skill, hit or miss, it doubles: 1, 2, 4, 8. Any other turn, it waits."
+- id: vine
+  affinity: growth
+  order: 2
+  name: A Vine That Feeds
+  skills: [feeding_vine, strangle]
+  offer: [feeding_vine]
+  params: {heal: 3, most: 3, cut: 20}   # heal: percent, each turn. most: its strength. cut: percent off its foe's blows.
+  text: "A vine on a foe feeds you: each turn you heal 3 % and the vine gets 1 stronger, up to 3. That foe also hits softer. When it falls, the vine moves on."
+  meets: "While the vine feeds, your seed doubles by itself."
+- id: tide
+  affinity: tide
+  order: 1
+  name: A Tide That Moves
+  stock: tide
+  skills: [turn_the_tide, floodmark, recall_the_tide]
+  older: [turn_the_tide, floodmark]
+  offer: [turn_the_tide, recall_the_tide]
+  params: {defence: 2, attack: 3}   # defence: each water around you. attack: each water around the foes.
+  text: "You always have 3 water. It is never used up, it only moves. Water around you softens blows. Water around your foes makes your attacks surer. A turn with a clean Water hit sends 1 out, and a turn spent guarding draws 1 back. Release the Flood sends out all of it."
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life
 # MP3.S7: Light, Mind

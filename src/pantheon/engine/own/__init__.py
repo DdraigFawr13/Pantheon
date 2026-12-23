@@ -19,7 +19,7 @@ from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.own import frost, shadow, storm, wind
+from pantheon.engine.own import frost, growth, shadow, storm, tide, wind
 from pantheon.engine.own.parts import (
     SOURCE,
     Blow,
@@ -45,6 +45,8 @@ RULES: dict[str, Path] = {
     **storm.RULES,
     **frost.RULES,
     # MP3.S4: growth and tide
+    **growth.RULES,
+    **tide.RULES,
     # MP3.S5: flame and iron
     # MP3.S6: stone, beast and life
     # MP3.S7: light and mind
@@ -206,7 +208,8 @@ def spending(
     room, need, settled = CAP, max(0, foe.hits_left - base), []
     for s in sorted(found, key=lambda s: (s.as_needed, bool(s.kind))):
         hits = min(s.hits, room, need) if s.as_needed else min(s.hits, room)
-        settled.append(Spend(s.by, s.kind, hits if s.as_needed else s.spent, hits, s.as_needed))
+        spent = hits if s.as_needed and s.kind else s.spent  # Hits a foe's own mark gives take no count.
+        settled.append(Spend(s.by, s.kind, spent, hits, s.as_needed))
         room, need = room - hits, max(0, need - hits)
     return settled
 
@@ -336,16 +339,18 @@ def first_act(state: GameState, data: GameData, move: str, skill: Skill | None) 
 
 
 def scan(sim: Simulation, begun: int) -> Found:
-    """Which conditions came off a foe, and which foes fell, in the events since `begun`. One that fell keeps
-    its conditions until `exchange_ended`, so they can still be read."""
+    """Which conditions came off a foe, which foes fell and which skills were used, in the events since
+    `begun`. One that fell keeps its conditions until `exchange_ended`, so they can still be read."""
     by_id = {f.id: f for f in fight_of(sim.state).foes}
-    ended, fell = [], []
+    ended, fell, used = [], [], []
     for type_, p in sim.events[begun:]:
         if type_ == "condition_ended":
             ended.append((by_id[p["foe"]], str(p["condition"])))
         elif type_ == "foe_hit" and by_id[p["foe"]].hits_left <= 0 and by_id[p["foe"]] not in fell:
             fell.append(by_id[p["foe"]])
-    return Found(ended, fell)
+        elif type_ == "skill_spent":
+            used.append(str(p["skill"]))
+    return Found(ended, fell, used)
 
 
 def started(sim: Simulation) -> None:

@@ -303,15 +303,16 @@ def test_the_loader_checks_the_named_skills() -> None:
 ROWS = DATA.affinity_rules.style_offer
 
 
+# The paths have made their offers (MP3): these tests read the play types' own.
+PATHS_MADE = [f"own:{t.id}" for t in DATA.own_things]
+
+
 def older(**changes: Any) -> Simulation:
     """A character made before MP.S3: the affinities it woke have made no offer, and its picks are taken."""
     sim = made(**changes)
-    sim.state.style_offered = []
+    sim.state.style_offered = list(PATHS_MADE)
     sim.state.skill_offers = []
     return sim
-
-
-OWN = [f"own:{t.id}" for t in DATA.own_things]  # The paths' own offers, counted in test_own (MP3).
 
 
 def offers(sim: Simulation, start: int) -> list[list[str]]:
@@ -325,7 +326,7 @@ def test_one_offer_for_each_affinity() -> None:
     spirit, tide = offers(sim, start)
     assert len(set(spirit)) == len(set(tide)) == 3
     assert set(spirit) <= set(ROWS["spirit"]) and set(tide) <= set(ROWS["tide"])
-    assert sim.state.style_offered == ["spirit", "tide"]
+    assert sim.state.style_offered == [*PATHS_MADE, "spirit", "tide"]
     pick_skill(sim, spirit[0])
     pick_skill(sim, tide[0])
     assert sim.state.skills[spirit[0]] == sim.state.skills[tide[0]] == 1 and sim.state.skill_offers == []
@@ -354,14 +355,14 @@ def test_an_affinity_that_wakes_later_offers_at_the_next_rest() -> None:
 
 def test_the_offer_leaves_out_what_is_held() -> None:
     sim = older(innate_affinity="tide")
-    sim.state.style_offered = ["frost", "spirit", *OWN]  # Whatever else the rite woke.
+    sim.state.style_offered = [*PATHS_MADE, "frost", "spirit"]  # Whatever else the rite woke.
     for skill in ROWS["tide"][:-1]:
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
     start = len(sim.events)
     rest(sim)
     assert offers(sim, start) == [[ROWS["tide"][-1]]]
     sim = older(innate_affinity="tide")
-    sim.state.style_offered = ["frost", "spirit", *OWN]
+    sim.state.style_offered = [*PATHS_MADE, "frost", "spirit"]
     for skill in ROWS["tide"]:
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": "common"})
     start = len(sim.events)
@@ -373,7 +374,6 @@ def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
     assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
     plain = older(people="stonekin", innate_affinity="stone")
-    plain.state.style_offered = [*OWN]  # It woke Frost, whose paths have their own offer.
     rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})
     plain.rules = replace(plain.rules, data=DATA.model_copy(update={"affinity_rules": rowless}))
     assert "tide" not in plain.state.affinities  # None of its affinities has a row.
@@ -451,5 +451,5 @@ def test_a_week_ends_the_spells_and_makes_the_offer_last(force: Any) -> None:
     weeks.spend(sim, "train lore; work")
     kinds = [t for t, _ in sim.events[start:]]
     assert sim.state.lasting == {} and kinds.count("lasting_cleared") == 1
-    assert len(offers(sim, start)) == 2 and sim.state.style_offered == ["spirit", "tide"]
+    assert len(offers(sim, start)) == 2 and sim.state.style_offered[-2:] == ["spirit", "tide"]
     assert replay(sim.events).lasting == {}

@@ -42,7 +42,7 @@ def test_frost_kits_hold(kits: Any) -> None:
 @pytest.mark.parametrize(("affinity", "size"), [("tide", 6), ("spirit", 7)])
 def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None:
     rules = kits.bench.load_rules()
-    mine = [k for k in kits.KITS if k.affinity == affinity and not k.aside]
+    mine = [k for k in kits.KITS if k.affinity == affinity and not k.aside and not k.path]
     rows = {k.name: kits.measure(rules, k, SEEDS) for k in mine}
     (today,) = (rows[k.name] for k in mine if k.today)
     assert len(mine) == size
@@ -114,6 +114,8 @@ OWN = (
     "Hidden", "Your shadow", "Hidden, with a shadow", "On the wind", "On the wind, at speed",
     "Charge", "Thunder", "Charge and thunder", "Charge with a rod", "Thunder with a rod",
     "Deep cold", "Kept on ice", "Deep cold, on ice",
+    "A seed that doubles", "A vine that feeds", "A seed and a vine", "A moving tide",
+    "A moving tide, Common", "A moving tide, at Low Water",
 )  # fmt: skip
 
 
@@ -160,7 +162,7 @@ def test_two_paths_together_may_not_lose_to_the_same_two_apart(kits: Any) -> Non
 def test_a_kit_played_apart_never_meets_and_leaves_the_rule_as_it_was(kits: Any) -> None:
     from pantheon.engine.own import wind
 
-    kit = next(k for k in kits.KITS if k.apart == "On the wind, at speed")
+    (kit,) = (k for k in kits.KITS if k.apart and k.affinity == "wind")
     kept = wind.met
     with kits._apart(kit):
         assert wind.met is not kept and not wind.met(None, None, "wind")
