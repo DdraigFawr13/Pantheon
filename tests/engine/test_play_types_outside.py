@@ -4,6 +4,7 @@ The canon skills are used as they are; each cast's outcome is forced, so the tes
 """
 
 from collections import Counter
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -368,8 +369,10 @@ def test_the_offer_leaves_out_what_is_held() -> None:
 def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
     assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
-    rolls = (older(seed=n, people="stonekin", innate_affinity="stone") for n in range(1, 40))
-    plain = next(s for s in rolls if not set(s.state.affinities) & set(ROWS))
+    plain = older(people="stonekin", innate_affinity="stone")
+    rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})
+    plain.rules = replace(plain.rules, data=DATA.model_copy(update={"affinity_rules": rowless}))
+    assert "tide" not in plain.state.affinities  # None of its affinities has a row.
     for sim in (new, plain, holder("rime_dart")):  # The last is on the class rules.
         rng = sim.rng.state()
         start = len(sim.events)

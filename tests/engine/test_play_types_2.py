@@ -1,5 +1,5 @@
-"""Play types for the other 16 affinities: Shadow and Wind, and fear and sleep that stop blows
-(docs/specs/play-types-2.md J0, J1; MP2.S1, D-198).
+"""Play types for the other 16 affinities, a batch at a time, and fear and sleep that stop blows
+(docs/specs/play-types-2.md J0 to J2; MP2, D-198).
 
 The canon skills are used as they are; each check's outcome is forced, so the tests pin the
 rule, not the dice.
@@ -19,6 +19,7 @@ from pantheon.ui.cli.words import skill_words
 from tests.conftest import WORLD
 from tests.engine.test_magic import DATA, character, damage, fight, force, move, of
 from tests.engine.test_play_types import TITAN, counts, stance, stood, terms
+from tests.engine.test_play_types import no as no_move
 from tests.engine.test_play_types_outside import ROWS, SEARCH, do, no, offers, older, rest
 from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
@@ -30,6 +31,12 @@ NEW = {
                "lift_the_nerve", "borrow_a_face", "door_in_the_dark"},
     "wind": {"in_and_out", "lee_side", "return_post", "winded", "stolen_breath", "leave_the_ground", "stoop",
              "word_on_the_wind"},
+    "storm": {"jumping_spark", "grounding_strike", "static_coat", "discharge_all", "eyeblink",
+              "before_the_thunder", "turn_the_weather"},
+    "stone": {"dig_in", "not_today", "heavy_feet", "last_expression", "open_the_seam"},
+    "iron": {"shear_the_rivets", "finders_keepers", "change_arms", "hanging_knife", "send_them_all",
+             "drag_by_the_mail", "clash_together", "true_ring"},
+    "growth": {"bristle", "deep_bark", "puffball", "dream_cap", "ask_the_oldest_tree", "set_a_table"},
 }  # fmt: skip
 
 
@@ -175,7 +182,7 @@ def test_shadow_and_wind_skills(
 
 
 def test_every_new_skill_is_in_the_tests_and_belongs_to_no_class() -> None:
-    rows = {s.id: s for s in DATA.skills if s.id in NEW["shadow"] | NEW["wind"]}
+    rows = {s.id: s for s in DATA.skills if s.id in set().union(*NEW.values())}
     assert {a: {i for i, s in rows.items() if s.affinity == a} for a in NEW} == NEW
     assert all(s.classes == () for s in rows.values())
     drawn = {s for a in NEW for r in ("common", "uncommon") for s in DATA.shard_skills(a, r)}
@@ -272,6 +279,191 @@ def test_the_usual_fight_of_the_spec(force: Any) -> None:
     assert taken(move(sim, move="attack", target="f1", skill="scared_stiff")) == 2
 
 
+# J2: Storm, Stone, Iron and Growth (S2) ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("skill", "before", "hits", "put_on"),
+    [
+        ("jumping_spark", None, 1, [("f1", "held", 2), ("f2", "held", 2)]),
+        ("grounding_strike", None, 1, []),
+        ("grounding_strike", "held", 3, []),  # 1 of its own, and 1 as a Storm hit on a held foe conducts.
+        ("before_the_thunder", None, 1, []),
+        ("heavy_feet", None, 1, [("f1", "held", 2)]),
+        ("last_expression", None, 2, []),  # An Uncommon Strike's 2.
+        ("last_expression", "held", 4, []),
+        ("shear_the_rivets", None, 1, [("f1", "sundered", 3)]),
+        ("finders_keepers", None, 2, []),
+        ("finders_keepers", "sundered", 3, []),
+        ("drag_by_the_mail", None, 1, [("f1", "prone", 2)]),
+        ("clash_together", None, 1, [("f1", "prone", 2)]),
+        ("puffball", None, 1, [("f1", "poisoned", 3), ("f2", "poisoned", 3)]),
+        ("dream_cap", None, 1, [("f1", "confused", 3), ("f2", "confused", 3)]),
+    ],
+)
+def test_storm_stone_iron_and_growth_skills(
+    force: Any, skill: str, before: str | None, hits: int, put_on: list[tuple[str, str, int]]
+) -> None:
+    """What each attack does on a clean hit; the wards, the steps and the counts are below."""
+    sim = pair(skill)
+    if before:
+        put(sim, before, 3)
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill=skill)
+    assert taken(done) == hits
+    second = [p["source"] for p in of(done["events"], "foe_hit") if p["foe"] == "f2"]
+    assert second == (["bolt"] if skill in ("clash_together", "dream_cap") else [])  # As any Uncommon Bolt's.
+    assert marks(done) == put_on
+    assert sim.state.cooldowns.get(skill, 0) == next(s.cooldown for s in DATA.skills if s.id == skill)
+
+
+def test_before_the_thunder_goes_through_a_guard(force: Any) -> None:
+    force(Outcome.SUCCESS)
+    for skill, hits in (("discharge_all", 0), ("before_the_thunder", 1)):
+        assert taken(move(stood(skill, intent="guard"), move="attack", target="f1", skill=skill)) == hits
+
+
+def test_clash_together_jumps_to_a_foe_that_suffers(force: Any) -> None:
+    sim = pair("clash_together")
+    put(sim, "poisoned", 3, "f2")
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill="clash_together")
+    # Its reach as an Uncommon Bolt, then its own jump: the same foe may take both.
+    assert [p["source"] for p in of(done["events"], "foe_hit") if p["foe"] == "f2"] == ["bolt", "chain"]
+
+
+def test_static_coat_charges_and_discharge_all_spends_what_it_needs(force: Any) -> None:
+    sim = stood("static_coat", "discharge_all")
+    assert counts(sim) == {"static": 1}  # Both skills held: a fight starts with one.
+    assert sim.state.fight is not None
+    force(Outcome.FAILURE)  # A step gains its charge on any outcome.
+    done = move(sim, move="flee", skill="static_coat")
+    assert counts(sim) == {"static": 2} and sim.state.fight.extra_move
+    assert damage(done["events"]) == 0  # The blows wait for the second move.
+    force(Outcome.SUCCESS)
+    sim.state.fight.foes[0].hits_left = 2
+    assert taken(move(sim, move="attack", target="f1", skill="discharge_all")) == 2
+    assert [p["to"] for p in of(sim.events, "count_changed")] == [1, 2, 1]
+    assert counts(stood("static_coat")) == {}
+
+
+def test_eyeblink_helps_two_turns_of_attacks(force: Any) -> None:
+    sim = pair("eyeblink")
+    force(Outcome.FAILURE)
+    move(sim, move="flee", skill="eyeblink")
+    assert sim.state.fight is not None and sim.state.fight.extra_move
+    assert sum(n for _, n in terms(sim, "attack")) == 20
+    move(sim, move="attack", target="f1")
+    assert sum(n for _, n in terms(sim, "attack")) == 20
+    move(armed(sim), move="attack", target="f1")
+    assert terms(sim, "attack") == []
+
+
+@pytest.mark.parametrize(
+    ("skill", "defence", "turns"), [("dig_in", 15, 2), ("not_today", 10, 3), ("deep_bark", 10, 3)]
+)
+def test_a_guard_that_lasts(force: Any, skill: str, defence: int, turns: int) -> None:
+    """The turn of the cast counts as one (play-types-2.md)."""
+    sim = stood(skill)
+    force(Outcome.SUCCESS)
+    left = []
+    for turn in range(turns):
+        sim.state.wounds = 0
+        move(armed(sim), move="guard", **({"skill": skill} if turn == 0 else {}))
+        left.append(sum(n for _, n in terms(sim, "defence")))
+    assert left == [defence] * (turns - 1) + [0]
+
+
+def test_not_today_leaves_one_hp_once(force: Any) -> None:
+    sim = stood("not_today", intent="heavy")
+    force(Outcome.FAILURE)
+    move(sim, move="guard", skill="not_today")
+    for hp, ended in ((1, 0), (0, 1)):
+        sim.state.wounds = sim.state.max_hp - 1
+        done = move(armed(sim, "heavy"), move="attack", target="f1")
+        assert sim.state.hp == hp and len(of(done["events"], "downed")) == ended
+
+
+def test_deep_bark_heals_three_turns(force: Any) -> None:
+    sim = stood("deep_bark", intent="guard")
+    force(Outcome.SUCCESS)
+    sim.state.wounds = sim.state.max_hp // 2
+    healed = []
+    for turn in range(4):
+        done = move(armed(sim, "guard"), move="guard", **({"skill": "deep_bark"} if turn == 0 else {}))
+        healed.append(sum(p["amount"] for p in of(done["events"], "effect_applied") if p["kind"] == "heal"))
+    assert all(healed[:3]) and healed[3] == 0
+
+
+def test_bristle_answers_two_turns(force: Any) -> None:
+    sim = pair("bristle")
+    force(Outcome.SUCCESS)
+    done = move(sim, move="guard", skill="bristle")
+    assert (taken(done), taken(done, "f2")) == (2, 2)
+    assert taken(move(armed(sim), move="guard")) == 2
+    assert taken(move(armed(sim), move="guard")) == 0
+
+
+def test_change_arms_turns_between_long_and_heavy(force: Any) -> None:
+    sim = stood("change_arms")
+    force(Outcome.SUCCESS)
+    move(sim, move="guard", skill="change_arms")
+    assert stance(sim) == "Long" and [n for _, n in terms(sim, "defence")] == [20]
+    move(armed(sim), move="guard", skill="change_arms")
+    assert stance(sim) == "Heavy" and [n for _, n in terms(sim, "attack")] == [20]
+    assert terms(sim, "defence") == [] and "guard" in no_move(armed(sim), move="guard")
+    move(armed(sim), move="guard", skill="change_arms")  # Turning back is the one guard it allows.
+    assert stance(sim) == "Long"
+
+
+def test_hanging_knives_are_thrown_and_the_foe_bleeds(force: Any) -> None:
+    sim = stood("hanging_knife", "send_them_all")
+    force(Outcome.SUCCESS)
+    held = [counts(sim)["blade"]]
+    for _ in range(3):
+        sim.state.wounds = 0
+        move(armed(sim), move="guard", skill="hanging_knife")
+        held.append(counts(sim)["blade"])
+    assert held == [1, 2, 3, 3]
+    done = move(armed(sim), move="attack", target="f1", skill="send_them_all")
+    thrown = [p["hits"] for p in of(done["events"], "foe_hit") if p.get("source") != "bleeding"]
+    assert sum(thrown) >= 4 and counts(sim).get("blade", 0) == 0
+    assert marks(done) == [("f1", "bleeding", 1)]
+    assert replay(sim.events).model_dump()["skills"] == sim.state.model_dump()["skills"]
+
+
+@pytest.mark.parametrize("skill", ["jumping_spark", "heavy_feet"])
+def test_a_hold_never_locks_a_foe_for_good(force: Any, skill: str) -> None:
+    """Cast every time it is ready, with nothing else done well, blows still land between."""
+    sim = pair(skill)
+    assert sim.state.fight is not None
+    hurt = []
+    for _ in range(12):
+        sim.state.wounds = sim.state.mana_spent = sim.state.stamina_spent = 0
+        for foe in armed(sim).state.fight.foes:
+            foe.hits_left = 30
+        ready = not sim.state.cooldowns.get(skill)
+        force(Outcome.SUCCESS if ready else Outcome.FAILURE)
+        done = move(sim, move="attack", target="f1", **({"skill": skill} if ready else {}))
+        hurt.append(damage(done["events"]) > 0)
+    assert hurt.count(True) >= 3, hurt
+
+
+@pytest.mark.parametrize(
+    ("purpose", "skill"),
+    [("endure", "turn_the_weather"), ("endure", "set_a_table"), ("scout", "open_the_seam"),
+     ("speak", "true_ring"), ("speak", "ask_the_oldest_tree")],
+)  # fmt: skip
+def test_the_outside_skills_of_s2_leave_their_spell(force: Any, purpose: str, skill: str) -> None:
+    sim = character(skill, rules=CANON)
+    force(Outcome.SUCCESS)
+    do(sim, "cast", skill=skill, purpose=purpose, target="hunger", stat="resolve", challenge_tier=1)
+    assert sim.state.lasting[purpose].skill == skill
+    if purpose == "endure":
+        why = no(sim, "apply_effect", kind="damage", reason="the road", source="hazard:hunger")
+        assert "from hurting the character" in why
+
+
 # J1: outside fights, and the offers -------------------------------------------------------------------------
 
 PASS = {"purpose": "pass", "target": "the gate guards", "stat": "agility", "challenge_tier": 1}
@@ -327,9 +519,9 @@ def test_an_older_character_gets_one_offer_for_each() -> None:
             sim.emit("affinity_woke", {"affinity": affinity, "value": 13, "rank": 1, "reason": "test"})
     start = len(sim.events)
     rest(sim)
-    shadow, wind = offers(sim, start)
-    assert len(set(shadow)) == len(set(wind)) == 3
-    assert set(shadow) <= set(ROWS["shadow"]) and set(wind) <= set(ROWS["wind"])
+    made = offers(sim, start)
+    assert [len(set(options)) for options in made] == [3] * len(NEW)
+    assert {a for a in NEW for options in made if set(options) <= set(ROWS[a])} == set(NEW)
     start = len(sim.events)
     rest(sim)
     assert offers(sim, start) == []  # Once ever.

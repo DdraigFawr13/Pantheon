@@ -6,5 +6,8 @@ icicle: {name: Icicles, one: icicle, max: 3, start: 1}
 tide: {name: Gathered water, one: gathered water, max: 3, gains: gathers water}
 # MP2.S1 (D-198): Leave the Ground climbs, Stoop spends it. A stance builds it, so no fight starts with any.
 height: {name: Height, one: height, max: 3, gains: climbs higher}
+# MP2.S2 (D-198): Static Coat gains charges and Discharge All spends them; Hanging Knife hangs blades and Send Them All throws them.
+static: {name: Charges, one: charge, max: 3, start: 1}
+blade: {name: Blades, one: blade, max: 3, start: 1}
 # MP2.S3 (D-198): First Light gathers it, Noonfall spends it.
 dawn: {name: Light, one: light, max: 3, start: 1}

@@ -74,6 +74,12 @@ MP = {
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",
     "leave_the_ground", "stoop", "word_on_the_wind",
+    # MP2.S2 (D-198): Storm, Stone, Iron and Growth.
+    "jumping_spark", "grounding_strike", "static_coat", "discharge_all", "eyeblink", "before_the_thunder",
+    "turn_the_weather", "dig_in", "not_today", "heavy_feet", "last_expression", "open_the_seam",
+    "shear_the_rivets", "finders_keepers", "change_arms", "hanging_knife", "send_them_all",
+    "drag_by_the_mail", "clash_together", "true_ring", "bristle", "deep_bark", "puffball", "dream_cap",
+    "ask_the_oldest_tree", "set_a_table",
     # MP2.S3 (D-198): Beast, Light, Life and Death.
     "blood_scent", "run_it_down", "change_skin", "no_leash", "taste_of_it", "errand_crow", "low_voices",
     "harsh_noon", "sentence", "split_beam", "bright_shield", "first_light", "noonfall", "plain_speech",

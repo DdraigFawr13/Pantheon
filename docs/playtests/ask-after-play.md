@@ -21,6 +21,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MT Talents** (D-197): do gifts used once a day come up often enough outside fights? Which held Talent never got used? Did Pay the Toll or Paid in Silver ever feel worth the price?
 - **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight?
 - **MP2.S1 Shadow and Wind** (D-198): do the kits feel different from each other and from the old Shadow and Wind skills? Is `pass` (+15 on one roll to go by unseen) worth a cast? Do fear and sleep, which now stop blows, make fights too easy?
+- **MP2.S2 Storm, Stone, Iron and Growth** (D-198): do these kits feel different from each other and from the old skills? Hanging Knife is on offer before Send Them All, its Uncommon partner, can be learned: does it feel like a dead pick until then?
 - **MP2.S3 Beast, Light, Life, Death** (D-198): do the kits feel different from each other? Is Field Healer or Won't Stay Down so safe that fights drag? Is Red Mist worth never guarding?
 
 ## Check in the saves, not with the owner
