@@ -163,15 +163,15 @@ Older decisions, reports and specs use the old names. Skills not built yet have 
 | `link_all_minds` | Echo in the Skull | Link All Minds |
 | `blood_link` | Same Vein | Blood Link |
 | `strike_the_link` | Cut the Weak One | Strike the Link |
-| `delayed_blast` (not built) | Buried Coal | Delayed Blast |
-| `detonate` (not built) | Short Fuse | Detonate |
-| `start_a_rockslide` (not built) | First Pebble | Start a Rockslide |
-| `avalanche` (not built) | The Whole Slope | Avalanche |
-| `healing_seed` (not built) | Plant a Seed | Healing Seed |
-| `borrow_strength` (not built) | On Account | Borrow Strength |
-| `pass_the_debt` (not built) | Pass It On | Pass the Debt |
-| `exile` (not built) | Away With You | Exile |
-| `strike_the_fallen` (not built) | Welcome Back | Strike the Fallen |
+| `delayed_blast` | Buried Coal | Delayed Blast |
+| `detonate` | Short Fuse | Detonate |
+| `start_a_rockslide` | First Pebble | Start a Rockslide |
+| `avalanche` | The Whole Slope | Avalanche |
+| `healing_seed` | Plant a Seed | Healing Seed |
+| `borrow_strength` | On Account | Borrow Strength |
+| `pass_the_debt` | Pass It On | Pass the Debt |
+| `exile` | Away With You | Exile |
+| `strike_the_fallen` | Welcome Back | Strike the Fallen |
 | `spread_the_pain` (not built) | Bank the Hurt | Spread the Pain |
 | `turn_back_time` (not built) | Take It Back | Turn Back Time |
 | `take_their_pain` (not built) | Give It Here | Take Their Pain |

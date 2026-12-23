@@ -86,6 +86,7 @@ from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice
 from pantheon.storage.db import Database, SaveError, TurnRecord
+from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
@@ -364,8 +365,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
-        if skill is not None and skill.fx:
-            lines.append(f"    [dim]{escape(skill.fx)}[/dim]")
+        if skill is not None and (said := sheet_words(state, world.data, skill)):
+            lines.append(f"    [dim]{escape(said)}[/dim]")
     lines += _speciality_lines(state, world.data)
     return lines
 

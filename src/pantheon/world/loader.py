@@ -255,7 +255,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts",
+    "ally_skills", "weeks", "counts", "own_things",
 )
 
 
@@ -487,6 +487,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
             for s in offer
             if s not in skills or (skills[s].affinity, skills[s].rarity) != (affinity, "common")
         ]
+    problems += _own_problems(data, affinities)
     for condition in data.conditions:
         problems += [
             f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities
@@ -532,6 +533,37 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
     )
 
 
+def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Each own thing has its own id, a count and skills that exist, and offers Common skills of its own; a
+    skill `needs` another of its affinity (MP3, D-199)."""
+    skills = {s.id: s for s in data.skills}
+    ids = [t.id for t in data.own_things]
+    problems = ["own thing ids must be unique"] if len(set(ids)) != len(ids) else []
+    for thing in data.own_things:
+        where = f"own thing {thing.id}"
+        if thing.affinity not in affinities:
+            problems.append(f"{where}: unknown affinity {thing.affinity}")
+        if thing.stock is not None and thing.stock not in data.counts:
+            problems.append(f"{where}: unknown count {thing.stock}")
+        problems += [
+            f"{where}: {s} is not a {thing.affinity} skill"
+            for s in thing.skills
+            if s not in skills or skills[s].affinity != thing.affinity
+        ]
+        problems += [
+            f"{where}: offers {s}, which is not a Common skill of its own"
+            for s in thing.offer
+            if s not in thing.skills or s not in skills or skills[s].rarity != "common"
+        ]
+    problems += [
+        f"skill {s.id}: needs {s.needs}, which is not another {s.affinity} skill"
+        for s in data.skills
+        if s.needs is not None
+        and (s.needs == s.id or s.needs not in skills or skills[s.needs].affinity != s.affinity)
+    ]
+    return problems
+
+
 def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
     """Signatures and the skills that use them agree (docs/specs/skills-rework.md, Data; D-102)."""
     problems = ["effect ids must be unique"] if len({e.id for e in data.effects}) != len(data.effects) else []
@@ -548,7 +580,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             for k in (when if isinstance(when, dict) else ())
             if k not in EFFECT_WHEN
         ]
-        if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
+        if effect.kind in ("charge", "release", "own") and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         problems += _answer_problems(data, effect) + _later_problems(effect)
@@ -583,7 +615,7 @@ def _stance_problems(data: GameData, effect: Effect) -> list[str]:
     problems = [
         f"effect {effect.id}: unknown count {count}"
         for side in sides
-        for count in (side.gain, side.spend)
+        for count in (side.gain, side.spend, side.keeps)
         if count is not None and count not in data.counts
     ]
     problems += [

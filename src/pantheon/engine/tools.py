@@ -2237,6 +2237,8 @@ def _buy_shard(sim: Simulation, args: BuyShard) -> dict[str, Any]:
     skill = next((s for s in data.skills if s.id == args.skill.strip().lower()), None)
     if skill is None or skill.affinity is None or skill.id not in data.shard_skills(skill.affinity, "common"):
         raise Rejected(f"the Tallyhouse sells no shard of {args.skill}; only Common skills of an element")
+    if refusal := affinity.closed_to(state, data, skill):
+        raise Rejected(refusal)
     price = data.rewards.shard_sale.shard_cp["common"]
     if state.purse_cp < price:
         raise Rejected(

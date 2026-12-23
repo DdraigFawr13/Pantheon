@@ -20,9 +20,11 @@ from pantheon.ui.cli.words import move_rule, skill_words
 from pantheon.world.loader import _effect_problems
 from tests.engine.test_answers_and_ties import foes, left, lines, marked
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
-from tests.engine.test_play_types import hit, no, stood, ward
+from tests.engine.test_own import facing
+from tests.engine.test_play_types import TITAN, hit, no, stood, ward
 from tests.engine.test_play_types_2 import marks, pair, taken
 from tests.engine.test_play_types_outside import ROWS
+from tests.engine.test_talent_moves_d197 import held as talented
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
@@ -508,3 +510,24 @@ def test_the_skills_belong_to_no_class_and_wait_for_the_second_offer() -> None:
         assert s.affinity is not None and i in set(DATA.shard_skills(s.affinity, s.rarity))
         assert i not in ROWS.get(s.affinity, ())  # Part B's last slice builds that offer.
         assert all(effects.carries(s, e.kind) for e in DATA.effects if e.id in s.effects)
+
+
+def test_crashing_winds_does_not_reach_a_foe_that_is_away(force: Any) -> None:
+    """With Wind's own thing (MP3.S1): the fall it brings goes only on foes within reach."""
+    sim = facing("crashing_winds", "exile", foes=(TITAN,) * 3, hits=30)
+    force(Outcome.SUCCESS)
+    exile(sim, "f2")
+    sim.emit("count_changed", {"count": "momentum", "to": 2, "tag": ""})
+    foes_show(sim, "strike", "strike", "strike")
+    done = hit(sim, "crashing_winds")
+    assert marks(done) == [("f1", "prone", 2), ("f3", "prone", 2), ("f2", "prone", 2)]  # f2 as it comes back.
+    assert [p["foe"] for p in of(done["events"], "condition_applied") if p.get("back")] == ["f2"]
+
+
+def test_a_turned_skill_calls_in_what_waits_too(force: Any) -> None:
+    """With the Talent that turns an attack into a guard and back (D-197)."""
+    sim = foes(fight(talented("wrong_way_round", "delayed_blast", "detonate"), "strike"), 30)
+    force(Outcome.SUCCESS)
+    ward(sim, "delayed_blast")
+    done = move(armed(sim), move="guard", skill="detonate", talent=True)
+    assert taken(done) == 3 and waits(sim) == []

@@ -272,15 +272,27 @@ def _bramblehide(sim: Simulation, stat: str, mode: str) -> list[Move]:
 def _stooping(sim: Simulation, stat: str, mode: str) -> list[Move]:
     fight = sim.state.fight
     assert fight is not None
-    height = fight.counts.get("height", 0)
     if effects.stance_of(fight) is None:
         return [_guard(stat, "leave_the_ground")]
     if mode == "defend":
         return []
-    if mode == "fight" and _heavy(sim) and height < 3:
+    if mode == "fight" and _heavy(sim):  # In the air a guard keeps the momentum.
         return [{"move": "guard", "stat": stat}]
-    enough = height and height >= min(3, _first(sim).hits_left - 1)
+    enough = fight.counts.get("momentum", 0) >= min(3, _first(sim).hits_left - 1) > 0
     return [_hit(sim, stat, "stoop" if enough else "hard_gust")]
+
+
+def _racing(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Never stops: Dive Strike to finish, else Crashing Winds on a foe still on its feet (MP3.S1, D-199)."""
+    fight = sim.state.fight
+    assert fight is not None
+    if mode == "defend":
+        return []
+    speed, foe = fight.counts.get("momentum", 0), _first(sim)
+    if speed and speed + 1 >= foe.hits_left:
+        return [_hit(sim, stat, "stoop"), _hit(sim, stat, "hard_gust")]
+    crash = speed and not foe.conditions.get("prone", 0)
+    return [*([_hit(sim, stat, "crashing_winds")] if crash else []), _hit(sim, stat, "hard_gust")]
 
 
 def _resting(sim: Simulation) -> bool:
@@ -557,7 +569,10 @@ KITS = (
         _mixed("hard_gust", stance="leave_the_ground"),
         "Take Flight once, then Shove, and a plain guard for a heavy blow", stat="agility"),
     Kit("Skydancer, Dive Strike", "wind", ("hard_gust", "leave_the_ground", "stoop"), _stooping,
-        "Take Flight once, Shove while climbing, Dive Strike once the height would fell the foe",
+        "Take Flight once, Shove, Dive Strike once the momentum would fell the foe; plain guards",
+        stat="agility"),
+    Kit("Momentum", "wind", ("hard_gust", "stoop", "crashing_winds"), _racing,
+        "Shove, Crashing Winds on a foe still standing up, Dive Strike to finish; never guards",
         stat="agility"),
     Kit("Storm today", "storm", ("spark_bolt", "static_skin"), _plain("spark_bolt", "static_skin"),
         "Static Dart, and Static Skin for a heavy blow", stat="agility", today=True),

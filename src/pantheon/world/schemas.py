@@ -237,6 +237,7 @@ EffectKind = Literal[
     "hasten",
     "pass_debt",
     "away",
+    "own",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied")
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
@@ -273,6 +274,7 @@ class StanceSide(_Strict):
     heals: int = Field(default=0, ge=0)  # Percent of max HP back at each exchange's end.
     no_heal: bool = False  # No HP comes back from any source while it is up.
     climbs: StanceClimb | None = None
+    keeps: str | None = None  # A count that a turn spent guarding does not cost (MP3.S1).
     adjective: bool = False  # Its name says how the character is: "You are Lit", not "The Bear comes in".
 
 
@@ -308,6 +310,20 @@ class Count(_Strict):
 
     def said(self, n: int) -> str:
         return f"{n or 'no'} {self.one if n == 1 else self.name.lower()}"
+
+
+class OwnThing(_Strict):
+    """Something one affinity has that no other does; it may have several (MP3, D-199,
+    `world/data/own_things.yaml`). `engine/own.py` holds the rule, by `id`; the numbers are here."""
+
+    id: str = Field(pattern=_ID)
+    affinity: str
+    name: str
+    stock: str | None = None  # The count its rule moves (`counts.yaml`).
+    skills: tuple[str, ...] = Field(min_length=1)  # The rule runs for a character who holds one of these.
+    offer: tuple[str, ...] = ()  # The Common ones a full rest offers, once.
+    params: dict[str, int] = Field(default_factory=dict)
+    text: str  # The rule as the player reads it.
 
 
 class ElementRow(_Strict):
@@ -384,6 +400,8 @@ class Skill(_Strict):
     effects: tuple[str, ...] = ()  # 0 to 2 signature ids of the skill's own affinity (`effects.yaml`; D-102).
     tier: int = Field(default=1, ge=1, le=8)  # The tier whose class offers hold it (D-128).
     evolution: str | None = None  # An evolved class id: offered only to that evolution, never by a shard (D-128).
+    needs: str | None = None  # A skill to hold before this one is offered, drawn or taught (MP3, D-199).
+    affinity_only: bool = False  # Never reaches a character on the class rules (MP3, D-199).
 
 
 TalentKind = Literal[
@@ -1691,6 +1709,7 @@ class GameData(_Strict):
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
+    own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()

@@ -899,8 +899,8 @@
 - {id: return_post, name: Rebound, affinity: wind, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Guard; for 2 turns whoever strikes you takes 1 hit back; whoever strikes you this turn is thrown down, 2 turns", effects: [own_return_post, own_return_post_2]}
 - {id: winded, name: Steal Breath, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the foe is winded and strikes weaker, 3 turns", effects: [own_winded]}
 - {id: stolen_breath, name: Breathless Strike, affinity: wind, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], fx: "Hit; +1 hit on a winded foe", effects: [own_stolen_breath]}
-- {id: leave_the_ground, name: Take Flight, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and take to the air: +15 defence, −5 attack, a sure escape, and height each turn (up to 3) for Dive Strike", effects: [own_leave_the_ground]}
-- {id: stoop, name: Dive Strike, affinity: wind, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Drop on a foe: hit, +1 hit for each height you need", effects: [own_stoop]}
+- {id: leave_the_ground, name: Take Flight, affinity: wind, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and take to the air: +15 defence, −5 attack, a sure escape, and guarding does not cost you momentum", effects: [own_leave_the_ground]}
+- {id: stoop, name: Dive Strike, affinity: wind, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Drop on a foe: hit, +1 hit for each momentum you need", effects: [own_stoop]}
 - {id: word_on_the_wind, name: "Wind's Memory", affinity: wind, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: ask the wind what was said here today"}
 # MP2.S2 (D-198): Storm, Stone, Iron and Growth play types.
 - {id: jumping_spark, name: Forked Shock, affinity: storm, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Hit; the foe and 1 more are held by the shock, 2 turns", effects: [own_jumping_spark, own_jumping_spark_2]}
@@ -1041,3 +1041,5 @@
 - {id: pass_the_debt, name: Pass the Debt, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit; a debt you have waiting becomes the foe's: +2 hits, and you pay nothing", effects: [own_pass_the_debt]}
 - {id: exile, name: Exile, affinity: space, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], fx: "The foe is out of the world, 2 turns: it cannot act or be hit; it comes back on its back, 2 turns", effects: [own_exile]}
 - {id: strike_the_fallen, name: Strike the Fallen, affinity: space, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a foe that is down on the ground", effects: [own_strike_the_fallen]}
+# MP3.S1 (D-199; docs/specs/affinity-own.md): Wind's own thing, momentum; for the affinity rules only.
+- {id: crashing_winds, name: Crashing Winds, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends all your momentum for +1 hit, and every foe falls, 2 turns", effects: [own_crashing_winds]}
