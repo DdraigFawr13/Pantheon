@@ -12,6 +12,7 @@ from pantheon.engine.progression import (
     offer_skills,
     offer_taught_skill,
     open_class_affinity,
+    second_offer_key,
 )
 from pantheon.engine.state import STATS, debt_hook
 from pantheon.engine.timeline import Rejected, Simulation
@@ -123,6 +124,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).
             if element in data.affinity_rules.style_offer:
                 sim.emit("style_offered", {"affinity": element})
+            if element in data.affinity_rules.second_offer:
+                sim.emit("style_offered", {"affinity": second_offer_key(element)})
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
         item = data.item_of(item_id)

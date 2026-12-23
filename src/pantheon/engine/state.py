@@ -474,6 +474,13 @@ class Body(BaseModel):
     since: int = 1  # The exchange it was raised in.
 
 
+class Ground(BaseModel):
+    """What the fight stands on, when a skill has changed it (MP2.S12, D-198). One at a time."""
+
+    id: str  # A row of `grounds.yaml`.
+    since: int = 1  # The exchange it was laid in.
+
+
 class RiftRun(BaseModel):
     """Where the character is inside a rift (D-116): the floor, and whether a fight there was won."""
 
@@ -577,6 +584,7 @@ class Fight(BaseModel):
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
     tie: Tie | None = None  # Foes that share what befalls them (MP2.S8).
     body: Body | None = None  # What stands in front of the character and takes blows (MP2.S11).
+    ground: Ground | None = None  # What the fight stands on; None is plain ground (MP2.S12).
     harm: list[int] = Field(default_factory=list)  # Held HP, by the exchange it is due at (MP2.S10).
     lost_now: int = 0  # HP this exchange has cost so far, by any means.
     lost_last: int = 0  # What the exchange before cost, for an `undo`.
@@ -1432,6 +1440,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "body_changed":
             assert state.fight is not None
             state.fight.body = Body(**payload["body"]) if payload["body"] else None
+        case "ground_changed":
+            assert state.fight is not None
+            state.fight.ground = Ground(**payload["ground"]) if payload["ground"] else None
         case "harm_changed":
             assert state.fight is not None
             state.fight.harm = list(payload["parts"])

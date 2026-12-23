@@ -534,6 +534,38 @@ def _corpse_raiser(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return _raising("raise_the_dead", attack, "grave_shroud")(sim, stat, mode)
 
 
+def _grounded(
+    lay: str, attack: str, use: str = "", *wards: str, least: int = 1, early: bool = True, hurt: bool = False
+) -> Callable[[Simulation, str, str], list[Move]]:
+    """`lay` until the ground is so, unless `early` is off, and for a heavy blow after `wards`, or only for
+    one that comes under half HP if `hurt`; on it `use` on a foe with `least` hits left or more, and `attack`
+    between (MP2.S12)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        to = next(e.params["to"] for e in sim.rules.data.effects if e.id == f"own_{lay}")
+        laid = fight.ground is not None and fight.ground.id == to
+        guards = [_guard(stat, w) for w in ((*wards, lay) if laid else (lay,))]
+        heavy = mode == "fight" and _heavy(sim) and (not hurt or sim.state.hp * 2 < sim.state.max_hp)
+        if mode == "defend" or (early and not laid) or heavy:
+            return guards
+        ready = use and (laid or not early) and _first(sim).hits_left >= least
+        return [*([_hit(sim, stat, use)] if ready else []), _hit(sim, stat, attack)]
+
+    return moves
+
+
+def _herding(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Knock Together while two foes are left, else Slam to the Ground (MP2.S12)."""
+    fight = sim.state.fight
+    assert fight is not None
+    if mode == "defend":
+        return []
+    two = [_hit(sim, stat, "knock_together")] if len(fight.reachable) > 1 else []
+    return [*two, _hit(sim, stat, "slam_to_the_ground")]
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -974,6 +1006,45 @@ KITS = (
         _raising("raise_the_dead", "grave_chill", "grave_shroud"),
         "Raise the Dead once a foe has fallen, Grave Shroud for a heavy blow, and Grave Chill",
         stat="resolve", crowd=True),
+    # MP2.S12 (D-198): the ground changes.
+    Kit("Rink-maker", "frost", ("rime_dart", "sheet_ice", "through_the_ice"),
+        _grounded("sheet_ice", "rime_dart", "through_the_ice", least=2),
+        "Sheet Ice until the ground is icy and for a heavy blow, Through the Ice on a foe with two hits or "
+        "more, and Icicle"),
+    Kit("Rink-maker, Common", "frost", ("rime_dart", "sheet_ice"), _grounded("sheet_ice", "rime_dart"),
+        "Sheet Ice until the ground is icy and for a heavy blow, and Icicle"),
+    Kit("Rain-caller", "tide", ("water_lash", "soak_the_ground", "sweep_their_feet"),
+        _grounded("soak_the_ground", "water_lash", "sweep_their_feet", early=False),
+        "Sweep Their Feet, and Soak the Ground for a heavy blow"),
+    Kit("Rain-caller, Common", "tide", ("water_lash", "soak_the_ground"),
+        _grounded("soak_the_ground", "water_lash", early=False, hurt=True),
+        "Water Lash, and Soak the Ground for a heavy blow under half HP"),
+    Kit("Ground-shaper", "stone", ("rock_fist", "break_the_ground", "open_a_pit"),
+        _grounded("break_the_ground", "rock_fist", "", "open_a_pit"),
+        "Break the Ground until it is broken, Open a Pit for a heavy blow, and Rock Fist", stat="vigor"),
+    Kit("Ground-shaper, Common", "stone", ("rock_fist", "break_the_ground"),
+        _grounded("break_the_ground", "rock_fist"),
+        "Break the Ground until it is broken and for a heavy blow, and Rock Fist", stat="vigor"),
+    Kit("Overgrower", "growth", ("thorn_spray", "tangled_ground", "strangling_vines"),
+        _grounded("tangled_ground", "thorn_spray", "strangling_vines"),
+        "Tangled Ground until the ground is overgrown and for a heavy blow, Strangling Vines whenever it is "
+        "ready, and Thorn Spray", stat="presence"),
+    Kit("Overgrower, Common", "growth", ("thorn_spray", "tangled_ground"),
+        _grounded("tangled_ground", "thorn_spray"),
+        "Tangled Ground until the ground is overgrown and for a heavy blow, and Thorn Spray",
+        stat="presence"),
+    Kit("Nightfall", "shadow", ("pinch_of_night", "put_out_the_lights", "strike_in_the_dark"),
+        _grounded("put_out_the_lights", "pinch_of_night", "strike_in_the_dark"),
+        "Put Out the Lights until the ground is dark and for a heavy blow, then Strike in the Dark",
+        stat="agility"),
+    Kit("Nightfall, Common", "shadow", ("pinch_of_night", "put_out_the_lights"),
+        _grounded("put_out_the_lights", "pinch_of_night"),
+        "Put Out the Lights until the ground is dark and for a heavy blow, and Fistful of Dusk",
+        stat="agility"),
+    Kit("Herder", "wind", ("slam_to_the_ground", "knock_together"), _herding,
+        "Knock Together while two foes are left, else Slam to the Ground; plain guards", stat="agility"),
+    Kit("Herder, Common", "wind", ("slam_to_the_ground",), _plain("slam_to_the_ground"),
+        "Slam to the Ground over and over; plain guards", stat="agility"),
     *OWN_KITS,  # MP3 (D-199): the paths, one file for each affinity in `own_kits/`.
 )  # fmt: skip
 

@@ -779,6 +779,22 @@
 - {id: own_hunt_together, affinity: beast, name: Hunt Together, kind: extra_hit, params: {hits: 1, when: {body_stands: own_call_a_wolf}}, grows: {}}
 - {id: own_raise_the_dead, affinity: death, name: Raise the Dead, kind: body, params: {name: risen corpse, blows: 2, every: 2, fallen: 1}, grows: {}}
 - {id: own_corpse_burst, affinity: death, name: Corpse Burst, kind: spend_body, params: {of: own_raise_the_dead, hits: 1, others: 1}, grows: {}}
+# MP2.S12 (D-198): the ground changes (grounds.yaml, engine/ground.py). A `ground` lays the row `to`, or ends one (`plain`). A
+# `worst` does the ground's own worst to its foe, or its own condition on plain ground; a `throw` costs the next foe `hits`. A
+# condition on `all` goes on every foe; a `when` on `ground` reads it before the hit.
+- {id: own_sheet_ice, affinity: frost, name: Sheet Ice, kind: ground, params: {to: icy}, grows: {}}
+- {id: own_through_the_ice, affinity: frost, name: Through the Ice, kind: extra_hit, params: {hits: 2, when: {ground: icy}}, grows: {}}
+- {id: own_through_the_ice_2, affinity: frost, name: Through the Ice, kind: ground, params: {to: plain, when: {ground: icy}}, grows: {}}
+- {id: own_soak_the_ground, affinity: tide, name: Soak the Ground, kind: ground, params: {to: wet}, grows: {}}
+- {id: own_sweep_their_feet, affinity: tide, name: Sweep Their Feet, kind: condition, params: {condition: prone, exchanges: 2, all: true, when: {ground: wet}}, grows: {}}
+- {id: own_break_the_ground, affinity: stone, name: Break the Ground, kind: ground, params: {to: broken}, grows: {}}
+- {id: own_open_a_pit, affinity: stone, name: Open a Pit, kind: condition, params: {condition: held, exchanges: 2, when: {ground: broken}}, grows: {}}
+- {id: own_tangled_ground, affinity: growth, name: Tangled Ground, kind: ground, params: {to: overgrown}, grows: {}}
+- {id: own_strangling_vines, affinity: growth, name: Strangling Vines, kind: condition, params: {condition: held, exchanges: 2, all: true, when: {ground: overgrown}}, grows: {}}
+- {id: own_put_out_the_lights, affinity: shadow, name: Put Out the Lights, kind: ground, params: {to: dark}, grows: {}}
+- {id: own_strike_in_the_dark, affinity: shadow, name: Strike in the Dark, kind: extra_hit, params: {hits: 2, when: {ground: dark}}, grows: {}}
+- {id: own_slam_to_the_ground, affinity: wind, name: Slam to the Ground, kind: worst, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_knock_together, affinity: wind, name: Knock Together, kind: throw, params: {hits: 1}, grows: {}}
 # MP3.S1 (D-199): what only one affinity does (engine/own/, own_things.yaml). An `own` that does `spend_all` spends all of
 # its count, with `least` or more held, on a clean hit that gets through: `hits` more, and its condition on every foe.
 - {id: own_crashing_winds, affinity: wind, name: Crashing Winds, kind: own, params: {does: spend_all, count: momentum, least: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}
@@ -867,8 +883,8 @@
 # MP3.S11: joined skills, the first 19 (engine/own/joined.py)
 - {id: own_blinding_gust, affinity: shadow, name: Blinding Gust, kind: own, params: {does: every, condition: blinded, exchanges: 1, says: "every foe is {condition}, {exchanges} turn"}, grows: {}}
 - {id: own_scatter_seeds, affinity: wind, name: Scatter Seeds, kind: own, params: {does: scatter_marks, exchanges: 2, bare: 1, bleeds: 1, says: "every mark on the foe goes on all the others, {exchanges} turns, or bleeding, {bare}, if it had none; the foe bleeds, {bleeds}"}, grows: {}}
-- {id: own_frozen_lightning, affinity: storm, name: Frozen Lightning, kind: own, params: {does: cold_arc, hits: 1, others: 1, says: "+{hits} hit on a foe with any cold on it, and every other cold foe loses {others}"}, grows: {}}
-- {id: own_electrify_water, affinity: tide, name: Electrify Water, kind: own, params: {does: every, condition: held, exchanges: 2, says: "every foe is {condition}, {exchanges} turns with this one"}, grows: {}}
+- {id: own_frozen_lightning, affinity: storm, name: Frozen Lightning, kind: own, params: {does: cold_arc, hits: 1, others: 1, says: "+{hits} hit on a foe with any cold on it, and every other cold foe loses {others}, on icy ground every other foe"}, grows: {}}
+- {id: own_electrify_water, affinity: tide, name: Electrify Water, kind: own, params: {does: every, condition: held, exchanges: 2, longer: {ground: wet, exchanges: 1}, says: "every foe is {condition}, {exchanges} turns with this one, and 1 more on wet ground"}, grows: {}}
 - {id: own_molten_blade, affinity: iron, name: Sundered, kind: condition, params: {condition: sundered, exchanges: fight}, grows: {}}
 - {id: own_molten_blade_2, affinity: iron, name: Burning, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
 - {id: own_molten_floor, affinity: stone, name: Burning, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}

@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.108"  # D-199, MP3.S12: the second 20 joined skills
+RULES_VERSION = "2026.12.109"  # D-198, MP2.S12: the ground changes
 SCHEMA_VERSION = 4

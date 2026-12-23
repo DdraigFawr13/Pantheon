@@ -137,6 +137,10 @@ MP = {
     # MP2.S11 (D-198): a body beside you.
     "lightning_rod", "blow_up_the_rod", "stone_golem", "repair_golem", "call_a_wolf", "hunt_together",
     "raise_the_dead", "corpse_burst",
+    # MP2.S12 (D-198): the ground changes.
+    "sheet_ice", "through_the_ice", "soak_the_ground", "sweep_their_feet", "break_the_ground", "open_a_pit",
+    "tangled_ground", "strangling_vines", "put_out_the_lights", "strike_in_the_dark", "slam_to_the_ground",
+    "knock_together",
 }  # fmt: skip
 
 # D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.
