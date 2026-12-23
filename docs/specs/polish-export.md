@@ -127,7 +127,7 @@ create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 7, viole
 choose: [[class, wayfinder], [skill, first], [profession, hunter], [talent, first]]
 setup: [{name: introduce_npc, args: {...}}]   # tool calls applied at turn 0, in order, in one commit
 given: [{type: home_bought, payload: {...}}]  # events folded in after setup, for what no narrator tool can make (D-182)
-people: []                                     # made-up written people, in place of the hidden ones (D-191)
+people: []                                     # made-up written people, in place of the hidden ones (D-195)
 opening: false                                 # true: turn 1 is the game's own opening and lines start at turn 2
 lines: ["I ask the ferryman what the crossing costs", ...]
 expect:
@@ -141,7 +141,7 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Twelve scenarios of 5 turns each (`company` and `house` were added by D-182, the last four by D-191): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
+Twelve scenarios of 5 turns each (`company` and `house` were added by D-182, the last four by D-195): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.
