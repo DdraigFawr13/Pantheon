@@ -16,8 +16,10 @@ foe's, and `away`, which sends a foe out of the world. MP2.S10 adds `hold`, whic
 harm over the next ones, `ease`, which cuts what is held, and `undo`, which gives back what the last exchange
 cost; and a `charge` may build when a blow hurts. MP2.S11 adds `body`, a thing beside the character that takes
 the first blow of each exchange and may strike, `mend_body`, which lets it take more, and `spend_body`, which
-gives it up for hits. MP3.S1 (D-199)
-adds `own`, what only one affinity's skills do; `engine/own/` holds those rules.
+gives it up for hits. MP2.S12 adds `ground`, which changes what the fight stands on (`engine/ground.py`,
+`grounds.yaml`), `worst`, which does the ground's worst to a foe, and `throw`, which throws it into the next
+one; and a `condition` may go on `all`. MP3.S1 (D-199) adds `own`, what only one affinity's skills do;
+`engine/own/` holds those rules.
 """
 
 from __future__ import annotations
@@ -27,10 +29,10 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from pantheon.engine.magic import apply_condition, has_effect, size_of, wake
-from pantheon.engine.state import Body, Fight, Foe, GameState, SelfEffect, Shell, Tie
+from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.schemas import RARITIES, Effect, GameData, Skill, StanceSide
+from pantheon.world.schemas import PLAIN, RARITIES, Effect, GameData, GroundRow, Skill, StanceSide
 
 BUILT = frozenset(
     {
@@ -76,6 +78,9 @@ BUILT = frozenset(
         "body",
         "mend_body",
         "spend_body",
+        "ground",
+        "worst",
+        "throw",
         "own",
     }
 )
@@ -99,18 +104,18 @@ SELF_KINDS = (
     "later",
     "hold",
 )  # Timed on the character, from `on_cast`.
-WHEN_KINDS = ("condition", "extra_hit", "drain")  # The kinds whose `when` the preview words.
+WHEN_KINDS = ("condition", "extra_hit", "drain", "ground")  # The kinds whose `when` the preview words.
 STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
     "detonate", "execute", "steal", "release", "shed", "tie", "own",
-    "hasten", "pass_debt", "spend_body",
+    "hasten", "pass_debt", "spend_body", "ground", "worst", "throw",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
     "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
-    "later", "hasten", "hold", "ease", "undo", "body", "mend_body", "own",
+    "later", "hasten", "hold", "ease", "undo", "body", "mend_body", "ground", "own",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
@@ -150,6 +155,7 @@ class Facts:
     intent: str | None = None  # The blow it is about to land; None when it shows none, or cannot strike.
     tied: bool = False  # Tied to another foe that still stands.
     body: str | None = None  # The effect of the body beside the character.
+    ground: str = PLAIN  # What the fight stands on.
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
@@ -231,6 +237,10 @@ def _spend_body_words(n: dict[str, Any]) -> str:
     hits = f"{n['hits']} hit{_s(n['hits'])}"
     gain = f"every other foe loses {hits}" if n.get("others") else f"+{hits}"
     return f"{gain} if you give up your {n['noun']}"
+
+
+def _worst_words(n: dict[str, Any]) -> str:
+    return f"the ground does its worst; on plain ground, {n['condition']} ({n['exchanges']})"
 
 
 def _own_words(n: dict[str, Any]) -> str:
@@ -340,6 +350,12 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: your {n['noun']} can take {n['blows']} more blow{_s(n['blows'])}, to {n['most']}"
         case "spend_body":
             return f"{name}: {_spend_body_words(n)}"
+        case "ground":
+            return f"{name}: the ground is {n['to']}{' again' if n['to'] == PLAIN else ''}"
+        case "worst":
+            return f"{name}: {_worst_words(n)}"
+        case "throw":
+            return f"{name}: thrown into the next foe, which loses {n['hits']} hit{_s(n['hits'])}"
     return f"{name}: story only"
 
 
@@ -417,6 +433,7 @@ def facts(data: GameData, foe: Foe, fight: Fight | None) -> Facts:
         else None,
         foe.id in [f.id for f in tied(fight)],
         fight.body.effect if fight is not None and fight.body is not None else None,
+        fight.ground.id if fight is not None and fight.ground is not None else PLAIN,
     )
 
 
@@ -433,6 +450,8 @@ def holds(params: dict[str, Any], seen: Facts) -> bool:
         return False
     if "body_stands" in when and when["body_stands"] != seen.body:
         return False
+    if "ground" in when and when["ground"] != seen.ground:
+        return False
     return not ("foe_element" in when and seen.element not in when["foe_element"])
 
 
@@ -444,6 +463,7 @@ def _when_words(params: dict[str, Any]) -> str:
         *([f"it is about to land a {when['foe_intent']} blow"] if "foe_intent" in when else []),
         *(["it is tied to another foe"] if when.get("target_tied") else []),
         *([f"your {params['noun']} stands"] if "body_stands" in when else []),
+        *([f"the ground is {when['ground']}"] if "ground" in when else []),
         *([f"it is {' or '.join(when['foe_element'])}"] if "foe_element" in when else []),
     ]
     return f", if {' and '.join(said)}" if said else ""
@@ -479,6 +499,8 @@ def _where(skill: Skill, a: Active) -> str:
     """On whom and when a signature acts, for the preview."""
     form = skill.form
     if a.kind == "condition":
+        if a.params.get("all"):
+            return "on every foe on a clean hit"
         return {
             "bolt": "on its target on a clean hit",
             "strike": "on its target on a clean hit",
@@ -488,7 +510,7 @@ def _where(skill: Skill, a: Active) -> str:
         return "for the story, no fight rule"
     if a.kind == "away":
         return "on a success"
-    if a.kind == "hasten":
+    if a.kind in ("hasten", "ground"):
         return "on a clean hit" if form in HIT_FORMS else "when cast"
     if a.kind == "blood_price":
         return "when you pay its cost in HP"
@@ -521,6 +543,8 @@ def _where(skill: Skill, a: Active) -> str:
         "tie",
         "pass_debt",
         "spend_body",
+        "worst",
+        "throw",
     ) or (a.kind == "own" and form in HIT_FORMS):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
@@ -553,6 +577,10 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
             continue
         if a.kind == "tie" and state.fight is not None and len(state.fight.standing) < 2:
             found.append((f"{a.effect.name}: there is no other foe to tie it to", _where(skill, a)))
+            continue
+        if a.kind in ("ground", "worst", "throw") and state.fight is not None:
+            when = _when_words(a.params) if a.kind in WHEN_KINDS else ""
+            found.append((_ground_preview(data, state.fight, a), _where(skill, a) + when))
             continue
         if a.kind in ("hasten", "pass_debt") and state.fight is not None:
             found.append((_ready_words(state.fight, a), _where(skill, a)))
@@ -656,15 +684,15 @@ def spend(sim: Simulation, by: str, count: str, spent: int) -> str:
 
 
 def chips(data: GameData, fight: Fight) -> list[str]:
-    """What the fight panel shows on the character: a tag for each effect, the body beside them, the shell,
-    the harm held, the tie, then each count."""
+    """What the fight panel shows on the character: a tag for each effect, the body beside them, the ground,
+    the shell, the harm held, the tie, then each count."""
     up = [chip(data, e) for e in fight.self_effects if e.left > 0]
     shell = [f"{fight.shell.name}: {_holds(fight.shell)}"] if fight.shell is not None else []
     both = tied(fight)
     tie = [f"{fight.tie.name}: {_knot(fight.tie, both)}"] if fight.tie is not None and both else []
     harm = [f"Held harm: {_harm_words(fight.harm)}"] if sum(fight.harm) else []
     body = [f"Your {fight.body.name}: takes {_more(fight.body)}"] if fight.body is not None else []
-    return up + body + shell + harm + tie + count_chips(data, fight)
+    return up + body + ground_chips(data, fight) + shell + harm + tie + count_chips(data, fight)
 
 
 def count_chips(data: GameData, fight: Fight) -> list[str]:
@@ -1297,6 +1325,54 @@ def burst_body(sim: Simulation, foe: Foe, a: Active) -> int:
     )
 
 
+# The ground (MP2.S12); what each one does is in `engine/ground.py` ------------------------------------------
+
+
+def _ground_of(data: GameData, fight: Fight) -> GroundRow | None:
+    return data.grounds.get(fight.ground.id) if fight.ground is not None else None
+
+
+def worst_of(a: Active, row: GroundRow | None) -> tuple[str, int]:
+    """What a `worst` puts on a foe: the ground's own, or the skill's where the ground has none."""
+    if row is not None and row.worst is not None:
+        return row.worst.condition, row.worst.exchanges
+    return str(a.params["condition"]), int(a.params["exchanges"])
+
+
+def _ground_preview(data: GameData, fight: Fight, a: Active) -> str:
+    """What a `ground`, a `worst` or a `throw` would do now."""
+    if a.kind == "ground":
+        same = fight.ground is not None and fight.ground.id == a.params["to"]
+        return f"{a.effect.name}: the ground stays {a.params['to']}" if same else a.tag
+    if a.kind == "worst":
+        condition, turns = worst_of(a, _ground_of(data, fight))
+        return f"{a.effect.name}: {condition} ({turns})"
+    return a.tag if len(fight.reachable) > 1 else f"{a.effect.name}: there is no other foe to throw it into"
+
+
+def ground_chips(data: GameData, fight: Fight) -> list[str]:
+    """The fight panel's tag for the ground, with the turns until it takes hold."""
+    row = _ground_of(data, fight)
+    if row is None or fight.ground is None:
+        return []
+    due = ""
+    if row.holds is not None:
+        turns = row.holds.every - 1 - (fight.exchange - fight.ground.since) % row.holds.every
+        due = f" (next: {f'in {turns} turn{_s(turns)}' if turns else 'at the end of this turn'})"
+    return [f"{row.name}: {row.says}{due}"]
+
+
+def lay_ground(sim: Simulation, a: Active) -> str:
+    """The ground changes, and the old one is gone. Laid again it stays as it is, and so does its clock."""
+    fight, to = sim.state.fight, str(a.params["to"])
+    assert fight is not None
+    if fight.ground is not None and fight.ground.id == to:
+        return f"{a.effect.name}: the ground stays {to}."
+    up = Ground(id=to, since=fight.exchange)
+    sim.emit("ground_changed", {"ground": up.model_dump(), "tag": a.tag})
+    return f"{a.tag}."
+
+
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
 
 
@@ -1562,8 +1638,8 @@ def _put(sim: Simulation, foe: Foe, a: Active, condition: str, exchanges: int) -
 
 def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Facts) -> list[str]:
     """After a clean hit's own landing: a `tie` goes on, then each `condition` whose `when` held before the
-    hit, then each `spread` of what the target now has to the next foes in fight order. Returns the summary
-    words."""
+    hit, on `all` foes if it says so, then each `spread` of what the target now has to the next foes in fight
+    order. Returns the summary words."""
     words = _tie(sim, foe, acts) if foe.hits_left and not _through_hits(acts) else []
     for a in acts:  # A detonation uses its condition up (its extra hits landed with the hit).
         if a.kind == "detonate" and _detonation(a, seen) and foe.conditions.get(str(a.params["condition"])):
@@ -1571,6 +1647,9 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
     for a in acts:
         if a.kind == "condition" and foe.hits_left and holds(a.params, seen):
             words.append(_put(sim, foe, a, str(a.params["condition"]), int(a.params["exchanges"])))
+        if a.kind == "condition" and a.params.get("all") and holds(a.params, seen) and sim.state.fight:
+            for other in [f for f in sim.state.fight.reachable if f.id != foe.id]:
+                words.append(_put(sim, other, a, str(a.params["condition"]), int(a.params["exchanges"])))
     for a in acts:
         left = foe.conditions.get(str(a.params.get("condition")), 0)
         if a.kind != "spread" or not left or sim.state.fight is None:
@@ -1708,7 +1787,7 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
     """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain`, `answer`,
     `later` and `hold` become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its
     count, or goes up for the fight if it builds when `hurt`, a `stance` is taken, a `shell` goes up, an
-    `ease` or `undo` does its work, and a `body` is raised or mended."""
+    `ease` or `undo` does its work, a `body` is raised or mended, and the `ground` changes."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
@@ -1731,6 +1810,8 @@ def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
             words += _raise_body(sim, a)
         elif a.kind == "mend_body":
             words.append(_mend_body(sim, a))
+        elif a.kind == "ground":
+            words.append(lay_ground(sim, a))
         elif a.kind == "stance":
             words += _take_stance(sim, skill, a)
         elif a.kind == "shell" and not a.params.get("overheal"):  # That one waits for the heal: `overfill`.

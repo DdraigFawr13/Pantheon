@@ -303,8 +303,9 @@ def test_the_loader_checks_the_named_skills() -> None:
 ROWS = DATA.affinity_rules.style_offer
 
 
-# The paths have made their offers (MP3): these tests read the play types' own.
-PATHS_MADE = [f"own:{t.id}" for t in DATA.own_things]
+# The paths have made their offers (MP3) and so has each second row (MP2.S12; test_ground_changes.py): these
+# tests read the play types' first.
+PATHS_MADE = [f"own:{t.id}" for t in DATA.own_things] + [f"{a}:2" for a in DATA.affinity_rules.second_offer]
 
 
 def older(**changes: Any) -> Simulation:
@@ -372,7 +373,7 @@ def test_the_offer_leaves_out_what_is_held() -> None:
 
 def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
-    assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
+    assert new.state.style_offered == ["spirit", "tide", "tide:2"]  # Its own pick held the new skills.
     new.state.style_offered = [*PATHS_MADE, "spirit", "tide"]
     plain = older(people="stonekin", innate_affinity="stone")
     rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})

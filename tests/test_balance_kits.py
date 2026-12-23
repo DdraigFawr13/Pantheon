@@ -30,16 +30,17 @@ def test_frost_kits_hold(kits: Any) -> None:
     rows = {k.name: kits.measure(rules, k, SEEDS) for k in plays}
     assert set(rows) == {
         "Frost today", "Icebreaker", "Icicle Rack", "Long Freeze", "Cold Shell", "Cold Shell, Common",
+        "Rink-maker", "Rink-maker, Common",
     }  # fmt: skip
     frost = [k for k in kits.KITS if k.name in rows]
     wrong = {k.name: kits.problems(k, rows[k.name], rows["Frost today"]) for k in frost}
-    assert wrong["Icebreaker"] == wrong["Long Freeze"] == [], rows
+    assert wrong["Icebreaker"] == wrong["Long Freeze"] == wrong["Rink-maker"] == [], rows
     # The Icicle Rack's one lead over today is about 2 points against an elite (1,000 seeds), too small for 20
     # seeds to show, so only its wins are held here; the 200-seed report holds the rest.
     assert [w for w in wrong["Icicle Rack"] if w.startswith("wins")] == [], rows
 
 
-@pytest.mark.parametrize(("affinity", "size"), [("tide", 6), ("spirit", 7)])
+@pytest.mark.parametrize(("affinity", "size"), [("tide", 8), ("spirit", 7)])
 def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None:
     rules = kits.bench.load_rules()
     mine = [k for k in kits.KITS if k.affinity == affinity and not k.aside and not k.path]
@@ -54,7 +55,7 @@ def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None
 # hold at seeds 1 to 20. Skydancer wins fewer, but not 75 % of 20.
 PUSHED = {
     "shadow": "Terror, Common",
-    "wind": "Breath-taker",
+    "wind": "Herder, Common",
     "storm": "First Strike, Common",
     "stone": "Statue-maker",
     "iron": "Lodestone, Common",

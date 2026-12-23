@@ -1230,6 +1230,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 | "tie_changed"
                 | "harm_changed"
                 | "body_changed"
+                | "ground_changed"
                 | "meal_eaten"
             ):
                 lines.append(p["tag"])
@@ -1241,10 +1242,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['tag']}[/bold]: you stay up at 1 HP")
             case "backlash_cleansed":
                 lines.append(f"[bold]{p['tag']}[/bold]: ends {p['ended']}")
+            case "blow_strayed" if p.get("tag"):  # The ground made it miss (MP2.S12).
+                lines.append(p["tag"])
             case "blow_strayed":
                 lines.append(f"{p['name']} is {p['condition']}: its blow strays")
             case "condition_ended":
                 lines.append(f"{p['name']} is no longer {p['condition']}")
+            case "condition_resisted" if p.get("ground"):
+                lines.append(f"{p['ground']} keeps {p['name']} from {p['condition']}")
             case "condition_resisted":
                 lines.append(f"{p['name']} shakes off being {p['condition']}")
             case "fight_ended":

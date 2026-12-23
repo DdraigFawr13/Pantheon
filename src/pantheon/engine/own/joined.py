@@ -39,14 +39,25 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 BLEEDING, CONFUSED, SUNDERED, WITHERED = "bleeding", "confused", "sundered", "withered"
 
 
+def on_ground(state: GameState, ground: str) -> bool:
+    up = fight_of(state).ground
+    return up is not None and up.id == ground
+
+
 def _put(sim: Simulation, a: Active, foe: Foe) -> str:
     name, turns = str(a.params["condition"]), int(a.params["exchanges"])
     return put(sim, foe, name, turns, f"{a.effect.name}: {name} ({turns})")
 
 
 def _every(sim: Simulation, a: Active, foe: Foe | None) -> list[str]:
-    """Puts its condition on every foe within reach."""
-    return [_put(sim, a, f) for f in fight_of(sim.state).reachable]
+    """Puts its condition on every foe within reach, for longer on a ground that helps it (MP2.S12)."""
+    name, turns = str(a.params["condition"]), int(a.params["exchanges"])
+    longer = a.params.get("longer")
+    if longer is not None and on_ground(sim.state, str(longer["ground"])):
+        turns += int(longer["exchanges"])
+    return [
+        put(sim, f, name, turns, f"{a.effect.name}: {name} ({turns})") for f in fight_of(sim.state).reachable
+    ]
 
 
 def _stop(sim: Simulation, a: Active, foe: Foe | None) -> list[str]:
@@ -145,10 +156,12 @@ class FrozenLightning(Joined):
         return [Spend(row.name, "", 0, row.params["hits"])] if mine else []
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        cold = [f for f in _others(sim, blow.foe) if is_cold(f)]
+        icy = blow.seen.ground == "icy"  # The hit itself may have broken the ice (MP2.S12).
+        cold = [f for f in _others(sim, blow.foe) if icy or is_cold(f)]
         for foe in cold:
             lose(sim, foe, row.params["others"], row.name)
-        return [f"{row.name} runs through the cold to {f.name}." for f in cold]
+        through = "over the ice" if icy else "through the cold"
+        return [f"{row.name} runs {through} to {f.name}." for f in cold]
 
 
 class DeadlyFrost(Joined):

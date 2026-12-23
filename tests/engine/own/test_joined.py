@@ -86,6 +86,7 @@ def old(data: GameData, *skills: str) -> Simulation:
     sim = saved()
     sim.rules = replace(sim.rules, data=data)
     sim.state.style_offered += [f"own:{t.id}" for t in DATA.own_things]
+    sim.state.style_offered += [f"{a}:2" for a in DATA.affinity_rules.second_offer]
     for skill in [s for s in sim.state.skills if s in ROWS and ROWS[s].affinity in ("shadow", "wind")]:
         del sim.state.skills[skill]
     return learn(sim, *skills)

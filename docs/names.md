@@ -203,3 +203,13 @@ Older decisions, reports and specs use the old names. Skills not built yet have 
 | `t2_skinchanger_worry` | Worry | Maul the Fallen |
 | `t2_wildkin_harry` | Harry | Ripping Bite |
 | `t2_marshal_cadence` | Cadence | Battle Rhythm |
+| `through_the_ice` | Thin Ice | Through the Ice |
+| `soak_the_ground` | Cloudburst | Soak the Ground |
+| `sweep_their_feet` | Standing Water | Sweep Their Feet |
+| `break_the_ground` | Raise a Ridge | Break the Ground |
+| `tangled_ground` | Creeping Green | Tangled Ground |
+| `strangling_vines` | Swallowed Path | Strangling Vines |
+| `put_out_the_lights` | Snuff | Put Out the Lights |
+| `strike_in_the_dark` | Full Dark | Strike in the Dark |
+| `slam_to_the_ground` | Hard Push | Slam to the Ground |
+| `knock_together` | Two Birds | Knock Together |

@@ -20,7 +20,7 @@ from tests.conftest import WORLD
 from tests.engine.test_magic import DATA, character, damage, fight, force, move, of
 from tests.engine.test_play_types import TITAN, counts, stance, stood, terms
 from tests.engine.test_play_types import no as no_move
-from tests.engine.test_play_types_outside import ROWS, SEARCH, do, no, offers, older, rest
+from tests.engine.test_play_types_outside import PATHS_MADE, ROWS, SEARCH, do, no, offers, older, rest
 from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
 
@@ -653,8 +653,10 @@ def test_the_new_outside_skills_are_named_where_they_serve() -> None:
 
 def test_an_older_character_gets_one_offer_for_each() -> None:
     sim = older()
-    owed = [f"own:{t.id}" for t in DATA.own_things]  # Counted in test_own (MP3).
-    sim.state.style_offered = [*(a for a in ROWS if a not in NEW), *owed]  # Whatever else the rite woke.
+    sim.state.style_offered = [
+        *(a for a in ROWS if a not in NEW),
+        *PATHS_MADE,
+    ]  # Whatever else the rite woke.
     for affinity in NEW:
         if affinity not in sim.state.affinities:
             sim.emit("affinity_woke", {"affinity": affinity, "value": 13, "rank": 1, "reason": "test"})
