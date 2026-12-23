@@ -1239,7 +1239,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-196 A snapshot from an older build gives way to the events
 
-- **Status:** Assumed (fix, 2026-12-23; found while checking D-189 on copies of the saves).
+- **Status:** Accepted (owner, 2026-12-23: "You may merge", PR #196). Found while checking D-189 on copies of the saves.
 - **Decision:** a run loads from its latest snapshot plus the events after it. When that snapshot lacks a field this build has, at any depth, the run is rebuilt from every event instead (`Database.load_state`). Loading writes nothing to the save, and the next snapshot, one every 10 turns, is whole again. Known limit: a snapshot already saved from a wrong state looks whole and is trusted.
 - **Why:** ENG-06 says the log decides, but a missing field was read as its default. Run `main` has snapshots from before professions had levels (D-121), so its profession read level 0 and refused every recipe, and one clean skill use was lost. On copies of the pushed saves, those are the only two values that change; `ashes`, `fresh` and `newtest` load as before. A full rebuild of `main` (22 turns, 134 events) takes 1.3 ms.
 

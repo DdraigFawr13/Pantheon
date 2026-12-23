@@ -13,7 +13,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-23 **MT.S1 Talents that do something, part 1** (D-197, spec `docs/specs/talents-rework.md`): a new offer (one for fights, one for outside, one of any sort, all of them usable), 10 plain Talents reworked, 9 new gifts, and an unpicked offer drawn again. `engine/talent_draw.py`, tests `tests/engine/test_talents_d197.py`. Rules 2026.12.81. Left: the table thread updates to `main` and rereads the narrator prompt.
-- 2026-12-23 **Old snapshots no longer hide what the events say** (D-196): run `main` read its profession as level 0 and lost one skill use; loading it now gives both back, with no write to the save. `Database.load_state`, tests `tests/storage/test_old_snapshots.py`. Left: the play thread updates to `main` before the run's turn 30, when a wrong snapshot would be saved for good.
+- 2026-12-23 **Old snapshots no longer hide what the events say, merged** (D-196, PR #196): run `main` read its profession as level 0 and lost one skill use; loading it now gives both back, with no write to the save. `Database.load_state`, tests `tests/storage/test_old_snapshots.py`. Left: the play thread updates to `main` before the run's turn 30, when a wrong snapshot would be saved for good.
 
 ## Next
 
