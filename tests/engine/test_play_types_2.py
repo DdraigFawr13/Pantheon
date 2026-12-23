@@ -274,7 +274,7 @@ def test_from_the_air_a_flight_cannot_fail(force: Any) -> None:
 
 
 def test_the_usual_fight_of_the_spec(force: Any) -> None:
-    """Garin against one elite with 3 hits: frighten it, take no blow, and Scared Stiff ends it."""
+    """Garin against one elite with 3 hits: frighten it, take no blow, and Prey on Fear ends it."""
     sim = fight(character("something_behind_you", "scared_stiff", rules=CANON), "guard", foes=(BRUTE,))
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", target="f1", skill="something_behind_you")
@@ -626,11 +626,11 @@ def test_pass_helps_one_check(force: Any, monkeypatch: pytest.MonkeyPatch, outco
     done = do(sim, "cast", skill="borrow_a_face", **PASS)
     assert of(done["events"], "check_resolved")[0]["difficulty"] == "hard"
     assert "uses: pass" in done["result"]["summary"] and "hazard" not in done["result"]["summary"]
-    assert "Lasting: Borrow a Face, the gate guards: one check to get past gets +15 (`uses: pass`)." in (
+    assert "Lasting: Change Face, the gate guards: one check to get past gets +15 (`uses: pass`)." in (
         due_material(sim.state, WORLD).splitlines()
     )
     assert lasting.rows(sim.state, DATA) == [
-        {"name": "Borrow a Face", "does": "You can get past the gate guards. One roll to do it gets +15."}
+        {"name": "Change Face", "does": "You can get past the gate guards. One roll to do it gets +15."}
     ]
     monkeypatch.setattr(tools, "resolve_check", resolve_check)  # The real roll, so its chance is real.
     plain = check_preview(sim.state, DATA, SEARCH).chance

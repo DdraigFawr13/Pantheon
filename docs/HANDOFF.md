@@ -12,8 +12,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-23 **Simpler skill names merged** (D-200): 151 skills have a new display name, ids unchanged, and S8 to S11 are named in the spec. The standard for every new name is `docs/names.md`. Left: the table and play threads update to `main`; S12 is named when its design settles.
 - 2026-12-23 **MP2.S7 Spare health merged** (D-198, PR #208): a skill can now put HP over your own that blows take first, grow it, burst it on whoever strikes, or throw it for 2 more hits; 8 skills use it (Frost 2, Iron 2, Death 2, Growth 1, Life 1). All eight kits hold and no Talent wins too much; Cold Shell and Barkwarden lead only thinly. They come by level-up, a teacher or a shard. Rules 2026.12.91. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
-- 2026-12-23 **MP2.S6 Stances that do more merged** (D-198, PR #207): the first of Part B. A stance can now mark whoever strikes you, cost or heal HP each turn, stop all healing, or build each turn; 6 skills use it (Flame 2; Light, Death, Song and Space 1 each). All six kits hold and no Talent wins too much. They come by level-up, a teacher or a shard. Rules 2026.12.90. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
 
 ## Next
 

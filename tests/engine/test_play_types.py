@@ -94,8 +94,8 @@ def test_release_counts_a_triumph_before_it_spends(force: Any) -> None:
     before = len(sim.events)
     throw(sim)  # A Triumph does 2 of the elite's 3 hits, so 1 icicle is enough.
     (spent,) = of(sim.events[before:], "count_changed")
-    assert spent == {"count": "icicle", "to": 2, "tag": "All Teeth spends 1 icicle"}
-    assert "All Teeth spends 1 icicle" in ledger_lines(sim.events[before:], DATA)
+    assert spent == {"count": "icicle", "to": 2, "tag": "Launch Icicles spends 1 icicle"}
+    assert "Launch Icicles spends 1 icicle" in ledger_lines(sim.events[before:], DATA)
 
 
 @pytest.mark.parametrize(
@@ -163,7 +163,7 @@ def test_the_preview_says_what_the_commit_does(force: Any) -> None:
     sim = rack("strike", icicles=2)
     assert "Icicles +1 on you when cast" in move_rule(sim.state, DATA, grows)
     shown = move_rule(sim.state, DATA, throws)
-    assert "All Teeth: +1 hit for each of up to 3 icicles on a clean hit" in shown
+    assert "Launch Icicles: +1 hit for each of up to 3 icicles on a clean hit" in shown
     assert "A success now spends 2 icicles." in shown
     assert "Icicles +1" in skill_words(sim.state, DATA, "grow_a_fang")
     for held, intent, words in (
@@ -359,7 +359,7 @@ def test_floodmark_spends_the_water_and_high_water_does_not_spend_it_too(force: 
     assert sim.state.fight is not None and counts(sim) == {"tide": 2}
     done = hit(armed(sim), "floodmark")
     spent = [e["tag"] for e in of(done["events"], "count_changed")]
-    assert spent == ["Floodmark spends 2 gathered water", "Gathered water: 1 of 3"]
+    assert spent == ["Release the Flood spends 2 gathered water", "Gathered water: 1 of 3"]
     assert of(done["events"], "foe_hit")[0]["hits"] == 3 and stance(sim) == "Low Water"
     # Icicles and water are two counts: a hit may spend both, and no more than the foe needs.
     both = stood("turn_the_tide", "all_teeth", water=2, hits=4)

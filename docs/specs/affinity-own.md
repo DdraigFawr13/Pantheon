@@ -30,7 +30,7 @@ The owner, 2026-12-23: "I actually like the idea of having some specific resourc
 | Flame | Heat you can barely hold | Each clean Flame hit adds 1 heat, and each heat adds 5 to your attacks. At 3 it burns you for 4% of your health every turn until you let it go. | **Heat Burst** (U, Bolt): With 2 heat or more, let it all go: 1 extra hit, and every other foe loses 1. |
 | Frost | Icicles worth keeping | Each icicle you hold adds 5 to your defence, so throwing them costs you something. | **Icicle Guard** (C, Guard): Break 1 icicle. No blow lands this turn, and whoever swung is chilled. |
 | Water | One pool, two uses | Every turn a foe swings at you, 1 water gathers. The same water can hit or heal, never both. | **Drain the Pool** (C, Ward): Guard, drink all the water, and heal 6% for each. |
-| Storm | Charge that never sits still | A clean Storm hit adds 1 charge and guarding loses 1. With 3 held, your next Storm hit overloads: 1 extra hit, and every other foe loses 1. | **Lightning Step** (C, Move): Spend 1 charge. No blow lands this turn, and you get a second move. |
+| Storm | Charge that never sits still | A clean Storm hit adds 1 charge and guarding loses 1. With 3 held, your next Storm hit overloads: 1 extra hit, and every other foe loses 1. | **Spark Dodge** (C, Move): Spend 1 charge. No blow lands this turn, and you get a second move. |
 | Wind | Height you can be knocked out of | A blow that hurts you drops you 1. Stay clear and you keep it. | **Crashing Winds** (U, Bolt): Spend all your height: 1 extra hit, and every foe falls for 2 turns. |
 | Stone | Rooted (nothing to count) | You answer with patience. Stone rewards the turns you spent taking it. | **Hold Firm** (C, Guard): A stance. No single turn can take more than 12% of your health. Your attacks lose 5.<br>**Waiting Strike** (C, Strike): 1 extra hit for each turn in a row you just spent guarding, up to 3. |
 | Iron | Blades you call back | Blades you throw stay where they land, and they are still yours. | **Recall Blades** (C, Strike): With blades thrown, 1 extra hit as they fly back through the foe and onto your rack. |
@@ -41,7 +41,7 @@ The owner, 2026-12-23: "I actually like the idea of having some specific resourc
 | Life | A heartbeat | Do something different from last turn (strike, guard, move) to keep the beat: heal 3% and gain 1. Do the same thing twice and you lose them all. | **Steady Heartbeat** (C, Guard): A guard that always keeps the beat, unless you use it twice running.<br>**Surging Heartbeat** (C, Bolt): Spend beats: 1 extra hit and 3% healing for each. |
 | Death | Last breaths | You catch 1 when a foe falls, and 1 each turn a withered foe is still standing. | **Dying Breath** (C, Bolt): A hit that withers the foe for 3 turns.<br>**Inhale** (C, Ward): Spend your breaths to heal 7% for each.<br>**Exhale** (U, Bolt): Spend your breaths: 1 extra hit for each. |
 | Mind | A thought that grows on its own | You plant it and wait. Two turns later the foe breaks: it loses 1 hit and cannot strike back next turn. | **Plant Thought** (C, Bolt): A hit that plants the thought.<br>**Spread Thought** (C, Ward): Every thought comes due a turn sooner, and one spreads to a second foe. |
-| Song | Verses that must differ | A Song skill different from your last one adds a verse. Repeating yourself adds nothing (Pick a Verse always adds one). | **Resounding Chorus** (U, Bolt): With 2 verses or more, spend them: a hit, and every other foe loses 1. |
+| Song | Verses that must differ | A Song skill different from your last one adds a verse. Repeating yourself adds nothing (Sing a Verse always adds one). | **Resounding Chorus** (U, Bolt): With 2 verses or more, spend them: a hit, and every other foe loses 1. |
 | Blood | A debt | You borrow from your own health and must win it back. | **Blood Debt** (C, Ward): Pay 8% of your health. Your attacks gain 20 for 3 turns.<br>**Collect Debt** (C, Strike): A bleeding foe pays back everything you are owed. Any other foe pays half. |
 | Binding | Knots (every mark counts) | You do not keep a count. Every different mark on a foe is a knot, whoever put it there. | **Fraying Curse** (C, Bolt): A hit that curses the foe for the fight and opens its guard for 2 turns.<br>**Unravel** (U, Bolt): 1 extra hit for each different mark, up to 3. The marks end. |
 | Spirit | A circle of three guests | They take turns, one each turn: the Aunt blocks part of a blow, the Soldier hits for 1, the Midwife heals 6%. | **Spirit Circle** (C, Ward): The guests stay for the fight.<br>**Urge Spirits** (C, Guard): The guest whose turn it is acts, and so does the next. |
@@ -91,13 +91,13 @@ Terms: `slip` (no blow lands that exchange), sundered (guards do nothing), the c
 
 | Affinity | Stock | Fills | Does while held | Lost |
 |---|---|---|---|---|
-| Flame | `heat` | +1 on a clean hit with a Flame skill, except Vent and Heat Burst; Bank the Fire as today | +5 attack each | when spent; Vent now spends all it holds, adds only the hits the foe needs, and loses the rest. At 3, each exchange's end costs 4 % HP, never the last HP, but only for a character who holds Vent or Heat Burst |
+| Flame | `heat` | +1 on a clean hit with a Flame skill, except Release Heat and Heat Burst; Build Heat as today | +5 attack each | when spent; Release Heat now spends all it holds, adds only the hits the foe needs, and loses the rest. At 3, each exchange's end costs 4 % HP, never the last HP, but only for a character who holds Release Heat or Heat Burst |
 | Frost | `icicle` | as today | +5 defence each | when thrown or broken |
 | Water | `tide` | +1 at the end of an exchange in which a foe's blow was above 0 %, landed or not, on top of what Low Water gathers | nothing | when spent |
-| Storm | `static` | +1 on a clean hit with a Storm skill, except Discharge All; Static Coat as today | at 3, the next clean Storm hit but Discharge All, which spends as today, does +1 hit, every other standing foe loses 1, and all 3 are spent; that hit adds none | −1 at the end of an exchange spent guarding (move `guard`, with or without a skill) |
+| Storm | `static` | +1 on a clean hit with a Storm skill, except Release Charge; Build Charge as today | at 3, the next clean Storm hit but Release Charge, which spends as today, does +1 hit, every other standing foe loses 1, and all 3 are spent; that hit adds none | −1 at the end of an exchange spent guarding (move `guard`, with or without a skill) |
 | Wind | `height` | as today (the stance) | nothing | −1 at the end of an exchange in which a blow cost HP, after the stance's gain |
 | Stone | none | | `guards`: exchanges in a row just before this one whose move was `guard` | any other move sets it to 0 |
-| Iron | `blade` | as today | nothing | Send Them All moves the blades it spends to `thrown` (most 3) |
+| Iron | `blade` | as today | nothing | Launch Blades moves the blades it spends to `thrown` (most 3) |
 | Growth | `ring`, most 4 | +1 at each exchange's end once Grow Rings is cast, that exchange included | nothing | when harvested |
 | Beast | `frenzy` | +1 on any clean attack, plain or skill, 2 with Build Frenzy, none with Release Frenzy | +7 attack each | all, at the end of an exchange whose move was not `attack` |
 | Light | `guilt`, on one named foe | +1 at the end of an exchange in which the named foe's blow was above 0 % | nothing | when spent; the name goes when that foe falls, however it falls |
@@ -105,13 +105,13 @@ Terms: `slip` (no blow lands that exchange), sundered (guards do nothing), the c
 | Life | `beat` | +1, and heal 3 %, at the end of an exchange whose move kind (attack, guard, any other) differs from the one before; the first exchange only sets the kind | nothing | all, when the kind repeats. Steady Heartbeat is a kind of its own |
 | Death | `breath` | +1 for each foe that fell this exchange, whatever felled it, and +1 if any standing foe is withered, read before conditions tick; both are added after the tick | nothing | when spent |
 | Mind | none | a `thought` on a foe: 3, −1 at each exchange's end, the casting one included; at 0 the foe loses 1 hit and is held for 2, set before conditions tick, so it stops the next blow | | with the foe |
-| Song | `verse` | +1 at the end of an exchange with a Song skill that is not the last Song skill used; not Bring It Home or Resounding Chorus. Pick a Verse adds its own one, as today, and no second one here, and counts as the last one | nothing | when spent |
+| Song | `verse` | +1 at the end of an exchange with a Song skill that is not the last Song skill used; not Sing the Chorus or Resounding Chorus. Sing a Verse adds its own one, as today, and no second one here, and counts as the last one | nothing | when spent |
 | Blood | none | `debt`: the HP Blood Debt cost | | when collected, or with the fight |
 | Binding | none | counts the different conditions on a foe, whoever put them there | | |
 | Spirit | none | `guest`: Aunt, Soldier, Midwife in turn, one each exchange from the one after the cast | Aunt: 40 added to block that exchange, to 100 at most. Soldier: the first standing foe loses 1 hit at the end. Midwife: heal 6 % at the end | |
 | Space | `moment`, most 2 | Save a Moment, +1 | nothing | when spent |
 
-**When a rule is on.** The rule of an affinity runs for a character on the affinity ruleset who holds at least one of its own-thing skills: the new ones in the list, and for the seven old counts the skills that build or throw them (Bank the Fire, Vent; Grow a Fang, All Teeth; Static Coat, Discharge All; Turn the Tide, Floodmark; Leave the Ground, Stoop; Hanging Knife, Send Them All; Pick a Verse, Bring It Home). So a character with neither sees no new number. `dawn` (Light) and `dread` (Mind) keep today's rule. The starting 1 of an old count stays; new stocks start at 0.
+**When a rule is on.** The rule of an affinity runs for a character on the affinity ruleset who holds at least one of its own-thing skills: the new ones in the list, and for the seven old counts the skills that build or throw them (Build Heat, Release Heat; Grow Icicles, Launch Icicles; Build Charge, Release Charge; Turn the Tide, Release the Flood; Take Flight, Dive Strike; Floating Blade, Launch Blades; Sing a Verse, Sing the Chorus). So a character with neither sees no new number. `dawn` (Light) and `dread` (Mind) keep today's rule. The starting 1 of an old count stays; new stocks start at 0.
 
 **Spending.** `needed` spends one for each extra hit the foe still needs after the base hit; `all` spends everything. A clean hit is needed for the extra hits; a miss spends nothing.
 
@@ -120,7 +120,7 @@ Terms: `slip` (no blow lands that exchange), sundered (guards do nothing), the c
 | Heat Burst | all, with 2 or more | +1 hit; every other standing foe loses 1 |
 | Icicle Guard | 1 | `slip` for this exchange; each foe that struck is chilled, 2 |
 | Drain the Pool | all | heal 6 % each |
-| Lightning Step | 1 | `slip` for this exchange, and a second move |
+| Spark Dodge | 1 | `slip` for this exchange, and a second move |
 | Crashing Winds | all, with 1 or more | +1 hit; every foe falls, 2 |
 | Hold Firm | | a one-sided stance, taken and ended as any other; an exchange's blows together cost at most 12 % of max HP; −5 attack |
 | Waiting Strike | | +1 hit for each of `guards`, to 3 |
@@ -145,13 +145,13 @@ Terms: `slip` (no blow lands that exchange), sundered (guards do nothing), the c
 | Urge Spirits | | the guest due and the next both act this exchange, and the turn moves on by two |
 | Save a Moment, Spend a Moment | 1 to spend | a guard that saves 1; a second move, and +10 attack, 2 |
 
-**Refused before the cost** (as `Rejected`, saying why): Icicle Guard, Drain the Pool, Lightning Step, Inhale, Spend a Moment and Collect Debt with nothing to spend; Urge Spirits with no circle. The others are plain hits when there is nothing to spend.
+**Refused before the cost** (as `Rejected`, saying why): Icicle Guard, Drain the Pool, Spark Dodge, Inhale, Spend a Moment and Collect Debt with nothing to spend; Urge Spirits with no circle. The others are plain hits when there is nothing to spend.
 
 **What a form already does still counts**, as in MP2.S2: an Uncommon Bolt reaches a second foe, so Heat Burst or Resounding Chorus can hit one twice, and an Uncommon Strike does 1 more. The simulated numbers include both. The effect of a Bolt or a Strike needs a clean hit; that of a Ward, Guard or Move comes whatever the roll, as today.
 
-**Which skills need another.** A new `Skill.needs: str` names a skill the character must hold before this one is offered, drawn from a shard or taught: Icicle Guard needs Grow a Fang; Crashing Winds, Leave the Ground; Recall Blades, Send Them All; Lightning Step, none; Harvest Rings, Grow Rings; Punish Guilt, Mark Guilt; Collect Debt, Blood Debt; Urge Spirits, Spirit Circle; Spend a Moment, Save a Moment. No skill on this list goes to a character on the class ruleset, from any source.
+**Which skills need another.** A new `Skill.needs: str` names a skill the character must hold before this one is offered, drawn from a shard or taught: Icicle Guard needs Grow Icicles; Crashing Winds, Take Flight; Recall Blades, Launch Blades; Spark Dodge, none; Harvest Rings, Grow Rings; Punish Guilt, Mark Guilt; Collect Debt, Blood Debt; Urge Spirits, Spirit Circle; Spend a Moment, Save a Moment. No skill on this list goes to a character on the class ruleset, from any source.
 
-**Two moves in one exchange.** The exchange counts as an attack if either move was one, else as a guard if either was, else as any other. An exchange that Downs the character, or ends the fight by flight, runs no own-thing end rules. Lightning Step and Spend a Moment are refused, before the cost, as a second move, as an `extra_move` never grants a third.
+**Two moves in one exchange.** The exchange counts as an attack if either move was one, else as a guard if either was, else as any other. An exchange that Downs the character, or ends the fight by flight, runs no own-thing end rules. Spark Dodge and Spend a Moment are refused, before the cost, as a second move, as an `extra_move` never grants a third.
 
 **Meeting older rules.** "HP lost" is what is left after a slip, the companion, block and a shell, so a shell keeps Shadow quiet and Wind high. A stance's `no_heal` stops every heal here. Hold Firm caps before a shell takes its part. A hit from Soldier, a thought, a tune, the pack or an overload is no attack, and a foe it fells falls as one felled by `retaliate` does: it triggers nothing further, leaves no mark and adds to no stock except Death's breath when a foe falls to it. A second move may use any of these skills, but ends of exchange run once.
 
@@ -198,7 +198,7 @@ New kinds in `talents.py`. "A stock affinity" is one with a stock in the table a
 | Empty Reserves | `own_empty {attack: 5, defence: 5}` | while it stands at 0 | a stock affinity |
 | Repeat Combination | `join_again {uses: 1}` | once a fight, by choosing it (`talent: true`), a joined skill still waiting may be used | as Free Combination |
 | Shared Power | `own_from_any {amount: 1}` | a clean hit with another affinity's skill adds 1; a joined skill that already adds one does not add two | a stock affinity and another awake |
-| Heal Instead | `own_heal {percent: 8}` | by choosing it (`talent: true`, any number of times), a skill that spends for hits (Vent, All Teeth, Discharge All, Floodmark, Stoop, Send Them All, Bring It Home, Heat Burst, Crashing Winds, Harvest Rings, Release Frenzy, Punish Guilt, Silent Strike, Exhale, Surging Heartbeat, Resounding Chorus) spends all it holds and heals 8 % for each: no extra hits, no loss for other foes, no falling. Its own healing is replaced | a character holding one of those skills |
+| Heal Instead | `own_heal {percent: 8}` | by choosing it (`talent: true`, any number of times), a skill that spends for hits (Release Heat, Launch Icicles, Release Charge, Release the Flood, Dive Strike, Launch Blades, Sing the Chorus, Heat Burst, Crashing Winds, Harvest Rings, Release Frenzy, Punish Guilt, Silent Strike, Exhale, Surging Heartbeat, Resounding Chorus) spends all it holds and heals 8 % for each: no extra hits, no loss for other foes, no falling. Its own healing is replaced | a character holding one of those skills |
 | Spend Early | `own_early {bonus: 10}` | outside a fight, once until the next fight: `pantheon session early` before a check, as `session toll` is after one: +10 on it, and the next fight starts with 1 less | both halves of an old count that starts at 1 (Frost, Storm, Iron, Flame, Song) |
 | Carry Over | `own_carry {most: 1}` | 1 held when a fight ends adds 1 to the next fight's start; lost at a full rest | a stock affinity |
 
@@ -224,8 +224,8 @@ A rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted
 - **Over twice a class bar:** control for Frost (0.92, today 1.15) and Storm (0.65, today 0.58); sustain for Water (4.85). Frost's defense rises from 7.2 to 18.1, just under the line (21.8).
 - **Joined skills.** 15 of 19 raise wins against an elite. Scatter Seeds, Electrify Water, Blood Hunt and Life Harvest do not; the first two act on several foes and raise offense, the last two barely move anything and need work.
 - **Talents.** Head Start, Learn from Misses, Empty Reserves and Shared Power add 3 to 4 points on average against an elite and at most 10, under D-197's line of 11.8 (that line comes from a different set of kits, so it is a guide). Heal Instead loses when forced every time. The other four were not tried.
-- **Kits already in the game, with the new count rules on** (200 seeds, `oldkits.py`): all nine hold. Icicle Rack goes from 90 to 98 % against an elite, Ebb and Flood from 86 to 89 %, Ebb and Flood with Floodmark from 91 to 94 %; Skydancer with Stoop falls from 97 to 96 % and its offense from 0.81 to 0.65; Furnace's defense falls from 6.2 to 4.9 and its offense rises from 1.24 to 1.44. Skydancer, Stormcell, Bladecaller and Versemaker win the same.
-- **Changed after the owner's form:** Build Frenzy adds 2 frenzy and Steady Heartbeat never breaks the beat (both did nothing of their own). Beast went from 86 to 88 % against an elite, Life from 81 to 87 %. Vent spending all it holds, and `needs`, are not in the test copy.
+- **Kits already in the game, with the new count rules on** (200 seeds, `oldkits.py`): all nine hold. Icicle Rack goes from 90 to 98 % against an elite, Ebb and Flood from 86 to 89 %, Ebb and Flood with Release the Flood from 91 to 94 %; Skydancer with Dive Strike falls from 97 to 96 % and its offense from 0.81 to 0.65; Furnace's defense falls from 6.2 to 4.9 and its offense rises from 1.24 to 1.44. Skydancer, Stormcell, Bladecaller and Versemaker win the same.
+- **Changed after the owner's form:** Build Frenzy adds 2 frenzy and Steady Heartbeat never breaks the beat (both did nothing of their own). Beast went from 86 to 88 % against an elite, Life from 81 to 87 %. Release Heat spending all it holds, and `needs`, are not in the test copy.
 - **Dropped:** a Talent that raises the most you can hold, by 1 or by 2. At 50 seeds it changed nothing measurable: fights end before anyone holds 3.
 
 ## What fell short: automatic reactions
