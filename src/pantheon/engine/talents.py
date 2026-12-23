@@ -50,7 +50,7 @@ def discount_percent(state: GameState, data: GameData, skill: Skill) -> int:
     if kind(state, data) != "discount":
         return 0
     p = params(state, data)
-    return int(p["percent"]) if p["target"] in (skill.form, skill.affinity) else 0
+    return int(p["percent"]) if p["target"] in (skill.form, *skill.affinities) else 0
 
 
 def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
@@ -59,7 +59,7 @@ def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
     wanted = params(state, data).get("affinities") or []
     if not wanted:
         return True
-    return skill is not None and skill.affinity in wanted
+    return skill is not None and any(a in wanted for a in skill.affinities)
 
 
 def echo_cost(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
@@ -119,7 +119,7 @@ def extra_loot_rolls(state: GameState, data: GameData) -> int:
 
 def refund(state: GameState, data: GameData, skill: Skill) -> bool:
     """`refund` (D-197): a failed skill of the Talent's affinity gives its cost back."""
-    return kind(state, data) == "refund" and params(state, data)["target"] == skill.affinity
+    return kind(state, data) == "refund" and params(state, data)["target"] in skill.affinities
 
 
 def cure_ready(state: GameState, data: GameData) -> bool:

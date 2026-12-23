@@ -47,6 +47,8 @@ def rank_cap(state: GameState, data: GameData, skill: Skill | None) -> int:
     mapped = affinity.mapped_rank(state, data, skill) if skill is not None else None
     if mapped is not None:
         return min(skill_rank_cap(state, None), mapped)
+    if skill is not None and skill.joins is not None:  # The higher of the two (MP3.S11).
+        return max(skill_rank_cap(state, a) for a in skill.affinities)
     return skill_rank_cap(state, skill.affinity if skill is not None else None)
 
 
@@ -188,6 +190,20 @@ def offer_styles(sim: Simulation) -> None:
             _offer_row(sim, key, row)
 
 
+def offer_joined(sim: Simulation) -> None:
+    """At the end of a full rest, up to 3 of the joined skills open to the character (`own_paths.joinable`),
+    unless an earlier offer of them still waits (MP3.S11, D-199)."""
+    state, data = sim.state, sim.rules.data
+    if not on_affinity_rules(state):
+        return
+    known = {s.id for s in own_paths.joined_skills(data)}
+    pool = tuple(sorted(s.id for s in own_paths.joinable(state, data)))
+    if not pool or any(set(offer) <= known for offer in state.skill_offers):
+        return
+    options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
+    sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+
+
 def _left(state: GameState, data: GameData, row: Sequence[str]) -> list[str]:
     """The skills of a row that the character may still learn."""
     known = {s.id: s for s in data.skills}
@@ -230,6 +246,7 @@ def rested(sim: Simulation) -> dict[str, str]:
     """What a full rest owes once it is over: the offers, and the choice of which two paths to carry for a
     character with more. Returns what its result tells the narrator."""
     offer_styles(sim)
+    offer_joined(sim)
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state) or len(mine := own_paths.started(state, data)) <= own_paths.CARRIED:
         return {}

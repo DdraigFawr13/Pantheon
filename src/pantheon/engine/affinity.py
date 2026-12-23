@@ -232,8 +232,11 @@ def aptitude_tenths(state: GameState, rules: AffinityRules, name: str) -> int:
 
 
 def growth_affinity(state: GameState, data: GameData, skill: Skill) -> str | None:
-    """The affinity a clean use grows: the skill's own, or a mapped martial skill's highest awake mapped
-    value (ties: lower id); None when it has neither."""
+    """The affinity a clean use grows: the skill's own, the lower of a joined skill's two (MP3), or a mapped
+    martial skill's highest awake mapped value (ties: lower id); None when it has neither."""
+    if skill.joins is not None:
+        pair = [a for a in skill.affinities if a in state.affinity_values]
+        return min(pair, key=lambda a: (state.affinity_values[a], a), default=None)
     if skill.affinity is not None:
         return skill.affinity if skill.affinity in state.affinity_values else None
     mapped = [a for a in data.martial_affinities.get(skill.id, ()) if a in state.affinities]
@@ -286,6 +289,8 @@ def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
     value a skill needs."""
     if skill.affinity_only and not on(state):
         return f"{skill.name} is only for the affinity rules"
+    if skill.joins is not None:
+        return f"{skill.name} joins two affinities; it comes only at the end of a full rest"
     path = own_paths.path_of(data, skill) if on(state) else None
     if path is not None and not own_paths.is_open(state, data, path):
         return f"{skill.name} belongs to a path that is not open yet: {path.name}"

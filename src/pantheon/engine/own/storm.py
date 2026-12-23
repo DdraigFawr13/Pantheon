@@ -61,7 +61,7 @@ class Charge(Path):
     ) -> list[Spend]:
         assert row.stock is not None
         held = fight_of(state).counts.get(row.stock, 0)
-        ours = skill is not None and skill.affinity == row.affinity and not _releases(row, acts)
+        ours = skill is not None and row.affinity in skill.affinities and not _releases(row, acts)
         if not ours or held < data.counts[row.stock].max:
             return []
         return [Spend(OVERLOAD, row.stock, held, row.params["hits"])]

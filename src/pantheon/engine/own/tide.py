@@ -42,7 +42,7 @@ class Tide(Path):
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """Release the Flood sends out all of it: what its `release` spent, then the rest."""
-        if blow.hits and blow.skill is not None and blow.skill.affinity == row.affinity:
+        if blow.feeds(row):
             mark(sim, SENT)
             flood = any(a.kind == "release" and a.params["count"] == row.stock for a in blow.acts)
             if flood and _held(sim.state, row):

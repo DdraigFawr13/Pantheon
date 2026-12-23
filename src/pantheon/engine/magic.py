@@ -144,13 +144,13 @@ def _talent_bonuses(
         "lingering": used.form == "bind",
         "first_cast_free": fight is not None
         and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
-        "second_element": used.affinity is not None and used.affinity in (p.get("from"), p.get("also")),
+        "second_element": any(a in (p.get("from"), p.get("also")) for a in used.affinities),
         "rider": used.form in p.get("forms", []) or ("spell" in p.get("forms", []) and bool(used.affinity)),
         "innate": fight is None and move is not None and talents.gift_serves(p, move),
-        "refund": used.affinity == p.get("target"),
+        "refund": p.get("target") in used.affinities,
         "cure": used.form == "mend",
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
-        "two_rivers": used.affinity is not None and used.affinity in affinity.strongest(state),
+        "two_rivers": any(a in affinity.strongest(state) for a in used.affinities),
         "guest": used.id in state.guest_skills and used.id not in state.skills,
         "price_swap": used.pool == "mana",
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
@@ -233,7 +233,7 @@ def hits_after_modifiers(
     stance adds to any attack (MP.S2).
     Returns (hits, element, pair), where element is `weak`, `resists` or None.
     """
-    mine = affinities if affinities is not None else ([skill.affinity] if skill and skill.affinity else [])
+    mine = affinities if affinities is not None else list(skill.affinities if skill else ())
     if hits < 1:
         return hits, None, None
     if skill is None or not mine or data.elements is None:
@@ -300,8 +300,8 @@ def apply_condition(
     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
     known = sim.rules.data.condition_of(condition)
     stopped = known is not None and known.effect == "no_blow"
-    if stopped and affinity.on(sim.state) and own_paths.carried(sim.state, sim.rules.data):
-        # So that no path stops it again too soon (MP3.S2).
+    if stopped and affinity.on(sim.state) and own_paths.stops_foes(sim.state, sim.rules.data):
+        # So that no path or joined skill stops it again too soon (MP3.S2, MP3.S11).
         sim.emit("own_changed", {"key": "stopped", "to": fight.exchange, "foe": foe.id})
     return f"{foe.name} is {known.name if known else condition}."
 
@@ -312,10 +312,10 @@ def skill_affinities(state: GameState, data: GameData, skill: Skill) -> list[str
     fight = state.fight
     if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
         return [fight.stolen_element]
-    own = [skill.affinity] if skill.affinity is not None else []
+    own = list(skill.affinities)  # Both, for a joined skill (MP3, D-199).
     if talents.kind(state, data) == "two_rivers":  # The two strongest count as each other (D-197).
         pair = affinity.strongest(state)
-        return own + [a for a in pair if a not in own] if own and own[0] in pair else own
+        return own + [a for a in pair if a not in own] if set(own) & set(pair) else own
     if talents.kind(state, data) != "second_element":
         return own
     p = talents.params(state, data)
@@ -327,7 +327,7 @@ def second_marks(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """Two Rivers (D-197): the marks a hit leaves only because the other strong affinity counts too."""
     if talents.kind(state, data) != "two_rivers":
         return []
-    own = [c.id for c in data.conditions if skill.affinity in c.applied_by]
+    own = [c.id for c in data.conditions if any(a in c.applied_by for a in skill.affinities)]
     return [c for c in hit_conditions(state, data, skill) if c not in own]
 
 
@@ -335,8 +335,8 @@ def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """The conditions a clean Bolt or Strike puts on its target: one per element it counts as, in the order
     of `conditions.yaml`, each once."""
     mine = skill_affinities(state, data, skill)
-    if skill.effects:  # Its signatures replace its own element's condition; a borrowed element still counts.
-        mine = [a for a in mine if a != skill.affinity]
+    if skill.effects:  # Its signatures replace its own elements' conditions; a borrowed element still counts.
+        mine = [a for a in mine if a not in skill.affinities]
     return [c.id for c in data.conditions if any(a in c.applied_by for a in mine)]
 
 

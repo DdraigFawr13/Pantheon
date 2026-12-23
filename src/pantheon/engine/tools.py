@@ -2106,7 +2106,7 @@ def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
     if RARITIES.index(rarity) < RARITIES.index("rare"):
         raise Rejected(f"curing an Injury needs a Rare or better skill; {skill} is {rarity}")
     used = skill_data(state, data, skill)
-    life = used is not None and used.affinity == "life"
+    life = used is not None and "life" in used.affinities
     healer = skill == "medicine" and state.profession in HEALING_PROFESSIONS
     if not (life or healer):
         raise Rejected("only a Life skill, or Medicine in a healing profession, cures an Injury")
