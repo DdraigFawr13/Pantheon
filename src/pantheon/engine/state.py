@@ -591,6 +591,17 @@ class PastCharacter(PastRecord):
     gift: Literal["lesson", "keepsake"] | None = None  # Given once.
 
 
+class Lasting(BaseModel):
+    """A spell cast outside a fight that still waits or holds (MP.S3, D-180); see `engine/lasting.py`."""
+
+    skill: str
+    target: str
+    day: int
+
+
+LASTING_PURPOSES = ("speak", "scout", "endure")  # The purposes that leave one.
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -723,6 +734,9 @@ class GameState(BaseModel):
     mends_on: dict[str, int] = Field(
         default_factory=dict
     )  # Skill id to the day it last mended outside fights.
+    lasting: dict[str, Lasting] = Field(default_factory=dict)  # By purpose (MP.S3); absent from older saves.
+    lasting_used: list[str] = Field(default_factory=list)  # Skills cast for one since the last rest or day.
+    style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
@@ -927,9 +941,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.level = max(state.level, payload["level"])
         case "oath_level_raised":
             state.oath_levels[payload["oath"]] = payload["oath_level"]
-        case "intents_foreseen":
+        case "intents_foreseen" | "intents_scouted":
             assert state.fight is not None
-            state.fight.foreseen = True
+            if type_ == "intents_foreseen":  # Scouting leaves the Omens unspent (MP.S3).
+                state.fight.foreseen = True
             next(f for f in state.fight.foes if f.id == payload["foe"]).intent_queue = list(
                 payload["intents"]
             )
@@ -1174,6 +1189,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.persuaded_on[payload["npc"]] = state.day
             elif payload.get("purpose") == "mend":
                 state.mends_on[payload["skill"]] = state.day
+            elif payload.get("purpose") in LASTING_PURPOSES:  # A failed cast is its use too.
+                state.lasting_used.append(payload["skill"])
         case "overspend_rolled" | "condition_resisted":
             pass  # `overspend_rolled` is from saves before backlash (magic S4); it never changed state.
         case "backlash_rolled":
@@ -1596,6 +1613,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 person.warm_day, person.warm_today = payload["day"], max(before, payload["size"])
         case "spell_worked":
             pass
+        case "lasting_set":
+            state.lasting.pop(payload["purpose"], None)
+            state.lasting[payload["purpose"]] = Lasting(
+                skill=payload["skill"], target=payload["target"], day=payload["day"]
+            )
+        case "lasting_spent":
+            del state.lasting[payload["purpose"]]
+            _drop_uses(state)
+        case "lasting_cleared":
+            state.lasting, state.lasting_used = {}, []
+            _drop_uses(state)
+        case "style_offered":
+            state.style_offered.append(payload["affinity"])
         case "rival_chosen":
             state.rival_god = payload["god"]
         case "rival_introduced":
@@ -1614,6 +1644,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.released.append(payload["id"])
         case _:
             raise ValueError(f"unknown event type: {type_}")
+
+
+def _drop_uses(state: GameState) -> None:
+    """A suggested check that leaned on a lasting spell goes on without it once the spell has ended."""
+    for action in state.suggested:
+        if action.check and action.check.get("uses") and action.check["uses"] not in state.lasting:
+            action.check["uses"] = None
 
 
 def _ally_part(ally: Ally, p: dict[str, Any]) -> None:

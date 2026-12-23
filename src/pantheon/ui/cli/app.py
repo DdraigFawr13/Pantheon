@@ -27,6 +27,7 @@ from pantheon.engine import (
     companion,
     effects,
     home,
+    lasting,
     past,
     talents,
     titles,
@@ -418,6 +419,8 @@ def sheet(state: GameState, world: World) -> Panel:
         strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
         strain += ["exhausted"] if state.exhausted else []
         lines.append("Backlash until a full rest: " + ", ".join(strain))
+    for row in lasting.rows(state, world.data):
+        lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.inventory:
@@ -829,6 +832,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{why}{now}")
             case "spell_worked":
                 lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
+            case "lasting_set":
+                holds = "one harm can't hurt you" if p["purpose"] == "endure" else "it waits to be used"
+                lines.append(f"{skill(p['skill'])} stays with you: {holds}, until a full rest or a new day")
+            case "lasting_spent":
+                lines.append(f"{skill(p['skill'])} is spent on this {p['on']}")
+            case "lasting_cleared" if p["skills"]:
+                lines.append(f"No longer with you: {', '.join(skill(s) for s in p['skills'])}")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
                 lines.append(
                     f"[bold]Oath sworn:[/bold] {p['oath']}. {p['affinity']} rank {p['affinity_rank']}."
@@ -859,10 +869,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 level = str(p["oath_level"]).capitalize()
                 god = names["god"].get(str(p.get("god", "")), str(p.get("god", "")))
                 lines.append(f"[bold]{level}:[/bold] {god} raises your {p['oath']}".replace("  ", " "))
-            case "intents_foreseen":
+            case "intents_foreseen" | "intents_scouted":
                 labels = {i.id: i.label for i in data.combat.intents} if data is not None else {}
                 seen = ", ".join(labels.get(i, i) for i in p["intents"])
-                lines.append(f"Omens: {p['name']} will: {seen}")
+                by = "Omens" if type_ == "intents_foreseen" else "Scouted"
+                lines.append(f"{by}: {p['name']} will: {seen}")
             case "exchange_ended":
                 regen = p.get("oath_regen", {})
                 gained = ", ".join(

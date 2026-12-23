@@ -1208,7 +1208,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
     }
     const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
-    box.append(...[big, who, talent, stats, skills, aff, weaves, titles].filter(Boolean));
+    // Spells cast outside a fight that still wait or still hold (MP.S3).
+    const lasting = (s.lasting || []).length ? card("Spells still with you", "", "They end at a full rest or on a new day.") : null;
+    if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
+    box.append(...[big, who, lasting, talent, stats, skills, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),

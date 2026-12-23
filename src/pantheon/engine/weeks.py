@@ -26,7 +26,7 @@ from pantheon.engine.calendar import (
 )
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.loot import format_cp, scaled_xp, tier_scale, xp_cap
-from pantheon.engine.progression import gain_xp
+from pantheon.engine.progression import gain_xp, offer_styles
 from pantheon.engine.state import STATS, GameState, Hook, Injury, Npc
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, skill_data
@@ -708,6 +708,7 @@ def spend(sim: Simulation, text: str) -> None:
     if "heal" in by_pick:
         lines["heal"] = _heal(sim, by_pick["heal"], reason)
     _reward(sim, reason)
+    offer_styles(sim)  # Last, so it never offers what the week taught (MP.S3).
     bed = f"Bed and board cost {format_cp(wanted.bed)}." if wanted.bed else "Slept at home."
     told = [lines[c.pick] for c in wanted.choices] + [bed]
     if cut is not None:

@@ -522,6 +522,13 @@ class TeacherTerms(_Strict):
     max_rarity_by_npc_tier: tuple[Rarity, ...]
 
 
+class LastingTerms(_Strict):
+    """What a spell cast outside a fight gives while it lasts (MP.S3, D-180; Assumed)."""
+
+    check_bonus: int = Field(gt=0)
+    intents: int = Field(gt=0)  # Each foe's next intents a scouted fight shows.
+
+
 class AffinityRules(_Strict):
     """The affinity ruleset's numbers (`world/data/affinity_rules.yaml`, docs/specs/affinity-magic.md; Assumed)."""
 
@@ -538,6 +545,8 @@ class AffinityRules(_Strict):
     ledger_offers: bool = False
     stat_of: dict[str, Stat]
     choosable_second: tuple[str, ...] = ()  # Rare affinities a new character may choose to wake (MP.S2).
+    lasting: LastingTerms
+    style_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # One offer for each (MP.S3).
     weave: WeaveTerms
     teacher: TeacherTerms
 
@@ -1420,9 +1429,24 @@ class Vows(_Strict):
 class Purpose(_Strict):
     """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
 
-    id: Literal["open", "mend", "find", "cross", "persuade"]
+    id: Literal["open", "mend", "find", "cross", "persuade", "speak", "scout", "endure"]
     difficulty: CheckDifficulty
-    forms: tuple[Form, ...] = Field(min_length=1)
+    forms: tuple[Form, ...] = ()
+    skills: tuple[str, ...] = ()  # In place of forms: these alone, and the spell lasts (MP.S3, D-180).
+
+    @model_validator(mode="after")
+    def _forms_or_skills(self) -> Purpose:
+        if bool(self.forms) == bool(self.skills):
+            raise ValueError(f"purpose {self.id}: name its forms or its skills, not both")
+        return self
+
+    @property
+    def needs(self) -> str:
+        """What can serve it, as the narrator's tools and refusals name it."""
+        return " or ".join(self.forms or self.skills)
+
+    def serves(self, skill: Skill) -> bool:
+        return skill.id in self.skills if self.skills else skill.form in self.forms
 
 
 class Trade(_Strict):

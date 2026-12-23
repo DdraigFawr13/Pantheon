@@ -312,6 +312,21 @@ def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
     assert 'Pantheon week: <picks>` (→ `session week "<picks>" --go`' in skill
 
 
+def test_lasting_card() -> None:
+    """MP.S3 (D-180): each spell's own words, only when there is one, right under who the character is."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    at = html.index("const lasting = (s.lasting || []).length ? card(")
+    card = html[at : html.index("charEmpty = [", at)]
+    for part in (
+        '"Spells still with you"',
+        '"They end at a full rest or on a new day."',
+        "x.name",
+        "x.does",
+        "[big, who, lasting, talent,",
+    ):
+        assert part in card
+
+
 def test_the_move_box_never_cuts_text_and_its_limit_fits_a_comment() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     box = re.search(r'<input id="ownText"[^>]*>', page)

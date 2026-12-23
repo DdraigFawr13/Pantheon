@@ -166,6 +166,23 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
 
 
+def offer_styles(sim: Simulation) -> None:
+    """At the end of a full rest on the affinity rules, each awake affinity with new play types offers 3 of
+    their Common skills, once ever (MP.S3, D-180). With none left to learn it makes no offer."""
+    state, rows = sim.state, sim.rules.data.affinity_rules.style_offer
+    if not on_affinity_rules(state):
+        return
+    for name in sorted(rows):
+        if name not in state.affinities or name in state.style_offered:
+            continue
+        taken = {*state.skills, *(s for offer in state.skill_offers for s in offer)}
+        pool = tuple(sorted(s for s in rows[name] if s not in taken))
+        if pool:
+            options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
+            sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+        sim.emit("style_offered", {"affinity": name})
+
+
 def pick_skill(sim: Simulation, skill_id: str) -> None:
     if not sim.state.skill_offers or skill_id not in sim.state.skill_offers[0]:
         raise Rejected(f"{skill_id} is not on offer")
