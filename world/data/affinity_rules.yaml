@@ -34,6 +34,9 @@ style_offer:                          # each awake affinity offers 3 of its row 
   light: [sentence, bright_shield, first_light, plain_speech]
   life: [steady_pulse, give_and_take, one_more, name_the_sickness, strong_stomach]
   death: [gleaning, grey_touch, three_questions, still_watch]
+  flame: [tinderline, bank_the_fire, vent, glowing_hilt, what_the_ashes_saw]   # MP2.S4 (D-198)
+  mind: [wrong_friend, crowded_room, plant_a_doubt, wake_screaming, surface_thoughts]
+  song: [pick_a_verse, bring_it_home, hush_now, strike_the_bell, right_note, everyone_listen, catchy_tune]
   binding: [crossed_stars, shared_skin, sealed_step, fair_terms]   # MP2.S5 (D-198)
   space: [half_a_step_out, bad_door, familiar_door, deep_pocket]
   blood: [paper_cuts, pay_up_front, drink_deep, follow_the_drop]

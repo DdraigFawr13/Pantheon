@@ -958,6 +958,29 @@
 - {id: years_at_once, name: Years at Once, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Hit; +2 hits on a withered foe", effects: [own_years_at_once]}
 - {id: three_questions, name: Three Questions, affinity: death, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: sit with the dead and ask"}
 - {id: still_watch, name: Still Watch, affinity: death, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: look through dead eyes at a place ahead"}
+# MP2.S4 (D-198): Flame, Mind and Song play types.
+- {id: tinderline, name: Tinderline, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the foe and 1 more burn, 2 turns", effects: [own_tinderline, own_tinderline_2]}
+- {id: last_match, name: Last Match, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Hit; +2 hits on a burning foe", effects: [own_last_match]}
+- {id: bank_the_fire, name: Bank the Fire, affinity: flame, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and bank 2 heat (up to 3) for Vent; whoever strikes you burns, 1 turn", effects: [own_bank_the_fire, own_bank_the_fire_2]}
+- {id: vent, name: Vent, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit, +1 hit for each heat you need; the foe burns, 1 turn", effects: [own_vent, own_vent_2]}
+- {id: glowing_hilt, name: Glowing Hilt, affinity: flame, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the foe drops its weapon and its blows are halved, 2 turns", effects: [own_glowing_hilt]}
+- {id: slagged_plate, name: Slagged Plate, affinity: flame, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], fx: "Hit; its guard does nothing for the fight, and it burns, 1 turn", effects: [own_slagged_plate, own_slagged_plate_2]}
+- {id: what_the_ashes_saw, name: What the Ashes Saw, affinity: flame, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: watch the last hour around a dead fire"}
+- {id: wrong_friend, name: Wrong Friend, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the foe is confused and may lose its blow, 2 turns", effects: [own_wrong_friend]}
+- {id: idle_hands, name: Idle Hands, affinity: mind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Hit; every foe drops its weapon and its blows are halved, 3 turns", effects: [own_idle_hands, own_idle_hands_2]}
+- {id: three_of_me, name: Three of Me, affinity: mind, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], fx: "Guard; for 2 turns every blow hits a false you", effects: [own_three_of_me]}
+- {id: crowded_room, name: Crowded Room, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard; whoever strikes you is confused and may lose its next blow, 2 turns", effects: [own_crowded_room]}
+- {id: plant_a_doubt, name: Plant a Doubt, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and feed its fear (up to 3 dread) for Wake Screaming", effects: [own_plant_a_doubt]}
+- {id: wake_screaming, name: Wake Screaming, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit, +1 hit for each dread you need", effects: [own_wake_screaming]}
+- {id: surface_thoughts, name: Surface Thoughts, affinity: mind, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: hear what someone is trying not to say"}
+- {id: pick_a_verse, name: Pick a Verse, affinity: song, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and sing a verse (up to 3) for Bring It Home; your next attack gets +10", effects: [own_pick_a_verse, own_pick_a_verse_2]}
+- {id: bring_it_home, name: Bring It Home, affinity: song, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "The chorus: hit, +1 hit for each verse you need", effects: [own_bring_it_home]}
+- {id: hush_now, name: Hush Now, affinity: song, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Hit; the foe sleeps until it is hit, 3 turns", effects: [own_hush_now]}
+- {id: everybody_down, name: Everybody Down, affinity: song, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], fx: "Hit; every foe sleeps until it is hit, 3 turns", effects: [own_everybody_down, own_everybody_down_2]}
+- {id: strike_the_bell, name: Strike the Bell, affinity: song, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; the foe is shaken and its guard does nothing, 3 turns", effects: [own_strike_the_bell]}
+- {id: right_note, name: Right Note, affinity: song, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; +1 hit on a shaken foe", effects: [own_right_note]}
+- {id: everyone_listen, name: Everyone Listen, affinity: song, form: shape, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: hold a crowd so nobody looks where you do not want them to"}
+- {id: catchy_tune, name: Catchy Tune, affinity: song, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: loose a tune, and hear the gossip it brings back"}
 # MP2.S5 (D-198; docs/specs/play-types-2.md): Binding, Space and Blood play types; no class lists them.
 - {id: crossed_stars, name: Crossed Stars, affinity: binding, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the foe and 1 more are cursed for the fight", effects: [own_crossed_stars, own_crossed_stars_2]}
 - {id: everything_at_once, name: Everything at Once, affinity: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Hit; +2 hits on a cursed foe", effects: [own_everything_at_once]}

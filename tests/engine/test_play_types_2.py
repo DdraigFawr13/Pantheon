@@ -37,6 +37,12 @@ NEW = {
     "iron": {"shear_the_rivets", "finders_keepers", "change_arms", "hanging_knife", "send_them_all",
              "drag_by_the_mail", "clash_together", "true_ring"},
     "growth": {"bristle", "deep_bark", "puffball", "dream_cap", "ask_the_oldest_tree", "set_a_table"},
+    "flame": {"tinderline", "last_match", "bank_the_fire", "vent", "glowing_hilt", "slagged_plate",
+              "what_the_ashes_saw"},
+    "mind": {"wrong_friend", "idle_hands", "three_of_me", "crowded_room", "plant_a_doubt", "wake_screaming",
+             "surface_thoughts"},
+    "song": {"pick_a_verse", "bring_it_home", "hush_now", "everybody_down", "strike_the_bell", "right_note",
+             "everyone_listen", "catchy_tune"},
 }  # fmt: skip
 
 
@@ -109,6 +115,7 @@ def stops_all() -> dict[str, int]:
 def test_no_skill_stops_every_foe_without_a_wait() -> None:
     assert stops_all() == {
         "grave_shroud": 3, "barrow_wall": 3, "y_spirit_ward": 3, "lights_going_out": 3,
+        "everybody_down": 3,
         "t2_cutpurse_mantle_of_dusk": 5, "t2_wildblood_dead_calm": 5,
         "t2_cantor_cradlesong": 4, "t2_seer_doom_bell": 4,
     }  # fmt: skip
@@ -452,9 +459,10 @@ def test_a_hold_never_locks_a_foe_for_good(force: Any, skill: str) -> None:
 @pytest.mark.parametrize(
     ("purpose", "skill"),
     [("endure", "turn_the_weather"), ("endure", "set_a_table"), ("scout", "open_the_seam"),
-     ("speak", "true_ring"), ("speak", "ask_the_oldest_tree")],
+     ("speak", "true_ring"), ("speak", "ask_the_oldest_tree"), ("speak", "what_the_ashes_saw"),
+     ("speak", "surface_thoughts"), ("speak", "catchy_tune"), ("pass", "everyone_listen")],
 )  # fmt: skip
-def test_the_outside_skills_of_s2_leave_their_spell(force: Any, purpose: str, skill: str) -> None:
+def test_the_outside_skills_of_a_batch_leave_their_spell(force: Any, purpose: str, skill: str) -> None:
     sim = character(skill, rules=CANON)
     force(Outcome.SUCCESS)
     do(sim, "cast", skill=skill, purpose=purpose, target="hunger", stat="resolve", challenge_tier=1)
@@ -462,6 +470,147 @@ def test_the_outside_skills_of_s2_leave_their_spell(force: Any, purpose: str, sk
     if purpose == "endure":
         why = no(sim, "apply_effect", kind="damage", reason="the road", source="hazard:hunger")
         assert "from hurting the character" in why
+
+
+# J2: Flame, Mind and Song (S4) ------------------------------------------------------------------------------
+
+
+def blows(done: dict[str, Any], foe: str = "f1") -> int:
+    """The hits the move dealt, without what burning takes at the exchange's end."""
+    found = of(done["events"], "foe_hit")
+    return sum(p["hits"] for p in found if p["foe"] == foe and p.get("source") != "burning")
+
+
+@pytest.mark.parametrize(
+    ("skill", "before", "hits", "put_on"),
+    [
+        ("tinderline", None, 1, [("f1", "burning", 2), ("f2", "burning", 2)]),
+        ("last_match", None, 1, []),
+        ("last_match", "burning", 3, []),
+        ("vent", None, 1, [("f1", "burning", 1)]),
+        ("glowing_hilt", None, 1, [("f1", "disarmed", 2)]),
+        (
+            "slagged_plate",
+            None,
+            2,
+            [("f1", "sundered", effects.FIGHT), ("f1", "burning", 1)],
+        ),  # An Uncommon Strike's 2.
+        ("wrong_friend", None, 1, [("f1", "confused", 2)]),
+        ("idle_hands", None, 1, [("f1", "disarmed", 3), ("f2", "disarmed", 3)]),
+        ("wake_screaming", None, 1, []),
+        ("bring_it_home", None, 1, []),
+        ("hush_now", None, 1, [("f1", "lulled", 3)]),
+        ("everybody_down", None, 1, [("f1", "lulled", 3), ("f2", "lulled", 3)]),
+        ("strike_the_bell", None, 1, [("f1", "shaken", 3)]),
+        ("right_note", None, 1, []),
+        ("right_note", "shaken", 2, []),
+    ],
+)
+def test_flame_mind_and_song_skills(
+    force: Any, skill: str, before: str | None, hits: int, put_on: list[tuple[str, str, int]]
+) -> None:
+    """What each attack does on a clean hit; the wards and the counts are below."""
+    sim = pair(skill)
+    if before:
+        put(sim, before, 3)
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill=skill)
+    assert blows(done) == hits
+    row = next(s for s in DATA.skills if s.id == skill)
+    reaches = row.form == "bolt" and row.rarity == "uncommon"
+    assert blows(done, "f2") == int(reaches)  # As any Uncommon Bolt's.
+    assert marks(done) == put_on
+    assert sim.state.cooldowns.get(skill, 0) == row.cooldown
+
+
+def test_the_waits_of_s4() -> None:
+    mine = NEW["flame"] | NEW["mind"] | NEW["song"]
+    assert {s.id: s.cooldown for s in DATA.skills if s.id in mine and s.cooldown} == {
+        "last_match": 2, "idle_hands": 2, "three_of_me": 3, "hush_now": 2, "everybody_down": 3,
+    }  # fmt: skip
+
+
+def test_tinderline_catches_only_one_more_foe(force: Any) -> None:
+    sim = fight(character("tinderline", rules=CANON), *["strike"] * 3, foes=(TITAN,) * 3)
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill="tinderline")
+    assert marks(done) == [("f1", "burning", 2), ("f2", "burning", 2)]
+
+
+def test_tinderline_costs_each_burning_foe_two_hits(force: Any) -> None:
+    sim = pair("tinderline")
+    force(Outcome.SUCCESS)
+    done = [move(sim, move="attack", target="f1", skill="tinderline")]
+    force(Outcome.FAILURE)
+    done += [move(armed(sim), move="attack", target="f1") for _ in range(2)]
+    assert [taken(d) - blows(d) for d in done] == [1, 1, 0]
+    assert [taken(d, "f2") for d in done] == [1, 1, 0]
+
+
+def test_a_count_of_s4_is_built_and_thrown(force: Any) -> None:
+    for build, throw, count, held in (
+        ("bank_the_fire", "vent", "heat", [1, 3, 3]),  # Two at a time.
+        ("plant_a_doubt", "wake_screaming", "dread", [1, 2, 3]),
+        ("pick_a_verse", "bring_it_home", "verse", [1, 2, 3]),
+    ):
+        assert counts(stood(build)) == {}  # Both skills held: only then does a fight start with one.
+        sim = stood(build, throw)
+        force(Outcome.SUCCESS)
+        seen = [counts(sim)[count]]
+        for _ in range(2):
+            sim.state.wounds = 0
+            move(armed(sim), move="guard", skill=build)
+            seen.append(counts(sim)[count])
+        assert seen == held
+        assert sim.state.fight is not None
+        sim.state.fight.foes[0].hits_left = 3
+        done = move(armed(sim), move="attack", target="f1", skill=throw)
+        assert blows(done) == 3
+        assert of(sim.events, "count_changed")[-1]["to"] == held[-1] - 2  # It spends only what it needs.
+        assert replay(sim.events).model_dump()["skills"] == sim.state.model_dump()["skills"]
+
+
+def test_bank_the_fire_burns_whoever_strikes(force: Any) -> None:
+    sim = pair("bank_the_fire")
+    force(Outcome.SUCCESS)
+    done = move(sim, move="guard", skill="bank_the_fire")
+    assert counts(sim) == {"heat": 2}  # Two at once, from none.
+    assert marks(done) == [("f1", "burning", 1), ("f2", "burning", 1)]
+
+
+def test_pick_a_verse_helps_the_next_attack(force: Any) -> None:
+    sim = pair("pick_a_verse")
+    force(Outcome.SUCCESS)
+    move(sim, move="guard", skill="pick_a_verse")
+    assert sum(n for _, n in terms(sim, "attack")) == 10
+    move(armed(sim), move="attack", target="f1")
+    assert terms(sim, "attack") == []
+
+
+def test_three_of_me_takes_every_blow_for_two_turns(force: Any) -> None:
+    sim = pair("three_of_me")
+    force(Outcome.FAILURE)
+    hurt = [damage(move(sim, move="guard", skill="three_of_me")["events"])]
+    hurt += [damage(move(armed(sim), move="attack", target="f1")["events"]) for _ in range(2)]
+    assert hurt[:2] == [0, 0] and hurt[2] > 0
+
+
+def test_crowded_room_confuses_whoever_strikes(force: Any) -> None:
+    sim = pair("crowded_room")
+    force(Outcome.SUCCESS)
+    done = move(sim, move="guard", skill="crowded_room")
+    assert marks(done) == [("f1", "confused", 2), ("f2", "confused", 2)]
+
+
+def test_a_sleeper_wakes_when_it_is_hit(force: Any) -> None:
+    sim = pair("everybody_down")
+    force(Outcome.SUCCESS)
+    done = move(sim, move="attack", target="f1", skill="everybody_down")
+    assert damage(done["events"]) == 0  # Neither foe strikes.
+    move(armed(sim), move="attack", target="f1")
+    assert sim.state.fight is not None
+    awake = [not f.conditions.get("lulled", 0) for f in sim.state.fight.foes]
+    assert awake == [True, False]
 
 
 # J1: outside fights, and the offers -------------------------------------------------------------------------
@@ -503,7 +652,7 @@ def test_a_failed_pass_leaves_nothing_and_is_the_skills_use(force: Any) -> None:
 
 def test_the_new_outside_skills_are_named_where_they_serve() -> None:
     listed = tool_definition("cast", DATA)["input_schema"]["properties"]["purpose"]["description"]
-    assert "pass (borrow_a_face" in listed
+    assert "pass (borrow_a_face, deep_pocket, everyone_listen)" in listed
     sim = character(rules=CANON)
     said = "pass (go by unseen, as someone else or with a thing hidden, and one roll to do it gets +15)"
     assert said in skill_words(sim.state, DATA, "borrow_a_face")

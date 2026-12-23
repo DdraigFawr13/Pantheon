@@ -655,6 +655,32 @@
 - {id: own_grey_touch, affinity: death, name: Grey Touch, kind: condition, params: {condition: withered, exchanges: 4}, grows: {}}
 - {id: own_grey_touch_2, affinity: death, name: Grey Touch, kind: spread, params: {condition: withered, foes: 1}, grows: {}}
 - {id: own_years_at_once, affinity: death, name: Years at Once, kind: extra_hit, params: {hits: 2, when: {target_has: withered}}, grows: {}}
+# MP2.S4 (D-198): the Flame, Mind and Song play types' own signatures.
+- {id: own_tinderline, affinity: flame, name: Tinderline, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
+- {id: own_tinderline_2, affinity: flame, name: Tinderline, kind: spread, params: {condition: burning, foes: 1}, grows: {}}
+- {id: own_last_match, affinity: flame, name: Last Match, kind: extra_hit, params: {hits: 2, when: {target_has: burning}}, grows: {}}
+- {id: own_bank_the_fire, affinity: flame, name: Bank the Fire, kind: charge, params: {count: heat, add: 2}, grows: {}}
+- {id: own_bank_the_fire_2, affinity: flame, name: Bank the Fire, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_vent, affinity: flame, name: Vent, kind: release, params: {count: heat}, grows: {}}
+- {id: own_vent_2, affinity: flame, name: Vent, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_glowing_hilt, affinity: flame, name: Glowing Hilt, kind: condition, params: {condition: disarmed, exchanges: 2}, grows: {}}
+- {id: own_slagged_plate, affinity: flame, name: Slagged Plate, kind: condition, params: {condition: sundered, exchanges: fight}, grows: {}}
+- {id: own_slagged_plate_2, affinity: flame, name: Slagged Plate, kind: condition, params: {condition: burning, exchanges: 1}, grows: {}}
+- {id: own_wrong_friend, affinity: mind, name: Wrong Friend, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_idle_hands, affinity: mind, name: Idle Hands, kind: condition, params: {condition: disarmed, exchanges: 3}, grows: {}}
+- {id: own_idle_hands_2, affinity: mind, name: Idle Hands, kind: spread, params: {condition: disarmed, foes: 3}, grows: {}}
+- {id: own_three_of_me, affinity: mind, name: Three of Me, kind: slip, params: {blows: 2}, grows: {}}
+- {id: own_crowded_room, affinity: mind, name: Crowded Room, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_plant_a_doubt, affinity: mind, name: Plant a Doubt, kind: charge, params: {count: dread, add: 1}, grows: {}}
+- {id: own_wake_screaming, affinity: mind, name: Wake Screaming, kind: release, params: {count: dread}, grows: {}}
+- {id: own_pick_a_verse, affinity: song, name: Pick a Verse, kind: charge, params: {count: verse, add: 1}, grows: {}}
+- {id: own_pick_a_verse_2, affinity: song, name: Pick a Verse, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
+- {id: own_bring_it_home, affinity: song, name: Bring It Home, kind: release, params: {count: verse}, grows: {}}
+- {id: own_hush_now, affinity: song, name: Hush Now, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
+- {id: own_everybody_down, affinity: song, name: Everybody Down, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
+- {id: own_everybody_down_2, affinity: song, name: Everybody Down, kind: spread, params: {condition: lulled, foes: 3}, grows: {}}
+- {id: own_strike_the_bell, affinity: song, name: Strike the Bell, kind: condition, params: {condition: shaken, exchanges: 3}, grows: {}}
+- {id: own_right_note, affinity: song, name: Right Note, kind: extra_hit, params: {hits: 1, when: {target_has: shaken}}, grows: {}}
 # MP2.S5 (D-198): the Binding, Space and Blood play types' own signatures.
 - {id: own_crossed_stars, affinity: binding, name: Crossed Stars, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
 - {id: own_crossed_stars_2, affinity: binding, name: Crossed Stars, kind: spread, params: {condition: cursed, foes: 1}, grows: {}}
