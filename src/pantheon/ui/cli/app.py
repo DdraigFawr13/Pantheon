@@ -354,13 +354,15 @@ def _where(state: GameState, world: World) -> str:
 def _skill_lines(state: GameState, world: World) -> list[str]:
     """The skills held, by name and rank, each with its approved effect text under it (D-098)."""
     assert world.data is not None
-    if not state.skills:
+    if not state.usable_skills:
         return ["Skills: none", *_speciality_lines(state, world.data)]
     known = known_skills(state, world.data)
     lines = ["Skills:"]
-    for skill_id, rank in state.skills.items():
+    for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
         level = f" · Insight {state.insight[skill_id]}" if state.insight.get(skill_id) else ""
+        if skill_id not in state.skills:
+            level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
         if skill is not None and skill.fx:
             lines.append(f"    [dim]{escape(skill.fx)}[/dim]")
@@ -1134,6 +1136,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
+            case "guest_arrived":
+                spells = ", ".join(skill(s) for s in payload["skills"])
+                spells = f": {spells}" if spells else ""
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] {_element(data, p['affinity'])} visits{spells}"
+                )
+            case "spell_held":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
+            case "talent_used" if p["act"] == "release":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
             case "talent_used":
                 target = f" on {p['foe_name']}" if p.get("foe_name") else ""
                 lines.append(f"[bold]{escape(p['name'])}[/bold]{escape(target)}: used this fight")

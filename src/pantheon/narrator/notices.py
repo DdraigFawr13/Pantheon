@@ -39,11 +39,12 @@ def check_notice(payload: dict[str, Any]) -> str:
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:
-    """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080)."""
+    """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080).
+    A `toll` Talent's bought success says the Talent's name instead (D-197)."""
     outcome = str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
-    return f"***Rerolled: {outcome}***"
+    return f"***{payload.get('toll') or 'Rerolled'}: {outcome}***"
 
 
 def place_notices(text: str, events: list[EventRecord]) -> str:

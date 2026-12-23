@@ -250,24 +250,29 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
             "complication": result.complication,
         },
     )
-    studied, searched = sim.studies.get(check_id), sim.search_check
-    words = None
-    if studied:
-        words = bestiary.study(sim, *studied, result.outcome)
-    elif searched is not None and searched[0] == check_id:
-        from pantheon.engine.companion import search_words  # It reads the calendar, which reads this module.
-
-        words = search_words(sim, result.outcome)
-    elif check_id in sim.vow_checks:
-        from pantheon.engine.vows import roll_words  # It reads what a vow counts, which reads this module.
-
-        words = roll_words(sim, sim.vow_checks[check_id], result.outcome)
+    words = settled_words(sim, check_id, result.outcome)
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,
         "complication": result.complication,
         **({"summary": words} if words else {}),
     }
+
+
+def settled_words(sim: Simulation, check_id: str, outcome: Outcome) -> str | None:
+    """What a check's new outcome does for the study, search or vow it was rolled for, in words."""
+    studied, searched = sim.studies.get(check_id), sim.search_check
+    if studied:
+        return bestiary.study(sim, *studied, outcome)
+    if searched is not None and searched[0] == check_id:
+        from pantheon.engine.companion import search_words  # It reads the calendar, which reads this module.
+
+        return search_words(sim, outcome)
+    if check_id in sim.vow_checks:
+        from pantheon.engine.vows import roll_words  # It reads what a vow counts, which reads this module.
+
+        return roll_words(sim, sim.vow_checks[check_id], outcome)
+    return None
 
 
 def boon_growth(state: GameState, data: GameData, item_id: str) -> int:
