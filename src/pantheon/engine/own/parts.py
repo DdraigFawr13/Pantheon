@@ -187,6 +187,9 @@ class Path:
         """The conditions have ticked and `found` is the whole move's; victory is not tested yet."""
         return []
 
+    def drawn(self, sim: Simulation, row: OwnThing) -> None:
+        """The exchange is closed, the fight goes on, and each foe shows its next move."""
+
     def won(self, sim: Simulation, row: OwnThing) -> None:
         """The fight is won and not yet over."""
 

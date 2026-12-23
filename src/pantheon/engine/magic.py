@@ -190,13 +190,14 @@ _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198
 def no_blow_words(foe: Foe) -> str:
     """Why a foe cannot strike this exchange, for the summary; empty if nothing stops it."""
     why = next((said for c, said in _STOPPED.items() if foe.conditions.get(c, 0) > 0), None)
+    why = why or ("does what was foreseen, and it fails" if foe.foiled else None)
     return f"{foe.name} {why}." if why else ""
 
 
 def guarding(data: GameData, foe: Foe) -> bool:
-    """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
+    """A foe's guard intent takes a hit off attacks, unless it is held or shaken, or it was foreseen (MP3)."""
     guards = next(i for i in data.combat.intents if i.id == foe.intent).guards
-    return bool(guards) and not has_effect(data, foe, "no_blow", "no_guard")
+    return bool(guards) and not foe.foiled and not has_effect(data, foe, "no_blow", "no_guard")
 
 
 def blow_cut(data: GameData, foe: Foe) -> int:

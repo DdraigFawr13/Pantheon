@@ -362,6 +362,25 @@ def test_it_feeds_the_paths_of_both_its_affinities(force: Any) -> None:
     assert {"tide", "static"} <= {c["count"] for c in of(done["events"], "count_changed")}
 
 
+@pytest.mark.parametrize(
+    ("skill", "after", "held"),
+    [(ARC, "storm", "tide storm"), (pair("t_lamp", "light", "mind"), "mind", "mind")],
+)
+def test_a_joined_skill_colours_the_light(force: Any, skill: Skill, after: str, held: str) -> None:
+    """Both its colours, the second one last; one that joins Light has the other's, and is a Light hit."""
+    force(HIT)
+    row = next(t for t in DATA.own_things if t.id == "colours")
+    data = with_(skill, effects=(does(skill, "mend", heal=1),))
+    sim = fight(awake(row.skills[0], skill.id, data=data), "strike", foes=(BRUTE,))
+    the(sim).foes[0].hits_left = 30
+    attack(sim, skill.id)
+    words = the(sim).own_words
+    assert (words["last_skill"], words["colours"]) == (after, held)
+    sim.state.cooldowns.clear()
+    done = attack(sim, skill.id)  # Again, right after another affinity's.
+    assert ("coloured light" in done["result"]["summary"]) == ("light" in skill.affinities)
+
+
 # The data ---------------------------------------------------------------------------------------------------
 
 

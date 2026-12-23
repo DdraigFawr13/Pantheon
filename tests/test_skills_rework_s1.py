@@ -80,6 +80,8 @@ MP = {
     # MP3.S6 (D-199): Stone, Beast and Life.
     "hold_firm", "waiting_strike", "build_frenzy", "release_frenzy", "devour", "savage_bite",
     "steady_heartbeat", "surging_heartbeat", "fill_to_the_brim", "spill_over",
+    "reveal_weakness", "reveal_attack", "every_colour", "white_light", "plant_thought", "spread_thought",
+    "predict_a_blow", "predict_a_guard",  # MP3.S7.
     # MP3.S8 (D-199): Death and Blood.
     "dying_breath", "inhale", "exhale", "set_the_hour", "hasten_the_hour",
     "blood_debt", "collect_debt", "cut_deep", "hold_the_edge",

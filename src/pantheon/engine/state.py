@@ -294,6 +294,7 @@ class Injury(BaseModel):
 
 AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
+FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
 
 
 class Foe(BaseModel):
@@ -325,6 +326,11 @@ class Foe(BaseModel):
     def far(self) -> bool:
         """Too far off to strike or be struck (MP3): a path of Space puts it there and brings it back."""
         return self.own.get(FAR, 0) > 0
+
+    @property
+    def foiled(self) -> bool:
+        """What it shows does not work this exchange, a blow or a guard (MP3): a path of Mind foresaw it."""
+        return self.own.get(FOILED, 0) > 0
 
 
 class Grudge(BaseModel):
