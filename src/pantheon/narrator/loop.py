@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import beasts, companion, home, past, titles, vows, wayback
+from pantheon.engine import beasts, companion, home, past, talents, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -22,6 +22,7 @@ from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, st
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
+from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
@@ -318,12 +319,15 @@ class _Turn:
             f"The check failed. Reroll it with your Oath's gift ({left} left today)?"
         ):
             return
-        data = reroll(self.sim, check_id)
+        self.replace_result(messages, reroll(self.sim, check_id), "used a reroll")
+        self.log.append(f"rerolled {check_id}")
+
+    def replace_result(self, messages: list[dict[str, Any]], data: dict[str, Any], what: str) -> None:
+        """Tell the narrator that the check's new result replaces the first."""
         self.allowed |= numbers_in(data)
         self.outcomes[-1] = data["outcome"]
-        self.log.append(f"rerolled {check_id}")
         note = (
-            "[The player used a reroll, and its result replaces the first: "
+            f"[The player {what}, and its result replaces the first: "
             f"{OUTCOME_MEANINGS[data['outcome']]}. Narrate this result only.]"
         ) + (f" {data['summary']}" if "summary" in data else "")
         content = messages[-1]["content"]
@@ -331,6 +335,18 @@ class _Turn:
             messages[-1] = {**messages[-1], "content": f"{content}\n\n{note}"}
         else:
             messages[-1] = {**messages[-1], "content": [*content, {"type": "text", "text": note}]}
+
+    def offer_toll(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
+        """Pay the Toll (D-197): a check that still failed may be bought with HP before any prose."""
+        check_id = tollable(self.sim)
+        if check_id is None:
+            return
+        state, data = self.sim.state, self.sim.rules.data
+        name, price = talents.label(state, data), toll_price(state, data)
+        if not ask(f"The check failed. Pay {price} HP with {name} to make it succeed?"):
+            return
+        self.replace_result(messages, toll(self.sim, check_id), "paid with HP to turn the check")
+        self.log.append(f"toll paid for {check_id}")
 
     def downed(self, messages: list[dict[str, Any]]) -> None:
         """A hostile exchange runs whatever the player typed, since the Downed cannot act (D-039)."""
@@ -564,6 +580,7 @@ def take_turn(
             )
         if reroll_ask is not None:
             run.offer_reroll(messages, reroll_ask)
+            run.offer_toll(messages, reroll_ask)
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)

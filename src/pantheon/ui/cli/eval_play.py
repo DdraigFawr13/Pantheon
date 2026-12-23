@@ -33,7 +33,7 @@ from pantheon.world.loader import World, load_world
 FIRST = "first"  # Takes the first option offered, so a changed offer list does not break a scene.
 # What a narrator needs for its turns. Everything else is the player's, or reaches another save.
 STEPS = frozenset(
-    {"status", "prompt", "tools", "begin", "tool", "go", "reroll", "narrate", "finish", "commit"}
+    {"status", "prompt", "tools", "begin", "tool", "go", "reroll", "toll", "narrate", "finish", "commit"}
     | {"backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect"}
 )
 # The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two

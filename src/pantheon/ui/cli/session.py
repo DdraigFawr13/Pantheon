@@ -94,6 +94,7 @@ from pantheon.engine.progression import (
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, VIOLENCE_LEVELS, Creature, Foe, GameState, renown_cost, xp_to_next
+from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -190,6 +191,7 @@ SCREEN_STEPS = frozenset(
         "tool",
         "go",
         "reroll",
+        "toll",
         "finish",
         "commit",
         "abandon",
@@ -300,6 +302,7 @@ class Pending:
     rejections: dict[str, int] = field(default_factory=dict)  # Per tool, and "prose" (NAR-06).
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
     rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
+    tolled: list[str] = field(default_factory=list)  # Check ids a Pay the Toll bought (D-197).
     breaks: str | None = None  # The Oath the picked action breaks; the Breach is recorded on `go` (Oath S5).
     break_go: bool = False  # The player saw the price and went ahead.
 
@@ -535,17 +538,21 @@ class Session:
     def _replay_reroll(
         pending: Pending, sim: Simulation, outcomes: list[str], summaries: list[str]
     ) -> set[int]:
-        """Run a recorded reroll right after the check it names; its result replaces that check's."""
-        if sim.last_check is None or sim.last_check not in pending.rerolled:
-            return set()
-        try:
-            data = reroll(sim, sim.last_check)
-        except Rejected:
-            return set()  # The turn no longer allows it; the first outcome stands.
-        outcomes[-1] = data["outcome"]
-        if "summary" in data:
-            summaries[-1] = data["summary"]
-        return numbers_in(data)
+        """Run a recorded reroll, then a recorded toll (D-197), right after the check it names; its result
+        replaces that check's."""
+        allowed: set[int] = set()
+        for recorded, again in ((pending.rerolled, reroll), (pending.tolled, toll)):
+            if sim.last_check is None or sim.last_check not in recorded:
+                continue
+            try:
+                data = again(sim, sim.last_check)
+            except Rejected:
+                continue  # The turn no longer allows it; the first outcome stands.
+            outcomes[-1] = data["outcome"]
+            if "summary" in data:
+                summaries[-1] = data["summary"]
+            allowed |= numbers_in(data)
+        return allowed
 
     def owed(self, tid: str) -> Owed | None:
         return scenes.owed(self.db, tid, self.world, self.config.scenes_per_chapter)
@@ -739,6 +746,9 @@ class Session:
                     out(f"Engine {word}: {escape(json.dumps(payload))}")
             if rerollable(run.sim) is not None:
                 out("The check failed and a reroll is left: ask the player; `session reroll` rolls it.")
+            if tollable(run.sim) is not None:
+                price = toll_price(run.sim.state, run.sim.rules.data)
+                out(f"The check failed: ask if the player pays {price} HP to pass; `session toll` pays it.")
             for summary in run.summaries:
                 out(f"Engine fight: {escape(summary)}")
             if run.sim.state.cooldowns:
@@ -1124,6 +1134,7 @@ class Session:
                 pending.chosen_check,
                 calls=[c for c in pending.calls if c["name"] in ("fight_move", *REFEREE_TOOLS)],
                 rerolled=pending.rerolled,
+                tolled=pending.tolled,
                 breaks=pending.breaks if pending.break_go else None,
                 break_go=pending.break_go,
             )
@@ -1236,6 +1247,23 @@ class Session:
             raise SessionError(f"No reroll: {exc}.") from exc
         assert check_id is not None
         pending.rerolled.append(check_id)
+        self.save_pending(pending)
+        self.next_step(pending, self.replay(pending))
+
+    def toll(self) -> None:
+        """Pay the Toll: buy the failed check with HP before any prose (D-197)."""
+        pending = self.need_pending()
+        if pending.narration is not None:
+            raise SessionError("The prose is written; the toll is paid right after the failed check.")
+        run = self.replay(pending)
+        check_id = tollable(run.sim)
+        try:
+            if check_id is None:
+                toll(run.sim, run.sim.last_check or "")
+        except Rejected as exc:
+            raise SessionError(f"No toll: {exc}.") from exc
+        assert check_id is not None
+        pending.tolled.append(check_id)
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
 
@@ -1784,7 +1812,7 @@ class Session:
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     "fx": skills[k].fx if k in skills else "",
                 }
-                for k, rank in state.skills.items()
+                for k, rank in state.usable_skills.items()
             ],
             "speciality_list": [
                 {
@@ -1913,7 +1941,7 @@ class Session:
             "retired": state.retired,
             "retire": retire_card(state, data),
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
-            "skills": state.skills,
+            "skills": state.usable_skills,
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
             "titles": [titles.label(data, t) for t in state.titles],
@@ -2497,6 +2525,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("timelines", help="every timeline and which one play continues")
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
+    steps.add_parser("toll", help="Pay the Toll: buy the failed check with HP before the prose (D-197)")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
@@ -2651,6 +2680,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.go()
         case "reroll":
             session.reroll()
+        case "toll":
+            session.toll()
         case "choose":
             session.choose(args.kind, args.choice)
         case "swear":

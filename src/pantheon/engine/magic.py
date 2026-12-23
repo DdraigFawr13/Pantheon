@@ -89,7 +89,7 @@ def bonuses(
         (e.name, n) for e in fight.self_effects if (n := e.gives("check"))
     ]
     used = skill_data(state, data, skill)
-    if move == "flee" and used is not None and used.form == "move" and used.id in state.skills:
+    if move == "flee" and used is not None and used.form == "move" and used.id in state.usable_skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
     return found
 
@@ -129,7 +129,7 @@ def _talent_bonuses(
 
     if grown := talent_moves.bonus(state, data, move, used):
         return [(talents.label(state, data), grown)]
-    if kind is None or used is None or used.id not in state.skills:
+    if kind is None or used is None or used.id not in state.usable_skills:
         return []
     p, label = talents.params(state, data), talents.label(state, data)
     if kind == "wounded_power":
@@ -149,6 +149,9 @@ def _talent_bonuses(
         "refund": used.affinity == p.get("target"),
         "cure": used.form == "mend",
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
+        "two_rivers": used.affinity is not None and used.affinity in affinity.strongest(state),
+        "guest": used.id in state.guest_skills and used.id not in state.skills,
+        "price_swap": used.pool == "mana",
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
         "echo": fight is not None and fight.echo_form == used.form and used.pool is not None,
     }.get(kind, False)
@@ -255,11 +258,12 @@ def pair_ends(data: GameData, pair: str | None) -> str | None:
 
 
 def apply_condition(
-    sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str | None = None
+    sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str | None = None, second: bool = False
 ) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
 
     `tag` is a signature's short words (`engine/effects.py`); the Ledger shows it instead of the plain line.
+    `second` is Two Rivers' other mark, which lands once a fight (D-197).
 
     A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules).
     """
@@ -271,7 +275,8 @@ def apply_condition(
         return f"{foe.name} shakes off the hold."
     if talents.kind(sim.state, sim.rules.data) == "lingering":
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
-    sim.emit("condition_applied", {**where, "exchanges": exchanges, **({"tag": tag} if tag else {})})
+    more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
+    sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
     known = sim.rules.data.condition_of(condition)
     return f"{foe.name} is {known.name if known else condition}."
 
@@ -283,11 +288,22 @@ def skill_affinities(state: GameState, data: GameData, skill: Skill) -> list[str
     if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
         return [fight.stolen_element]
     own = [skill.affinity] if skill.affinity is not None else []
+    if talents.kind(state, data) == "two_rivers":  # The two strongest count as each other (D-197).
+        pair = affinity.strongest(state)
+        return own + [a for a in pair if a not in own] if own and own[0] in pair else own
     if talents.kind(state, data) != "second_element":
         return own
     p = talents.params(state, data)
     pairs = [(p["from"], p["also"])] + ([(p["also"], p["from"])] if p.get("both_ways") else [])
     return own + [str(also) for first, also in pairs if first in own and also not in own]
+
+
+def second_marks(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """Two Rivers (D-197): the marks a hit leaves only because the other strong affinity counts too."""
+    if talents.kind(state, data) != "two_rivers":
+        return []
+    own = [c.id for c in data.conditions if skill.affinity in c.applied_by]
+    return [c for c in hit_conditions(state, data, skill) if c not in own]
 
 
 def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
@@ -476,6 +492,8 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
     """
     if skill is None or skill.pool is None or skill.form is None:
         return
+    if skill.id in sim.state.guest_skills and skill.id not in sim.state.skills:
+        return  # A guest's spell teaches nothing: it leaves with the guest (D-197).
     sim.emit(
         "skill_resolved",
         {

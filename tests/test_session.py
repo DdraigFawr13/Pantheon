@@ -973,6 +973,44 @@ def test_d059_session_reroll_replaces_a_failed_check_before_the_prose(game: Game
     assert state.rerolls_on == {state.day: 1}
 
 
+def test_d197_session_toll_buys_a_failed_check_before_the_prose(game: Game) -> None:
+    """Pay the Toll: `session toll` after a failed check; the success binds, replays and is saved."""
+    game.started()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        pick = {"talent": "pay_the_toll", "name": "Pay the Toll", "rarity": "rare", "settled": True}
+        chosen: list[EventRecord] = [("talent_chosen", pick)]
+        db.commit_events(tid, db.last_turn(tid) + 1, chosen, db.rng_state(tid))
+    long_shot = {"stat": "presence", "difficulty": "heroic", "challenge_tier": 1, "stakes": "the purse"}
+    for attempt in range(20):  # Turns until one fails on the dice; each one is committed.
+        assert game("begin", f"I bet the purse on one throw, try {attempt}.")[0] == 0
+        assert game("tool", "request_check", json.dumps(long_shot))[0] == 0
+        code, out = game("go")
+        assert code == 0, out
+        if '"outcome": "failure"' in out:
+            break
+        assert "session toll" not in out and game("toll")[0] != 0  # Nothing failed.
+        assert game.narrate(f"Throw {attempt} went another way.\n<<CHECK>>\nShe pocketed it.")[0] == 0
+        assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+        assert game("commit")[0] == 0
+    else:  # pragma: no cover
+        pytest.fail("no throw failed")
+    assert "`session toll` pays it" in out
+    before = game.state()[0].hp
+    code, out = game("toll")
+    assert code == 0 and "session toll" not in out, out
+    assert game("toll")[0] != 0  # Once a day.
+    assert game.narrate("She threw again.\n<<CHECK>>\nThe dice settled.")[0] == 0
+    assert game("toll")[0] != 0  # Never after the prose.
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    assert "Salt Luck: success" in out  # The player's own name for it.
+    state, _ = game.state()
+    assert state.hp == before - -(-state.max_hp // 4) and state.rerolls_on == {}
+
+
 def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
     """Oath S5 (J5): a breaking option shows its price, always waits for `go`, and breaches on it."""
     game.started()

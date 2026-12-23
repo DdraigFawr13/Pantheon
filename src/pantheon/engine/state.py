@@ -507,6 +507,8 @@ class Fight(BaseModel):
     shades: int = 0  # Shades in front of the character, each to take one blow (D-197).
     winded: bool = False  # A `second_wind` Talent has fired this fight.
     free_move: bool = False  # Its move is still to come: the next one goes before the foes' blows.
+    second_mark: bool = False  # Two Rivers has left its other affinity's mark, once a fight (D-197).
+    held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
@@ -793,6 +795,14 @@ class GameState(BaseModel):
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     gift_day: int = 0  # The day an Odd Gift was last used (D-079).
     gift_used: int = 0  # Its uses that day.
+    guest: str | None = None  # The affinity visiting a `guest` Talent until the next full rest (D-197).
+    guest_skills: list[str] = Field(
+        default_factory=list
+    )  # Its everyday spells, usable at rank 1, never kept.
+    toll_day: int = 0  # The day a `toll` Talent last paid for a check (D-197).
+    toll_used: int = 0  # Its uses that day.
+    held_spell: str | None = None  # The spell a `held_spell` Talent has ready (D-197).
+    spells_held: int = 0  # How many it has held since the last full rest.
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
     settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
@@ -802,6 +812,12 @@ class GameState(BaseModel):
     past: PastCharacter | None = None  # Someone from an earlier game, copied in at creation.
     written_heard: list[str] = Field(default_factory=list)  # Written people word came of, latest last (S6d).
     word_closed_turn: int | None = None  # When the last such word ended, met or not.
+
+    @property
+    def usable_skills(self) -> dict[str, int]:
+        """Every skill the character can use now, with its rank: their own and a guest's (D-197). What they
+        own, train, trade or lose is `skills`."""
+        return {**self.skills, **{s: 1 for s in self.guest_skills if s not in self.skills}}
 
     @property
     def purse_cp(self) -> int:
@@ -1023,7 +1039,18 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "check_resolved":
             state.checks_made += 1
         case "check_rerolled":
-            state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
+            if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
+                state.toll_used = state.toll_used + 1 if state.toll_day == state.day else 1
+                state.toll_day = state.day
+            else:
+                state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
+        case "guest_arrived":
+            state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
+        case "spell_held":
+            state.held_spell = payload["skill"]
+            state.spells_held += 1
+        case "hold_ready":
+            state.spells_held = 0
         case "effect_applied":
             if payload["kind"] == "damage":
                 state.wounds += payload["amount"]
@@ -1212,6 +1239,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
         case "talent_swapped":
             state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
+            state.guest, state.guest_skills, state.held_spell = None, [], None
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True
@@ -1270,6 +1298,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])
             condition = payload["condition"]
             foe.conditions[condition] = max(foe.conditions.get(condition, 0), payload["exchanges"])
+            state.fight.second_mark = state.fight.second_mark or bool(payload.get("second_mark"))
         case "condition_ended":
             assert state.fight is not None
             next(f for f in state.fight.foes if f.id == payload["foe"]).conditions.pop(
@@ -1289,12 +1318,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.extra_move = True
             if payload.get("talent"):  # Second Wind: this move may be the fight's first attack (D-197).
                 state.fight.free_move = False
+                state.fight.held_block = payload.get("block", state.fight.held_block)
                 state.fight.opened = state.fight.opened or payload["attacked"]
                 state.fight.struck = state.fight.struck or payload["struck"]
                 state.fight.weave_skill, state.fight.weave = None, []
         case "talent_used":
             assert state.fight is not None
             state.fight.talent_uses += 1
+            if payload["act"] == "release":
+                state.held_spell = None
             if "intent" in payload:
                 next(f for f in state.fight.foes if f.id == payload["foe"]).intent = payload["intent"]
         case "shade_raised" | "shade_struck":
@@ -1341,6 +1373,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
                 state.fight.extra_move = False
+                state.fight.held_block = 0
                 if state.fight.ally is not None:
                     _ally_tick(state.fight.ally)
                 state.fight.weave_skill, state.fight.weave = None, []

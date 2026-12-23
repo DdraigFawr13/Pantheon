@@ -33,6 +33,11 @@ Three Talents: one that works in fights, one that works outside them, one of eit
   - Take the Hit: the attack is a triumph with no roll; every blow lands, the target's too, even if it falls.
   - Loose Magic: a clean spell rolls one of six results in `talents.yaml` `wild`; the bad one costs 15 % of HP.
   - Catching Cold (Frost): when a chilled foe falls, the chill jumps. Stare Down (Beast, Mind): a foe guards instead of striking. Open Hand: a settle move works with no roll. Quiet Exit: a flight works with no roll.
-- S3, affinities and coin: Two Rivers, Guest in the Blood, Pay the Toll, Paid in Silver, Spell in Hand; extra: Red Ink. Two Rivers reads the two strongest affinities only.
+- S3, affinities and coin (`engine/talent_days.py`); extra: Red Ink:
+  - Two Rivers: the two strongest affinities count as each other. The better weakness applies; once a fight a clean hit leaves both marks.
+  - Guest in the Blood: each full rest lends the two everyday spells of an affinity the character lacks.
+  - Pay the Toll: once a day, a failed check outside a fight succeeds for a quarter of full HP (`session toll`).
+  - Paid in Silver: a mana cost in coin, 10 copper a point. Red Ink (Blood): in HP, 1 a point.
+  - Spell in Hand: a fight spell cast ahead (`cast`, purpose `hold`) goes on top of a normal move with no roll; an attack let go is a plain hit with no mark. One until a full rest.
 
 A "once a fight" Talent is used by choosing it and never fires by surprise. Growth past Tier 1 stays as it is today (more uses at some tiers, +5 at others) until it is designed again, before a character reaches Tier 2.

@@ -9,7 +9,7 @@ from __future__ import annotations
 from pantheon.engine import affinity
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
-from pantheon.world.schemas import OUTSIDE_KINDS, Evolution, GameData, Skill, Talent
+from pantheon.world.schemas import HOLDABLE, OUTSIDE_KINDS, Evolution, GameData, Skill, Talent
 
 OFFER_SIZE = 3
 DRAW = 1  # Raise it when the draw or the list changes enough that an offer nobody has picked from is redrawn.
@@ -27,6 +27,10 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
     """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
     second element's `from`, a `target`) needs it; one tagged with affinities, or with `affinities` (D-156),
     needs one of them; one with no affinity fits anyone."""
+    if chosen.kind == "two_rivers":  # An attack of one that takes the other's mark (D-197).
+        pair, skills = affinity.strongest(state), in_reach(state, data) or []
+        marks = {a for c in data.conditions for a in c.applied_by}
+        return any(s.form in _HITS and s.affinity in pair and marks & {*pair} - {s.affinity} for s in skills)
     named = set(data.affinities.all_named())
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
     needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
@@ -91,6 +95,10 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
 
     costed = [s for s in skills if s.pool is not None]
     match chosen.kind:
+        case "price_swap":
+            return any(s.pool == "mana" for s in skills)
+        case "held_spell":
+            return any(s.form in HOLDABLE and s.affinity for s in costed)
         case "discount" | "refund":
             return any(p["target"] in (s.form, s.affinity) for s in costed)
         case "extra_target":

@@ -34,6 +34,7 @@ RIDES: dict[str, tuple[str, ...]] = {
     "trick": ("cast",),
     "settle": ("settle",),
     "flee": ("flee",),
+    "release": ("attack", "guard", "cast"),
 }
 AIMED = ("change", "cow")  # These name a foe of their own in `talent_target`.
 NO_ROLL = {
@@ -42,6 +43,7 @@ NO_ROLL = {
     "trick": Outcome.SUCCESS,
     "settle": Outcome.SUCCESS,
     "flee": Outcome.TRIUMPH,
+    "release": Outcome.SUCCESS,
 }
 _BONUS_MOVES = {"foresight": ("guard",), "jump": ("attack",), "shade": ("attack",)}
 
@@ -53,8 +55,14 @@ def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None
     kind, p = talents.kind(state, data), talents.params(state, data)
     act = talents.act_of(state, data)
     counts = (
-        (act is not None and move in RIDES[act] and (act not in AIMED or move == "settle"))
+        (
+            act not in (None, "release")
+            and act is not None
+            and move in RIDES[act]
+            and (act not in AIMED or move == "settle")
+        )
         or move in _BONUS_MOVES.get(kind or "", ())
+        or (kind == "held_spell" and state.fight.extra_move)
         or (kind == "second_wind" and state.hp * 2 < state.max_hp)
         or (kind == "wild" and used is not None and _spell(used))
     )
@@ -83,13 +91,19 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
         raise Rejected("the character's Talent is not one to call on in a fight")
     name = talents.label(state, data)
     if not talents.uses_left(state, data):
-        raise Rejected(f"{name} is spent for this fight")
+        raise Rejected("no spell is held" if act == "release" else f"{name} is spent for this fight")
     if args.move not in RIDES[act]:
         raise Rejected(f"{name} goes with {' or '.join(RIDES[act])}")
     if act == "clean" and state.hp * 2 >= state.max_hp:
         raise Rejected(f"{name} works only below half HP")
     if act == "flee" and args.skill is not None:
         raise Rejected(f"{name} needs no skill")
+    if act == "release":
+        if (args.skill or "").lower() != state.held_spell:
+            raise Rejected(f"the spell held is {state.held_spell}; name it as the skill")
+        if args.weave:
+            raise Rejected(f"{name} takes no weave")
+        return
     if act in ("swap", "trick"):
         if args.weave:
             raise Rejected(f"{name} takes no weave")
@@ -105,7 +119,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
 def _check_turned(
     state: GameState, data: GameData, args: FightMove, act: str, skill: Skill | None, name: str
 ) -> None:
-    if skill is None or skill.id not in state.skills:
+    if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{name} needs a skill from the sheet")
     if act == "trick":
         if skill.form != "shape":
@@ -121,8 +135,11 @@ def _check_turned(
 
 def turned(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> Skill | None:
     """The move's skill as the Talent turns it: an attack skill as a Ward, a guard skill as a Strike, an
-    everyday spell as a Bind. Its own signatures belong to its own form, so `own_effect` runs them apart."""
+    everyday spell as a Bind. A held attack let go is a plain hit that leaves no mark (balance report, MT.S3).
+    Its own signatures belong to its own form, so `own_effect` runs them apart."""
     act = talents.act_of(state, data)
+    if args.talent and act == "release" and skill is not None and skill.form in HITS:
+        return skill.model_copy(update={"effects": (), "affinity": None})
     if not args.talent or skill is None or act not in ("swap", "trick"):
         return skill
     form = "bind" if act == "trick" else "ward" if args.move == "guard" else "strike"

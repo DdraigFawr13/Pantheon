@@ -110,6 +110,14 @@ def _top_two(state: GameState) -> list[str]:
     return [a for a, _ in sorted(awake(state).items(), key=lambda kv: (-kv[1], kv[0]))[:2]]
 
 
+def strongest(state: GameState) -> list[str]:
+    """The two strongest awake affinities, by value on these rules and by rank on the class rules."""
+    if on(state):
+        return _top_two(state)
+    held = [(a, rank) for a, rank in state.affinities.items() if rank >= 1]
+    return [a for a, _ in sorted(held, key=lambda kv: (-kv[1], kv[0]))[:2]]
+
+
 def primary_stat(state: GameState, data: GameData) -> Stat | None:
     """The stat of the highest awake value (ties: lower id); it stands where a class's primary stat would."""
     top = _top_two(state)

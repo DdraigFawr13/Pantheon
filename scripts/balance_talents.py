@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import balance_kits as kits
 import balance_sim as bench
 
-from pantheon.engine import talents
+from pantheon.engine import talent_days, talents
 from pantheon.engine.timeline import Rules, Simulation
 
 Move = dict[str, object]
@@ -37,6 +37,7 @@ class Row:
     talent: str | None
     kit: str
     says: str
+    pair: tuple[str, str] | None = None  # Two Rivers: the two affinities awake.
     older: bool = False  # Built before D-197: what the new ones are held against.
 
 
@@ -70,6 +71,10 @@ ROWS = (
     Row("spare_motion", "Mind", "called on with each guard until it turns a blow"),
     Row("second_thoughts", "Mind", "changes the first heavy blow shown, and attacks"),
     Row("stare_down", "Mind", "turns the first heavy blow shown into a guard, and attacks"),
+    Row("spell_in_hand", "Mind", "holds the attack skill before the fight and lets it go first"),
+    Row("two_rivers", "Mind", "runs by itself, with Mind and Flame awake", pair=("mind", "flame")),
+    Row("two_rivers", "Mind", "runs by itself, with Mind and Frost awake", pair=("mind", "frost")),
+    Row("two_rivers", "Mind", "runs by itself, with Mind and Death awake", pair=("mind", "death")),
     Row("party_tricks", "Mind", "holds the first foe that shows a heavy blow"),
 )
 
@@ -92,6 +97,8 @@ def policy_of(row: Row) -> Policy:
         if act is None or not talents.uses_left(sim.state, data):
             return usual
         called: Move = {"talent": True}
+        if act == "release":
+            return [attack | called, *usual]
         if act == "clean" or (act == "open" and heavy is None):
             return [attack | called, plain | called, *usual]
         if act == "turn":
@@ -122,6 +129,11 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.talent is not None:
                 sim.emit("talent_offered", {"options": [row.talent]})
                 talents.choose_talent(sim, row.talent)
+            if row.pair is not None:
+                sim.state.affinities = dict.fromkeys(row.pair, 1)
+                sim.state.affinity_values = dict.fromkeys(row.pair, 25)
+            if row.talent == "spell_in_hand":
+                talent_days.hold(sim, SKILLS[row.kit][0])
             got = bench.fight_once(sim, scenario, kit.stat, kit.policy)
             wins += got["win"] and not sim.state.downed  # Take the Hit can win and go down in one blow.
             left.append(got["hp"] / sim.state.max_hp)
@@ -131,6 +143,12 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
 
 def _measure(args: tuple[Rules, Row, int]) -> dict[str, float]:
     return measure(*args)
+
+
+def _name(names: dict[str, str], row: Row) -> str:
+    if row.talent is None:
+        return "None"
+    return names[row.talent] + (f" ({' and '.join(a.capitalize() for a in row.pair)})" if row.pair else "")
 
 
 def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
@@ -162,17 +180,18 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     for row, g, n in zip(ROWS, got, gain, strict=True):
         says = verdict(n, best) if row.talent and not row.older else ""
         lines.append(
-            f"| {names[row.talent] if row.talent else 'None'}{' (older)' if row.older else ''} | {row.kit} | "
+            f"| {_name(names, row)}{' (older)' if row.older else ''} | {row.kit} | "
             + " | ".join(f"{g[s.id]:.0%}" for s in FIGHTS)
             + f" | {g['all']:.1%} | {n:+.1%} | {g['hp']:.0%} | {says} |"
         )
     lines += [
         "",
-        "Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, the other leaves.",
+        "Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, the other leaves. "
+        "Nor are Paid in Silver and Red Ink: mana does not run out in one fight, so they change nothing.",
         "",
         "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
         "",
-        *(f"- {names[row.talent]}: {row.says}." for row in ROWS if row.talent and not row.older),
+        *(f"- {_name(names, row)}: {row.says}." for row in ROWS if row.talent and not row.older),
     ]
     return "\n".join(lines) + "\n"
 

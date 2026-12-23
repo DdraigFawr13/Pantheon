@@ -44,6 +44,7 @@ from pantheon.engine.magic import (
     no_blow_words,
     pair_ends,
     rider_effect,
+    second_marks,
     size_of,
     skill_affinities,
     spend_lent,
@@ -611,8 +612,10 @@ def _attack(
             },
         )
         for condition in hit_conditions(state, data, skill):  # Two for a Two-Natured Talent (D-079).
-            if foe.hits_left:
-                said_condition = apply_condition(sim, foe, condition, hit_length(data, condition))
+            second = condition in second_marks(state, data, skill)
+            if foe.hits_left and not (second and state.fight.second_mark):
+                length = hit_length(data, condition)
+                said_condition = apply_condition(sim, foe, condition, length, second=second)
                 if said_condition:
                     words.append(said_condition)
         added = added_condition(state, data, skill)  # A branch's condition, for its row's exchanges (S7).
@@ -768,6 +771,14 @@ def resolve_exchange(
     if turned_skill is not None and outcome is not None and ended is None:
         words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
         hitters = [f for f in hitters if _blow_percent(sim, f) > 0]
+    if act == "release" and ended is None and state.fight.standing:  # Spell in Hand (D-197).
+        name = talents.label(state, sim.rules.data)
+        done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}
+        sim.emit("extra_move_granted", done)
+        return _first_of_two(sim, words, hits, left)
+    if state.fight.held_block and ended is None:
+        block = min(100, block + state.fight.held_block)
+        words.append(f"The spell let go first stops {state.fight.held_block} percent of what comes.")
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
         name = talents.label(state, sim.rules.data)
         first = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}

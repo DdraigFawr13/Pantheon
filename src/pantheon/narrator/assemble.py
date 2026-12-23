@@ -93,6 +93,13 @@ def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
     view = {"name": found["name"], "rule": found["rule"]}
     if talents.kind(state, data) == "innate":
         view["gift_uses_left_today"] = talents.gift_left(state, data)
+    if "fight_uses" in found:  # Whether it can still be called on in this fight (D-197).
+        view["fight_uses"] = found["fight_uses"]
+    if talents.kind(state, data) == "toll":
+        view["tolls_left_today"] = talents.tolls_left(state, data)
+    if talents.kind(state, data) == "held_spell":
+        view["held_spell"] = state.held_spell
+        view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))
     return {"talent": view}
 
 
@@ -202,7 +209,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "affinities": state.affinities,
         **({"ruleset": "affinity", "affinity_values": affinity.awake(state)} if affinity.on(state) else {}),
         **(_weave_view(state, data) if data and affinity.on(state) else {}),
-        "skills": state.skills,
+        "skills": state.usable_skills,
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
         "oaths": oath_view(state, data) if data else state.oaths,
