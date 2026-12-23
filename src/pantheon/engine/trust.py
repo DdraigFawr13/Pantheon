@@ -151,16 +151,22 @@ def persuade(sim: Simulation, person: Npc) -> str:
     return after
 
 
+def fate_words(person: Npc) -> str:
+    """Why they are out of reach, for the narrator; empty while they are not."""
+    return {
+        "lost": " Lost: left behind and never found.",
+        "goes": " Gone their own way for good.",
+        "dies": " Dead.",
+    }.get(person.fate, "")
+
+
 def person_line(person: Npc) -> str:
     """What the narrator reads of a person: how they see the character, and the deeds behind it."""
     line = f"{person.name}, {person.role}, Tier {person.tier}, {person.disposition}"
     if person.deeds:
         told = " ".join(f"({'warmer' if d.up else 'colder'}) {d.text}" for d in person.deeds[-SHOWN:][::-1])
         line += f"; remembers, newest first: {told}"
-    if person.gone:
-        line += {"goes": " Gone their own way for good.", "dies": " Dead."}.get(
-            person.fate, " Lost: left behind and never found."
-        )
+    line += fate_words(person)
     if person.betrayed:
         line += " Holds a betrayal not made right."
     return line

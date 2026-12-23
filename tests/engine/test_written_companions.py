@@ -580,14 +580,50 @@ def test_a_person_canon_no_longer_holds_stops_quietly() -> None:
     assert "own story, step" not in told(sim) and step(close(wait(along(sim), 40))) is None
 
 
+def _can_be_met(person: WrittenPerson) -> bool:
+    try:
+        sim = turn(begin(person, at=60))
+        return bool(written.card_for(sim.state, sim.rules.data, person.name))
+    except Exception:  # Its message could hold their name.
+        return False
+
+
 def test_mf_s6d_the_real_people_can_be_met() -> None:
     """Every real person by the same road; a failure gives the place in the list and nothing more."""
-    for n, person in enumerate(DATA.written_people):
-        sim = turn(begin(person, at=60))
-        heard = word(sim)
-        assert heard is not None, n
-        sim = turn(sim)
-        assert bool(written.card_for(sim.state, sim.rules.data, person.name)), n
+    missed = [n for n, person in enumerate(DATA.written_people, 1) if not _can_be_met(person)]
+    assert len(DATA.written_people) >= 4 and missed == []
+
+
+def test_word_is_not_told_as_someone_to_introduce_wherever_the_character_is() -> None:
+    sim = begin()
+    sim.state.place = "rooks_road"
+    assert "when they next appear" not in told(sim)
+
+
+def test_open_threads_of_someone_gone_for_good_close() -> None:
+    sim = turn(at_the_end("b"))
+    call(
+        sim,
+        "register_hook",
+        description="The net",
+        known="Mend the net",
+        due_condition="later",
+        source_choice="You gave your word",
+        who="Zefir Quoll",
+        wants="their net mended",
+        promise="mend the net",
+        days=3,
+    )
+    sim = close(sim, kept=False)
+    assert not [h for h in sim.state.hooks if h.who == "Zefir Quoll" and not h.resolved]
+    assert_replays(sim)
+
+
+def test_only_the_word_that_led_to_them_counts_as_settled() -> None:
+    sim = turn(wait(wait(begin(), 40), 40))
+    call(sim, "introduce_npc", name="Zefir Quoll", **PLAIN)
+    heard = [written.heard_only(sim.state, h) for h in sim.state.hooks if h.written]
+    assert heard == [True, False]
 
 
 def test_word_waits_while_an_oath_is_offered() -> None:

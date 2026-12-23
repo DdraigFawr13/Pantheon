@@ -98,8 +98,11 @@ def protect(state: GameState, data: GameData, people: Sequence[str]) -> None:
 
 
 def heard_only(state: GameState, hook: Hook) -> bool:
-    """Word that ended with nobody met: nothing was settled."""
-    return bool(hook.written) and hook.resolved and all(n.written != hook.written for n in state.npcs)
+    """Word that ended with nobody met: nothing was settled. Only the last word of someone met led to them."""
+    if not hook.written or not hook.resolved:
+        return False
+    last = max(h.id for h in state.hooks if h.written == hook.written)
+    return hook.id != last or all(n.written != hook.written for n in state.npcs)
 
 
 # At the end of a story turn.

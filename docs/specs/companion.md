@@ -1,6 +1,6 @@
 # MF.S6 One companion: an ally with their own mind
 
-- **Status:** Approved (owner, 2026-12-22: "Approved with the changes I wrote" on `spec-approval-companion-1`, "Approve" on the mock-up). S6a and S6b are built.
+- **Status:** Approved (owner, 2026-12-22: "Approved with the changes I wrote" on `spec-approval-companion-1`, "Approve" on the mock-up). All four slices are built. S6d (`docs/specs/companion-written.md`, D-184) changed the pace of J6 from days to turns.
 - **Planned in:** D-161 (feature 2 of the owner's list); evidence in `docs/research/2026-12-22-features-worth-adding.md`. **Decisions:** D-170.
 - Items marked **(form)** are the owner's answers. Two differ from the draft: anyone can come *and* a few written people come later (S6d), and strength is a near equal with one more foe, or foes scaled to match.
 
@@ -53,7 +53,7 @@ All tests are new and fail at the starting commit, except guards. Slice A tests 
 - **Given** a deed the companion knows of **when** `remember_deed` marks it as touching a value **then** its size is 5 larger in its own direction, so a help that touches what they care about is 15 (`trust.remember` already caps a day by the largest deed). `cares` goes only with a warm kind and `cannot_stand` only with a cold one; anything else is refused with a reason. **Check:** `test_value_makes_a_deed_count_more`, `test_value_mismatch_is_refused`.
 
 ### J6 Their story (slice B)
-- **Given** a companion for 3 days **then** the engine deals one story of 3 steps from the hidden pool that fits their style and values; a step opens at least 5 days after the last one closed, the third only when they are Trusted. **Check:** `test_story_deals_and_paces`, `test_third_step_needs_trust`, `test_story_text_never_on_the_page` (guards what the owner must not see before play).
+- **Given** a companion for 10 turns (3 days before D-184) **then** the engine deals one story of 3 steps from the hidden pool that fits their style and values; a step opens at least 15 turns after the last one closed (5 days before D-184), the third only when they are Trusted. **Check:** `test_story_deals_and_paces`, `test_third_step_needs_trust`, `test_story_text_never_on_the_page` (guards what the owner must not see before play).
 - **Given** the third step ends well **then** they gain a bond: once a fight, the first of their hit rolls that misses hits instead. **Check:** `test_bond_once_a_fight`.
 
 ### J7 Beasts and ally skills (slice C)

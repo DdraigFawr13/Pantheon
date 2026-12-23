@@ -184,7 +184,7 @@ def count_ends(sim: Simulation) -> None:
         if type_ != "companion_step_closed" or (kept and not payload.get("written")):
             continue
         person = next(n for n in sim.state.npcs if n.id == payload["npc"])
-        if person.fate == "dies" or (person.fate == "goes" and not kept):
+        if person.gone:  # Their story took them: nothing more is remembered.
             continue
         if any(
             t == "deed_remembered" and p["id"] == person.id and (p["size"] > 0) is kept for t, p in sim.events

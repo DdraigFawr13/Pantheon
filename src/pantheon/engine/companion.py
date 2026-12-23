@@ -562,6 +562,8 @@ def settle(sim: Simulation, story: bool = True) -> None:
         sim.emit("companion_clock_set", {"turn": sim.turn})
     if side.person is not None and side.person.gone:
         _part(sim, side, side.person.fate)
+        for hook in [h for h in state.hooks if h.who == side.name and not (h.resolved or h.grudge)]:
+            sim.emit("hook_closed", {"hook_id": hook.id, "reason": f"{side.name} is gone for good"})
         return
     if sim.search_check is not None:  # Read here, so a reroll of the check has already counted.
         check_id, day = sim.search_check

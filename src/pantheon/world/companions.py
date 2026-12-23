@@ -39,7 +39,9 @@ class _File(BaseModel):
 
 def _where(error: ErrorDetails) -> str:
     """The place of an error. An unknown key may be a stray piece of the text, so it is left out."""
-    loc = error["loc"][:-1] if error["type"] == "extra_forbidden" else error["loc"]
+    loc = error["loc"]
+    if error["type"] == "extra_forbidden" or loc[-1:] == ("[key]",):
+        loc = loc[: -2 if loc[-1] == "[key]" else -1]
     return ".".join(map(str, loc))
 
 

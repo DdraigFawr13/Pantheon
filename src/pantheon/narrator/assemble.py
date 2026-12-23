@@ -262,7 +262,9 @@ def _trust_lines(state: GameState, data: GameData) -> list[str]:
     """People who wait on the character but are not in the People list, and who may act unasked (MF.S5)."""
     lines = []
     waiting = dict.fromkeys(
-        h.who for h in state.hooks if h.who and not (h.resolved or h.job or h.bounty or h.grudge)
+        h.who
+        for h in state.hooks
+        if h.who and not (h.resolved or h.job or h.bounty or h.grudge or h.past or h.written)
     )  # A job's client is often an office, and the board pays for it.
     missing = [who for who in waiting if trust.find(state, who) is None]
     if missing:

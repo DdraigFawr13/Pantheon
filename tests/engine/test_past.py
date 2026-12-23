@@ -419,6 +419,7 @@ def test_nar02_the_narrator_reads_of_them_only_where_they_matter() -> None:
     assert "keeping their vows" in line and "Past character: Ddraig Fawr" in due_material(sim.state, WORLD)
     hook = next(h for h in sim.state.hooks if h.past)
     assert f"Hook {hook.id} " not in due_material(sim.state, WORLD)  # One line, not two.
+    assert "when they next appear" not in due_material(sim.state, WORLD)  # Only meet_past_character does.
     sim = turn(sim)
     call(sim, "travel_to", place="halewick", reason="the road")
     assert told(sim) == ""  # Known in one town only.
