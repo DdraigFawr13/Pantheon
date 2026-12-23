@@ -1,0 +1,142 @@
+"""Iron's two paths (MP3.S5, D-199).
+
+Metal you forge: blows landed and blocked hammer it, and it is made into an edge or armour for the fight.
+Magnet: a clean Iron hit magnetises a foe, which can then be pulled in or pushed away.
+"""
+
+from __future__ import annotations
+
+from pantheon.engine.checks import Outcome
+from pantheon.engine.effects import Active, Spend
+from pantheon.engine.own.parts import (
+    Blow,
+    Path,
+    Turn,
+    doing,
+    fight_of,
+    lose,
+    mark,
+    marked,
+    met,
+    move_stock,
+    note,
+    put,
+)
+from pantheon.engine.state import Foe, GameState
+from pantheon.engine.timeline import Simulation
+from pantheon.world.schemas import GameData, OwnThing, Skill
+
+LANDED = "landed"  # Marked by a clean hit of any kind: it hammers the metal at the exchange's end.
+EDGE, PLATE = "edge", "plate"  # What is forged, in `Fight.own`: attack, and defence.
+FORGED = {EDGE: "Forged edge", PLATE: "Forged armour"}
+
+MAGNET = "magnet"  # On a foe, in its `own`, for the fight.
+PULLED = "pulled"  # Marked by Pull In on a foe that was magnetised already.
+
+
+def _metal(state: GameState, row: OwnThing) -> int:
+    return fight_of(state).counts.get(row.stock or "", 0)
+
+
+class Metal(Path):
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        return None if _metal(state, row) else "you have no metal to forge"
+
+    def attack_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return fight_of(state).own.get(EDGE, 0)
+
+    def defence_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return fight_of(state).own.get(PLATE, 0)
+
+    def _forge(self, sim: Simulation, row: OwnThing, acts: list[Active], what: str) -> list[str]:
+        """All the metal goes into an edge or armour, also what passes its most. Returns the words."""
+        forge, metal = doing(acts, what), _metal(sim.state, row)
+        if forge is None or not metal:
+            return []
+        to = min(row.params["most"], fight_of(sim.state).own.get(what, 0) + int(forge.params["each"]) * metal)
+        move_stock(sim, row, 0)
+        said = f"{FORGED[what]}: +{to}"
+        note(sim, what, to, tag=said)
+        return [f"{said}."]
+
+    def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if not blow.hits:
+            return []
+        mark(sim, LANDED)
+        return self._forge(sim, row, blow.acts, EDGE)
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        return self._forge(sim, row, acts, PLATE)
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        """Once a turn, after any forging: a clean hit, or a guard that a blow came at."""
+        if marked(sim.state, LANDED) or (turn.guarded and turn.hitters):
+            twice = marked(sim.state, PULLED) and met(sim.state, sim.rules.data, row.affinity)
+            move_stock(sim, row, _metal(sim.state, row) + row.params["pulled" if twice else "gain"])
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        held = fight_of(state).own
+        return [f"{name} +{held[what]}" for what, name in FORGED.items() if held.get(what)]
+
+
+class Magnet(Path):
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        if skill.id == "push_away" and not any(f.own.get(MAGNET) for f in fight_of(state).standing):
+            return "no foe is magnetised"
+        return None
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return skill is not None and skill.id == "pull_in" and bool(foe.own.get(MAGNET))
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        pull = doing(acts, "pull")
+        if pull is None or not foe.own.get(MAGNET):
+            return []
+        return [Spend(pull.effect.name, "", 0, int(pull.params["hits"]))]
+
+    def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """Pull In crashes a foe that was magnetised before this hit into the next one that is."""
+        foe, words = blow.foe, []
+        if not blow.hits:
+            return []
+        if doing(blow.acts, "pull") is not None and foe.own.get(MAGNET):
+            mark(sim, PULLED)
+            other = next(
+                (f for f in fight_of(sim.state).reachable if f is not foe and f.own.get(MAGNET)), None
+            )
+            if other is not None:
+                words.append(f"{foe.name} crashes into {other.name}.")
+                lose(sim, other, row.params["crash"], "the crash")
+            if other is not None and other.hits_left:
+                turns = row.params["prone"]
+                words.append(put(sim, other, "prone", turns, f"The crash: prone ({turns})"))
+        fresh = foe.hits_left and not foe.own.get(MAGNET)
+        if fresh and blow.feeds(row):
+            note(sim, MAGNET, 1, foe, tag=f"{foe.name} is magnetised")
+            words.append(f"{foe.name} is magnetised.")
+        return words
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        return {"magnetised": 1} if foe.own.get(MAGNET) else {}
+
+
+RULES: dict[str, Path] = {"metal": Metal(), "magnet": Magnet()}

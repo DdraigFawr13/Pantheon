@@ -807,6 +807,13 @@
 - {id: own_strangle, affinity: growth, name: Strangle, kind: own, params: {does: strangle, says: "1 hit more for each time the vine on this foe got stronger"}, grows: {}}
 - {id: own_recall_the_tide, affinity: tide, name: Recall the Tide, kind: own, params: {does: recall, heal: 4, says: "all your water comes back, and you heal {heal} % for each"}, grows: {}}
 # MP3.S5: Flame, Iron
+- {id: own_heat_burst, affinity: flame, name: Heat Burst, kind: own, params: {does: burst, least: 2, hits: 1, others: 1, says: "with a fire of {least} or more, lets it all go: {hits} hit more, and every other foe loses {others}"}, grows: {}}
+- {id: own_scatter_embers, affinity: flame, name: Scatter Embers, kind: own, params: {does: scatter, embers: 1, says: "every other foe catches {embers} ember"}, grows: {}}
+- {id: own_wake_the_embers, affinity: flame, name: Wake the Embers, kind: own, params: {does: rouse, says: "every ember on every foe flares, 1 hit each"}, grows: {}}
+- {id: own_forge_blade, affinity: iron, name: Forge Blade, kind: own, params: {does: edge, each: 8, says: "uses all your metal: +{each} attack for each, for the fight"}, grows: {}}
+- {id: own_forge_armour, affinity: iron, name: Forge Armour, kind: own, params: {does: plate, each: 8, says: "uses all your metal: +{each} defence for each, for the fight"}, grows: {}}
+- {id: own_pull_in, affinity: iron, name: Pull In, kind: own, params: {does: pull, hits: 1, says: "a magnetised foe can't guard and loses {hits} more, and crashes into another magnetised one, which loses 1 and falls"}, grows: {}}
+- {id: own_push_away, affinity: iron, name: Push Away, kind: slip, params: {blows: 1}, grows: {}}
 # MP3.S6: Stone, Beast, Life
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood

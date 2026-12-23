@@ -116,6 +116,8 @@ OWN = (
     "Deep cold", "Kept on ice", "Deep cold, on ice",
     "A seed that doubles", "A vine that feeds", "A seed and a vine", "A moving tide",
     "A moving tide, Common", "A moving tide, at Low Water",
+    "A fire you feed", "A fire you feed, Common", "Embers", "A fire and embers",
+    "Metal you forge", "A magnet", "A magnet, alone", "Metal and a magnet",
 )  # fmt: skip
 
 
