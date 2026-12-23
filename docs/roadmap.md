@@ -135,6 +135,14 @@ The owner lifted the wait on 2026-12-23 (D-198; spec `docs/specs/play-types-2.md
 
 **Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight at 200 seeds; the class bars don't move; a character with one of the 16 awake gets one offer of its new skills.
 
+## MP3: Affinities of their own, and joined skills
+
+Approved 2026-12-23 (D-199; spec `docs/specs/affinity-own.md`):
+
+- S1 Shadow and Wind; S2 Storm and Frost; S3 Growth and Water; S4 Flame, Iron, Stone; S5 Beast, Light, Life; S6 Death, Blood, Binding (after MP2.S10); S7 Mind, Song, Spirit, Space (after MP2.S9); S8 joined skills; S9 nine Talents. MP2.S12 (the ground) follows S8.
+
+**Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight at 200 seeds; no Talent wins too much; the class bars don't move; a saved character gets one pick for each awake affinity.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
