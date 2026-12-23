@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-23 **MP2.S9 Now or later merged** (D-198, PR #PRNUM): a skill's effect can now wait and land some turns on, be called in early, fall due as a debt, or send a foe out of the world for two turns; 10 skills use it (Flame, Stone, Growth, Binding and Space 2 each). All eight kits hold, after two Common skills got better numbers (Delayed Blast, Borrow Strength), and no Talent wins too much. They come by level-up, a teacher or a shard. Rules 2026.12.94. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
+- 2026-12-23 **MP2.S9 Now or later merged** (D-198, PR #215): a skill's effect can now wait and land some turns on, be called in early, fall due as a debt, or send a foe out of the world for two turns; 10 skills use it (Flame, Stone, Growth, Binding and Space 2 each). All eight kits hold, after two Common skills got better numbers (Delayed Blast, Borrow Strength), and no Talent wins too much. They come by level-up, a teacher or a shard. Rules 2026.12.94. Left: the table and play threads update to `main` and reread the play skill; the Table page file did not change.
 - 2026-12-23 **MP3.S1 Wind's momentum merged** (D-199, PR #214): the shared module `engine/own.py`, its data file and the own offer, and Wind: moving builds momentum, which softens blows; guarding or standing still loses it. New skill Crashing Winds; Dive Strike spends momentum and Take Flight keeps it. Height is gone. Next for the owner: a full rest and a fight with Garin.
 
 ## Next
