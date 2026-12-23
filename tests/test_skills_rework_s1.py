@@ -69,6 +69,7 @@ MP = {
     "numbing_air", "locked_joints", "hairline", "grow_a_fang", "all_teeth",
     "lungful", "clear_spring", "backwash", "round_again", "turn_the_tide", "floodmark",
     "name_the_guest", "aunts_warning", "thin", "cold_hand", "let_the_bear_in", "let_the_thief_in",
+    "hold_the_hour", "what_the_river_saw", "leave_the_chair",
 }  # fmt: skip
 
 

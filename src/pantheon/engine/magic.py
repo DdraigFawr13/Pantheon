@@ -102,7 +102,7 @@ def _insight_cast(
     used = skill_data(state, data, skill)
     level = state.insight.get(used.id, 0) if used is not None else 0
     purpose = data.purpose_of(move) if move else None
-    if used is None or not level or purpose is None or used.form not in purpose.forms:
+    if used is None or not level or purpose is None or not purpose.serves(used):
         return []
     if used.effects and used.form not in ("sense", "shape"):
         return []

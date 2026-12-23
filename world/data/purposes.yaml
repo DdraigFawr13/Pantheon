@@ -7,3 +7,7 @@
 - {id: find, difficulty: hard, forms: [sense]}
 - {id: cross, difficulty: hard, forms: [shape, move, wall]}
 - {id: persuade, difficulty: hard, forms: [sense, bind]}
+# MP.S3 (D-180): these name the only skills that serve them, and their spell stays until a full rest or a new day.
+- {id: speak, difficulty: hard, skills: [what_the_river_saw, y_call_a_spirit]}
+- {id: scout, difficulty: hard, skills: [leave_the_chair, y_frozen_breath]}
+- {id: endure, difficulty: routine, skills: [hold_the_hour, y_water_breathing, snowstride]}

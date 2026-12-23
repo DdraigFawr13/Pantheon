@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges
+from pantheon.engine import ally_parts, effects, grudges, lasting
 from pantheon.engine.combat import would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import GameState
@@ -160,7 +160,11 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         if skill.form == "bolt" and size["extra_targets"]:
             does += f" and reaches {size['extra_targets']} more foe"
     does += _signatures(state, data, skill).rstrip(".").replace(" Signature:", "; signature:")
-    uses = [p.id for p in data.purposes if skill.form in p.forms]
+    uses = [
+        p.id + (f" ({gives})" if (gives := lasting.offers(data, p.id)) else "")
+        for p in data.purposes
+        if p.serves(skill)
+    ]
     outside = f" Outside fights: {', '.join(uses)}." if uses else ""
     flavour = f" {skill.blurb}" if skill.blurb else ""
     return f"{' · '.join(head)}. {does}.{outside}{flavour}"
