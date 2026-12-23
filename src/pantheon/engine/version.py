@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.105"  # D-199, MP3.S9: the paths of Binding and Song
+RULES_VERSION = "2026.12.106"  # D-199, MP3.S11: Chain Two Foes
 SCHEMA_VERSION = 4
