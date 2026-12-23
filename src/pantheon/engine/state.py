@@ -503,6 +503,10 @@ class Fight(BaseModel):
     riposte: bool = False  # A `riposte` Talent's guard stopped every blow: the next attack gets its bonus.
     echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
     gleaned: bool = False  # A tied `windfall` Talent: one of its affinities' skills felled a foe.
+    talent_uses: int = 0  # Times a `once` Talent was called on in this fight (D-197).
+    shades: int = 0  # Shades in front of the character, each to take one blow (D-197).
+    winded: bool = False  # A `second_wind` Talent has fired this fight.
+    free_move: bool = False  # Its move is still to come: the next one goes before the foes' blows.
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
@@ -982,7 +986,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.level = max(state.level, payload["level"])
         case "oath_level_raised":
             state.oath_levels[payload["oath"]] = payload["oath_level"]
-        case "intents_foreseen" | "intents_scouted":
+        case "intents_foreseen" | "intents_scouted" | "intents_seen":
             assert state.fight is not None
             if type_ == "intents_foreseen":  # Scouting leaves the Omens unspent (MP.S3).
                 state.fight.foreseen = True
@@ -1283,6 +1287,24 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
+            if payload.get("talent"):  # Second Wind: this move may be the fight's first attack (D-197).
+                state.fight.free_move = False
+                state.fight.opened = state.fight.opened or payload["attacked"]
+                state.fight.struck = state.fight.struck or payload["struck"]
+                state.fight.weave_skill, state.fight.weave = None, []
+        case "talent_used":
+            assert state.fight is not None
+            state.fight.talent_uses += 1
+            if "intent" in payload:
+                next(f for f in state.fight.foes if f.id == payload["foe"]).intent = payload["intent"]
+        case "shade_raised" | "shade_struck":
+            assert state.fight is not None
+            state.fight.shades += 1 if type_ == "shade_raised" else -1
+        case "wind_caught":
+            assert state.fight is not None
+            state.fight.winded = state.fight.free_move = True
+        case "wild_rolled":
+            pass  # A Ledger line; what it does has events of its own (D-197).
         case "self_effect_ended":
             assert state.fight is not None
             state.fight.self_effects = [e for e in state.fight.self_effects if e.effect != payload["effect"]]

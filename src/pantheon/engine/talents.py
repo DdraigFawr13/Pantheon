@@ -281,7 +281,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "discount":
             target = str(p["target"])
             noun = "skills" if target in _FORM_WORDS else "spells"
-            return f"Your {target.capitalize()} {noun} cost {p['percent']} % less."
+            return f"Your {_player_word(target)} {noun} cost {p['percent']} % less."
         case "extra_target":
             forms = " or ".join(str(f).capitalize() for f in p["forms"])
             more = f"{p['count']} more foe{'s' if int(p['count']) > 1 else ''}"
@@ -302,7 +302,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "purpose_bonus":
             return f"+{p['bonus']} on spells cast to {p['purpose']}, outside fights."
         case "second_element":
-            one, two = str(p["from"]).capitalize(), str(p["also"]).capitalize()
+            one, two = _player_word(str(p["from"])), _player_word(str(p["also"]))
             back = f" Your {two} skills count as {one} too." if p.get("both_ways") else ""
             return (
                 f"Your {one} skills also count as {two}: both elements' conditions, the better weakness."
@@ -366,7 +366,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             works = " and ".join({"craft": "crafting", "gather": "gathering"}[str(w)] for w in p["works"])
             return f"+{p['bonus']} on your profession's {works} checks."
         case "refund":
-            what = str(p["target"]).capitalize()
+            what = _player_word(str(p["target"]))
             return f"When a {what} skill fails, you get its cost back." + _plus(p, f"on {what} skills")
         case "cure":
             n = int(p["days"])
@@ -380,6 +380,39 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 f"When you gather, you choose {which} of the things you find, even above your trade's level."
             )
             return rule_ + _plus(p, "on gathering checks")
+        case "once":
+            n = int(p["uses"])
+            times = {1: "Once a fight", 2: "Twice a fight"}.get(n, f"{n} times a fight")
+            an, a = _named(p["affinities"]), _named(p["affinities"], "a ")
+            on = {
+                "attack": "attacks",
+                "guard": "guards",
+                "cast": "casts",
+                "settle": "settling",
+                "flee": "flights",
+            }
+            moves = _and([on[m] for m in _BONUS_WORDS[str(p["act"])]])
+            return f"{times}, {_ACT_WORDS[str(p['act'])].format(an=an, a=a)}." + _plus(p, f"on {moves}")
+        case "jump":
+            what = {"burning": "fire", "chilled": "chill"}.get(str(p["condition"]), "mark")
+            rule_ = f"When a {p['condition']} foe falls, the {what} jumps to another foe."
+            return rule_ + _plus(p, "on attacks")
+        case "shade":
+            rule_ = f"When {_named(p['affinities'])}skill fells a foe, its shade takes the next blow."
+            return rule_ + _plus(p, "on attacks")
+        case "second_wind":
+            rule_ = (
+                "The first time a fight takes you below half HP, you get an extra move before they strike."
+            )
+            return rule_ + _plus(p, "on fight moves below half HP")
+        case "foresight":
+            n = int(p["ahead"]) + 1
+            return f"In a fight you see each foe's next {'two' if n == 2 else n} moves." + _plus(
+                p, "on guards"
+            )
+        case "wild":
+            rule_ = "Every clean spell in a fight also does something unasked. One result in six is bad."
+            return rule_ + _plus(p, "on spells in fights")
         case "no_waste":
             rule_ = "A failed craft wastes no materials, and a failed gathering still brings one thing home."
             return rule_ + _plus(p, "on crafting and gathering checks")
@@ -387,7 +420,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
 
 
 def _or(p: dict[str, Any]) -> str:
-    return " or ".join(str(a).capitalize() for a in p["affinities"])
+    return " or ".join(_player_word(str(a)) for a in p["affinities"])
 
 
 def _with(p: dict[str, Any]) -> str:
@@ -413,6 +446,44 @@ def growth_words(kind_: str, data: GameData) -> str:
     return "Grows: " + "; ".join(parts) + "."
 
 
+# What each act of a `once` Talent does, after "Once a fight, " (D-197).
+_ACT_WORDS = {
+    "clean": "while below half HP, your attack lands clean with no roll",
+    "open": "let every blow land on you, and your attack lands as a triumph with no roll",
+    "swap": "guard with {an}attack skill, or attack with {a}guard skill, and it still does what it does",
+    "turn": "when your guard stops a blow, turn it back: the foe takes the hit",
+    "change": "make a foe pick a different next move",
+    "cow": "stare a foe down: it guards instead of striking",
+    "trick": "hold a foe with an everyday spell that has no fight use, no roll",
+    "settle": "a try at settling a foe works with no roll",
+    "flee": "get out of the fight with no roll",
+}
+_BONUS_WORDS = {
+    "clean": ["attack"],
+    "open": ["attack"],
+    "swap": ["attack", "guard"],
+    "turn": ["guard"],
+    "change": ["settle"],
+    "cow": ["settle"],
+    "trick": ["cast"],
+    "settle": ["settle"],
+    "flee": ["flee"],
+}
+
+
+def _player_word(affinity: str) -> str:
+    """An affinity or form as players read it: `tide` is Water to them."""
+    return "Water" if affinity == "tide" else affinity.capitalize()
+
+
+def _named(affinities: list[str], bare: str = "an ") -> str:
+    """ "an Iron ", "a Death or Spirit ", or `bare` for any."""
+    if not affinities:
+        return bare
+    words = _and([_player_word(a) for a in affinities], "or")
+    return f"{'an' if words[0] in 'AEIOU' else 'a'} {words} "
+
+
 _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "percent": lambda n: f"{n} % more off",
     "bonus": lambda n: f"+{n} more",
@@ -422,7 +493,7 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "check_bonus": lambda n: f"+{n} on its checks",
     "both_ways": lambda n: "works both ways",
     "size_step": lambda n: "a size larger",
-    "uses": lambda n: "one more use a day",
+    "uses": lambda n: "one more use",
     "skills": lambda n: "one more skill",
     "saves": lambda n: "one more save a fight",
     "no_backlash": lambda n: "no backlash from overspending it",
@@ -476,6 +547,21 @@ def next_facet(state: GameState, data: GameData) -> str | None:
         state.talent_facets.remove(tier)
 
 
+def act_of(state: GameState, data: GameData) -> str | None:
+    return str(params(state, data)["act"]) if kind(state, data) == "once" else None
+
+
+def uses_left(state: GameState, data: GameData) -> int:
+    """How often the Talent can still be called on in this fight."""
+    if state.fight is None or act_of(state, data) is None:
+        return 0
+    return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
+
+
+def _called_now(state: GameState, chosen: Talent) -> bool:
+    return chosen.kind == "once" and state.fight is not None
+
+
 def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
     """The screen's `talent`: name, rarity, rule, the Talent it came from and the next growth step."""
     chosen = talent(state, data)
@@ -489,4 +575,5 @@ def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
         "rarity": chosen.rarity.capitalize(),
         "rule": rule(chosen.kind, params(state, data)),
         "next": next_facet(state, data),
+        **({"fight_uses": uses_left(state, data)} if _called_now(state, chosen) else {}),
     }

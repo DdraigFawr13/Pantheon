@@ -19,6 +19,7 @@ from tests.engine.test_magic import DATA, RULES, fight, force, move, of
 
 _ = force  # The fixture, re-exported for pytest.
 assert DATA.talents is not None
+FIGHT_KINDS = ("once", "jump", "shade", "second_wind", "foresight", "wild")
 CANON = {t.id: t for t in DATA.talents.talents}
 
 
@@ -101,12 +102,13 @@ def test_d197_an_unpicked_offer_from_an_older_draw_is_drawn_again_once() -> None
     assert replay(sim.events) == sim.state
 
 
-def test_d197_a_held_talent_no_longer_offered_still_works() -> None:
-    retired = [t.id for t in CANON.values() if not t.offered]
-    assert "far_eye" in retired
-    assert not {t.id for t in talent_draw.eligible(made(5).state, DATA)} & set(retired)
-    sim = _holding("far_eye")
-    assert talents.kind(sim.state, DATA) == CANON["far_eye"].kind
+def test_d197_a_talent_set_aside_is_never_drawn() -> None:
+    assert DATA.talents is not None
+    aside = CANON["far_eye"].model_copy(update={"offered": False})
+    pool = tuple(aside if t.id == "far_eye" else t for t in CANON.values())
+    data = DATA.model_copy(update={"talents": DATA.talents.model_copy(update={"talents": pool})})
+    assert "far_eye" in {t.id for t in talent_draw.eligible(made(5).state, DATA)}
+    assert "far_eye" not in {t.id for t in talent_draw.eligible(made(5).state, data)}
 
 
 def test_d197_the_same_seed_draws_the_same_offer() -> None:
@@ -254,7 +256,7 @@ def test_d197_no_offered_talent_is_only_a_number() -> None:
 
 
 def test_d197_every_new_kind_reads_and_grows() -> None:
-    for kind in ("refund", "cure", "choose_find", "no_waste"):
+    for kind in ("refund", "cure", "choose_find", "no_waste", *FIGHT_KINDS):
         chosen: Talent = next(t for t in CANON.values() if t.kind == kind)
         assert talents.rule(kind, chosen.params)
         assert "Grows:" in talents.growth_words(kind, DATA)
