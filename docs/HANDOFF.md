@@ -12,11 +12,11 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-23 **MT.S1 Talents that do something, part 1** (D-197, spec `docs/specs/talents-rework.md`): a new offer (one for fights, one for outside, one of any sort, all of them usable), 10 plain Talents reworked, 9 new gifts, and an unpicked offer drawn again. `engine/talent_draw.py`, tests `tests/engine/test_talents_d197.py`. Rules 2026.12.81. Left: the table thread updates to `main` and rereads the narrator prompt.
+- 2026-12-23 **MT.S2 fight Talents** (D-197): seven plain Talents reworked and nine new ones, five kinds that run by themselves and one the player calls on (`talent: true`). `engine/talent_moves.py`, `scripts/balance_talents.py`, report `docs/playtests/talents-2026-12-23.md`: none wins too much. Rules 2026.12.82. MT.S1 (PR #197) is merged. Left: the table thread updates to `main` and rereads the narrator prompt and the play skill.
 
 ## Next
 
-0. **MT Talents** (D-197, approved 2026-12-23): S2 the fight Talents, tested in the balance simulator; then S3 the affinity and coin ones. Growth gets its own round before a character nears Tier 2.
+0. **MT Talents** (D-197, approved 2026-12-23): S1 and S2 are built; next S3, the affinity and coin ones. Growth gets its own round before a character nears Tier 2.
 0. **More starting affinities and the wild rite** (D-194, owner 2026-12-23): approved, mock-up `mockups/more-affinities.html` too. Next: one build for the engine and the new-character form, in its own thread (brief and prototype in the project folder, `pantheon-plan/tools/more-affinities/`).
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP play types for Spirit, Water and Frost** (spec `docs/specs/play-types.md` approved 2026-12-22, D-180, PR #171): 20 skills, three new rules. S1 the count and Frost, S2 stances with Water and Spirit, S3 uses outside fights; all merged. Closed 2026-12-23 (close-out: not tedious; audit at phase end). The other 16 affinities wait until the owner has played these.

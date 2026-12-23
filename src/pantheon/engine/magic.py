@@ -125,6 +125,10 @@ def _talent_bonuses(
     if kind == "last_stand" and state.fight is not None and move in ("guard", "flee"):
         bonus = int(talents.params(state, data).get("check_bonus", 0))  # Unfallen: guard and flee (D-084).
         return [(talents.label(state, data), bonus)] if bonus else []
+    from pantheon.engine import talent_moves  # It imports this module.
+
+    if grown := talent_moves.bonus(state, data, move, used):
+        return [(talents.label(state, data), grown)]
     if kind is None or used is None or used.id not in state.skills:
         return []
     p, label = talents.params(state, data), talents.label(state, data)
