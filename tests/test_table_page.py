@@ -13,6 +13,7 @@ from pantheon.storage.db import Database
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
+from tests.conftest import WORLD
 from tests.test_session import Game, _start_a_fight
 
 
@@ -204,9 +205,26 @@ def test_second_affinity_field() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'select("c-second", setup.second_affinities || [["", "Rolled"]])' in page
     assert 'secondField.hidden = !setup.second_affinities || rules.value !== "affinity"' in page
-    assert "second.value ? [`second=${second.value}`] : []" in page
+    assert "second.value && !wild() ? [`second=${second.value}`] : []" in page
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
     assert "`second=spirit` as `--second spirit`" in skill
+
+
+def test_d194_wild_rite_on_the_create_form(game: Game, tmp_path: Path) -> None:
+    """The form offers both rites on the affinity rules; a wild one sends no chosen affinity."""
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    setup = json.loads(path.read_text(encoding="utf-8"))["setup"]
+    assert [row[0] for row in setup["rites"]["rows"]] == ["usual", "wild"]
+    assert WORLD.data is not None and WORLD.data.affinity_rules.rite.extra.more_one_in == 4
+    assert (
+        "About 1 time in 4 more than two wake" in setup["rites"]["rows"][0][2]
+    )  # The table's odds, in words.
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert 'setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint)' in page
+    assert '`affinity=${wild() ? "random" : affinity.value}`' in page and '["rite=wild"]' in page
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "`rite=wild` as `--rite wild`" in skill
 
 
 def test_table_page_links_to_the_novel_and_the_record() -> None:

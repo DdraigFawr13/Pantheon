@@ -405,8 +405,10 @@ def test_d194_four_awake_leave_no_room_until_tier_3() -> None:
         state.level = level
         affinity.maybe_wake(sim, "tier")
         assert _awake(state) == born
+    assert affinity.room_at(state, DATA.affinity_rules) == 3  # What the Affinities card says.
     state.level = 21
     assert state.tier == 3
+    assert affinity.room_at(state, DATA.affinity_rules) is None
     affinity.maybe_wake(sim, "tier")
     assert _awake(state) == born | {hidden}
 

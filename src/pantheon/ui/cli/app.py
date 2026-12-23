@@ -209,6 +209,23 @@ AFFINITY_NOTE = (
 )
 
 
+# The two rites of the affinity rules, as both creation forms show them (D-194).
+RITES = (
+    (
+        "usual",
+        "The usual rite",
+        "Two affinities wake: one strong, one faint. About 1 time in 4 more than two wake: usually three, "
+        "now and then four.",
+    ),
+    (
+        "wild",
+        "A wild rite",
+        "The dice pick them all, the strong one from your people's list. At least three wake, now and then "
+        "four.",
+    ),
+)
+
+
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     console.print(Panel("[bold]Who were you, before the fall?[/bold]"))
@@ -247,8 +264,10 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             "The Ledger opens",
             [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
         )
-    second = ""
+    second, rite = "", "usual"
     if road == "affinity":
+        rite = _pick(ask, console, "The rite", [(id_, f"{name}. {text}") for id_, name, text in RITES])
+    if road == "affinity" and rite == "usual":
         rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
         second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
     create_character(
@@ -262,10 +281,11 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             debt=debt,
             stats=stats,
             people_stat=people_stat,
-            innate_affinity=innate,
+            innate_affinity=None if rite == "wild" else innate,
             unwritten=road == "unwritten",
             ruleset="affinity" if road == "affinity" else "classes",
             second_affinity=second or None,
+            rite="wild" if rite == "wild" else "usual",
         ),
     )
     if affinity.on(sim.state):  # The rite's Ledger line, before the first pick (MA.S1).

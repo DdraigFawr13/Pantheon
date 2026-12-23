@@ -142,6 +142,7 @@ from pantheon.ui.cli import past_games, phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     OPENING_INPUT,
+    RITES,
     UNWRITTEN_WARNING,
     create_timeline,
     element_id,
@@ -1935,6 +1936,7 @@ class Session:
             "choice_groups": self.choice_groups(state),
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
+            "affinity_room": self.affinity_room(state),
             "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
             "known_weaves": [
                 {**row, "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)}
@@ -2178,6 +2180,12 @@ class Session:
             shown["intent_note"] = "; ".join(notes)
         return shown
 
+    def affinity_room(self, state: GameState) -> str:
+        """The Affinities card's line while every place for an awake affinity is taken (D-194)."""
+        assert self.world.data is not None
+        tier = affinity.room_at(state, self.world.data.affinity_rules) if affinity.on(state) else None
+        return f"No other can wake until Tier {tier}." if tier is not None else ""
+
     def setup_data(self) -> dict[str, Any]:
         """The choices for a new character, for the game page's creation form."""
         assert self.world.data is not None
@@ -2208,6 +2216,10 @@ class Session:
                 ["", "Rolled"],
                 *([a, data.affinities.label(a)] for a in data.affinity_rules.choosable_second),
             ],
+            "rites": {
+                "rows": [list(row) for row in RITES],
+                "hint": "You pick one skill for each affinity that wakes.",
+            },
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
             **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),

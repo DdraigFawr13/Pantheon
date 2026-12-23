@@ -139,6 +139,13 @@ def awake_cap(state: GameState, rules: AffinityRules) -> int:
     return rules.awake_cap.base + rules.awake_cap.per_tier * max(1, state.tier)
 
 
+def room_at(state: GameState, rules: AffinityRules) -> int | None:
+    """The tier that makes room for one more awake affinity, or None if there is room now (D-194)."""
+    if len(state.affinities) < awake_cap(state, rules):
+        return None
+    return (len(state.affinities) - rules.awake_cap.base) // rules.awake_cap.per_tier + 1
+
+
 def cap_refusal(state: GameState, data: GameData, name: str) -> str | None:
     """Why an affinity's value cannot rise now, or None."""
     rules = data.affinity_rules

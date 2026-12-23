@@ -530,7 +530,7 @@ class AffinityRite(_Strict):
 
 class AwakeCap(_Strict):
     base: int = Field(ge=0)
-    per_tier: int = Field(ge=0)
+    per_tier: int = Field(ge=1)
 
 
 class AffinityGrowth(_Strict):
