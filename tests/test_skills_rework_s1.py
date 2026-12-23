@@ -80,6 +80,8 @@ MP = {
     # MP3.S6 (D-199): Stone, Beast and Life.
     "hold_firm", "waiting_strike", "build_frenzy", "release_frenzy", "devour", "savage_bite",
     "steady_heartbeat", "surging_heartbeat", "fill_to_the_brim", "spill_over",
+    "reveal_weakness", "reveal_attack", "every_colour", "white_light", "plant_thought", "spread_thought",
+    "predict_a_blow", "predict_a_guard",  # MP3.S7.
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",

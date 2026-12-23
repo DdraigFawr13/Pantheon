@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.101"  # D-199, MP3.S6: the paths of Stone, Beast and Life
+RULES_VERSION = "2026.12.102"  # D-199, MP3.S7: Light's and Mind's paths
 SCHEMA_VERSION = 4

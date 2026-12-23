@@ -246,7 +246,7 @@ Rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted m
 | Water | 100 / 78 | 100 / 98 |  |  | settled in S4: +2 defence and +3 attack for each water (at +3/+3 the tide with Low Water still won 98 %; heal stays 4 %, as 3 moved nothing) |
 | Iron | 100 / 91 | 94 / 82 | 76 / 86 | 94 / 82 | settled in S5: 8 for each metal, 24 at most, not 6 and 18; the magnet as written (a minion has 1 hit, so a crash of 2 changes nothing against them) |
 | Growth | 100 / 98 | 100 / 86 | 74 / 88 | 70 / 85 | settled in S4: Harvest Growth heals 3 % for each, not 2; the vine as written; both paths lose nothing to minions on the real engine |
-| Light | 96 / 89 | 100 / 92 | 94 / 92 | 98 / 94 | Reveal Attack's wait; White Light's 4 % |
+| Light | 96 / 89 | 100 / 92 | 94 / 92 | 98 / 94 | settled in S7 as written: no knob turned |
 | Shadow | 99 / 78 | 100 / 99 | 94 / 94 | 100 / 100 | settled in S2: +8 defence and Unseen Strike waits 2 (at +10, both paths still passed 97 %; the block stays 40, as 25 moved nothing) |
 | Binding | 100 / 98 | 100 / 100 | 100 / 99 | 100 / 100 | wins as much as today: −10 → −5 a knot; oath +5 → +4 |
 | Spirit | 100 / 82 | 100 / 96 | 49 / 88 | 93 / 97 | wishes fine; out of body far too weak: Leave Your Body gives a second move, then +10 defence while out, then heal 5 % a turn |
@@ -257,7 +257,7 @@ Rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted m
 | Beast | 96 / 91 | 100 / 88 | 82 / 82 | 83 / 76 | settled in S6: frenzy as written; +7 a meal. 3 held meals still pass the band, at 99 %: the owner's call after play |
 | Life | 89 / 76 | 89 / 87 | 99 / 88 | 92 / 88 | settled in S6: as written |
 | Death | 98 / 84 | 100 / 84 | 70 / 80 | 74 / 80 | the hour too weak: Hasten 2 → 3, then set at 3, for minions |
-| Mind | 99 / 82 | 100 / 94 | 99 / 91 | 100 / 94 | a step ahead too strong in defense: Predict a Blow waits 2 → 3, then the +1 goes |
+| Mind | 99 / 82 | 100 / 94 | 99 / 91 | 100 / 94 | settled in S7 as written: on the real engine a step ahead is not too strong in defense |
 | Song | 83 / 80 | 85 / 90 | 85 / 80 | 85 / 92 | +5 → +7, first growth in the starting turn |
 | Blood | 96 / 90 | 100 / 94 | 79 / 90 | 79 / 92 | +10 → +15, Cut Deep 8 → 6 % |
 

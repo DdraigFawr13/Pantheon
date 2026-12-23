@@ -1100,6 +1100,14 @@
 - {id: fill_to_the_brim, name: Fill to the Brim, affinity: life, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard, and heal 8 %", effects: [own_fill_to_the_brim]}
 - {id: spill_over, name: Spill Over, affinity: life, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: fill_to_the_brim, fx: "Hit; spends all the life you hold past full, +1 hit for each", effects: [own_spill_over]}
 # MP3.S7: Light, Mind
+- {id: reveal_weakness, name: Reveal Weakness, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and the weak spot of every foe shows", effects: [own_reveal_weakness]}
+- {id: reveal_attack, name: Reveal Attack, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "Guard, and see the next blow coming: next turn, no blow lands", effects: [own_reveal_attack]}
+- {id: every_colour, name: Every Colour, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; +1 hit for each other affinity you have used this fight, up to 3", effects: [own_every_colour]}
+- {id: white_light, name: White Light, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and heal 4 % HP, and 4 % more for each other affinity you have used this fight", effects: [own_white_light]}
+- {id: plant_thought, name: Plant Thought, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and plant the thought: two turns later the foe loses 1 and can't act for a turn", effects: [own_plant_thought]}
+- {id: spread_thought, name: Spread Thought, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard; every thought comes due a turn sooner, and one spreads to a second foe", effects: [own_spread_thought]}
+- {id: predict_a_blow, name: Predict a Blow, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and say that a foe will strike next: if it does, it fails, and your next clean hit does +1", effects: [own_predict_a_blow]}
+- {id: predict_a_guard, name: Predict a Guard, affinity: mind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and say that the foe will guard next: if it does, it fails, and your next clean hit does +1", effects: [own_predict_a_guard]}
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space

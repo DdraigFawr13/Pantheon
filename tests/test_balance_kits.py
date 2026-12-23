@@ -120,6 +120,8 @@ OWN = (
     "Metal you forge", "A magnet", "A magnet, alone", "Metal and a magnet",
     "Rooted", "Frenzy", "Hunger", "Frenzy and hunger", "Hunger with a wolf",
     "A heartbeat", "Life that spills over", "A heartbeat, spilling over",
+    "What the light shows", "Coloured light", "Light, shown and coloured",
+    "A thought", "A step ahead", "A thought, a step ahead",
 )  # fmt: skip
 
 

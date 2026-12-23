@@ -827,6 +827,14 @@
 - {id: own_fill_to_the_brim, affinity: life, name: Fill to the Brim, kind: own, params: {does: fill, heal: 8, says: "heal {heal} %"}, grows: {}}
 - {id: own_spill_over, affinity: life, name: Spill Over, kind: own, params: {does: spill, says: "spends all the life you hold past full: +1 hit for each"}, grows: {}}
 # MP3.S7: Light, Mind
+- {id: own_reveal_weakness, affinity: light, name: Reveal Weakness, kind: own, params: {does: reveal, says: "the weak spot of every foe shows"}, grows: {}}
+- {id: own_reveal_attack, affinity: light, name: Reveal Attack, kind: own, params: {does: see_blow, says: "next turn, no blow lands"}, grows: {}}
+- {id: own_every_colour, affinity: light, name: Every Colour, kind: own, params: {does: every_colour, says: "1 hit more for each other affinity you have used this fight, up to 3"}, grows: {}}
+- {id: own_white_light, affinity: light, name: White Light, kind: own, params: {does: white, heal: 4, says: "heal {heal} % HP, and {heal} % more for each other affinity you have used this fight, up to 3"}, grows: {}}
+- {id: own_plant_thought, affinity: mind, name: Plant Thought, kind: own, params: {does: plant_thought, says: "plants the thought: two turns later the foe loses 1 and can't act for a turn"}, grows: {}}
+- {id: own_spread_thought, affinity: mind, name: Spread Thought, kind: own, params: {does: spread_thought, says: "every thought comes due a turn sooner, and one more foe gets one"}, grows: {}}
+- {id: own_predict_a_blow, affinity: mind, name: Predict a Blow, kind: own, params: {does: predict, what: strike, says: "say that a foe will strike next turn: if it does, no blow of it lands"}, grows: {}}
+- {id: own_predict_a_guard, affinity: mind, name: Predict a Guard, kind: own, params: {does: predict, what: guard, says: "say that it will guard next turn: if it does, its guard fails"}, grows: {}}
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space

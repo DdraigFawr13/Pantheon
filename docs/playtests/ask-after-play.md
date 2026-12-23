@@ -32,6 +32,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP2.S10 Holding harm** (D-198): does harm that comes later feel like relief, or like a bill you forgot? Is it clear what is held and when it comes off? With a companion, is Take Their Pain worth a turn? Do you let blows land to get scars?
 - **MP2.S11 A body beside you** (D-198): is a fight still tense while something else takes the first blow, or are the rod, the golem and the wolf too safe? Do you ever give up the rod or the corpse, or always keep it? Does Raise the Dead come up often enough, needing a fallen foe?
 - **MP3.S6 Stone, Beast and Life paths** (D-199): are three stored meals too strong? They win 99 % of simulated elite fights, over the plan's 97 % line; a meal gives 7 attack, and 3 would bring it under. Does a stored meal make you hunt one more foe before a rest? Do Life fights drag, with so much healing?
+- **MP3.S7 Light and Mind paths** (D-199): do you ever guess what a foe will do, or is it easier to just hit it? Is the rule for carrying both of Mind's paths worth having? It saves one turn at most, and no simulated fight went differently for it. Do Light's colours make you mix in other skills?
 
 ## Check in the saves, not with the owner
 

@@ -224,7 +224,8 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     """What the foe's shown blow costs, in percent of max HP, before the character's own block."""
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
-    if intent.damage_percent == 0 or foe.far or has_effect(data, foe, "no_blow"):  # Held, frightened, asleep.
+    stopped = foe.far or foe.foiled or has_effect(data, foe, "no_blow")  # Held, frightened, asleep.
+    if intent.damage_percent == 0 or stopped:
         return 0
     gap = foe.tier - state.tier
     percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
