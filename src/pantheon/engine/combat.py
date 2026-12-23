@@ -10,7 +10,18 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import ally_parts, bestiary, companion, effects, grudges, jobs, settle, talents, vows
+from pantheon.engine import (
+    ally_parts,
+    bestiary,
+    companion,
+    effects,
+    grudges,
+    jobs,
+    settle,
+    talent_moves,
+    talents,
+    vows,
+)
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -147,6 +158,7 @@ def start_fight(
         },
     )
     effects.ready_counts(sim)
+    see_ahead(sim)
     bestiary.meet(
         sim,
         [
@@ -322,6 +334,7 @@ def _end_exchange(
     regrown = effects.regrow(sim) if not ended else 0
     fielded = effects.fields(state.fight) if not ended else []
     ticked, burned = tick_conditions(sim)  # Before the victory test (Build rules, Conditions).
+    leaps = talent_moves.jumps(sim) if not ended else []
     ticked = {**ticked, **effects.tick(state.fight)}
     dropped += burned
     pay_kills(sim)  # Each foe's XP as it falls (D-080 (8)).
@@ -361,6 +374,8 @@ def _end_exchange(
     )
     if not result:
         effects.field_foes(sim, fielded)  # After the tick, so the condition bites next exchange (D-128).
+        talent_moves.jump(sim, leaps)
+        see_ahead(sim)
     if result:
         if result in WON:
             victory_loot(sim)
@@ -678,10 +693,16 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
 
 
 def resolve_exchange(
-    sim: Simulation, move: str, target: str | None, outcome: Outcome | None, skill: Skill | None = None
+    sim: Simulation,
+    move: str,
+    target: str | None,
+    outcome: Outcome | None,
+    skill: Skill | None = None,
+    act: str | None = None,
+    turned_skill: Skill | None = None,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
-    intents."""
+    intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197)."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     acting = list(state.fight.standing)
@@ -692,8 +713,9 @@ def resolve_exchange(
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         words, hits, left, dropped, struck = _attack(sim, target, outcome, skill)
-        if outcome not in _LANDED:
+        if act != "open" and outcome not in _LANDED:  # Take the Hit: every blow lands, the target's too.
             acting = [f for f in acting if f.id != target]
+        words.append(talent_moves.raise_shade(sim, skill, dropped))
     elif move == "cast" and outcome is not None and skill is not None:
         words = _cast(sim, target, outcome, skill)
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
@@ -723,6 +745,10 @@ def resolve_exchange(
         before, block = block, rider_effect(sim, skill, target, block)  # Second Nature's added form (D-079).
         if block != before:
             words.append(f"The spell's edge wards {block} percent of what comes.")
+    if skill is not None and outcome is not None and ended is None:
+        felled, said_wild = talent_moves.wild(sim, skill, outcome, target)
+        dropped += felled
+        words.append(said_wild)
     if skill is not None and outcome in CLEAN and ended is None:
         words += ally_parts.apply(sim, skill)  # Before a Surge's early return: up at once (D-181).
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
@@ -739,6 +765,15 @@ def resolve_exchange(
         words += said
         if second:  # A Surge: the second move comes before the foes' blows (D-102).
             return _first_of_two(sim, words, hits, left)
+    if turned_skill is not None and outcome is not None and ended is None:
+        words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
+        hitters = [f for f in hitters if _blow_percent(sim, f) > 0]
+    if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
+        name = talents.label(state, sim.rules.data)
+        first = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
+        sim.emit("extra_move_granted", first)
+        return _first_of_two(sim, words, hits, left)
+    turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
     slip = effects.slipping(state.fight)
     if slip and hitters:
         block = 100
@@ -746,6 +781,13 @@ def resolve_exchange(
     before = len(sim.events)
     drawn, said = companion.draw(sim, hitters if block < 100 else [])
     words += said
+    aimed = [f for f in hitters if f not in drawn] if block < 100 else []
+    for _ in range(min(state.fight.shades, len(aimed))):  # Each shade takes one blow, the worst first.
+        worst = max(aimed, key=lambda f: _blow_percent(sim, f))
+        aimed.remove(worst)
+        acting = [f for f in acting if f is not worst]
+        sim.emit("shade_struck", {"foe": worst.id})
+        words.append(f"A shade takes {worst.name}'s blow and is gone.")
     shares = companion.shared(sim.events[before:])  # Part of a blow meant for the companion (D-181).
     percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
     percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
@@ -766,6 +808,9 @@ def resolve_exchange(
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
     else:
         words.append("No blow lands on the character." if drawn else "No blow lands.")
+    if act == "turn" and outcome in CLEAN and turned is not None:
+        words.append(talent_moves.turn_blow(sim, turned))
+        dropped += 0 if turned.hits_left else 1
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
@@ -818,6 +863,8 @@ def resolve_exchange(
     ]
     if state.downed:
         words.append("The character falls Downed.")
+    words += talent_moves.leapt(sim, sim.events[before:])
+    words.append(talent_moves.catch_wind(sim, damage))
     words.append(_next_intents(sim))
     return {
         "hits": hits,
@@ -878,14 +925,26 @@ def foresee(sim: Simulation, foe_id: str) -> dict[str, Any]:
     return {"foe": foe.id, "intents": intents}
 
 
-def _draw_ahead(sim: Simulation, foe: Foe, count: int) -> list[str]:
+def _draw_ahead(sim: Simulation, foe: Foe, count: int, last: str | None = None) -> list[str]:
     """A foe's next intents, drawn now. They follow the same `then` rule as play (D-080 (4))."""
     intents: list[str] = []
-    last = foe.intent
+    last = last or foe.intent
     for _ in range(count):
         last = _then(sim.rules.data, last) or _draw_intent(sim, foe.kind)
         intents.append(last)
     return intents
+
+
+def see_ahead(sim: Simulation) -> None:
+    """Far Eye (`foresight`, D-197): each foe's next moves are drawn as far ahead as the Talent sees."""
+    ahead = talent_moves.foresight(sim)
+    fight = sim.state.fight
+    for foe in fight.standing if fight is not None and ahead else []:
+        missing = ahead - len(foe.intent_queue)
+        if missing > 0:
+            last = foe.intent_queue[-1] if foe.intent_queue else foe.intent
+            drawn = [*foe.intent_queue, *_draw_ahead(sim, foe, missing, last)]
+            sim.emit("intents_seen", {"foe": foe.id, "name": foe.name, "intents": drawn})
 
 
 def scouted(sim: Simulation) -> None:

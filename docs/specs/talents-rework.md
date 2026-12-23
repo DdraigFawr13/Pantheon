@@ -17,8 +17,8 @@ Three Talents: one that works in fights, one that works outside them, one of eit
 | Steady Mender | once a week a clean Mend also cures an Injury (`cure`) | S1 |
 | Green Thumb | the player chooses one of a gathering's finds (`choose_find`) | S1 |
 | Sure Hands | a failed craft keeps its materials, a failed gathering finds one thing (`no_waste`) | S1 |
-| Ember Thrift | when a foe you set burning falls, the fire jumps to another | S2 |
-| Iron Thrift | twice a fight, guard with an Iron attack skill or attack with an Iron guard skill | S2 |
+| Ember Thrift | when a burning foe falls, the fire jumps to another | S2 |
+| Iron Thrift | twice a fight, guard with an Iron attack skill or attack with an Iron guard skill, and the skill still does what it does | S2 |
 | Spare Motion | once a fight, a guard that stops a blow turns it back | S2 |
 | Far Eye | see each foe's next two moves | S2 |
 | Cornered Wolf | once a fight, below half HP, an attack lands clean with no roll | S2 |
@@ -28,7 +28,11 @@ Three Talents: one that works in fights, one that works outside them, one of eit
 ## New ones
 
 - S1, Odd Gifts: Last Hand, Fog Walker, A Known Face, Leaning Flame (approved list); Homeward, Broken Bread, Nobody in Particular, Green Door, Heard It Sung (the owner asked for more than 14; these are extra and can be vetoed).
-- S2, fights: Party Tricks, Second Thoughts, Wrong Way Round, Take the Hit, Loose Magic (one result in six is bad); extra: Catching Cold, Stare Down, Open Hand, Quiet Exit. Each is run in the balance simulator and tuned if it wins too much.
+- S2, fights: Party Tricks, Second Thoughts, Wrong Way Round, Take the Hit, Loose Magic (one result in six is bad); extra: Catching Cold, Stare Down, Open Hand, Quiet Exit. Each is run in the balance simulator and tuned if it wins too much (`scripts/balance_talents.py`, report `docs/playtests/talents-2026-12-23.md`):
+  - Party Tricks: hold a foe with an everyday spell, no roll. Second Thoughts: a foe picks another move. Wrong Way Round: as Iron Thrift, once, any skill.
+  - Take the Hit: the attack is a triumph with no roll; every blow lands, the target's too, even if it falls.
+  - Loose Magic: a clean spell rolls one of six results in `talents.yaml` `wild`; the bad one costs 15 % of HP.
+  - Catching Cold (Frost): when a chilled foe falls, the chill jumps. Stare Down (Beast, Mind): a foe guards instead of striking. Open Hand: a settle move works with no roll. Quiet Exit: a flight works with no roll.
 - S3, affinities and coin: Two Rivers, Guest in the Blood, Pay the Toll, Paid in Silver, Spell in Hand; extra: Red Ink. Two Rivers reads the two strongest affinities only.
 
 A "once a fight" Talent is used by choosing it and never fires by surprise. Growth past Tier 1 stays as it is today (more uses at some tiers, +5 at others) until it is designed again, before a character reaches Tier 2.
