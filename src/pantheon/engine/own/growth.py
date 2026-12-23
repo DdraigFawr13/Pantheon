@@ -57,7 +57,7 @@ class Seed(Path):
     def _tended(self, sim: Simulation, row: OwnThing, found: Found) -> bool:
         """Whether a Growth skill other than Harvest Growth was used, hit or miss."""
         used = [skill_data(sim.state, sim.rules.data, s) for s in found.used if s != HARVEST]
-        return any(s is not None and s.affinity == row.affinity for s in used)
+        return any(s is not None and row.affinity in s.affinities for s in used)
 
     def extra_hits(
         self,

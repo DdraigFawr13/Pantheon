@@ -205,7 +205,10 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     if skill is None or skill.form is None:
         return ""
     size = size_of(state, data, skill.id)
-    head = [skill.form.capitalize(), *([data.affinities.label(skill.affinity)] if skill.affinity else [])]
+    head = [
+        skill.form.capitalize(),
+        *([" and ".join(map(data.affinities.label, skill.affinities))] if skill.affinity else []),
+    ]
     if skill.pool:
         paid = "HP" if effects.blood_price(state, data, skill) else skill.pool  # Bloodprice pays in HP.
         head.append(f"{skill.cost} {paid}")

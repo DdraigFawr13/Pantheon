@@ -263,6 +263,7 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("plant_thought", "spread_thought", "predict"),  # Mind
     *("inhale", "exhale", "hour", "hasten"),  # Death
     *("lend", "collect", "cut", "brink"),  # Blood
+    *("every", "stop", "mend", "hide"),  # Joined skills (`engine/own/joined.py`)
 )
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
@@ -430,6 +431,13 @@ class Skill(_Strict):
     evolution: str | None = None  # An evolved class id: offered only to that evolution, never by a shard (D-128).
     needs: str | None = None  # A skill to hold before this one is offered, drawn or taught (MP3, D-199).
     affinity_only: bool = False  # Never reaches a character on the class rules (MP3, D-199).
+    joins: str | None = None  # The second affinity of a joined skill, which needs and counts as both (MP3, D-199).
+    leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
+
+    @property
+    def affinities(self) -> tuple[str, ...]:
+        """Every affinity the skill counts as: none, one, or the two of a joined skill."""
+        return tuple(a for a in (self.affinity, self.joins) if a is not None)
 
 
 TalentKind = Literal[
@@ -1778,6 +1786,7 @@ class GameData(_Strict):
             for s in self.skills
             if s.affinity == element and s.rarity == rarity and not s.path and not s.evolution and not s.cut
             and s.id not in basics
+            and s.joins is None  # Only a full rest offers one (MP3, D-199).
         )
 
     def basic_ids(self) -> frozenset[str]:

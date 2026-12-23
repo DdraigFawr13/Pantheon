@@ -525,7 +525,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         for c in data.classes
         if c.affinity is not None and c.affinity not in affinities
     ]
-    problems += _path_problems(data) + _effect_problems(data, affinities)
+    problems += _path_problems(data) + _effect_problems(data, affinities) + _joined_problems(data, affinities)
     return (
         problems
         + _talent_problems(data, affinities, classes)
@@ -567,6 +567,29 @@ def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
         if s.needs is not None
         and (s.needs == s.id or s.needs not in skills or skills[s.needs].affinity != s.affinity)
     ]
+    return problems
+
+
+def _joined_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """A joined skill names two different affinities, is Uncommon, waits 3 turns, has its own effects and is for
+    the affinity rules alone; it leans on a path of one of the two, and nothing but a full rest gives it (MP3,
+    D-199)."""
+    problems = [f"skill {s.id}: leans on a path but joins nothing" for s in data.skills if s.leans and not s.joins]
+    offered = {s for t in data.own_things for s in t.skills}
+    offered |= {s for row in data.affinity_rules.style_offer.values() for s in row} | data.basic_ids()
+    offered |= {s for row in data.affinity_kits.values() for s in row}
+    of = {t.id: t.affinity for t in data.own_things}
+    for s in data.skills:
+        if s.joins is None:
+            continue
+        if s.joins not in affinities or s.affinity in (None, s.joins):
+            problems.append(f"skill {s.id}: joins {s.affinity} and {s.joins}, which are not two affinities")
+        if (s.rarity, s.cooldown, s.affinity_only, bool(s.effects), s.classes) != ("uncommon", 3, True, True, ()):
+            problems.append(f"skill {s.id}: a joined skill is Uncommon, waits 3, is affinity_only and has effects")
+        if s.path or s.evolution or s.needs or s.id in offered:
+            problems.append(f"skill {s.id}: a joined skill comes only from a full rest")
+        if s.leans is not None and of.get(s.leans) not in s.affinities:
+            problems.append(f"skill {s.id}: leans on {s.leans}, which is not a path of either affinity")
     return problems
 
 
@@ -862,6 +885,8 @@ def _discovery_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"discovery {found.skill}: needs {found.needs.affinity} uses but is {skill.affinity}")
         if skill.classes:
             problems.append(f"discovery {found.skill}: a discovered skill is no class's offer")
+        if skill.joins is not None:
+            problems.append(f"discovery {found.skill}: a joined skill comes only from a full rest")
         if skill.cut:
             problems.append(f"discovery {found.skill}: a cut skill cannot be discovered")
     return problems

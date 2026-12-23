@@ -27,6 +27,7 @@ from pantheon.engine.own import (
     frost,
     growth,
     iron,
+    joined,
     life,
     light,
     mind,
@@ -86,14 +87,22 @@ AT_END = (
     "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "hidden", "shadow_self", "portal",
     "thought", "hour", "breath", "beat", "verse", "note", "oath", "momentum",
 )  # fmt: skip
+# A joined skill's rule comes just before the path it is nearest to; one that is not here, with the first.
+JOINED_BEFORE: dict[str, str] = {}
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
-    """The rules that run, with their data, in the order of `AT_END`."""
-    up = running(state, data)
-    for path_id in sorted(up, key=lambda p: AT_END.index(p) if p in AT_END else -1):
-        if path_id in RULES:
-            yield RULES[path_id], up[path_id]
+    """The rules that run, with their data, in the order of `AT_END`: those of the paths carried and those of
+    the joined skills held."""
+    if not affinity_on(state):
+        return
+    found: list[tuple[Path, OwnThing]] = list(joined.rules(state, data))
+    found += [(RULES[p], row) for p, row in running(state, data).items() if p in RULES]
+    yield from sorted(found, key=lambda f: _place(JOINED_BEFORE.get(f[1].id, f[1].id)))
+
+
+def _place(path_id: str) -> int:
+    return AT_END.index(path_id) if path_id in AT_END else -1
 
 
 # What the player reads --------------------------------------------------------------------------------------
@@ -101,13 +110,19 @@ def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
 
 def rule_words(state: GameState, data: GameData, skill: Skill) -> str:
     """The rule a skill brings with it, as the player reads it; empty for a skill that brings none."""
+    if skill.joins is not None and affinity_on(state):
+        return "It counts as both affinities."
     path = own_paths.path_of(data, skill)
     return f"{path.name}: {path.text}" if path is not None and affinity_on(state) else ""
 
 
 def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
     """The same for a held skill, only under the first one learned of its path, with whether the path is
-    carried; and what happens when it meets the affinity's other one, under the second of the two."""
+    carried; and what happens when it meets the affinity's other one, under the second of the two. A joined
+    skill says when the path it leans on is not carried."""
+    leans = next((t for t in data.own_things if t.id == skill.leans), None)
+    if leans is not None and affinity_on(state) and leans.id not in running(state, data):
+        return f"{leans.name} is not carried, so what this does for it is left out."
     path = own_paths.path_of(data, skill)
     if path is None or not affinity_on(state):
         return ""
@@ -158,15 +173,19 @@ def check(
     state: GameState, data: GameData, skill: Skill | None, target: str | None, choice: str | None
 ) -> None:
     """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
-    now, and one whose target or choice is missing. A skill older than the paths needs none."""
+    now, and one whose target or choice is missing. A skill older than the paths needs none, and a joined
+    skill needs no path carried."""
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
+    rule = RULES.get(path.id, Path()) if path is not None else Path()
+    asks = path is not None and path.id in running(state, data)
+    if skill is not None and skill.joins is not None and affinity_on(state):
+        path, rule, asks = joined.row_of(data, skill), joined.rule_of(skill), True
     if skill is None or path is None:
         if choice is not None:
             raise Rejected("this move has nothing to choose")
         return
-    if path.id not in running(state, data) and skill.id not in path.older:
+    if not asks and skill.id not in path.older:
         raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
-    rule = RULES.get(path.id, Path())
     choices = rule.choices(skill)
     if choice is not None and choice not in choices:
         raise Rejected(
@@ -177,7 +196,7 @@ def check(
     within = [f.id for f in fight_of(state).reachable]
     if rule.aims(skill) and target not in within:
         raise Rejected(f"{skill.name} needs a target: one of {within}")
-    why = rule.refusal(state, data, path, skill) if path.id in running(state, data) else None
+    why = rule.refusal(state, data, path, skill) if asks else None
     if why is not None:
         raise Rejected(why)
 
