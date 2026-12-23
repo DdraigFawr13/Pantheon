@@ -1,7 +1,7 @@
 """Page with the proposed list. python3 gen.py <out.html> <own200.txt> <join200.txt> <tal200.txt>"""
 import sys,re,html,collections
 FIN='''Guild Wars 2 and Genshin Impact also have automatic reactions: strike a foe marked by one affinity with another, and something extra happens. I tried them with 20 pairs of affinities. Our fights are too short for it. In 400 simulated fights against an ordinary foe there were 83 reactions, and only 7 came before the fight was over. Against an elite it was 161 in 400, with 44 before the end. So I recommend skills you choose to use instead. This would change if foes lived longer.'''
-from design import OWN,JOIN,TAL
+from design import OWN,JOIN,TAL,STATE,OLD,JN,TN
 e=html.escape; R={'C':'Common','U':'Uncommon'}
 row=re.compile(r'^(.+?)\s{1,}(\d\.\d\d)\s+([\d.]+) ([\d.]+) ([\d.]+) \|\s*(\d+)%\s*(\d+)%\s*(\d+)%')
 def read(p): return {m[1].strip():[float(x) for x in m.groups()[1:]] for l in open(p) if (m:=row.match(l))}
@@ -14,12 +14,12 @@ o=''
 for a,(t,rule,src,sk) in OWN.items():
     i=ID.get(a,a.lower()); x=own[i.upper()+' today'][6-0-1+0] if 0 else own[i.upper()+' today'][-1]
     y=next(v[-1] for k,v in own.items() if k.startswith(i+': '))
-    o+=f'<section class="aff" data-a="{a}"><h3>{dot(a)}{a}</h3><h4>{e(t)}</h4><p>{e(rule)}</p><ul>'+''.join(f'<li><strong>{e(n)}</strong> <span>{R[r]} · {k}</span><p>{e(x_)}</p></li>' for n,r,k,x_ in sk)+f'</ul>{bar(x,y)}<p class="dim">Joined skills: {e(mates(a))}.<br>From: {e(src)}.</p></section>'
+    o+=f'<section class="aff" data-a="{a}"><h3>{dot(a)}{a}<em class="{STATE[a][:3]}">{STATE[a]}</em></h3><h4>{e(t)}</h4><p>{e(rule)}</p><ul>'+''.join(f'<li><strong>{e(n)}</strong> <span>{R[r]} · {k}</span><p>{e(x_)}</p></li>' for n,r,k,x_ in sk)+f'</ul>'+(f'<p class="why">{e(src)}</p>' if a in OLD else '')+f'{bar(x,y)}<p class="dim">Joined skills: {e(mates(a))}.'+(f'<br>Was: {e(OLD[a][0])}. {e(OLD[a][1])}' if a in OLD else f'<br>From: {e(src)}.')+'</p></section>'
 j=''
 jk=list(join)
 for idx,(p,n,k,t) in enumerate(JOIN):
     b,c=join[jk[2*idx]],join[jk[2*idx+1]]
-    j+=f'<li data-a="{" ".join(p)}"><strong>{e(n)}</strong> <span>{dot(p[0])}{p[0]} + {dot(p[1])}{p[1]} · {k}</span><p>{e(t)}</p><small>Elite wins {b[-1]:.0f}% without it, {c[-1]:.0f}% with it. Offense {b[0]:.2f} to {c[0]:.2f}.</small></li>'
+    j+=f'<li data-a="{" ".join(p)}"><strong>{e(n)}</strong> <span>{dot(p[0])}{p[0]} + {dot(p[1])}{p[1]} · {k}</span><p>{e(t)}</p><small>{"Reworded to fit the new ideas; the numbers are from before. " if n in JN else ""}Elite wins {b[-1]:.0f}% without it, {c[-1]:.0f}% with it. Offense {b[0]:.2f} to {c[0]:.2f}.</small></li>'
 D=collections.defaultdict(dict)
 for k,v in tal.items(): b,t=k.rsplit(' -',1); D[t][b]=v
 def tl(key):
@@ -36,7 +36,7 @@ for a,(x,y) in P.items():
     dx=(x-180)/140; an='middle' if abs(dx)<.25 else 'start' if dx>0 else 'end'
     wheel+=f'<circle cx="{x:.0f}" cy="{y:.0f}" r="9" fill="{H[a]}"/><text x="{x+dx*15:.0f}" y="{y+5+(y-180)/140*14:.0f}" text-anchor="{an}">{a}</text>'
 open(sys.argv[1],'w').write(f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Affinities of their own</title>
-<meta name="claude:search" content="A proposed list for the Pantheon game: one thing that belongs only to each affinity, skills built on it, skills that join two affinities, and Talents that bend them. Shows simulated win rates for each. Has a filter by affinity. Also a skill catalogue or combo list.">
+<meta name="claude:search" content="The list for the Pantheon game: one thing that belongs only to each affinity, skills built on it, skills that join two affinities, and Talents that bend them. Shows simulated win rates for each. Has a filter by affinity. Also a skill catalogue or combo list.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>:root{{color-scheme:light dark;--bg:light-dark(#fff,#15121c);--ink:light-dark(#1d1728,#ece8f4);--dim:light-dark(#625a70,#a9a1b8);--line:light-dark(#e2deea,#332d40);--top:light-dark(#35284f,#241b38);--old:light-dark(#cdc5da,#4a4260);--new:light-dark(#b98a00,#f4c95d)}}
 :root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}
@@ -50,12 +50,12 @@ select{{font:inherit;min-height:44px;margin-left:8px;padding:0 10px;border-radiu
 .band+.band{{border-top:1px solid var(--line)}}.band>p{{margin:4px 0 0;max-width:68ch;color:var(--dim)}}.grid,.band>ul{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:28px 36px;margin-top:22px;max-width:1240px}}
 .aff{{border-top:1px solid var(--line);padding-top:14px}}.aff p{{margin:3px 0 0}}ul{{list-style:none;margin:0;padding:0}}.aff li{{margin-top:10px}}li strong{{font-size:18px}}li span,small,.dim{{color:var(--dim);font-size:15px}}li p{{margin:2px 0 0}}.dim{{margin-top:8px!important}}
 .win{{margin-top:12px;font-size:14px}}.win span{{color:var(--dim)}}.win p{{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:8px}}.win q{{quotes:none;background:var(--line);border-radius:3px}}.win b{{display:block;height:10px;border-radius:3px;background:var(--old)}}.win .n b{{background:var(--new)}}.win u{{text-decoration:none;white-space:nowrap}}
-[hidden]{{display:none!important}}</style></head><body>
-<header><div class="hero"><div><h1>Affinities of their own</h1><p>Approved on December 23, not built yet. Each affinity gets one thing no other has, with {n} new skills. {len(JOIN)} more skills each join two affinities (the gold lines). {len(TAL)} Talents then bend the rules, so two people with the same affinity still play differently.</p>
+em{{font:500 14px 'Alegreya Sans',sans-serif;padding:2px 9px;border-radius:9px;border:1px solid var(--line);color:var(--dim)}}em.new{{background:var(--new);color:#1d1728;border:0}}.why{{margin-top:10px!important;font-weight:500}}[hidden]{{display:none!important}}</style></head><body>
+<header><div class="hero"><div><h1>Affinities of their own</h1><p>Ten affinities have a new idea, waiting for your answer. Wind is settled as momentum, and eight stay as they were. {n} new skills in all, {len(JOIN)} that join two affinities (the gold lines), and {len(TAL)} Talents that bend the rules.</p>
 <nav><a href="#own">Own things</a><a href="#joined">Joined skills</a><a href="#talents">Talents</a><a href="#finishers">What fell short</a></nav><label>Affinity<select id="pick"><option value="">All</option>{"".join(f"<option>{a}</option>" for a in OWN)}</select></label></div>
 <svg viewBox="-45 0 450 365" role="img" aria-label="The 19 affinities in a ring, with a line for each joined skill">{wheel}</svg></div></header>
-<section class="band" id="own"><h2>One own thing each</h2><p>Numbers come from a rough copy of the fight engine: 200 fights a kit at level 5, with moves I scripted. Your play will differ.</p><div class="grid">{o}</div></section>
+<section class="band" id="own"><h2>One own thing each</h2><p>Numbers come from a rough copy of the fight engine: 200 fights a kit at level 5, with moves I scripted. Your play will differ, and the new ideas are not tuned yet.</p><div class="grid">{o}</div></section>
 <section class="band" id="joined"><h2>Joined skills</h2><p>You need both affinities awake. All are Uncommon with a wait of 3 turns. The idea comes from the crafted books in Divinity: Original Sin 2 and the dual techs in Chrono Trigger. “Offense” is how fast the kit brings foes down; higher is faster.</p><ul>{j}</ul></section>
-<section class="band" id="talents"><h2>Talents that bend it</h2><p>From plain boosts to odd ones, after The Path of Ascension.</p><ul>{T}</ul></section>
+<section class="band" id="talents"><h2>Talents that bend it</h2><p>From plain boosts to odd ones, after The Path of Ascension. “A step” is 1 cold, 1 portal, 1 momentum and so on. The numbers are from the first set of ideas.</p><ul>{T}</ul></section>
 <section class="band" id="finishers"><h2>What fell short</h2><p>@@FIN@@</p></section>
 <script>{{const p=document.getElementById('pick');p.addEventListener('change',()=>document.querySelectorAll('[data-a]').forEach(x=>x.hidden=p.value&&!x.dataset.a.split(' ').includes(p.value)))}}</script></body></html>'''.replace('@@FIN@@',FIN))

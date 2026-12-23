@@ -1,6 +1,7 @@
 # MP3 Affinities of their own, and joined skills
 
 - **Status:** Approved (owner, 2026-12-23, round `questions-affinity-own-1` on the form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT: every recommended answer, no default vetoed, no notes). **Decisions:** D-199.
+- **Partly reopened (owner, 2026-12-23):** "Height for wind is dumb ... maybe wind could be like momentum". An own thing must come from what the affinity is at heart, change how you play your turns, and be guessable from its name. Wind is momentum (settled in MP3.S1's thread). New ideas for Shadow, Water, Growth, Space, Spirit, Light, Frost, Binding, Iron and Flame, and the joined skills and Talents that lean on them, wait on form round `review-affinity-own-2`; they are in `affinity-own/concepts2.py` and on the owner's page. **Don't build those eleven from the tables below** until this spec is rewritten from the answers. Storm, Stone, Beast, Life, Death, Mind, Song and Blood stand unless that round says otherwise.
 - **Read with it:** the owner's page https://claude.ai/artifact/Cp7ihNmkquGkFtvVpz7zFJ; research `docs/research/2026-12-23-affinity-own-things-and-combos.md`; `docs/specs/play-types.md` (its Terms hold here) and `docs/specs/play-types-2.md`.
 - Every number is a first guess that a slice's own report may change. A rule that has to change goes back to the owner.
 

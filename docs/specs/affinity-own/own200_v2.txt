@@ -1,0 +1,38 @@
+BEAST today                  1.15   7.1 0.00 0.08 | 100%  96%  91%  
+beast: Frenzy                1.46   4.8 0.00 0.00 | 100% 100%  88%  
+BINDING today                0.77   6.2 0.28 0.03 | 100% 100%  98%  
+binding: Ties                1.14   6.2 0.19 0.03 | 100% 100%  98%  
+BLOOD today                  1.46   7.1 0.00 0.08 | 100%  96%  90%  
+blood: Debt                  1.37   4.8 0.00 0.00 | 100% 100%  94%  
+DEATH today                  0.73   7.1 0.52 0.06 | 100%  98%  84%  
+death: Last breaths          0.97   4.8 0.30 0.00 | 100% 100%  84%  
+FLAME today                  1.11   6.2 0.00 0.03 | 100% 100%  98%  
+flame: Wildfire              1.13   5.0 0.00 0.01 | 100% 100%  88%  
+FROST today                  0.79   7.2 1.15 0.08 | 100%  96%  84%  OVER control
+frost: Deep cold             1.12   5.0 0.17 0.01 | 100%  88%  84%  
+GROWTH today                 1.08   6.1 0.00 0.03 | 100% 100%  98%  
+growth: A seed               0.92   4.9 0.00 0.00 | 100% 100%  86% beats its affinity's today row in nothing 
+IRON today                   0.80  11.6 0.00 0.97 | 100% 100%  91%  
+iron: Forging                0.81   6.7 0.00 0.05 | 100%  94%  82%  
+LIFE today                   0.70   7.5 0.00 3.48 | 100%  89%  76%  
+life: Heartbeat              0.56   7.3 0.00 3.10 | 100%  89%  87%  
+LIGHT today                  0.70  12.5 1.14 1.10 | 100%  96%  89%  OVER control
+light: Seen truly            1.26   8.9 0.22 0.38 | 100% 100%  92%  
+MIND today                   0.76  16.8 0.00 2.61 | 100%  99%  82%  
+mind: A thought              0.90   8.7 0.12 0.34 | 100% 100%  94%  
+SHADOW today                 0.71   9.0 0.06 0.26 | 100%  99%  78%  
+shadow: Hidden               1.65  13.1 0.40 1.18 | 100% 100%  99%  
+SONG today                   0.71   6.1 0.00 0.03 | 100%  83%  80%  
+song: Verses                 0.77   6.1 0.00 0.03 | 100%  85%  90%  
+SPACE today                  0.80   8.2 0.20 0.24 | 100%  92%  84%  
+space: Portals               1.07   6.1 0.00 0.03 | 100%  92%  98%  
+SPIRIT today                 0.80   4.8 0.00 0.00 | 100% 100%  82%  
+spirit: Wishes               0.81   6.1 0.00 0.01 | 100% 100%  96%  
+STONE today                  0.89   8.9 0.00 0.27 | 100% 100%  89%  
+stone: Rooted                0.89   8.6 0.00 0.19 | 100%  90%  92%  
+STORM today                  0.71  16.1 0.58 2.59 | 100%  94%  84%  OVER control
+storm: Charge                0.71  16.1 0.65 2.59 | 100%  94%  90%  OVER control
+TIDE today                   0.72   5.0 0.14 0.01 | 100% 100%  78%  
+tide: The tide               1.46   9.7 0.00 0.34 | 100% 100%  98%  
+WIND today                   0.71   4.9 0.14 0.00 | 100%  99%  77%  
+wind: Momentum               0.72   4.9 0.13 0.00 | 100%  99%  90%  
