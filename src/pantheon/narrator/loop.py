@@ -50,10 +50,11 @@ REFEREE_PROMPT = (
 )
 FIGHT_REFEREE_PROMPT = (
     "[Referee step, no story yet. A fight is on, so unless the player is only talking, call fight_move now. "
-    "move is attack (with target, a foe's id from the Due list), guard, flee or study (with target: watch a "
-    "creature to learn its ways); stat is the stat the action "
-    "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for pure "
-    "talk, in which case no exchange happens.]"
+    "move is attack (with target, a foe's id from the Due list), guard, flee, study (with target: watch a "
+    "creature to learn its ways) or settle (with target: talk it down, calm, trick, bribe or scare it off, "
+    "with no skill); stat is the stat the action "
+    "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
+    "talk that asks nothing of a foe, in which case no exchange happens.]"
 )
 DOWNED_NOTE = (
     "[The character is Downed and cannot act; what the player typed is only what they try. The engine has "
@@ -107,7 +108,8 @@ SCRIBE_PROMPT = (
     "when foes attack or the player attacks them (give a foe that is plainly of an element its "
     "affinity; name each creature's sort in creature, or person: true for people; for a foe on a "
     "Grudge line that has come, only its grudge number), and "
-    "end_fight only if the story ends one early (got_away: true if the foe slips off unsettled); "
+    "end_fight only if the story ends one early (got_away: true if the foe slips off unsettled), never "
+    "because the player is winning a foe over: that is the fight move settle, which pays; "
     "the engine sets all fight damage, and searches won fights itself. "
     "grant_loot when a passed check opened a stash (cache:<what>). "
     "At a rift's place, enter_rift to go down; inside, fights use the "
@@ -120,7 +122,8 @@ SCRIBE_PROMPT = (
     "field, no digits. Each label is one brief plain line. Give an uncertain action a check (stat, "
     "difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only this "
     "character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
-    "During a fight, give each action a fight (move, target, stat) instead of a check.]"
+    "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
+    "is often settle.]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "

@@ -94,7 +94,17 @@ def pay_kills(sim: Simulation) -> None:
             if not amount:
                 continue
             sim.xp_this_turn += amount
-            gain_xp(sim, amount, "foes", f"brought down {foe.name}", foe=foe.id)
+            how = "settled" if foe.settled else "brought down"
+            gain_xp(sim, amount, "foes", f"{how} {foe.name}", foe=foe.id)
+
+
+def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
+    """Half of what beating it pays, for a foe with a grudge talked round on one roll (D-189)."""
+    state, data = sim.state, sim.rules.data
+    amount = gap_xp(state, data, data.rewards.foe_xp.get(threat, 0), tier) // 2
+    if amount and (state.level > 0 or state.unwritten):
+        sim.xp_this_turn += amount
+        gain_xp(sim, amount, "foes", f"settled with {name}")
 
 
 def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | None = None) -> dict[str, Any]:
@@ -155,12 +165,15 @@ def _running(entries: tuple[Any, ...]) -> list[tuple[int, Any]]:
 
 
 def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
-    """After a won fight, each fallen foe's body is searched: one roll on its threat's table."""
+    """After a won fight, each fallen foe's body is searched: one roll on its threat's table. A settled foe
+    leaves no body (D-189)."""
     fight = sim.state.fight
     if fight is None:
         return []
     data = sim.rules.data
-    fallen = [f for f in fight.foes if f.hits_left <= 0 and not f.extra]  # One more foe pays nothing (D-170).
+    fallen = [  # One more foe pays nothing (D-170).
+        f for f in fight.foes if f.hits_left <= 0 and not f.extra and not f.settled
+    ]
     paid = [
         roll_loot(sim, f"foe:{f.threat}", f"{f.name}'s remains")
         for f in fallen

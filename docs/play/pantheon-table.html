@@ -1462,7 +1462,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const c = s.codex || {};
     const entry = (name, pills, lines, current) => ({ name, pills: pills.filter(Boolean), lines: lines.filter(Boolean), current });
     return {
-      bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}`],
+      bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}` + (b.settled ? ` · settled ${b.settled}` : "")],
         b.learned && ["sub", b.learned], b.line && ["pblurb", b.line], b.habits && ["sub", `Habits: ${b.habits}`], b.element && ["sub", `Element: ${b.element}`], b.edge && ["ptrait", `Your edge: ${b.edge}`]])),
       classes: (c.classes || s.class_catalogue || []).map((k) => entry(k.name, [k.stats], [["pblurb", k.blurb], ["ptrait", k.trait]], k.current && "Yours")),
       peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),

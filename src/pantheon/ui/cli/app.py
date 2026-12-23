@@ -139,6 +139,7 @@ _SAVED = "Saved. `pantheon play` resumes here."
 _RETIRED = "This story has ended. `pantheon play` asks whether to pick it up again."
 _FIGHT_ENDS = {
     "victory": "no foe is left standing",
+    "settled": "nobody is left who wants to fight",
     "fled": "you got away",
     "story": "it broke off",
     "reckoning": "you died",
@@ -1090,7 +1091,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "creature_learned" if p.get("level"):
                 named = p["name"][:1].upper() + p["name"][1:]
                 lines.append(
-                    f"[bold]{named}: {p['level']}.[/bold] +{p['edge']} on attacks and spells aimed at one"
+                    f"[bold]{named}: {p['level']}.[/bold] +{p['edge']} on attacks, spells and settling "
+                    "aimed at one"
                 )
             case "creature_learned" if p["how"] == "study":
                 lines.append(f"[bold]Studied:[/bold] {p['name']}")
@@ -1140,6 +1142,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
                 )
+            case "foe_settled" if p["left"]:
+                lines.append(f"{p['name']} wavers ({p['left']} to go)")
+            case "foe_settled":
+                paid = ": you settled with them before, so no experience" if p.get("again") else ""
+                lines.append(f"[bold]{p['name']} gives in[/bold]{paid}")
             case "overspend_rolled":
                 lines.append(f"Overspent {skill(p['skill'])}: Injury risk {risk_band(p['chance'])}")
             case "backlash_rolled":

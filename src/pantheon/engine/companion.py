@@ -409,14 +409,15 @@ def hit_chance(data: GameData, tier: int, trusted: bool, act: CompanionAct, foe:
     return max(_CHANCE_MIN, min(_CHANCE_MAX, chance))
 
 
-def act(sim: Simulation, target: str | None) -> None:
-    """The companion's own part of the exchange, after the foes' blows, and once more for each `again`."""
+def act(sim: Simulation, target: str | None, strike: bool = True) -> None:
+    """The companion's own part of the exchange, after the foes' blows, and once more for each `again`. They
+    hold back (`strike` False) while the character settles a foe (D-189)."""
     fight = sim.state.fight
     for _ in range(1 + fight.ally.again if fight is not None and fight.ally is not None else 0):
-        _act_once(sim, target)
+        _act_once(sim, target, strike)
 
 
-def _act_once(sim: Simulation, target: str | None) -> None:
+def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     """A heal, then a strike at the player's target if it still stands, else at the first foe. A foe they fell
     is not the player's (`dropped`)."""
     state, fight = sim.state, sim.state.fight
@@ -437,7 +438,7 @@ def _act_once(sim: Simulation, target: str | None) -> None:
             },
         )
     foe = next((f for f in fight.standing if f.id == target), next(iter(fight.standing), None))
-    if foe is None or not rule.hit:
+    if foe is None or not rule.hit or not strike:
         return
     bonus = ally.hit_bonus + (ally.steady if ally.steady_left else 0)
     chance = hit_chance(sim.rules.data, ally.tier, ally.trusted, rule, foe, bonus)

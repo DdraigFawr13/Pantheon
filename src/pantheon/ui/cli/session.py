@@ -230,6 +230,7 @@ def creature_entry(data: GameData, creature: Creature, met: int = 0, down: int =
         "tier": creature.tier,
         "met": creature.met + met,
         "down": creature.down + down,
+        **({"settled": creature.settled} if creature.settled else {}),
     }
     if level is None:
         return {**entry, "learned": f"Learned {held} of {KNOWN_POINTS} toward knowing it"}
@@ -250,7 +251,7 @@ def creature_entry(data: GameData, creature: Creature, met: int = 0, down: int =
         "line": kind.codex if kind else "",
         "habits": habits(data, creature.kind),
         "element": element,
-        "edge": f"+{EDGES[level]} on attacks and spells aimed at one{more}",
+        "edge": f"+{EDGES[level]} on attacks, spells and settling aimed at one{more}",
     }
 
 
@@ -2026,6 +2027,11 @@ class Session:
                         },
                     )
                     entry["met"] += 1
+            elif event["type"] == "foe_settled" and payload["foe"] in hits:
+                hits[payload["foe"]][1] -= payload["hits"]
+                if not payload["left"] and hits[payload["foe"]][0] in bestiary:
+                    entry = bestiary[hits[payload["foe"]][0]]
+                    entry["settled"] = entry.get("settled", 0) + 1
             elif event["type"] == "foe_hit" and payload["foe"] in hits:
                 hits[payload["foe"]][1] -= payload["hits"]
                 if hits[payload["foe"]][1] <= 0 and hits[payload["foe"]][0] in bestiary:

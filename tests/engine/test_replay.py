@@ -98,7 +98,8 @@ CALLS = st.one_of(
         max_size=5,
     ).map(lambda foes: ("start_fight", {"foes": foes, "reason": "x"})),
     st.tuples(
-        st.sampled_from(["attack", "guard", "flee", "study", "dance"]), st.sampled_from(["f1", "f2", None])
+        st.sampled_from(["attack", "guard", "flee", "study", "settle", "dance"]),
+        st.sampled_from(["f1", "f2", None]),
     ).map(lambda v: ("fight_move", {"move": v[0], "target": v[1], "stat": "agility"})),
     st.just(("end_fight", {"reason": "x"})),
     st.sampled_from(["foes", "rolls", "jobs"]).map(

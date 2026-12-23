@@ -20,7 +20,7 @@ from rich.text import Text
 from pantheon.engine import own_story, written
 from pantheon.engine.calendar import date_of, format_date
 from pantheon.engine.loot import format_cp
-from pantheon.engine.state import GameState
+from pantheon.engine.state import WON, GameState
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import ledger_lines, sheet
 from pantheon.world.loader import World
@@ -109,7 +109,7 @@ def tally(events: list[dict[str, Any]], turns: int) -> list[tuple[str, str]]:
         if e["type"] == "effect_applied" and e["payload"]["kind"] == "damage"
     )
     fights = sum(1 for e in events if e["type"] == "fight_ended")
-    won = sum(1 for e in events if e["type"] == "fight_ended" and e["payload"]["result"] == "victory")
+    won = sum(1 for e in events if e["type"] == "fight_ended" and e["payload"]["result"] in WON)
     coin = sum(int(e["payload"]["delta_cp"]) for e in events if e["type"] == "currency_changed")
     rows = [("Turns", str(turns))]
     if checks:

@@ -17,6 +17,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **S9 vows** (D-177, `world/data/vows.yaml`): how much each size of vow asks for; a rule is tried only in a hard fight; one vow settled by rolls for each level. Finishing one early pays only for the steps passed and the last roll (D-190).
 - **S10 weeks** (D-178, `world/data/weeks.yaml`): a week cut short keeps its whole XP and full rest; training outside a week is at most 3 days a turn; the pay and bonus sizes.
 - **S11 past characters** (D-179 (7)): word of them from turn 10; Level 5 before they leave a lesson or keepsake; their vows shown as a count, not in words.
+- **MF2.S2 settling a foe** (D-189): is one passed roll for each hit too slow for talk? Is half pay right for a grudge talked round? Does it feel right that a settled fight earns no title for a victory?
 - **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight? This also decides whether the other 16 affinities get theirs.
 
 ## Check in the saves, not with the owner
@@ -24,4 +25,5 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - How often the narrator calls `remember_deed` and `introduce_npc` (S5).
 - How well it matches a typed vow to a kind of proof (S9), says a vow's deed is done neither too soon nor too late (D-190), tells a week (S10), and brings in a companion's story step (S6).
 - Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
+- Whether the narrator uses `settle` when the player talks in a fight, and not `end_fight`, which pays nothing (D-189).
 - How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).

@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from pantheon.engine import ally_parts, bestiary, companion, effects, grudges, jobs, talents, vows
+from pantheon.engine import ally_parts, bestiary, companion, effects, grudges, jobs, settle, talents, vows
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
@@ -40,7 +40,7 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
-from pantheon.engine.state import HP_PER_VIGOR, STATS, Fight, Foe, GameState, Grudge
+from pantheon.engine.state import HP_PER_VIGOR, STATS, WON, Fight, Foe, GameState, Grudge
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -185,7 +185,7 @@ def move_terms(
         raise Rejected("there is no fight")
     if move == "cast" and form == "mend":
         return "routine", state.tier
-    if move in ("attack", "cast", "study"):
+    if move in ("attack", "cast", "study", "settle"):
         foe = foe_of(fight, target)
         return table.threats[foe.threat].difficulty, foe.tier
     highest = max(f.tier for f in fight.standing)
@@ -304,9 +304,11 @@ def _end_exchange(
     hurt: int = 0,
     talent: dict[str, Any] | None = None,
     target: str | None = None,
+    settling: bool = False,
 ) -> int:
     """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
-    marks (D-156). `target`: the foe the player aimed at, for the companion (MF.S6)."""
+    marks (D-156). `target`: the foe the player aimed at, for the companion (MF.S6), who holds
+    back while the character is `settling` one (D-189)."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
@@ -315,7 +317,7 @@ def _end_exchange(
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.summoned(sim) if not ended else 0
     if not ended:
-        companion.act(sim, target)  # A foe they fell is not counted in `dropped` (D-170).
+        companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
         effects.gather(sim)  # Low Water (MP.S2).
     regrown = effects.regrow(sim) if not ended else 0
     fielded = effects.fields(state.fight) if not ended else []
@@ -326,7 +328,7 @@ def _end_exchange(
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
     wall = {"wall": 0} if state.fight.wall and not walled else {}
-    result = ended or ("victory" if not state.fight.standing else None)
+    result = ended or (None if state.fight.standing else settle.won_as(state.fight))
     used: list[str] = []
     intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
     regen = 0 if state.exhausted else table.pool_regen_percent  # Backlash's `exhausted` (magic S4).
@@ -360,7 +362,7 @@ def _end_exchange(
     if not result:
         effects.field_foes(sim, fielded)  # After the tick, so the condition bites next exchange (D-128).
     if result:
-        if result == "victory":
+        if result in WON:
             victory_loot(sim)
         companion.fight_over(sim, result)
         fight = state.fight
@@ -697,6 +699,10 @@ def resolve_exchange(
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
         foe = foe_of(state.fight, target)
         words.append(bestiary.study(sim, state.creatures[foe.creature or ""].name, foe.tier, outcome))
+    elif move == "settle" and outcome is not None:
+        words.append(settle.settle(sim, foe_of(state.fight, target), outcome))
+        if outcome not in _LANDED:
+            acting = [f for f in acting if f.id != target]
     elif move == "item" or outcome is None:
         words.append("The character spends the exchange on it while the foes strike.")
     else:
@@ -783,7 +789,18 @@ def resolve_exchange(
     )
     before = len(sim.events)
     regrown = _end_exchange(
-        sim, ended, momentum, move == "attack", dropped, struck, walled, hitters, damage, marks, target
+        sim,
+        ended,
+        momentum,
+        move == "attack",
+        dropped,
+        struck,
+        walled,
+        hitters,
+        damage,
+        marks,
+        target,
+        move == "settle",
     )
     helped = companion.told(sim.events[before:], hp)
     words += helped.words

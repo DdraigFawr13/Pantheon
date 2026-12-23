@@ -60,6 +60,11 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
             got = "Gets you out of the fight with no roll."
         return got + _signatures(state, data, skill)
+    if move == "settle":
+        return (
+            "Each pass takes one of its hits, a Triumph two, and it gives in at none: full experience, no "
+            "body to search. A clean pass stops its blow; the others land."
+        )
     if move == "study":
         return (
             "Learns its ways on a success, even at a cost, toward an edge against its kind. The blows land."
