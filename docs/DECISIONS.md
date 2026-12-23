@@ -1222,6 +1222,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** when another run comes into view, or a run has no character yet, the page takes everything about the last character off: name, bars, tabs, sheet, journal, moves and picks. Until the new run's screen arrives it says "Loading this run…". The new-character form starts empty for each run and keeps what was typed until its character exists. The opening is read on the Story tab. Between two runs with characters, and on a reload, the open tab is kept.
 - **Why:** the setup view drew only its own form and hid only the Story tab, so the header, and the sheet or journal if one was open, stayed from the last run. The sheet's Settings card also stopped the page's script during setup, since a run without a character has no settings. Checked in a browser on the old and the new page with `main`'s real screen and a new game's, from all four tabs. No engine change, so no new rules version.
 
+## D-192 Old saves can be deleted, and brought back
+
+- **Status:** Accepted (owner, 2026-12-23: "let me delete old saves"; the mock-up approved on `mockup-approval-delete-1`, every recommended answer taken and no default vetoed on `questions-delete-1`; form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Mock-up https://claude.ai/artifact/L3HYvtCqiiDc3JPQb5j9qF (`mockups/delete-saves.html`).
+- **Decision:** (1) Every run in the Table page's list has a Delete button, `main` included, and it asks once. (2) A deleted run waits under "Deleted saves" until the owner brings it back, exactly as it was. (3) The run being played has no button: switch first. (4) A character who died or retired in a deleted run is no longer offered to a new game (D-179), and is again once the run is back; a game that already met them keeps them. (5) Neither step takes a turn, and both wait for an open turn. A deleted run's name stays taken. A thread that still has the run open cannot save it back. Only the owner deletes.
+- **How it is built:** `scripts/saves.sh delete|restore --run <name>` moves the run's files to and from `deleted/` on the `saves` branch, so every step that lists `runs/` stops seeing it; `data/runs.json` gains `deleted`. The page sends `Pantheon delete run: <name>` or `Pantheon bring back run: <name>`, and the new list ends its wait. No engine change, so no new rules version.
+- **Why:** test runs pile up in the list, and a wrong tap on a phone should not cost a game.
+
 ## D-195 Test scenes for talked-down fights, lasting spells, a vow ended early and written companions
 
 - **Status:** Assumed (2026-12-23; the coordinator asked for one run, with new scenes only where round 2's first features and the new play types needed them).

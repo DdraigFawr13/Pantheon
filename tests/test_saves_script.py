@@ -193,11 +193,11 @@ def test_m5_s1_pull_lists_every_run_for_the_table_page(setup) -> None:  # type: 
         assert a.run("push", "--run", run).returncode == 0
     assert b.run("pull", "--run", "ashes").returncode == 0
     runs = json.loads((b.path / "data" / "runs.json").read_text())
-    assert runs == {"current": "ashes", "runs": ["main", "ashes", "zeta"]}
+    assert runs == {"current": "ashes", "runs": ["main", "ashes", "zeta"], "deleted": []}
     # A run with no save yet is listed too, so the page can show the new run at once.
     assert b.run("pull", "--run", "new-1").returncode == 0
     runs = json.loads((b.path / "data" / "runs.json").read_text())
-    assert runs == {"current": "new-1", "runs": ["main", "ashes", "new-1", "zeta"]}
+    assert runs == {"current": "new-1", "runs": ["main", "ashes", "new-1", "zeta"], "deleted": []}
 
 
 def test_m5_s1_the_first_pull_with_no_saves_branch_lists_one_run(setup) -> None:  # type: ignore[no-untyped-def]
@@ -206,7 +206,11 @@ def test_m5_s1_the_first_pull_with_no_saves_branch_lists_one_run(setup) -> None:
     clone, _ = setup
     a = clone("a")
     assert a.run("pull").returncode == 0
-    assert json.loads((a.path / "data" / "runs.json").read_text()) == {"current": "main", "runs": ["main"]}
+    assert json.loads((a.path / "data" / "runs.json").read_text()) == {
+        "current": "main",
+        "runs": ["main"],
+        "deleted": [],
+    }
 
 
 @pytest.mark.parametrize("name", ["runs", "screen"])
@@ -321,3 +325,76 @@ def test_d179_only_a_new_run_lists_the_others_and_every_pull_drops_the_old_list(
     assert past.read_text().split() == ["ashes.sql=sarina", "main.sql=character_created:ddraig"]
     assert a.run("pull", "--run", "main").returncode == 0
     assert not past.exists()
+
+
+def two_runs(clone, first: str = "main"):  # type: ignore[no-untyped-def]
+    """A clone with `first` pushed and `ashes` loaded."""
+    a = clone("a")
+    a.save("ddraig")
+    (a.path / "data" / "page.url").write_text("https://claude.ai/artifact/abc\n")
+    assert a.run("push", "--run", first).returncode == 0
+    assert a.run("pull", "--run", "ashes").returncode == 0
+    a.save("sarina")
+    assert a.run("push").returncode == 0
+    return a
+
+
+@pytest.mark.parametrize("name", ["main", "fresh"])
+def test_d192_a_deleted_run_leaves_the_list_and_comes_back_as_it_was(setup, name: str) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    clone, remote_file = setup
+    a = two_runs(clone, name)
+    live = {ext: "pantheon." + ext if name == "main" else f"runs/{name}.{ext}" for ext in ("sql", "url")}
+    runs = a.path / "data" / "runs.json"
+    done = a.run("delete", "--run", name)
+    assert done.returncode == 0, done.stderr
+    assert [remote_file(live["sql"]), remote_file(live["url"])] == [None, None]
+    assert remote_file("runs/ashes.sql") == "sarina" == a.local()  # The run being played is untouched.
+    assert json.loads(runs.read_text()) == {"current": "ashes", "runs": ["ashes"], "deleted": [name]}
+    assert f"{name}  deleted" in a.run("list").stdout
+    assert a.run("delete", "--run", name).returncode == 0  # Asked twice, still deleted.
+    assert a.run("restore", "--run", name).returncode == 0
+    assert remote_file(live["sql"]) == "ddraig"
+    assert remote_file(live["url"]) == "https://claude.ai/artifact/abc\n"
+    assert remote_file(f"deleted/{name}.sql") is None
+    assert json.loads(runs.read_text())["deleted"] == []
+    assert a.run("pull", "--run", name).returncode == 0 and a.local() == "ddraig"
+
+
+def test_d192_the_loaded_run_and_a_run_with_no_save_are_not_deleted(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = two_runs(clone)
+    refused = a.run("delete", "--run", "ashes")
+    assert refused.returncode == 1 and "loaded here" in refused.stderr
+    assert remote_file("runs/ashes.sql") == "sarina"
+    for step in ("delete", "restore"):
+        nobody = a.run(step, "--run", "nobody")
+        assert nobody.returncode == 1 and "no save" in nobody.stderr
+        assert a.run(step).returncode == 2  # Always named, never a default.
+        assert a.run(step, "--run", "../x").returncode == 2
+
+
+def test_d192_a_thread_with_a_deleted_run_open_cannot_save_it_back(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = two_runs(clone)
+    b = clone("b")
+    assert b.run("pull", "--run", "main").returncode == 0
+    assert a.run("delete", "--run", "main").returncode == 0
+    b.save("ddraig, turn 2")
+    refused = b.run("push")
+    assert refused.returncode == 1 and "was deleted" in refused.stderr
+    assert remote_file("pantheon.sql") is None and b.local() == "ddraig, turn 2"
+    assert a.run("restore", "--run", "main").returncode == 0
+    assert b.run("push").returncode == 0 and remote_file("pantheon.sql") == "ddraig, turn 2"
+
+
+def test_d192_a_deleted_name_stays_taken_and_its_characters_leave_with_it(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, _ = setup
+    a = two_runs(clone)
+    assert a.run("delete", "--run", "main").returncode == 0
+    refused = a.run("pull", "--run", "main")
+    assert refused.returncode == 1 and "was deleted" in refused.stderr
+    assert a.local() == "sarina"  # Nothing here moved.
+    assert a.run("pull", "--run", "new").returncode == 0
+    assert (a.path / "data" / "past.json").read_text().split() == ["ashes.sql=sarina"]  # D-179.
