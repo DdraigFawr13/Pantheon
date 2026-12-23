@@ -793,6 +793,11 @@
 - {id: own_wind_drop, affinity: wind, name: Wind Drop, kind: own, params: {does: drop, hits: 1, exchanges: 2, stop: 2, says: "{hits} hit more, and every mark you carry lands on the foe, {exchanges} turns"}, grows: {}}   # stop: turns for a mark that stops a foe.
 # MP3.S3: Storm, Frost
 # MP3.S4: Growth, Water
+- {id: own_plant_a_seed, affinity: growth, name: Plant a Seed, kind: own, params: {does: plant, seed: 1, says: "plants your seed, or doubles it if it is planted"}, grows: {}}
+- {id: own_harvest_growth, affinity: growth, name: Harvest Growth, kind: own, params: {does: harvest, per: 2, heal: 3, says: "takes all the seed has grown: 1 hit more for every {per}, up to 3, and heal {heal} % for each"}, grows: {}}
+- {id: own_feeding_vine, affinity: growth, name: Feeding Vine, kind: own, params: {does: vine, says: "sets your vine on the foe"}, grows: {}}
+- {id: own_strangle, affinity: growth, name: Strangle, kind: own, params: {does: strangle, says: "1 hit more for each time the vine on this foe got stronger"}, grows: {}}
+- {id: own_recall_the_tide, affinity: tide, name: Recall the Tide, kind: own, params: {does: recall, heal: 4, says: "all your water comes back, and you heal {heal} % for each"}, grows: {}}
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life
 # MP3.S7: Light, Mind

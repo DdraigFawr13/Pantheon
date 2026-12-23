@@ -103,13 +103,14 @@ GALE = MOMENTUM.model_copy(  # And a second one for Wind.
 
 
 def saved(*things: OwnThing) -> Simulation:
-    """A character from before MP3: Shadow and Wind have made their first offers, and none waits."""
+    """A character from before MP3: Shadow and Wind have made their first offers, and none waits. The Water
+    it was born to has made its own path's offer already, so the tests read Shadow's and Wind's alone."""
     sim = older(innate_affinity="tide")
     for name in ("shadow", "wind"):
         if name not in sim.state.affinities:
             sim.emit("affinity_woke", {"affinity": name, "value": 13, "rank": 1, "reason": "test"})
     sim.rules = replace(sim.rules, data=DATA.model_copy(update={"own_things": things or DATA.own_things}))
-    sim.state.style_offered = sorted(DATA.affinity_rules.style_offer)
+    sim.state.style_offered = [*sorted(DATA.affinity_rules.style_offer), "own:tide"]
     return sim
 
 

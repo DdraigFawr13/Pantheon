@@ -18,7 +18,7 @@ from tests.engine.test_magic import DATA, character, damage, fight, force, move,
 from tests.engine.test_play_types import terms
 from tests.engine.test_play_types_2 import marks, pair, put, taken
 from tests.engine.test_play_types_2_s3 import heals, percent
-from tests.engine.test_play_types_outside import ROWS, do, offers, older, rest
+from tests.engine.test_play_types_outside import PATHS_MADE, ROWS, do, offers, older, rest
 from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
 
@@ -239,7 +239,10 @@ def test_the_outside_skills_leave_their_spell(force: Any, skill: str, purpose: s
 
 def test_an_older_character_gets_one_offer_for_each() -> None:
     sim = older()
-    sim.state.style_offered = [a for a in ROWS if a not in NEW]  # Whatever else the rite woke.
+    sim.state.style_offered = [
+        *PATHS_MADE,
+        *(a for a in ROWS if a not in NEW),
+    ]  # Whatever else the rite woke.
     for affinity in NEW:
         if affinity not in sim.state.affinities:
             sim.emit("affinity_woke", {"affinity": affinity, "value": 13, "rank": 1, "reason": "test"})
