@@ -51,6 +51,7 @@ class Found:
     ended: list[tuple[Foe, str]] = field(default_factory=list)
     fell: list[Foe] = field(default_factory=list)
     used: list[str] = field(default_factory=list)
+    tied: bool = False  # A tie cost a foe a hit: one between foes, or one to the character.
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,23 @@ class Turn:
     def guarded(self) -> bool:
         """It counts as a guard: neither move was an attack, and one was a guard or a ward."""
         return "guard" in self.acts and "attack" not in self.acts
+
+
+@dataclass(frozen=True)
+class Act:
+    """One move as it was played, hit or miss, before the foes strike."""
+
+    kind: str  # `act_of`.
+    skill: Skill | None
+    target: str | None
+    first: str = ""  # What the first of two moves was, if this is the second.
+    last: bool = True  # The foes strike next; not so for the first of two.
+
+    @property
+    def guarded(self) -> bool:
+        """The whole turn counts as a guard (`Turn.guarded`). It is known only once its last move is."""
+        kinds = {self.kind, self.first}
+        return self.last and "guard" in kinds and "attack" not in kinds
 
 
 @dataclass(frozen=True)
@@ -143,6 +161,10 @@ class Path:
         choice: str | None,
     ) -> list[str]:
         """Any skill but an attack has been used, whatever its roll."""
+        return []
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        """A move is done, any move, hit or miss, with a foe standing; the foes have not struck yet."""
         return []
 
     def block(self, sim: Simulation, row: OwnThing) -> tuple[int, str]:

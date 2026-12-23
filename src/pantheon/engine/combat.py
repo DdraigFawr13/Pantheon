@@ -960,6 +960,7 @@ def resolve_exchange(
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
+        words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
     if turned_skill is not None and outcome is not None and ended is None:
         words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
@@ -974,6 +975,7 @@ def resolve_exchange(
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
+        words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
     if state.fight.held_block and ended is None:
         block = min(100, block + state.fight.held_block)
@@ -982,7 +984,11 @@ def resolve_exchange(
         name = talents.label(state, sim.rules.data)
         spent = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
         sim.emit("extra_move_granted", spent | first)
+        words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
+    if ended is None and (said := own.acted(sim, move, skill, target)):  # MP3.
+        words += said
+        hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
     met = effects.answer(sim, hitters)  # Before anything else meets a blow (MP2.S8).
     for foe, name, lost in met:

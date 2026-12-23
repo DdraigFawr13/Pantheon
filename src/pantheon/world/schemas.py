@@ -263,6 +263,8 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("plant_thought", "spread_thought", "predict"),  # Mind
     *("inhale", "exhale", "hour", "hasten"),  # Death
     *("lend", "collect", "cut", "brink"),  # Blood
+    *("tighten", "snap", "swear", "call_in"),  # Binding
+    *("resound", "hold_note", "ring"),  # Song
     *("every", "stop", "mend", "hide"),  # Joined skills (`engine/own/joined.py`)
 )
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
