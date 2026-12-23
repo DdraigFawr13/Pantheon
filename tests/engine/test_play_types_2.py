@@ -247,22 +247,13 @@ def test_winded_softens_the_blow(force: Any) -> None:
     assert 0 < damage(move(sim, move="attack", target="f1")["events"]) < plain
 
 
-def test_leave_the_ground_climbs_and_stoop_spends_what_it_needs(force: Any) -> None:
-    sim = stood("leave_the_ground", "stoop")
-    assert counts(sim) == {}  # Height is climbed; no fight starts with any.
+def test_take_flight_is_a_stance_for_the_fight(force: Any) -> None:
+    sim = stood("leave_the_ground")
     force(Outcome.SUCCESS)
-    climbed = []
-    for args in ({"move": "guard", "skill": "leave_the_ground"}, *({"move": "guard"},) * 3):
-        sim.state.wounds = 0
-        move(armed(sim), **args)
-        climbed.append(counts(sim).get("height", 0))
-    assert climbed == [1, 2, 3, 3] and stance(sim) == "Aloft"
+    move(armed(sim), move="guard", skill="leave_the_ground")
+    move(armed(sim), move="guard")
+    assert stance(sim) == "Aloft" and counts(sim) == {}  # It builds nothing since MP3.S1 (D-199).
     assert sum(n for _, n in terms(sim, "defence")) == 15 and sum(n for _, n in terms(sim, "attack")) == -5
-    assert sim.state.fight is not None
-    sim.state.fight.foes[0].hits_left = 3
-    done = move(armed(sim), move="attack", target="f1", skill="stoop")
-    assert taken(done) == 3 and [p["to"] for p in of(done["events"], "count_changed")] == [1]
-    assert replay(sim.events).model_dump()["skills"] == sim.state.model_dump()["skills"]
 
 
 def test_from_the_air_a_flight_cannot_fail(force: Any) -> None:
@@ -662,7 +653,8 @@ def test_the_new_outside_skills_are_named_where_they_serve() -> None:
 
 def test_an_older_character_gets_one_offer_for_each() -> None:
     sim = older()
-    sim.state.style_offered = [a for a in ROWS if a not in NEW]  # Whatever else the rite woke.
+    owed = [f"own:{t.id}" for t in DATA.own_things]  # Counted in test_own (MP3).
+    sim.state.style_offered = [*(a for a in ROWS if a not in NEW), *owed]  # Whatever else the rite woke.
     for affinity in NEW:
         if affinity not in sim.state.affinities:
             sim.emit("affinity_woke", {"affinity": affinity, "value": 13, "rank": 1, "reason": "test"})

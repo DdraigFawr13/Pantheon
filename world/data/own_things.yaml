@@ -1,0 +1,12 @@
+# What each affinity has that no other does (MP3, D-199; docs/specs/affinity-own.md). An affinity may have several, one row
+# each. The rules are in engine/own.py, by `id`; the numbers are here. `stock` is the count it moves (counts.yaml), if it has
+# one. A rule runs only on the affinity rules, for a character who holds one of `skills`; `offer` is the Common ones a full
+# rest offers once; `text` is the rule as the player reads it. More rows come later in MP3.
+- id: momentum
+  affinity: wind
+  name: Momentum
+  stock: momentum
+  skills: [leave_the_ground, stoop, crashing_winds]
+  offer: [leave_the_ground, stoop]
+  params: {gain: 1, soften: 10, drop: 1}   # gain: a turn in motion. soften: percent off blows, each. drop: a blow that hurts.
+  text: "Each turn you attack or use a Move skill, hit or miss, you gain 1 momentum, up to 3. Each makes blows hurt you 10 % less. A turn spent guarding or standing still loses it all. A blow that hurts you costs 1."

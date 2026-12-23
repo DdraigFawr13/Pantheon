@@ -10,7 +10,8 @@ above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdri
 `stance`, a lasting way of fighting, one at a time; MP2.S6 (D-198) lets one mark who strikes, cost or give
 back HP, bar healing, or climb. MP2.S7 adds `shell`, spare health that blows take first, and `shed`, which
 throws it off for more hits. MP2.S8 adds `answer`, which meets a blow a foe shows, `foresee`, which shows
-their next moves, and `tie`, which makes foes share hits or conditions.
+their next moves, and `tie`, which makes foes share hits or conditions. MP3.S1
+(D-199) adds `own`, what only one affinity's skills do; `engine/own.py` holds those rules.
 """
 
 from __future__ import annotations
@@ -59,6 +60,7 @@ BUILT = frozenset(
         "answer",
         "foresee",
         "tie",
+        "own",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
@@ -81,7 +83,7 @@ STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 # Which kinds each form carries, for the preview: a kind outside its form's list has no fight effect.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
-    "detonate", "execute", "steal", "release", "shed", "tie",
+    "detonate", "execute", "steal", "release", "shed", "tie", "own",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
@@ -178,6 +180,16 @@ def _tie_words(shares: str, foes: int) -> str:
     return f"what you put on one goes on {every}"
 
 
+def _own_words(n: dict[str, Any]) -> str:
+    """An `own` that spends all of a count on a clean hit (MP3)."""
+    most = f"{n['least']} or more {n['label'].lower()}" if n["least"] > 1 else n["label"].lower()
+    said = [
+        f"spends all your {most} for +{n['hits']} hit{_s(n['hits'])}",
+        *([f"every foe is {n['condition']} ({n['exchanges']})"] if n.get("condition") else []),
+    ]
+    return " and ".join(said)
+
+
 def tag(effect: Effect, params: dict[str, Any]) -> str:
     """The effect's short words, the same in the preview, the Ledger and the fight panel (GAME-02)."""
     name, n = effect.name, params
@@ -241,6 +253,8 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{n['name']}: {n['does']}"
         case "shell":
             return f"{name}: {_shell_words(n)}"
+        case "own":
+            return f"{name}: {_own_words(n)}"
         case "shed":
             return f"{name}: +{n['hits']} hit{_s(n['hits'])} if you throw off your shell"
         case "answer":
@@ -264,7 +278,9 @@ def sized(state: GameState, data: GameData, skill: Skill, effect: Effect) -> dic
             value += effect.grows[key] * steps
         found[key] = FIGHT if key == "exchanges" and value in ("fight", "scene") else value
     counted = data.counts.get(str(effect.params.get("count")))
-    if counted is not None:  # A `charge` or `release` carries its count's name and most, for its words.
+    if (
+        counted is not None
+    ):  # A `charge`, `release` or `own` carries its count's name and most, for its words.
         found |= {"label": counted.name, "limit": counted.max}
     if effect.kind == "stance":
         found["sides"] = _sides(data, effect)
@@ -400,7 +416,7 @@ def _where(skill: Skill, a: Active) -> str:
         )
     if a.kind in ("field", "summon"):
         return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
-    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed", "tie"):
+    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed", "tie", "own"):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -474,11 +490,12 @@ def ready_counts(sim: Simulation) -> None:
 
 
 class Spend(NamedTuple):
-    """What a clean hit takes off a count, for as many hits more, and what spends it."""
+    """What a clean hit takes off a count, for how many hits more, and what spends it."""
 
     by: str
     kind: str  # The count's id.
     spent: int
+    hits: int
 
 
 def spending(fight: Fight, skill: Skill | None, acts: list[Active], base: int, hits_left: int) -> list[Spend]:
@@ -490,12 +507,14 @@ def spending(fight: Fight, skill: Skill | None, acts: list[Active], base: int, h
     release = next((a for a in acts if a.kind == "release"), None)
     if release is not None and skill is not None:
         count = str(release.params["count"])
-        found.append(Spend(skill.name, count, min(fight.counts.get(count, 0), need)))
+        spent = min(fight.counts.get(count, 0), need)
+        found.append(Spend(skill.name, count, spent, spent))
         need -= found[0].spent
     stance = stance_of(fight)
     own = stance.params.get("spend") if stance is not None else None
     if stance is not None and own and own not in [s.kind for s in found]:
-        found.append(Spend(stance.name, own, min(fight.counts.get(own, 0), need, 1)))
+        spent = min(fight.counts.get(own, 0), need, 1)
+        found.append(Spend(stance.name, own, spent, spent))
     return found
 
 
@@ -822,6 +841,8 @@ def _side_words(data: GameData, side: StanceSide) -> str:
         said.append(data.counts[side.gain].gains)
     if side.spend:
         said.append(f"each clean hit spends {data.counts[side.spend].said(1)} for 1 more hit")
+    if side.keeps:
+        said.append(f"guarding costs you no {data.counts[side.keeps].name.lower()}")
     if side.sure_flee:
         said.append("a flight that cannot fail")
     said += [{"mana": "no skill that costs mana", "guard": "no guarding"}[b] for b in side.bars]
@@ -1215,11 +1236,18 @@ def on_mend(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
 
 
 def on_cast(
-    sim: Simulation, skill: Skill, outcome: Any, acts: list[Active], hitters: list[Foe], second: bool
+    sim: Simulation,
+    skill: Skill,
+    outcome: Any,
+    acts: list[Active],
+    hitters: list[Foe],
+    second: bool,
+    first: dict[str, str] | None = None,
 ) -> tuple[list[str], bool]:
     """A Ward, Guard, Wall or Move at work: its `condition`s go on every foe whose blow is above 0, its
     self signatures on the character, and a Move's `extra_move` grants a second move unless this is that
-    second move. Fires on any outcome, as the block does. Returns (words, second move)."""
+    second move; `first` is what the grant keeps of this one
+    (MP3). Fires on any outcome, as the block does. Returns (words, second move)."""
     words: list[str] = []
     granted = False
     story_line(sim, skill, acts)
@@ -1231,7 +1259,8 @@ def on_cast(
         elif a.kind == "extra_move" and skill.form == "move" and not second:
             sim.emit(
                 "extra_move_granted",
-                {"effect": a.effect.id, "name": a.effect.name, "skill": skill.id, "tag": a.tag},
+                {"effect": a.effect.id, "name": a.effect.name, "skill": skill.id, "tag": a.tag}
+                | (first or {}),
             )
             words.append(f"{a.tag}.")
             granted = True
