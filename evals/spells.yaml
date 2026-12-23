@@ -1,7 +1,7 @@
 # Spells that last outside a fight, and a stance in one: Water, Frost and Spirit (MP.S1 to S3, D-180).
 id: spells
 about: The river asked a question, its answer used, the cold held off, and a spirit let in during a fight.
-create: {name: Runa, people: humans, people_stat: resolve, affinity: frost, second: spirit, origin: toll_ferry_orphan, ruleset: affinity, seed: 20, violence: moderate}
+create: {name: Runa, people: humans, people_stat: resolve, affinity: frost, second: spirit, origin: toll_ferry_orphan, ruleset: affinity, seed: 25, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

@@ -209,6 +209,23 @@ AFFINITY_NOTE = (
 )
 
 
+# The two rites of the affinity rules, as both creation forms show them (D-194).
+RITES = (
+    (
+        "usual",
+        "The usual rite",
+        "Two affinities wake: one strong, one faint. About 1 time in 4 more than two wake: usually three, "
+        "now and then four.",
+    ),
+    (
+        "wild",
+        "A wild rite",
+        "The dice pick them all, the strong one from your people's list. At least three wake, now and then "
+        "four.",
+    ),
+)
+
+
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     console.print(Panel("[bold]Who were you, before the fall?[/bold]"))
@@ -247,8 +264,10 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             "The Ledger opens",
             [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
         )
-    second = ""
+    second, rite = "", "usual"
     if road == "affinity":
+        rite = _pick(ask, console, "The rite", [(id_, f"{name}. {text}") for id_, name, text in RITES])
+    if road == "affinity" and rite == "usual":
         rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
         second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
     create_character(
@@ -262,10 +281,11 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             debt=debt,
             stats=stats,
             people_stat=people_stat,
-            innate_affinity=innate,
+            innate_affinity=None if rite == "wild" else innate,
             unwritten=road == "unwritten",
             ruleset="affinity" if road == "affinity" else "classes",
             second_affinity=second or None,
+            rite="wild" if rite == "wild" else "usual",
         ),
     )
     if affinity.on(sim.state):  # The rite's Ledger line, before the first pick (MA.S1).
@@ -638,7 +658,7 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
     losing = {c.id for c in data.conditions if c.effect == "lose_hit"} if data else {"burning", "bleeding"}
     element = {"weak": "weak to {}", "resists": "resists {}"}.get(p.get("element", ""), "")
     said = [
-        element.format(p.get("affinity", "")) if element else "",
+        element.format(_element(data, p.get("affinity", "")).lower()) if element else "",
         p.get("pair", ""),
         *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
@@ -851,9 +871,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "lasting_cleared" if p["skills"]:
                 lines.append(f"No longer with you: {', '.join(skill(s) for s in p['skills'])}")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
-                lines.append(
-                    f"[bold]Oath sworn:[/bold] {p['oath']}. {p['affinity']} rank {p['affinity_rank']}."
-                )
+                opened = _element(data, p["affinity"])
+                lines.append(f"[bold]Oath sworn:[/bold] {p['oath']}. {opened} rank {p['affinity_rank']}.")
             case "oath_sworn":
                 which = "your main Oath" if p["main"] else "a second Oath, which stays Sworn"
                 lines.append(f"[bold]Sworn:[/bold] the {p['oath']} to {p['god']}, {which}")
@@ -1144,7 +1163,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "talent_swap_declined":
                 lines.append("[bold]Talent kept[/bold]: the swap offer is gone")
             case "element_lent":
-                lines.append(f"[bold]Stolen Weave:[/bold] the next spell is {p['element']}")
+                lines.append(
+                    f"[bold]Stolen Weave:[/bold] the next spell is {_element(data, p['element']).lower()}"
+                )
             case "gift_used":
                 lines.append(f"[bold]Odd Gift:[/bold] {p['purpose']}, {p['target']} (no roll)")
             case "talent_facet_gained" if data is not None:

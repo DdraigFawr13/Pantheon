@@ -17,6 +17,7 @@ from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import (
+    _create_character,
     _player_choices,
     element_id,
     inspect_option,
@@ -701,11 +702,20 @@ def test_d119_closing_the_ledger_at_creation_walks_the_unwritten_path(tmp_path: 
     assert "The harder road" in out
 
 
+def test_d194_a_new_game_with_a_wild_rite() -> None:
+    """The terminal asks for the rite too; a wild one asks for no second affinity."""
+    answers = iter([*OLD_GAME, "3", "wild"])
+    rules = Rules(WORLD.data, {})  # type: ignore[arg-type]
+    sim = Simulation(GameState(), RngStreams.from_seed(1), rules, 0)
+    _create_character(sim, lambda _: next(answers), Console(quiet=True))
+    assert len(sim.state.affinities) in (3, 4) and next(answers, None) is None
+
+
 @pytest.mark.parametrize("second", ["", "spirit"])
 def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any, second: str) -> None:
     """MA.S1 end to end: the third road reads the Ledger on the affinity rules (D-136): the rite, two skill
     picks, no class, then a turn. The second affinity is rolled, or Spirit when asked for (MP.S2)."""
-    lines = [*OLD_GAME, "3", second, "1", "1", "1", "1", "", "/sheet", "/quit"]
+    lines = [*OLD_GAME, "3", "usual", second, "1", "1", "1", "1", "", "/sheet", "/quit"]
     code, state, _ = play(tmp_path, lines, talk())
     assert code == 0
     assert state.ruleset == "affinity" and state.class_id is None and state.level == 1
