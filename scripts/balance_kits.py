@@ -282,6 +282,49 @@ def _stooping(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [_hit(sim, stat, "stoop" if enough else "hard_gust")]
 
 
+def _resting(sim: Simulation) -> bool:
+    """No foe strikes this exchange, so a turn spent on oneself costs nothing but the hit."""
+    assert sim.state.fight is not None
+    idle = {i.id for i in sim.rules.data.combat.intents if not i.damage_percent}
+    return all(f.intent in idle for f in sim.state.fight.standing)
+
+
+def _shelled(attack: str, shell: str, throw: str | None = None) -> Callable[..., list[Move]]:
+    """The shell goes up for a heavy blow, and while no foe strikes if none is up; `attack` between. With a
+    `throw`, that is the attack while a shell is up (MP2.S7, D-198)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        build = _guard(stat, shell)
+        if mode == "defend":
+            return [build]
+        if mode == "fight" and _heavy(sim):
+            return [build, {"move": "guard", "stat": stat}]
+        bare = fight.shell is None
+        if mode == "offense":
+            found = [build] if throw is not None and bare and _first(sim).hits_left >= 3 else []
+        else:
+            found = [build] if bare and _resting(sim) else []
+        if throw is not None and not bare:
+            found.append(_hit(sim, stat, throw))
+        return [*found, _hit(sim, stat, attack)]
+
+    return moves
+
+
+def _brimming(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    fight = sim.state.fight
+    assert fight is not None
+    fill: Move = {"move": "cast", "stat": stat, "skill": "overfull"}
+    ward = _guard(stat, "hearthward")
+    if mode == "defend":
+        return [fill, ward] if _resting(sim) else [ward]
+    if mode == "fight" and _heavy(sim):
+        return [ward]
+    return [*([fill] if mode == "fight" and _resting(sim) else []), _hit(sim, stat, "lifesear")]
+
+
 KITS = (
     Kit("Frost today", "frost", ("rime_dart", "frost_shell"), _plain("rime_dart", "frost_shell"),
         "Icicle, and Frost Shell for a heavy blow", today=True),
@@ -583,6 +626,34 @@ KITS = (
     Kit("Weightless", "space", ("rend", "go_light"), _turning("go_light", "Heavy", "rend"),
         "Go Light at once and at each heavy blow, which turns it to its other side; Rend between",
         stat="agility"),
+    # MP2.S7 (D-198): spare health.
+    Kit("Cold Shell", "frost", ("rime_dart", "rimecoat", "shed_ice"),
+        _shelled("rime_dart", "rimecoat", "shed_ice"),
+        "Rimecoat for a heavy blow, or if none is up while no foe strikes, Shed Ice while one is, "
+        "Icicle otherwise"),
+    Kit("Cold Shell, Common", "frost", ("rime_dart", "rimecoat"), _shelled("rime_dart", "rimecoat"),
+        "Rimecoat for a heavy blow, or if none is up while no foe strikes, then Icicle"),
+    Kit("Plate-shedder", "iron", ("tempered_edge", "layer_on", "burst_the_buckles"),
+        _shelled("tempered_edge", "layer_on", "burst_the_buckles"),
+        "Layer On for a heavy blow, or if none is up while no foe strikes, Burst the Buckles while one is, "
+        "Tempered Edge otherwise", stat="vigor"),
+    Kit("Plate-shedder, Common", "iron", ("tempered_edge", "layer_on"),
+        _shelled("tempered_edge", "layer_on"),
+        "Layer On for a heavy blow, or if none is up while no foe strikes, then Tempered Edge",
+        stat="vigor"),
+    Kit("Barkwarden", "growth", ("thorn_spray", "new_bark"), _shelled("thorn_spray", "new_bark"),
+        "New Bark for a heavy blow, or if none is up while no foe strikes, then Thorn Spray",
+        stat="presence"),
+    Kit("Brimming", "life", ("lifesear", "hearthward", "overfull"), _brimming,
+        "Lifesear, Hearthward for a heavy blow, and Overfull while no foe strikes", stat="resolve"),
+    Kit("Bone-wearer", "death", ("grave_chill", "gather_bones", "rattle"),
+        _shelled("grave_chill", "gather_bones", "rattle"),
+        "Gather Bones for a heavy blow, or if none is up while no foe strikes, Rattle while one is, "
+        "Grave Chill otherwise", stat="resolve"),
+    Kit("Bone-wearer, Common", "death", ("grave_chill", "gather_bones"),
+        _shelled("grave_chill", "gather_bones"),
+        "Gather Bones for a heavy blow, or if none is up while no foe strikes, then Grave Chill",
+        stat="resolve"),
 )  # fmt: skip
 
 

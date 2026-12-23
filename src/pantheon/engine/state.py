@@ -420,6 +420,17 @@ class SelfEffect(BaseModel):
         return min(int(climb["to"]), int(climb["by"]) * (1 + int(self.params["since"]) - self.left))
 
 
+class Shell(BaseModel):
+    """Spare health in front of the character's own: blows take it first (MP2.S7, D-198). One at a time."""
+
+    effect: str
+    name: str
+    hp: int
+    max: int
+    params: dict[str, Any] = Field(default_factory=dict)
+    felled: int = 0  # Foes already down when it was last counted, so each one feeds it once.
+
+
 class RiftRun(BaseModel):
     """Where the character is inside a rift (D-116): the floor, and whether a fight there was won."""
 
@@ -519,6 +530,7 @@ class Fight(BaseModel):
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
+    shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
 
     @property
@@ -1327,6 +1339,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "count_changed":
             assert state.fight is not None
             state.fight.counts[payload["count"]] = payload["to"]
+        case "shell_changed":
+            assert state.fight is not None
+            state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True

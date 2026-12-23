@@ -548,7 +548,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
         ]
         if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
-        problems += _stance_problems(data, effect)
+        problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -594,6 +594,30 @@ def _stance_problems(data: GameData, effect: Effect) -> list[str]:
         for side in sides
         if side.strikers is not None and side.strikers.condition not in known
     ]
+    return problems
+
+
+def _shell_problems(data: GameData, effect: Effect) -> list[str]:
+    """A `shell` is worth 1 % HP or more, its most is no less, and who breaks it gets a condition that exists;
+    a `shed` adds 1 hit or more (MP2.S7, D-198)."""
+    n = effect.params
+    if effect.kind == "shed":
+        hits = n.get("hits")
+        return [] if isinstance(hits, int) and hits >= 1 else [f"effect {effect.id}: a shed adds 1 hit or more"]
+    if effect.kind != "shell":
+        return []
+    problems = []
+    size, most = n.get("percent", 0), n.get("to", n.get("percent", 0))
+    if not (isinstance(size, int) and isinstance(most, int) and most >= max(size, 1)):
+        problems.append(f"effect {effect.id}: a shell holds 1 % HP or more, and no less than one use gives")
+    if not size and not n.get("overheal"):
+        problems.append(f"effect {effect.id}: nothing fills the shell")
+    burst = n.get("burst")
+    if burst is not None:
+        known = isinstance(burst, dict) and data.condition_of(str(burst.get("condition"))) is not None
+        lasts = burst.get("exchanges") if isinstance(burst, dict) else None
+        if not (known and isinstance(lasts, int) and lasts >= 1):
+            problems.append(f"effect {effect.id}: a burst names a known condition and its exchanges")
     return problems
 
 
