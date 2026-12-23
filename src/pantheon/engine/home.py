@@ -184,7 +184,7 @@ def _check_housemate(sim: Simulation, person: Npc, room_id: str) -> None:
     if room.gives == "housemate":
         raise Rejected("they sleep in the guest room; name another built room for them to run")
     if person.gone:
-        raise Rejected(f"{person.name} is lost and cannot be reached")
+        raise Rejected(trust.out_of_reach(person))
     if _left_behind(state, person.id):
         raise Rejected(f"{person.name} has been left behind; find them first")
     if data.rival is not None and person.id == data.rival.id:
@@ -267,7 +267,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
     for mate in list(state.home.housemates) if state.home is not None else ():
         person = _person(state, mate.npc)
         if person.gone:
-            _leave(sim, mate, "lost")
+            _leave(sim, mate, person.fate)
         elif person.betrayed:
             _leave(sim, mate, "betrayal")
         elif person.disposition in ("wary", "hostile"):

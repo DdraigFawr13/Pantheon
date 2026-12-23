@@ -1,5 +1,5 @@
 # The stories companions carry (MF.S6b, D-170). KEPT FROM THE OWNER (AGENTS.md, Project rules).
-# One is dealt to a companion after a few days on the road, by how they fight (`styles`) and what they care about or
+# One is dealt to a companion after some turns on the road, by how they fight (`styles`) and what they care about or
 # can't stand (`values`, ids from world/data/companions.yaml). Any person can carry any story, so a story never says
 # what they do for a living, names a place or gives a reward. {name} is the companion. `hook` is what the narrator
 # brings into play, `way` is how the step ends well. Each step must read true whether the one before it went well or not.
