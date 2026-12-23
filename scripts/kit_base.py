@@ -29,6 +29,7 @@ class Kit:
     point: tuple[str, ...] = ()  # The columns that are its path's whole point, so they may pass the bar.
     apart: str = ""  # The kit with both paths that this one is, with what happens when they meet left out.
     against: str = ""  # The kit it is held to in place of today: its own skills with no path.
+    meals: int = 0  # Meals of Beast's hunger it starts each fight with, as if eaten in the fights before.
 
 
 def first(sim: Simulation) -> Foe:

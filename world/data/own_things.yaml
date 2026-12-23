@@ -145,6 +145,51 @@
   text: "Each clean Iron hit magnetises the foe for the fight. A magnetised foe can be pulled in or pushed away."
   meets: "Pulling a magnetised foe in hammers your metal twice."
 # MP3.S6: Stone, Beast, Life
+- id: rooted
+  affinity: stone
+  order: 1
+  name: Rooted
+  skills: [hold_firm, waiting_strike]
+  offer: [hold_firm, waiting_strike]
+  params: {most: 3}   # most: turns on guard that count.
+  text: "You answer with patience. Stone rewards the turns in a row you spend guarding; any other turn starts the count again."
+- id: frenzy
+  affinity: beast
+  order: 1
+  name: Frenzy
+  stock: frenzy
+  skills: [build_frenzy, release_frenzy]
+  offer: [build_frenzy]
+  params: {gain: 1, attack: 7}   # gain: a clean hit. attack: each held.
+  text: "Each clean hit adds 1 frenzy, up to 3, and each makes your attacks surer. One turn without attacking loses all of it."
+- id: hunger
+  affinity: beast
+  order: 2
+  name: Hunger
+  skills: [devour, savage_bite]
+  offer: [devour]
+  params: {attack: 7, most: 3}   # attack: each meal. most: meals.
+  text: "When you bring a foe down, you may spend a turn eating it. Each meal makes your attacks surer, up to 3, until you next rest. If you know Devour and win with a foe uneaten, you eat after the fight."
+  meets: "Eating doesn't cost you your frenzy."
+- id: beat
+  affinity: life
+  order: 1
+  name: A Heartbeat
+  stock: beat
+  skills: [steady_heartbeat, surging_heartbeat]
+  offer: [steady_heartbeat, surging_heartbeat]
+  params: {heal: 3}   # heal: percent, each time the beat is kept.
+  text: "Do something different from last turn (strike, guard, or anything else) to keep the beat: heal 3 % and gain 1 heartbeat, up to 3. Do the same thing twice and you lose them all."
+- id: overflow
+  affinity: life
+  order: 2
+  name: Life That Spills Over
+  stock: overflow
+  skills: [fill_to_the_brim, spill_over]
+  offer: [fill_to_the_brim, spill_over]
+  params: {defence: 5}   # defence: each held.
+  text: "Healing past full health isn't lost. A turn in which your skill heals more than you need adds 1, up to 3, and each softens blows while you hold it."
+  meets: "At full health, every heartbeat spills over."
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song

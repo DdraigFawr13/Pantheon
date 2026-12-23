@@ -65,7 +65,7 @@ class Tide(Path):
             return []
         back = _out(sim.state, sim.rules.data, row)
         move_stock(sim, row, _held(sim.state, row) + back)
-        healed = heal(sim, int(recall.params["heal"]) * back, skill.name)
+        healed = heal(sim, int(recall.params["heal"]) * back, skill.name, skill=True)
         return ["All the water comes back.", *([f"{skill.name} heals {healed} HP."] if healed else [])]
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:

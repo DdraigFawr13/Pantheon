@@ -17,6 +17,8 @@ from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
 SOURCE = "own"  # The `source` of a hit that a path costs a foe: no attack, so nothing else answers it.
+OVERFLOW = "overflow"  # Life's second path, which counts what any skill heals past full.
+SPILLED = "spilled"  # Marked by a skill that did.
 LOCK = 3  # Exchanges in which a foe that was stopped can't be stopped again by a path.
 
 
@@ -191,6 +193,10 @@ class Path:
         """What the fight panel says of the character, besides the counts."""
         return []
 
+    def lasts(self, state: GameState, row: OwnThing) -> str:
+        """What the sheet says it holds from one fight to the next."""
+        return ""
+
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         """What it shows on a foe's row, as a condition is shown."""
         return {}
@@ -262,13 +268,29 @@ def lose(sim: Simulation, foe: Foe, hits: int, tag: str) -> None:
         sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": SOURCE, "tag": tag})
 
 
-def heal(sim: Simulation, percent: int, name: str) -> int:
-    """A path heals a percent of max HP, never past full and never against a stance. Returns the HP."""
+def heal(sim: Simulation, percent: int, name: str, skill: bool = False) -> int:
+    """A path heals a percent of max HP, never past full and never against a stance. Returns the HP. `skill`:
+    a skill of the character's did it, not the path's rule."""
     state = sim.state
-    healed = min(-(-state.max_hp * percent // 100), state.mendable) if state.hp > 0 else 0
+    asked = -(-state.max_hp * percent // 100) if state.hp > 0 else 0
+    healed = min(asked, state.mendable)
     if healed > 0:
         sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})
+    if skill:
+        spill(sim, asked, healed)
     return max(0, healed)
+
+
+def spill(sim: Simulation, asked: int, given: int) -> None:
+    """Note that a skill healed more than there were wounds, for Life's second path (MP3.S6)."""
+    if asked > given and can_heal(sim.state) and OVERFLOW in running(sim.state, sim.rules.data):
+        mark(sim, SPILLED)
+
+
+def can_heal(state: GameState) -> bool:
+    """Whether healing does anything now: not for one who is down, nor in a stance that stops it."""
+    up = fight_of(state).self_effects
+    return state.hp > 0 and not any(e.left > 0 and e.params.get("no_heal") for e in up)
 
 
 def burn(sim: Simulation, percent: int, name: str) -> None:

@@ -815,6 +815,17 @@
 - {id: own_pull_in, affinity: iron, name: Pull In, kind: own, params: {does: pull, hits: 1, says: "a magnetised foe can't guard and loses {hits} more, and crashes into another magnetised one, which loses 1 and falls"}, grows: {}}
 - {id: own_push_away, affinity: iron, name: Push Away, kind: slip, params: {blows: 1}, grows: {}}
 # MP3.S6: Stone, Beast, Life
+- {id: own_hold_firm, affinity: stone, name: Hold Firm, kind: stance, params: {sides: [{name: Firm, adjective: true, gives: {attack: -5}}]}, grows: {}}
+- {id: own_hold_firm_2, affinity: stone, name: Hold Firm, kind: own, params: {does: firm, cap: 15, says: "while you are Firm, no turn's blows take more than {cap} % HP"}, grows: {}}
+- {id: own_waiting_strike, affinity: stone, name: Waiting Strike, kind: own, params: {does: waited, most: 3, says: "+1 hit for each turn in a row you just spent guarding, up to {most}"}, grows: {}}
+- {id: own_build_frenzy, affinity: beast, name: Build Frenzy, kind: own, params: {does: enrage, gain: 2, says: "adds {gain} frenzy instead of 1"}, grows: {}}
+- {id: own_release_frenzy, affinity: beast, name: Release Frenzy, kind: own, params: {does: spend_all, count: frenzy, least: 2, hits: 2}, grows: {}}
+- {id: own_devour, affinity: beast, name: Devour, kind: own, params: {does: devour, heal: 8, says: "eat a foe you brought down: heal {heal} %, and a meal"}, grows: {}}
+- {id: own_savage_bite, affinity: beast, name: Savage Bite, kind: own, params: {does: bite, heal: 4, says: "heal {heal} %, and a meal if the foe falls"}, grows: {}}
+- {id: own_steady_heartbeat, affinity: life, name: Steady Heartbeat, kind: own, params: {does: steady, says: "keeps the beat, unless your last turn was this too"}, grows: {}}
+- {id: own_surging_heartbeat, affinity: life, name: Surging Heartbeat, kind: own, params: {does: surge, heal: 3, says: "spends heartbeats: +1 hit and heal {heal} % for each"}, grows: {}}
+- {id: own_fill_to_the_brim, affinity: life, name: Fill to the Brim, kind: own, params: {does: fill, heal: 8, says: "heal {heal} %"}, grows: {}}
+- {id: own_spill_over, affinity: life, name: Spill Over, kind: own, params: {does: spill, says: "spends all the life you hold past full: +1 hit for each"}, grows: {}}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song

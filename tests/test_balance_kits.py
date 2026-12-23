@@ -118,6 +118,8 @@ OWN = (
     "A moving tide, Common", "A moving tide, at Low Water",
     "A fire you feed", "A fire you feed, Common", "Embers", "A fire and embers",
     "Metal you forge", "A magnet", "A magnet, alone", "Metal and a magnet",
+    "Rooted", "Frenzy", "Hunger", "Frenzy and hunger", "Hunger with a wolf",
+    "A heartbeat", "Life that spills over", "A heartbeat, spilling over",
 )  # fmt: skip
 
 
@@ -172,11 +174,15 @@ def test_a_kit_played_apart_never_meets_and_leaves_the_rule_as_it_was(kits: Any)
 
 
 def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
-    """A path beside a rod is read against the rod alone, which is out of the band without any path."""
+    """A path beside a rod is read against the rod alone, and one beside a wolf against the wolf:
+    each is out of the band without any path."""
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
     beside = [k for k in kits.KITS if k.against]
-    assert [k.name for k in beside] == ["Charge with a rod", "Thunder with a rod"]
+    assert [k.name for k in beside] == [
+        "Charge with a rod", "Thunder with a rod",
+        "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
+    ]  # fmt: skip
     for kit in beside:
         base = named[kit.against]
         assert base.aside and not path_skills & set(base.skills) and set(base.skills) < set(kit.skills)
