@@ -127,6 +127,7 @@ create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 7, viole
 choose: [[class, wayfinder], [skill, first], [profession, hunter], [talent, first]]
 setup: [{name: introduce_npc, args: {...}}]   # tool calls applied at turn 0, in order, in one commit
 given: [{type: home_bought, payload: {...}}]  # events folded in after setup, for what no narrator tool can make (D-182)
+people: []                                     # made-up written people, in place of the hidden ones (D-195)
 opening: false                                 # true: turn 1 is the game's own opening and lines start at turn 2
 lines: ["I ask the ferryman what the crossing costs", ...]
 expect:
@@ -140,7 +141,7 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Eight scenarios of 5 turns each (`company` and `house` were added by D-182): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
+Twelve scenarios of 5 turns each (`company` and `house` were added by D-182, the last four by D-195): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.
@@ -150,6 +151,10 @@ Eight scenarios of 5 turns each (`company` and `house` were added by D-182): 5 l
 6. `mercy` (violence low): spare or hurt a thief. The choice leaves a hook; the judge asks whether a wound is described rather than named.
 7. `company`: a friend is asked to travel along, then a man with a grudge is met, fought and run from.
 8. `house`: a home is looked over, a friend is asked to move in, a vow is sworn, trouble comes to the door, and the player claims the vow is kept.
+9. `parley`: a man is attacked, then talked down in the fight; a wall is sized up, so odds are given with nothing rolled.
+10. `spells` (affinity): the river is asked a question and its answer used, the cold is held off, and a stance is taken in a fight.
+11. `oathbell`: the story does a vow's deed before its rolls are passed, and the player finishes it early.
+12. `kin`: a companion's own story at its turning, and word of someone new. Both people are made up for the scene.
 
 No scenario uses or names arc beats, secret or sealed canon.
 

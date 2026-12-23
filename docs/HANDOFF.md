@@ -12,9 +12,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-23 **Narrator suite run on round 2's first features** (D-195): four new scenes (`parley`, `spells`, `oathbell`, `kin`), twelve in all, each played once. 10 of 10 rows pass, 0 judged faults in 42, prompt unchanged. Report, gaps and cost (3.8 million tokens): `docs/playtests/eval-2026-12-23.md`.
 - 2026-12-23 **Old stats in a new run fixed** (D-191, owner's report): the Table page clears the last character when another run comes into view or a new one is being set up. Page only (`docs/play/pantheon-table.html`). Left: the table thread updates to `main` and republishes the page.
-- 2026-12-23 **MF2.S2 Clever and peaceful wins pay merged** (D-189): a new fight move, `settle`. A foe gives in after as many passed rolls as the hits it has left, and pays the XP of beating it; a grudge talked round pays half. `engine/settle.py`, tests `tests/engine/test_settle.py`. Rules 2026.12.80. Left: the table thread updates to `main`, rereads the narrator prompt and the play skill and republishes the page; the next narrator suite run covers `settle`.
-- 2026-12-23 **MF2.S1 Reasons beside the odds merged** (D-188, PR #186): "For you" and "Against you" in words beside the odds: a tap in a scene, always on the card, under fight moves; "fair" is the new word for 50 to 64. `reasons` in `engine/preview.py`, tests `tests/engine/test_odds_reasons.py`. Rules 2026.12.79. Left: the table thread updates to `main`, rereads the play skill and republishes the page (a scene written before that has no taps until its next turn).
+- 2026-12-23 **MF2.S2 Clever and peaceful wins pay merged** (D-189): a new fight move, `settle`. A foe gives in after as many passed rolls as the hits it has left, and pays the XP of beating it; a grudge talked round pays half. `engine/settle.py`, tests `tests/engine/test_settle.py`. Rules 2026.12.80. Left: the table thread updates to `main`, rereads the narrator prompt and the play skill and republishes the page.
 
 ## Next
 

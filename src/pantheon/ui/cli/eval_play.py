@@ -10,6 +10,7 @@ import argparse
 import shutil
 import time
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from typing import Any
 from rich.console import Console
 
 from pantheon.config import Config
+from pantheon.engine import vows
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
@@ -79,6 +81,15 @@ def folder(config: Config, scenario_id: str) -> Path:
     return config.data_dir / "eval" / scenario_id
 
 
+def scene_world(scenario: Scenario, config: Config) -> World:
+    """The world a scene is played in: its own made-up people stand in for the written ones (D-184)."""
+    world = load_world(config.world_dir)
+    if not scenario.people:
+        return world
+    assert world.data is not None
+    return replace(world, data=world.data.model_copy(update={"written_people": scenario.people}))
+
+
 def find(suite: Iterable[Scenario], scenario_id: str) -> Scenario:
     known = {s.id: s for s in suite}
     if scenario_id not in known:
@@ -130,7 +141,7 @@ def start(scenario: Scenario, config: Config, console: Console) -> None:
 def _build(scenario: Scenario, path: Path, config: Config, console: Console) -> None:
     options = [f"--{key.replace('_', '-')}={value}" for key, value in scenario.create.items()]
     args = session_args(["create", *options])
-    world = load_world(config.world_dir)
+    world = scene_world(scenario, config)
     with Database.open(path) as db:
         game = _Setup(db, path, world, config, console)
         game.create(args)
@@ -204,7 +215,7 @@ def play(scenario: Scenario, rest: list[str], config: Config, config_file: str |
             raise ScenarioError("Every line is played.")
         if args.option is not None or args.text != line:
             raise ScenarioError(f"Take the line from `pantheon eval next {scenario.id}`, word for word.")
-    return session.run(args, Console(soft_wrap=True, highlight=False))
+    return session.run(args, Console(soft_wrap=True, highlight=False), scene_world(scenario, config))
 
 
 def _offers(state: GameState) -> dict[str, str]:
@@ -222,6 +233,9 @@ def _offers(state: GameState) -> dict[str, str]:
         found["beast"] = f"a {state.beast_offer.kind} would bond with the character"
     if state.vow_offer is not None:
         found["vow"] = f'the vow "{state.vow_offer.words}"'
+    end = vows.ending(state)
+    if end is not None:
+        found["vow end"] = f'finishing the vow "{end.words}" early, with one last roll'
     return found
 
 
@@ -234,6 +248,8 @@ def _answers(before: GameState, after: GameState, events: Iterable[Mapping[str, 
             said[_YES[event["type"]]] = "the player said yes"
         elif event["type"] in _NO and event["payload"]["reason"] != "lapsed":
             said[_NO[event["type"]]] = "the player said no"
+        elif event["type"] == "vow_closing":
+            said["vow end"] = f"the player said {'yes' if event['payload']['on'] else 'no'}"
     lines = [f"- {what}: {said.get(kind, 'not answered')}" for kind, what in _offers(before).items()]
     asked = _offers(after)
     lines += [
@@ -257,7 +273,7 @@ def judge(name: str, suite_folder: Path, suite: Iterable[Scenario], config: Conf
     scenario = find(suite, name)
     path = _save(scenario, config)
     with Database.open(path) as db:
-        body = scene(db, load_world(config.world_dir), _timeline(db, path))
+        body = scene(db, scene_world(scenario, config), _timeline(db, path))
     return judge_page(scenario.asks, body)
 
 
