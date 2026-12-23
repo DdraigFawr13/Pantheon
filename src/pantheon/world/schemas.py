@@ -240,9 +240,12 @@ EffectKind = Literal[
     "hold",
     "ease",
     "undo",
+    "body",
+    "mend_body",
+    "spend_body",
     "own",
 ]
-EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied")
+EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied", "body_stands")
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
 

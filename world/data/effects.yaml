@@ -768,6 +768,17 @@
 - {id: own_ease_the_pain, affinity: life, name: Ease the Pain, kind: ease, params: {percent: 50}, grows: {}}
 - {id: own_gather_scars, affinity: blood, name: Gather Scars, kind: charge, params: {count: scar, add: 1, "on": hurt}, grows: {}}
 - {id: own_avenge_scars, affinity: blood, name: Avenge Scars, kind: release, params: {count: scar}, grows: {}}
+# MP2.S11 (D-198): a body beside you. A `body` takes the first blow of each exchange until it has taken `blows`, and costs the
+# first foe 1 hit every `every` exchanges (0: never); `fallen`: only once a foe has fallen. `of` names the body a
+# `mend_body` gives `blows` back to, or a `spend_body` gives up: for `hits` more, or, with `others`, for hits on every other foe.
+- {id: own_lightning_rod, affinity: storm, name: Lightning Rod, kind: body, params: {name: rod, blows: 2, every: 2}, grows: {}}
+- {id: own_blow_up_the_rod, affinity: storm, name: Blow Up the Rod, kind: spend_body, params: {of: own_lightning_rod, hits: 2}, grows: {}}
+- {id: own_stone_golem, affinity: stone, name: Stone Golem, kind: body, params: {name: golem, blows: 3, every: 0}, grows: {}}
+- {id: own_repair_golem, affinity: stone, name: Repair Golem, kind: mend_body, params: {of: own_stone_golem, blows: 1}, grows: {}}
+- {id: own_call_a_wolf, affinity: beast, name: Call a Wolf, kind: body, params: {name: wolf, blows: 2, every: 2}, grows: {}}
+- {id: own_hunt_together, affinity: beast, name: Hunt Together, kind: extra_hit, params: {hits: 1, when: {body_stands: own_call_a_wolf}}, grows: {}}
+- {id: own_raise_the_dead, affinity: death, name: Raise the Dead, kind: body, params: {name: risen corpse, blows: 2, every: 2, fallen: 1}, grows: {}}
+- {id: own_corpse_burst, affinity: death, name: Corpse Burst, kind: spend_body, params: {of: own_raise_the_dead, hits: 1, others: 1}, grows: {}}
 # MP3.S1 (D-199): what only one affinity does (engine/own.py, own_things.yaml). An `own` that does `spend_all` spends all of
 # its count, with `least` or more held, on a clean hit that gets through: `hits` more, and its condition on every foe.
 - {id: own_crashing_winds, affinity: wind, name: Crashing Winds, kind: own, params: {does: spend_all, count: momentum, least: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}

@@ -105,8 +105,8 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),
     # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1, 30 in MP2.S2, 31 in MP2.S3,
     # 25 in MP2.S4, 21 in MP2.S5, 7 in MP2.S6, 9 in MP2.S7, 15 in MP2.S8,
-    # 12 in MP2.S9 and 6 in MP2.S10 (D-198), 1 in MP3.S1 (D-199).
-    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 290
+    # 12 in MP2.S9, 6 in MP2.S10 and 8 in MP2.S11 (D-198), 1 in MP3.S1 (D-199).
+    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 298
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
@@ -117,14 +117,15 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers;
     # step 4b (D-106) mapped the pending skills of these six elements; MA.S3 (D-140) added 1 Frost, 1 Storm;
     # MP.S1 (D-180) added 5 Frost, MP.S2 6 Water, MP2.S1 (D-198) 7 Wind, MP2.S2 6 Storm and 4 Stone,
-    # MP2.S4 6 Flame, MP2.S8 2 Storm, MP2.S9 2 Flame and 2 Stone.
+    # MP2.S4 6 Flame, MP2.S8 2 Storm, MP2.S9 2 Flame and 2 Stone,
+    # MP2.S11 2 Storm and 2 Stone.
     assert {a: len(mapped[a]) for a in six} == {
         "flame": 25,
         "frost": 14,
         "tide": 13,
-        "storm": 28,
+        "storm": 30,
         "wind": 20,
-        "stone": 19,
+        "stone": 21,
     }
     ember = next(s for s in DATA.skills if s.id == "ember_brand")
 

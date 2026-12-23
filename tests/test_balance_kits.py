@@ -91,3 +91,16 @@ def test_a_weak_kit_is_named(kits: Any) -> None:
     ]
     better = {**row, "standard": 0.75, "minions": 0.75, "elite": 0.76}
     assert kits.problems(rack, better, {**better, "elite": 0.75}) == []
+
+
+@pytest.mark.parametrize("name", ["Raiser", "Raiser, Common"])
+def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(kits: Any, name: str) -> None:
+    """MP2.S11 (D-198): against four minions a raised corpse shows what it does; alone it never rises."""
+    (kit,) = (k for k in kits.KITS if k.name == name)
+    (today,) = (k for k in kits.KITS if k.affinity == "death" and k.today)
+    rules = kits.bench.load_rules()
+    row, before = (kits.measure(rules, k, SEEDS) for k in (kit, today))
+    assert row["crowd"] > before["crowd"] and kits.problems(kit, row, before) == [], (row, before)
+    level = {**dict.fromkeys(kits.COLUMNS, 0.9), "crowd": 0.9}
+    assert kits.problems(kit, level, level) == ["beats its affinity's today row in nothing"]
+    assert kits.problems(kit, {**level, "crowd": 0.91}, level) == []

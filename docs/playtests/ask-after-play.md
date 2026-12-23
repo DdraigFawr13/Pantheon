@@ -30,6 +30,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP2.S8 Answering a move, and ties** (D-198): is a Light character with both parries so safe that fights drag? Do you read the foes' shown moves more now that a skill can answer them? Do ties feel worth a turn against two foes, and is it clear that they do nothing against one?
 - **MP2.S9 Now or later** (D-198): is waiting two or three turns for an effect fun, or do fights end before it lands? Is it clear what is waiting and when? Does a turn with every foe out of the world feel like a rest you earned or a dead turn?
 - **MP2.S10 Holding harm** (D-198): does harm that comes later feel like relief, or like a bill you forgot? Is it clear what is held and when it comes off? With a companion, is Take Their Pain worth a turn? Do you let blows land to get scars?
+- **MP2.S11 A body beside you** (D-198): is a fight still tense while something else takes the first blow, or are the rod, the golem and the wolf too safe? Do you ever give up the rod or the corpse, or always keep it? Does Raise the Dead come up often enough, needing a fallen foe?
 
 ## Check in the saves, not with the owner
 

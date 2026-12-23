@@ -178,14 +178,14 @@ Older decisions, reports and specs use the old names. Skills not built yet have 
 | `ease_the_pain` | Set It Down | Ease the Pain |
 | `gather_scars` | Keep Count | Gather Scars |
 | `avenge_scars` | Settle Up | Avenge Scars |
-| `lightning_rod` (not built) | Set a Rod | Lightning Rod |
-| `blow_up_the_rod` (not built) | Overload the Rod | Blow Up the Rod |
-| `stone_golem` (not built) | Rough Shape | Stone Golem |
-| `repair_golem` (not built) | Mend the Cracks | Repair Golem |
-| `call_a_wolf` (not built) | Come to Heel | Call a Wolf |
-| `hunt_together` (not built) | At the Throat | Hunt Together |
-| `raise_the_dead` (not built) | Up You Get | Raise the Dead |
-| `corpse_burst` (not built) | Burst the Bones | Corpse Burst |
+| `lightning_rod` | Set a Rod | Lightning Rod |
+| `blow_up_the_rod` | Overload the Rod | Blow Up the Rod |
+| `stone_golem` | Rough Shape | Stone Golem |
+| `repair_golem` | Mend the Cracks | Repair Golem |
+| `call_a_wolf` | Come to Heel | Call a Wolf |
+| `hunt_together` | At the Throat | Hunt Together |
+| `raise_the_dead` | Up You Get | Raise the Dead |
+| `corpse_burst` | Burst the Bones | Corpse Burst |
 | `rooted` | Rooted | Anchored |
 | `wind_path` | Updraft | Wind Leap |
 | `worksong` | Worksong | Labour Song |

@@ -357,6 +357,7 @@ def _end_exchange(
         _lose(sim, effects.harm_due(sim), effects.HARM, "held harm")  # MP2.S10.
     effects.share(sim, begun)  # What the character's effects just put on a tied foe (MP2.S8).
     dropped += effects.summoned(sim) if not ended else 0
+    dropped += effects.body_strikes(sim) if not ended and not settling else 0  # As the companion holds back.
     if not ended:
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
         effects.gather(sim)  # Low Water (MP.S2).
@@ -579,10 +580,10 @@ def _spends(
     acts: list[effects.Active],
     hits: int,
     plus: int,
-) -> tuple[int, effects.Active | None, list[effects.Spend]]:
+) -> tuple[int, effects.Active | None, effects.Active | None, list[effects.Spend]]:
     """The hits a clean hit does with every other bonus counted, a debt passed on too (MP2.S9), and what it
-    gives up for more: the shell, to a `shed` (MP2.S7), then what an `own` (MP3), a `release` or the stance
-    spends (MP.S1, MP.S2)."""
+    gives up for more: the shell, to a `shed` (MP2.S7), the body, to a `spend_body` (MP2.S11), then what an
+    `own` (MP3), a `release` or the stance spends (MP.S1, MP.S2)."""
     assert state.fight is not None
     mine = skill_affinities(state, data, skill) if skill is not None else []
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
@@ -590,20 +591,22 @@ def _spends(
     base += int(passed[0].params["hits"]) if passed is not None else 0
     shed = effects.shedding(state.fight, acts, base, foe.hits_left)
     thrown = base + (int(shed.params["hits"]) if shed is not None else 0)
+    given = effects.giving_up(state.fight, foe, acts, thrown)
+    if given is not None and not given.params.get("others"):
+        thrown += int(given.params["hits"])
     all_of = own.spending(state.fight, skill, acts, thrown)
     thrown += sum(s.hits for s in all_of)
-    return base, shed, [*all_of, *effects.spending(state.fight, skill, acts, thrown, foe.hits_left)]
+    return base, shed, given, [*all_of, *effects.spending(state.fight, skill, acts, thrown, foe.hits_left)]
 
 
 def would_spend(
     state: GameState, data: GameData, foe: Foe, skill: Skill | None
-) -> tuple[effects.Active | None, list[effects.Spend]]:
+) -> tuple[effects.Active | None, effects.Active | None, list[effects.Spend]]:
     """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
-    _, shed, spends = _spends(state, data, foe, skill, acts, hits, plus)
-    return shed, spends
+    return _spends(state, data, foe, skill, acts, hits, plus)[1:]
 
 
 def would_pull(
@@ -648,8 +651,9 @@ def _attack(
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
+    given: effects.Active | None = None
     if outcome in CLEAN:
-        base, shed, spends = _spends(state, data, foe, skill, acts, hits, plus)
+        base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus)
         passed = effects.passing(state.fight, acts, base)
         if passed is not None:
             melted.append(effects.pass_on(sim, *passed))
@@ -657,6 +661,9 @@ def _attack(
         if shed is not None:
             melted.append(effects.throw_shell(sim, shed))
             plus += int(shed.params["hits"])
+        if given is not None:
+            melted.append(effects.give_up(sim, given))
+            plus += 0 if given.params.get("others") else int(given.params["hits"])
         for s in spends:
             if s.spent:
                 melted.append(effects.spend(sim, s.by, s.kind, s.spent))
@@ -668,6 +675,10 @@ def _attack(
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
     words = [*melted, *tying, _taken(foe.name, hits, left, why)]
+    if given is not None and given.params.get("others"):
+        before = len(sim.events)
+        dropped += effects.burst_body(sim, foe, given)
+        words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
     words += effects.drain(sim, acts, seen, hits)
     if outcome is Outcome.TRIUMPH and spare and not left:
         carried, carry_words = _carry(
@@ -714,7 +725,9 @@ def _attack(
             words.append(_taken(other.name, got, other.hits_left, f" from {a.effect.name}{why_chain}"))
         effects.story_line(sim, skill, acts)
     if outcome in CLEAN and knot is not None:
-        taking = [p["foe"] for t, p in sim.events[begun:] if t == "foe_hit"]
+        taking = [
+            p["foe"] for t, p in sim.events[begun:] if t == "foe_hit" and p.get("source") != effects.BODY
+        ]
         for other in effects.pulled(state.fight, knot, taking):  # No guard helps against it.
             got, _, _ = _land(sim, other, 1, None, {"source": "tie", "tag": knot.name})
             dropped += 1 if got and not other.hits_left else 0
@@ -737,7 +750,8 @@ def _hasten(sim: Simulation, acts: list[effects.Active]) -> tuple[int, list[str]
 
 
 def landed_words(events: Sequence[tuple[str, dict[str, Any]]], foes: dict[str, Foe]) -> list[str]:
-    """What effects that waited did in these events (MP2.S9), and held harm as it came off (MP2.S10)."""
+    """What effects that waited did in these events (MP2.S9), held harm as it came off (MP2.S10), and the
+    body's own strike (MP2.S11)."""
     words = []
     for type_, p in events:
         if type_ == "self_effect_ended" and p.get("landed"):
@@ -746,7 +760,7 @@ def landed_words(events: Sequence[tuple[str, dict[str, Any]]], foes: dict[str, F
             words.append(f"{p['name']} keeps the held harm from bringing the character down.")
         elif p.get("source") == effects.HARM:
             words.append(f"Held harm costs the character {p['amount']} HP.")
-        elif p.get("source") != effects.LATER:
+        elif p.get("source") not in (effects.LATER, effects.BODY):
             continue
         elif type_ == "effect_applied" and p["kind"] == "heal":
             words.append(f"{p['reason']} heals {p['amount']} HP.")
@@ -944,15 +958,20 @@ def resolve_exchange(
         block = 100
         words.append(f"{slip}: the blows slide off.")
     before = len(sim.events)
-    drawn, said = companion.draw(sim, hitters if block < 100 else [])
-    words += said
-    aimed = [f for f in hitters if f not in drawn] if block < 100 else []
+    aimed = list(hitters) if block < 100 else []
     for _ in range(min(state.fight.shades, len(aimed))):  # Each shade takes one blow, the worst first.
         worst = max(aimed, key=lambda f: _blow_percent(sim, f))
         aimed.remove(worst)
         acting = [f for f in acting if f is not worst]
         sim.emit("shade_struck", {"foe": worst.id})
         words.append(f"A shade takes {worst.name}'s blow and is gone.")
+    stopped = state.fight.body is not None and bool(aimed)
+    if stopped:  # Then the body, one blow an exchange, the first in fight order (MP2.S11).
+        first_blow = aimed.pop(0)
+        acting = [f for f in acting if f is not first_blow]
+        words.append(effects.body_takes(sim, first_blow))
+    drawn, said = companion.draw(sim, aimed)  # The companion meets only what is left (D-198, rule 7).
+    words += said
     shares = companion.shared(sim.events[before:])  # Part of a blow meant for the companion (D-181).
     percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
     percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
@@ -982,7 +1001,7 @@ def resolve_exchange(
     elif soaked or held:
         words.append("None of it reaches the character.")
     else:
-        words.append("No blow lands on the character." if drawn else "No blow lands.")
+        words.append("No blow lands on the character." if drawn or stopped else "No blow lands.")
     if act == "turn" and outcome in CLEAN and turned is not None and turned.hits_left:
         words.append(talent_moves.turn_blow(sim, turned))
         dropped += 0 if turned.hits_left else 1
@@ -1004,7 +1023,8 @@ def resolve_exchange(
         and bool(hitters or met)
         and not damage
         and not soaked
-        and not held,  # A shell that took a blow, or harm that is held, is no full stop.
+        and not held
+        and not stopped,  # A shell or a body that took a blow, or harm that is held, is no full stop.
         move == "attack" and bool(dropped) and paying,
     )
     words += effects.share(sim, begun)

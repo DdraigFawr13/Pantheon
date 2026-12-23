@@ -1217,7 +1217,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 pass  # A part comes off: its HP has a line of its own (MP2.S10).
             case "turn_undone":
                 lines.append(f"[bold]{p['tag']}[/bold]")
-            case "count_changed" | "shell_changed" | "tie_changed" | "harm_changed":
+            case "count_changed" | "shell_changed" | "tie_changed" | "harm_changed" | "body_changed":
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
                 lines.append(f"[bold]{p['tag']}[/bold]")
