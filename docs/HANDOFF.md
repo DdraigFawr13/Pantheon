@@ -12,9 +12,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-23 **Old snapshots no longer hide what the events say** (D-196): run `main` read its profession as level 0 and lost one skill use; loading it now gives both back, with no write to the save. `Database.load_state`, tests `tests/storage/test_old_snapshots.py`. Left: the play thread updates to `main` before the run's turn 30, when a wrong snapshot would be saved for good.
 - 2026-12-23 **Narrator suite run on round 2's first features** (D-195): four new scenes (`parley`, `spells`, `oathbell`, `kin`), twelve in all, each played once. 10 of 10 rows pass, 0 judged faults in 42, prompt unchanged. Report, gaps and cost (3.8 million tokens): `docs/playtests/eval-2026-12-23.md`.
 - 2026-12-23 **Old stats in a new run fixed** (D-191, owner's report): the Table page clears the last character when another run comes into view or a new one is being set up. Page only (`docs/play/pantheon-table.html`). Left: the table thread updates to `main` and republishes the page.
-- 2026-12-23 **MF2.S2 Clever and peaceful wins pay merged** (D-189): a new fight move, `settle`. A foe gives in after as many passed rolls as the hits it has left, and pays the XP of beating it; a grudge talked round pays half. `engine/settle.py`, tests `tests/engine/test_settle.py`. Rules 2026.12.80. Left: the table thread updates to `main`, rereads the narrator prompt and the play skill and republishes the page.
 
 ## Next
 
