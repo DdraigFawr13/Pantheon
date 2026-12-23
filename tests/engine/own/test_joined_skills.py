@@ -8,7 +8,9 @@ import pytest
 from pantheon.engine import own, own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition
+from pantheon.engine.own import binding
 from pantheon.engine.own.parts import note
+from pantheon.engine.state import AWAY
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import Skill
 from tests.engine.own.test_shadow import TWO, hidden, the
@@ -33,6 +35,7 @@ FIRST = (
     ),
     *("deadly_frost", "healing_rain", "wall_of_roots", "blood_hunt", "ghost_pack", "cruel_mirror"),
     *("second_dawn", "shadow_ambush", "pin_in_place", "haunting_tune", "spirit_choir", "life_harvest"),
+    "chain_two_foes",
 )
 
 
@@ -369,6 +372,62 @@ def test_life_harvest(force: Any) -> None:
         put(sim, 0, condition, 1)
         done = use(sim, "life_harvest")
         assert struck(done) - lost(done, "f1", "bleeding") == plain + more
+
+
+def test_chain_two_foes(force: Any) -> None:
+    """The hit goes through its own tie; the third foe is left out, and no path means no knot."""
+    force(HIT)
+    sim = facing("chain_two_foes", foes=THREE, hits=20)
+    done = use(sim, "chain_two_foes")
+    assert marks(done) == [("f1", "sundered", 2), ("f2", "sundered", 2)]
+    assert lost(done, "f2", "tie") == 1 and lost(done, "f3", "tie") == 0
+    assert the(sim).tie and the(sim).tie.foes == ["f1", "f2"] and not the(sim).counts.get("knot")
+    force(MISS)
+    sim = facing("chain_two_foes", foes=TWO)
+    assert marks(use(sim, "chain_two_foes")) == [] and the(sim).tie is None
+
+
+def test_chain_two_foes_when_one_falls_or_is_alone(force: Any) -> None:
+    force(HIT)
+    sim = facing("chain_two_foes", foes=TWO, hits=20)
+    the(sim).foes[0].hits_left = 1
+    assert marks(use(sim, "chain_two_foes")) == [("f2", "sundered", 2)]
+    sim = facing("chain_two_foes", hits=20)
+    assert marks(use(sim, "chain_two_foes")) == [("f1", "sundered", 2)] and the(sim).tie is None
+
+
+def test_chain_two_foes_leaves_the_foe_of_an_older_tie(force: Any) -> None:
+    """Its own tie replaces that one. With the other foe out of reach it makes none, so it sunders one."""
+    force(HIT)
+    sim = facing("chain_two_foes", "tie_together", foes=THREE, hits=20)
+    move(armed(sim), move="attack", skill="tie_together", target="f2")
+    assert the(sim).tie and the(sim).tie.foes == ["f2", "f1"]
+    assert marks(use(sim, "chain_two_foes", "f3")) == [("f1", "sundered", 2), ("f3", "sundered", 2)]
+    assert the(sim).tie.foes == ["f3", "f1"]
+    sim = facing("chain_two_foes", "tie_together", foes=TWO, hits=20)
+    move(armed(sim), move="attack", skill="tie_together", target="f1")
+    put(sim, 1, AWAY, 3)
+    assert marks(use(sim, "chain_two_foes")) == [("f1", "sundered", 2)]
+
+
+@pytest.mark.parametrize(("before", "after"), [(0, 2), (1, 2), (2, 3), (3, 3)])
+def test_chain_two_foes_tightens_the_knot(
+    force: Any, monkeypatch: pytest.MonkeyPatch, before: int, after: int
+) -> None:
+    """To 2, or 1 more; the pull of its own hit adds the path's 1 at the end of the turn, turned off here."""
+    force(HIT)
+    sim = facing("tighten_the_knot", "chain_two_foes", foes=TWO, hits=20)
+    sim.emit("count_changed", {"count": "knot", "to": before, "tag": "set by the test"})
+    with monkeypatch.context() as m:
+        m.setattr(binding.Knot, "end", lambda *_: None)
+        use(sim, "chain_two_foes")
+        assert the(sim).counts["knot"] == after
+    sim = facing("tighten_the_knot", "chain_two_foes", foes=TWO, hits=20)
+    use(sim, "chain_two_foes")
+    assert the(sim).counts["knot"] == 3
+    sim = facing("tighten_the_knot", "chain_two_foes", hits=20)
+    use(sim, "chain_two_foes")  # A foe alone is tied to nobody.
+    assert not the(sim).counts.get("knot")
 
 
 PATHS = [(s, t) for s in FIRST for t in DATA.own_things if t.affinity in JOINED[s].affinities]

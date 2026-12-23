@@ -35,6 +35,8 @@ from pantheon.engine.own import (
     mind,
     shadow,
     song,
+    space,
+    spirit,
     stone,
     storm,
     tide,
@@ -85,13 +87,15 @@ RULES: dict[str, Path] = {
     **binding.RULES,
     **song.RULES,
     # MP3.S10: spirit and space
+    **spirit.RULES,
+    **space.RULES,
 }
-SLIPS_NEXT = ("see_blow",)  # What an `own` effect does that lets the next exchange's blows slide off.
+SLIPS = ("see_blow", "step")  # What an `own` effect does that slips blows, this exchange's or the next's.
 CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
-    "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "hidden", "shadow_self", "portal",
-    "thought", "hour", "breath", "beat", "verse", "note", "oath", "momentum",
+    "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "out_of_body", "hidden",
+    "shadow_self", "portal", "far", "thought", "hour", "breath", "beat", "verse", "note", "oath", "momentum",
 )  # fmt: skip
 # A joined skill's rule comes just before the path it is nearest to; one that is not here, with the first.
 JOINED_BEFORE: dict[str, str] = {"haunting_tune": "thought"}
@@ -213,8 +217,8 @@ def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[s
     that slips the next exchange's blows."""
 
     def slip(effect: Effect | None) -> bool:
-        later = effect is not None and effect.kind == "own" and effect.params["does"] in SLIPS_NEXT
-        return later or (effect is not None and effect.kind == "slip")
+        path = effect is not None and effect.kind == "own" and effect.params["does"] in SLIPS
+        return path or (effect is not None and effect.kind == "slip")
 
     def slips(s: Skill) -> bool:
         path = own_paths.path_of(data, s)
@@ -354,9 +358,10 @@ def blow_cut(state: GameState, data: GameData, foe: Foe) -> int:
     return sum(p.blow_cut(state, data, row, foe) for p, row in _paths(state, data))
 
 
-def block(sim: Simulation, percent: int) -> tuple[int, list[str]]:
-    """The exchange's block with what the paths add, 100 at most, and why."""
-    found = [p.block(sim, row) for p, row in _paths(sim.state, sim.rules.data)]
+def block(sim: Simulation, percent: int, act: str = "") -> tuple[int, list[str]]:
+    """The exchange's block with what the paths add, 100 at most, and why. `act` is what the move was."""
+    acts = _acts(sim.state, act)
+    found = [p.block(sim, row, acts) for p, row in _paths(sim.state, sim.rules.data)]
     return min(100, percent + sum(n for n, _ in found)), [w for n, w in found if n]
 
 
@@ -407,6 +412,11 @@ def first_act(state: GameState, data: GameData, move: str, skill: Skill | None) 
     return {"act": act_of(move, skill)} if running(state, data) else {}
 
 
+def _acts(state: GameState, act: str) -> frozenset[str]:
+    """What the exchange's moves were, `act` being the last of them."""
+    return frozenset({act, fight_of(state).first_act} - {""})
+
+
 def scan(sim: Simulation, begun: int) -> Found:
     """Which conditions came off a foe, which foes fell and which skills were used, in the events since
     `begun`. One that fell keeps its conditions until `exchange_ended`, so they can still be read."""
@@ -443,7 +453,7 @@ def end(sim: Simulation, act: str, damage: int, hitters: Sequence[Foe] = (), beg
     state, fight = sim.state, sim.state.fight
     if fight is None or not (up := list(_paths(state, sim.rules.data))):
         return 0
-    acts, up_first = frozenset({act, fight.first_act} - {""}), len(fight.standing)
+    acts, up_first = _acts(state, act), len(fight.standing)
     for p, row in up:
         if state.downed or not fight.standing:
             break

@@ -167,8 +167,9 @@ class Path:
         """A move is done, any move, hit or miss, with a foe standing; the foes have not struck yet."""
         return []
 
-    def block(self, sim: Simulation, row: OwnThing) -> tuple[int, str]:
-        """Percent more that this exchange's block stops, and why."""
+    def block(self, sim: Simulation, row: OwnThing, acts: frozenset[str]) -> tuple[int, str]:
+        """Percent more that this exchange's block stops, and why. `acts` is what its moves were, as in
+        `Turn`."""
         return 0, ""
 
     def slips(self, state: GameState, row: OwnThing) -> str | None:

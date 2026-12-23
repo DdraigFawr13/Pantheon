@@ -440,6 +440,101 @@ def test_storm_song_with_verses(force: Any) -> None:
     assert stock(none, "static") == 1  # No verse held, and still this guard loses none.
 
 
+# Spirit and Space -------------------------------------------------------------------------------------------
+
+
+def test_everywhere_at_once(force: Any) -> None:
+    force(MISS)
+    sim = facing("open_a_portal", "everywhere_at_once", foes=TWO, hits=20)
+    move(armed(sim), move="flee", skill="everywhere_at_once")
+    assert the(sim).extra_move and stock(sim, "portal") == 1
+    sim.state.cooldowns.clear()
+    why = no(sim, "fight_move", move="flee", stat="intellect", skill="everywhere_at_once")
+    assert "second move" in str(why)
+    before = left(sim)
+    done = attack(sim)
+    assert stock(sim, "portal") == 0 and left(sim)[0] == before[0] - 1  # Used in the turn it opened.
+    assert "goes into a portal" in done["result"]["summary"]
+    bare = facing("everywhere_at_once", foes=TWO, hits=20)
+    move(armed(bare), move="flee", skill="everywhere_at_once")
+    assert the(bare).extra_move and stock(bare, "portal") == 0
+
+
+def test_bright_spirits(force: Any) -> None:
+    force(MISS)
+    sim = facing("spirit_circle", "bright_spirits", hits=20)
+    sim.emit("own_changed", {"key": "asks", "to": "aunt"})
+    plain = cast(facing("bright_spirits", hits=20), "bright_spirits")["result"]["block_percent"]
+
+    def turn(**how: Any) -> tuple[int, int, bool]:
+        """What the spirits did: the hits lost, the HP healed, and whether the next one asks."""
+        sim.state.wounds = 30
+        had = left(sim)[0]
+        done = move(armed(sim), **how)
+        assert the(sim).own_words["asks"] in ("aunt", "midwife")
+        return had - left(sim)[0], len(healed(done)), the(sim).own_words["asks"] == "midwife"
+
+    done = cast(facing("spirit_circle", "bright_spirits", hits=20), "bright_spirits")
+    assert done["result"]["block_percent"] == plain  # No spirits stand yet.
+    assert "spirits" not in done["result"]["summary"]
+    assert turn(move="guard", skill="bright_spirits") == (1, 1, False)  # All three, and who asks stays.
+    assert turn(move="attack", target="f1") == (1, 1, False)  # The next turn too, whatever it is.
+    assert turn(move="attack", target="f1") == (0, 0, False)  # No more.
+
+
+def test_bright_spirits_block_as_the_aunt_does_in_both_turns(force: Any) -> None:
+    force(MISS)
+
+    def blocks(*skills: str) -> list[int]:
+        sim = facing("bright_spirits", *skills, hits=20)
+        if skills:
+            sim.emit("own_changed", {"key": "asks", "to": "soldier"})
+        found = [cast(sim, "bright_spirits")]
+        found += [move(armed(sim), move="guard") for _ in range(2)]
+        return [d["result"]["block_percent"] for d in found]
+
+    more = next(t for t in DATA.own_things if t.id == "wishes").params["block"]
+    with_them, without = blocks("spirit_circle"), blocks()
+    assert with_them == [min(100, without[0] + more), min(100, without[1] + more), without[2]]
+
+
+@pytest.mark.parametrize("path", [(), ("push_far",)])
+def test_endless_hallway(force: Any, path: tuple[str, ...]) -> None:
+    """It runs the same whether or not Near and far is carried."""
+    force(HIT)
+    sim = facing("endless_hallway", *path, foes=TWO, hits=20)
+    done = attack(sim, "endless_hallway")
+    foe = the(sim).foes[0]
+    assert struck(done) == 1 and foe.far and marks(done) == []
+    assert own.foe_marks(sim.state, DATA, foe) == {"far": 1}
+    sim.state.cooldowns.clear()
+    why = no(sim, "fight_move", move="attack", target="f2", stat="intellect", skill="endless_hallway")
+    assert "is far off already" in str(why)
+    done = move(armed(sim), move="guard")
+    assert not foe.far and marks(done) == [("f1", "confused", 2)]
+    assert foe.conditions["confused"] == 2
+    assert marks(move(armed(sim), move="guard")) == []  # Once.
+
+
+def test_an_endless_hallway_ends_when_the_foe_is_pulled_near(force: Any) -> None:
+    force(HIT)
+    sim = facing("endless_hallway", "push_far", "pull_near", foes=TWO, hits=20)
+    attack(sim, "endless_hallway")
+    done = attack(sim, "pull_near")
+    assert not the(sim).foes[0].far and ("f1", "confused", 2) in marks(done)
+
+
+def test_an_endless_hallway_does_not_lock_a_foe(force: Any) -> None:
+    force(HIT)
+    sim = facing("endless_hallway", hits=20)
+    foe = the(sim).foes[0]
+    attack(sim, "endless_hallway")
+    move(armed(again(sim)), move="guard")
+    done = attack(again(sim), "endless_hallway")
+    assert struck(done) == 1 and not foe.far and "so soon" in done["result"]["summary"]
+    assert marks(done) == []  # It walked nowhere.
+
+
 # All of them ------------------------------------------------------------------------------------------------
 
 

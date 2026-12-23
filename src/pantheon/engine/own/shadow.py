@@ -106,7 +106,7 @@ class ShadowSelf(Path):
             mark(sim, SWAPPED)
         return []
 
-    def block(self, sim: Simulation, row: OwnThing) -> tuple[int, str]:
+    def block(self, sim: Simulation, row: OwnThing, acts: frozenset[str]) -> tuple[int, str]:
         if fight_of(sim.state).own_words.get(COPIES) != "guard":
             return 0, ""
         return row.params["block"], f"The character's shadow guards too: {row.params['block']} percent more."

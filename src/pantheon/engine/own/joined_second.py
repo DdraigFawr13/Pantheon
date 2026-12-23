@@ -15,6 +15,8 @@ from pantheon.engine.own.joined import Joined
 from pantheon.engine.own.light import LIT
 from pantheon.engine.own.parts import (
     Blow,
+    Found,
+    Later,
     Turn,
     burn,
     doing,
@@ -28,6 +30,8 @@ from pantheon.engine.own.parts import (
     running,
 )
 from pantheon.engine.own.shadow import HIDDEN
+from pantheon.engine.own.space import come_nearer, far_marks, open_portal, put_far
+from pantheon.engine.own.spirit import ASKS, BRIGHT
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
@@ -35,6 +39,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 UP = "fallen_up"  # A fallen foe stands in front of the character, by Wake the Fallen.
 ASHES = "ashes"  # Rise from the Ashes: `WAITING` once cast, `RISEN` once it has brought the character back.
 WAITING, RISEN = 1, 2
+WALKS = "walks"  # On a foe in the Endless Hallway, until it is near again.
 BLOOD = "blood_sworn"  # The last exchange that Swear in Blood covers.
 
 
@@ -89,6 +94,59 @@ class SwearInBlood(Joined):
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         left = fight_of(state).own.get(BLOOD, 0) - fight_of(state).exchange + 1
         return [f"{row.name}: {left} turn{'s' if left > 1 else ''}"] if left > 0 else []
+
+
+class EverywhereAtOnce(Joined):
+    """The second move is a plain `extra_move`; the portal opens where the character was."""
+
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        return "you are already on your second move" if fight_of(state).extra_move else None
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        portal = running(sim.state, sim.rules.data).get("portal")
+        return open_portal(sim, portal, at_once=True) if portal is not None else []
+
+
+class BrightSpirits(Joined):
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        """Spirits that ask then has all three help (`spirit.Wishes`), if they stand."""
+        fight = fight_of(sim.state)
+        if "wishes" not in running(sim.state, sim.rules.data) or ASKS not in fight.own_words:
+            return []
+        turns = row.params["exchanges"]
+        note(sim, BRIGHT, fight.exchange + turns - 1, tag=f"{row.name}: all three help, {turns} turns")
+        return ["All three spirits shine, and help whatever the character does."]
+
+
+class EndlessHallway(Joined):
+    """It works without Near and far, so while that path does not run it brings its foe back itself."""
+
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        far = next((f for f in fight_of(state).standing if f.far), None)
+        return f"{far.name} is far off already" if far is not None else None
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if not blow.foe.hits_left:
+            return []
+        words = put_far(sim, blow.foe, row.params["turns"])
+        if blow.foe.far:
+            note(sim, WALKS, 1, blow.foe)
+        return words
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        if "far" not in running(sim.state, sim.rules.data):
+            come_nearer(sim)
+
+    def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
+        """Whoever walked it and is near again, however that came, is confused."""
+        back = [f for f in fight_of(sim.state).standing if f.own.get(WALKS) and not f.far]
+        for foe in back:
+            note(sim, WALKS, None, foe)
+        turns = row.params["exchanges"]
+        return [Later(f, "confused", turns, f"{row.name}: confused ({turns})") for f in back]
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        return far_marks(foe)
 
 
 class LifeForLife(Joined):
@@ -171,6 +229,9 @@ RULES: dict[str, Joined] = {
     "ice_lens": IceLens(),
     "sworn_truth": SwornTruth(),
     "swear_in_blood": SwearInBlood(),
+    "everywhere_at_once": EverywhereAtOnce(),
+    "bright_spirits": BrightSpirits(),
+    "endless_hallway": EndlessHallway(),
     "life_for_life": LifeForLife(),
     "waking_nightmare": WakingNightmare(),
     "wake_the_fallen": WakeTheFallen(),

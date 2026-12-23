@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from kit_base import Kit, Move, first, heavy, hit, plain, step
 
-from own_kits import beast, flame, growth, iron, shadow, storm
+from own_kits import beast, flame, growth, iron, shadow, space, spirit, storm
 from pantheon.engine.own.binding import tied_foes
 from pantheon.engine.own.frost import is_cold
 from pantheon.engine.state import Foe
@@ -158,6 +158,24 @@ def _singing(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [*chorus, *([hit(sim, stat, note)] if sings else []), *found]
 
 
+def _twice(sim: Simulation, mode: str) -> bool:
+    """Whenever it is ready, as the first of two moves."""
+    assert sim.state.fight is not None
+    return not sim.state.fight.extra_move and mode != "defend"
+
+
+def _with_them(sim: Simulation, mode: str) -> bool:
+    """For a heavy blow, once the spirits stand."""
+    assert sim.state.fight is not None
+    return _danger(sim, mode) and "asks" in sim.state.fight.own_words
+
+
+def _walking(sim: Simulation, mode: str) -> bool:
+    """As Waking Nightmare, while no foe is far."""
+    assert sim.state.fight is not None
+    return _frightening(sim, mode) and not any(f.far for f in sim.state.fight.standing)
+
+
 def _metal_rooted(sim: Simulation, stat: str, mode: str) -> list[Move]:
     """Both paths Iron Mountain is for: Metal you forge, and Waiting Strike at once after a guard."""
     fight = sim.state.fight
@@ -184,6 +202,7 @@ def _forged(sim: Simulation, mode: str) -> bool:
 
 FIRE, SEED = _named(flame.KITS, "A fire you feed"), _named(growth.KITS, "A seed that doubles")
 DARK, STATIC = _named(shadow.KITS, "Hidden"), _named(storm.KITS, "Charge")
+DOORS, ASKING = _named(space.KITS, "Portals"), _named(spirit.KITS, "Spirits that ask")
 WILD, METAL = _named(beast.KITS, "Frenzy"), _named(iron.KITS, "Metal you forge")
 COLD = Kit("Light on the cold", "light", ("glare", "reveal_attack", "deep_chill", "cold_wave"), _chilling,
     "Cold Wave on several foes, Deep Chill to open on one with three hits or more, Glare on the rest, and "
@@ -222,6 +241,13 @@ KITS = (
         _adding(plain("blood_lash", "thick_blood"), "swear_in_blood", _danger),
         "Swear in Blood for a heavy blow, then as Blood today",
         without="Blood today", stat="vigor", path=True),
+    _to(DOORS, "Everywhere at Once", "everywhere_at_once", _twice, "Everywhere at Once whenever it is ready"),
+    _to(ASKING, "Bright Spirits", "bright_spirits", _with_them,
+        "Bright Spirits for a heavy blow", point=("sustain",)),
+    Kit("Endless Hallway", "mind", ("dread_word", "foreseen_blow", "endless_hallway"),
+        _adding(plain("dread_word", "foreseen_blow"), "endless_hallway", _walking),
+        "Endless Hallway on a foe that needs more than a hit or shows a heavy blow, then as Mind today",
+        without="Mind today", path=True, point=("control",)),
     Kit("Life for Life", "life", ("lifesear", "hearthward", "life_for_life"),
         _adding(plain("lifesear", "hearthward"), "life_for_life", _attack),
         "Life for Life whenever it is ready, then as Life today",

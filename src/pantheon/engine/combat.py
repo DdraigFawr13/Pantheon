@@ -959,6 +959,7 @@ def resolve_exchange(
     if skill is not None and outcome is not None and move != "attack" and ended is None:  # MP3.
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
+        hitters = [f for f in hitters if not f.far]  # One just pushed far off strikes at nothing.
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
@@ -997,7 +998,7 @@ def resolve_exchange(
         dropped += 0 if foe.hits_left else 1
         words.append(f"{name}: {foe.name}'s blow lands on nothing. {_taken(foe.name, lost, foe.hits_left)}")
     if ended is None:
-        block, said = own.block(sim, block)  # MP3.
+        block, said = own.block(sim, block, own.act_of(move, skill))  # MP3.
         words += said if hitters else []
     slip = effects.slipping(state.fight) or own.slipping(state, sim.rules.data)
     if slip and hitters:
