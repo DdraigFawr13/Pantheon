@@ -191,6 +191,41 @@
   text: "Healing past full health isn't lost. A turn in which your skill heals more than you need adds 1, up to 3, and each softens blows while you hold it."
   meets: "At full health, every heartbeat spills over."
 # MP3.S7: Light, Mind
+- id: weak_spot
+  affinity: light
+  order: 1
+  name: What the Light Shows
+  skills: [reveal_weakness, reveal_attack]
+  offer: [reveal_attack]
+  params: {hits: 1}   # hits: more on the clean hit that uses a weak spot.
+  text: "What you do decides what you see. A clean Light hit shows the foe's weak spot: your next clean hit on it, of any kind, does 1 extra and uses it up. That hit shows no new one."
+- id: colours
+  affinity: light
+  order: 2
+  name: Coloured Light
+  skills: [every_colour, white_light]
+  offer: [white_light]
+  second_affinity: true
+  params: {hits: 1, heal: 3, most: 3}   # hits: more on a coloured hit. heal: percent, what Life's colour does. most: colours kept.
+  text: "Light takes the colour of what it passes through. A Light skill right after a skill of another affinity does 1 extra hit and leaves that affinity's mark; after a Life skill it heals you 3 % instead."
+  meets: "A hit on a weak spot leaves the last colour on every foe."
+- id: thought
+  affinity: mind
+  order: 1
+  name: A Thought That Grows
+  skills: [plant_thought, spread_thought]
+  offer: [plant_thought, spread_thought]
+  params: {turns: 3, hits: 1, hold: 2}   # turns: ends until it breaks the foe, this one's counted; hold the same way.
+  text: "You plant a thought in a foe and wait. Two turns later the foe breaks: it loses 1 hit and can't strike back next turn."
+- id: foretold
+  affinity: mind
+  order: 2
+  name: A Step Ahead
+  skills: [predict_a_blow, predict_a_guard]
+  offer: [predict_a_blow, predict_a_guard]
+  params: {hits: 1}   # hits: more on the next clean hit after a right guess.
+  text: "You say what a foe will do next. If you are right, it fails, and your next clean hit does 1 extra. If you are wrong, nothing happens."
+  meets: "When you are right, a thought in that foe comes due that turn."
 # MP3.S8: Death, Blood
 - id: breath
   affinity: death

@@ -403,7 +403,7 @@ def overdrive_cost(state: GameState, data: GameData, skill: Skill | None) -> int
 
 def facts(data: GameData, foe: Foe, fight: Fight | None) -> Facts:
     intent = next(i for i in data.combat.intents if i.id == foe.intent)
-    blocked = any(
+    blocked = foe.foiled or any(
         left > 0 and (c := data.condition_of(n)) is not None and c.effect in ("no_blow", "no_guard")
         for n, left in foe.conditions.items()
     )
@@ -412,7 +412,9 @@ def facts(data: GameData, foe: Foe, fight: Fight | None) -> Facts:
         bool(intent.guards) and not blocked,
         foe.affinity,
         {n: left for n, left in foe.conditions.items() if left > 0},
-        intent.id if intent.damage_percent and not has_effect(data, foe, "no_blow") else None,
+        intent.id
+        if intent.damage_percent and not foe.foiled and not has_effect(data, foe, "no_blow")
+        else None,
         foe.id in [f.id for f in tied(fight)],
         fight.body.effect if fight is not None and fight.body is not None else None,
     )

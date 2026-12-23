@@ -28,6 +28,8 @@ from pantheon.engine.own import (
     growth,
     iron,
     life,
+    light,
+    mind,
     shadow,
     stone,
     storm,
@@ -49,7 +51,7 @@ from pantheon.engine.own.parts import (
 )
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.world.schemas import GameData, OwnThing, Skill
+from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
 __all__ = ["RULES", "SOURCE", "Blow", "met", "running"]
 
@@ -69,12 +71,15 @@ RULES: dict[str, Path] = {
     **beast.RULES,
     **life.RULES,
     # MP3.S7: light and mind
+    **light.RULES,
+    **mind.RULES,
     # MP3.S8: death and blood
     **death.RULES,
     **blood.RULES,
     # MP3.S9: binding and song
     # MP3.S10: spirit and space
 }
+SLIPS_NEXT = ("see_blow",)  # What an `own` effect does that lets the next exchange's blows slide off.
 CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
@@ -178,12 +183,17 @@ def check(
 
 
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
-    """The path skills that wait with this one: those that slip share one wait (the spec, "Terms")."""
+    """The path skills that wait with this one: those that slip share one wait (the spec, "Terms"), also one
+    that slips the next exchange's blows."""
+
+    def slip(effect: Effect | None) -> bool:
+        later = effect is not None and effect.kind == "own" and effect.params["does"] in SLIPS_NEXT
+        return later or (effect is not None and effect.kind == "slip")
 
     def slips(s: Skill) -> bool:
         path = own_paths.path_of(data, s)
         fresh = path is not None and s.id not in path.older
-        return fresh and any((e := data.effect_of(i)) is not None and e.kind == "slip" for i in s.effects)
+        return fresh and any(slip(data.effect_of(i)) for i in s.effects)
 
     if skill is None or not affinity_on(state) or not slips(skill):
         return []
@@ -422,9 +432,13 @@ def after_tick(sim: Simulation, begun: int) -> list[Later]:
 
 
 def land(sim: Simulation, later: Sequence[Later]) -> None:
+    """The exchange is closed and the fight goes on: what `after_tick` left goes on the foes, and each path
+    sees what they show next."""
     for x in later:
         if x.foe.hits_left:
             put(sim, x.foe, x.condition, x.exchanges, x.tag)
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.drawn(sim, row)
 
 
 def won(sim: Simulation) -> None:

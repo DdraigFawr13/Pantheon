@@ -259,6 +259,8 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("firm", "waited"),  # Stone
     *("enrage", "devour", "bite"),  # Beast
     *("steady", "surge", "fill", "spill"),  # Life
+    *("reveal", "see_blow", "every_colour", "white"),  # Light
+    *("plant_thought", "spread_thought", "predict"),  # Mind
     *("inhale", "exhale", "hour", "hasten"),  # Death
     *("lend", "collect", "cut", "brink"),  # Blood
 )
