@@ -29,5 +29,6 @@ beat: {name: Heartbeats, one: heartbeat, max: 3}
 overflow: {name: Life past full, one: life past full, max: 3}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
+breath: {name: Breaths, one: breath, max: 3}
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space

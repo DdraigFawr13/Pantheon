@@ -271,8 +271,13 @@ def lose(sim: Simulation, foe: Foe, hits: int, tag: str) -> None:
 def heal(sim: Simulation, percent: int, name: str, skill: bool = False) -> int:
     """A path heals a percent of max HP, never past full and never against a stance. Returns the HP. `skill`:
     a skill of the character's did it, not the path's rule."""
+    return mend(sim, -(-sim.state.max_hp * percent // 100), name, skill)
+
+
+def mend(sim: Simulation, amount: int, name: str, skill: bool = False) -> int:
+    """The same for an amount of HP."""
     state = sim.state
-    asked = -(-state.max_hp * percent // 100) if state.hp > 0 else 0
+    asked = amount if state.hp > 0 else 0
     healed = min(asked, state.mendable)
     if healed > 0:
         sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})
@@ -293,12 +298,13 @@ def can_heal(state: GameState) -> bool:
     return state.hp > 0 and not any(e.left > 0 and e.params.get("no_heal") for e in up)
 
 
-def burn(sim: Simulation, percent: int, name: str) -> None:
-    """A path costs the character a percent of max HP, never the last of it."""
+def burn(sim: Simulation, percent: int, name: str) -> int:
+    """A path costs the character a percent of max HP, never the last of it. Returns the HP."""
     state = sim.state
     amount = min(-(-state.max_hp * percent // 100), state.hp - 1)
     if amount > 0:
         sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": SOURCE, "reason": name})
+    return max(0, amount)
 
 
 def stops(data: GameData, condition: str) -> bool:

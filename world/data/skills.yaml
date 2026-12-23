@@ -1101,5 +1101,14 @@
 - {id: spill_over, name: Spill Over, affinity: life, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: fill_to_the_brim, fx: "Hit; spends all the life you hold past full, +1 hit for each", effects: [own_spill_over]}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
+- {id: dying_breath, name: Dying Breath, affinity: death, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit; the foe withers, 3 turns", effects: [own_dying_breath]}
+- {id: inhale, name: Inhale, affinity: death, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard; spends all your breaths, heal 7 % for each", effects: [own_inhale]}
+- {id: exhale, name: Exhale, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends breaths, +1 hit for each", effects: [own_exhale]}
+- {id: set_the_hour, name: Set the Hour, affinity: death, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and set the foe's hour, 4 turns away: when it comes, the foe loses 3", effects: [own_set_the_hour]}
+- {id: hasten_the_hour, name: Hasten the Hour, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, needs: set_the_hour, fx: "Hit, and bring the foe's hour 2 closer instead of 1", effects: [own_hasten_the_hour]}
+- {id: blood_debt, name: Blood Debt, affinity: blood, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "Guard; pay 8 % HP, which you are owed: +20 attack, 3 turns", effects: [own_blood_debt, own_blood_debt_2]}
+- {id: collect_debt, name: Collect Debt, affinity: blood, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, needs: blood_debt, fx: "Hit; a bleeding foe pays back all you are owed, any other foe half", effects: [own_collect_debt]}
+- {id: cut_deep, name: Cut Deep, affinity: blood, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Pay 8 % HP: hit, +1 hit", effects: [own_cut_deep]}
+- {id: hold_the_edge, name: Hold the Edge, affinity: blood, form: guard, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Guard; for 2 turns no blow takes you under 10 % HP", effects: [own_hold_the_edge]}
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space

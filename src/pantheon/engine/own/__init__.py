@@ -19,7 +19,21 @@ from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.own import beast, flame, frost, growth, iron, life, shadow, stone, storm, tide, wind
+from pantheon.engine.own import (
+    beast,
+    blood,
+    death,
+    flame,
+    frost,
+    growth,
+    iron,
+    life,
+    shadow,
+    stone,
+    storm,
+    tide,
+    wind,
+)
 from pantheon.engine.own.parts import (
     SOURCE,
     Blow,
@@ -56,6 +70,8 @@ RULES: dict[str, Path] = {
     **life.RULES,
     # MP3.S7: light and mind
     # MP3.S8: death and blood
+    **death.RULES,
+    **blood.RULES,
     # MP3.S9: binding and song
     # MP3.S10: spirit and space
 }
@@ -63,7 +79,7 @@ CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
     "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "hidden", "shadow_self", "portal",
-    "thought", "hour", "beat", "verse", "note", "oath", "momentum",
+    "thought", "hour", "breath", "beat", "verse", "note", "oath", "momentum",
 )  # fmt: skip
 
 
