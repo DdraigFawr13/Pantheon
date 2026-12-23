@@ -90,9 +90,9 @@
 "talent_offered",
 {
 "options": [
-"spite",
+"second_thoughts",
 "lucky_pockets",
-"practised_form"
+"second_wind"
 ],
 "draw": 1
 }
@@ -477,9 +477,9 @@
 "talent_offered",
 {
 "options": [
-"spite",
+"second_thoughts",
 "lucky_pockets",
-"practised_form"
+"second_wind"
 ],
 "draw": 1
 }
