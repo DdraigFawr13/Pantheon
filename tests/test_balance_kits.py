@@ -56,7 +56,7 @@ PUSHED = {
     "storm": "First Strike, Common",
     "stone": "Statue-maker",
     "iron": "Lodestone, Common",
-    "growth": "Barkwarden",
+    "growth": "Seed-sower, Common",
     "beast": "Many-shapes",
     "light": "Judge, Common",
     "life": "Brimming",
@@ -65,7 +65,7 @@ PUSHED = {
     "mind": "Illusionist, Common",
     "song": "Lullabist, Common",
     "binding": "Jinx-layer, Common",
-    "space": "Blink-fighter, Common",
+    "space": "Exiler",
     "blood": "Blood-payer",
 }
 

@@ -76,7 +76,7 @@ def spending(fight: Fight, skill: Skill | None, acts: list[Active], base: int) -
 
 
 def after_hit(sim: Simulation, acts: list[Active], spends: list[Spend]) -> list[str]:
-    """Once a clean hit has landed: what spending the whole count puts on every foe still standing."""
+    """Once a clean hit has landed: what spending the whole count puts on every foe still within reach."""
     fight = sim.state.fight
     assert fight is not None
     spent = {s.kind for s in spends if s.spent}
@@ -86,7 +86,7 @@ def after_hit(sim: Simulation, acts: list[Active], spends: list[Spend]) -> list[
             continue
         name, turns = str(a.params["condition"]), int(a.params["exchanges"])
         said = f"{a.effect.name}: {name} ({turns})"
-        words += [apply_condition(sim, foe, name, turns, tag=said) or "" for foe in fight.standing]
+        words += [apply_condition(sim, foe, name, turns, tag=said) or "" for foe in fight.reachable]
     return words
 
 
