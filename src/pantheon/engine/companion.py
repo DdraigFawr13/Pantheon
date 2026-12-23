@@ -437,7 +437,7 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
                 "reason": f"{ally.name} tends you",
             },
         )
-    foe = next((f for f in fight.standing if f.id == target), next(iter(fight.standing), None))
+    foe = next((f for f in fight.reachable if f.id == target), next(iter(fight.reachable), None))
     if foe is None or not rule.hit or not strike:
         return
     bonus = ally.hit_bonus + (ally.steady if ally.steady_left else 0)

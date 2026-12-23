@@ -190,6 +190,8 @@ class Condition(_Strict):
     check_bonus: int = Field(default=0, ge=0)  # Added to checks against the foe while it lasts (D-102).
     ends_on_hit: bool = False  # Ends when the foe takes a hit (`lulled`; D-102).
     verb: str = ""  # What a `lose_hit` foe does as it costs a hit: "burns" (MP.S2).
+    then: str | None = None  # The condition it leaves on the foe as it runs out (`away`; MP2.S9).
+    then_exchanges: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def _a_lost_hit_has_a_verb(self) -> Condition:
@@ -231,8 +233,13 @@ EffectKind = Literal[
     "answer",
     "foresee",
     "tie",
+    "later",
+    "hasten",
+    "pass_debt",
+    "away",
 ]
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied")
+LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
 
 

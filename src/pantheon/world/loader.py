@@ -21,6 +21,7 @@ from pantheon.world.schemas import (
     ACTS,
     ANY_PURPOSE,
     EFFECT_WHEN,
+    LATER_DOES,
     TIE_SHARES,
     FORMS,
     PRICES,
@@ -550,7 +551,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
         if effect.kind in ("charge", "release") and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
-        problems += _answer_problems(data, effect)
+        problems += _answer_problems(data, effect) + _later_problems(effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -643,6 +644,27 @@ def _answer_problems(data: GameData, effect: Effect) -> list[str]:
             problems.append(f"effect {effect.id}: a tie holds 2 foes or more")
         if n.get("shares") not in TIE_SHARES:
             problems.append(f"effect {effect.id}: a tie shares one of {list(TIE_SHARES)}")
+    return problems
+
+
+def _later_problems(effect: Effect) -> list[str]:
+    """A `later` waits 1 turn or more for something of 1 or more, and one that grows has a most above it; a
+    `pass_debt` adds 1 hit or more; an `away` lasts 1 exchange or more (MP2.S9, D-198)."""
+    n, problems = effect.params, []
+    if effect.kind == "later":
+        if n.get("does") not in LATER_DOES:
+            problems.append(f"effect {effect.id}: a later does one of {list(LATER_DOES)}")
+        if not _at_least(n.get("turns"), 1) or not _at_least(n.get("amount"), 1):
+            problems.append(f"effect {effect.id}: a later waits 1 turn or more for an amount of 1 or more")
+        grows, most, amount = n.get("per_guard"), n.get("to"), n.get("amount")
+        if grows is not None and not (
+            _at_least(grows, 1) and isinstance(most, int) and isinstance(amount, int) and most > amount
+        ):
+            problems.append(f"effect {effect.id}: a later that grows has a most above its amount")
+    if effect.kind == "pass_debt" and not _at_least(n.get("hits"), 1):
+        problems.append(f"effect {effect.id}: a pass_debt adds 1 hit or more")
+    if effect.kind == "away" and not _at_least(n.get("exchanges"), 1):
+        problems.append(f"effect {effect.id}: an away lasts 1 exchange or more")
     return problems
 
 

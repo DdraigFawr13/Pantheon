@@ -292,6 +292,9 @@ class Injury(BaseModel):
     reason: str = ""
 
 
+AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
+
+
 class Foe(BaseModel):
     id: str
     name: str
@@ -310,6 +313,11 @@ class Foe(BaseModel):
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
+
+    @property
+    def away(self) -> bool:
+        """Out of the world for now (MP2.S9): it neither strikes nor can be reached."""
+        return self.conditions.get(AWAY, 0) > 0
 
 
 class Grudge(BaseModel):
@@ -547,6 +555,11 @@ class Fight(BaseModel):
     @property
     def standing(self) -> list[Foe]:
         return [f for f in self.foes if f.hits_left > 0]
+
+    @property
+    def reachable(self) -> list[Foe]:
+        """The standing foes something can be done to: not one that is out of the world (MP2.S9)."""
+        return [f for f in self.standing if not f.away]
 
 
 class FightDeeds(BaseModel):

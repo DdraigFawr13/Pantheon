@@ -27,3 +27,6 @@
 - {id: drowning, name: drowning, effect: lose_hit, verb: drowns}
 # MP2.S1 (D-198): Wind takes the breath; the numbers `poisoned` has.
 - {id: winded, name: winded, effect: weakened, blow_cut: 10, check_bonus: 10}
+# MP2.S9 (D-198): out of the world. It neither strikes nor can be reached, burning costs it no hit, and it comes back prone:
+# `then` is the condition it leaves as it runs out, for `then_exchanges`. Only a Bind with an `away` puts it on.
+- {id: away, name: away, effect: no_blow, then: prone, then_exchanges: 2}

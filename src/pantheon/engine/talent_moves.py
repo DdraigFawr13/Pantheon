@@ -109,9 +109,9 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
             raise Rejected(f"{name} takes no weave")
         _check_turned(state, data, args, act, skill, name)
     if act in AIMED:
-        foe = next((f for f in state.fight.standing if f.id == aimed_at(args)), None)
+        foe = next((f for f in state.fight.reachable if f.id == aimed_at(args)), None)
         if foe is None:
-            raise Rejected(f"talent_target must be one of {[f.id for f in state.fight.standing]}")
+            raise Rejected(f"talent_target must be one of {[f.id for f in state.fight.reachable]}")
         if act == "cow" and foe.intent == _guard_intent(data):
             raise Rejected(f"{foe.name} is already on its guard")
 
@@ -192,7 +192,7 @@ def own_effect(sim: Simulation, skill: Skill, outcome: Outcome, hitters: list[Fo
     acts = effects.active(state, data, skill)
     if skill.form in GUARDS:
         return effects.on_cast(sim, skill, outcome, acts, hitters, True)[0]
-    foe = max(hitters or state.fight.standing, key=lambda f: _shown_blow(data, f), default=None)
+    foe = max(hitters or state.fight.reachable, key=lambda f: _shown_blow(data, f), default=None)
     if foe is None or not foe.hits_left:
         return []
     said = effects.tie_first(sim, foe, acts)
@@ -231,7 +231,7 @@ def jumps(sim: Simulation) -> list[tuple[Foe, str]]:
         for f in state.fight.foes
         if not f.hits_left and not f.settled and f.conditions.get(condition, 0) > 0
     ]
-    free = [f for f in state.fight.standing if not f.conditions.get(condition)]
+    free = [f for f in state.fight.reachable if not f.conditions.get(condition)]
     return [(foe, condition) for _, foe in zip(fallen, free, strict=False)]
 
 
@@ -289,11 +289,11 @@ def wild(sim: Simulation, skill: Skill, outcome: Outcome, target: str | None) ->
     fight = state.fight
     if talents.kind(state, data) != "wild" or outcome not in CLEAN or not _spell(skill):
         return 0, ""
-    if fight is None or not fight.standing or data.talents is None:
+    if fight is None or not fight.reachable or data.talents is None:
         return 0, ""
     rows = data.talents.wild
     row = rows[sim.rng.roll("combat", len(rows)) - 1]
-    foe = next((f for f in fight.standing if f.id != target), fight.standing[0])
+    foe = next((f for f in fight.reachable if f.id != target), fight.reachable[0])
     name = talents.label(state, data)
     sim.emit("wild_rolled", {"name": name, "row": row.id, "text": row.text, "bad": row.bad})
     dropped, tail = 0, ""

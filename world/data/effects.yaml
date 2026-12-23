@@ -742,3 +742,19 @@
 - {id: own_blood_link, affinity: blood, name: Blood Link, kind: tie, params: {foes: 2, shares: bleeding}, grows: {}}
 - {id: own_blood_link_2, affinity: blood, name: Blood Link, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
 - {id: own_strike_the_link, affinity: blood, name: Strike the Link, kind: extra_hit, params: {hits: 1, when: {target_tied: true}}, grows: {}}
+# MP2.S9 (D-198): now or later. A `later` waits, one for each skill, and lands at the end of the exchange `turns` after its
+# own: `does` hits (on the first foe, or `all`), heal or pay (percent of max HP); `per_guard` adds hits for each guard until
+# then, up to `to`. A `hasten` lands every waiting hit and heal now, a `pass_debt` ends a waiting `pay` for its `hits`, and an
+# `away` takes the place of a Bind's hold.
+- {id: own_delayed_blast, affinity: flame, name: Delayed Blast, kind: later, params: {turns: 2, does: hits, amount: 3}, grows: {}}
+- {id: own_detonate, affinity: flame, name: Detonate, kind: hasten, params: {}, grows: {}}
+- {id: own_start_a_rockslide, affinity: stone, name: Rockslide, kind: later, params: {turns: 3, does: hits, amount: 1, per_guard: 1, to: 4}, grows: {}}
+- {id: own_avalanche, affinity: stone, name: Avalanche, kind: later, params: {turns: 3, does: hits, amount: 2, all: 1}, grows: {}}
+- {id: own_healing_seed, affinity: growth, name: Healing Seed, kind: later, params: {turns: 3, does: heal, amount: 15}, grows: {}}
+- {id: own_early_harvest, affinity: growth, name: Early Harvest, kind: hasten, params: {}, grows: {}}
+- {id: own_early_harvest_2, affinity: growth, name: Early Harvest, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {}}
+- {id: own_borrow_strength, affinity: binding, name: Borrow Strength, kind: bonus, params: {stat: attack, amount: 25, exchanges: 4}, grows: {}}
+- {id: own_borrow_strength_2, affinity: binding, name: Borrow Strength, kind: later, params: {turns: 3, does: pay, amount: 10}, grows: {}}
+- {id: own_pass_the_debt, affinity: binding, name: Pass the Debt, kind: pass_debt, params: {hits: 2}, grows: {}}
+- {id: own_exile, affinity: space, name: Exile, kind: away, params: {exchanges: 2}, grows: {}}
+- {id: own_strike_the_fallen, affinity: space, name: Strike the Fallen, kind: extra_hit, params: {hits: 1, when: {target_has: prone}}, grows: {}}

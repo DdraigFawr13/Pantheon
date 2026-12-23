@@ -103,6 +103,9 @@ MP = {
     # MP2.S8 (D-198): answering a move, and ties.
     "interrupt", "counter_shock", "heavy_parry", "perfect_parry", "read_the_guard", "think_ahead",
     "tie_together", "tie_them_all", "link_minds", "link_all_minds", "blood_link", "strike_the_link",
+    # MP2.S9 (D-198): now or later.
+    "delayed_blast", "detonate", "start_a_rockslide", "avalanche", "healing_seed", "early_harvest",
+    "borrow_strength", "pass_the_debt", "exile", "strike_the_fallen",
 }  # fmt: skip
 
 # D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.

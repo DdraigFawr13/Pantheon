@@ -1202,6 +1202,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"Woven: {' + '.join([woven, *changes])}.")
             case "form_applied" if _form_line(p, skills):
                 lines.append(_form_line(p, skills) or "")
+            case "condition_applied" if p.get("back"):  # A foe that was away (MP2.S9).
+                lines.append(p["tag"])
             case "condition_applied" if p.get(
                 "tag"
             ):  # A signature's words (D-102): "Burn (1) on the bandit".
@@ -1212,7 +1214,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['tag']}[/bold]")
             case "count_changed" | "shell_changed" | "tie_changed":
                 lines.append(p["tag"])
-            case "self_effect_ended" if p.get("stance"):  # "The Bear leaves you" (MP.S2).
+            case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
                 lines.append(f"[bold]{p['tag']}[/bold]")
             case "self_effect_ended":
                 lines.append(f"[bold]{p['tag']}[/bold]: spent")

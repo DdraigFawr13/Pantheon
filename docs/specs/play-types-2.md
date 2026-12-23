@@ -359,13 +359,13 @@ The skills. "Shell", "waiting", "tied", "body" and "ground" are the rules below.
 | S8 | Mind: Hive | Link All Minds | bolt | U | 2 | Ties up to 3 foes the same way; the foe is shaken, 2 turns |
 | S8 | Blood: Blood-twin | Blood Link | strike | C |  | Hit; ties the foe to the next one, and it bleeds, 2 turns: when one bleeds, both do |
 | S8 | Blood: Blood-twin | Strike the Link | strike | U |  | Hit; +1 hit on a tied foe |
-| S9 | Flame: Fuse-layer | Delayed Blast | ward | C |  | Guard; in 3 turns the first foe loses 2 hits |
+| S9 | Flame: Fuse-layer | Delayed Blast | ward | C |  | Guard; in 2 turns the first foe loses 3 hits (approved as 3 turns, 2 hits; changed by S9's grading) |
 | S9 | Flame: Fuse-layer | Detonate | bolt | C |  | Hit, and what you have waiting lands now |
 | S9 | Stone: Slow Avalanche | Start a Rockslide | ward | C |  | Guard; in 3 turns the first foe loses 1 hit, and 1 more for each guard until then, to 4 |
 | S9 | Stone: Slow Avalanche | Avalanche | ward | U | 4 | Guard; in 3 turns every foe loses 2 hits |
 | S9 | Growth: Seed-sower | Healing Seed | ward | C |  | Guard; in 3 turns you heal 15 % HP |
 | S9 | Growth: Seed-sower | Early Harvest | ward | U | 2 | Guard; what you have waiting comes now, and heal 3 % a turn, 3 turns |
-| S9 | Binding: Borrower | Borrow Strength | ward | C | 3 | Guard; +25 attack, 3 turns; in 3 turns you pay 10 % HP, never your last |
+| S9 | Binding: Borrower | Borrow Strength | ward | C | 3 | Guard; +25 attack, 4 turns (approved as 3; changed by S9's grading); in 3 turns you pay 10 % HP, never your last |
 | S9 | Binding: Borrower | Pass the Debt | bolt | U |  | Hit; a debt you have waiting is the foe's: +2 hits, and you pay nothing |
 | S9 | Space: Exiler | Exile | bind | U | 4 | The foe is out of the world, 2 turns: it cannot act or be hit; it comes back on its back, 2 turns |
 | S9 | Space: Exiler | Strike the Fallen | strike | C |  | Hit; +1 hit on a foe that is down (built kinds) |

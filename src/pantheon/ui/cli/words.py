@@ -11,7 +11,7 @@ from typing import Any
 from pantheon.engine import ally_parts, effects, grudges, lasting
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
-from pantheon.engine.state import Fight, Foe, GameState
+from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData, Skill
 
@@ -151,9 +151,23 @@ def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
         gives = f"On a success, +{size['sense_bonus']} on every check against that foe this fight."
         return gives + _beside(state, data, skill) + tail
     if skill.form == "bind":
-        held = _exchanges(size["condition_exchanges"])
-        return f"On a success, holds that foe for {held}: it cannot strike.{_signatures(state, data, skill)}"
+        hold = _hold_words(state, data, skill)
+        return f"On a success, {hold.replace('a foe', 'that foe')}.{_signatures(state, data, skill)}"
     return ""
+
+
+def _hold_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """What a Bind does to its foe: a hold, or what takes its place (MP2.S9)."""
+    exile = effects.exiling(effects.active(state, data, skill))
+    if exile is None:
+        held = size_of(state, data, skill.id)["condition_exchanges"]
+        return f"holds a foe for {_exchanges(held)}: it cannot strike"
+    back = data.condition_of(AWAY)
+    after = data.condition_of(back.then) if back is not None and back.then else None
+    returns = (
+        f", and it comes back {after.name} for {_exchanges(back.then_exchanges)}" if back and after else ""
+    )
+    return f"sends a foe out of the world for {_exchanges(int(exile.params['exchanges']))}{returns}"
 
 
 def _signatures(state: GameState, data: GameData, skill: Skill | None) -> str:
@@ -191,7 +205,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         "move": f"In a fight, +{size['move_bonus']} to get away",
         "sense": f"In a fight, +{size['sense_bonus']} on every check against one foe",
         "mend": f"Heals you {size['mend_percent']} % of max HP",
-        "bind": f"In a fight, holds a foe for {_exchanges(size['condition_exchanges'])}: it cannot strike",
+        "bind": f"In a fight, {_hold_words(state, data, skill)}",
         "shape": "Works only outside fights",
     }[skill.form]
     if skill.form in ("bolt", "strike"):

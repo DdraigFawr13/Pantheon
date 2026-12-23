@@ -10,7 +10,9 @@ above: `detonate`, `execute`, `steal`, `trigger`, `field`, `summon` and `overdri
 `stance`, a lasting way of fighting, one at a time; MP2.S6 (D-198) lets one mark who strikes, cost or give
 back HP, bar healing, or climb. MP2.S7 adds `shell`, spare health that blows take first, and `shed`, which
 throws it off for more hits. MP2.S8 adds `answer`, which meets a blow a foe shows, `foresee`, which shows
-their next moves, and `tie`, which makes foes share hits or conditions.
+their next moves, and `tie`, which makes foes share hits or conditions. MP2.S9 adds `later`, which waits and
+lands some exchanges on, `hasten`, which lands what waits now, `pass_debt`, which makes a waiting price the
+foe's, and `away`, which sends a foe out of the world.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from pantheon.engine.magic import apply_condition, has_effect, size_of
+from pantheon.engine.magic import apply_condition, has_effect, size_of, wake
 from pantheon.engine.state import Fight, Foe, GameState, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -59,10 +61,15 @@ BUILT = frozenset(
         "answer",
         "foresee",
         "tie",
+        "later",
+        "hasten",
+        "pass_debt",
+        "away",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
 STANCE = "stance"  # The `source` of the HP a stance costs.
+LATER = "later"  # The `source` of the hits, healing and price of an effect that waited.
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
 SELF_KINDS = (
@@ -75,6 +82,7 @@ SELF_KINDS = (
     "field",
     "summon",
     "answer",
+    "later",
 )  # Timed on the character, from `on_cast`.
 WHEN_KINDS = ("condition", "extra_hit", "drain")  # The kinds whose `when` the preview words.
 STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
@@ -82,15 +90,17 @@ STATS = ("attack", "defence", "mend", "check")  # What a `bonus` may add to.
 _ON_HIT = (
     "condition", "extra_hit", "ignore_guard", "spread", "chain", "drain", "tether", "story",
     "detonate", "execute", "steal", "release", "shed", "tie",
+    "hasten", "pass_debt",
 )  # fmt: skip
 _ON_SELF = (
     "condition", "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story",
     "trigger", "field", "summon", "charge", "stance", "shell", "answer", "foresee",
+    "later", "hasten",
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
 )  # fmt: skip
-_ON_BIND = ("condition", "tether", "story", "steal")
+_ON_BIND = ("condition", "tether", "story", "steal", "away")
 # Whole-number params an `overdrive` multiplies on the skill's other signatures (a FIGHT span is left alone).
 _OVERDRIVE_KEYS = (
     "hits", "exchanges", "amount", "foes", "blows", "percent", "count", "hits_per", "max", "at_most",
@@ -178,6 +188,18 @@ def _tie_words(shares: str, foes: int) -> str:
     return f"what you put on one goes on {every}"
 
 
+def _later_words(n: dict[str, Any], when: str) -> str:
+    """What a `later` will do as it stands, and when."""
+    if n["does"] == "heal":
+        return f"{when} you heal {n['amount']} % HP"
+    if n["does"] == "pay":
+        return f"{when} you pay {n['amount']} % HP, never your last"
+    grows = n.get("per_guard") and n["amount"] < n["to"]
+    more = f", and {n['per_guard']} more for each guard until then, to {n['to']}" if grows else ""
+    who = "every foe" if n.get("all") else "the first foe"
+    return f"{when} {who} loses {n['amount']} hit{_s(n['amount'])}{more}"
+
+
 def tag(effect: Effect, params: dict[str, Any]) -> str:
     """The effect's short words, the same in the preview, the Ledger and the fight panel (GAME-02)."""
     name, n = effect.name, params
@@ -250,6 +272,14 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
         case "tie":
             ties = "ties it to the next foe" if n["foes"] == 2 else f"ties up to {n['foes']} foes"
             return f"{name}: {ties}: {_tie_words(n['shares'], n['foes'])}"
+        case "later":
+            return f"{name}: {_later_words(n, f'in {n["turns"]} turns')}"
+        case "hasten":
+            return f"{name}: what you have waiting lands now"
+        case "pass_debt":
+            return f"{name}: +{n['hits']} hit{_s(n['hits'])} if you owe a debt, and you pay nothing"
+        case "away":
+            return f"{name}: out of the world, it cannot act or be hit ({n['exchanges']})"
     return f"{name}: story only"
 
 
@@ -380,6 +410,10 @@ def _where(skill: Skill, a: Active) -> str:
         }.get(form or "", "on each foe that strikes you")
     if a.kind == "story":
         return "for the story, no fight rule"
+    if a.kind == "away":
+        return "on a success"
+    if a.kind == "hasten":
+        return "on a clean hit" if form in HIT_FORMS else "when cast"
     if a.kind == "blood_price":
         return "when you pay its cost in HP"
     if a.kind == "tether":
@@ -400,7 +434,17 @@ def _where(skill: Skill, a: Active) -> str:
         )
     if a.kind in ("field", "summon"):
         return "when it heals, then each exchange's end" if form == "mend" else "on you, each exchange's end"
-    if a.kind in ("extra_hit", "ignore_guard", "spread", "chain", "drain", "release", "shed", "tie"):
+    if a.kind in (
+        "extra_hit",
+        "ignore_guard",
+        "spread",
+        "chain",
+        "drain",
+        "release",
+        "shed",
+        "tie",
+        "pass_debt",
+    ):
         return "on a clean hit"
     return "when it heals" if form == "mend" else "on you when cast"
 
@@ -426,6 +470,9 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
             continue
         if a.kind == "tie" and state.fight is not None and len(state.fight.standing) < 2:
             found.append((f"{a.effect.name}: there is no other foe to tie it to", _where(skill, a)))
+            continue
+        if a.kind in ("hasten", "pass_debt") and state.fight is not None:
+            found.append((_ready_words(state.fight, a), _where(skill, a)))
             continue
         found.append((a.tag, _where(skill, a) + (_when_words(a.params) if a.kind in WHEN_KINDS else "")))
     return found
@@ -720,7 +767,7 @@ def knot(fight: Fight, foe: Foe, acts: list[Active]) -> Tie | None:
     """The tie a clean hit on this foe makes: it and the next standing foes in fight order. None when the
     skill has none, or no other foe stands."""
     a = next((a for a in acts if a.kind == "tie"), None)
-    others = [f.id for f in fight.standing if f.id != foe.id][: int(a.params["foes"]) - 1] if a else []
+    others = [f.id for f in fight.reachable if f.id != foe.id][: int(a.params["foes"]) - 1] if a else []
     if a is None or not others:
         return None
     return Tie(
@@ -761,7 +808,7 @@ def pulled(fight: Fight, tie: Tie | None, struck: list[str]) -> list[Foe]:
     if tie is None or tie.shares != "hits" or tie.passed == fight.exchange:
         return []
     first = next((i for i in struck if i in tie.foes), None)
-    return [f for f in fight.standing if f.id in tie.foes and f.id != first] if first is not None else []
+    return [f for f in fight.reachable if f.id in tie.foes and f.id != first] if first is not None else []
 
 
 def share(sim: Simulation, since: int) -> list[str]:
@@ -780,9 +827,120 @@ def share(sim: Simulation, since: int) -> list[str]:
         known = sim.rules.data.condition_of(name)
         said = f"{fight.tie.name}: {known.name if known else name} ({_span(left)})"
         for other in foes.values():
-            if other.id != p["foe"] and other.conditions.get(name, 0) < left:
+            if other.id != p["foe"] and not other.away and other.conditions.get(name, 0) < left:
                 words.append(apply_condition(sim, other, name, left, tag=said, tied=True) or "")
     return words
+
+
+# Now or later (MP2.S9) --------------------------------------------------------------------------------------
+
+
+def waiting(fight: Fight | None, *does: str) -> list[SelfEffect]:
+    """The `later` effects still to land, oldest first; only those that do one of these, if any is named."""
+    up = [e for e in fight.self_effects if e.kind == "later" and e.left > 0] if fight is not None else []
+    return [e for e in up if not does or e.params["does"] in does]
+
+
+def _ready_words(fight: Fight, a: Active) -> str:
+    """What a `hasten` or a `pass_debt` would work on now."""
+    if a.kind == "pass_debt":
+        return a.tag if waiting(fight, "pay") else f"{a.effect.name}: you owe no debt"
+    ready = [e.name for e in waiting(fight, "hits", "heal")]
+    return f"{a.effect.name}: {listed(ready)} lands now" if ready else f"{a.effect.name}: nothing is waiting"
+
+
+def check_waiting(state: GameState, data: GameData, skill: Skill | None) -> None:
+    """Refuse a skill whose own effect is still to land, before anything is spent."""
+    mine = [a.effect.id for a in active(state, data, skill) if a.kind == "later"]
+    up = next((e for e in waiting(state.fight) if e.effect in mine), None)
+    if up is not None:
+        raise Rejected(f"{up.name} is still waiting: {_later_words(up.params, _when_due(up))}")
+
+
+def _when_due(e: SelfEffect) -> str:
+    return "at the end of this turn" if e.left == 1 else f"in {e.left} turns"
+
+
+def grow_waiting(sim: Simulation) -> list[str]:
+    """A guard adds its hits to each `later` with a `per_guard`, up to its most. It runs before the guard's
+    own skill is cast, so the guard that starts one does not feed it."""
+    words = []
+    for e in waiting(sim.state.fight, "hits"):
+        more = int(e.params.get("per_guard", 0))
+        amount = min(int(e.params.get("to", 0)), int(e.params["amount"]) + more)
+        if not more or amount <= int(e.params["amount"]):
+            continue
+        said = f"{e.name} grows to {amount} hits"
+        params = {**e.params, "amount": amount}
+        sim.emit("self_effect_applied", {**e.model_dump(), "params": params, "tag": said})
+        words.append(f"{said}.")
+    return words
+
+
+def _land_later(sim: Simulation, e: SelfEffect) -> int:
+    """One waiting effect lands and is over. Hits go to the first foe within reach, or to all of them, past
+    any guard; with none within reach they go on waiting. Returns how many foes it brought down."""
+    state, does, dropped = sim.state, e.params["does"], 0
+    assert state.fight is not None
+    foes = state.fight.reachable[: None if e.params.get("all") else 1] if does == "hits" else []
+    if does == "hits" and not foes:
+        return 0
+    amount = 0
+    if does == "heal" and state.hp > 0:
+        amount = min(_part(state, e.params["amount"]), state.mendable)
+    elif does == "pay":
+        amount = max(0, min(_part(state, e.params["amount"]), state.hp - 1))
+    said = f"{e.name} comes due" if does == "pay" else f"{e.name} lands"
+    if does != "hits" and not amount:
+        said += ", with nothing to heal" if does == "heal" else ", with nothing left to take"
+    sim.emit("self_effect_ended", {"effect": e.effect, "name": e.name, "tag": said, "landed": True})
+    if amount:
+        kind = "heal" if does == "heal" else "damage"
+        sim.emit("effect_applied", {"kind": kind, "amount": amount, "source": LATER, "reason": e.name})
+    for foe in foes:
+        hits = min(int(e.params["amount"]), foe.hits_left)
+        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": LATER, "tag": e.name})
+        wake(sim, foe)
+        dropped += 0 if foe.hits_left else 1
+    return dropped
+
+
+def land_due(sim: Simulation) -> int:
+    """At the exchange's end every `later` whose last exchange this is lands. Returns the foes it brought
+    down."""
+    return sum(_land_later(sim, e) for e in waiting(sim.state.fight) if e.left == 1)
+
+
+def hasten(sim: Simulation) -> int:
+    """Every waiting hit and heal lands now; a price still waits for its day. Returns the foes brought
+    down."""
+    return sum(_land_later(sim, e) for e in waiting(sim.state.fight, "hits", "heal"))
+
+
+def pay_debts(sim: Simulation) -> None:
+    """The fight is about to end: a price still waiting is paid now, never with the last HP."""
+    for e in waiting(sim.state.fight, "pay"):
+        _land_later(sim, e)
+
+
+def passing(fight: Fight, acts: list[Active], base: int) -> tuple[Active, SelfEffect] | None:
+    """The `pass_debt` of a clean hit that does something, and the price it makes the foe's; None if the
+    character owes nothing."""
+    a = next((a for a in acts if a.kind == "pass_debt"), None)
+    owed = waiting(fight, "pay")
+    return (a, owed[0]) if a is not None and owed and base > 0 else None
+
+
+def pass_on(sim: Simulation, a: Active, debt: SelfEffect) -> str:
+    hits = f"{a.params['hits']} hit{_s(a.params['hits'])}"
+    said = f"{a.effect.name} makes the {debt.name} debt the foe's, for {hits} more"
+    sim.emit("self_effect_ended", {"effect": debt.effect, "name": debt.name, "tag": said, "landed": True})
+    return f"{said}."
+
+
+def exiling(acts: list[Active]) -> Active | None:
+    """The `away` a Bind carries in place of its hold."""
+    return next((a for a in acts if a.kind == "away"), None)
 
 
 # A stance (MP.S2) -------------------------------------------------------------------------------------------
@@ -1061,7 +1219,7 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
         left = foe.conditions.get(str(a.params.get("condition")), 0)
         if a.kind != "spread" or not left or sim.state.fight is None:
             continue
-        others = [f for f in sim.state.fight.standing if f.id != foe.id][: int(a.params["foes"])]
+        others = [f for f in sim.state.fight.reachable if f.id != foe.id][: int(a.params["foes"])]
         words += [_put(sim, f, a, str(a.params["condition"]), left) for f in others]
     words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether" and foe.hits_left]
     words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal" and foe.hits_left]
@@ -1114,7 +1272,9 @@ def chain_targets(fight: Fight, foe: Foe, acts: list[Active]) -> list[tuple[Foe,
     found = []
     for a in acts:
         if a.kind == "chain":
-            live = [f for f in fight.standing if f.id != foe.id and any(n > 0 for n in f.conditions.values())]
+            live = [
+                f for f in fight.reachable if f.id != foe.id and any(n > 0 for n in f.conditions.values())
+            ]
             found += [(f, a) for f in live[: int(a.params["foes"])]]
     return found
 
@@ -1187,14 +1347,16 @@ def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
 
 
 def _on_self(sim: Simulation, skill: Skill, acts: list[Active]) -> list[str]:
-    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain` and `answer`
-    become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a `stance` is
-    taken, and a `shell` goes up."""
+    """A cast's signatures on the character: `slip`, `retaliate`, `bonus`, `regrow`, `sustain`, `answer` and
+    `later` become timed effects, a `cleanse` ends backlash costs now, a `charge` adds to its count, a
+    `stance` is taken, and a `shell` goes up."""
     words: list[str] = []
     for a in acts:
         if a.kind in SELF_KINDS and (a.kind != "bonus" or a.params["stat"] in STATS):
             left = {"slip": "blows", "trigger": "window"}.get(a.kind, "exchanges")
             span = 1 if a.kind == "answer" else FIGHT  # An answer is for this exchange's blows.
+            if a.kind == "later":
+                span = int(a.params["turns"]) + 1  # This exchange's own end does not count.
             _self(sim, skill, a, int(a.params[left]) if left in a.params else span, dict(a.params))
             words.append(f"{a.tag}.")
         elif a.kind == "cleanse":
@@ -1331,7 +1493,7 @@ def summoned(sim: Simulation) -> int:
     assert fight is not None
     dropped = 0
     for e in [e for e in fight.self_effects if e.kind == "summon" and e.left > 0]:
-        foe = next(iter(fight.standing), None)
+        foe = next(iter(fight.reachable), None)
         if foe is None:
             break
         sim.emit(
@@ -1359,7 +1521,7 @@ def field_foes(sim: Simulation, up: list[SelfEffect]) -> None:
     fight = sim.state.fight
     assert fight is not None
     for e in up:
-        for foe in fight.standing:
+        for foe in fight.reachable:
             if foe.conditions.get(str(e.params["condition"]), 0) <= 0:
                 apply_condition(sim, foe, str(e.params["condition"]), 1, tag=tag_of(sim.rules.data, e))
 
@@ -1371,7 +1533,7 @@ def tethered(sim: Simulation, hurt: int) -> int:
     assert fight is not None
     dropped = 0
     for e in [e for e in fight.self_effects if e.kind == "tether" and e.left > 0] if hurt else []:
-        foe = next((f for f in fight.standing if f.id == e.params.get("foe")), None)
+        foe = next((f for f in fight.reachable if f.id == e.params.get("foe")), None)
         if foe is None:
             continue
         hits = min(int(e.params["hits"]), foe.hits_left)
@@ -1458,14 +1620,18 @@ def tag_of(data: GameData, e: SelfEffect) -> str:
 
 def tick(fight: Fight) -> dict[str, Any]:
     """Every effect on the character counts down one exchange (blows for a `slip`); the payload key for
-    `exchange_ended` lists what is left, so replays need no rule. Empty when nothing was up."""
+    `exchange_ended` lists what is left, so replays need no rule. Empty when nothing was up. A `later` that
+    was due and found no foe within reach waits for the next exchange (MP2.S9)."""
     if not fight.self_effects:
         return {}
-    return {"self_left": {e.effect: e.left - 1 for e in fight.self_effects if e.left > 1}}
+    left = {e.effect: max(e.left - 1, int(e.kind == "later")) for e in fight.self_effects}
+    return {"self_left": {i: n for i, n in left.items() if n > 0}}
 
 
 def chip(data: GameData, e: SelfEffect) -> str:
     """The fight panel's tag for an effect on the character."""
+    if e.kind == "later":
+        return f"{e.name}: {_later_words(e.params, _when_due(e))}"
     span = "" if e.left > FIGHT // 2 else f", {e.left} left"  # A fight-long effect ticks down from FIGHT.
     climb = f", {_climbing(e)}" if e.kind == "stance" and _climbing(e) else ""
     return f"{tag_of(data, e)}{climb}{span}"

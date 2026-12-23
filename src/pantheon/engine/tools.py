@@ -68,6 +68,7 @@ from pantheon.engine.combat import (
     foe_of,
     injure,
     injure_stat,
+    landed_words,
     move_terms,
     resolve_exchange,
     scouted,
@@ -2458,11 +2459,14 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
     result = "got_away" if args.got_away else "story"
+    before = len(sim.events)
+    effects.pay_debts(sim)
+    paid = landed_words(sim.events[before:], {})
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     grudges.fight_over(sim, fight, result)
     settle_levels(sim)
-    return {"fight_over": True}
+    return {"fight_over": True, **({"summary": " ".join(paid)} if paid else {})}
 
 
 def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCheck:
@@ -2479,6 +2483,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if args.move == "settle":
         settle.check(state, data, args.skill, args.trait)
     used = skill_data(state, data, args.skill)
+    effects.check_waiting(state, data, used)
     talent_moves.check(state, data, args, used)
     used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
@@ -2797,7 +2802,8 @@ def weave_move(state: GameState, data: GameData, n: int) -> dict[str, Any]:
     if skill is None or rule is None or rule.move in ("none", "flee"):
         raise Rejected(f"{woven.skill} cannot be woven in a fight")
     stat = data.affinity_rules.stat_of[skill.affinity] if skill.affinity else None
-    target = state.fight.standing[0].id if rule.move in ("attack", "cast") and state.fight.standing else None
+    aimed = state.fight.reachable if rule.move in ("attack", "cast") else []
+    target = aimed[0].id if aimed else None
     return {
         "move": rule.move,
         "stat": stat,
