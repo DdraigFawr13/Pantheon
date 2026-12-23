@@ -105,7 +105,7 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),
     # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1, 30 in MP2.S2, 31 in MP2.S3,
     # 25 in MP2.S4 and 21 in MP2.S5 (D-198).
-    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 240
+    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 247
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
@@ -118,7 +118,7 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # MP.S1 (D-180) added 5 Frost, MP.S2 6 Water, MP2.S1 (D-198) 7 Wind, MP2.S2 6 Storm and 4 Stone,
     # MP2.S4 6 Flame.
     assert {a: len(mapped[a]) for a in six} == {
-        "flame": 21,
+        "flame": 23,
         "frost": 12,
         "tide": 13,
         "storm": 26,

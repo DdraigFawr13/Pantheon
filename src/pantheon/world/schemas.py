@@ -230,6 +230,21 @@ EffectKind = Literal[
 EFFECT_WHEN = ("target_has", "target_guarding", "foe_element")
 
 
+class StanceStrikers(_Strict):
+    """What a stance puts on each foe that strikes the character (MP2.S6, D-198)."""
+
+    condition: str
+    exchanges: int = Field(ge=1)
+
+
+class StanceClimb(_Strict):
+    """A bonus that grows with each exchange since the stance was first taken: `by`, `by` more, up to `to`."""
+
+    stat: Literal["attack", "defence"]
+    by: int = Field(ge=1)
+    to: int = Field(ge=1)
+
+
 class StanceSide(_Strict):
     """One way a `stance` can stand (MP.S2, D-180): what it gives, the count it builds or spends, and the
     moves it bars. A stance with two sides turns from one to the other; one with a single side ends."""
@@ -240,6 +255,12 @@ class StanceSide(_Strict):
     spend: str | None = None  # A count a clean hit spends 1 of, for 1 more hit.
     bars: tuple[Literal["mana", "guard"], ...] = ()
     sure_flee: bool = False
+    strikers: StanceStrikers | None = None
+    pays: int = Field(default=0, ge=0)  # Percent of max HP lost at each exchange's end, never the last HP.
+    heals: int = Field(default=0, ge=0)  # Percent of max HP back at each exchange's end.
+    no_heal: bool = False  # No HP comes back from any source while it is up.
+    climbs: StanceClimb | None = None
+    adjective: bool = False  # Its name says how the character is: "You are Lit", not "The Bear comes in".
 
 
 class Effect(_Strict):
