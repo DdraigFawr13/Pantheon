@@ -37,6 +37,11 @@ def _frozen(foe: Foe) -> bool:
     return bool(foe.own.get(FROZEN)) and foe.conditions.get(HELD, 0) > 0
 
 
+def is_cold(foe: Foe) -> bool:
+    """Whether there is any cold on a foe: the path's, or being chilled or held."""
+    return bool(foe.own.get(COLD)) or any(foe.conditions.get(c, 0) > 0 for c in (HELD, "chilled"))
+
+
 def _iced(state: GameState) -> bool:
     fight = fight_of(state)
     return fight.own.get(ICE, 0) >= fight.exchange
