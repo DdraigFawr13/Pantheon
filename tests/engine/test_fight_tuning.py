@@ -254,7 +254,9 @@ def test_d080_the_fight_summary_gives_hp_after_the_tides_mending() -> None:
         (5, "unlikely"),
         (34, "unlikely"),
         (35, "possible"),
-        (64, "possible"),
+        (49, "possible"),
+        (50, "fair"),  # D-188 split "possible" at 50.
+        (64, "fair"),
         (65, "likely"),
         (94, "likely"),
         (95, "certain"),
@@ -268,9 +270,9 @@ def test_d080_odds_bands(percent: int, band: str) -> None:
 def test_d080_odds_show_as_words_on_previews_and_notices() -> None:
     sim = character()
     check = {"stat": "vigor", "difficulty": "routine", "challenge_tier": 1}
-    assert chance(sim.state, DATA, check) in ("unlikely", "possible", "likely", "certain")
+    assert chance(sim.state, DATA, check) in ("unlikely", "possible", "fair", "likely", "certain")
     notice = check_notice({"stat": "vigor", "outcome": "success", "chance": 59, "roll": 37})
-    assert notice == "***Vigor check: possible, success***"
+    assert notice == "***Vigor check: fair, success***"
     assert "37" not in notice and "%" not in notice
     automatic = check_notice({"stat": "vigor", "outcome": "success", "automatic": True})
     assert automatic == "***Vigor check: certain, success, decided by the tier gap***"

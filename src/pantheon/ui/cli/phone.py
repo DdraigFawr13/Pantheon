@@ -7,7 +7,12 @@ from typing import Any
 
 from pantheon.engine.checks import odds_band, shown_chance
 from pantheon.engine.leftoff import LeftOff
+from pantheon.engine.preview import preview_text, reasons
+from pantheon.engine.state import GameState
+from pantheon.engine.timeline import Rejected
+from pantheon.narrator.notices import ODDS_MARK
 from pantheon.storage.db import Summary
+from pantheon.world.schemas import GameData
 
 EARLIER_SHOWN = 3  # Turns shown folded above the current one (D-069 (2)).
 MOMENTS = (("level_up", "level"), ("class_chosen", "class"), ("oath_sworn", "oath"))  # In this order.
@@ -49,6 +54,39 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]]) -> dict[str, str] | No
             "rerolled": "yes" if final is not payload else "",
         }
     return None
+
+
+def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[str, str]]:
+    """The odds printed in a scene, in order, each with what its approach would roll now and why (D-188).
+
+    Empty when the scene's marks are not the ones its `odds_shown` event recorded: an engine-written turn
+    keeps the older suggestions, and an older save has no such event.
+    """
+    marks = [m for m in ODDS_MARK.findall(narration) if m != "(no roll)"]
+    actions = [a for n in state.odds_shown if (a := state.suggested[n - 1]).check is not None]
+    if len(marks) != len(actions):
+        return []
+    rows = []
+    for mark, action in zip(marks, actions, strict=True):
+        assert action.check is not None
+        row = {
+            "mark": mark[1:-1],
+            "label": action.label,
+            "text": "No longer open to you",
+            "for": "",
+            "against": "",
+        }
+        try:
+            why = reasons(state, data, action.check)
+            row |= {
+                "text": preview_text(state, data, action.check),
+                "for": why.for_you,
+                "against": why.against,
+            }
+        except (Rejected, ValueError):
+            pass  # Something since the scene closed it: a skill used up, or a person gone.
+        rows.append(row)
+    return rows
 
 
 def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:

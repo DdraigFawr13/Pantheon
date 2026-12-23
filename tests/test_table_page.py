@@ -336,3 +336,44 @@ def test_the_move_box_never_cuts_text_and_its_limit_fits_a_comment() -> None:
     around = "Pantheon move: ; companion: strike; ally trait: bulwark"
     assert int(limit[1]) * 3 + len(around) <= 4096  # A comment holds 4 KiB of UTF-8.
     assert "if (!text || tooLong() > 0) return;" in page and 'id="ownLeft" aria-live="polite"' in page
+
+
+def _page(game: Game, tmp_path: Path) -> dict[str, Any]:
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    screen: dict[str, Any] = json.loads(page.read_text(encoding="utf-8"))
+    return screen
+
+
+def test_d188_nar08_the_scene_and_the_card_give_the_same_reasons(game: Game, tmp_path: Path) -> None:
+    game.aftermath()
+    screen = _page(game, tmp_path)
+    (climb,) = screen["odds"]
+    assert climb["label"] == "Climb the broken stair" and climb["for"]
+    assert f"({climb['mark']})" in " ".join(screen["prose"])
+    assert screen["preview"] is None
+    check = json.dumps({"stat": "agility", "difficulty": "hard", "challenge_tier": 0, "stakes": "a fall"})
+    assert game("begin", "I climb the stair")[0] == 0
+    code, out = game("tool", "request_check", check)
+    assert code == 0 and f"For you: {climb['for']}" in out
+    card = _page(game, tmp_path)["preview"]
+    assert (card["for"], card["against"]) == (climb["for"], climb["against"])  # One reading, two places.
+    assert game("go")[0] == 0
+
+
+def test_d188_fight_moves_carry_their_reasons_without_nothing_yet(game: Game, tmp_path: Path) -> None:
+    _start_a_fight(game, tmp_path)
+    screen = _page(game, tmp_path)
+    attack, _, shout = screen["options"]
+    assert any(line.startswith("For you: ") and "below your tier" in line for line in attack["why"])
+    assert shout["why"] == []
+    assert not any("nothing yet" in line for o in screen["options"] for line in o["why"])
+    menu = game("status")[1]
+    assert all(line in menu for line in attack["why"])  # The chat's menu says the same as the page.
+
+
+def test_d188_the_page_draws_the_reasons_the_feed_sends() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "markOdds(story, s.odds || [])" in html  # An older feed has no `odds`.
+    assert "if (s.preview.for || s.preview.against) preview.append(whyLines(s.preview))" in html
+    assert 'b.setAttribute("aria-expanded", "false")' in html

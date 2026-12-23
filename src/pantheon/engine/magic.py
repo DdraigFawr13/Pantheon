@@ -79,7 +79,7 @@ def bonuses(
         found.append(studied)
     if foe is not None:  # Chilled and cursed foes are easier to act against, while the condition lasts (S3).
         found += [
-            (known.name.capitalize(), known.check_bonus)
+            (f"{known.name.capitalize()} foe", known.check_bonus)
             for c, left in sorted(foe.conditions.items())
             if left > 0 and (known := data.condition_of(c)) is not None and known.check_bonus
         ]

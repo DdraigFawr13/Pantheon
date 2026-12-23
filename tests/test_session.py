@@ -1219,7 +1219,7 @@ def test_m25_roll_moment_skips_fight_moves_and_takes_the_reroll() -> None:
     rerolled = [("check_resolved", hard), ("check_rerolled", {"check_id": "c1", "outcome": "success"})]
     assert phone.roll_moment(rerolled) == {
         "label": "Hard Vigor check",
-        "chance": "possible",
+        "chance": "fair",
         "result": "success",
         "rerolled": "yes",
     }

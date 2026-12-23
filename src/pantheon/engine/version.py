@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.76"  # D-180, MP.S3: spells that last outside fights, and one offer for each affinity
+RULES_VERSION = "2026.12.77"  # D-188, MF2.S1: the reasons beside the odds, and "fair" for 50 to 64
 SCHEMA_VERSION = 4

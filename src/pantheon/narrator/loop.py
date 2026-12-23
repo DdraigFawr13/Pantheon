@@ -577,7 +577,9 @@ def take_turn(
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
     if narration is not None:
         assert world.data is not None
-        narration, _, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
+        narration, shown, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
+        if shown:
+            sim.emit("odds_shown", {"actions": shown})
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})

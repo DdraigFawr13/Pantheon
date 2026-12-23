@@ -139,12 +139,13 @@ def test_s3_slowed_and_weakened_cut_blows_and_help_checks(force: Any) -> None:
         sim = fight(character(rules=CANON), "strike", foes=(BRUTE,))
         sim.emit("condition_applied", {"foe": "f1", "name": "Brute", "condition": condition, "exchanges": 2})
         labels = magic.bonuses(sim.state, DATA, None, "attack", "f1")
-        assert (condition.capitalize(), bonus) in labels  # Its own line, and it ends with the condition.
+        named = (f"{condition.capitalize()} foe", bonus)  # As the reasons beside the odds say it (D-188).
+        assert named in labels  # Its own line, and it ends with the condition.
         percent = 15 * 150 // 100 - cut  # A strike, elite: 15 % x 150 %, less the cut.
         force(Outcome.FAILURE)
         assert damage(move(sim, move="guard")["events"]) == -(-sim.state.max_hp * percent // 100)
         sim.emit("condition_ended", {"foe": "f1", "name": "Brute", "condition": condition})
-        assert (condition.capitalize(), bonus) not in magic.bonuses(sim.state, DATA, None, "attack", "f1")
+        assert named not in magic.bonuses(sim.state, DATA, None, "attack", "f1")
 
 
 def test_s3_confused_loses_its_blow_one_time_in_two_and_lulled_wakes_when_hit(force: Any) -> None:

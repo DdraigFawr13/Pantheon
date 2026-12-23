@@ -119,6 +119,17 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .preview .label { font: 700 .74rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .preview .pwhat { font: 600 .95rem/1.4 var(--mono); }
 .preview .pwhy { font: .92rem/1.4 var(--prose); color: var(--muted); }
+/* The reasons beside the odds (D-188). */
+.why { display: grid; gap: 2px; font: .95rem/1.45 var(--prose); }
+.why b { font-weight: 600; }
+.why .up b { color: var(--stam); }
+.why .down b { color: var(--blood); }
+.story button.mark { font: inherit; color: var(--brass); background: none; border: 0; padding: 9px 2px; margin: -9px -2px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; }
+.story .whybox { border-left: 3px solid var(--brass); background: var(--brass-soft); border-radius: 0 6px 6px 0; padding: 9px 12px; margin: 0 0 1em; }
+.story .whybox .wlabel { font: 1rem/1.4 var(--prose); }
+.story .whybox .wtext { font: 600 .86rem/1.4 var(--mono); }
+.choice .fwhy { font: .86rem/1.4 var(--prose); color: var(--stam); }
+.choice .fwhy.down { color: var(--blood); }
 .preview .prow { display: flex; gap: 8px; flex-wrap: wrap; }
 .preview button { min-height: 44px; min-width: 104px; }
 .preview .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
@@ -463,6 +474,35 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return m;
   }
 
+  function whyLines(o) {
+    const box = el("div", "why");
+    [["up", "For you: ", o.for], ["down", "Against you: ", o.against]].forEach(([c, head, words]) => {
+      if (!words) return;
+      const row = el("div", c); row.append(el("b", null, head), document.createTextNode(words)); box.append(row);
+    });
+    return box;
+  }
+  let oddsOpen = null;
+  function markOdds(story, list) {
+    let i = 0;
+    story.querySelectorAll("p").forEach((p) => {
+      [...p.childNodes].forEach((node) => {
+        while (node.nodeType === 3 && i < list.length && node.data.includes(`(${list[i].mark})`)) {
+          const o = list[i++], at = node.data.indexOf(`(${o.mark})`), rest = node.splitText(at);
+          node = rest.splitText(o.mark.length + 2); rest.remove();
+          const b = el("button", "mark", `(${o.mark})`); b.type = "button"; b.setAttribute("aria-expanded", "false");
+          b.addEventListener("click", () => {
+            const was = oddsOpen && oddsOpen.b === b;
+            if (oddsOpen) { oddsOpen.box.remove(); oddsOpen.b.setAttribute("aria-expanded", "false"); oddsOpen = null; }
+            if (was) return;
+            const box = el("div", "whybox"); box.append(el("div", "wlabel", o.label), el("div", "wtext", o.text), whyLines(o));
+            p.after(box); b.setAttribute("aria-expanded", "true"); oddsOpen = { b, box };
+          });
+          node.before(b);
+        }
+      });
+    });
+  }
   function paragraph(text) {
     // ***...*** is a Ledger notice the engine placed; *...* is an italic thought. Everything else is plain text.
     const notice = text.match(/^\*\*\*(.+)\*\*\*$/);
@@ -525,6 +565,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (s.downed) story.append(el("div", "notice", "Downed"));
     (s.prose || []).forEach((line) => story.append(paragraph(line)));
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
+    oddsOpen = null;
+    markOdds(story, s.odds || []);
     renderEarlier(s);
     const revealing = renderRoll(s);
     renderLeftOff(s);
@@ -595,7 +637,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", tag: "TRIAL", odds: "", n: null }, "Pantheon trial"));
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
-      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
+      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
@@ -615,6 +657,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
       preview.append(el("div", "label", "Before you act"), el("div", "pwhat", s.preview.text));
+      if (s.preview.for || s.preview.against) preview.append(whyLines(s.preview));
       if (s.preview.stakes) preview.append(el("div", "pwhy", `At stake: ${s.preview.stakes}. Nothing has been rolled yet.`));
       const row = el("div", "prow");
       const go = el("button", "primary", "Go"); go.type = "button";
@@ -649,6 +692,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (o.odds) odds.append(document.createTextNode(o.odds));
       go.append(odds);
     }
+    (o.why || []).forEach((w) => go.append(el("span", w.startsWith("Against") ? "fwhy down" : "fwhy", w)));
     if (o.rule) go.append(el("span", "rule", o.rule));
     if (o.terms) go.append(el("span", "terms", o.terms));
     go.addEventListener("click", () => send(message, go));

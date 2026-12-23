@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Annotated, Any, Literal, cast
 
@@ -59,6 +59,7 @@ from pantheon.engine.checks import (
     check_odds,
     odds_band,
     resolve_check,
+    risk_band,
 )
 from pantheon.engine.combat import (
     foe_of,
@@ -1028,32 +1029,69 @@ def _category(data: GameData, args: RequestCheck) -> str | None:
     return skill if skill in everyday else None
 
 
-def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
-    """The odds a stored action's check has right now, for the screen (D-036)."""
+@dataclass(frozen=True, slots=True)
+class CheckTerms:
+    """A stored action's check as it would roll now: what the odds and the reasons beside them both read."""
+
+    odds: CheckOdds
+    args: RequestCheck | None = None  # None for an Odd Gift, which has no check.
+    request: CheckRequest | None = None  # None when `sure` says why it never rolls.
+    found: tuple[tuple[str, int], ...] = ()
+    person: str | None = None  # Whom a request or a persuading cast is aimed at.
+    in_fight: bool = False  # A fight move, whose tier is a foe's; a plain check suggested mid-fight is not.
+    sure: str = ""
+
+
+def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> CheckTerms:
+    """The one reading of a stored action's check: a fight move, a cast or a plain check (GAME-02)."""
     if "move" in check:
         move = FightMove.model_validate(check)
-        request = _fight_terms(state, data, move)
-        if move.move == "flee" and effects.is_step(data, skill_data(state, data, move.skill)):
-            return CheckOdds(Outcome.SUCCESS, 0, False, None)  # A step never rolls (D-112).
-        if move.move == "flee" and effects.sure_flee(state, data, skill_data(state, data, move.skill)):
-            return CheckOdds(Outcome.TRIUMPH, 0, False, None)  # Nor does a sure flight (D-103 (8)).
-        if move.move == "flee" and grudges.in_fight(state) is not None:
-            return CheckOdds(Outcome.TRIUMPH, 0, False, None)  # Nor running from a grudge (MF.S7).
+        args = _fight_terms(state, data, move)
+        if move.move == "flee":
+            skill = skill_data(state, data, move.skill)
+            if effects.is_step(data, skill):  # A step never rolls (D-112).
+                return _never_rolls(Outcome.SUCCESS, args, "this move never needs a roll")
+            if effects.sure_flee(state, data, skill):  # Nor does a sure flight (D-103 (8)).
+                return _never_rolls(Outcome.TRIUMPH, args, "this escape cannot fail")
+            if grudges.in_fight(state) is not None:  # Nor running from a grudge (MF.S7).
+                return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
         activating = move.trait and state.fight is not None and not state.fight.trait_used
-        return check_odds(_check_request(state, data, request, move.move, move.target, activating))
+        return replace(_rolled_terms(state, data, args, move.move, move.target, activating), in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
-        return CheckOdds(Outcome.SUCCESS, 0, False, None)  # An Odd Gift never rolls.
+        return _never_rolls(Outcome.SUCCESS, None, "your Odd Gift never fails")
     if "purpose" in check:
         cast = Cast.model_validate(check)  # The purpose rides as the move, for a purpose_bonus Talent.
-        request = _cast_terms(state, data, cast)[0]
-        return check_odds(
-            _check_request(state, data, request, cast.purpose.lower(), extra=_woven(data, cast))
-        )
+        args = _cast_terms(state, data, cast)[0]
+        person = cast.target if cast.purpose.lower() == "persuade" else None
+        return _rolled_terms(state, data, args, cast.purpose.lower(), extra=_woven(data, cast), person=person)
     plain = RequestCheck.model_validate(check)
-    return check_odds(
-        _check_request(state, data, plain, extra=home.rested_bonus(state, data, plain.trial_hook))
-    )
+    rested = home.rested_bonus(state, data, plain.trial_hook)
+    return _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
+
+
+def _never_rolls(outcome: Outcome, args: RequestCheck | None, why: str) -> CheckTerms:
+    return CheckTerms(CheckOdds(outcome, 0, False, None), args, sure=why)
+
+
+def _rolled_terms(
+    state: GameState,
+    data: GameData,
+    args: RequestCheck,
+    move: str | None = None,
+    target: str | None = None,
+    activating: bool = False,
+    extra: tuple[tuple[str, int], ...] = (),
+    person: str | None = None,
+) -> CheckTerms:
+    request = _check_request(state, data, args, move, target, activating, extra)
+    found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
+    return CheckTerms(check_odds(request), args, request, found, person)
+
+
+def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
+    """The odds a stored action's check has right now, for the screen (D-036)."""
+    return check_terms(state, data, check).odds
 
 
 def check_tool(check: dict[str, Any]) -> str:
@@ -2571,7 +2609,7 @@ def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> s
     price = f"{cost} {'HP' if pool == 'hp' else pool}" if pool and cost else "no cost"
     return (
         f"{skill.name} + {names}: {price}. {request.stat.capitalize()} check, {request.difficulty.value}: "
-        f"{_odds_word(odds)}. Light backlash: {odds_band(risk)}."
+        f"{_odds_word(odds)}. Light backlash: {risk_band(risk)}."
     )
 
 
@@ -2641,7 +2679,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
         names = [
             (row.name, effects.tag(row, row.params)) for i in woven.effects if (row := data.effect_of(i))
         ]
-        risk = odds_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
+        risk = risk_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
         base = skill_cost(state, data, skill) if skill.pool else 0
         cost = base + affinity.weave_extra(data.affinity_rules, base, len(woven.effects))
         price = f"{cost} {skill.pool} · backlash {risk}" if skill.pool and cost else f"backlash {risk}"
