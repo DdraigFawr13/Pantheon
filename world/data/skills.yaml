@@ -1067,6 +1067,13 @@
 - {id: wind_catch, name: Wind Catch, affinity: wind, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "No blow lands this turn, and you catch every mark there is; they come off", effects: [own_wind_catch, own_wind_catch_2]}
 - {id: wind_drop, name: Wind Drop, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: wind_catch, fx: "Hit, +1 hit, and every mark you carry lands on the foe, 2 turns", effects: [own_wind_drop]}
 # MP3.S3: Storm, Frost
+- {id: spark_dodge, name: Spark Dodge, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Spend 1 charge: no blow lands this turn, and you take a second move", effects: [own_spark_dodge, own_spark_dodge_2]}
+- {id: call_thunder, name: Call Thunder, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and thunder rolls this turn", effects: [own_call_thunder]}
+- {id: rolling_thunder, name: Rolling Thunder, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and thunder follows for the next 3 turns", effects: [own_rolling_thunder]}
+- {id: deep_chill, name: Deep Chill, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and 2 cold on the foe instead of 1", effects: [own_deep_chill]}
+- {id: cold_wave, name: Cold Wave, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and every other foe gains 1 cold", effects: [own_cold_wave]}
+- {id: keep_on_ice, name: Keep on Ice, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "Guard; for 3 turns no mark on any foe runs out, except one that stops it", effects: [own_keep_on_ice]}
+- {id: thaw, name: Thaw, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, +1 hit for each different mark on the foe, up to 3", effects: [own_thaw]}
 # MP3.S4: Growth, Water
 - {id: plant_a_seed, name: Plant a Seed, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and plant your seed; used again, it doubles it", effects: [own_plant_a_seed]}
 - {id: harvest_growth, name: Harvest Growth, affinity: growth, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: plant_a_seed, fx: "Hit; takes all the seed has grown: +1 hit for every 2, up to 3, and heal 3 % HP for each", effects: [own_harvest_growth]}

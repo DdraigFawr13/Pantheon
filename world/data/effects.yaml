@@ -792,6 +792,14 @@
 - {id: own_wind_catch_2, affinity: wind, name: Wind Catch, kind: slip, params: {blows: 1}, grows: {}}
 - {id: own_wind_drop, affinity: wind, name: Wind Drop, kind: own, params: {does: drop, hits: 1, exchanges: 2, stop: 2, says: "{hits} hit more, and every mark you carry lands on the foe, {exchanges} turns"}, grows: {}}   # stop: turns for a mark that stops a foe.
 # MP3.S3: Storm, Frost
+- {id: own_spark_dodge, affinity: storm, name: Spark Dodge, kind: slip, params: {blows: 1}, grows: {}}   # The charge it costs is the path's rule.
+- {id: own_spark_dodge_2, affinity: storm, name: Spark Dodge, kind: extra_move, params: {}, grows: {}}
+- {id: own_call_thunder, affinity: storm, name: Call Thunder, kind: own, params: {does: call, says: "thunder rolls this turn: a foe can't act on the next"}, grows: {}}
+- {id: own_rolling_thunder, affinity: storm, name: Rolling Thunder, kind: own, params: {does: roll, exchanges: 3, says: "thunder follows on each of the next {exchanges} turns"}, grows: {}}
+- {id: own_deep_chill, affinity: frost, name: Deep Chill, kind: own, params: {does: deepen, cold: 2, says: "leaves {cold} cold instead of 1"}, grows: {}}
+- {id: own_cold_wave, affinity: frost, name: Cold Wave, kind: own, params: {does: spread_cold, cold: 1, says: "every other foe gains {cold} cold"}, grows: {}}
+- {id: own_keep_on_ice, affinity: frost, name: Keep on Ice, kind: own, params: {does: keep, exchanges: 3, says: "for {exchanges} turns no mark on any foe runs out, unless it stops the foe"}, grows: {}}
+- {id: own_thaw, affinity: frost, name: Thaw, kind: own, params: {does: thaw, most: 3, says: "+1 hit for each different mark on the foe, up to {most}"}, grows: {}}
 # MP3.S4: Growth, Water
 - {id: own_plant_a_seed, affinity: growth, name: Plant a Seed, kind: own, params: {does: plant, seed: 1, says: "plants your seed, or doubles it if it is planted"}, grows: {}}
 - {id: own_harvest_growth, affinity: growth, name: Harvest Growth, kind: own, params: {does: harvest, per: 2, heal: 3, says: "takes all the seed has grown: 1 hit more for every {per}, up to 3, and heal {heal} % for each"}, grows: {}}

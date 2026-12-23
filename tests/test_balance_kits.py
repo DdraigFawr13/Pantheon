@@ -26,7 +26,8 @@ def kits(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def test_frost_kits_hold(kits: Any) -> None:
     rules = kits.bench.load_rules()
-    rows = {k.name: kits.measure(rules, k, SEEDS) for k in kits.KITS if k.affinity == "frost"}
+    plays = [k for k in kits.KITS if k.affinity == "frost" and not (k.path or k.apart)]
+    rows = {k.name: kits.measure(rules, k, SEEDS) for k in plays}
     assert set(rows) == {
         "Frost today", "Icebreaker", "Icicle Rack", "Long Freeze", "Cold Shell", "Cold Shell, Common",
     }  # fmt: skip
@@ -109,9 +110,13 @@ def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(kits: Any, name: str) 
 
 # MP3's paths (docs/specs/affinity-own.md, Strength; D-199) --------------------------------------------------
 
-OWN = ("Hidden", "Your shadow", "Hidden, with a shadow", "On the wind", "On the wind, at speed",
-       "A seed that doubles", "A vine that feeds", "A seed and a vine", "A moving tide",
-       "A moving tide, Common", "A moving tide, at Low Water")  # fmt: skip
+OWN = (
+    "Hidden", "Your shadow", "Hidden, with a shadow", "On the wind", "On the wind, at speed",
+    "Charge", "Thunder", "Charge and thunder", "Charge with a rod", "Thunder with a rod",
+    "Deep cold", "Kept on ice", "Deep cold, on ice",
+    "A seed that doubles", "A vine that feeds", "A seed and a vine", "A moving tide",
+    "A moving tide, Common", "A moving tide, at Low Water",
+)  # fmt: skip
 
 
 @pytest.mark.parametrize("name", OWN)
@@ -162,3 +167,14 @@ def test_a_kit_played_apart_never_meets_and_leaves_the_rule_as_it_was(kits: Any)
     with kits._apart(kit):
         assert wind.met is not kept and not wind.met(None, None, "wind")
     assert wind.met is kept
+
+
+def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
+    """A path beside a rod is read against the rod alone, which is out of the band without any path."""
+    named = {k.name: k for k in kits.KITS}
+    path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
+    beside = [k for k in kits.KITS if k.against]
+    assert [k.name for k in beside] == ["Charge with a rod", "Thunder with a rod"]
+    for kit in beside:
+        base = named[kit.against]
+        assert base.aside and not path_skills & set(base.skills) and set(base.skills) < set(kit.skills)

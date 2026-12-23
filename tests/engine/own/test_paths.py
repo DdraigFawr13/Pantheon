@@ -27,6 +27,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 ROWS = {s.id: s for s in DATA.skills}
 PATHS = {t.id: t for t in DATA.own_things}
+GARINS = tuple(t for t in DATA.own_things if t.affinity in ("shadow", "wind"))  # No other affinity's offers.
 
 
 def learn(sim: Simulation, *skills: str) -> Simulation:
@@ -74,7 +75,7 @@ def test_the_older_skills_of_a_path_open_the_other_one() -> None:
 
 def test_a_saved_character_gets_one_offer_a_path() -> None:
     """Garin: Shadow and Wind, and Wind's first offer made and taken before this slice."""
-    sim = learn(saved(), "stoop")
+    sim = learn(saved(*GARINS), "stoop")
     sim.state.style_offered.append("own:momentum")
     assert [sorted(o) for o in rested(sim)] == [["slip_away", "wake_your_shadow"]]
     assert "own:hidden" in sim.state.style_offered and "own:carried_marks" not in sim.state.style_offered
@@ -91,7 +92,7 @@ def test_a_saved_character_gets_one_offer_a_path() -> None:
 
 def test_a_path_started_some_other_way_takes_the_second_offer_for_the_first_one() -> None:
     """Whichever path is not started is the one the second offer is for."""
-    sim = learn(saved(), "wake_your_shadow", "shadow_swap")
+    sim = learn(saved(*GARINS), "wake_your_shadow", "shadow_swap")
     sim.state.style_offered += ["own:momentum", "own:hidden"]
     assert rested(sim) == [["slip_away"]] and "own:shadow_self" in sim.state.style_offered
 
