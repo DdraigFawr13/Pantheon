@@ -302,3 +302,37 @@
   text: "You hold a note. Each turn you use no skill it grows by 1, up to 3, and for each your attacks are surer and you heal 2% a turn. Any skill ends it."
   meets: "Each turn your note grows adds a verse."
 # MP3.S10: Spirit, Space
+- id: wishes
+  affinity: spirit
+  order: 1
+  name: Spirits That Ask
+  skills: [spirit_circle, grant_every_wish]
+  offer: [spirit_circle]
+  params: {hits: 1, block: 20, heal: 5}   # hits: the Soldier's, on the first foe. block: percent more, the Aunt's. heal: percent HP, the Midwife's.
+  text: "Three spirits stand with you, and one at a time asks for something. The Soldier wants you to attack, and hits beside you. The Aunt wants you to guard, and blocks part of the blow. The Midwife wants a turn with no skill, and heals you. Each waits until you do it."
+- id: out_of_body
+  affinity: spirit
+  order: 2
+  name: Out of Your Body
+  skills: [leave_your_body, snap_back]
+  offer: [leave_your_body, snap_back]
+  params: {hits: 1}   # hits: more on a clean hit while out.
+  text: "Your spirit steps out. It goes through any guard and does 1 extra hit. But your body can't guard without calling you back."
+  meets: "While you are out, your body can grant one wish as your spirit strikes."
+- id: portal
+  affinity: space
+  order: 1
+  name: Portals
+  stock: portal
+  skills: [open_a_portal, step_through]
+  offer: [open_a_portal]
+  params: {hits: 1}   # hits: what a blow costs its own foe as it comes out behind it.
+  text: "Open a portal and leave it there. The next blow that would hurt you goes in, and comes out behind the foe instead. You can hold 2."
+- id: far
+  affinity: space
+  order: 2
+  name: Near and Far
+  skills: [push_far, pull_near]
+  offer: [push_far]
+  text: "You decide who is close. A foe you push far can't reach you this turn or the next, and you can't reach it. Only you can bring it near sooner."
+  meets: "You can strike a far foe through a portal. It can't strike back."

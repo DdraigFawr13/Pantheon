@@ -126,6 +126,8 @@ OWN = (
     "A debt", "On the edge", "A debt, on the edge",
     "A knot that tightens", "An oath: one foe", "An oath: never guard", "An oath: no mana",
     "A knot and an oath", "Verses that differ", "A note you hold", "Verses and a held note",
+    "Spirits that ask", "Out of your body", "Spirits, out of your body",
+    "Portals", "Near and far", "Portals, near and far",
 )  # fmt: skip
 
 

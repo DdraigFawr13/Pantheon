@@ -373,6 +373,7 @@ def test_the_offer_leaves_out_what_is_held() -> None:
 def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
     assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
+    new.state.style_offered = [*PATHS_MADE, "spirit", "tide"]
     plain = older(people="stonekin", innate_affinity="stone")
     rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})
     plain.rules = replace(plain.rules, data=DATA.model_copy(update={"affinity_rules": rowless}))
