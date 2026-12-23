@@ -100,9 +100,10 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         if form == "bolt" and sized.get("extra_targets"):
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
-    shed, spends = would_spend(state, data, foe, skill) if foe is not None else (None, [])
+    shed, given, spends = would_spend(state, data, foe, skill) if foe is not None else (None, None, [])
     if fight is not None and foe is not None:
         text += _shed_words(fight, effects.active(state, data, skill), shed)
+        text += _body_words(fight, effects.active(state, data, skill), given)
         text += _tie_words(state, data, foe, skill)
     if spends:
         text += f" A success now spends {' and '.join(data.counts[s.kind].said(s.spent) for s in spends)}."
@@ -119,6 +120,20 @@ def _shed_words(fight: Fight, acts: list[effects.Active], shed: effects.Active |
         return f" A success now keeps your {fight.shell.name} shell."
     more = _hits(int(shed.params["hits"]))
     return f" A success now throws off your {fight.shell.name} shell for {more} more."
+
+
+def _body_words(fight: Fight, acts: list[effects.Active], given: effects.Active | None) -> str:
+    """What a success now does with the body beside you, for a skill that may give it up (MP2.S11)."""
+    a = next((a for a in acts if a.kind == "spend_body"), None)
+    if a is None:
+        return ""
+    noun, hits = a.params["noun"], _hits(int(a.params["hits"]))
+    if fight.body is None or fight.body.effect != a.params["of"]:
+        return f" You have no {noun} to give up."
+    if given is None:
+        return f" A success now keeps your {noun}."
+    gain = f"every other foe takes {hits}" if a.params.get("others") else f"{hits} more"
+    return f" A success now gives up your {noun}: {gain}."
 
 
 def _tie_words(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> str:

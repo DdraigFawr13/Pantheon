@@ -109,6 +109,9 @@ MP = {
     "borrow_strength", "pass_the_debt", "exile", "strike_the_fallen",
     # MP2.S10 (D-198): holding harm.
     "spread_the_pain", "turn_back_time", "take_their_pain", "ease_the_pain", "gather_scars", "avenge_scars",
+    # MP2.S11 (D-198): a body beside you.
+    "lightning_rod", "blow_up_the_rod", "stone_golem", "repair_golem", "call_a_wolf", "hunt_together",
+    "raise_the_dead", "corpse_burst",
 }  # fmt: skip
 
 # D-200: the workshop skills the owner renamed later. The export keeps the names approved on 2026-12-02.
