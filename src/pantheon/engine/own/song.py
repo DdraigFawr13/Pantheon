@@ -40,6 +40,8 @@ def _held(state: GameState, row: OwnThing) -> int:
 
 
 class Verse(Path):
+    fed = True
+
     def extra_hits(
         self,
         state: GameState,

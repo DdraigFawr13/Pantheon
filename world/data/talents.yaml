@@ -28,6 +28,11 @@
 # full rest lends the 2 everyday spells of an affinity the character lacks), toll {uses, hp_percent} (a failed
 # check outside a fight succeeds for HP), price_swap {pays, rate} (a mana cost paid in hp or coin; rate = HP or
 # copper a point), held_spell {spells} (a fight spell cast ahead, let go on top of a move).
+# The affinities' own things (docs/specs/affinity-own.md, MP3.S13, D-199): own_start {steps} (a fight starts that many
+# steps in), join_free {casts} (the first joined skills of a fight are free), own_on_miss {steps} (a failed attack
+# moves it), own_empty {attack, defence} (while none is held), join_again {uses} (a joined skill used while it waits),
+# own_from_any {steps} (a clean hit of another affinity moves it), own_heal {percent} (extra hits as healing instead),
+# own_early {bonus} (the next fight's first step spent on a check), own_carry {steps} (kept from one fight to the next).
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
@@ -108,6 +113,15 @@ talents:
   - {id: paid_in_silver, name: Paid in Silver, rarity: uncommon, kind: price_swap, params: {pays: coin, rate: 10}}
   - {id: red_ink, name: Red Ink, rarity: uncommon, kind: price_swap, params: {pays: hp, rate: 1}, tags: [blood], excludes_trait: wildblood}
   - {id: spell_in_hand, name: Spell in Hand, rarity: uncommon, kind: held_spell, params: {spells: 1}}
+  - {id: head_start, name: Head Start, rarity: common, kind: own_start, params: {steps: 1}}
+  - {id: free_combination, name: Free Combination, rarity: common, kind: join_free, params: {casts: 1}}
+  - {id: learn_from_misses, name: Learn from Misses, rarity: uncommon, kind: own_on_miss, params: {steps: 1}}
+  - {id: empty_reserves, name: Empty Reserves, rarity: uncommon, kind: own_empty, params: {attack: 5, defence: 5}}
+  - {id: repeat_combination, name: Repeat Combination, rarity: uncommon, kind: join_again, params: {uses: 1}}
+  - {id: shared_power, name: Shared Power, rarity: uncommon, kind: own_from_any, params: {steps: 1}}
+  - {id: heal_instead, name: Heal Instead, rarity: uncommon, kind: own_heal, params: {percent: 8}}
+  - {id: spend_early, name: Spend Early, rarity: uncommon, kind: own_early, params: {bonus: 10}}
+  - {id: carry_over, name: Carry Over, rarity: uncommon, kind: own_carry, params: {steps: 1}}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}
@@ -149,3 +163,12 @@ growth:
   toll: [{tiers: [2, 4, 6], add: {uses: 1}}, {tiers: [3, 5, 7], add: {hp_percent: -5}}]
   price_swap: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
   held_spell: [{tiers: [2, 4, 6], add: {spells: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  own_start: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  join_free: [{tiers: [2, 4, 6], add: {casts: 1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  own_on_miss: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  own_empty: [{tiers: [2, 3, 4, 5, 6, 7], add: {attack: 5}}]
+  join_again: [{tiers: [4], add: {uses: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
+  own_from_any: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  own_heal: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  own_early: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
+  own_carry: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]

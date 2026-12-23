@@ -14,6 +14,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
 HIDDEN = "hidden"
+AMBUSH = "From hiding"
 HIDING = "hiding"  # Marked by what hides you: you are hidden from the exchange's end.
 SEEN = "seen"  # Marked by the hit that gives you away: that exchange still has the defence.
 HIDES = ("ward", "guard", "wall", "move")  # The forms that do.
@@ -25,6 +26,8 @@ SWAPPED = "swapped"  # Marked by Shadow Swap.
 
 
 class Hidden(Path):
+    gives = AMBUSH
+
     def defence_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
         up = fight_of(state).own.get(HIDDEN) or marked(state, SEEN)
         return row.params["defence"] if up else 0
@@ -42,7 +45,7 @@ class Hidden(Path):
             return []
         better = doing(acts, "from_hiding")
         hits = int(better.params["hits"]) if better is not None else row.params["hits"]
-        return [Spend("From hiding", "", 0, hits)]
+        return [Spend(AMBUSH, "", 0, hits)]
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if doing(blow.acts, "hide") is not None:  # A joined skill hides you again, whatever it gave away.
@@ -73,6 +76,19 @@ class Hidden(Path):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         return [row.name] if fight_of(state).own.get(HIDDEN) else []
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """Hidden at once as a fight starts, else from the exchange's end, as by any other means."""
+        if fight_of(sim.state).own.get(HIDDEN):
+            return []
+        if start:
+            note(sim, HIDDEN, 1, tag="You are hidden")
+        else:
+            mark(sim, HIDING)
+        return []
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return bool(fight_of(state).own.get(HIDDEN))
 
 
 class ShadowSelf(Path):

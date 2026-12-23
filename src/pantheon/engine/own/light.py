@@ -18,6 +18,7 @@ from pantheon.engine.own.parts import (
     heal,
     met,
     note,
+    on_foes,
     put,
 )
 from pantheon.engine.state import Foe, GameState
@@ -54,6 +55,9 @@ HEALS = "life"  # Its colour leaves no mark: it heals the character.
 
 
 class WeakSpot(Path):
+    fed = True
+    gives = SHOWN
+
     def extra_hits(
         self,
         state: GameState,
@@ -104,6 +108,15 @@ class WeakSpot(Path):
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"weak spot": 1} if foe.own.get(SPOT) else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        if foe is None or not foe.hits_left or foe.own.get(SPOT):
+            return []
+        note(sim, SPOT, 1, foe, tag=f"{foe.name}'s weak spot shows")
+        return [f"{foe.name}'s weak spot shows."]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, SPOT)
 
 
 def _uses_spot(blow: Blow) -> bool:

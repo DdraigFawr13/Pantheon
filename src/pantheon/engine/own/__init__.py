@@ -51,6 +51,7 @@ from pantheon.engine.own.parts import (
     Turn,
     fight_of,
     met,
+    move_stock,
     put,
     running,
     stops,
@@ -59,7 +60,7 @@ from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
-__all__ = ["RULES", "SOURCE", "Blow", "met", "running"]
+__all__ = ["RULES", "SOURCE", "Blow", "met", "move_stock", "running"]
 
 RULES: dict[str, Path] = {
     **wind.RULES,

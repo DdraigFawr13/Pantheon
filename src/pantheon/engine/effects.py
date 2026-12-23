@@ -589,18 +589,22 @@ def _charge(sim: Simulation, a: Active) -> str:
     return f"{said}."
 
 
-def ready_counts(sim: Simulation) -> None:
-    """A fight begins: a count with a `start` is held by a character whose skills both build and throw it."""
-    state, data = sim.state, sim.rules.data
+def starting_counts(state: GameState, data: GameData) -> dict[str, int]:
+    """What a fight begins with: a count with a `start` is held by a character whose skills both build and
+    throw it."""
     counted: dict[str, set[object]] = {"charge": set(), "release": set()}
     for held in state.usable_skills:
         for a in active(state, data, skill_data(state, data, held)):
             if a.kind in counted:
                 counted[a.kind].add(a.params["count"])
-    for name, count in data.counts.items():
-        if count.start and name in counted["charge"] & counted["release"]:
-            said = f"{count.name}: {count.start} of {count.max}"
-            sim.emit("count_changed", {"count": name, "to": count.start, "tag": said})
+    both = counted["charge"] & counted["release"]
+    return {name: count.start for name, count in data.counts.items() if count.start and name in both}
+
+
+def ready_counts(sim: Simulation) -> None:
+    for name, held in starting_counts(sim.state, sim.rules.data).items():
+        count = sim.rules.data.counts[name]
+        sim.emit("count_changed", {"count": name, "to": held, "tag": f"{count.name}: {held} of {count.max}"})
 
 
 class Spend(NamedTuple):
@@ -611,6 +615,7 @@ class Spend(NamedTuple):
     spent: int
     hits: int
     as_needed: bool = False  # One of the count for each hit, and only those the foe still needs (MP3).
+    heals: int = 0  # Hits a Heal Instead Talent turned into healing: they are no longer in `hits` (MP3.S13).
 
     @property
     def free(self) -> str:

@@ -849,6 +849,8 @@ class GameState(BaseModel):
     style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
     own_carried: list[str] = Field(default_factory=list)  # The paths the player chose to carry (MP3.S2).
     own_swap: bool = False  # A full rest has just ended and they may choose again.
+    own_kept: str | None = None  # The path a Carry Over Talent keeps a step of, to the next fight (MP3.S13).
+    own_early: str = ""  # A Spend Early Talent: `armed` for the next check, then `spent` until a fight.
     meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
@@ -1138,6 +1140,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.free_points -= 1
         case "check_resolved":
             state.checks_made += 1
+            if state.own_early == "armed" and state.fight is None:
+                state.own_early = "spent"
         case "check_rerolled":
             if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
                 state.toll_used = state.toll_used + 1 if state.toll_day == state.day else 1
@@ -1677,6 +1681,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("span") == "rest":
                 state.short_rests = 0
                 state.meals = 0
+                state.own_kept = None
         case "meal_eaten":
             state.meals = payload["to"]
         case "pools_restored":
@@ -1900,6 +1905,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.style_offered.append(payload["affinity"])
         case "own_swap_opened":
             state.own_swap = True
+        case "own_kept":
+            state.own_kept = payload["path"]
+        case "own_early":
+            state.own_early = payload["to"]
         case "own_carried":
             state.own_carried = list(payload["paths"])
         case "rival_chosen":

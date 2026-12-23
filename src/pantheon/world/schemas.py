@@ -353,6 +353,8 @@ class OwnThing(_Strict):
     skills: tuple[str, ...] = Field(min_length=1)  # Learning one of these starts the path.
     older: tuple[str, ...] = ()  # Those of them that work without the rule, being older than it.
     offer: tuple[str, ...] = ()  # The Common ones a full rest offers, once.
+    step: Literal["", "any", "later"] = ""  # Whether a Talent can move it one step (`Path.step`, MP3.S13):
+    # at any time, or later than a fight's start, when there is nothing to move yet.
     second_affinity: bool = False  # Open only to a character with another affinity too.
     params: dict[str, int] = Field(default_factory=dict)
     text: str  # The rule as the player reads it.
@@ -477,6 +479,15 @@ TalentKind = Literal[
     "toll",
     "price_swap",
     "held_spell",
+    "own_start",
+    "join_free",
+    "own_on_miss",
+    "own_empty",
+    "join_again",
+    "own_from_any",
+    "own_heal",
+    "own_early",
+    "own_carry",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -518,13 +529,23 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "toll": frozenset({"uses", "hp_percent"}),
     "price_swap": frozenset({"pays", "rate"}),
     "held_spell": frozenset({"spells"}),
+    # Talents for the affinities' own things (docs/specs/affinity-own.md, MP3.S13, D-199; `own_talents.py`).
+    "own_start": frozenset({"steps"}),
+    "join_free": frozenset({"casts"}),
+    "own_on_miss": frozenset({"steps"}),
+    "own_empty": frozenset({"attack", "defence"}),
+    "join_again": frozenset({"uses"}),
+    "own_from_any": frozenset({"steps"}),
+    "own_heal": frozenset({"percent"}),
+    "own_early": frozenset({"bonus"}),
+    "own_carry": frozenset({"steps"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early"}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")

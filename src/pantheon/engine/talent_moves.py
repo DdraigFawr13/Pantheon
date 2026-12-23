@@ -11,7 +11,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import effects, talents
+from pantheon.engine import effects, own, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
 from pantheon.engine.state import Foe, GameState
@@ -35,6 +35,8 @@ RIDES: dict[str, tuple[str, ...]] = {
     "settle": ("settle",),
     "flee": ("flee",),
     "release": ("attack", "guard", "cast"),
+    "again": ("attack", "guard", "cast", "flee"),  # A joined skill that waits (MP3.S13).
+    "heal": ("attack",),
 }
 AIMED = ("change", "cow")  # These name a foe of their own in `talent_target`.
 NO_ROLL = {
@@ -45,7 +47,10 @@ NO_ROLL = {
     "flee": Outcome.TRIUMPH,
     "release": Outcome.SUCCESS,
 }
-_BONUS_MOVES = {"foresight": ("guard",), "jump": ("attack",), "shade": ("attack",)}
+_BONUS_MOVES = {
+    "foresight": ("guard",),
+    **dict.fromkeys(("jump", "shade", "own_start", "own_on_miss", "own_from_any", "own_carry"), ("attack",)),
+}
 
 
 def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None) -> int:
@@ -56,7 +61,7 @@ def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None
     act = talents.act_of(state, data)
     counts = (
         (
-            act not in (None, "release")
+            act not in (None, "release", "again")
             and act is not None
             and move in RIDES[act]
             and (act not in AIMED or move == "settle")
@@ -104,6 +109,13 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
         if args.weave:
             raise Rejected(f"{name} takes no weave")
         return
+    if act == "again":
+        if skill is None or skill.joins is None:
+            raise Rejected(f"{name} uses a joined skill")
+        if not state.cooldowns.get(skill.id):
+            raise Rejected(f"{skill.name} is not waiting, so it needs no Talent")
+    if act == "heal":
+        _check_heal(state, data, args, skill, name)
     if act in ("swap", "trick"):
         if args.weave:
             raise Rejected(f"{name} takes no weave")
@@ -114,6 +126,17 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
             raise Rejected(f"talent_target must be one of {[f.id for f in state.fight.reachable]}")
         if act == "cow" and foe.intent == _guard_intent(data):
             raise Rejected(f"{foe.name} is already on its guard")
+
+
+def _check_heal(state: GameState, data: GameData, args: FightMove, skill: Skill | None, name: str) -> None:
+    from pantheon.engine import combat  # It imports this module.
+
+    assert state.fight is not None
+    if not state.wounds:
+        raise Rejected("HP is full; there is nothing to heal")
+    foe = combat.foe_of(state.fight, args.target, own.reached(state, data, skill))
+    if not any(s.heals for s in combat.would_spend(state, data, foe, skill, healing=True)[2]):
+        raise Rejected(f"{name} needs an attack that the character's own thing adds hits to")
 
 
 def _check_turned(

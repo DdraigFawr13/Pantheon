@@ -4,6 +4,8 @@ Each fight Talent is played on a kit it works with, against the same kit with no
 Talents that were there before. A level-5 character on the affinity ruleset, rank 1 skills, no armour; the
 builder and the fights are `balance_kits.py`'s and `balance_sim.py`'s own. A Talent wins too much if it adds
 more than `MARGIN` to the wins that the best older Talent adds.
+The Talents for an affinity's own things (MP3.S13, D-199) each play on kits of `own_kits/`, against the same
+kit with no Talent.
 Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
 """
 
@@ -13,12 +15,13 @@ import argparse
 import statistics
 from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import balance_kits as kits
 import balance_sim as bench
+from kit_base import first
 
-from pantheon.engine import talent_days, talents
+from pantheon.engine import own_paths, own_talents, talent_days, talents
 from pantheon.engine.timeline import Rules, Simulation
 
 Move = dict[str, object]
@@ -39,6 +42,8 @@ class Row:
     says: str
     pair: tuple[str, str] | None = None  # Two Rivers: the two affinities awake.
     older: bool = False  # Built before D-197: what the new ones are held against.
+    own: bool = False  # `kit` is one of `own_kits/`, with `other` as its attack if there is one (MP3.S13).
+    other: str = ""
 
 
 # The kits: an attack, a guard for a heavy blow, and what the Talent needs beside them.
@@ -114,12 +119,44 @@ def policy_of(row: Row) -> Policy:
     return moves
 
 
+def own_policy(kit: kits.Kit, other: str) -> Policy:
+    """The kit's own moves, with `other` for its plain attack skill if there is one. The Talent is called on
+    with the first of them it can ride: Heal Instead once wounded, Repeat Combination for a joined skill."""
+    usual = kit.skills[0]
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        last = {"move": "attack", "stat": stat, "target": first(sim).id}
+        found: list[Move] = [*kit.policy(sim, stat, mode), last, {"move": "guard", "stat": stat}]
+        if other:
+            found = [m | {"skill": other} if m.get("skill") == usual else m for m in found]
+        state, data = sim.state, sim.rules.data
+        act, joined = talents.act_of(state, data), {s.id for s in own_paths.joined_skills(data)}
+
+        def rides(m: Move) -> bool:
+            if act == "heal":
+                return m["move"] == "attack" and state.wounds * 4 >= state.max_hp
+            return act == "again" and m.get("skill") in joined and talents.uses_left(state, data) > 0
+
+        return [n for m in found for n in ([m | {"talent": True}, m] if rides(m) else [m])]
+
+    return moves
+
+
+def _own_kit(row: Row) -> kits.Kit:
+    kit = next(k for k in kits.OWN_KITS if k.name == row.kit)
+    more = (row.other,) if row.other else ()
+    return replace(kit, skills=(*kit.skills, *more), policy=own_policy(kit, row.other))
+
+
 def verdict(added: float, best: float) -> str:
     return "wins too much" if added > best + MARGIN else "ok"
 
 
 def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
-    kit = kits.Kit(row.kit, row.kit.lower(), SKILLS[row.kit], policy_of(row), row.says)
+    if row.own:
+        kit = _own_kit(row)
+    else:
+        kit = kits.Kit(row.kit, row.kit.lower(), SKILLS[row.kit], policy_of(row), row.says)
     found: dict[str, float] = {}
     left: list[float] = []
     for scenario in FIGHTS:
@@ -132,6 +169,11 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.pair is not None:
                 sim.state.affinities = dict.fromkeys(row.pair, 1)
                 sim.state.affinity_values = dict.fromkeys(row.pair, 25)
+            if row.talent == "carry_over":  # As if a step was held when the last fight ended.
+                path = own_paths.stepped(sim.state, rules.data, start=True)
+                sim.emit("own_kept", {"path": path.id if path is not None else None})
+            if row.talent == "spend_early":  # As if it was spent on a check since the last fight.
+                sim.emit("own_early", {"to": own_talents.SPENT})
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             got = bench.fight_once(sim, scenario, kit.stat, kit.policy)

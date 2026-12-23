@@ -21,6 +21,7 @@ from pantheon.engine.own.parts import (
     lengthen,
     met,
     note,
+    on_foes,
     put,
     running,
 )
@@ -29,6 +30,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
 COLD = "cold"  # On a foe.
+SHATTERS = "The ice shatters"
 FROZEN = "frozen"  # On a foe, for as long as the hold that came with it.
 ICE = "ice"  # The last exchange that Keep on Ice covers.
 
@@ -48,6 +50,9 @@ def _iced(state: GameState) -> bool:
 
 
 class Cold(Path):
+    fed = True
+    gives = SHATTERS
+
     def blow_cut(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> int:
         return row.params["cut"] * foe.own.get(COLD, 0)
 
@@ -60,7 +65,7 @@ class Cold(Path):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        return [Spend("The ice shatters", "", 0, row.params["hits"])] if _frozen(foe) else []
+        return [Spend(SHATTERS, "", 0, row.params["hits"])] if _frozen(foe) else []
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """Any clean hit shatters a frozen foe, and that one leaves no cold on it; Frost's own chill it."""
@@ -119,6 +124,12 @@ class Cold(Path):
         if _frozen(foe):
             return {"frozen, extra hits": row.params["hits"]}
         return {COLD: foe.own[COLD]} if foe.own.get(COLD) else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        return [w for w in [self._chill(sim, row, foe, 1)] if w] if foe is not None else []
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, COLD, FROZEN)
 
 
 class OnIce(Path):

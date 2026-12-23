@@ -144,6 +144,8 @@ def _talent_bonuses(
         "lingering": used.form == "bind",
         "first_cast_free": fight is not None
         and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
+        "join_free": used.joins is not None,
+        "join_again": used.joins is not None,
         "second_element": any(a in (p.get("from"), p.get("also")) for a in used.affinities),
         "rider": used.form in p.get("forms", []) or ("spell" in p.get("forms", []) and bool(used.affinity)),
         "innate": fight is None and move is not None and talents.gift_serves(p, move),

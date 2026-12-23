@@ -97,6 +97,16 @@ class Seed(Path):
         if fed or marked(sim.state, TENDED) or self._tended(sim, row, turn.found):
             move_stock(sim, row, 2 * seed)
 
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """Planted, or doubled if it is."""
+        seed = fight_of(sim.state).counts.get(row.stock or "", 0)
+        move_stock(sim, row, 2 * seed or 1)
+        if seed:
+            return ["The seed grows."]
+        if not start:
+            mark(sim, PLANTED)
+        return ["The seed is planted."]
+
 
 class Vine(Path):
     def blow_cut(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> int:

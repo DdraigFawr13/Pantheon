@@ -21,6 +21,7 @@ from pantheon.engine.own.parts import (
     met,
     move_stock,
     note,
+    on_foes,
 )
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -88,6 +89,10 @@ class Breath(Path):
         return []
 
 
+def _hour_words(foe: Foe, turns: int) -> str:
+    return f"{foe.name}'s hour is {turns} turn{'' if turns == 1 else 's'} away"
+
+
 class Hour(Path):
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """Set the Hour sets it on a foe without one. Any clean hit on a foe with one brings it closer, but
@@ -105,7 +110,7 @@ class Hour(Path):
             to = max(1, left - (int(hasten.params["closer"]) if hasten else row.params["closer"]))
         if to == left:
             return []
-        said = f"{foe.name}'s hour is {to} turn{'' if to == 1 else 's'} away"
+        said = _hour_words(foe, to)
         note(sim, HOUR, to, foe, tag=said)
         return [f"{said}."]
 
@@ -127,6 +132,22 @@ class Hour(Path):
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         left = foe.own.get(HOUR)
         return {"its hour": left} if left is not None else {}
+
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """Set as Set the Hour sets it, or brought 1 closer, never to its last turn's end."""
+        sets = sim.rules.data.effect_of("own_set_the_hour")
+        if foe is None or not foe.hits_left or sets is None:
+            return []
+        left = foe.own.get(HOUR)
+        to = int(str(sets.params["turns"])) if left is None else max(1, left - 1)
+        if to == left:
+            return []
+        said = _hour_words(foe, to)
+        note(sim, HOUR, to, foe, tag=said)
+        return [f"{said}."]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return on_foes(state, HOUR)
 
 
 RULES: dict[str, Path] = {"breath": Breath(), "hour": Hour()}

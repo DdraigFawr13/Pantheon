@@ -118,6 +118,12 @@ class Portal(Path):
                 note(sim, BEHIND, None, foe)
                 lose(sim, foe, row.params["hits"] * blows, "its own blow")
 
+    def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
+        """One opened in the middle of a turn takes no blow in it, as any other."""
+        if _portals(sim.state, row) >= sim.rules.data.counts[row.stock or ""].max:
+            return []
+        return super().step(sim, row, foe, start) if start else open_portal(sim, row)
+
 
 class Distance(Path):
     def reaches(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None) -> bool:
