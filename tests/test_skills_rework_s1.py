@@ -75,6 +75,8 @@ MP = {
     # MP3.S3 (D-199): Storm and Frost.
     "spark_dodge", "call_thunder", "rolling_thunder", "deep_chill", "cold_wave", "keep_on_ice", "thaw",
     "plant_a_seed", "harvest_growth", "feeding_vine", "strangle", "recall_the_tide",  # MP3.S4.
+    "heat_burst", "scatter_embers", "wake_the_embers", "forge_blade", "forge_armour", "pull_in",  # MP3.S5.
+    "push_away",
     # MP3.S6 (D-199): Stone, Beast and Life.
     "hold_firm", "waiting_strike", "build_frenzy", "release_frenzy", "devour", "savage_bite",
     "steady_heartbeat", "surging_heartbeat", "fill_to_the_brim", "spill_over",

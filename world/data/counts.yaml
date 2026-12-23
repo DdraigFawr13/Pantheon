@@ -22,6 +22,7 @@ momentum: {name: Momentum, one: momentum, max: 3}
 # MP3.S4: Growth, Water
 seed: {name: Seed growth, one: seed growth, max: 8}
 # MP3.S5: Flame, Iron
+metal: {name: Metal, one: metal, max: 3}
 # MP3.S6: Stone, Beast, Life
 frenzy: {name: Frenzy, one: frenzy, max: 3}
 beat: {name: Heartbeats, one: heartbeat, max: 3}

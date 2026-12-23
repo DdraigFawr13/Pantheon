@@ -293,6 +293,14 @@ def can_heal(state: GameState) -> bool:
     return state.hp > 0 and not any(e.left > 0 and e.params.get("no_heal") for e in up)
 
 
+def burn(sim: Simulation, percent: int, name: str) -> None:
+    """A path costs the character a percent of max HP, never the last of it."""
+    state = sim.state
+    amount = min(-(-state.max_hp * percent // 100), state.hp - 1)
+    if amount > 0:
+        sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": SOURCE, "reason": name})
+
+
 def stops(data: GameData, condition: str) -> bool:
     """Whether a condition keeps a foe from acting."""
     known = data.condition_of(condition)

@@ -254,6 +254,8 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("deepen", "spread_cold", "keep", "thaw"),  # Frost
     *("plant", "harvest", "vine", "strangle"),  # Growth
     "recall",  # Water
+    *("burst", "scatter", "rouse"),  # Flame
+    *("edge", "plate", "pull"),  # Iron
     *("firm", "waited"),  # Stone
     *("enrage", "devour", "bite"),  # Beast
     *("steady", "surge", "fill", "spill"),  # Life
