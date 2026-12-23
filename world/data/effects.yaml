@@ -590,8 +590,8 @@
 - {id: own_return_post_2, affinity: wind, name: Rebound, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
 - {id: own_winded, affinity: wind, name: Steal Breath, kind: condition, params: {condition: winded, exchanges: 3}, grows: {}}
 - {id: own_stolen_breath, affinity: wind, name: Breathless Strike, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
-- {id: own_leave_the_ground, affinity: wind, name: Take Flight, kind: stance, params: {sides: [{name: Aloft, adjective: true, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
-- {id: own_stoop, affinity: wind, name: Dive Strike, kind: release, params: {count: height}, grows: {}}
+- {id: own_leave_the_ground, affinity: wind, name: Take Flight, kind: stance, params: {sides: [{name: Aloft, adjective: true, gives: {defence: 15, attack: -5}, sure_flee: true, keeps: momentum}]}, grows: {}}
+- {id: own_stoop, affinity: wind, name: Dive Strike, kind: release, params: {count: momentum}, grows: {}}
 # MP2.S2 (D-198): the Storm, Stone, Iron and Growth play types' own signatures.
 - {id: own_jumping_spark, affinity: storm, name: Forked Shock, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
 - {id: own_jumping_spark_2, affinity: storm, name: Forked Shock, kind: spread, params: {condition: held, foes: 1}, grows: {}}
@@ -742,3 +742,6 @@
 - {id: own_blood_link, affinity: blood, name: Blood Link, kind: tie, params: {foes: 2, shares: bleeding}, grows: {}}
 - {id: own_blood_link_2, affinity: blood, name: Blood Link, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
 - {id: own_strike_the_link, affinity: blood, name: Strike the Link, kind: extra_hit, params: {hits: 1, when: {target_tied: true}}, grows: {}}
+# MP3.S1 (D-199): what only one affinity does (engine/own.py, own_things.yaml). An `own` that does `spend_all` spends all of
+# its count, with `least` or more held, on a clean hit that gets through: `hits` more, and its condition on every foe.
+- {id: own_crashing_winds, affinity: wind, name: Crashing Winds, kind: own, params: {does: spend_all, count: momentum, least: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}

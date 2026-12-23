@@ -17,6 +17,7 @@ from pantheon.engine import (
     effects,
     grudges,
     jobs,
+    own,
     settle,
     talent_moves,
     talents,
@@ -325,10 +326,12 @@ def _end_exchange(
     talent: dict[str, Any] | None = None,
     target: str | None = None,
     settling: bool = False,
+    act: str = "",
 ) -> int:
     """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
     marks (D-156). `target`: the foe the player aimed at, for the companion (MF.S6), who holds
-    back while the character is `settling` one (D-189)."""
+    back while the character is `settling` one (D-189). `act`: what the move was, for the affinities' own
+    things (MP3)."""
     state = sim.state
     table = sim.rules.data.combat
     assert state.fight is not None
@@ -343,6 +346,7 @@ def _end_exchange(
     if not ended:
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
         effects.gather(sim)  # Low Water (MP.S2).
+        own.end(sim, act, hurt)  # Each affinity's own thing (MP3).
     regrown = effects.regrow(sim) if not ended else 0
     if not ended:
         effects.stance_price(sim)
@@ -561,13 +565,15 @@ def _spends(
     plus: int,
 ) -> tuple[int, effects.Active | None, list[effects.Spend]]:
     """The hits a clean hit does with every other bonus counted, and what it gives up for more: the shell, to
-    a `shed` (MP2.S7), then what a `release` or the stance spends (MP.S1, MP.S2)."""
+    a `shed` (MP2.S7), then what an `own` (MP3), a `release` or the stance spends (MP.S1, MP.S2)."""
     assert state.fight is not None
     mine = skill_affinities(state, data, skill) if skill is not None else []
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
     shed = effects.shedding(state.fight, acts, base, foe.hits_left)
     thrown = base + (int(shed.params["hits"]) if shed is not None else 0)
-    return base, shed, effects.spending(state.fight, skill, acts, thrown, foe.hits_left)
+    all_of = own.spending(state.fight, skill, acts, thrown)
+    thrown += sum(s.hits for s in all_of)
+    return base, shed, [*all_of, *effects.spending(state.fight, skill, acts, thrown, foe.hits_left)]
 
 
 def would_spend(
@@ -618,6 +624,7 @@ def _attack(
     begun = len(sim.events)
     # What the signatures' `when` read, before this hit changes the foe.
     seen = effects.facts(data, foe, state.fight)
+    spends: list[effects.Spend] = []
     plus = effects.extra_hits(acts, seen)
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
@@ -629,8 +636,8 @@ def _attack(
             plus += int(shed.params["hits"])
         for s in spends:
             if s.spent:
-                melted.append(effects.spend(sim, *s))
-                plus += s.spent
+                melted.append(effects.spend(sim, s.by, s.kind, s.spent))
+                plus += s.hits
         melted += effects.run_dry(sim) if base else []
     tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
     knot = state.fight.tie
@@ -671,6 +678,7 @@ def _attack(
         if added and foe.hits_left:
             words.append(apply_condition(sim, foe, added, size["condition_exchanges"]) or "")
         words += effects.on_hit(sim, foe, skill, acts, seen)  # A clean hit's signatures (D-102).
+        words += own.after_hit(sim, acts, spends)  # What its spending does to every foe (MP3).
         felled, execute_words = effects.execute(sim, foe, acts)  # Finishes a foe left nearly down (D-128).
         dropped += felled
         words += execute_words
@@ -824,9 +832,16 @@ def resolve_exchange(
         acting = [f for f in acting if f not in strayed]
         words += [no_blow_words(f) for f in acting]
     hitters = [f for f in acting if _blow_percent(sim, f) > 0] if ended is None else []
+    first = own.first_act(state, sim.rules.data, move, skill)  # Kept if this move leaves a second one.
     if skill is not None and skill.form in effects.SELF_FORMS and ended is None:
         said, second = effects.on_cast(
-            sim, skill, outcome, effects.active(state, sim.rules.data, skill), hitters, state.fight.extra_move
+            sim,
+            skill,
+            outcome,
+            effects.active(state, sim.rules.data, skill),
+            hitters,
+            state.fight.extra_move,
+            first,
         )
         words += said + _foresee_all(sim, effects.active(state, sim.rules.data, skill))
         if second:  # A Surge: the second move comes before the foes' blows (D-102).
@@ -839,15 +854,15 @@ def resolve_exchange(
     if act == "release" and ended is None and state.fight.standing:  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}
-        sim.emit("extra_move_granted", done)
+        sim.emit("extra_move_granted", done | first)
         return _first_of_two(sim, words, hits, left)
     if state.fight.held_block and ended is None:
         block = min(100, block + state.fight.held_block)
         words.append(f"The spell let go first stops {state.fight.held_block} percent of what comes.")
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
         name = talents.label(state, sim.rules.data)
-        first = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
-        sim.emit("extra_move_granted", first)
+        spent = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
+        sim.emit("extra_move_granted", spent | first)
         return _first_of_two(sim, words, hits, left)
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
     met = effects.answer(sim, hitters)  # Before anything else meets a blow (MP2.S8).
@@ -874,6 +889,8 @@ def resolve_exchange(
     percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
     percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
     percent = percent * (100 - block) // 100
+    percent, eased = own.soften(state, sim.rules.data, percent)  # Wind's momentum (MP3.S1).
+    words += eased
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     shell, before = state.fight.shell, len(sim.events)
@@ -936,6 +953,7 @@ def resolve_exchange(
         marks,
         target,
         move == "settle",
+        own.act_of(move, skill),
     )
     helped = companion.told(sim.events[before:], hp)
     words += helped.words
