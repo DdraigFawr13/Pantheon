@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, lasting
+from pantheon.engine import ally_parts, effects, grudges, lasting, own
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import Fight, Foe, GameState
@@ -208,5 +208,14 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         if p.serves(skill)
     ]
     outside = f" Outside fights: {', '.join(uses)}." if uses else ""
+    rule = (
+        f" {said}" if (said := own.rule_words(state, data, skill)) else ""
+    )  # Its affinity's own thing (MP3).
     flavour = f" {skill.blurb}" if skill.blurb else ""
-    return f"{' · '.join(head)}. {does}.{outside}{flavour}"
+    return f"{' · '.join(head)}. {does}.{outside}{rule}{flavour}"
+
+
+def sheet_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """A held skill's effect text on the sheet. An own thing's first skill held says its rule (MP3)."""
+    rule = own.held_rule_words(state, data, skill)
+    return " ".join(p for p in (f"{skill.fx.rstrip('.')}.", rule) if p) if rule else skill.fx

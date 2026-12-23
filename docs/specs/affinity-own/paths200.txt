@@ -1,0 +1,34 @@
+flame: Embers                1.27   6.2 0.00 0.03 | 100% 100%  98%  
+frost: Kept on ice           0.87   5.3 0.26 0.01 | 100%  74%  78%  
+storm: Thunder               1.30  16.1 0.66 2.59 | 100%  94%  93%  OVER control
+wind: On the wind            0.71   7.1 0.44 0.03 | 100%  99%  90%  
+iron: Magnet                 0.99   4.8 0.00 0.00 | 100%  76%  86%  
+growth: A vine that feeds    0.94   4.9 0.00 0.00 | 100%  74%  88%  
+beast: Hunger                1.29   4.8 0.00 0.00 | 100%  82%  82%  
+light: Coloured light        1.07   8.0 0.01 4.38 | 100%  94%  92%  OVER sustain
+shadow: Your shadow          0.81  12.3 0.44 1.17 | 100%  94%  94%  
+life: Overflow               0.70  21.0 0.00 11.83 | 100%  99%  88%  OVER sustain
+death: The hour              0.91   4.8 0.11 0.00 |  98%  70%  80%  
+mind: Read ahead             0.76  30.0 0.00 7.54 | 100%  99%  91%  OVER defense,sustain
+song: A note you hold        0.63   6.1 0.00 0.03 | 100%  85%  80%  
+blood: On the edge           1.18   4.8 0.00 0.00 | 100%  79%  90%  
+binding: An oath             0.92   5.0 0.16 0.01 | 100% 100%  99%  
+space: Near and far          0.72  16.7 0.55 2.48 | 100%  73%  99%  OVER control
+flame: both                  1.28   6.2 0.00 0.03 | 100% 100%  98%  
+frost: both                  1.13   5.0 0.18 0.01 | 100%  88%  85%  
+storm: both                  1.30  16.1 0.68 2.59 | 100%  95%  94%  OVER control
+wind: both                   0.72   8.2 0.42 0.09 | 100% 100%  98%  
+iron: both                   0.81   6.7 0.00 0.05 | 100%  94%  82%  
+growth: both                 0.78   4.9 0.00 0.00 | 100%  70%  85%  
+beast: both                  1.58   4.8 0.00 0.00 | 100%  83%  76%  
+light: both                  1.28  12.5 0.02 4.51 | 100%  98%  94%  OVER sustain
+shadow: both                 1.65  27.4 0.35 5.33 | 100% 100% 100%  OVER defense,sustain
+life: both                   0.62   7.9 0.00 3.33 | 100%  92%  88%  
+death: both                  0.95   4.8 0.09 0.00 |  98%  74%  80%  
+mind: both                   0.90   8.7 0.12 0.34 | 100% 100%  94%  
+song: both                   0.65   6.1 0.00 0.03 | 100%  85%  92%  
+blood: both                  1.09   4.8 0.00 0.00 | 100%  79%  92%  
+binding: both                0.93  22.2 0.05 3.94 | 100% 100% 100%  OVER defense
+space: both                  1.01   6.1 0.15 0.03 | 100%  78%  98%  
+spirit: Out of body          0.99   4.8 0.00 0.00 | 100%  49%  88%  
+spirit: both                 0.90   6.1 0.00 0.01 | 100%  93%  97%  

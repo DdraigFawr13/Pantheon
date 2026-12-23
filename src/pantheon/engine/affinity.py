@@ -266,6 +266,8 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
         return f"{skill.name} is no longer taught"
     if skill.path is not None or skill.evolution is not None:
         return f"{skill.name} is not learnable on the affinity rules"
+    if refusal := closed_to(state, data, skill):
+        return refusal
     gate = data.affinity_rules.rarity_gate.get(cast(Rarity, rarity))
     if gate is None:
         return f"a {rarity} skill cannot be learned on the affinity rules yet"
@@ -275,6 +277,25 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
     if any(a in state.affinities and state.affinity_values.get(a, 0) >= gate for a in names):
         return None
     return f"needs {' or '.join(data.affinities.label(a) for a in names)} {gate}"
+
+
+def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
+    """Why no offer, draw, shop or teacher gives this character the skill yet, or None: it is for the affinity
+    rules alone, or it needs another skill first (MP3, D-199). It says nothing of the value a skill needs."""
+    if skill.affinity_only and not on(state):
+        return f"{skill.name} is only for the affinity rules"
+    if skill.needs is not None and skill.needs not in state.skills:
+        first = next((s.name for s in data.skills if s.id == skill.needs), skill.needs)
+        return f"{skill.name} needs {first} first"
+    return None
+
+
+def shard_skills(state: GameState, data: GameData, element: str, rarity: str) -> tuple[str, ...]:
+    """The skills a shard of this element and rarity can teach this character: the data's list, less what is
+    closed to them."""
+    rows = {s.id: s for s in data.skills}
+    listed = data.shard_skills(element, rarity)
+    return tuple(i for i in listed if closed_to(state, data, rows[i]) is None)
 
 
 def gating(data: GameData, skill: Skill) -> tuple[str, ...]:

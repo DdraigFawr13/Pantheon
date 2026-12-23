@@ -5,14 +5,17 @@ Each command validates first, then emits events. A refusal changes nothing and u
 
 from __future__ import annotations
 
+from functools import partial
+
 from pantheon.engine import affinity, talents
+from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, Skill
+from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
 _SKILL_CAP_BY_TIER = {0: 1, 1: 2, 2: 3, 3: 4}
@@ -160,6 +163,7 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and s.path is None
         and s.id not in held
         and s.id not in basics
+        and closed_to(sim.state, sim.rules.data, s) is None
     ]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
@@ -168,19 +172,33 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
 
 def offer_styles(sim: Simulation) -> None:
     """At the end of a full rest on the affinity rules, each awake affinity with new play types offers 3 of
-    their Common skills, once ever (MP.S3, D-180). With none left to learn it makes no offer."""
-    state, rows = sim.state, sim.rules.data.affinity_rules.style_offer
+    their Common skills, once ever (MP.S3, D-180), then those of each own thing it has, once ever (MP3,
+    D-199). With none left to learn it makes no offer."""
+    state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
-    for name in sorted(rows):
-        if name not in state.affinities or name in state.style_offered:
+    styles, known = data.affinity_rules.style_offer, {s.id: s for s in data.skills}
+    for name, row, made in (
+        *((a, styles[a], a) for a in sorted(styles)),
+        *((t.affinity, t.offer, own_offer_key(t)) for t in data.own_things if t.offer),
+    ):
+        if name not in state.affinities or made in state.style_offered:
             continue
-        taken = {*state.skills, *(s for offer in state.skill_offers for s in offer)}
-        pool = tuple(sorted(s for s in rows[name] if s not in taken))
+        on_offer = {s for offer in state.skill_offers for s in offer}
+        left = [s for s in row if s not in state.skills and closed_to(state, data, known[s]) is None]
+        if made != name and on_offer & set(left):
+            continue  # An open offer holds one of them: ask at the next rest, once it is answered.
+        pool = tuple(sorted(s for s in left if s not in on_offer))
         if pool:
             options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
             sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
-        sim.emit("style_offered", {"affinity": name})
+        sim.emit("style_offered", {"affinity": made})
+
+
+def own_offer_key(thing: OwnThing) -> str:
+    """How `style_offered` records that an own thing was offered (MP3): by thing, as an affinity may have
+    several."""
+    return f"own:{thing.id}"
 
 
 def pick_skill(sim: Simulation, skill_id: str) -> None:
@@ -268,7 +286,7 @@ def fuse_fragments(sim: Simulation, kind: str, target: str) -> None:
     if kind == "skill":  # Fused skill fragments offer three of the element's skills (D-123).
         if state.shard_offer is not None:
             raise Rejected("pick a skill from the last fused fragments first")
-        skills = sim.rules.data.shard_skills(target, rarity)
+        skills = shard_skills(state, sim.rules.data, target, rarity)
         if not skills:
             raise Rejected(
                 f"no {rarity} {sim.rules.data.affinities.label(target)} skill can be taught by a shard yet"
@@ -299,9 +317,10 @@ def random_skill_shard(sim: Simulation, element: str | None, rarity: str, reason
     choice (`choosable_second`) for a character without it (MP.S2)."""
     data = sim.rules.data
     closed = element in data.affinity_rules.choosable_second and not sim.state.affinities.get(element or "")
-    pool = data.shard_skills(element, rarity) if element and not closed else ()
+    mine = partial(shard_skills, sim.state, data)  # Less what this character cannot learn yet.
+    pool = mine(element, rarity) if element and not closed else ()
     if not pool:
-        pool = tuple(s for a in data.affinities.basic for s in data.shard_skills(a, rarity))
+        pool = tuple(s for a in data.affinities.basic for s in mine(a, rarity))
     if not pool:
         return None
     skill = sim.rng.choose_distinct("loot", pool, 1)[0]

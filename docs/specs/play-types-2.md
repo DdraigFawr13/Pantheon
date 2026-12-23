@@ -50,8 +50,8 @@ C is Common (cost 5), U is Uncommon (cost 8). Strikes and Guards cost stamina, t
 | Arrow-turner | Rebound | ward | U | 2 | Guard; for 2 turns whoever strikes you takes 1 hit back; whoever strikes you this turn is thrown down, 2 turns |
 | Breath-taker | Steal Breath | bolt | C |  | Hit; the foe is winded and strikes weaker, 3 turns |
 | Breath-taker | Breathless Strike | strike | U |  | Hit; +1 hit on a winded foe |
-| Skydancer | Take Flight | ward | C |  | Guard, and take to the air: +15 defence, −5 attack, a sure escape, and height each turn (up to 3) for Dive Strike |
-| Skydancer | Dive Strike | strike | C |  | Drop on a foe: hit, +1 hit for each height you need |
+| Skydancer | Take Flight | ward | C |  | Guard, and take to the air: +15 defence, −5 attack, a sure escape, and guarding does not cost you momentum (MP3.S1; first built with height) |
+| Skydancer | Dive Strike | strike | C |  | Drop on a foe: hit, +1 hit for each momentum you need (MP3.S1) |
 | Whisper-runner | Wind's Memory | sense | C |  | Outside fights: ask the wind what was said here today |
 
 **Storm** (S2)

@@ -537,6 +537,7 @@ class Fight(BaseModel):
     winded: bool = False  # A `second_wind` Talent has fired this fight.
     free_move: bool = False  # Its move is still to come: the next one goes before the foes' blows.
     second_mark: bool = False  # Two Rivers has left its other affinity's mark, once a fight (D-197).
+    first_act: str = ""  # What the first of two moves was, for an affinity's own thing (MP3, `own.act_of`).
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
@@ -1361,6 +1362,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "extra_move_granted":
             assert state.fight is not None
             state.fight.extra_move = True
+            state.fight.first_act = payload.get("act", "")
             if payload.get("talent"):  # Second Wind: this move may be the fight's first attack (D-197).
                 state.fight.free_move = False
                 state.fight.held_block = payload.get("block", state.fight.held_block)
@@ -1417,7 +1419,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 if "wall" in payload:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
-                state.fight.extra_move = False
+                state.fight.extra_move, state.fight.first_act = False, ""
                 state.fight.held_block = 0
                 if state.fight.ally is not None:
                     _ally_tick(state.fight.ally)

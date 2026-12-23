@@ -175,7 +175,7 @@ from pantheon.ui.cli.app import (
     trial_name,
     week_step,
 )
-from pantheon.ui.cli.words import STAT_WORDS, move_rule, skill_words
+from pantheon.ui.cli.words import STAT_WORDS, move_rule, sheet_words, skill_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
 
@@ -1810,7 +1810,7 @@ class Session:
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
                     "insight": state.insight.get(k, 0),
                     "affinity": skills[k].affinity or "" if k in skills else "",
-                    "fx": skills[k].fx if k in skills else "",
+                    "fx": sheet_words(state, data, skills[k]) if k in skills else "",
                 }
                 for k, rank in state.usable_skills.items()
             ],
