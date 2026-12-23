@@ -30,7 +30,10 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
     if chosen.kind == "two_rivers":  # An attack of one that takes the other's mark (D-197).
         pair, skills = affinity.strongest(state), in_reach(state, data) or []
         marks = {a for c in data.conditions for a in c.applied_by}
-        return any(s.form in _HITS and s.affinity in pair and marks & {*pair} - {s.affinity} for s in skills)
+        return any(
+            s.form in _HITS and set(pair) & set(s.affinities) and marks & {*pair} - {*s.affinities}
+            for s in skills
+        )
     named = set(data.affinities.all_named())
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
     needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
@@ -63,7 +66,7 @@ def _leaves_condition(data: GameData, skill: Skill) -> bool:
     if skill.effects:
         kinds = {row.kind for e in skill.effects if (row := data.effect_of(e)) is not None}
         return bool(kinds & set(_BINDS_FOE))
-    return any(skill.affinity in c.applied_by for c in data.conditions)
+    return any(a in c.applied_by for c in data.conditions for a in skill.affinities)
 
 
 def _leaves(data: GameData, skill: Skill, condition: str) -> bool:
@@ -76,7 +79,7 @@ def _leaves(data: GameData, skill: Skill, condition: str) -> bool:
         rows = [data.effect_of(e) for e in skill.effects]
         return any(r is not None and r.params.get("condition") == condition for r in rows)
     known = data.condition_of(condition)
-    return skill.form in _HITS and known is not None and skill.affinity in known.applied_by
+    return skill.form in _HITS and known is not None and any(a in known.applied_by for a in skill.affinities)
 
 
 def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
@@ -88,8 +91,8 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
     def some(forms: tuple[str, ...] | list[str] | None = None, *, of: str | None = None) -> bool:
         return any(
             (forms is None or s.form in forms)
-            and (not tied or s.affinity in tied)
-            and (of is None or s.affinity == of)
+            and (not tied or any(a in tied for a in s.affinities))
+            and (of is None or of in s.affinities)
             for s in skills
         )
 
@@ -100,7 +103,7 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
         case "held_spell":
             return any(s.form in HOLDABLE and s.affinity for s in costed)
         case "discount" | "refund":
-            return any(p["target"] in (s.form, s.affinity) for s in costed)
+            return any(p["target"] in (s.form, *s.affinities) for s in costed)
         case "extra_target":
             return some(_strings(p["forms"]))
         case "rider":
@@ -120,7 +123,9 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
         case "first_cast_free":
             return any(_in_fights(data, s) for s in costed)
         case "echo":
-            return any(_in_fights(data, s) and (not tied or s.affinity in tied) for s in costed)
+            return any(
+                _in_fights(data, s) and (not tied or any(a in tied for a in s.affinities)) for s in costed
+            )
         case "pool_swap":
             return any(s.pool == "mana" for s in skills)
         case "momentum" | "windfall":

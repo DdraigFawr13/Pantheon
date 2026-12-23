@@ -91,7 +91,7 @@ class Edge(Path):
         cut, found = doing(acts, "cut"), []
         if cut is not None:
             found.append(Spend(cut.effect.name, "", 0, int(cut.params["hits"])))
-        if skill is not None and skill.affinity == row.affinity and _on_edge(state, row):
+        if skill is not None and row.affinity in skill.affinities and _on_edge(state, row):
             found.append(Spend(row.name, "", 0, row.params["hits"]))
         return found
 

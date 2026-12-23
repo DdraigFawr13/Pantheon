@@ -73,7 +73,7 @@ def _favoured(state: GameState, data: GameData, skill: Skill, modifier: str) -> 
     branch = branch_of(data, state.branch)
     if branch is None or branch.modifier != modifier:
         return None
-    return branch if skill.affinity == branch.affinity and skill.form == branch.favours else None
+    return branch if branch.affinity in skill.affinities and skill.form == branch.favours else None
 
 
 def sized_rarity(state: GameState, data: GameData, skill: Skill, rarity: str) -> str:

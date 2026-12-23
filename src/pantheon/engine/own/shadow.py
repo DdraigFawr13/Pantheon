@@ -45,6 +45,8 @@ class Hidden(Path):
         return [Spend("From hiding", "", 0, hits)]
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if doing(blow.acts, "hide") is not None:  # A joined skill hides you again, whatever it gave away.
+            mark(sim, HIDING)
         if not fight_of(sim.state).own.get(HIDDEN) or not blow.hits or blow.felled:
             return []
         mark(sim, SEEN)
@@ -61,7 +63,7 @@ class Hidden(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
-        if skill.affinity == row.affinity and skill.form in HIDES:
+        if row.affinity in skill.affinities and skill.form in HIDES:
             mark(sim, HIDING)
         return []
 

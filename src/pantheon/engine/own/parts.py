@@ -38,8 +38,9 @@ class Blow:
         return self.foe.hits_left <= 0
 
     def feeds(self, row: OwnThing) -> bool:
-        """Whether it is a clean hit of the path's own affinity, one that did something."""
-        return self.hits > 0 and self.skill is not None and self.skill.affinity == row.affinity
+        """Whether it is a clean hit of the path's own affinity, one that did something. A joined skill is of
+        both of its two."""
+        return self.hits > 0 and self.skill is not None and row.affinity in self.skill.affinities
 
 
 @dataclass(frozen=True)
@@ -318,7 +319,8 @@ def stops(data: GameData, condition: str) -> bool:
 
 
 def can_stop(sim: Simulation, foe: Foe) -> bool:
-    """No lock: a path can't stop a foe that anything stopped in the last 3 exchanges, or that still is."""
+    """No lock: a path or a joined skill can't stop a foe that anything stopped in the last 3 exchanges, or
+    that still is."""
     if foe.far or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items()):
         return False
     last = foe.own.get("stopped")

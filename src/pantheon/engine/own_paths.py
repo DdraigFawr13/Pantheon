@@ -40,6 +40,45 @@ def is_open(state: GameState, data: GameData, path: OwnThing) -> bool:
     return held[path.id] > 0 or not any(held.values()) or any(n >= OPENS for n in held.values())
 
 
+def stops_foes(state: GameState, data: GameData) -> bool:
+    """Whether this character has what may stop a foe under the rule against locking one: a path that is
+    carried, or a joined skill (MP3.S11). Only for them is it noted when a foe was stopped."""
+    return bool(carried(state, data) or joined(state, data))
+
+
+_JOINED: list[tuple[Skill, ...]] = [(), ()]  # The skills last looked through, and the joined ones among them.
+
+
+def joined_skills(data: GameData) -> tuple[Skill, ...]:
+    """Every joined skill in the data. A fight asks many times a turn, so the last answer is kept for as long
+    as the very same skills are asked about."""
+    if _JOINED[0] is not data.skills:
+        _JOINED[:] = [data.skills, tuple(s for s in data.skills if s.joins is not None)]
+    return _JOINED[1]
+
+
+def joined(state: GameState, data: GameData) -> list[Skill]:
+    """The joined skills the character can use now: learned, or lent by a guest."""
+    return [s for s in joined_skills(data) if s.id in state.usable_skills]
+
+
+def joinable(state: GameState, data: GameData) -> list[Skill]:
+    """The joined skills a full rest may offer now: both affinities awake, a skill learned from each side that
+    is no cheap basic nor a joined one, and the path it leans on started, if it leans on one."""
+    basics, begun = data.basic_ids(), {t.id for t in started(state, data)}
+    rows = {**state.invented, **{s.id: s for s in data.skills}}
+    sides = {
+        rows[i].affinity for i in state.skills if i in rows and i not in basics and rows[i].joins is None
+    }
+    return [
+        s
+        for s in joined_skills(data)
+        if s.id not in state.skills
+        and all(a in sides and a in state.affinities for a in s.affinities)
+        and (s.leans is None or s.leans in begun)
+    ]
+
+
 def path_of(data: GameData, skill: Skill) -> OwnThing | None:
     """The path a skill belongs to, if it has one."""
     return next((t for t in data.own_things if skill.id in t.skills), None)

@@ -117,7 +117,7 @@ def _colours(state: GameState) -> list[str]:
 def _colour_of(state: GameState, row: OwnThing, skill: Skill | None) -> str | None:
     """The affinity whose colour this hit takes: a Light skill's, right after a skill of another one."""
     last = fight_of(state).own_words.get(AFTER, NONE)
-    ours = skill is not None and skill.affinity == row.affinity
+    ours = skill is not None and row.affinity in skill.affinities
     return last if ours and last not in (NONE, row.affinity) else None
 
 
@@ -152,8 +152,8 @@ class Colours(Path):
         colour = _colour_of(state, row, blow.skill)
         if _uses_spot(blow) and met(state, sim.rules.data, row.affinity):
             foes = fight_of(state).reachable
-            own = blow.skill.affinity if blow.skill is not None else None
-            before = [*_colours(state), *([own] if own not in (None, row.affinity) else [])]
+            own = blow.skill.affinities if blow.skill is not None else ()
+            before = [*_colours(state), *(a for a in own if a != row.affinity)]
             colour = colour or next(reversed(before), None)
         if colour is None:
             return []
@@ -184,12 +184,14 @@ class Colours(Path):
 
     def _remember(self, sim: Simulation, row: OwnThing, found: Found) -> None:
         """Take in the skills just used, hit or miss. A plain move is no skill, and a skill of no affinity
-        has no colour."""
-        known, most = {s.id: s.affinity for s in sim.rules.data.skills}, row.params["most"]
+        has no colour. A joined skill has those of both its affinities, the second one last; one that joins
+        Light has the other's."""
+        known, most = {s.id: s.affinities for s in sim.rules.data.skills}, row.params["most"]
         for skill in found.used:
-            colour = known.get(skill)
-            note(sim, AFTER, colour or NONE)
-            if colour not in (None, row.affinity):
+            both = known.get(skill, ())
+            colours = [a for a in both if a != row.affinity]
+            note(sim, AFTER, next(reversed(colours or both), NONE))
+            for colour in colours:
                 kept = [c for c in _colours(sim.state) if c != colour]
                 note(sim, COLOURS, " ".join([*kept, colour][-most:]))
 
