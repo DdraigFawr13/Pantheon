@@ -61,6 +61,42 @@ def tied(state: GameState, data: GameData, row: OwnThing) -> list[Foe]:
     return [f for f in fight.standing if f.id in held]
 
 
+def tied_before(state: GameState, data: GameData, row: OwnThing, blow: Blow) -> set[str]:
+    """The ids of those tied when this hit landed, if it landed on one of them. A tie of two is none once
+    the hit has felled one, so it is read as it was."""
+    fight = fight_of(state)
+    tie = fight.tie if fight.tie is not None and _is_ours(data, fight.tie.effect, row) else None
+    ids = {str(e.params["foe"]) for e in _tethers(fight, data, row)}
+    ids |= set(tie.foes) if tie is not None and (blow.seen.tied or effects.tied(fight)) else set()
+    return ids if blow.foe.id in ids else set()
+
+
+def knot_row(data: GameData) -> OwnThing:
+    """Binding's first path, for a skill that is not Binding's alone: ties count whether or not it runs."""
+    return next(t for t in data.own_things if t.id == "knot")
+
+
+def tied_foes(state: GameState, data: GameData) -> list[Foe]:
+    return tied(state, data, knot_row(data))
+
+
+def tethered_to(state: GameState, data: GameData) -> set[str]:
+    """The ids of the foes tied to the character, not to each other."""
+    return {str(e.params.get("foe")) for e in _tethers(fight_of(state), data, knot_row(data))}
+
+
+def tie_to_you(sim: Simulation, skill: Skill, foe: Foe) -> list[str]:
+    """Ties this foe to the character as Shared Pain does."""
+    tether = sim.rules.data.effect_of(TETHER)
+    if tether is None:
+        return []
+    params = {**tether.params, "foe": foe.id}
+    said = {"effect": tether.id, "name": tether.name, "kind": tether.kind, "left": FIGHT}
+    tag = f"{skill.name} ties {foe.name} to you: when you are hurt, it loses {params['hits']}"
+    sim.emit("self_effect_applied", {**said, "params": params, "skill": skill.id, "tag": tag})
+    return [f"{skill.name} ties {foe.name} to the character."]
+
+
 def tighten(sim: Simulation, row: OwnThing, by: int) -> None:
     """The knot gets tighter by this much; it is loose again once no tied foe stands."""
     held = fight_of(sim.state).counts.get(row.stock or "", 0)
@@ -93,17 +129,14 @@ class Knot(Path):
         fight = fight_of(state)
         if snap is None or not blow.hits:
             return []
-        # Read as they were before the hit: a tie of two is none once this hit has felled one of them.
-        tie = fight.tie if fight.tie is not None and _is_ours(data, fight.tie.effect, row) else None
-        ids = {str(e.params["foe"]) for e in _tethers(fight, data, row)}
-        ids |= set(tie.foes) if tie is not None and (blow.seen.tied or effects.tied(fight)) else set()
-        if blow.foe.id not in ids:
+        ids = tied_before(state, data, row, blow)
+        if not ids:
             return []
         held = [f for f in fight.standing if f.id in ids]
         for e in _tethers(fight, data, row):
             said = f"The tie to {next(f.name for f in fight.foes if f.id == e.params['foe'])} snaps"
             sim.emit("self_effect_ended", {"effect": e.effect, "name": e.name, "tag": said, "landed": True})
-        if tie is not None:
+        if fight.tie is not None and _is_ours(data, fight.tie.effect, row):
             sim.emit("tie_changed", {"tie": None, "tag": "The tie snaps"})
         move_stock(sim, row, 0)
         turns = int(snap.params["exchanges"])
@@ -124,14 +157,10 @@ class Knot(Path):
         if pull is None:
             return []
         state, data, words = sim.state, sim.rules.data, []
-        tether, foe = data.effect_of(TETHER), next(iter(fight_of(state).reachable), None)
-        if tether is not None and foe is not None and not tied(state, data, row):
+        foe = next(iter(fight_of(state).reachable), None)
+        if foe is not None and not tied(state, data, row):
             move_stock(sim, row, 0)  # What an ended tie left of it is gone.
-            params = {**tether.params, "foe": foe.id}
-            said = {"effect": tether.id, "name": tether.name, "kind": tether.kind, "left": FIGHT}
-            tag = f"{skill.name} ties {foe.name} to you: when you are hurt, it loses {params['hits']}"
-            sim.emit("self_effect_applied", {**said, "params": params, "skill": skill.id, "tag": tag})
-            words = [f"{skill.name} ties {foe.name} to the character."]
+            words = tie_to_you(sim, skill, foe)
         tighten(sim, row, int(pull.params["by"]))
         return words
 

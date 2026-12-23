@@ -107,8 +107,9 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # 25 in MP2.S4, 21 in MP2.S5, 7 in MP2.S6, 9 in MP2.S7, 15 in MP2.S8,
     # 12 in MP2.S9, 6 in MP2.S10 and 8 in MP2.S11 (D-198), 1 in MP3.S1, 8 in MP3.S2,
     # 8 in MP3.S3, 5 in MP3.S4, 7 in MP3.S5, 11 in MP3.S6, 8 in MP3.S7,
-    # 10 in MP3.S8, 7 in MP3.S9, 9 in MP3.S10 and 27 in MP3.S11 (D-199).
-    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 398
+    # 10 in MP3.S8, 7 in MP3.S9, 9 in MP3.S10, 27 in MP3.S11
+    # and 27 in MP3.S12 (D-199).
+    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 425
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
@@ -121,14 +122,15 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # MP.S1 (D-180) added 5 Frost, MP.S2 6 Water, MP2.S1 (D-198) 7 Wind, MP2.S2 6 Storm and 4 Stone,
     # MP2.S4 6 Flame, MP2.S8 2 Storm, MP2.S9 2 Flame and 2 Stone,
     # MP2.S11 2 Storm and 2 Stone, MP3.S4 1 Water, MP3.S5 3 Flame, MP3.S6 2 Stone, MP3.S11 1 each of Water,
-    # Storm and Wind and 2 of Stone (a joined skill is counted by its first affinity).
+    # Storm and Wind and 2 of Stone, MP3.S12 2 Flame and 1 each of Frost, Water, Storm and Stone (a joined
+    # skill is counted by its first affinity).
     assert {a: len(mapped[a]) for a in six} == {
-        "flame": 28,
-        "frost": 18,
-        "tide": 15,
-        "storm": 34,
+        "flame": 30,
+        "frost": 19,
+        "tide": 16,
+        "storm": 35,
         "wind": 23,
-        "stone": 25,
+        "stone": 26,
     }
     ember = next(s for s in DATA.skills if s.id == "ember_brand")
 

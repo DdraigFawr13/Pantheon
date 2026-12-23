@@ -301,6 +301,17 @@ def test_heal_instead_is_a_choice(force: Any) -> None:
     assert struck(attack(sim)) == 2
 
 
+def test_heal_instead_leaves_a_joined_skills_own_hit(force: Any) -> None:
+    force(HIT)
+    sim = holding("heal_instead", starts("hidden"), "frozen_lightning")
+    foe = the(sim).foes[0]
+    note(sim, "hidden", 1)
+    sim.emit("condition_applied", {"foe": foe.id, "name": foe.name, "condition": "chilled", "exchanges": 3})
+    hurt(sim, 50)
+    done = move(armed(sim), move="attack", target="f1", skill="frozen_lightning", talent=True)
+    assert struck(done) == 2 and "1 extra hit not struck" in done["result"]["summary"]
+
+
 def test_heal_instead_at_its_worst_is_three_hits(force: Any) -> None:
     """At most 3 extra hits from what is one's own, so at most 24 % healed."""
     force(HIT)

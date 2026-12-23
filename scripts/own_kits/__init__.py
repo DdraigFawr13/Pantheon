@@ -13,6 +13,7 @@ from own_kits import (
     growth,
     iron,
     joined,
+    joined_second,
     life,
     light,
     mind,
@@ -34,4 +35,5 @@ KITS = (
     *binding.KITS, *song.KITS,
     *spirit.KITS, *space.KITS,
     *joined.KITS,
+    *joined_second.KITS,
 )  # fmt: skip

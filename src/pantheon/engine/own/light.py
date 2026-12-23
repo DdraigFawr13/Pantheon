@@ -27,6 +27,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 
 SPOT = "weak_spot"  # On a foe, in its `own`.
 SHOWN = "Weak spot"
+LIT = "lit"  # On a foe: the exchange in which a joined skill shows its weak spot.
 FORESEEN = "blows_foreseen"  # The exchange in which no blow lands, after Reveal Attack.
 
 COLOURS = "colours"  # The other affinities used this fight, the last one last, in `Fight.own_words`.
@@ -70,7 +71,8 @@ class WeakSpot(Path):
         return [Spend(SHOWN, "", 0, row.params["hits"])] if foe.own.get(SPOT) else []
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        """The hit that uses a weak spot shows no new one, unless it is Reveal Weakness."""
+        """The hit that uses a weak spot shows no new one, unless it is Reveal Weakness or a joined skill lit
+        that foe."""
         if not blow.hits:
             return []
         used, every = _uses_spot(blow), doing(blow.acts, "reveal") is not None
@@ -79,7 +81,10 @@ class WeakSpot(Path):
         if every:
             seen = [f for f in fight_of(sim.state).reachable if not f.own.get(SPOT)]
         else:
-            seen = [blow.foe] if blow.feeds(row) and not used and blow.foe.hits_left else []
+            fight = fight_of(sim.state)
+            lit = [f for f in fight.reachable if f.own.get(LIT) == fight.exchange and not f.own.get(SPOT)]
+            first = blow.feeds(row) and not used and blow.foe.hits_left and blow.foe not in lit
+            seen = [blow.foe, *lit] if first else lit
         for foe in seen:
             note(sim, SPOT, 1, foe, tag=f"{foe.name}'s weak spot shows")
         return [f"{f.name}'s weak spot shows." for f in seen]

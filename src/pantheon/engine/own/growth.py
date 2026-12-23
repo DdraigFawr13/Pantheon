@@ -6,6 +6,7 @@ A vine that feeds: on one foe, it heals you and grows stronger each turn; when t
 
 from __future__ import annotations
 
+from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.own.parts import (
     Blow,
@@ -29,6 +30,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 
 HARVEST = "harvest_growth"
 PLANTED = "planted"  # Marked by the hit that plants the seed: it does not double in that turn.
+WATERED = "watered"  # Marked by Water the Seed, a joined skill: it doubles twice in that turn.
 TENDED = "tended"  # Marked by the first of two moves, if it used a Growth skill that doubles the seed.
 VINE = "vine"  # The vine's strength, in the `own` of the foe it is on; 0 is a vine too.
 
@@ -84,18 +86,33 @@ class Seed(Path):
             heal(sim, int(harvest.params["heal"]) * taken, harvest.effect.name, skill=True)
         return []
 
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        if doing(acts, "water") is not None:
+            mark(sim, WATERED)
+        return []
+
     def between(self, sim: Simulation, row: OwnThing, found: Found) -> None:
         if self._tended(sim, row, found):
             mark(sim, TENDED)
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        """Once a turn: by a Growth skill, or, with both paths, by the vine while it has a foe to feed on."""
+        """Once a turn: by a Growth skill, or, with both paths, by the vine while it has a foe to feed on.
+        Water the Seed doubles it twice in place of that."""
         seed = fight_of(sim.state).counts.get(row.stock or "", 0)
         if not seed or marked(sim.state, PLANTED):
             return
         fed = met(sim.state, sim.rules.data, row.affinity) and _vined(sim.state) is not None
         if fed or marked(sim.state, TENDED) or self._tended(sim, row, turn.found):
-            move_stock(sim, row, 2 * seed)
+            move_stock(sim, row, (4 if marked(sim.state, WATERED) else 2) * seed)
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
         """Planted, or doubled if it is."""

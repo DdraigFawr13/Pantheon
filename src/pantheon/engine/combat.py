@@ -616,7 +616,8 @@ def _spends(
     mine_too = own.spending(state, data, foe, skill, acts, thrown)
     room = own.room(state, data, mine_too)
     if healing:
-        mine_too = [s._replace(hits=0, heals=s.hits) for s in mine_too]
+        joined = skill.name if skill is not None and skill.joins is not None else None  # Its hit is its own.
+        mine_too = [s if s.by == joined else s._replace(hits=0, heals=s.hits) for s in mine_too]
     thrown += sum(s.hits for s in mine_too)
     return (
         base,

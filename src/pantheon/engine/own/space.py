@@ -35,13 +35,14 @@ def _portals(state: GameState, row: OwnThing) -> int:
     return fight_of(state).counts.get(row.stock or "", 0)
 
 
-def open_portal(sim: Simulation, row: OwnThing) -> list[str]:
-    """One more portal, which takes no blow in this exchange, and the words."""
+def open_portal(sim: Simulation, row: OwnThing, at_once: bool = False) -> list[str]:
+    """One more portal, and the words. It takes no blow in this exchange, unless it does so `at_once`."""
     held = _portals(sim.state, row)
     move_stock(sim, row, held + 1)
     if _portals(sim.state, row) == held:
         return ["No more portals can be held open."]
-    note(sim, FRESH, fight_of(sim.state).own.get(FRESH, 0) + 1)
+    if not at_once:
+        note(sim, FRESH, fight_of(sim.state).own.get(FRESH, 0) + 1)
     return ["A portal opens."]
 
 
@@ -57,6 +58,18 @@ def put_far(sim: Simulation, foe: Foe, turns: int) -> list[str]:
     note(sim, FAR, turns + 1, foe, tag=f"{foe.name} is far off")
     note(sim, "stopped", fight.exchange, foe)
     return [f"{foe.name} is far off: it can't strike the character or be reached."]
+
+
+def come_nearer(sim: Simulation) -> None:
+    """At the exchange's end, a far foe is one turn nearer."""
+    for foe in fight_of(sim.state).standing:
+        if foe.far:
+            left = foe.own[FAR] - 1
+            note(sim, FAR, left or None, foe, tag="" if left else f"{foe.name} is near again")
+
+
+def far_marks(foe: Foe) -> dict[str, int]:
+    return {"far": foe.own[FAR]} if foe.far else {}
 
 
 class Portal(Path):
@@ -168,13 +181,10 @@ class Distance(Path):
         return put_far(sim, foe, int(push.params["turns"]))
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        for foe in fight_of(sim.state).standing:
-            if foe.far:
-                left = foe.own[FAR] - 1
-                note(sim, FAR, left or None, foe, tag="" if left else f"{foe.name} is near again")
+        come_nearer(sim)
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
-        return {"far": foe.own[FAR]} if foe.far else {}
+        return far_marks(foe)
 
 
 RULES: dict[str, Path] = {"portal": Portal(), "far": Distance()}

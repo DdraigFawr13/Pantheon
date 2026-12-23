@@ -13,7 +13,7 @@ from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
-SENT = "sent_water"  # Marked by a clean Water hit: 1 goes out at the exchange's end.
+SENT = "sent_water"  # Marked by a clean Water hit, or by Water the Seed: 1 goes out at the exchange's end.
 
 
 def _held(state: GameState, row: OwnThing) -> int:
@@ -62,6 +62,8 @@ class Tide(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
+        if doing(acts, "water") is not None:  # Water the Seed, a joined skill: this guard draws none back.
+            mark(sim, SENT)
         recall = doing(acts, "recall")
         if recall is None:
             return []
