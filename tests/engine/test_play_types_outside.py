@@ -4,6 +4,7 @@ The canon skills are used as they are; each cast's outcome is forced, so the tes
 """
 
 from collections import Counter
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -257,10 +258,14 @@ def test_only_the_named_skills_serve_the_new_purposes() -> None:
     sim = holder("leave_the_chair", "hairline")
     why = no(sim, "cast", skill="leave_the_chair", **SPEAK)
     assert why.endswith(
-        "cannot serve speak; that needs what_the_river_saw or y_call_a_spirit or word_on_the_wind"
+        "cannot serve speak; that needs what_the_river_saw or y_call_a_spirit or word_on_the_wind "
+        "or true_ring or ask_the_oldest_tree"
     )
     listed = tool_definition("cast", DATA)["input_schema"]["properties"]["purpose"]["description"]
-    assert "scout (leave_the_chair, y_frozen_breath, door_in_the_dark)" in listed and "find (sense)" in listed
+    assert (
+        "scout (leave_the_chair, y_frozen_breath, door_in_the_dark, open_the_seam)" in listed
+        and "find (sense)" in listed
+    )
     for skill in ("leave_the_chair", "what_the_river_saw"):  # Any Sense still finds and persuades.
         row = next(s for s in DATA.skills if s.id == skill)
         assert {p.id for p in DATA.purposes if p.serves(row)} > {"find", "persuade"}
@@ -366,8 +371,10 @@ def test_the_offer_leaves_out_what_is_held() -> None:
 def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
     new = made(innate_affinity="tide", second_affinity="spirit")
     assert new.state.style_offered == ["spirit", "tide"]  # Its own pick held the new skills.
-    rolls = (older(seed=n, people="stonekin", innate_affinity="stone") for n in range(1, 40))
-    plain = next(s for s in rolls if not set(s.state.affinities) & set(ROWS))
+    plain = older(people="stonekin", innate_affinity="stone")
+    rowless = DATA.affinity_rules.model_copy(update={"style_offer": {"tide": ROWS["tide"]}})
+    plain.rules = replace(plain.rules, data=DATA.model_copy(update={"affinity_rules": rowless}))
+    assert "tide" not in plain.state.affinities  # None of its affinities has a row.
     for sim in (new, plain, holder("rime_dart")):  # The last is on the class rules.
         rng = sim.rng.state()
         start = len(sim.events)

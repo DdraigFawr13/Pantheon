@@ -47,7 +47,7 @@ files = ["src/pantheon"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --dist=worksteal"  # An idle process takes tests from a busy one; does nothing without -n.
 filterwarnings = ["error"]
 
 [tool.coverage.run]

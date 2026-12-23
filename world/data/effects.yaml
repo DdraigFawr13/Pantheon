@@ -592,3 +592,34 @@
 - {id: own_stolen_breath, affinity: wind, name: Stolen Breath, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
 - {id: own_leave_the_ground, affinity: wind, name: Leave the Ground, kind: stance, params: {sides: [{name: Aloft, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
 - {id: own_stoop, affinity: wind, name: Stoop, kind: release, params: {count: height}, grows: {}}
+# MP2.S2 (D-198): the Storm, Stone, Iron and Growth play types' own signatures.
+- {id: own_jumping_spark, affinity: storm, name: Jumping Spark, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_jumping_spark_2, affinity: storm, name: Jumping Spark, kind: spread, params: {condition: held, foes: 1}, grows: {}}
+- {id: own_grounding_strike, affinity: storm, name: Grounding Strike, kind: extra_hit, params: {hits: 1, when: {target_has: held}}, grows: {}}
+- {id: own_static_coat, affinity: storm, name: Static Coat, kind: charge, params: {count: static, add: 1}, grows: {}}
+- {id: own_static_coat_2, affinity: storm, name: Static Coat, kind: extra_move, params: {}, grows: {}}
+- {id: own_discharge_all, affinity: storm, name: Discharge All, kind: release, params: {count: static}, grows: {}}
+- {id: own_eyeblink, affinity: storm, name: Eyeblink, kind: extra_move, params: {}, grows: {}}
+- {id: own_eyeblink_2, affinity: storm, name: Eyeblink, kind: bonus, params: {stat: attack, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_before_the_thunder, affinity: storm, name: Before the Thunder, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_dig_in, affinity: stone, name: Dig In, kind: bonus, params: {stat: defence, amount: 15, exchanges: 2}, grows: {}}
+- {id: own_not_today, affinity: stone, name: Not Today, kind: sustain, params: {}, grows: {}}
+- {id: own_not_today_2, affinity: stone, name: Not Today, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
+- {id: own_heavy_feet, affinity: stone, name: Heavy Feet, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_last_expression, affinity: stone, name: Last Expression, kind: extra_hit, params: {hits: 2, when: {target_has: held}}, grows: {}}
+- {id: own_shear_the_rivets, affinity: iron, name: Shear the Rivets, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
+- {id: own_finders_keepers, affinity: iron, name: Finders Keepers, kind: extra_hit, params: {hits: 1, when: {target_has: sundered}}, grows: {}}
+- {id: own_change_arms, affinity: iron, name: Change Arms, kind: stance, params: {sides: [{name: Long, gives: {defence: 20}}, {name: Heavy, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
+- {id: own_hanging_knife, affinity: iron, name: Hanging Knife, kind: charge, params: {count: blade, add: 1}, grows: {}}
+- {id: own_send_them_all, affinity: iron, name: Send Them All, kind: release, params: {count: blade}, grows: {}}
+- {id: own_send_them_all_2, affinity: iron, name: Send Them All, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_drag_by_the_mail, affinity: iron, name: Drag by the Mail, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_clash_together, affinity: iron, name: Clash Together, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_clash_together_2, affinity: iron, name: Clash Together, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_bristle, affinity: growth, name: Bristle, kind: retaliate, params: {hits: 2, exchanges: 2}, grows: {}}
+- {id: own_deep_bark, affinity: growth, name: Deep Bark, kind: bonus, params: {stat: defence, amount: 10, exchanges: 3}, grows: {}}
+- {id: own_deep_bark_2, affinity: growth, name: Deep Bark, kind: regrow, params: {percent: 2, exchanges: 3}, grows: {}}
+- {id: own_puffball, affinity: growth, name: Puffball, kind: condition, params: {condition: poisoned, exchanges: 3}, grows: {}}
+- {id: own_puffball_2, affinity: growth, name: Puffball, kind: spread, params: {condition: poisoned, foes: 1}, grows: {}}
+- {id: own_dream_cap, affinity: growth, name: Dream Cap, kind: condition, params: {condition: confused, exchanges: 3}, grows: {}}
+- {id: own_dream_cap_2, affinity: growth, name: Dream Cap, kind: spread, params: {condition: confused, foes: 3}, grows: {}}
