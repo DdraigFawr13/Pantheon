@@ -124,6 +124,8 @@ OWN = (
     "A thought", "A step ahead", "A thought, a step ahead",
     "Last breaths", "The hour", "Last breaths and the hour", "Last breaths with a corpse",
     "A debt", "On the edge", "A debt, on the edge",
+    "A knot that tightens", "An oath: one foe", "An oath: never guard", "An oath: no mana",
+    "A knot and an oath", "Verses that differ", "A note you hold", "Verses and a held note",
 )  # fmt: skip
 
 

@@ -9,10 +9,24 @@ the Blood in `iron.py`. The rest have their rule here.
 from __future__ import annotations
 
 from pantheon.engine.effects import FIGHT, Active
+from pantheon.engine.own.binding import PULLED, knot_row, tethered_to, tie_to_you, tied_before, tied_foes
 from pantheon.engine.own.frost import is_cold
 from pantheon.engine.own.joined import Joined
 from pantheon.engine.own.light import LIT
-from pantheon.engine.own.parts import Blow, Turn, doing, fight_of, heal, lose, mend, note, put, running
+from pantheon.engine.own.parts import (
+    Blow,
+    Turn,
+    burn,
+    doing,
+    fight_of,
+    heal,
+    lose,
+    mark,
+    mend,
+    note,
+    put,
+    running,
+)
 from pantheon.engine.own.shadow import HIDDEN
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -21,6 +35,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 UP = "fallen_up"  # A fallen foe stands in front of the character, by Wake the Fallen.
 ASHES = "ashes"  # Rise from the Ashes: `WAITING` once cast, `RISEN` once it has brought the character back.
 WAITING, RISEN = 1, 2
+BLOOD = "blood_sworn"  # The last exchange that Swear in Blood covers.
 
 
 def _light_up(sim: Simulation, foes: list[Foe]) -> None:
@@ -36,6 +51,44 @@ class IceLens(Joined):
         if blow.hits:
             _light_up(sim, [f for f in fight_of(sim.state).reachable if is_cold(f)])
         return []
+
+
+class SwornTruth(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """On a foe that was tied before the hit, every tied foe; on any other Light's own rule is enough."""
+        data = sim.rules.data
+        if blow.hits:
+            ids = tied_before(sim.state, data, knot_row(data), blow)
+            _light_up(sim, [f for f in fight_of(sim.state).reachable if f.id in ids])
+        return []
+
+
+class SwearInBlood(Joined):
+    def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
+        return "you have no HP left to pay with" if state.hp <= 1 else None
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        state, data, words = sim.state, sim.rules.data, []
+        fight = fight_of(state)
+        paid = burn(sim, row.params["pay"], row.name)
+        if fight.reachable and not tied_foes(state, data):
+            words = tie_to_you(sim, next(s for s in data.skills if s.id == row.id), fight.reachable[0])
+        note(sim, BLOOD, fight.exchange + row.params["exchanges"] - 1)
+        return [f"{row.name} costs the character {paid} HP.", *words]
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        """A foe tied to the character has lost its hit already, by Shared Pain's own rule."""
+        state, data = sim.state, sim.rules.data
+        if not turn.damage or fight_of(state).own.get(BLOOD, 0) < fight_of(state).exchange:
+            return
+        paid = tethered_to(state, data)
+        for foe in [f for f in tied_foes(state, data) if not f.far and f.id not in paid]:
+            lose(sim, foe, row.params["hits"], row.name)
+            mark(sim, PULLED)  # A tie cost a foe a hit, so the knot tightens.
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = fight_of(state).own.get(BLOOD, 0) - fight_of(state).exchange + 1
+        return [f"{row.name}: {left} turn{'s' if left > 1 else ''}"] if left > 0 else []
 
 
 class LifeForLife(Joined):
@@ -116,6 +169,8 @@ class RiseFromTheAshes(Joined):
 
 RULES: dict[str, Joined] = {
     "ice_lens": IceLens(),
+    "sworn_truth": SwornTruth(),
+    "swear_in_blood": SwearInBlood(),
     "life_for_life": LifeForLife(),
     "waking_nightmare": WakingNightmare(),
     "wake_the_fallen": WakeTheFallen(),

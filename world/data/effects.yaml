@@ -847,6 +847,13 @@
 - {id: own_cut_deep, affinity: blood, name: Cut Deep, kind: own, params: {does: cut, pay: 8, hits: 1, says: "pay {pay} % HP: +{hits} hit"}, grows: {}}
 - {id: own_hold_the_edge, affinity: blood, name: Hold the Edge, kind: own, params: {does: brink, floor: 10, exchanges: 2, says: "for {exchanges} turns no blow takes you under {floor} % HP"}, grows: {}}
 # MP3.S9: Binding, Song
+- {id: own_tighten_the_knot, affinity: binding, name: Tighten the Knot, kind: own, params: {does: tighten, by: 1, says: "tightens the knot by {by}; with nobody tied, it ties a foe to you first"}, grows: {}}
+- {id: own_snap_the_knot, affinity: binding, name: Snap the Knot, kind: own, params: {does: snap, exchanges: 2, says: "on a tied foe: +1 hit for each time the knot tightened, every tied foe is held for a turn, and the ties end"}, grows: {}}
+- {id: own_swear_an_oath, affinity: binding, name: Swear an Oath, kind: own, params: {does: swear, says: "swear one for the fight: never guard, strike only one foe, or use no mana"}, grows: {}}
+- {id: own_call_in_the_oath, affinity: binding, name: Call In the Oath, kind: own, params: {does: call_in, says: "ends the oath unbroken: +1 hit for each turn it was kept, up to 3"}, grows: {}}
+- {id: own_resounding_chorus, affinity: song, name: Resounding Chorus, kind: own, params: {does: resound, least: 2, others: 1, says: "with {least} verses or more, spends them all: every other foe loses {others}"}, grows: {}}
+- {id: own_hold_the_note, affinity: song, name: Hold the Note, kind: own, params: {does: hold_note, says: "starts a note; it grows each turn you use no skill"}, grows: {}}
+- {id: own_let_it_ring, affinity: song, name: Let It Ring, kind: own, params: {does: ring, says: "ends your note: +1 hit for each time it grew"}, grows: {}}
 # MP3.S10: Spirit, Space
 # MP3.S11: joined skills, the first 19 (engine/own/joined.py)
 - {id: own_blinding_gust, affinity: shadow, name: Blinding Gust, kind: own, params: {does: every, condition: blinded, exchanges: 1, says: "every foe is {condition}, {exchanges} turn"}, grows: {}}
@@ -896,3 +903,5 @@
 - {id: own_war_howl, affinity: song, name: War Howl, kind: own, params: {does: every, condition: frightened, exchanges: 1, says: "every foe is {condition}, {exchanges} turn"}, grows: {}}
 - {id: own_war_howl_2, affinity: song, name: War Howl, kind: own, params: {does: howl, gain: 2, says: "{gain} frenzy, and this turn does not cost it"}, grows: {}}
 - {id: own_iron_in_the_blood, affinity: blood, name: Iron in the Blood, kind: own, params: {does: temper, pay: 5, each: 8, says: "uses all your metal for {pay} % HP: +{each} attack and +{each} defence for each, for the fight"}, grows: {}}
+- {id: own_sworn_truth, affinity: light, name: Sworn Truth, kind: own, params: {does: truth, says: "on a tied foe, the weak spot of every tied foe shows"}, grows: {}}
+- {id: own_swear_in_blood, affinity: blood, name: Swear in Blood, kind: own, params: {does: blood_oath, pay: 10, exchanges: 3, hits: 1, says: "pay {pay} % HP; for {exchanges} turns, a turn in which blows hurt you costs every tied foe {hits}; ties the first foe to you if none is tied"}, grows: {}}

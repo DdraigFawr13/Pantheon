@@ -9,7 +9,9 @@ from dataclasses import replace
 from kit_base import Kit, Move, first, heavy, hit, plain, step
 
 from own_kits import beast, flame, growth, iron, shadow, storm
+from pantheon.engine.own.binding import tied_foes
 from pantheon.engine.own.frost import is_cold
+from pantheon.engine.state import Foe
 from pantheon.engine.timeline import Simulation
 
 Policy = Callable[[Simulation, str, str], list[Move]]
@@ -117,6 +119,45 @@ def _to_light(sim: Simulation, mode: str) -> bool:
     return _attack(sim, mode) and bool(again or others)
 
 
+def _tying(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Light and Binding: tie two foes together, or the last one to you, then Glare."""
+    see = [step(sim, stat, "reveal_attack"), {"move": "guard", "stat": stat}]
+    if mode == "defend":
+        return see
+    crowd, tough = len(_foes(sim)) > 1, first(sim).hits_left > 1
+    tie = [hit(sim, stat, "tie_together" if crowd else "shared_skin")] if tough and not _is_tied(sim) else []
+    return [*(see if mode == "fight" and heavy(sim) else []), *tie, hit(sim, stat, "glare")]
+
+
+def _foes(sim: Simulation) -> list[Foe]:
+    assert sim.state.fight is not None
+    return sim.state.fight.reachable
+
+
+def _is_tied(sim: Simulation) -> bool:
+    return first(sim) in tied_foes(sim.state, sim.rules.data)
+
+
+def _telling(sim: Simulation, mode: str) -> bool:
+    """On a tied foe: where its weak spot is used up by this hit, or another tied one does not show."""
+    dark = [f for f in tied_foes(sim.state, sim.rules.data) if not f.own.get("weak_spot")]
+    again = first(sim).own.get("weak_spot") and first(sim).hits_left > 2
+    return _attack(sim, mode) and _is_tied(sim) and bool(again or [f for f in dark if f is not first(sim)])
+
+
+def _singing(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Storm and Song: notes that differ once a charge is held, a chorus on a crowd, and else as Charge."""
+    fight = sim.state.fight
+    assert fight is not None
+    found, verses = STATIC.policy(sim, stat, mode), _count(sim, "verse")
+    if mode == "defend" or (mode == "fight" and heavy(sim)):
+        return found
+    chorus = [hit(sim, stat, "resounding_chorus")] if verses >= 2 and len(fight.reachable) > 1 else []
+    note = "right_note" if fight.own_words.get("last_song") == "cracking_note" else "cracking_note"
+    sings = verses < 3 and _count(sim, "static") > 0
+    return [*chorus, *([hit(sim, stat, note)] if sings else []), *found]
+
+
 def _metal_rooted(sim: Simulation, stat: str, mode: str) -> list[Move]:
     """Both paths Iron Mountain is for: Metal you forge, and Waiting Strike at once after a guard."""
     fight = sim.state.fight
@@ -150,6 +191,12 @@ COLD = Kit("Light on the cold", "light", ("glare", "reveal_attack", "deep_chill"
 FIRM = Kit("Metal, rooted", "iron", (*METAL.skills, "hold_firm", "waiting_strike"), _metal_rooted,
     "as Metal you forge, with Waiting Strike after any guard; Hold Firm is not used", stat="vigor",
     aside=True)  # fmt: skip
+TIED = Kit("Light on the tied", "light", ("glare", "reveal_attack", "tie_together", "shared_skin"), _tying,
+    "Tie Together on several foes or Shared Pain on one, then Glare, and Reveal Attack or a plain guard for "
+    "a heavy blow", stat="resolve", aside=True)  # fmt: skip
+SUNG = Kit("Charge and verses", "storm", (*STATIC.skills, "cracking_note", "right_note", "resounding_chorus"),
+    _singing, "Shatter Note and Piercing Note by turns once a charge is held, up to 3 verses, Resounding "
+    "Chorus on a crowd at 2, else as Charge", stat="agility", aside=True)  # fmt: skip
 KITS = (
     _to(FIRE, "Burning Gale", "burning_gale", _attack, "Burning Gale whenever it is ready"),
     _to(SEED, "Water the Seed", "water_the_seed", _danger,
@@ -158,8 +205,9 @@ KITS = (
         "Frozen Shadow on a foe that needs more than a hit, when not hidden"),
     _to(STATIC, "Draw the Lightning", "draw_the_lightning", _danger,
         "Draw the Lightning for a heavy blow while Static Skin waits", _behind),
-    _to(STATIC, "Storm Song", "storm_song", _danger,
-        "Storm Song for a heavy blow while Static Skin waits; no verses", _behind),
+    SUNG,
+    _to(SUNG, "Storm Song", "storm_song", _danger,
+        "Storm Song for a heavy blow while Static Skin waits", _behind),
     Kit("Mudslide", "stone", ("rock_fist", "granite_hide", "mudslide"),
         _adding(plain("rock_fist", "granite_hide"), "mudslide", _attack),
         "Mudslide whenever it is ready, then as Stone today",
@@ -167,6 +215,13 @@ KITS = (
     COLD,
     _to(COLD, "Ice Lens", "ice_lens", _to_light,
         "Ice Lens on a cold foe whose weak spot it uses, or while others are cold"),
+    TIED,
+    _to(TIED, "Sworn Truth", "sworn_truth", _telling,
+        "Sworn Truth on a tied foe whose weak spot it uses, or while another tied one shows none"),
+    Kit("Swear in Blood", "blood", ("blood_lash", "thick_blood", "swear_in_blood"),
+        _adding(plain("blood_lash", "thick_blood"), "swear_in_blood", _danger),
+        "Swear in Blood for a heavy blow, then as Blood today",
+        without="Blood today", stat="vigor", path=True),
     Kit("Life for Life", "life", ("lifesear", "hearthward", "life_for_life"),
         _adding(plain("lifesear", "hearthward"), "life_for_life", _attack),
         "Life for Life whenever it is ready, then as Life today",

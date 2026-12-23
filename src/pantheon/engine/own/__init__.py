@@ -21,6 +21,7 @@ from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.own import (
     beast,
+    binding,
     blood,
     death,
     flame,
@@ -33,6 +34,7 @@ from pantheon.engine.own import (
     light,
     mind,
     shadow,
+    song,
     stone,
     storm,
     tide,
@@ -40,6 +42,7 @@ from pantheon.engine.own import (
 )
 from pantheon.engine.own.parts import (
     SOURCE,
+    Act,
     Blow,
     Found,
     Later,
@@ -79,6 +82,8 @@ RULES: dict[str, Path] = {
     **death.RULES,
     **blood.RULES,
     # MP3.S9: binding and song
+    **binding.RULES,
+    **song.RULES,
     # MP3.S10: spirit and space
 }
 SLIPS_NEXT = ("see_blow",)  # What an `own` effect does that lets the next exchange's blows slide off.
@@ -327,6 +332,17 @@ def healed(sim: Simulation, skill: Skill | None, asked: int, given: int) -> None
         p.healed(sim, row, skill, asked, given)
 
 
+def acted(
+    sim: Simulation, move: str, skill: Skill | None, target: str | None, last: bool = True
+) -> list[str]:
+    """A move of any kind is done, before the foes strike. `last`: no second move comes first."""
+    fight = sim.state.fight
+    if fight is None or not fight.standing:
+        return []
+    act = Act(act_of(move, skill), skill, target, fight.first_act, last)
+    return [w for p, row in _paths(sim.state, sim.rules.data) for w in p.acted(sim, row, act)]
+
+
 # The blows --------------------------------------------------------------------------------------------------
 
 
@@ -395,15 +411,16 @@ def scan(sim: Simulation, begun: int) -> Found:
     """Which conditions came off a foe, which foes fell and which skills were used, in the events since
     `begun`. One that fell keeps its conditions until `exchange_ended`, so they can still be read."""
     by_id = {f.id: f for f in fight_of(sim.state).foes}
-    ended, fell, used = [], [], []
+    ended, fell, used, tied = [], [], [], False
     for type_, p in sim.events[begun:]:
+        tied = tied or (type_ == "foe_hit" and p.get("source") in ("tie", "tether") and p["hits"] > 0)
         if type_ == "condition_ended":
             ended.append((by_id[p["foe"]], str(p["condition"])))
         elif type_ == "foe_hit" and by_id[p["foe"]].hits_left <= 0 and by_id[p["foe"]] not in fell:
             fell.append(by_id[p["foe"]])
         elif type_ == "skill_spent":
             used.append(str(p["skill"]))
-    return Found(ended, fell, used)
+    return Found(ended, fell, used, tied)
 
 
 def started(sim: Simulation) -> None:

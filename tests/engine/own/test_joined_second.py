@@ -329,6 +329,117 @@ def test_war_howl(force: Any) -> None:
     assert len(marks(cast(bare, "war_howl"))) == 2 and frenzy(bare) == 0
 
 
+# Binding and Song -------------------------------------------------------------------------------------------
+
+
+def tied_up(*skills: str, foes: Any = (BRUTE, STANDS, STANDS), hits: int = 20) -> Simulation:
+    """The first two foes tied to each other, and nobody else."""
+    sim = facing("tie_together", *skills, foes=foes)
+    for foe in the(sim).foes:
+        foe.hits_left = hits
+    attack(sim, "tie_together")
+    again(sim)
+    for foe in the(sim).foes:
+        foe.hits_left = hits
+    return sim
+
+
+def left(sim: Simulation) -> list[int]:
+    return [f.hits_left for f in the(sim).foes]
+
+
+def test_sworn_truth(force: Any) -> None:
+    force(HIT)
+    sim = tied_up("reveal_weakness", "sworn_truth")
+    attack(sim, "sworn_truth")
+    assert weak(sim) == [True, True, False]
+    attack(again(sim), "sworn_truth")
+    assert weak(sim) == [True, True, False]  # It used the first one's, and the tie shows it again.
+    other = tied_up("reveal_weakness", "sworn_truth")
+    armed(other)
+    move(other, move="attack", target="f3", skill="sworn_truth")
+    assert weak(other) == [False, False, True]  # That one is not tied.
+    bare = tied_up("sworn_truth")
+    attack(bare, "sworn_truth")
+    assert weak(bare) == [False] * 3
+    force(MISS)
+    attack(again(other), "sworn_truth")
+    assert weak(other) == [False, False, True]
+
+
+def test_sworn_truth_that_fells_one_of_two_still_shows_the_other(force: Any) -> None:
+    force(HIT)
+    sim = tied_up("reveal_weakness", "sworn_truth")
+    the(sim).foes[0].hits_left = 1
+    attack(sim, "sworn_truth")
+    assert the(sim).foes[0].hits_left == 0 and weak(sim)[1:] == [True, False]
+
+
+def test_swear_in_blood(force: Any) -> None:
+    force(HIT)
+    sim = tied_up("swear_in_blood")
+    force(MISS)  # Nothing the character does turns a blow.
+    before = left(sim)
+    done = cast(sim, "swear_in_blood")
+    assert damage(done["events"]) > 0
+    now = [before[0] - 1, before[1] - 1, before[2]]
+    assert left(sim) == now  # The turn it is sworn in counts, and the third foe is not tied.
+    assert "Swear in Blood: 2 turns" in own.chips(sim.state, DATA)
+    sim.state.wounds = 0
+    move(armed(sim, "guard"), move="guard")
+    assert left(sim) == now  # No blow came.
+    sim.state.wounds = 0
+    move(armed(sim), move="attack", target="f1")
+    now = [now[0] - 1, now[1] - 1, now[2]]
+    assert left(sim) == now
+    sim.state.wounds = 0
+    move(armed(sim), move="attack", target="f1")
+    assert left(sim) == now  # Three turns, and it is over.
+
+
+def test_swear_in_blood_ties_the_first_foe_when_none_is(force: Any) -> None:
+    force(MISS)
+    sim = facing("swear_in_blood", foes=(BRUTE, STANDS), hits=20)
+    before = left(sim)
+    cast(sim, "swear_in_blood")
+    assert [e.params["foe"] for e in the(sim).self_effects if e.kind == "tether"] == ["f1"]
+    assert left(sim) == [before[0] - 1, before[1]]  # Once, not by Shared Pain's rule and again by this.
+
+
+def test_swear_in_blood_tightens_the_knot(force: Any) -> None:
+    force(HIT)
+    sim = tied_up("tighten_the_knot", "swear_in_blood")
+    give(sim, "knot", 0)
+    force(MISS)
+    cast(sim, "swear_in_blood")
+    assert stock(sim, "knot") == 1
+
+
+def test_swear_in_blood_costs_hp_and_never_the_last(force: Any) -> None:
+    force(HIT)
+    sim = facing("swear_in_blood", foes=(BRUTE,), hits=20)
+    cast(sim, "swear_in_blood", intent="guard")
+    assert sim.state.max_hp - sim.state.hp == part(sim, 10) and left(sim) == [20]  # It is no blow.
+    low = facing("swear_in_blood", foes=(BRUTE,), hits=20)
+    low.state.wounds = low.state.max_hp - 2
+    cast(low, "swear_in_blood", intent="guard")
+    assert low.state.hp == 1
+    low.state.cooldowns.clear()
+    why = no(low, "fight_move", move="guard", stat="intellect", skill="swear_in_blood")
+    assert "no HP left" in str(why)
+
+
+def test_storm_song_with_verses(force: Any) -> None:
+    force(HIT)
+    sim = facing("spark_dodge", "resounding_chorus", "storm_song", hits=30)
+    give(give(sim, "static", 1), "verse", 2)
+    cast(sim, "storm_song")
+    assert stock(sim, "static") == 3 and stock(sim, "verse") >= 2  # The verses stay.
+    none = give(facing("spark_dodge", "resounding_chorus", "storm_song", hits=30), "static", 1)
+    cast(none, "storm_song")
+    assert stock(none, "static") == 1  # No verse held, and still this guard loses none.
+
+
 # All of them ------------------------------------------------------------------------------------------------
 
 

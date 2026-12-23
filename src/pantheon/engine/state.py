@@ -1428,7 +1428,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
         case "tie_changed":
             assert state.fight is not None
-            state.fight.tie = Tie(**payload["tie"])
+            state.fight.tie = Tie(**payload["tie"]) if payload["tie"] else None
         case "body_changed":
             assert state.fight is not None
             state.fight.body = Body(**payload["body"]) if payload["body"] else None
