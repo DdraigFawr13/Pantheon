@@ -12,13 +12,13 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-23 **More starting affinities and the wild rite** (D-194, PR #198): about 1 new character in 4 on the affinity rules wakes three or four; a wild rite always does, all rolled (`affinity.rite`, `session create --rite wild`, "The rite" on the new-character form, a room line on the Affinities card). Element words in Ledger prose keep their small letter. Rules 2026.12.83. Left: the table thread updates to `main`, rereads the play skill and republishes the page.
 - 2026-12-23 **MT.S2 fight Talents** (D-197): seven plain Talents reworked and nine new ones, five kinds that run by themselves and one the player calls on (`talent: true`). `engine/talent_moves.py`, `scripts/balance_talents.py`, report `docs/playtests/talents-2026-12-23.md`: none wins too much. Rules 2026.12.82. MT.S1 (PR #197) is merged. Left: the table thread updates to `main` and rereads the narrator prompt and the play skill.
 - 2026-12-23 **Old snapshots no longer hide what the events say, merged** (D-196, PR #196): run `main` read its profession as level 0 and lost one skill use; loading it now gives both back, with no write to the save. `Database.load_state`, tests `tests/storage/test_old_snapshots.py`. Left: the play thread updates to `main` before the run's turn 30, when a wrong snapshot would be saved for good.
 
 ## Next
 
 0. **MT Talents** (D-197, approved 2026-12-23): S1 and S2 are built; next S3, the affinity and coin ones. Growth gets its own round before a character nears Tier 2.
-0. **More starting affinities and the wild rite** (D-194, owner 2026-12-23): approved, mock-up `mockups/more-affinities.html` too. Next: one build for the engine and the new-character form, in its own thread (brief and prototype in the project folder, `pantheon-plan/tools/more-affinities/`).
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP play types for Spirit, Water and Frost** (spec `docs/specs/play-types.md` approved 2026-12-22, D-180, PR #171): 20 skills, three new rules. S1 the count and Frost, S2 stances with Water and Spirit, S3 uses outside fights; all merged. Closed 2026-12-23 (close-out: not tedious; audit at phase end). The other 16 affinities wait until the owner has played these.
 0. **After the playtest answers**: the owner's own play to Tier 2 decides the Trial odds (about 45 % at a main stat of 60) and the Stair's group sizes; unspent coin waits for later content.

@@ -31,6 +31,7 @@ class CharacterChoices(BaseModel):
     unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
     ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
     second_affinity: str | None = None  # On that ruleset, a rare one the player chose to wake (MP.S2, D-180).
+    rite: Literal["usual", "wild"] = "usual"  # On that ruleset: a wild one wakes 3 or 4, all rolled (D-194).
 
 
 RANDOM = "random"  # An innate affinity choice that the engine rolls from the people's options (D-150).
@@ -62,6 +63,9 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     if second is not None and second not in data.affinity_rules.choosable_second:
         offered = ", ".join(data.affinity_rules.choosable_second)
         raise Rejected(f"the second affinity is rolled, or one of: {offered}")
+    wild = choices.rite == "wild"
+    if wild and not on_affinity:
+        raise Rejected("a wild rite is held only on the affinity ruleset")
     if on_affinity and sim.state.opening_gods:
         raise Rejected("a timeline from before D-059 keeps the class rules")
     if not 16 <= choices.age <= 30:
@@ -76,7 +80,9 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     people_stat = choices.people_stat if people.stat == "any" else people.stat
     if people_stat not in STATS:
         raise Rejected(f"{people.name} choose one stat for their +3")
-    innate = choices.innate_affinity or (options[0] if len(options) == 1 else None)
+    innate = choices.innate_affinity or (options[0] if len(options) == 1 else RANDOM if wild else None)
+    if wild and (second is not None or (innate != RANDOM and len(options) > 1)):
+        raise Rejected("a wild rite rolls every affinity: choose neither the innate one nor the second")
     if innate == RANDOM:  # The player leaves it to the dice: one of the people's options (D-150).
         innate = options[sim.rng.roll("world", len(options)) - 1]
     if innate not in options:
@@ -111,7 +117,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
     if on_affinity:  # The rite, then one Common pick for each awake affinity (MA.S1).
-        affinity.rite(sim, innate, second)
+        affinity.rite(sim, innate, second, wild)
         for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
             offer_taught_skill(sim, element)
         for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).

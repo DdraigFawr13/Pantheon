@@ -40,10 +40,28 @@ def _draw(sim: Simulation, low: int, high: int) -> int:
     return low + sim.rng.roll("world", high - low + 1) - 1
 
 
-def rite(sim: Simulation, innate: str, chosen: str | None = None) -> None:
+def _one_in(sim: Simulation, sides: int) -> bool:
+    return sim.rng.roll("world", sides) == 1
+
+
+def _extras(sim: Simulation, woke: tuple[str, ...], wild: bool) -> tuple[str, ...]:
+    """The affinities that wake beyond the usual two (D-194): none, or on a wild rite and now and then on the
+    usual one, one or two more, each a basic one or now and then a rare one."""
+    listed, odds = sim.rules.data.affinities, sim.rules.data.affinity_rules.rite.extra
+    if not wild and not _one_in(sim, odds.more_one_in):
+        return ()
+    extras: tuple[str, ...] = ()
+    for _ in range(2 if _one_in(sim, odds.four_one_in) else 1):
+        kind = listed.rare if _one_in(sim, odds.rare_one_in) else listed.basic
+        extras += sim.rng.choose_distinct("world", tuple(a for a in kind if a not in (*woke, *extras)), 1)
+    return extras
+
+
+def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = False) -> None:
     """Roll a value for each of the 19 named affinities on the `world` stream, in `affinities.yaml` order:
     the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
-    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2)."""
+    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2). Any extra
+    ones wake last, each as faint as the second, over the tier's awake cap if need be (D-194)."""
     data = sim.rules.data
     rules = data.affinity_rules
     basic, rare = data.affinities.basic, data.affinities.rare
@@ -61,17 +79,20 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None) -> None:
         else:
             span = rules.rite.hidden_rare
         values[a] = _draw(sim, *span)
-    shown = {a: values[a] for a in (innate, second)}
+    extras = _extras(sim, (innate, second), wild)
+    values |= {a: _draw(sim, *rules.rite.second) for a in extras}
+    woke = (innate, second, *extras)
+    shown = {a: values[a] for a in woke}
     sim.emit(
         "affinity_values_set",
         {"values": values, "start": dict(values), "people": sim.state.people, "awake": shown},
     )
-    for a in (innate, second):
+    for a in woke:
         sim.emit(
             "affinity_woke",
             {"affinity": a, "value": values[a], "rank": band(rules, values[a]), "reason": "rite"},
         )
-    for a in (innate, second):
+    for a in woke:
         grant_kit(sim, a)
 
 
@@ -116,6 +137,13 @@ def value_cap(state: GameState, rules: AffinityRules) -> int:
 def awake_cap(state: GameState, rules: AffinityRules) -> int:
     """How many affinities may be awake: the tier plus 2 (3 at Tier 1)."""
     return rules.awake_cap.base + rules.awake_cap.per_tier * max(1, state.tier)
+
+
+def room_at(state: GameState, rules: AffinityRules) -> int | None:
+    """The tier that makes room for one more awake affinity, or None if there is room now (D-194)."""
+    if len(state.affinities) < awake_cap(state, rules):
+        return None
+    return (len(state.affinities) - rules.awake_cap.base) // rules.awake_cap.per_tier + 1
 
 
 def cap_refusal(state: GameState, data: GameData, name: str) -> str | None:

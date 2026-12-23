@@ -1,6 +1,7 @@
 """`pantheon session`: Claude Code as narrator, one step per command (D-041)."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -1706,3 +1707,19 @@ def test_mf2_s3_a_vow_is_finished_early_through_the_session(game: Game, tmp_path
     assert code == 0 and "makes the last roll" in out, out
     code, out = game("begin", "I show the magistrate the page")
     assert code == 0 and "The player finishes it now" in out
+
+
+def test_d194_create_takes_a_wild_rite(game: Any, tmp_path: Path) -> None:
+    """A wild rite asks for no affinity, and one that was chosen leaves no character behind."""
+    args = ["create", "--name", "Wren", "--people", "stonekin", "--origin", "toll_ferry_orphan"]
+    wild = [*args, "--ruleset", "affinity", "--rite", "wild"]
+    code, out = game(*wild, "--affinity", "iron")
+    assert code != 0 and "a wild rite rolls every affinity" in out
+    code, out = game(*wild)
+    assert code == 0, out
+    awake = len(re.findall(r"\(rank \d\)", out))
+    assert awake in (3, 4)
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    room = json.loads(path.read_text(encoding="utf-8"))["affinity_room"]
+    assert room == f"No other can wake until Tier {awake - 1}."
