@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.80"  # D-189, MF2.S2: a foe can be settled for the XP of beating it
+RULES_VERSION = "2026.12.81"  # D-192, MT.S1: a new Talent offer, and Talents that do more than add a number
 SCHEMA_VERSION = 4

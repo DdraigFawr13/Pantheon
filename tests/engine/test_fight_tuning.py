@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import talents
+from pantheon.engine import talent_draw, talents
 from pantheon.engine.checks import Outcome, odds_band
 from pantheon.engine.combat import _blow_percent
 from pantheon.engine.commands import choose_attunement, choose_class, create_character
@@ -171,10 +171,12 @@ def test_d080_a_talent_name_is_optional() -> None:
 
 
 def _fits(sim: Simulation, talent_id: str) -> bool:
-    return talents.fits(sim.state, sim.rules.data, talent_id)
+    chosen = sim.rules.data.talent_of(talent_id)
+    assert chosen is not None
+    return talent_draw.fits(sim.state, sim.rules.data, chosen)
 
 
-def test_d080_at_least_two_of_three_talent_offers_fit_the_characters_affinities() -> None:
+def test_d080_every_talent_offered_fits_the_characters_affinities() -> None:
     named = set(DATA.affinities.all_named())
     for seed in range(1, 41):
         sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 1)
@@ -186,7 +188,7 @@ def test_d080_at_least_two_of_three_talent_offers_fit_the_characters_affinities(
         talents.ensure_talent_offer(sim)
         offered = sim.state.talent_offers
         assert len(offered) == 3
-        assert sum(_fits(sim, t) for t in offered) >= 2, (seed, offered)
+        assert all(_fits(sim, t) for t in offered), (seed, offered)
     cold_fire = DATA.talent_of("cold_fire")
     assert cold_fire is not None and not (set(cold_fire.tags) & named) <= {"tide", "storm"}
     assert not _fits(sim, "cold_fire") and _fits(sim, "thunderhead_tide")

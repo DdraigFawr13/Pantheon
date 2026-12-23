@@ -5,11 +5,13 @@ check's outcome is forced where a fight move rolls, so the rule is tested, not t
 """
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
-from pantheon.engine import magic, talents
+from pantheon.engine import magic, talent_draw, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_class, choose_profession, create_character
 from pantheon.engine.progression import level_up
@@ -42,7 +44,13 @@ DEEP_THRIFT = Talent.model_validate(
     }
 )
 assert DATA.talents is not None
-TALENTS = DATA.talents.model_copy(update={"talents": (*DATA.talents.talents, BOLT_THRIFT, DEEP_THRIFT)})
+# The plain-number Talents D-192 reworked, as they were: their kinds stay, and so do the kinds' tests.
+PLAIN = {
+    row["id"]: Talent.model_validate(row)
+    for row in yaml.safe_load(Path(__file__).with_name("plain_talents.yaml").read_text(encoding="utf-8"))
+}
+CANON = tuple(PLAIN.get(t.id, t) for t in DATA.talents.talents)
+TALENTS = DATA.talents.model_copy(update={"talents": (*CANON, BOLT_THRIFT, DEEP_THRIFT)})
 T_RULES = replace(RULES, data=RULES.data.model_copy(update={"talents": TALENTS}))
 
 
@@ -147,13 +155,16 @@ def test_d056_offers_leave_out_a_talent_its_class_trait_duplicates() -> None:
         assert "spare_motion" not in sim.state.talent_offers
 
 
-def test_d056_offers_weigh_shared_tags_and_the_unwritten_match_people_and_origin_only() -> None:
+def test_d056_the_unwritten_match_the_affinities_they_hold() -> None:
     sim = character("cantor")
-    sim.state.affinities["tide"] = 1
-    mine = talents._tags(sim.state, sim.rules.data)
-    assert {"saltborn", "toll_ferry_orphan", "cantor", "tide"} <= mine
+    data = sim.rules.data
+    sim.state.affinities = {"tide": 1}
+    assert talent_draw.fits(sim.state, data, PLAIN["tide_thrift"])
+    assert not talent_draw.fits(sim.state, data, PLAIN["ember_thrift"])
     sim.state.class_id = None
-    assert talents._tags(sim.state, sim.rules.data) == {"saltborn", "toll_ferry_orphan"}
+    sim.state.affinities = {}
+    assert not talent_draw.fits(sim.state, data, PLAIN["tide_thrift"])
+    assert talent_draw.fits(sim.state, data, PLAIN["light_feet"])
 
 
 # Effects ----------------------------------------------------------------------------------------------------

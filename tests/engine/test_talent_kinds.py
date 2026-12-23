@@ -262,10 +262,11 @@ def test_d079_no_featured_kinds_means_no_swap_and_a_plain_draw() -> None:
 
 
 def test_d079_rule_kinds_are_in_canon() -> None:
-    """Two of each in D-079's batch; D-153's batch adds 3 second_element, 2 rider, 4 innate, 1 turncoat."""
+    """Two of each in D-079's batch; D-153's batch adds 3 second_element, 2 rider, 4 innate, 1 turncoat; D-192
+    reworks 5 plain Talents into gifts and adds 9 more."""
     assert DATA.talents is not None
     counts = {k: sum(t.kind == k for t in DATA.talents.talents) for k in TK}
-    assert counts == {"second_element": 5, "rider": 4, "innate": 6, "turncoat": 3}
+    assert counts == {"second_element": 5, "rider": 4, "innate": 20, "turncoat": 3}
 
 
 def test_d079_a_persuade_gift_moves_one_person_a_step_once_a_day() -> None:

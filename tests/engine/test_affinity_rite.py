@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, talent_draw
 from pantheon.engine.combat import _die
 from pantheon.engine.commands import CharacterChoices, choose_class, create_character
 from pantheon.engine.loot import roll_loot
@@ -182,8 +182,12 @@ def test_mas1_class_ruleset_is_unchanged() -> None:
 
 def test_mas1_talent_tags_use_awake_affinities() -> None:
     sim = made()
-    tags = talents._tags(sim.state, DATA)
-    assert _awake(sim.state) <= tags and {"saltborn", "toll_ferry_orphan"} <= tags
+    assert DATA.talents is not None
+    awake, named = _awake(sim.state), set(DATA.affinities.all_named())
+    tagged = [t for t in DATA.talents.talents if set(t.tags) & named and t.kind == "innate"]
+    assert tagged
+    for t in tagged:
+        assert talent_draw.fits(sim.state, DATA, t) == bool(set(t.tags) & awake), t.id
 
 
 def test_mas1_reckoning_takes_back_affinity_gains() -> None:

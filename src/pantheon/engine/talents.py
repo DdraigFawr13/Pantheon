@@ -8,15 +8,14 @@ This module holds no fight rules: `traits.skill_cost`, `magic.bonuses` and `comb
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import affinity
+from pantheon.engine import talent_draw
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.world.schemas import Evolution, GameData, Skill, Talent
+from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill, Talent
 
-OFFER_SIZE = 3
 _NAME = re.compile(r"^(?:[^\W\d_]|[' -])+$")  # Letters (any script), spaces, apostrophes, hyphens (A11).
 
 
@@ -118,11 +117,45 @@ def extra_loot_rolls(state: GameState, data: GameData) -> int:
     return int(p["rolls"]) if not p.get("affinities") or fight.gleaned else 0
 
 
+def refund(state: GameState, data: GameData, skill: Skill) -> bool:
+    """`refund` (D-192): a failed skill of the Talent's affinity gives its cost back."""
+    return kind(state, data) == "refund" and params(state, data)["target"] == skill.affinity
+
+
+def cure_ready(state: GameState, data: GameData) -> bool:
+    """`cure` (D-192): an Injury to lift, and enough days since the last one the Talent lifted."""
+    if kind(state, data) != "cure" or not state.injuries:
+        return False
+    last = state.talent_cured_on
+    return last is None or state.day - last >= int(params(state, data)["days"])
+
+
+def finds_chosen(state: GameState, data: GameData) -> int:
+    """`choose_find` (D-192): how many of a gathering's finds the character picks."""
+    return int(params(state, data)["picks"]) if kind(state, data) == "choose_find" else 0
+
+
+def no_waste(state: GameState, data: GameData) -> bool:
+    """`no_waste` (D-192): a failed craft keeps its materials, a failed gathering still brings one find."""
+    return kind(state, data) == "no_waste"
+
+
+def gift_serves(p: dict[str, Any], purpose: str) -> bool:
+    """Whether an Odd Gift with these params serves a purpose."""
+    return purpose in GIFT_PURPOSES if p.get("purpose") == ANY_PURPOSE else purpose == p.get("purpose")
+
+
 def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] | None:
-    """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather)."""
-    if kind(state, data) != "tradecraft" or state.profession is None:
+    """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather). `choose_find` and `no_waste`
+    add only what their facets have grown (D-192)."""
+    if state.profession is None:
         return None
-    p = params(state, data)
+    p, chosen = params(state, data), kind(state, data)
+    grown = int(p.get("check_bonus", 0))
+    if grown and (chosen == "no_waste" or (chosen == "choose_find" and work == "gather")):
+        return (label(state, data), grown)
+    if chosen != "tradecraft":
+        return None
     return (label(state, data), int(p["bonus"])) if work in p["works"] else None
 
 
@@ -137,76 +170,20 @@ def kind(state: GameState, data: GameData) -> str | None:
     return chosen.kind if chosen else None
 
 
-def _tags(state: GameState, data: GameData) -> set[str]:
-    """What a Talent's tags are matched against (A3); the Unwritten have only people and origin."""
-    tags = {state.people, state.origin}
-    if state.class_id is None:  # The affinity ruleset adds its awake affinities (MA.S1, D-076 (4)).
-        return tags | set(state.affinities) if affinity.on(state) else tags
-    cls = data.class_of(state.class_id)
-    base = cls.from_class if isinstance(cls, Evolution) else state.class_id
-    return tags | {state.class_id, base} | {a for a, rank in state.affinities.items() if rank >= 1}
-
-
-def _base_class(state: GameState, data: GameData) -> str | None:
-    cls = data.class_of(state.class_id)
-    return cls.from_class if isinstance(cls, Evolution) else state.class_id
-
-
-FITTING = 2  # At least this many of an offer's three fit the character's affinities (D-080 (12)).
-
-
-def fits(state: GameState, data: GameData, talent_id: str) -> bool:
-    """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
-    second element's `from`, an affinity discount's `target`) needs it; one tagged with affinities, or a new
-    kind's `affinities` (D-156), needs one of them; one with no affinity fits anyone."""
-    chosen = data.talent_of(talent_id)
-    if chosen is None:
-        return False
-    named = set(data.affinities.all_named())
-    mine = {a for a, rank in state.affinities.items() if rank >= 1}
-    needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
-    if needed:
-        return needed <= mine
-    tied = chosen.params.get("affinities")
-    tagged = (set(chosen.tags) | (set(tied) if isinstance(tied, list) else set())) & named
-    return not tagged or bool(tagged & mine)
-
-
 def offer_talents(sim: Simulation, swap: bool = False) -> None:
-    """Three distinct Talents, each as likely as any other (D-150 (5): tags add no weight), drawn on the
-    `world` stream in id order, removing each pick. A Talent duplicating the class trait (`excludes_trait`)
-    is left out. The first pick comes from the featured kinds only (D-079); a swap offer draws all three from
-    them and leaves out the Talent already held. Once the slots left are only enough for the `FITTING` count,
-    the draw keeps to Talents that fit, while any are left (D-080 (12))."""
+    """Offer three Talents that work for the character (`talent_draw`, D-192)."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
-    base = _base_class(state, data)
-    featured = set(data.talents.featured_kinds)
-    pool = {
-        t.id: 1
-        for t in sorted(data.talents.talents, key=lambda t: t.id)
-        if (t.excludes_trait is None or t.excludes_trait != base) and t.id != state.talent
-    }
-    kinds = {t.id: t.kind for t in data.talents.talents}
-    fitting = {k for k in pool if fits(state, data, k)}
-    picks: list[str] = []
-    while pool and len(picks) < OFFER_SIZE:
-        only_featured = featured and (swap or not picks)
-        weights = {k: w for k, w in pool.items() if not only_featured or kinds[k] in featured} or pool
-        if swap and not any(kinds[k] in featured for k in weights):
-            break
-        if FITTING - len(fitting & set(picks)) >= OFFER_SIZE - len(picks):
-            weights = {k: w for k, w in weights.items() if k in fitting} or weights
-        roll = sim.rng.roll("world", sum(weights.values()))
-        for talent_id, weight in weights.items():
-            roll -= weight
-            if roll <= 0:
-                picks.append(talent_id)
-                del pool[talent_id]
-                break
+    picks = talent_draw.draw(state, data, sim.rng, swap)
     if picks:
-        sim.emit("talent_offered", {"options": picks, **({"swap": True} if swap else {})})
+        extra = {"swap": True} if swap else {"draw": talent_draw.DRAW}
+        sim.emit("talent_offered", {"options": picks, **extra})
+
+
+def stale(state: GameState) -> bool:
+    """An open first offer made by an older draw: nobody has picked, so it is drawn again (D-192)."""
+    return state.talent is None and bool(state.talent_offers) and state.talent_draw < talent_draw.DRAW
 
 
 def swap_due(state: GameState, data: GameData) -> bool:
@@ -218,10 +195,11 @@ def swap_due(state: GameState, data: GameData) -> bool:
 
 def due(state: GameState) -> bool:
     """A Talent is the first thing a new character picks, before class (D-080 (17), amending D-076's timing):
-    offered once the character is created, has none and has no open offer. A timeline from before D-059
-    (opening gods drawn) keeps the old order: once it has a class or walks the Unwritten path."""
+    offered once the character is created, has none and has no open offer, or only a stale one. A timeline
+    from before D-059 (opening gods drawn) keeps the old order: once it has a class or walks the Unwritten
+    path."""
     started = not state.opening_gods or state.class_id is not None or bool(state.flags.get("unwritten_path"))
-    return state.created and started and state.talent is None and not state.talent_offers
+    return state.created and started and state.talent is None and (not state.talent_offers or stale(state))
 
 
 def unnamed(state: GameState) -> bool:
@@ -341,8 +319,9 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "innate":
             n = int(p["uses"])
             times = "Once a day" if n == 1 else f"{n} times a day"
-            return f"{times}, outside fights: {p['words']} ({p['purpose']}). No roll, no cost." + _plus(
-                p, f"on other spells cast to {p['purpose']}"
+            to = _and(list(GIFT_PURPOSES), "or") if p["purpose"] == ANY_PURPOSE else p["purpose"]
+            return f"{times}, outside fights: {p['words']} ({to}). No roll, no cost." + _plus(
+                p, f"on other spells cast to {to}"
             )
         case "turncoat":
             n = int(p["skills"])
@@ -386,6 +365,24 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "tradecraft":
             works = " and ".join({"craft": "crafting", "gather": "gathering"}[str(w)] for w in p["works"])
             return f"+{p['bonus']} on your profession's {works} checks."
+        case "refund":
+            what = str(p["target"]).capitalize()
+            return f"When a {what} skill fails, you get its cost back." + _plus(p, f"on {what} skills")
+        case "cure":
+            n = int(p["days"])
+            often = "Once a week" if n == 7 else f"Once every {n} days"
+            rule_ = f"{often}, a clean Mend outside a fight also cures one Injury."
+            return rule_ + _plus(p, "on Mend checks")
+        case "choose_find":
+            n = int(p["picks"])
+            which = "one" if n == 1 else str(n)
+            rule_ = (
+                f"When you gather, you choose {which} of the things you find, even above your trade's level."
+            )
+            return rule_ + _plus(p, "on gathering checks")
+        case "no_waste":
+            rule_ = "A failed craft wastes no materials, and a failed gathering still brings one thing home."
+            return rule_ + _plus(p, "on crafting and gathering checks")
     return ""
 
 
@@ -430,6 +427,8 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "saves": lambda n: "one more save a fight",
     "no_backlash": lambda n: "no backlash from overspending it",
     "cap": lambda n: f"+{n} higher cap",
+    "days": lambda n: f"{'a day' if n == -1 else f'{-n} days'} sooner",
+    "picks": lambda n: "one more find to choose" if n == 1 else f"{n} more finds to choose",
     "rolls": lambda n: "one more loot roll" if n == 1 else f"{n} more loot rolls",
 }
 
@@ -456,9 +455,9 @@ def gift_left(state: GameState, data: GameData) -> int:
     return max(0, int(params(state, data)["uses"]) - used)
 
 
-def _and(items: list[int]) -> str:
+def _and(items: Sequence[int | str], word: str = "and") -> str:
     words = [str(i) for i in items]
-    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + f" {word} " + words[-1]
 
 
 def next_facet(state: GameState, data: GameData) -> str | None:

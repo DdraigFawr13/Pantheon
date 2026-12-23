@@ -1,0 +1,19 @@
+# The 17 plain-number Talents as they were before D-192 gave them new rules. Their kinds stay in the engine, and
+# the tests of those kinds use these rows under their old ids.
+- {id: tide_thrift, name: Water Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
+- {id: sap_thrift, name: Sap Thrift, rarity: common, kind: discount, params: {target: growth, percent: 20}, tags: [growth]}
+- {id: light_feet, name: Light Feet, rarity: common, kind: discount, params: {target: move, percent: 20}}
+- {id: patient_hands, name: Patient Hands, rarity: common, kind: discount, params: {target: mend, percent: 20}}
+- {id: honest_tongue, name: Honest Tongue, rarity: common, kind: purpose_bonus, params: {purpose: persuade, bonus: 10}, tags: [mind, cantor, humans, shrine_sweeper]}
+- {id: lockpickers_ear, name: Lockpicker's Ear, rarity: common, kind: purpose_bonus, params: {purpose: open, bonus: 10}}
+- {id: steady_mender, name: Steady Mender, rarity: common, kind: purpose_bonus, params: {purpose: mend, bonus: 10}, tags: [life, growth]}
+- {id: lucky_pockets, name: Lucky Pockets, rarity: rare, kind: windfall, params: {rolls: 1, affinities: []}}
+- {id: green_thumb, name: Green Thumb, rarity: uncommon, kind: tradecraft, params: {bonus: 15, works: [gather]}, tags: [growth, life]}
+- {id: sure_hands, name: Sure Hands, rarity: uncommon, kind: tradecraft, params: {bonus: 10, works: [craft, gather]}}
+- {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist}
+- {id: iron_thrift, name: Iron Thrift, rarity: common, kind: discount, params: {target: iron, percent: 20}, tags: [iron]}
+- {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn}
+- {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk]}
+- {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, tags: [beast, fenfolk, wildblood, reaver], excludes_trait: reaver}
+- {id: second_wind, name: Second Wind, rarity: uncommon, kind: wounded_power, params: {bonus: 10}}
+- {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: windfall, params: {rolls: 1, affinities: [death, spirit]}}

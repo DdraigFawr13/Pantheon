@@ -104,6 +104,7 @@ from pantheon.sealed import trace
 from pantheon.world.gates import GateError
 from pantheon.world.names import name_words, same_name
 from pantheon.world.schemas import (
+    ANY_PURPOSE,
     RARITIES,
     CannotStand,
     Cares,
@@ -589,6 +590,10 @@ class GatherArgs(_Args):
     """The character works their gathering profession where they are for a few hours. The engine rolls the
     check and sets what is found."""
 
+    want: list[str] = Field(
+        default_factory=list,
+        description="Green Thumb Talent only: the find or finds the player chooses, by item id.",
+    )
     reason: str
 
 
@@ -2165,17 +2170,20 @@ def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
     return result
 
 
-def gather_once(sim: Simulation, gathering: Gathering, trade: Trade, reason: str) -> dict[str, Any]:
+def gather_once(
+    sim: Simulation, gathering: Gathering, trade: Trade, reason: str, wanted: list[str] | None = None
+) -> dict[str, Any]:
     """One gather: the check and what is found, with no time passed."""
     outcome, check = work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather")
-    paid = professions.finish_gather(sim, gathering, outcome, reason)
+    paid = professions.finish_gather(sim, gathering, outcome, reason, wanted)
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
 def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
     gathering, trade = professions.plan_gather(sim)
+    professions.check_wanted(sim.state, sim.rules.data, gathering, args.want)
     _count(sim, "gather", 1, "gathering happens once a turn")
-    result = gather_once(sim, gathering, trade, args.reason)
+    result = gather_once(sim, gathering, trade, args.reason, args.want)
     pass_time(sim, gathering.hours * 60, "gathering", args.reason)
     return result
 
@@ -2596,6 +2604,18 @@ def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int,
     return row
 
 
+def _refund(sim: Simulation, skill: Skill, pool: str | None, cost: int, outcome: Outcome) -> str | None:
+    """A `refund` Talent (D-192): a failed skill of its affinity gives back what its pool paid."""
+    state, data = sim.state, sim.rules.data
+    if outcome is not Outcome.FAILURE or not cost or pool not in ("mana", "stamina"):
+        return None
+    if not talents.refund(state, data, skill):
+        return None
+    name = talents.label(state, data)
+    sim.emit("skill_refunded", {"skill": skill.id, "pool": pool, "amount": cost, "name": name})
+    return f"{name}: the {cost} {pool} spent on {skill.name} comes back."
+
+
 def _weave_skill(state: GameState, data: GameData, name: str | None, ids: list[str]) -> Skill:
     """The skill a weave changes, or Rejected: the affinity's rules (`affinity.weave_refusal`) and whether
     the skill's form carries each change's kind at all (MA.S4; a change with no effect costs nothing)."""
@@ -2774,7 +2794,10 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     else:
         checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
+    refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     resolved = resolve_exchange(sim, args.move, args.target, outcome, used)
+    if refunded:
+        resolved["summary"] = f"{refunded} {resolved['summary']}"
     magic.count_use(sim, used, args.move, outcome)
     return {
         "check_id": checked["check_id"],
@@ -2820,7 +2843,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if purpose.id == "mend":
         if args.target.lower() != "self":
             raise Rejected("a Mend outside a fight heals the caster: target self")
-        if not state.wounds:
+        if not state.wounds and not talents.cure_ready(state, data):
             raise Rejected("HP is full; there is nothing to mend")
         if state.mends_on.get(name) == state.day:
             raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
@@ -2851,6 +2874,15 @@ def _woven(data: GameData, args: Cast) -> tuple[tuple[str, int], ...]:
     return (("Woven", data.affinity_rules.weave.cast_bonus_per_change * len(args.weave)),)
 
 
+def _talent_cure(sim: Simulation, skill: Skill, outcome: Outcome) -> dict[str, Any]:
+    """A `cure` Talent (D-192): a clean Mend outside a fight also lifts the oldest Injury, once in a while."""
+    if outcome not in magic.CLEAN or not talents.cure_ready(sim.state, sim.rules.data):
+        return {}
+    name = talents.label(sim.state, sim.rules.data)
+    cured = _emit_cure(sim, CureInjury(skill=skill.id, reason=name), {"skill": skill.id, "talent": name})
+    return {"injury_cured": cured}
+
+
 GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 
 
@@ -2862,8 +2894,9 @@ def _gift_terms(state: GameState, data: GameData, args: Cast) -> Purpose:
         raise Rejected("the character has no Odd Gift Talent")
     p = talents.params(state, data)
     purpose = data.purpose_of(args.purpose.lower())
-    if purpose is None or purpose.id != p["purpose"]:
-        raise Rejected(f"the Odd Gift serves {p['purpose']} only: {p['words']}")
+    if purpose is None or not talents.gift_serves(p, purpose.id):
+        serves = "open, find or cross" if p["purpose"] == ANY_PURPOSE else p["purpose"]
+        raise Rejected(f"the Odd Gift serves {serves} only: {p['words']}")
     if not talents.gift_left(state, data):
         raise Rejected("the Odd Gift has been used today")
     if purpose.id == "mend" and not state.wounds:
@@ -2936,13 +2969,15 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
     result = {"check_id": checked["check_id"], "outcome": outcome.value}
+    if refunded := _refund(sim, skill, pool, cost, outcome):
+        result["refund"] = refunded
     if purpose.id == "mend":
         heal = magic.mend_heal(sim, skill, outcome)
         if heal:
             sim.emit(
                 "effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name}
             )
-        return {**result, "healed": heal}
+        return {**result, "healed": heal, **_talent_cure(sim, skill, outcome)}
     if npc is not None:
         if outcome not in magic.CLEAN:
             return {**result, "summary": f"{npc.name} is unmoved."}
