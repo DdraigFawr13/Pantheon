@@ -465,6 +465,14 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems.append("form ids must be unique")
     if len({p.id for p in data.purposes}) != len(data.purposes):
         problems.append("purpose ids must be unique")
+    skills = {s.id: s for s in data.skills}
+    problems += [f"purpose {p.id}: unknown skill {s}" for p in data.purposes for s in p.skills if s not in skills]
+    for affinity, offer in data.affinity_rules.style_offer.items():  # MP.S3: one offer of its Common skills.
+        problems += [
+            f"style_offer {affinity}: {s} is not a Common {affinity} skill"
+            for s in offer
+            if s not in skills or (skills[s].affinity, skills[s].rarity) != (affinity, "common")
+        ]
     for condition in data.conditions:
         problems += [
             f"condition {condition.id}: unknown affinity {a}" for a in condition.applied_by if a not in affinities

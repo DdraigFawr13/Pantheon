@@ -25,6 +25,7 @@ from pantheon.engine import (
     grudges,
     home,
     jobs,
+    lasting,
     magic,
     own_story,
     past,
@@ -59,7 +60,15 @@ from pantheon.engine.checks import (
     odds_band,
     resolve_check,
 )
-from pantheon.engine.combat import foe_of, injure, injure_stat, move_terms, resolve_exchange, start_fight
+from pantheon.engine.combat import (
+    foe_of,
+    injure,
+    injure_stat,
+    move_terms,
+    resolve_exchange,
+    scouted,
+    start_fight,
+)
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
@@ -81,6 +90,7 @@ from pantheon.engine.progression import (
     evolution_options,
     gain_xp,
     level_up,
+    offer_styles,
     rank_cap,
     settle_levels,
 )
@@ -214,6 +224,12 @@ class RequestCheck(_Args):
         default=False,
         description="True when the check looks for a companion who was left behind: hard, challenge_tier the "
         "character's own, once a day.",
+    )
+
+    uses: Literal["speak", "scout"] | None = Field(
+        default=None,
+        description="On a `Lasting:` line in the due material: the spell whose answer or scouting this check "
+        "acts on. The engine adds its bonus, once.",
     )
 
     @property
@@ -698,6 +714,11 @@ class StartFight(_Args):
     tracked: bool = Field(
         default=False, description="True if the character tracked this quarry down first. One a day."
     )
+    scouted: bool = Field(
+        default=False,
+        description="True to spend the `scout` spell on a `Lasting:` line in the due material, when it "
+        "looked at this place or these foes: each foe's next moves show.",
+    )
 
 
 class EndFight(_Args):
@@ -809,23 +830,27 @@ class AdjustCurrency(_Args):
     reason: str
 
 
-_CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion")
+_CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion", "uses")
 
 
 class Cast(_Args):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
-    water, a height) or persuade (move one known person's mind a step). The engine sets every effect.
+    water, a height), persuade (move one known person's mind a step), speak (question a spirit, water or a
+    place), scout (look at a place ahead unseen) or endure (one harm, such as the cold, cannot hurt the
+    caster). Speak, scout and endure last until a full rest or a new day. The engine sets every effect.
     """
 
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
         "roll, no cost, its own purpose only, and only where its words fit)."
     )
-    purpose: str = Field(description="One of: open, mend, find, cross, persuade.")
+    purpose: str = Field(description="One of: open, mend, find, cross, persuade, speak, scout, endure.")
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
-        description="What it works on: a known person's name for persuade, self for mend, else the thing."
+        description="What it works on: a known person's name for persuade, self for mend, who is asked and "
+        "about what for speak (the river about the ferry), the place for scout (the mill), the one harm for "
+        "endure (cold), else the thing."
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
@@ -920,6 +945,7 @@ def _named_bonuses(
         *trust.ask_bonus(state, args.asks),
         *_lead_bonus(state, data, args),
         *beasts.check_bonus(state, data, category),
+        *lasting.check_bonus(state, data, args.uses, args.trial_hook is not None),
         *extra,
     ]
 
@@ -1059,6 +1085,8 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     sim.plain_checks.add(result["check_id"])
     if rested:
         sim.emit("rested_spent", {})
+    if args.uses is not None:
+        lasting.spend(sim, args.uses, "check")
     if args.follows is not None:
         sim.emit("lead_spent", {"hook_id": args.follows})
     if args.job is not None:
@@ -1167,19 +1195,27 @@ def _sleep(sim: Simulation, reason: str) -> None:
     """A full rest's hours, and what sleeping at home leaves (D-176)."""
     sim.rested = True
     pass_time(sim, REST_MINUTES, "rest", reason)
+    lasting.clear(sim, "rest")
     home.after_rest(sim)
 
 
 def full_rest(sim: Simulation, reason: str) -> None:
     """A whole full rest: the night, what it heals, and the shrine it may record (G-15, G-45)."""
     if _rest_helps(sim.state):
-        _apply_effect(sim, ApplyEffect(kind="heal", source="rest", reason=reason))
+        _change_hp(sim, ApplyEffect(kind="heal", source="rest", reason=reason))
     else:
         _sleep(sim, reason)
     record_shrine(sim)
 
 
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
+    done = _change_hp(sim, args)
+    if args.source == "rest":  # A full rest called this way ends with the offers it owes too.
+        offer_styles(sim)
+    return done
+
+
+def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     state = sim.state
     table = sim.rules.data.rewards
     if state.fight is not None and (args.kind == "damage" or args.source == "rest"):
@@ -1195,6 +1231,7 @@ def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
                 raise Rejected(f"{args.source} succeeded, so it causes no damage")
             sim.damaged_by.add(args.source)
         elif args.source.startswith("hazard:"):
+            lasting.check_hazard(state, sim.rules.data, args.source)
             percent = table.damage_percent["hazard"]
         else:
             raise Rejected("source must be a check_id from this turn or hazard:<name>")
@@ -1373,6 +1410,7 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         )
     elif args.span == "rest":
         full_rest(sim, args.reason)
+        offer_styles(sim)
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     date = date_of(state.day)
@@ -1830,6 +1868,8 @@ def training_terms(
             f"{args.skill} is not on the sheet, and only everyday skills and specialities "
             "are learned from nothing"
         )
+    if skill not in held and any(skill in offer for offer in state.skill_offers):
+        raise Rejected(f"{skill} is on offer now; answer the offer first")  # The pick would be wasted.
     cap = rank_cap(state, data, skill_data(state, data, skill))
     if held.get(skill, 0) >= cap:
         raise Rejected(f"{skill} is at its cap of {cap} for now")
@@ -2242,6 +2282,16 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
 def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.tracked and sim.state.tracked_on == sim.state.day:
         raise Rejected("one tracked fight a day")
+    if args.scouted:
+        lasting.check_scouted(sim.state)
+    done = _open_fight(sim, args)
+    if args.scouted:
+        scouted(sim)
+        lasting.spend(sim, "scout", "fight")
+    return done
+
+
+def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
     if args.grudge is not None:
         back = grudges.rematch(sim, args.grudge, len(args.foes))
@@ -2680,10 +2730,11 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if name not in state.skills:
         raise Rejected(f"{args.skill} is not on the sheet")
     skill = skill_data(state, data, name)
-    if skill is None or skill.form not in purpose.forms:
-        raise Rejected(
-            f"{args.skill} cannot serve {purpose.id}; that needs a {' or '.join(purpose.forms)} skill"
-        )
+    if skill is None or not purpose.serves(skill):
+        needs = purpose.needs if purpose.skills else f"a {purpose.needs} skill"
+        raise Rejected(f"{args.skill} cannot serve {purpose.id}; that needs {needs}")
+    if purpose.skills:
+        lasting.check_unused(state, data, name)
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
     if args.pay_with_stamina:
@@ -2831,8 +2882,13 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
             return {**result, "summary": f"{npc.name} is unmoved."}
         after = trust.persuade(sim, npc)
         return {**result, "summary": f"{npc.name} turns {after}."}
-    sim.emit("spell_worked", {"purpose": purpose.id, "target": args.target, "outcome": outcome.value})
-    return result
+    target = lasting.settle_target(purpose.id, args.target)
+    sim.emit("spell_worked", {"purpose": purpose.id, "target": target, "outcome": outcome.value})
+    if not purpose.skills:
+        return result
+    if outcome is Outcome.FAILURE:
+        return {**result, "summary": f"{skill.name} brings nothing, and is spent until a rest or a new day."}
+    return {**result, "summary": lasting.leave(sim, purpose.id, skill.id, target)}
 
 
 def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
@@ -3351,8 +3407,8 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
             for c in data.everyday_ids()
         )
         + ".",
-        ("cast", "purpose"): "Each with its forms: "
-        + "; ".join(f"{p.id} ({', '.join(p.forms)})" for p in data.purposes)
+        ("cast", "purpose"): "Each with its forms, or the only skills that serve it: "
+        + "; ".join(f"{p.id} ({', '.join(p.forms or p.skills)})" for p in data.purposes)
         + ".",
         ("travel_to", "place"): "Canon places: " + ", ".join(p.id for p in data.regions.places) + ".",
     }

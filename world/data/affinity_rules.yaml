@@ -17,6 +17,11 @@ stat_of: {stone: vigor, iron: vigor, beast: vigor, blood: vigor,
           life: resolve, death: resolve, light: resolve, spirit: resolve,
           song: presence, growth: presence}
 choosable_second: [spirit]            # rare affinities a new character may choose as the second to wake (MP.S2, D-180)
+lasting: {check_bonus: 15, intents: 2}   # a spell that lasts outside fights: one check, or a scouted fight's moves (MP.S3)
+style_offer:                          # each awake affinity offers 3 of its row once, at a full rest (MP.S3, D-180)
+  frost: [hairline, grow_a_fang, all_teeth, hold_the_hour]
+  tide: [lungful, clear_spring, round_again, turn_the_tide, what_the_river_saw]
+  spirit: [aunts_warning, cold_hand, let_the_bear_in, let_the_thief_in, leave_the_chair]
 weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
 teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, basic_fee_silver_per_day: 1, max_skills: 3,
           max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare

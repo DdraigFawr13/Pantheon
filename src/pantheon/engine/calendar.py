@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import arcs, rival, trust
+from pantheon.engine import arcs, lasting, rival, trust
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -170,8 +170,10 @@ def _lapse_petitions(sim: Simulation) -> None:
 
 def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     """Move the calendar, then everything time drives: seasons, deadlines, Oath offers and Burden tests."""
-    before = counted_days(sim.state.day)
+    before, day = counted_days(sim.state.day), sim.state.day
     sim.emit("time_advanced", {"minutes": minutes, "span": span, "reason": reason})
+    if sim.state.day > day and span != "rest":  # A full rest ends them itself.
+        lasting.clear(sim, "day")
     after = counted_days(sim.state.day)
     for season in range(before // SEASON_DAYS + 1, after // SEASON_DAYS + 1):
         _season_turns(sim, season * SEASON_DAYS)
