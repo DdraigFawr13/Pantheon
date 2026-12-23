@@ -19,7 +19,7 @@ from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.own import frost, growth, shadow, storm, tide, wind
+from pantheon.engine.own import beast, frost, growth, life, shadow, stone, storm, tide, wind
 from pantheon.engine.own.parts import (
     SOURCE,
     Blow,
@@ -49,6 +49,9 @@ RULES: dict[str, Path] = {
     **tide.RULES,
     # MP3.S5: flame and iron
     # MP3.S6: stone, beast and life
+    **stone.RULES,
+    **beast.RULES,
+    **life.RULES,
     # MP3.S7: light and mind
     # MP3.S8: death and blood
     # MP3.S9: binding and song
@@ -89,6 +92,7 @@ def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
         return ""
     up = list(running(state, data))
     said = [f"{path.name} ({'carried' if path.id in up else 'not carried'}): {path.text}"]
+    said += [held] if (held := RULES.get(path.id, Path()).lasts(state, path)) else []
     pair = [t for t in own_paths.carried(state, data) if t.affinity == path.affinity]
     if path in pair and met(state, data, path.affinity) and pair[-1] is path:
         said += [f"With both paths: {t.meets}" for t in pair if t.meets]

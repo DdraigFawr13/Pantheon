@@ -23,6 +23,9 @@ momentum: {name: Momentum, one: momentum, max: 3}
 seed: {name: Seed growth, one: seed growth, max: 8}
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life
+frenzy: {name: Frenzy, one: frenzy, max: 3}
+beat: {name: Heartbeats, one: heartbeat, max: 3}
+overflow: {name: Life past full, one: life past full, max: 3}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song

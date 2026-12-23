@@ -843,6 +843,7 @@ class GameState(BaseModel):
     style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
     own_carried: list[str] = Field(default_factory=list)  # The paths the player chose to carry (MP3.S2).
     own_swap: bool = False  # A full rest has just ended and they may choose again.
+    meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
@@ -1669,6 +1670,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.own_swap = state.own_swap and state.day == before
             if payload.get("span") == "rest":
                 state.short_rests = 0
+                state.meals = 0
+        case "meal_eaten":
+            state.meals = payload["to"]
         case "pools_restored":
             state.mana_spent -= payload["mana"]
             state.stamina_spent -= payload["stamina"]

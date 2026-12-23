@@ -75,6 +75,9 @@ MP = {
     # MP3.S3 (D-199): Storm and Frost.
     "spark_dodge", "call_thunder", "rolling_thunder", "deep_chill", "cold_wave", "keep_on_ice", "thaw",
     "plant_a_seed", "harvest_growth", "feeding_vine", "strangle", "recall_the_tide",  # MP3.S4.
+    # MP3.S6 (D-199): Stone, Beast and Life.
+    "hold_firm", "waiting_strike", "build_frenzy", "release_frenzy", "devour", "savage_bite",
+    "steady_heartbeat", "surging_heartbeat", "fill_to_the_brim", "spill_over",
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",

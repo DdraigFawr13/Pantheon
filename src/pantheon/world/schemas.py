@@ -254,6 +254,9 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("deepen", "spread_cold", "keep", "thaw"),  # Frost
     *("plant", "harvest", "vine", "strangle"),  # Growth
     "recall",  # Water
+    *("firm", "waited"),  # Stone
+    *("enrage", "devour", "bite"),  # Beast
+    *("steady", "surge", "fill", "spill"),  # Life
 )
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).

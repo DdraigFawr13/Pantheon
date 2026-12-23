@@ -81,7 +81,7 @@ class Seed(Path):
             return ["The seed is planted."]
         taken = sum(s.spent for s in blow.spends if s.kind == row.stock)
         if harvest is not None and taken:
-            heal(sim, int(harvest.params["heal"]) * taken, harvest.effect.name)
+            heal(sim, int(harvest.params["heal"]) * taken, harvest.effect.name, skill=True)
         return []
 
     def between(self, sim: Simulation, row: OwnThing, found: Found) -> None:

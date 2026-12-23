@@ -63,7 +63,7 @@ from pantheon.world.schemas import GameData, Skill
 _INJURY_AMOUNT = 10
 _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
 # What the exchange's end tells of the character's own (MP.S2, MP2.S7, MP3).
-GATHERED = ("count_changed", "shell_changed", "own_changed")
+GATHERED = ("count_changed", "shell_changed", "own_changed", "meal_eaten")
 
 
 def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
@@ -840,6 +840,7 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
             return [*filled, *said]
         if not heal:  # With no wounds it may still be for the companion (D-181).
             helps = outcome in CLEAN and ally_parts.helps(state, data, skill)
+            helps = helps or own.heals_past_full(state, data, skill)  # Life's second path keeps it (MP3.S6).
             return said if helps else [*said, f"{skill.name} gives nothing."]
         sim.emit("effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name})
         sim.emit("form_applied", {**applied, "heal": heal})

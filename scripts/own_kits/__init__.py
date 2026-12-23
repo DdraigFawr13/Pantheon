@@ -3,6 +3,9 @@
 Each affinity has a kit for each path alone and one with both. Where the two do something together, that one
 is played again `apart`, without it. A slice adds its file here."""
 
-from own_kits import frost, growth, shadow, storm, tide, wind
+from own_kits import beast, frost, growth, life, shadow, stone, storm, tide, wind
 
-KITS = (*shadow.KITS, *wind.KITS, *storm.KITS, *frost.KITS, *growth.KITS, *tide.KITS)
+KITS = (
+    *shadow.KITS, *wind.KITS, *storm.KITS, *frost.KITS, *growth.KITS, *tide.KITS,
+    *stone.KITS, *beast.KITS, *life.KITS,
+)  # fmt: skip

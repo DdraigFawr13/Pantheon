@@ -1082,6 +1082,16 @@
 - {id: recall_the_tide, name: Recall the Tide, affinity: tide, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard, and pull all the water back: heal 4 % HP for each", effects: [own_recall_the_tide]}
 # MP3.S5: Flame, Iron
 # MP3.S6: Stone, Beast, Life
+- {id: hold_firm, name: Hold Firm, affinity: stone, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Guard, and stand firm: no turn's blows can take more than 15 % of your health, and −5 attack. Used again, it ends", effects: [own_hold_firm, own_hold_firm_2]}
+- {id: waiting_strike, name: Waiting Strike, affinity: stone, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Hit; +1 hit for each turn in a row you just spent guarding, up to 3", effects: [own_waiting_strike]}
+- {id: build_frenzy, name: Build Frenzy, affinity: beast, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Hit, and 2 frenzy instead of 1", effects: [own_build_frenzy]}
+- {id: release_frenzy, name: Release Frenzy, affinity: beast, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], affinity_only: true, fx: "Hit; with 2 frenzy or more, spends it all for +2 hits", effects: [own_release_frenzy]}
+- {id: devour, name: Devour, affinity: beast, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Guard, and eat a foe you brought down: heal 8 %, and a meal", effects: [own_devour]}
+- {id: savage_bite, name: Savage Bite, affinity: beast, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [], affinity_only: true, fx: "Hit, and heal 4 %; if the foe falls, it is a meal", effects: [own_savage_bite]}
+- {id: steady_heartbeat, name: Steady Heartbeat, affinity: life, form: guard, rarity: common, pool: stamina, cost: 5, classes: [], affinity_only: true, fx: "Guard; it always keeps the beat, unless you use it twice running", effects: [own_steady_heartbeat]}
+- {id: surging_heartbeat, name: Surging Heartbeat, affinity: life, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit; spends heartbeats, +1 hit and heal 3 % for each", effects: [own_surging_heartbeat]}
+- {id: fill_to_the_brim, name: Fill to the Brim, affinity: life, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Guard, and heal 8 %", effects: [own_fill_to_the_brim]}
+- {id: spill_over, name: Spill Over, affinity: life, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, needs: fill_to_the_brim, fx: "Hit; spends all the life you hold past full, +1 hit for each", effects: [own_spill_over]}
 # MP3.S7: Light, Mind
 # MP3.S8: Death, Blood
 # MP3.S9: Binding, Song

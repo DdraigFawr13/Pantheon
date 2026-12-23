@@ -1230,6 +1230,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 | "tie_changed"
                 | "harm_changed"
                 | "body_changed"
+                | "meal_eaten"
             ):
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
