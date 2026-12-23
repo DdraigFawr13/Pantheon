@@ -523,7 +523,7 @@ One draft PR each, each in a fresh thread. Each moves `RULES_VERSION`, updates H
 | **MP2.S9** | Now or later | 5 | 10 | S8 |
 | **MP2.S10** | Holding harm | 3 | 6 | S9 |
 | **MP2.S11** | A body beside you | 4 | 8 | S10, D-197 |
-| **MP2.S12** | The ground changes | 6 | 12 | S11 |
+| **MP2.S12** | The ground changes | 6 | 12 | S11, MP3.S8 (D-199) |
 
 S2 to S5 touch the same data files in different places, so two may build at once. S6 to S12 all change `effects.py` and `combat.py`, so they build one at a time.
 

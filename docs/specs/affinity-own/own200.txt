@@ -1,0 +1,40 @@
+no condition on lifesear
+no condition on y_ghost_touch
+BEAST today                  1.15   7.1 0.00 0.08 | 100%  96%  91%  
+beast: Frenzy                1.46   4.8 0.00 0.00 | 100% 100%  88%  
+BINDING today                0.77   6.2 0.28 0.03 | 100% 100%  98%  
+binding: Knots               1.02   6.2 0.26 0.03 | 100% 100%  98%  
+BLOOD today                  1.46   7.1 0.00 0.08 | 100%  96%  90%  
+blood: Debt                  1.37   4.8 0.00 0.00 | 100% 100%  94%  
+DEATH today                  0.73   7.1 0.52 0.06 | 100%  98%  84%  
+death: Last breaths          0.97   4.8 0.30 0.00 | 100% 100%  84%  
+FLAME today                  1.11   6.2 0.00 0.03 | 100% 100%  98%  
+flame: Heat                  1.24   6.2 0.00 0.03 | 100% 100%  98%  
+FROST today                  0.79   7.2 1.15 0.08 | 100%  96%  84%  OVER control
+frost: Icicles               0.84  18.1 0.92 3.02 | 100% 100%  93%  OVER control
+GROWTH today                 1.08   6.1 0.00 0.03 | 100% 100%  98%  
+growth: Rings                0.84   5.8 0.00 1.01 | 100%  96%  88%  
+IRON today                   0.80  11.6 0.00 0.97 | 100% 100%  91%  
+iron: Blades                 1.03   6.1 0.00 0.03 | 100%  88%  88%  
+LIFE today                   0.70   7.5 0.00 3.48 | 100%  89%  76%  
+life: Heartbeat              0.56   7.3 0.00 3.10 | 100%  89%  87%  
+LIGHT today                  0.70  12.5 1.14 1.10 | 100%  96%  89%  OVER control
+light: Guilt                 0.84   6.1 0.00 0.03 | 100%  83%  94%  
+MIND today                   0.76  16.8 0.00 2.61 | 100%  99%  82%  
+mind: A thought              0.90   8.7 0.12 0.34 | 100% 100%  94%  
+SHADOW today                 0.71   9.0 0.06 0.26 | 100%  99%  78%  
+shadow: Quiet                0.89   7.1 0.44 0.03 | 100% 100%  91%  
+SONG today                   0.71   6.1 0.00 0.03 | 100%  83%  80%  
+song: Verses                 0.77   6.1 0.00 0.03 | 100%  85%  90%  
+SPACE today                  0.80   8.4 0.20 0.26 | 100%  92%  84%  
+space: Saved moments         0.80   6.1 0.00 0.03 | 100%  88%  86%  
+SPIRIT today                 0.80   4.8 0.00 0.00 | 100% 100%  82%  
+spirit: The circle           0.90   4.8 0.00 0.00 | 100% 100%  98%  
+STONE today                  0.89   8.9 0.00 0.27 | 100% 100%  89%  
+stone: Rooted                0.89   8.6 0.00 0.19 | 100%  90%  92%  
+STORM today                  0.71  16.1 0.58 2.59 | 100%  94%  84%  OVER control
+storm: Charge                0.71  16.1 0.65 2.59 | 100%  94%  90%  OVER control
+TIDE today                   0.72   5.0 0.14 0.01 | 100% 100%  78%  
+tide: Gathered water         1.03   7.8 0.08 4.85 | 100%  98%  88%  OVER sustain
+WIND today                   0.71   4.9 0.14 0.00 | 100%  99%  77%  
+wind: Height                 0.85   4.9 0.02 0.00 | 100%  95%  96%  
