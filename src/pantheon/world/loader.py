@@ -23,6 +23,7 @@ from pantheon.world.schemas import (
     EFFECT_WHEN,
     LATER_DOES,
     OWN_DOES,
+    PLAIN,
     TIE_SHARES,
     FORMS,
     PRICES,
@@ -256,7 +257,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts", "own_things",
+    "ally_skills", "weeks", "counts", "own_things", "grounds",
 )
 
 
@@ -482,12 +483,21 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems.append("purpose ids must be unique")
     skills = {s.id: s for s in data.skills}
     problems += [f"purpose {p.id}: unknown skill {s}" for p in data.purposes for s in p.skills if s not in skills]
-    for affinity, offer in data.affinity_rules.style_offer.items():  # MP.S3: one offer of its Common skills.
+    rules = data.affinity_rules  # One offer of an affinity's Common skills (MP.S3), and one more (MP2.S12).
+    for table, rows in (("style_offer", rules.style_offer), ("second_offer", rules.second_offer)):
         problems += [
-            f"style_offer {affinity}: {s} is not a Common {affinity} skill"
+            f"{table} {affinity}: {s} is not a Common {affinity} skill"
+            for affinity, offer in rows.items()
             for s in offer
             if s not in skills or (skills[s].affinity, skills[s].rarity) != (affinity, "common")
         ]
+    problems += [
+        f"second_offer {affinity}: {s} is in its first offer too"
+        for affinity, offer in rules.second_offer.items()
+        for s in offer
+        if s in rules.style_offer.get(affinity, ())
+    ]
+    problems += _ground_problems(data, affinities)
     problems += _own_problems(data, affinities)
     for condition in data.conditions:
         problems += [
@@ -577,6 +587,7 @@ def _joined_problems(data: GameData, affinities: set[str]) -> list[str]:
     problems = [f"skill {s.id}: leans on a path but joins nothing" for s in data.skills if s.leans and not s.joins]
     offered = {s for t in data.own_things for s in t.skills}
     offered |= {s for row in data.affinity_rules.style_offer.values() for s in row} | data.basic_ids()
+    offered |= {s for row in data.affinity_rules.second_offer.values() for s in row}
     offered |= {s for row in data.affinity_kits.values() for s in row}
     of = {t.id: t.affinity for t in data.own_things}
     for s in data.skills:
@@ -617,7 +628,7 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
         problems += _stance_problems(data, effect) + _shell_problems(data, effect)
         problems += _answer_problems(data, effect) + _later_problems(effect)
-        problems += _hold_problems(effect) + _body_problems(data, effect)
+        problems += _hold_problems(effect) + _body_problems(data, effect) + _ground_kind_problems(data, effect)
         add = effect.params.get("add")
         if effect.kind == "charge" and not (isinstance(add, int) and add >= 1):
             problems.append(f"effect {effect.id}: a charge adds 1 or more")
@@ -764,6 +775,38 @@ def _body_problems(data: GameData, effect: Effect) -> list[str]:
         problems.append(f"effect {effect.id}: a mend_body gives back 1 blow or more")
     if effect.kind == "spend_body" and not _at_least(n.get("hits"), 1):
         problems.append(f"effect {effect.id}: a spend_body does 1 hit or more")
+    return problems
+
+
+def _ground_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Each ground's row names affinities and conditions that exist, and none is called plain (MP2.S12)."""
+    conditions = {c.id for c in data.conditions}
+    problems = [f"ground {PLAIN}: plain ground has no row"] if PLAIN in data.grounds else []
+    for ground, row in data.grounds.items():
+        rows = (row.marks, row.holds, row.strikers, row.burst, row.worst)
+        named = [m.condition for m in rows if m is not None] + ([row.bars] if row.bars else [])
+        problems += [f"ground {ground}: unknown condition {c}" for c in named if c not in conditions]
+        mine = [r.affinity for r in (row.skills, row.feeds, row.marks) if r is not None]
+        mine += [row.ended_by] if row.ended_by else []
+        problems += [f"ground {ground}: unknown affinity {a}" for a in mine if a not in affinities]
+        if row.burst is not None and row.ended_by is None:
+            problems.append(f"ground {ground}: nothing sets off its burst")
+    return problems
+
+
+def _ground_kind_problems(data: GameData, effect: Effect) -> list[str]:
+    """A `ground` and a `when` that reads it name a row or plain ground, a `worst` has a condition of its own
+    for plain ground, and a `throw` costs 1 hit or more (MP2.S12, D-198)."""
+    n, problems = effect.params, []
+    when, longer = n.get("when"), n.get("longer")
+    named: list[object] = [n.get("to")] if effect.kind == "ground" else []
+    named += [when["ground"]] if isinstance(when, dict) and "ground" in when else []
+    named += [longer.get("ground")] if isinstance(longer, dict) else []
+    problems += [f"effect {effect.id}: unknown ground {g}" for g in named if g not in (*data.grounds, PLAIN)]
+    if effect.kind == "worst" and not (n.get("condition") and _at_least(n.get("exchanges"), 1)):
+        problems.append(f"effect {effect.id}: a worst has a condition and its exchanges for plain ground")
+    if effect.kind == "throw" and not _at_least(n.get("hits"), 1):
+        problems.append(f"effect {effect.id}: a throw costs the next foe 1 hit or more")
     return problems
 
 

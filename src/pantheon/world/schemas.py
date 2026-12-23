@@ -243,9 +243,21 @@ EffectKind = Literal[
     "body",
     "mend_body",
     "spend_body",
+    "ground",
+    "worst",
+    "throw",
     "own",
 ]
-EFFECT_WHEN = ("target_has", "target_guarding", "foe_element", "foe_intent", "target_tied", "body_stands")
+EFFECT_WHEN = (
+    "target_has",
+    "target_guarding",
+    "foe_element",
+    "foe_intent",
+    "target_tied",
+    "body_stands",
+    "ground",
+)
+PLAIN = "plain"  # What a `ground` effect that ends the ground goes back to (MP2.S12, D-198).
 OWN_DOES = (  # What an `own` effect does (MP3).
     "spend_all",
     *("from_hiding", "wake", "swap"),  # Shadow
@@ -322,6 +334,67 @@ class Effect(_Strict):
         default_factory=dict
     )
     grows: dict[str, int] = Field(default_factory=dict)
+
+
+class GroundMark(_Strict):
+    """A condition a ground puts on a foe, and for how many exchanges."""
+
+    condition: str
+    exchanges: int = Field(ge=1)
+
+
+class GroundFeed(_Strict):
+    """More hits for a clean hit of one affinity."""
+
+    affinity: str
+    hits: int = Field(ge=1)
+
+
+class GroundTouch(GroundMark):
+    """What a clean hit of one affinity leaves on its foe."""
+
+    affinity: str
+
+
+class GroundHold(GroundMark):
+    """What every foe gets at the end of each `every`th exchange, counted from the one it was laid in."""
+
+    every: int = Field(ge=1)
+
+
+class GroundSkills(_Strict):
+    """A bonus on every check made with a skill of one affinity."""
+
+    affinity: str
+    bonus: int
+
+
+class GroundRow(_Strict):
+    """What the ground does in a fight (MP2.S12, D-198). Everything but the words may be left out."""
+
+    name: str  # "Icy ground".
+    says: str  # What it does, for the player.
+    gone: str  # The Ledger's words when it ends.
+    miss_one_in: int = Field(default=0, ge=0)  # A foe's blow misses one time in this many; 0: never.
+    misses: str = ""  # How such a foe reads, after its name.
+    flee: int = 0  # Added to the character's roll to flee.
+    skills: GroundSkills | None = None
+    feeds: GroundFeed | None = None
+    marks: GroundTouch | None = None
+    bars: str | None = None  # A condition no foe can get on it.
+    holds: GroundHold | None = None
+    guard_heals: int = Field(default=0, ge=0)  # Percent of max HP, each turn the character guards.
+    guard_defence: int = Field(default=0, ge=0)  # Percent points off each blow then.
+    strikers: GroundMark | None = None  # On each foe that strikes while the character guards.
+    ended_by: str | None = None  # The affinity whose clean hit ends it; none: only another ground does.
+    burst: GroundMark | None = None  # What every foe gets when it is ended so.
+    worst: GroundMark | None = None  # What Slam to the Ground does on it, if not the same as on plain ground.
+
+    @model_validator(mode="after")
+    def _a_miss_has_words(self) -> GroundRow:
+        if bool(self.miss_one_in) != bool(self.misses):
+            raise ValueError(f"ground {self.name}: a blow that misses says how")
+        return self
 
 
 class Count(_Strict):
@@ -733,6 +806,7 @@ class AffinityRules(_Strict):
     choosable_second: tuple[str, ...] = ()  # Rare affinities a new character may choose to wake (MP.S2).
     lasting: LastingTerms
     style_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # One offer for each (MP.S3).
+    second_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # And one more (MP2.S12).
     weave: WeaveTerms
     teacher: TeacherTerms
 
@@ -1773,6 +1847,7 @@ class GameData(_Strict):
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
     own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
+    grounds: dict[str, GroundRow] = Field(default_factory=dict)  # MP2.S12.
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()

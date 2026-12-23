@@ -15,6 +15,7 @@ from pantheon.engine import (
     bestiary,
     companion,
     effects,
+    ground,
     grudges,
     jobs,
     own,
@@ -361,6 +362,7 @@ def _end_exchange(
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     if not ended:
         effects.stance_strikers(sim, [f for f in hitters if f.hits_left])
+        ground.end(sim, act, [f for f in hitters if f.hits_left])  # MP2.S12.
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.land_due(sim) if not ended else 0  # What waited for this turn (MP2.S9).
@@ -378,6 +380,7 @@ def _end_exchange(
     if not ended:
         effects.stance_price(sim)
     fielded = effects.fields(state.fight) if not ended else []
+    grips = not ended and ground.closing(sim)
     returning = aftermaths(sim)
     # Before the victory test (Build rules, Conditions).
     ticked, burned = tick_conditions(sim, lambda foe, condition: own.ticks(sim, foe, condition))
@@ -425,6 +428,8 @@ def _end_exchange(
     if not result:
         leave_marks(sim, returning)
         effects.field_foes(sim, fielded)  # After the tick, so the condition bites next exchange (D-128).
+        if grips:
+            ground.take_hold(sim)
         own.land(sim, marks)
         talent_moves.jump(sim, leaps)
         see_ahead(sim)
@@ -618,6 +623,7 @@ def _spends(
     if healing:
         joined = skill.name if skill is not None and skill.joins is not None else None  # Its hit is its own.
         mine_too = [s if s.by == joined else s._replace(hits=0, heals=s.hits) for s in mine_too]
+    mine_too = [*mine_too, *ground.more_hits(state, data, skill, base)]  # MP2.S12.
     thrown += sum(s.hits for s in mine_too)
     return (
         base,
@@ -763,8 +769,10 @@ def _attack(
         words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)
+        said, felled = ground.after_hit(sim, foe, skill, hits, acts, seen)  # MP2.S12.
+        words, dropped = [*words, *said], dropped + felled
     if outcome in CLEAN and knot is not None:
-        aside = (effects.BODY, own.SOURCE)
+        aside = (effects.BODY, own.SOURCE, ground.SOURCE)
         taking = [p["foe"] for t, p in sim.events[begun:] if t == "foe_hit" and p.get("source") not in aside]
         for other in effects.pulled(state.fight, knot, taking):  # No guard helps against it.
             got, _, _ = _land(sim, other, 1, None, {"source": "tie", "tag": knot.name})
@@ -798,7 +806,7 @@ def landed_words(events: Sequence[tuple[str, dict[str, Any]]], foes: dict[str, F
             words.append(f"{p['name']} keeps the held harm from bringing the character down.")
         elif p.get("source") == effects.HARM:
             words.append(f"Held harm costs the character {p['amount']} HP.")
-        elif p.get("source") not in (effects.LATER, effects.BODY, own.SOURCE):
+        elif p.get("source") not in (effects.LATER, effects.BODY, own.SOURCE, ground.SOURCE):
             continue
         elif type_ == "effect_applied" and p["kind"] == "heal":
             words.append(f"{p['reason']} heals {p['amount']} HP.")
@@ -1002,6 +1010,10 @@ def resolve_exchange(
     if ended is None and (said := own.acted(sim, move, skill, target)):  # MP3.
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
+    missed = ground.missed(sim, hitters) if ended is None else []  # MP2.S12.
+    words += [ground.missed_words(sim.rules.data, state.fight, f) for f in missed]
+    acting = [f for f in acting if f not in missed]
+    hitters = [f for f in hitters if f not in missed]
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
     met = effects.answer(sim, hitters)  # Before anything else meets a blow (MP2.S8).
     for foe, name, lost in met:
@@ -1035,8 +1047,10 @@ def resolve_exchange(
     acting = [f for f in acting if f not in gone]
     words += said
     shares = companion.shared(sim.events[before:])  # Part of a blow meant for the companion (D-181).
-    percent = sum(_blow_percent(sim, f) for f in acting if f not in drawn)
-    percent += sum(_blow_percent(sim, f) * shares.get(f.id, 0) // 100 for f in drawn)
+    brace = ground.brace(state, sim.rules.data, own.act_of(move, skill))  # Off each blow (MP2.S12).
+    reaches = {f.id: max(0, _blow_percent(sim, f) - brace) for f in [*acting, *drawn]}
+    percent = sum(reaches[f.id] for f in acting if f not in drawn)
+    percent += sum(reaches[f.id] * shares.get(f.id, 0) // 100 for f in drawn)
     percent = percent * (100 - block) // 100
     percent, eased = own.soften(state, sim.rules.data, percent)  # Wind's momentum (MP3.S1).
     words += eased
@@ -1092,7 +1106,8 @@ def resolve_exchange(
     )
     words += effects.share(sim, begun)
     before = len(sim.events)
-    marked = effects.strikers_tag(effects.stance_of(state.fight))
+    marked = {effects.strikers_tag(effects.stance_of(state.fight))} - {""}
+    marked |= ground.end_tags(sim.rules.data, state.fight)
     regrown = _end_exchange(
         sim,
         ended,
@@ -1119,7 +1134,7 @@ def resolve_exchange(
     words += [
         f"{p['name']} is {p['condition']}."
         for t, p in sim.events[before:]
-        if t == "condition_applied" and (p.get("tied") or (marked and p.get("tag") == marked))
+        if t == "condition_applied" and (p.get("tied") or p.get("tag") in marked)
     ]
     if regrown:
         words.append(f"The character regrows {regrown} HP.")
@@ -1160,7 +1175,7 @@ def resolve_exchange(
 def _by_later(events: Sequence[tuple[str, dict[str, Any]]]) -> int:
     """HP that effects which waited, and the paths, gave back in these events, less what they and held harm
     took."""
-    late = (effects.LATER, effects.HARM, own.SOURCE)
+    late = (effects.LATER, effects.HARM, own.SOURCE, ground.SOURCE)
     found = [p for t, p in events if t == "effect_applied" and p["source"] in late]
     return sum(p["amount"] if p["kind"] == "heal" else -p["amount"] for p in found)
 

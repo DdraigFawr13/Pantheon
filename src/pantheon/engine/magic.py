@@ -90,9 +90,25 @@ def bonuses(
         (e.name, n) for e in fight.self_effects if (n := e.gives("check"))
     ]
     used = skill_data(state, data, skill)
+    found += _ground_bonuses(state, data, used, move)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.usable_skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
     return found
+
+
+def _ground_bonuses(
+    state: GameState, data: GameData, used: Skill | None, move: str | None
+) -> list[tuple[str, int]]:
+    """What the ground adds to a roll to flee, and to one made with a skill it suits (MP2.S12)."""
+    fight = state.fight
+    row = data.grounds.get(fight.ground.id) if fight is not None and fight.ground is not None else None
+    if row is None:
+        return []
+    found = [(row.name, row.flee)] if row.flee and move == "flee" else []
+    if row.skills is None or used is None or used.id not in state.usable_skills:
+        return found
+    suits = row.skills.affinity in skill_affinities(state, data, used)
+    return [*found, (row.name, row.skills.bonus)] if suits else found
 
 
 def _insight_cast(
@@ -296,6 +312,10 @@ def apply_condition(
     if condition in (HELD, AWAY) and foe.id in fight.held_last:
         sim.emit("condition_resisted", where)
         return f"{foe.name} shakes off the hold."
+    ground = sim.rules.data.grounds.get(fight.ground.id) if fight.ground is not None else None
+    if ground is not None and ground.bars == condition:  # Nothing burns on wet ground (MP2.S12).
+        sim.emit("condition_resisted", {**where, "ground": ground.name})
+        return f"{ground.name} keeps {foe.name} from {condition}."
     if talents.kind(sim.state, sim.rules.data) == "lingering" and not tied:
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}

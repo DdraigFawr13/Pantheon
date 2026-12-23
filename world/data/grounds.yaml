@@ -1,0 +1,46 @@
+# What the ground does in a fight (MP2.S12, D-198; docs/specs/play-types-2.md, Part B; engine/ground.py). A fight begins on
+# plain ground, which has no row; a skill's `ground` effect lays one, a new one takes the place of the old, and it ends with
+# the fight. miss_one_in: a foe's blow misses 1 time in this many (the `world` stream). flee and skills: added to those rolls.
+# feeds, marks: more hits, or a condition, from a clean hit of that affinity. bars: a condition no new hit puts on a foe.
+# holds: every foe, for the next turn, at the end of each `every`th turn. guard_heals (% of max HP), guard_defence (off each
+# blow) and strikers (on who strikes): while you guard. ended_by: a clean hit of that affinity ends it, with its `burst` on
+# every foe. worst: what Slam to the Ground does on it; none: what it does on plain ground.
+icy:
+  name: Icy ground
+  says: a blow at you misses 1 time in 4; fleeing is 10 harder; a clean Flame hit melts it
+  gone: The ice is gone
+  miss_one_in: 4
+  misses: slips on the ice and misses
+  flee: -10
+  ended_by: flame
+wet:
+  name: Wet ground
+  says: a clean Storm hit does 1 more; a clean Frost hit chills; nothing starts to burn
+  gone: The water is gone
+  feeds: {affinity: storm, hits: 1}
+  marks: {affinity: frost, condition: chilled, exchanges: 2}
+  bars: burning
+dark:
+  name: Dark ground
+  says: a blow at you misses 1 time in 4; your Shadow skills have +10; a clean Light hit ends it
+  gone: The light is back
+  miss_one_in: 4
+  misses: strikes at the dark and misses
+  skills: {affinity: shadow, bonus: 10}
+  ended_by: light
+  worst: {condition: blinded, exchanges: 2}
+overgrown:
+  name: Overgrown ground
+  says: every third turn it holds every foe for the next one; your guards heal 1 % HP; a clean Flame hit burns it away
+  gone: The growth burns away
+  holds: {every: 3, condition: held, exchanges: 1}
+  guard_heals: 1
+  ended_by: flame
+  burst: {condition: burning, exchanges: 1}
+  worst: {condition: held, exchanges: 2}
+broken:
+  name: Broken ground
+  says: a foe that strikes while you guard falls, 2 turns; your guards take 5 more off each blow
+  gone: The ground is level again
+  guard_defence: 5
+  strikers: {condition: prone, exchanges: 2}

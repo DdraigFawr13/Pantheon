@@ -116,6 +116,7 @@ def saved(*things: OwnThing) -> Simulation:
     data = ALONE.model_copy(update={"own_things": things or DATA.own_things})
     sim.rules = replace(sim.rules, data=data)
     sim.state.style_offered = [*sorted(DATA.affinity_rules.style_offer), "own:tide"]
+    sim.state.style_offered += [f"{a}:2" for a in DATA.affinity_rules.second_offer]
     return sim
 
 
