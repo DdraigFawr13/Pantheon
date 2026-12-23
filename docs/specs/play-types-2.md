@@ -1,8 +1,8 @@
 # MP2 Play types: the other 16 affinities
 
-- **Status:** Part A approved to build, Part B proposed. Part A is new skills on rules the owner approved in `docs/specs/play-types.md` (D-180), and "Ok just do all the rest please" (owner, 2026-12-23) lifts that spec's wait; Claude may add skills built from existing forms and effects without asking (D-098). Part B adds eight new rules, so it waits for round `spec-approval-play-types-2`.
+- **Status:** Approved (owner, 2026-12-23, round `spec-approval-play-types-2`: every recommended answer, no default vetoed). Part A is new skills on rules approved in `docs/specs/play-types.md` (D-180); "Ok just do all the rest please" (owner, 2026-12-23) lifts that spec's wait. Part B adds eight new rules.
 - **Planned in:** `docs/research/2026-12-22-affinity-play-types.md` (the 114 drafts). **Decisions:** D-198. **Builds on:** `docs/specs/play-types.md`; its Terms (play type, kit, count, stance, lasting spell, clean hit, exchange, hit) hold here.
-- **(form)** marks an answer the owner still has to give. Every number is a first guess that the slice's own report may change.
+- Every number is a first guess that the slice's own report may change.
 
 ## Problem
 
@@ -18,7 +18,7 @@ The owner wants "a large list of potential play types for each affinity", with "
 ## Non-goals
 
 - Rare skills. A Rare needs a value of 50 and Tier 1 stops at 49, and seven effect kinds stay Rare-only (D-128). Drafts that used one were rebuilt from other kinds.
-- The four copying play types (Second Shadow, Round-singer, Skin-thief, Memory-wearer), unless the owner asks for them **(form)**.
+- The four copying play types (Second Shadow, Round-singer, Skin-thief, Memory-wearer): the owner left them out.
 - Talents (D-197) and how many affinities a character starts with (D-194).
 - New rules for foes or companions.
 
@@ -327,7 +327,7 @@ All 76 kit rows hold. The thinnest win 77 % against an elite (Illusionist with C
 
 Changed after a first run: Aloft and the two weapon stances were too weak, Burn and Bleed ended before the skill that feeds on them could act, a healing spell that cost a turn lost a third of elite fights (so Steady Pulse guards), and a step that promised a sure escape ended the fight each time (Half a Step Out confuses instead).
 
-## Part B: eight new rules (proposed)
+## Part B: eight new rules
 
 The skills. "Shell", "waiting", "tied", "body" and "ground" are the rules below. Built kinds means the skill needs no new rule.
 
@@ -406,7 +406,7 @@ Seven are listed here and the eighth, the ground, below them. Each is one or two
 4. **Tied foes (S8).** Kind `tie {foes, shares: hits | conditions | bleeding}` ties the target and the next standing foes in fight order for the fight. One tie at a time. `hits`: a clean hit by the character on a tied foe costs each other tied foe 1 hit, once an exchange, also when it fells its target, and that hit passes nothing further. `conditions`: a condition the character's skill puts on one goes on the others for the same span. With one foe standing the skill is a plain hit, and its preview says so. A `when` may test `target_tied`.
 5. **Now or later (S9).** Kind `later {turns, does: hits | heal | pay, amount, all?, per_guard?, to?}` waits as a `SelfEffect` and lands in `_end_exchange` after `retaliate`, on the first standing foe, at the end of the third exchange after the one it was cast in. A `pay` still waiting when the fight ends is paid then, never below 1 HP; waiting hits and heals are lost. One waiting effect for each skill; a second use while it waits is refused. `hasten` lands every waiting `hits` and `heal` now and never a `pay`. `pass_debt {hits}` ends a waiting `pay` for its hits. A Bind may carry `away`, which takes the place of `held`: no blow, no target, no hits. When it ends the foe is prone for 2 exchanges. If every standing foe is away the exchange still runs.
 6. **Holding harm (S10).** Kind `hold {turns, companion?}`: this exchange's damage is not taken; it is split over the next exchanges' ends, rounded up, and a character it would bring to 0 is Downed by the usual rules. A part coming off fires no Tether and adds no scar. What is held when a fight ends is taken at once, to no lower than 1 HP. `ease {percent}` cuts what is held. `undo` heals the HP lost in the exchange before, once a fight. `charge` gains `on: hurt`.
-7. **A body beside you (S11).** Kind `body {blows, every}`: it takes the first blow each exchange, after `slip` and before the companion, until it has taken its number, and strikes the first foe for 1 hit every `every` exchanges (0: never). One body at a time. It is a thing in this fight only: it has no name, takes no companion's place (D-181), and pays no XP. A Talent's shade that takes one blow (D-197) goes first, as a `slip` does. **It is close to `summon`, which D-128 keeps for Rare skills**; it differs by standing in the way, by falling, and by striking only every second turn **(form)**. Up You Get is refused, before its cost, until a foe has fallen. `mend_body` and `spend_body {hits}` serve the second skills; a `when` may test `body_stands`.
+7. **A body beside you (S11).** Kind `body {blows, every}`: it takes the first blow each exchange, after `slip` and before the companion, until it has taken its number, and strikes the first foe for 1 hit every `every` exchanges (0: never). One body at a time. It is a thing in this fight only: it has no name, takes no companion's place (D-181), and pays no XP. A Talent's shade that takes one blow (D-197) goes first, as a `slip` does. **It is close to `summon`, which D-128 keeps for Rare skills**; it differs by standing in the way, by falling, and by striking only every second turn, and the owner approved it so. Up You Get is refused, before its cost, until a foe has fallen. `mend_body` and `spend_body {hits}` serve the second skills; a `when` may test `body_stands`.
 
 **The ground changes (S12)** is the largest and comes last. `world/data/grounds.yaml` holds four rows and `Fight.ground` names one; a new one replaces the old. Kinds `ground {to}`, `worst` (Hard Push: the foe falls, 2 turns, on plain, icy, wet or broken ground; is blinded, 2 turns, in the dark; is held, 2 turns, when it is overgrown) and `throw {hits}` (Two Birds: the next standing foe loses them). A `when` may test `ground`.
 
@@ -465,13 +465,13 @@ Part B's Common skills come as one more offer for each affinity that has any. Th
 
 Recorded as D-198.
 
-1. Part A needs no form: D-098 and the owner's message cover it. Part B does, because it adds rules (WS-02).
+1. Both parts are approved: Part A by D-098 and the owner's message, Part B on the form.
 2. One new outside use, `pass` (go by unseen or as someone else), with the same +15 on one roll as `speak`. Assumed: the size and the way it is spent are the approved ones.
 3. One new condition, `winded` (blows cut by 10, checks against it +10), the numbers `poisoned` has. Assumed.
 4. A count begins the fight at 1 for a character with both its skills, as icicles do (D-180), but not Height, which a stance builds.
-5. Blood, Space and Binding join Spirit in `choosable_second` **(form)**. D-194 separately lets the dice wake one at creation.
+5. Blood, Space and Binding join Spirit in `choosable_second`. D-194 separately lets the dice wake one at creation.
 6. A frightened or sleeping foe stops striking, and seven skills that would then stop everything get a wait (J0).
-7. Copying is left out **(form)**: the owner turned down an echo effect on 2026-12-04 (D-128), and learning moves from foes needs a system of its own.
+7. Copying is left out: the owner turned down an echo effect on 2026-12-04 (D-128), and learning moves from foes needs a system of its own.
 
 ## Alternatives rejected
 
@@ -500,7 +500,7 @@ Recorded as D-198.
 
 ### Data (`canon:` commits)
 
-`docs/specs/play-types-2/gen.py` writes the exact Part A rows into a scratch copy of `world/data/{skills,effects,conditions,counts,purposes}.yaml`; `partb.py` holds the Part B list and `kits2.py` the policies. A slice takes its affinities' rows from there, in the files' own style. Effects are `own_<skill>` (and `_2`), so no weave can add them. No name clashes with a skill, Talent or item in `world/data/`. `purposes.yaml` gains `{id: pass, difficulty: hard, skills: [borrow_a_face]}` in S1 (Everyone Listen joins in S4, Deep Pocket in S5), and `speak`, `scout` and `endure` gain the skills of the same slice only. `style_offer` gains a row for each affinity with all its new Common skills. `choosable_second` gains the three in S5 if approved.
+`docs/specs/play-types-2/gen.py` writes the exact Part A rows into a scratch copy of `world/data/{skills,effects,conditions,counts,purposes}.yaml`; `partb.py` holds the Part B list and `kits2.py` the policies. A slice takes its affinities' rows from there, in the files' own style. Effects are `own_<skill>` (and `_2`), so no weave can add them. No name clashes with a skill, Talent or item in `world/data/`. `purposes.yaml` gains `{id: pass, difficulty: hard, skills: [borrow_a_face]}` in S1 (Everyone Listen joins in S4, Deep Pocket in S5), and `speak`, `scout` and `endure` gain the skills of the same slice only. `style_offer` gains a row for each affinity with all its new Common skills. `choosable_second` gains the three in S5.
 
 ### Code in Part A (S1 only)
 
@@ -516,8 +516,8 @@ One draft PR each, each in a fresh thread. Each moves `RULES_VERSION`, updates H
 | **MP2.S2** | Storm, Stone, Iron, Growth | 15 | 26 | S1 |
 | **MP2.S3** | Beast, Light, Life, Death | 15 | 28 | S1 |
 | **MP2.S4** | Flame, Mind, Song | 12 | 22 | S1 |
-| **MP2.S5** | Binding, Space, Blood, and choosing them if the owner says yes | 11 | 19 | S1 |
-| **MP2.S6** | Stances that do more | 5 | 6 | S5, form |
+| **MP2.S5** | Binding, Space, Blood, and choosing them | 11 | 19 | S1 |
+| **MP2.S6** | Stances that do more | 5 | 6 | S5 |
 | **MP2.S7** | Spare health | 5 | 8 | S6 |
 | **MP2.S8** | Answering a move, tied foes | 6 | 12 | S7 |
 | **MP2.S9** | Now or later | 5 | 10 | S8 |
@@ -525,7 +525,7 @@ One draft PR each, each in a fresh thread. Each moves `RULES_VERSION`, updates H
 | **MP2.S11** | A body beside you | 4 | 8 | S10, D-197 |
 | **MP2.S12** | The ground changes | 6 | 12 | S11 |
 
-S2 to S5 touch the same data files in different places, so two may build at once. A slice whose rule the owner turns down is skipped and the next one moves up. S6 to S12 all change `effects.py` and `combat.py`, so they build one at a time.
+S2 to S5 touch the same data files in different places, so two may build at once. S6 to S12 all change `effects.py` and `combat.py`, so they build one at a time.
 
 - **The owner tries:** S1, a full rest with Garin, then a fight and a Borrow a Face. S2, a full rest with Sarina or the third character. S3 to S5, a new character with one of those affinities. From S6, a teacher or a shard for the named skills.
 - **Files, S1:** `world/data/{skills,effects,conditions,counts,purposes,affinity_rules}.yaml`, the code above, `scripts/balance_kits.py`, `tests/`, `docs/playtests/`. S2 to S5: the same data files, `balance_kits.py`, tests. S6 to S12: also `src/pantheon/world/{schemas,loader}.py`, `engine/{effects,combat,state,version}.py`, `ui/cli/app.py` for the Ledger lines, `engine/{progression,commands}.py` in the last one for the second offers, and `world/data/grounds.yaml` in S12.
@@ -537,4 +537,4 @@ S2 to S5 touch the same data files in different places, so two may build at once
 
 ## Open questions
 
-On round `spec-approval-play-types-2`: which new rules to build, how a character gets Blood, Space or Binding, and whether copying goes in. Part A except S5's choice waits on none of them.
+None. The owner's answers: all eight rules, smallest first; Blood, Space and Binding are chosen as the second affinity, as Spirit is; no copying.

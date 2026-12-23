@@ -131,7 +131,7 @@ New ways to play an affinity, tried on three first (D-180; spec `docs/specs/play
 The owner lifted the wait on 2026-12-23 (D-198; spec `docs/specs/play-types-2.md`):
 
 - **Part A**, on rules the game has: 62 play types, 111 skills. S1 Shadow and Wind; S2 Storm, Stone, Iron, Growth; S3 Beast, Light, Life, Death; S4 Flame, Mind, Song; S5 Binding, Space, Blood.
-- **Part B**, proposed, on eight new rules: 34 play types, 62 skills. S6 stances that do more; S7 spare health; S8 answering a move and tied foes; S9 now or later; S10 holding harm; S11 a body beside you; S12 the ground changes. Each waits for the owner's yes on round `spec-approval-play-types-2`.
+- **Part B**, on eight new rules: 34 play types, 62 skills. S6 stances that do more; S7 spare health; S8 answering a move and tied foes; S9 now or later; S10 holding harm; S11 a body beside you; S12 the ground changes. Approved 2026-12-23, one at a time.
 
 **Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight at 200 seeds; the class bars don't move; a character with one of the 16 awake gets one offer of its new skills.
 
