@@ -875,8 +875,8 @@ class Cast(_Args):
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
     water, a height), persuade (move one known person's mind a step), speak (question a spirit, water, a
     place, a beast, a person or the dead), scout (look at a place ahead unseen), endure (one harm, such as
-    the cold, cannot hurt the caster) or pass (go by someone unseen or as someone else). Speak, scout,
-    endure and pass last until a full rest or a new day. The engine sets every effect.
+    the cold, cannot hurt the caster) or pass (go by someone unseen, as someone else or with a thing
+    hidden). Speak, scout, endure and pass last until a full rest or a new day. The engine sets every effect.
     """
 
     skill: str = Field(

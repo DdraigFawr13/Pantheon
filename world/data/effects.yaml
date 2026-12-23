@@ -655,3 +655,25 @@
 - {id: own_grey_touch, affinity: death, name: Grey Touch, kind: condition, params: {condition: withered, exchanges: 4}, grows: {}}
 - {id: own_grey_touch_2, affinity: death, name: Grey Touch, kind: spread, params: {condition: withered, foes: 1}, grows: {}}
 - {id: own_years_at_once, affinity: death, name: Years at Once, kind: extra_hit, params: {hits: 2, when: {target_has: withered}}, grows: {}}
+# MP2.S5 (D-198): the Binding, Space and Blood play types' own signatures.
+- {id: own_crossed_stars, affinity: binding, name: Crossed Stars, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
+- {id: own_crossed_stars_2, affinity: binding, name: Crossed Stars, kind: spread, params: {condition: cursed, foes: 1}, grows: {}}
+- {id: own_everything_at_once, affinity: binding, name: Everything at Once, kind: extra_hit, params: {hits: 2, when: {target_has: cursed}}, grows: {}}
+- {id: own_shared_skin, affinity: binding, name: Shared Skin, kind: tether, params: {hits: 1}, grows: {}}
+- {id: own_pull_the_knot, affinity: binding, name: Pull the Knot, kind: retaliate, params: {hits: 1, exchanges: 2}, grows: {}}
+- {id: own_pull_the_knot_2, affinity: binding, name: Pull the Knot, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_sealed_step, affinity: binding, name: Sealed Step, kind: condition, params: {condition: held, exchanges: 2}, grows: {}}
+- {id: own_written_ring, affinity: binding, name: Written Ring, kind: bonus, params: {stat: defence, amount: 15, exchanges: 3}, grows: {}}
+- {id: own_written_ring_2, affinity: binding, name: Written Ring, kind: condition, params: {condition: cursed, exchanges: fight}, grows: {}}
+- {id: own_half_a_step_out, affinity: space, name: Half a Step Out, kind: slip, params: {blows: 1}, grows: {}}
+- {id: own_half_a_step_out_2, affinity: space, name: Half a Step Out, kind: condition, params: {condition: confused, exchanges: 2}, grows: {}}
+- {id: own_behind_you, affinity: space, name: Behind You, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+- {id: own_bad_door, affinity: space, name: Bad Door, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
+- {id: own_maze_of_doors, affinity: space, name: Maze of Doors, kind: condition, params: {condition: held, exchanges: 3}, grows: {}}
+- {id: own_paper_cuts, affinity: blood, name: Paper Cuts, kind: condition, params: {condition: bleeding, exchanges: 2}, grows: {}}
+- {id: own_paper_cuts_2, affinity: blood, name: Paper Cuts, kind: spread, params: {condition: bleeding, foes: 1}, grows: {}}
+- {id: own_pull_the_thread, affinity: blood, name: Pull the Thread, kind: extra_hit, params: {hits: 2, when: {target_has: bleeding}}, grows: {}}
+- {id: own_pay_up_front, affinity: blood, name: Pay Up Front, kind: blood_price, params: {hits: 2}, grows: {}}
+- {id: own_drink_deep, affinity: blood, name: Drink Deep, kind: drain, params: {percent: 6, when: {target_has: bleeding}}, grows: {}}
+- {id: own_fresh_vigour, affinity: blood, name: Fresh Vigour, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_fresh_vigour_2, affinity: blood, name: Fresh Vigour, kind: regrow, params: {percent: 4, exchanges: 3}, grows: {}}

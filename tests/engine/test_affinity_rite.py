@@ -239,25 +239,34 @@ def test_rolled_second_is_unchanged() -> None:
     assert made(1).state.affinity_values == ROLLED
 
 
-def test_spirit_can_be_the_second() -> None:
-    state, rules = made(1, second_affinity="spirit").state, DATA.affinity_rules
+CHOOSABLE = ("spirit", "blood", "space", "binding")  # Blood, Space and Binding since MP2.S5 (D-198).
+
+
+def test_every_rare_affinity_may_be_chosen() -> None:
+    assert DATA.affinity_rules.choosable_second == CHOOSABLE and set(CHOOSABLE) == set(DATA.affinities.rare)
+
+
+@pytest.mark.parametrize("chosen", CHOOSABLE)
+def test_a_rare_affinity_can_be_the_second(chosen: str) -> None:
+    state, rules = made(1, second_affinity=chosen).state, DATA.affinity_rules
     values = state.affinity_values
-    assert _awake(state) == {"tide", "spirit"}
-    assert rules.rite.second[0] <= values["spirit"] <= rules.rite.second[1]
+    assert _awake(state) == {"tide", chosen}
+    assert rules.rite.second[0] <= values[chosen] <= rules.rite.second[1]
     assert values["frost"] <= rules.rite.hidden_basic[1] < rules.awake_at  # The rolled one stays hidden.
-    same = NAMED - {"spirit", "frost"}  # The dice fall the same for everything else.
+    same = NAMED - {chosen, "frost"}  # The dice fall the same for everything else.
     assert {a: values[a] for a in same} == {a: ROLLED[a] for a in same}
-    assert {SKILLS[o[0]].affinity for o in state.skill_offers} == {"tide", "spirit"}
-    assert all(SKILLS[s].affinity == "spirit" for s in state.skill_offers[1])
-    assert set(DATA.affinity_kits["spirit"]) <= set(state.skills)
+    assert {SKILLS[o[0]].affinity for o in state.skill_offers} == {"tide", chosen}
+    assert all(SKILLS[s].affinity == chosen for s in state.skill_offers[1])
+    assert set(DATA.affinity_kits[chosen]) <= set(state.skills)
 
 
 @pytest.mark.parametrize(
     ("changes", "why"),
     [
-        ({"second_affinity": "blood"}, "rolled, or one of: spirit"),
+        ({"second_affinity": "frost"}, "rolled, or one of: spirit, blood, space, binding"),
         ({"second_affinity": "flame"}, "rolled, or one of: spirit"),
         ({"second_affinity": "spirit", "ruleset": "classes"}, "only on the affinity ruleset"),
+        ({"second_affinity": "blood", "ruleset": "classes"}, "only on the affinity ruleset"),
     ],
 )
 def test_a_second_affinity_is_refused(changes: dict[str, Any], why: str) -> None:
@@ -275,12 +284,15 @@ def _found(sim: Simulation) -> set[str]:
     return {p["target"] for t, p in sim.events if t == "shard_gained"}
 
 
-def test_awake_rare_affinity_drops_shards() -> None:
+@pytest.mark.parametrize("chosen", CHOOSABLE)
+def test_awake_rare_affinity_drops_shards(chosen: str) -> None:
     basic = set(DATA.affinities.basic)
-    sim = made(1, second_affinity="spirit")
-    assert _found(sim) == basic | {"spirit"}
-    taught = {random_skill_shard(sim, "spirit", r, "test") for r in ("common", "uncommon") for _ in range(60)}
-    assert {SKILLS[s].affinity for s in taught if s} == {"spirit"}
+    sim = made(1, second_affinity=chosen)
+    assert _found(sim) == basic | {chosen}
+    taught = {random_skill_shard(sim, chosen, r, "test") for r in ("common", "uncommon") for _ in range(60)}
+    assert {SKILLS[s].affinity for s in taught if s} == {chosen}
+    other = next(a for a in CHOOSABLE if a != chosen)  # One not held gives a basic affinity's skill.
+    assert SKILLS[str(random_skill_shard(sim, other, "common", "test"))].affinity in basic
 
 
 def test_loot_without_spirit_is_unchanged() -> None:

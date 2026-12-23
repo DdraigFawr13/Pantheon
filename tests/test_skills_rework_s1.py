@@ -86,6 +86,11 @@ MP = {
     "steady_pulse", "clean_hands", "give_and_take", "bright_blow", "one_more", "back_on_your_feet",
     "name_the_sickness", "strong_stomach", "gleaning", "call_time", "grey_touch", "years_at_once",
     "three_questions", "still_watch",
+    # MP2.S5 (D-198): Binding, Space and Blood.
+    "crossed_stars", "everything_at_once", "shared_skin", "pull_the_knot", "sealed_step", "written_ring",
+    "fair_terms", "half_a_step_out", "behind_you", "bad_door", "maze_of_doors", "familiar_door",
+    "deep_pocket", "paper_cuts", "pull_the_thread", "pay_up_front", "drink_deep", "fresh_vigour",
+    "follow_the_drop",
 }  # fmt: skip
 
 
