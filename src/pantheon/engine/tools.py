@@ -33,6 +33,7 @@ from pantheon.engine import (
     rifts,
     rival,
     settle,
+    talent_moves,
     talents,
     trust,
     vows,
@@ -771,6 +772,14 @@ class FightMove(_Args):
     pay_with_stamina: bool = Field(
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
     )
+    talent: bool = Field(
+        default=False,
+        description="True only when the player calls on their once-a-fight Talent with this move.",
+    )
+    talent_target: str | None = Field(
+        default=None,
+        description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target.",
+    )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
     order: Literal["strike", "cover", "tend", "back"] | None = Field(
         default=None,
@@ -1078,6 +1087,14 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
                 return _never_rolls(Outcome.TRIUMPH, args, "this escape cannot fail")
             if grudges.in_fight(state) is not None:  # Nor running from a grudge (MF.S7).
                 return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
+        act = talents.act_of(state, data) if move.talent else None
+        if act in talent_moves.NO_ROLL:
+            why = (
+                f"{talents.label(state, data)} never misses"
+                if move.move == "attack"
+                else "your Talent sees to it"
+            )
+            return _never_rolls(talent_moves.NO_ROLL[act], args, why)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return replace(_rolled_terms(state, data, args, move.move, move.target, activating), in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
@@ -2439,6 +2456,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if args.move == "settle":
         settle.check(state, data, args.skill, args.trait)
     used = skill_data(state, data, args.skill)
+    talent_moves.check(state, data, args, used)
+    used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
     effects.check_bars(state, data, args.move, used)
     if (
@@ -2781,7 +2800,9 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
     backlash = _spend_skill(sim, args, price) if args.skill is not None else None
-    used = skill_data(sim.state, sim.rules.data, args.skill)
+    used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
+    act = talents.act_of(state, sim.rules.data) if args.talent else None
+    called = talent_moves.call(sim, args)
     blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
     checked: dict[str, Any]
     if args.move == "flee" and effects.is_step(sim.rules.data, plain):  # A step never rolls (D-112).
@@ -2791,13 +2812,15 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     elif args.move == "flee" and grudges.in_fight(state) is not None:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
+    elif act in talent_moves.NO_ROLL:
+        checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
     else:
         checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
-    resolved = resolve_exchange(sim, args.move, args.target, outcome, used)
-    if refunded:
-        resolved["summary"] = f"{refunded} {resolved['summary']}"
+    own = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
+    resolved = resolve_exchange(sim, args.move, args.target, outcome, used, act, own)
+    resolved["summary"] = " ".join(w for w in (called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, used, args.move, outcome)
     return {
         "check_id": checked["check_id"],
@@ -2999,6 +3022,7 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
         raise Rejected("there is no fight")
     if state.downed:
         raise Rejected("the Downed cannot act")
+    talent_moves.check(state, sim.rules.data, args, None)
     item = _held_consumable(state, sim.rules.data, args.item)
     if args.order is not None:
         companion.check_order(sim, args.order)

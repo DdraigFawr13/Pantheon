@@ -1,0 +1,190 @@
+"""The fight Talents' balance report (docs/specs/talents-rework.md, MT.S2; D-197).
+
+Each fight Talent is played on a kit it works with, against the same kit with no Talent and against the fight
+Talents that were there before. A level-5 character on the affinity ruleset, rank 1 skills, no armour; the
+builder and the fights are `balance_kits.py`'s and `balance_sim.py`'s own. A Talent wins too much if it adds
+more than `MARGIN` to the wins that the best older Talent adds.
+Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import statistics
+from collections.abc import Callable, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+
+import balance_kits as kits
+import balance_sim as bench
+
+from pantheon.engine import talents
+from pantheon.engine.timeline import Rules, Simulation
+
+Move = dict[str, object]
+Policy = Callable[[Simulation, str, str], list[Move]]
+FIGHTS = (
+    bench.Scenario("minions", "3 minions", "minion", 3),
+    bench.Scenario("elite", "1 elite", "elite", 1),
+    bench.Scenario("pair", "2 standard foes", "standard", 2),
+    bench.Scenario("three", "3 standard foes", "standard", 3),
+)
+MARGIN = 0.05
+
+
+@dataclass(frozen=True)
+class Row:
+    talent: str | None
+    kit: str
+    says: str
+    older: bool = False  # Built before D-197: what the new ones are held against.
+
+
+# The kits: an attack, a guard for a heavy blow, and what the Talent needs beside them.
+SKILLS = {
+    "Flame": ("cinder_shot", "ember_mantle", "y_candle"),
+    "Iron": ("iron_hail", "iron_skin"),
+    "Death": ("grave_chill", "grave_shroud"),
+    "Frost": ("rime_dart", "frost_shell"),
+    "Mind": ("dread_word", "y_mind_blank", "mindnote"),
+}
+ROWS = (
+    *(Row(None, kit, "no Talent") for kit in SKILLS),
+    Row("opening_spark", "Mind", "runs by itself", older=True),
+    Row("stubborn_heart", "Mind", "runs by itself", older=True),
+    Row("follow_through", "Mind", "runs by itself", older=True),
+    Row("turned_edge", "Mind", "runs by itself", older=True),
+    Row("practised_form", "Mind", "runs by itself", older=True),
+    Row("hunters_read", "Mind", "runs by itself", older=True),
+    Row("iron_answer", "Iron", "runs by itself", older=True),
+    Row("ember_thrift", "Flame", "runs by itself"),
+    Row("second_wind", "Mind", "runs by itself"),
+    Row("loose_magic", "Mind", "runs by itself"),
+    Row("grave_gleaner", "Death", "runs by itself"),
+    Row("catching_cold", "Frost", "runs by itself"),
+    Row("far_eye", "Mind", "plays as the kit does, so what it knows ahead is not counted"),
+    Row("cornered_wolf", "Mind", "called on with the first attack below half HP"),
+    Row("take_the_hit", "Mind", "called on when no heavy blow is shown"),
+    Row("wrong_way_round", "Mind", "attacks with the guard skill when no heavy blow is shown"),
+    Row("iron_thrift", "Iron", "the same, twice"),
+    Row("spare_motion", "Mind", "called on with each guard until it turns a blow"),
+    Row("second_thoughts", "Mind", "changes the first heavy blow shown, and attacks"),
+    Row("stare_down", "Mind", "turns the first heavy blow shown into a guard, and attacks"),
+    Row("party_tricks", "Mind", "holds the first foe that shows a heavy blow"),
+)
+
+
+def policy_of(row: Row) -> Policy:
+    skills = SKILLS[row.kit]
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        assert sim.state.fight is not None
+        data, standing = sim.rules.data, sim.state.fight.standing
+        target = standing[0].id
+        heavy = next((f.id for f in standing if f.intent == "heavy"), None)
+        attack: Move = {"move": "attack", "stat": stat, "target": target, "skill": skills[0]}
+        guard: Move = {"move": "guard", "stat": stat, "skill": skills[1]}
+        plain: Move = {"move": "attack", "stat": stat, "target": target}
+        usual = [guard, attack, plain] if heavy else [attack, plain]
+        if sim.state.fight.free_move:  # Second Wind's move comes before any blow: never spend it guarding.
+            usual = [attack, plain]
+        act = talents.act_of(sim.state, data)
+        if act is None or not talents.uses_left(sim.state, data):
+            return usual
+        called: Move = {"talent": True}
+        if act == "clean" or (act == "open" and heavy is None):
+            return [attack | called, plain | called, *usual]
+        if act == "turn":
+            return [guard | called, *usual] if heavy else usual
+        if act == "swap" and heavy is None:
+            return [attack | {"skill": skills[1]} | called, *usual]
+        if act in ("change", "cow") and heavy:
+            return [attack | called | {"talent_target": heavy}, *usual]
+        if act == "trick" and heavy:
+            return [{"move": "cast", "stat": stat, "target": heavy, "skill": skills[2]} | called, *usual]
+        return usual
+
+    return moves
+
+
+def verdict(added: float, best: float) -> str:
+    return "wins too much" if added > best + MARGIN else "ok"
+
+
+def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
+    kit = kits.Kit(row.kit, row.kit.lower(), SKILLS[row.kit], policy_of(row), row.says)
+    found: dict[str, float] = {}
+    left: list[float] = []
+    for scenario in FIGHTS:
+        wins = 0
+        for seed in range(1, runs + 1):
+            sim = kits.build(rules, kit, seed)
+            if row.talent is not None:
+                sim.emit("talent_offered", {"options": [row.talent]})
+                talents.choose_talent(sim, row.talent)
+            got = bench.fight_once(sim, scenario, kit.stat, kit.policy)
+            wins += got["win"] and not sim.state.downed  # Take the Hit can win and go down in one blow.
+            left.append(got["hp"] / sim.state.max_hp)
+        found[scenario.id] = wins / runs
+    return {**found, "all": statistics.fmean(found.values()), "hp": statistics.fmean(left)}
+
+
+def _measure(args: tuple[Rules, Row, int]) -> dict[str, float]:
+    return measure(*args)
+
+
+def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
+    work = [(rules, row, runs) for row in ROWS]
+    if jobs > 1:
+        with ProcessPoolExecutor(jobs) as pool:
+            got = list(pool.map(_measure, work))
+    else:
+        got = [_measure(w) for w in work]
+    base = {row.kit: g for row, g in zip(ROWS, got, strict=True) if row.talent is None}
+    gain = [g["all"] - base[row.kit]["all"] for row, g in zip(ROWS, got, strict=True)]
+    best = max(n for row, n in zip(ROWS, gain, strict=True) if row.older)
+    assert rules.data.talents is not None
+    names = {t.id: t.name for t in rules.data.talents.talents}
+    lines = [
+        f"# Fight Talents, {date}",
+        "",
+        f"Written by `scripts/balance_talents.py` (MT.S2, D-197), rules {bench._version()}: {runs} seeds a "
+        "fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
+        f"adds {best:+.1%} wins; a new one wins too much past {best + MARGIN:+.1%}. A win that leaves the "
+        "character Downed is not counted. A kit that wins nearly every fight cannot show "
+        "a gain, so most rows use the weakest kit.",
+        "",
+        "| Talent | Kit | "
+        + " | ".join(s.label for s in FIGHTS)
+        + " | All | Wins added | HP left | Verdict |",
+        "|---|---|" + "---|" * (len(FIGHTS) + 4),
+    ]
+    for row, g, n in zip(ROWS, got, gain, strict=True):
+        says = verdict(n, best) if row.talent and not row.older else ""
+        lines.append(
+            f"| {names[row.talent] if row.talent else 'None'}{' (older)' if row.older else ''} | {row.kit} | "
+            + " | ".join(f"{g[s.id]:.0%}" for s in FIGHTS)
+            + f" | {g['all']:.1%} | {n:+.1%} | {g['hp']:.0%} | {says} |"
+        )
+    lines += [
+        "",
+        "Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, the other leaves.",
+        "",
+        "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
+        "",
+        *(f"- {names[row.talent]}: {row.says}." for row in ROWS if row.talent and not row.older),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs", type=int, default=200)
+    parser.add_argument("--date", required=True)
+    parser.add_argument("--jobs", type=int, default=1)
+    args = parser.parse_args(argv)
+    print(report(bench.load_rules(), args.runs, args.date, args.jobs), end="")
+
+
+if __name__ == "__main__":
+    main()

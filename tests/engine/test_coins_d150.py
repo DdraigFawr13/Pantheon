@@ -129,8 +129,8 @@ def test_d153_new_talents_batch_spreads_offers() -> None:
     from pantheon.engine import talents
 
     assert (
-        DATA.talents is not None and len(DATA.talents.talents) == 61
-    )  # 52 after D-156, 9 more in D-197's first batch
+        DATA.talents is not None and len(DATA.talents.talents) == 70
+    )  # 52 after D-156, 18 more in D-197's first two
     batch = {"unbowed", "hard_breath", "folded_step", "storm_choir", "blood_price"}
     assert batch <= {t.id for t in DATA.talents.talents}
     seen: Counter[str] = Counter()

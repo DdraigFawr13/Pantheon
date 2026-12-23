@@ -18,6 +18,7 @@ from pantheon.world.feats import FeatError, load_feats
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import (
+    ACTS,
     ANY_PURPOSE,
     EFFECT_WHEN,
     FORMS,
@@ -621,8 +622,18 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
         purpose = talent.params.get("purpose")
         if purpose not in (None, ANY_PURPOSE) and data.purpose_of(str(purpose)) is None:
             problems.append(f"talent {talent.id}: unknown purpose {purpose}")
+        if talent.kind == "once" and talent.params["act"] not in ACTS:
+            problems.append(f"talent {talent.id}: unknown act {talent.params['act']}")
+        condition = talent.params.get("condition")
+        if condition is not None and data.condition_of(str(condition)) is None:
+            problems.append(f"talent {talent.id}: unknown condition {condition}")
+        if talent.kind == "wild" and not data.talents.wild:
+            problems.append(f"talent {talent.id}: no wild rows")
         if talent.kind not in data.talents.growth:
             problems.append(f"talent {talent.id}: no growth for {talent.kind}")
+    for row in data.talents.wild:
+        if (row.does == "condition") != (row.condition is not None and data.condition_of(row.condition) is not None):
+            problems.append(f"wild row {row.id}: a condition row names a known condition")
     for kind, steps in data.talents.growth.items():
         problems += [f"growth {kind}: tier {n} outside 2 to 7" for s in steps for n in s.tiers if not 2 <= n <= 7]
     return problems

@@ -62,6 +62,19 @@ def _leaves_condition(data: GameData, skill: Skill) -> bool:
     return any(skill.affinity in c.applied_by for c in data.conditions)
 
 
+def _leaves(data: GameData, skill: Skill, condition: str) -> bool:
+    """Whether a clean use of the skill puts this condition on a foe."""
+    if skill.form == "bind" and condition == "held":
+        return True
+    if skill.form not in (*_HITS, "bind"):
+        return False
+    if skill.effects:
+        rows = [data.effect_of(e) for e in skill.effects]
+        return any(r is not None and r.params.get("condition") == condition for r in rows)
+    known = data.condition_of(condition)
+    return skill.form in _HITS and known is not None and skill.affinity in known.applied_by
+
+
 def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
     """Whether any of these skills sets the Talent off; one that needs no skill always works."""
     p = chosen.params
@@ -106,6 +119,16 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             return not tied or some(_HITS)
         case "riposte":
             return not tied or some(_GUARDS)
+        case "once":
+            if p["act"] == "trick":
+                return some(("shape",))
+            return p["act"] != "swap" or some((*_HITS, *_GUARDS))
+        case "jump":
+            return any(_leaves(data, s, str(p["condition"])) for s in skills)
+        case "shade":
+            return some(_HITS)
+        case "wild":
+            return any(_in_fights(data, s) and s.affinity for s in costed)
         case "cure":
             return some(("mend",))
     return True

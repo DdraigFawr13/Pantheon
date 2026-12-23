@@ -21,19 +21,22 @@
 # fights also lifts an Injury, once in that many days), choose_find {picks} (the player names that many of a
 # gathering's finds), no_waste {} (a failed craft keeps its materials, a failed gathering finds one thing).
 # An innate gift's purpose may be `any`: open, find or cross. offered: false = kept for its holders, never drawn.
+# In fights: once {act, uses, affinities} (called on with a move, `uses` times a fight; acts in talent_moves.py),
+# jump {condition} (it leaves a fallen foe for another), shade {affinities}, second_wind {}, foresight {ahead}
+# (moves seen past the shown one), wild {} (a clean spell also does one of the `wild` rows).
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
 talents:
-  - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist, offered: false}
+  - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: jump, params: {condition: burning}, tags: [flame]}
   - {id: tide_thrift, name: Water Thrift, rarity: common, kind: refund, params: {target: tide}, tags: [tide]}
-  - {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn, offered: false}
+  - {id: spare_motion, name: Spare Motion, rarity: common, kind: once, params: {act: turn, uses: 1, affinities: []}}
   - {id: forked_path, name: Forked Path, rarity: uncommon, kind: extra_target, params: {forms: [bolt], count: 1}, tags: [storm, elementalist, ledger_clerk]}
   - {id: long_hold, name: Long Hold, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [binding, frost, arcanist, hexer]}
-  - {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, tags: [beast, fenfolk, wildblood, reaver], excludes_trait: reaver, offered: false}
+  - {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: once, params: {act: clean, uses: 1, affinities: []}}
   - {id: opening_spark, name: Opening Spark, rarity: uncommon, kind: first_cast_free, params: {casts: 1}, tags: [cutpurse, spellblade, toll_ferry_orphan]}
   - {id: honest_tongue, name: Honest Tongue, rarity: uncommon, kind: innate, params: {purpose: persuade, words: "say one plainly true thing to someone and be believed", uses: 1}}
-  - {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk], offered: false}
+  - {id: far_eye, name: Far Eye, rarity: common, kind: foresight, params: {ahead: 1}}
   - {id: cold_fire, name: Cold Fire, rarity: uncommon, kind: second_element, params: {from: flame, also: frost, both_ways: 0}, tags: [flame, frost, elementalist, spellblade]}
   - {id: thunderhead_tide, name: Thunderhead Rain, rarity: uncommon, kind: second_element, params: {from: tide, also: storm, both_ways: 0}, tags: [tide, storm, saltborn, cantor]}
   - {id: warding_hand, name: Warding Hand, rarity: uncommon, kind: rider, params: {forms: [spell], adds: ward, size_step: 0}, tags: [arcanist, cantor, warden, life]}
@@ -45,7 +48,7 @@ talents:
   - {id: stubborn_heart, name: Stubborn Heart, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [stonekin, warden, sellsword, humans]}
   - {id: spite, name: Spite, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [reaver, wildblood, hexer, toll_ferry_orphan]}
   - {id: iron_breath, name: Iron Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}, tags: [spellblade, fistsworn, sellsword, stonekin]}
-  - {id: iron_thrift, name: Iron Thrift, rarity: common, kind: discount, params: {target: iron, percent: 20}, tags: [iron], offered: false}
+  - {id: iron_thrift, name: Iron Thrift, rarity: common, kind: once, params: {act: swap, uses: 2, affinities: [iron]}}
   - {id: sap_thrift, name: Sap Thrift, rarity: common, kind: refund, params: {target: growth}, tags: [growth]}
   - {id: light_feet, name: Light Feet, rarity: uncommon, kind: innate, params: {purpose: cross, words: "cross where nothing should hold you, such as thin ice, a slack rope or a rotten beam", uses: 1}}
   - {id: patient_hands, name: Patient Hands, rarity: uncommon, kind: innate, params: {purpose: mend, words: "treat your own wounds with only what is at hand", uses: 1}}
@@ -53,7 +56,7 @@ talents:
   - {id: steady_mender, name: Steady Mender, rarity: uncommon, kind: cure, params: {days: 7}}
   - {id: split_shot, name: Split Shot, rarity: uncommon, kind: extra_target, params: {forms: [strike], count: 1}}
   - {id: lasting_mark, name: Lasting Mark, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [blood, death, shadow]}
-  - {id: second_wind, name: Second Wind, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, offered: false}
+  - {id: second_wind, name: Second Wind, rarity: uncommon, kind: second_wind, params: {}}
   - {id: ready_hands, name: Ready Hands, rarity: uncommon, kind: first_cast_free, params: {casts: 1}}
   - {id: bright_iron, name: Bright Iron, rarity: uncommon, kind: second_element, params: {from: iron, also: light, both_ways: 0}, tags: [iron, light]}
   - {id: night_bloom, name: Night Bloom, rarity: uncommon, kind: second_element, params: {from: growth, also: shadow, both_ways: 0}, tags: [growth, shadow]}
@@ -73,7 +76,7 @@ talents:
   - {id: turned_edge, name: Turned Edge, rarity: uncommon, kind: riposte, params: {bonus: 10, affinities: []}}
   - {id: second_chorus, name: Second Chorus, rarity: uncommon, kind: echo, params: {percent: 50, affinities: [song, wind]}}
   - {id: practised_form, name: Practised Form, rarity: uncommon, kind: echo, params: {percent: 25, affinities: []}}
-  - {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: windfall, params: {rolls: 1, affinities: [death, spirit]}, offered: false}
+  - {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: shade, params: {affinities: [death, spirit]}}
   - {id: lucky_pockets, name: Lucky Pockets, rarity: rare, kind: innate, params: {purpose: any, words: "turn out to be carrying the small, ordinary thing you need", uses: 1}}
   - {id: green_thumb, name: Green Thumb, rarity: uncommon, kind: choose_find, params: {picks: 1}, tags: [growth, life]}
   - {id: sure_hands, name: Sure Hands, rarity: uncommon, kind: no_waste, params: {}}
@@ -86,6 +89,23 @@ talents:
   - {id: nobody_in_particular, name: Nobody in Particular, rarity: rare, kind: innate, params: {purpose: cross, words: "walk past people as someone nobody will remember", uses: 1}}
   - {id: green_door, name: Green Door, rarity: rare, kind: innate, params: {purpose: cross, words: "ask a hedge, a thicket or a wood to let you through", uses: 1}, tags: [growth, beast]}
   - {id: heard_it_sung, name: Heard It Sung, rarity: rare, kind: innate, params: {purpose: find, words: "hum to a place and hear the last loud thing that happened there", uses: 1}, tags: [song, spirit]}
+  - {id: party_tricks, name: Party Tricks, rarity: uncommon, kind: once, params: {act: trick, uses: 1, affinities: []}}
+  - {id: second_thoughts, name: Second Thoughts, rarity: uncommon, kind: once, params: {act: change, uses: 1, affinities: []}}
+  - {id: wrong_way_round, name: Wrong Way Round, rarity: uncommon, kind: once, params: {act: swap, uses: 1, affinities: []}}
+  - {id: take_the_hit, name: Take the Hit, rarity: uncommon, kind: once, params: {act: open, uses: 1, affinities: []}}
+  - {id: loose_magic, name: Loose Magic, rarity: rare, kind: wild, params: {}}
+  - {id: catching_cold, name: Catching Cold, rarity: uncommon, kind: jump, params: {condition: chilled}, tags: [frost]}
+  - {id: stare_down, name: Stare Down, rarity: uncommon, kind: once, params: {act: cow, uses: 1, affinities: [beast, mind]}}
+  - {id: open_hand, name: Open Hand, rarity: uncommon, kind: once, params: {act: settle, uses: 1, affinities: []}}
+  - {id: quiet_exit, name: Quiet Exit, rarity: uncommon, kind: once, params: {act: flee, uses: 1, affinities: []}}
+# What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
+wild:
+  - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}
+  - {id: flash, text: the spell goes off in a flash, does: condition, condition: blinded, amount: 1}
+  - {id: warmth, text: some of it runs back into you as warmth, does: mend, amount: 5}
+  - {id: spill, text: the magic spills back where it came from, does: refund}
+  - {id: shimmer, text: a shimmer hangs in the air before you, does: shade}
+  - {id: kick, text: the spell kicks back at you, does: hurt, amount: 15, bad: true}
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
@@ -108,3 +128,9 @@ growth:
   cure: [{tiers: [2, 4, 6], add: {days: -1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
   choose_find: [{tiers: [4], add: {picks: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
   no_waste: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  once: [{tiers: [4], add: {uses: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
+  jump: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  shade: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  second_wind: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  foresight: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  wild: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]

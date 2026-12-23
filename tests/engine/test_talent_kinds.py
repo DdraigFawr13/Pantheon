@@ -16,7 +16,7 @@ from pantheon.engine.progression import level_up
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import apply_tool
-from pantheon.world.schemas import Talents
+from pantheon.world.schemas import OUTSIDE_KINDS, Talents
 from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
 from tests.engine.test_talents import T_RULES, character, given
 
@@ -87,7 +87,7 @@ def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
         level_up(sim)
     assert talents.params(sim.state, data)["both_ways"] == 1
     assert skill_affinities(sim.state, data, spark) == ["storm", "tide"]
-    assert talents.rule("second_element", talents.params(sim.state, data)).startswith("Your Tide")
+    assert talents.rule("second_element", talents.params(sim.state, data)).startswith("Your Water")
 
 
 # Stolen Weave -----------------------------------------------------------------------------------------------
@@ -190,14 +190,16 @@ def test_d079_innate_gift_is_sure_in_the_preview_and_grows_a_use_at_tier_two() -
 # Offers and the swap ----------------------------------------------------------------------------------------
 
 
-def test_d079_every_offer_holds_a_featured_talent() -> None:
+def test_d079_every_offer_holds_a_fight_talent_and_an_outside_one() -> None:
+    """D-197 took the featured first pick away: one slot for fights, one for outside them, one of any sort."""
     data = T_RULES.data
     assert data.talents is not None and set(data.talents.featured_kinds) == set(FEATURED)
     for seed in range(1, 31):
         sim = character("warden", seed=seed)
         talents.ensure_talent_offer(sim)
         kinds = [t.kind for o in sim.state.talent_offers if (t := data.talent_of(o))]
-        assert len(kinds) == 3 and any(k in FEATURED for k in kinds), (seed, kinds)
+        outside = {k in OUTSIDE_KINDS for k in kinds}
+        assert len(kinds) == 3 and outside == {True, False}, (seed, kinds)
     one, two = character("warden", seed=5), character("warden", seed=5)
     talents.ensure_talent_offer(one)
     talents.ensure_talent_offer(two)

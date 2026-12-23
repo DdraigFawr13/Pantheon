@@ -374,6 +374,12 @@ TalentKind = Literal[
     "cure",
     "choose_find",
     "no_waste",
+    "once",
+    "jump",
+    "shade",
+    "second_wind",
+    "foresight",
+    "wild",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -402,7 +408,15 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "cure": frozenset({"days"}),
     "choose_find": frozenset({"picks"}),
     "no_waste": frozenset(),
+    # In fights (MT.S2). `once` is called on with a move, `uses` times a fight; the rest run by themselves.
+    "once": frozenset({"act", "uses", "affinities"}),
+    "jump": frozenset({"condition"}),
+    "shade": frozenset({"affinities"}),
+    "second_wind": frozenset(),
+    "foresight": frozenset({"ahead"}),
+    "wild": frozenset(),
 }
+ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset({"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste"})
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
@@ -434,8 +448,20 @@ class GrowthStep(_Strict):
     add: dict[str, int]
 
 
+class WildRow(_Strict):
+    """One thing a `wild` Talent's clean spell may also do (D-197)."""
+
+    id: str = Field(pattern=_ID)
+    text: str
+    does: Literal["hit", "condition", "mend", "refund", "shade", "hurt"]
+    amount: int = 1  # Hits, exchanges, or a percent of max HP.
+    condition: str | None = None
+    bad: bool = False
+
+
 class Talents(_Strict):
     talents: tuple[Talent, ...]
+    wild: tuple[WildRow, ...] = ()  # Each as likely as any other.
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
     featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
 
