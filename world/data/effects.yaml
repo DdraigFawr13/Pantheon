@@ -881,3 +881,5 @@
 - {id: own_spirit_choir, affinity: song, name: Spirit Choir, kind: bonus, params: {stat: attack, amount: 15, exchanges: 3}, grows: {}}
 - {id: own_spirit_choir_2, affinity: song, name: Spirit Choir, kind: regrow, params: {percent: 2, exchanges: 3}, grows: {}}
 - {id: own_life_harvest, affinity: death, name: Life Harvest, kind: own, params: {does: reap, hits: 1, heal: 16, says: "+{hits} hit on a bleeding or withered foe; heal {heal} % if the foe falls to it"}, grows: {}}
+- {id: own_chain_two_foes, affinity: binding, name: Chain Two Foes, kind: tie, params: {foes: 2, shares: hits}, grows: {}}
+- {id: own_chain_two_foes_2, affinity: binding, name: Chain Two Foes, kind: own, params: {does: chain, condition: sundered, exchanges: 2, knot: 2, says: "both are {condition}, {exchanges} turns, and your knot is at {knot}, or 1 tighter"}, grows: {}}

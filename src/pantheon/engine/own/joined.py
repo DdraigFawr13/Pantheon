@@ -16,6 +16,7 @@ from pantheon.engine import own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import HELD
+from pantheon.engine.own.binding import tighten
 from pantheon.engine.own.frost import is_cold
 from pantheon.engine.own.parts import (
     Blow,
@@ -35,7 +36,7 @@ from pantheon.engine.state import AWAY, Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
-BLEEDING, CONFUSED, WITHERED = "bleeding", "confused", "withered"
+BLEEDING, CONFUSED, SUNDERED, WITHERED = "bleeding", "confused", "sundered", "withered"
 
 
 def _put(sim: Simulation, a: Active, foe: Foe) -> str:
@@ -260,6 +261,21 @@ class LifeHarvest(Joined):
         return [f"{row.name} heals {healed} HP."] if healed else []
 
 
+class ChainTwoFoes(Joined):
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        """Its tie went up before the hit. The other foe is sundered too if this one fell to it."""
+        fight, p = fight_of(sim.state), row.params
+        made = {a.effect.id for a in blow.acts if a.kind == "tie"}
+        pair = set(fight.tie.foes) if fight.tie is not None and fight.tie.effect in made else set()
+        both = [f for f in fight.standing if f is blow.foe or (blow.foe.id in pair and f.id in pair)]
+        tag = f"{row.name}: {SUNDERED} ({p['exchanges']})"
+        words = [put(sim, f, SUNDERED, p["exchanges"], tag) for f in both]
+        knot = running(sim.state, sim.rules.data).get("knot")
+        if knot is not None:
+            tighten(sim, knot, max(1, p["knot"] - fight.counts.get(knot.stock or "", 0)))
+        return words
+
+
 RULES: dict[str, Joined] = {  # The others, by skill id.
     "scatter_seeds": ScatterSeeds(),
     "frozen_lightning": FrozenLightning(),
@@ -270,6 +286,7 @@ RULES: dict[str, Joined] = {  # The others, by skill id.
     "pin_in_place": PinInPlace(),
     "haunting_tune": HauntingTune(),
     "life_harvest": LifeHarvest(),
+    "chain_two_foes": ChainTwoFoes(),
 }
 
 

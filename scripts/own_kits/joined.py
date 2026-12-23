@@ -12,7 +12,7 @@ from kit_base import Kit, Move, first, heavy, hit, plain, step
 
 from pantheon.engine.timeline import Simulation
 
-from . import blood, frost, shadow
+from . import binding, blood, frost, shadow
 
 When = Callable[[Simulation], bool]
 
@@ -93,6 +93,7 @@ _HIDDEN = next(k for k in shadow.KITS if k.name == "Hidden")
 _DEEP_COLD = next(k for k in frost.KITS if k.name == "Deep cold")
 _FROST = _today("Frost", "frost", "rime_dart", "frost_shell")
 _SPIRIT = _today("Spirit", "spirit", "y_ghost_touch", None, "resolve")
+_KNOT = next(k for k in binding.KITS if k.name == "A knot that tightens")
 _CUTS = blood.KITS[0]  # Bleeding Cuts with Thick Blood: its foes bleed.
 _STORM = _today("Storm", "storm", "spark_bolt", "static_skin", "agility")
 _GROWTH = _today("Growth", "growth", "thorn_spray", "barkskin", "presence")
@@ -129,4 +130,5 @@ KITS = (
           _crowd_or_tough),
     _with(_SONG, "spirit_choir", "Spirit Choir whenever it is ready", wards=True),
     _with(_CUTS, "life_harvest", "Life Harvest on a bleeding foe, or one that a hit fells", _ripe),
+    _with(_KNOT, "chain_two_foes", "Chain Two Foes on several foes", _crowd),
 )  # fmt: skip
