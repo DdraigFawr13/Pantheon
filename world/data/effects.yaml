@@ -592,3 +592,35 @@
 - {id: own_stolen_breath, affinity: wind, name: Stolen Breath, kind: extra_hit, params: {hits: 1, when: {target_has: winded}}, grows: {}}
 - {id: own_leave_the_ground, affinity: wind, name: Leave the Ground, kind: stance, params: {sides: [{name: Aloft, gives: {defence: 15, attack: -5}, gain: height, sure_flee: true}]}, grows: {}}
 - {id: own_stoop, affinity: wind, name: Stoop, kind: release, params: {count: height}, grows: {}}
+# MP2.S3 (D-198): the Beast, Light, Life and Death play types' own signatures.
+- {id: own_blood_scent, affinity: beast, name: Blood Scent, kind: extra_move, params: {}, grows: {}}
+- {id: own_blood_scent_2, affinity: beast, name: Blood Scent, kind: bonus, params: {stat: attack, amount: 10, exchanges: 1}, grows: {}}
+- {id: own_run_it_down, affinity: beast, name: Run It Down, kind: extra_hit, params: {hits: 1, when: {target_has: bleeding}}, grows: {}}
+- {id: own_change_skin, affinity: beast, name: Change Skin, kind: stance, params: {sides: [{name: Boar, gives: {defence: 20}, bars: [mana]}, {name: Wolf, gives: {defence: 5, attack: 15}, bars: [mana], sure_flee: true}]}, grows: {}}
+- {id: own_no_leash, affinity: beast, name: No Leash, kind: stance, params: {sides: [{name: Rage, gives: {attack: 20}, bars: [guard]}]}, grows: {}}
+- {id: own_taste_of_it, affinity: beast, name: Taste of It, kind: blood_price, params: {hits: 1}, grows: {}}
+- {id: own_taste_of_it_2, affinity: beast, name: Taste of It, kind: condition, params: {condition: bleeding, exchanges: 1}, grows: {}}
+- {id: own_harsh_noon, affinity: light, name: Harsh Noon, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_harsh_noon_2, affinity: light, name: Harsh Noon, kind: spread, params: {condition: blinded, foes: 3}, grows: {}}
+- {id: own_sentence, affinity: light, name: Sentence, kind: extra_hit, params: {hits: 1, when: {target_has: blinded}}, grows: {}}
+- {id: own_split_beam, affinity: light, name: Split Beam, kind: chain, params: {foes: 2}, grows: {}}
+- {id: own_split_beam_2, affinity: light, name: Split Beam, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_bright_shield, affinity: light, name: Bright Shield, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {}}
+- {id: own_bright_shield_2, affinity: light, name: Bright Shield, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_first_light, affinity: light, name: Light, kind: charge, params: {count: dawn, add: 1}, grows: {}}
+- {id: own_noonfall, affinity: light, name: Noonfall, kind: release, params: {count: dawn}, grows: {}}
+- {id: own_noonfall_2, affinity: light, name: Noonfall, kind: condition, params: {condition: blinded, exchanges: 2}, grows: {}}
+- {id: own_steady_pulse, affinity: life, name: Steady Pulse, kind: regrow, params: {percent: 5, exchanges: 4}, grows: {}}
+- {id: own_clean_hands, affinity: life, name: Clean Hands, kind: bonus, params: {stat: defence, amount: 20, exchanges: 1}, grows: {}}
+- {id: own_clean_hands_2, affinity: life, name: Clean Hands, kind: cleanse, params: {count: 2}, grows: {}}
+- {id: own_give_and_take, affinity: life, name: Give and Take, kind: drain, params: {percent: 4}, grows: {}}
+- {id: own_bright_blow, affinity: life, name: Bright Blow, kind: drain, params: {percent: 6}, grows: {}}
+- {id: own_bright_blow_2, affinity: life, name: Bright Blow, kind: ignore_guard, params: {}, grows: {}}
+- {id: own_one_more, affinity: life, name: One More, kind: sustain, params: {}, grows: {}}
+- {id: own_back_on_your_feet, affinity: life, name: Back on Your Feet, kind: regrow, params: {percent: 6, exchanges: 3}, grows: {}}
+- {id: own_gleaning, affinity: death, name: Gleaning, kind: drain, params: {percent: 5, when: {target_has: withered}}, grows: {}}
+- {id: own_call_time, affinity: death, name: Call Time, kind: extra_hit, params: {hits: 1, when: {target_has: withered}}, grows: {}}
+- {id: own_call_time_2, affinity: death, name: Call Time, kind: drain, params: {percent: 3}, grows: {}}
+- {id: own_grey_touch, affinity: death, name: Grey Touch, kind: condition, params: {condition: withered, exchanges: 4}, grows: {}}
+- {id: own_grey_touch_2, affinity: death, name: Grey Touch, kind: spread, params: {condition: withered, foes: 1}, grows: {}}
+- {id: own_years_at_once, affinity: death, name: Years at Once, kind: extra_hit, params: {hits: 2, when: {target_has: withered}}, grows: {}}

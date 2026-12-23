@@ -8,7 +8,7 @@
 - {id: cross, difficulty: hard, forms: [shape, move, wall]}
 - {id: persuade, difficulty: hard, forms: [sense, bind]}
 # MP.S3 (D-180): these name the only skills that serve them, and their spell stays until a full rest or a new day.
-- {id: speak, difficulty: hard, skills: [what_the_river_saw, y_call_a_spirit, word_on_the_wind]}
-- {id: scout, difficulty: hard, skills: [leave_the_chair, y_frozen_breath, door_in_the_dark]}
-- {id: endure, difficulty: routine, skills: [hold_the_hour, y_water_breathing, snowstride]}
+- {id: speak, difficulty: hard, skills: [what_the_river_saw, y_call_a_spirit, word_on_the_wind, low_voices, plain_speech, name_the_sickness, three_questions]}
+- {id: scout, difficulty: hard, skills: [leave_the_chair, y_frozen_breath, door_in_the_dark, errand_crow, still_watch]}
+- {id: endure, difficulty: routine, skills: [hold_the_hour, y_water_breathing, snowstride, strong_stomach]}
 - {id: pass, difficulty: hard, skills: [borrow_a_face]}   # MP2.S1 (D-198): go by unseen or as someone else

@@ -74,6 +74,12 @@ MP = {
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",
     "leave_the_ground", "stoop", "word_on_the_wind",
+    # MP2.S3 (D-198): Beast, Light, Life and Death.
+    "blood_scent", "run_it_down", "change_skin", "no_leash", "taste_of_it", "errand_crow", "low_voices",
+    "harsh_noon", "sentence", "split_beam", "bright_shield", "first_light", "noonfall", "plain_speech",
+    "steady_pulse", "clean_hands", "give_and_take", "bright_blow", "one_more", "back_on_your_feet",
+    "name_the_sickness", "strong_stomach", "gleaning", "call_time", "grey_touch", "years_at_once",
+    "three_questions", "still_watch",
 }  # fmt: skip
 
 

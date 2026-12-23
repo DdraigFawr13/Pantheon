@@ -256,11 +256,13 @@ def test_a_suggested_check_goes_on_without_a_spell_that_ended(force: Any) -> Non
 def test_only_the_named_skills_serve_the_new_purposes() -> None:
     sim = holder("leave_the_chair", "hairline")
     why = no(sim, "cast", skill="leave_the_chair", **SPEAK)
-    assert why.endswith(
-        "cannot serve speak; that needs what_the_river_saw or y_call_a_spirit or word_on_the_wind"
-    )
+    speak = next(p.skills for p in DATA.purposes if p.id == "speak")
+    assert {"what_the_river_saw", "y_call_a_spirit", "word_on_the_wind", "low_voices"} <= set(speak)
+    assert why.endswith("cannot serve speak; that needs " + " or ".join(speak))
     listed = tool_definition("cast", DATA)["input_schema"]["properties"]["purpose"]["description"]
-    assert "scout (leave_the_chair, y_frozen_breath, door_in_the_dark)" in listed and "find (sense)" in listed
+    assert (
+        "scout (leave_the_chair, y_frozen_breath, door_in_the_dark, " in listed and "find (sense)" in listed
+    )
     for skill in ("leave_the_chair", "what_the_river_saw"):  # Any Sense still finds and persuades.
         row = next(s for s in DATA.skills if s.id == skill)
         assert {p.id for p in DATA.purposes if p.serves(row)} > {"find", "persuade"}

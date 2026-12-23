@@ -35,29 +35,33 @@ def test_frost_kits_hold(kits: Any) -> None:
     assert [w for w in wrong["Icicle Rack"] if w.startswith("wins")] == [], rows
 
 
-def test_water_and_spirit_kits_hold(kits: Any) -> None:
+@pytest.mark.parametrize(("affinity", "count"), [("tide", 6), ("spirit", 7)])
+def test_water_and_spirit_kits_hold(kits: Any, affinity: str, count: int) -> None:
     rules = kits.bench.load_rules()
-    mine = [k for k in kits.KITS if k.affinity in ("tide", "spirit") and not k.aside]
+    mine = [k for k in kits.KITS if k.affinity == affinity and not k.aside]
     rows = {k.name: kits.measure(rules, k, SEEDS) for k in mine}
-    today = {k.affinity: rows[k.name] for k in mine if k.today}
-    assert set(today) == {"tide", "spirit"} and len(mine) == 13
-    wrong = {k.name: kits.problems(k, rows[k.name], today[k.affinity]) for k in mine}
+    (today,) = (rows[k.name] for k in mine if k.today)
+    assert len(mine) == count
+    wrong = {k.name: kits.problems(k, rows[k.name], today) for k in mine}
     assert {name: w for name, w in wrong.items() if w} == {}, rows
 
 
 # One kit for each affinity of MP2 (D-198): the fewest elite wins in the 200-seed report among those that also
 # hold at seeds 1 to 20. Skydancer wins fewer, but not 75 % of 20.
-PUSHED = {"shadow": "Terror, Common", "wind": "Breath-taker"}
+PUSHED = {
+    "shadow": "Terror, Common", "wind": "Breath-taker", "beast": "Many-shapes", "light": "Judge, Common",
+    "life": "Field Healer, Common", "death": "Reaper, Common",
+}  # fmt: skip
 
 
-def test_one_kit_for_each_affinity(kits: Any) -> None:
+@pytest.mark.parametrize("affinity", PUSHED)  # One test each, so the parallel run can share them out.
+def test_one_kit_for_each_affinity(kits: Any, affinity: str) -> None:
     rules = kits.bench.load_rules()
-    named = {k.name: k for k in kits.KITS}
-    assert {named[name].affinity: name for name in PUSHED.values()} == PUSHED
-    for affinity, name in PUSHED.items():
-        (today,) = (k for k in kits.KITS if k.affinity == affinity and k.today)
-        row, before = (kits.measure(rules, k, SEEDS) for k in (named[name], today))
-        assert kits.problems(named[name], row, before) == [], (name, row)
+    kit = next(k for k in kits.KITS if k.name == PUSHED[affinity])
+    (today,) = (k for k in kits.KITS if k.affinity == affinity and k.today)
+    assert kit.affinity == affinity
+    row, before = (kits.measure(rules, k, SEEDS) for k in (kit, today))
+    assert kits.problems(kit, row, before) == [], (kit.name, row)
 
 
 def test_a_weak_kit_is_named(kits: Any) -> None:
