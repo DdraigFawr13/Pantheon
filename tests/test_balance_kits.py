@@ -185,7 +185,8 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     Bleeding Cuts, which wins more than today's attack."""
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
-    beside = [k for k in kits.KITS if k.against]
+    joined = {s.id for s in kits.bench.load_rules().data.skills if s.joins is not None}
+    beside = [k for k in kits.KITS if k.against and not joined & set(k.skills)]
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
         "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
@@ -194,3 +195,17 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     for kit in beside:
         base = named[kit.against]
         assert base.aside and not path_skills & set(base.skills) and set(base.skills) < set(kit.skills)
+
+
+def test_a_joined_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) -> None:
+    """MP3.S11: each joined skill has its own, and what it is read against differs by that skill alone."""
+    named = {k.name: k for k in kits.KITS}
+    joined = {s.id for s in kits.bench.load_rules().data.skills if s.joins is not None}
+    seen = []
+    for kit in kits.KITS:
+        if mine := joined & set(kit.skills):
+            base = named[kit.against]
+            assert set(kit.skills) - set(base.skills) == mine and set(base.skills) < set(kit.skills)
+            assert kit.path and (kit.stat, kit.affinity) == (base.stat, base.affinity)
+            seen += mine
+    assert sorted(seen) == sorted(joined)

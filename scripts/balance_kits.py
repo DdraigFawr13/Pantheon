@@ -21,6 +21,7 @@ from kit_base import first as _first
 from kit_base import guard as _guard
 from kit_base import heavy as _heavy
 from kit_base import hit as _hit
+from kit_base import plain as _plain
 from own_kits import KITS as OWN_KITS
 
 from pantheon.engine import effects, own
@@ -40,19 +41,6 @@ CROWD = bench.Scenario("crowd", "4 minions", "minion", 4)  # The three fights en
 
 
 # Policies ---------------------------------------------------------------------------------------------------
-
-
-def _plain(attack: str, ward: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:
-    """One attack over and over, and the ward, if there is one, for a heavy blow."""
-
-    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
-        warding = [_guard(stat, ward)] if ward else []
-        if mode == "defend":
-            return warding
-        ward_first = warding if mode == "fight" and _heavy(sim) else []
-        return [*ward_first, _hit(sim, stat, attack)]
-
-    return moves
 
 
 def _icebreaker(sim: Simulation, stat: str, mode: str) -> list[Move]:

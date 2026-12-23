@@ -55,3 +55,16 @@ def step(sim: Simulation, stat: str, skill: str) -> Move:
     """A Move, a Ward or a Guard skill, as the move its form makes."""
     form = next(s.form for s in sim.rules.data.skills if s.id == skill)
     return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}
+
+
+def plain(attack: str, ward: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:
+    """One attack over and over, and the ward, if there is one, for a heavy blow."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        warding = [guard(stat, ward)] if ward else []
+        if mode == "defend":
+            return warding
+        ward_first = warding if mode == "fight" and heavy(sim) else []
+        return [*ward_first, hit(sim, stat, attack)]
+
+    return moves

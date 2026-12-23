@@ -102,6 +102,10 @@ GALE = MOMENTUM.model_copy(  # And a second one for Wind.
 )
 
 
+# The data with no joined skill, whose offers and paths these tests are not about (`own/test_joined.py`).
+ALONE = DATA.model_copy(update={"skills": tuple(s for s in DATA.skills if s.joins is None)})
+
+
 def saved(*things: OwnThing) -> Simulation:
     """A character from before MP3: Shadow and Wind have made their first offers, and none waits. The Water
     it was born to has made its own path's offer already, so the tests read Shadow's and Wind's alone."""
@@ -109,7 +113,8 @@ def saved(*things: OwnThing) -> Simulation:
     for name in ("shadow", "wind"):
         if name not in sim.state.affinities:
             sim.emit("affinity_woke", {"affinity": name, "value": 13, "rank": 1, "reason": "test"})
-    sim.rules = replace(sim.rules, data=DATA.model_copy(update={"own_things": things or DATA.own_things}))
+    data = ALONE.model_copy(update={"own_things": things or DATA.own_things})
+    sim.rules = replace(sim.rules, data=data)
     sim.state.style_offered = [*sorted(DATA.affinity_rules.style_offer), "own:tide"]
     return sim
 
@@ -134,7 +139,7 @@ def test_an_affinity_may_have_several_own_things(force: Any) -> None:
     sim = saved(MOMENTUM, GALE)  # One offer holds what both paths offer, as neither is started.
     assert [sorted(o) for o in rested(sim)] == [["leave_the_ground", "stoop", "winded"]]
     assert "own:momentum" in sim.state.style_offered and "own:gale" not in sim.state.style_offered
-    data = DATA.model_copy(update={"own_things": (GALE, MOMENTUM)})
+    data = ALONE.model_copy(update={"own_things": (GALE, MOMENTUM)})
     assert _magic_problems(data, NAMES, CLASSES) == []
     sim = awake("stoop", "winded", data=data)
     rows = {s.id: s for s in DATA.skills}
