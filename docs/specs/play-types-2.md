@@ -427,7 +427,7 @@ New tests are in `tests/engine/test_play_types_2.py` unless named otherwise.
 ### J0 Fear and sleep work (S1)
 - **Found while checking this spec:** `conditions.yaml` says a frightened or lulled foe makes no blow, but `combat._blow_percent` asks only whether it is *held*, so about 20 skills in the game, such as Snarl, Calm and Whisper in the Dark, promise a stop that never comes. **Given** a frightened or lulled foe about to strike, **then** it does no damage. **Check:** `test_a_frightened_or_sleeping_foe_does_not_strike`.
 - Seven skills would then stop every foe and could be cast again before they end, so nothing would ever land. Each gets a wait: 3 for Grave Shroud, Barrow Wall and Spirit Ward, which last one turn, as the other full dodges have; and, for the four Tier 2 Rares that fill the field, two more than they last, 5 for Mantle of Dusk and Dead Calm and 4 for Knell and Cradlesong. **Check:** `test_no_skill_stops_every_foe_without_a_wait`, which reads every skill on the character's side that puts a `no_blow` condition on all strikers or on the field.
-- The first two waits are measured (below). The other five are not: S1 grades the classes that hold them (Gravewalker's Spirit Ward, Cutpurse, Cantor, Wildblood, Seer) before and after, and changes a wait, not a bar, if a path that passes stops passing.
+- The first two waits are measured (below). S1 measured the other five and graded the classes before and after; no wait changed (D-198, Built, MP2.S1).
 - The turn's summary names a frightened or sleeping foe as it does a held one: "{foe} is too frightened to strike.", "{foe} sleeps and does not strike."
 
 ### J1 Garin's new skills (S1)
