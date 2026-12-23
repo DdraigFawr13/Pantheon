@@ -7,10 +7,11 @@ from typing import Any
 
 import pytest
 
+from pantheon.config import Config
 from pantheon.evals.scenario import load_suite
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import main
-from pantheon.ui.cli.eval_play import STEPS
+from pantheon.ui.cli.eval_play import STEPS, scene_world
 from tests.test_session import SUGGEST
 
 ROOT = Path(__file__).parents[1]
@@ -56,9 +57,10 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_eight_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_twelve_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
-    assert set(suite) == {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
+    older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
+    assert set(suite) == older | {"parley", "spells", "oathbell", "kin"}
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
     assert suite["opening"].opening and all(s.asks for s in suite.values())
@@ -97,6 +99,59 @@ def test_the_new_scenes_start_with_what_they_test(tmp_path: Path, capsys: Any) -
         assert not state.home.housemates and not state.vows
         assert {n.name: n.disposition for n in state.npcs}["Tilda Brook"] == "trusted"
         assert next(h for h in state.hooks if h.visit).at_home
+
+
+def test_round_two_scenes_start_with_what_they_test(tmp_path: Path, capsys: Any) -> None:
+    """MP, MF.S6d and MF2: the spells are known, the vow is one step in, the story is at its turning."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    states = {}
+    for scene in ("spells", "oathbell", "kin"):
+        code, out = table("start", scene)
+        assert code == 0, out
+        with Database.open(table.save(scene)) as db:
+            states[scene] = db.load_state(db.latest_timeline() or "")
+    assert {"what_the_river_saw", "hold_the_hour", "let_the_bear_in"} <= set(states["spells"].skills)
+    vow = states["oathbell"].vows[0]
+    assert (vow.done, vow.need, vow.roll_ready, vow.deed_done) == (1, 4, True, False)
+    assert states["kin"].companion is not None and states["kin"].companion.npc == "nessa_fenner"
+    assert [h.companion_step for h in states["kin"].hooks if h.companion_step] == [3]
+
+
+def test_a_scenes_made_up_people_stand_in_for_the_hidden_ones(tmp_path: Path, capsys: Any) -> None:
+    """D-184: canon's written people are kept from the owner, so a scene brings its own."""
+    suite = {s.id: s for s in load_suite(ROOT / "evals")}
+    config = Config(data_dir=tmp_path)
+    data = scene_world(suite["kin"], config).data
+    assert data is not None and data.written_people == suite["kin"].people
+    plain = scene_world(suite["talk"], config).data
+    kept = plain is not None and plain.written_people and plain.written_people != suite["kin"].people
+    assert kept, "a scene with nobody of its own lost canon's"  # A bare comparison would print them.
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    table("start", "kin")
+    code, out = table("play", "kin", "begin", suite["kin"].lines[0])
+    assert code == 0 and "own story, step 3 of 5" in out and "Word of someone: Ivo Sallow" in out
+
+
+@pytest.mark.parametrize(("answer", "said"), [("finish", "yes"), ("carry", "no"), (None, None)])
+def test_the_judge_sees_whether_the_player_finished_a_vow_early(
+    tmp_path: Path, capsys: Any, answer: str | None, said: str | None
+) -> None:
+    """D-190: only the player ends a vow early, so the page shows a yes, a no, or that there was none."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    lines = {s.id: s for s in load_suite(ROOT / "evals")}["oathbell"].lines
+    table("start", "oathbell")
+    table("play", "oathbell", "begin", lines[0])
+    done = {"vow": 1, "reason": "the bell is back in her hands"}
+    table.turn("oathbell", TOLD[0], {"name": "offer_vow_end", "args": done})
+    asked = "finishing the vow"
+    assert "not answered (asked only once" in table("judge", "oathbell")[1].split(asked)[1].splitlines()[0]
+    if answer:
+        assert table("play", "oathbell", "choose", "vow", answer)[0] == 0
+    table("play", "oathbell", "begin", lines[1])
+    table.turn("oathbell", TOLD[1])
+    page = table("judge", "oathbell")[1].split("## Turn 2")[1]
+    line = page.split(asked)[1].splitlines()[0]
+    assert line.endswith(f": the player said {said}" if said else ": not answered")
 
 
 def test_a_scene_takes_the_players_answer_but_no_other_home_command(tmp_path: Path, capsys: Any) -> None:
