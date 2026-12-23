@@ -1,6 +1,7 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
-# One per character, picked from three the engine offers, each Talent as likely as any other (D-150 (5); tags
-# only decide which Talents fit the character's affinities, D-080 (12)). Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
+# One per character, picked from three the engine offers: one for fights, one for outside them, one of either sort,
+# each as likely as any other of its slot, and each works with something the character holds or can pick (D-197).
+# Tags decide which affinities a Talent fits. Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
 # wounded_power {bonus}, first_cast_free {casts}, purpose_bonus {purpose, bonus}.
@@ -8,26 +9,31 @@
 # check_bonus is a bonus on the kind's own checks (its forms; Bind for lingering; free skills for first_cast_free).
 # Rule kinds (docs/specs/talent-kinds.md, D-079): second_element {from, also, both_ways}, rider {forms, adds,
 # size_step} (forms may be `spell`: any skill with an affinity), innate {purpose, words, uses},
-# turncoat {skills}. Every offer's first pick is one of featured_kinds.
+# turncoat {skills}. The one swap offer (D-079) draws from featured_kinds.
 # New kinds (D-156), `affinities` [] = any skill, else only skills of those count (and they decide fit):
 # momentum {per, cap, affinities} (clean hits in a row: +per on checks that fight, up to cap; a miss resets),
 # riposte {bonus, affinities} (a guard that stops every blow: +bonus on the next attack), echo {percent,
 # affinities} (after a clean skill, the next of its form costs percent less, rounded down, never below 1),
 # windfall {rolls, affinities} (extra loot rolls after a won fight; tied: one of its skills felled a foe),
 # tradecraft {bonus, works} (+bonus on the profession's craft and/or gather checks).
+# Batch 4 (docs/specs/talents-rework.md, D-197): the plain-number Talents get rules that do something, and more
+# join. refund {target} (a failed skill of that affinity gives its cost back), cure {days} (a clean Mend outside
+# fights also lifts an Injury, once in that many days), choose_find {picks} (the player names that many of a
+# gathering's finds), no_waste {} (a failed craft keeps its materials, a failed gathering finds one thing).
+# An innate gift's purpose may be `any`: open, find or cross. offered: false = kept for its holders, never drawn.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
 talents:
-  - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist}
-  - {id: tide_thrift, name: Water Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
-  - {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn}
+  - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: discount, params: {target: flame, percent: 20}, tags: [flame, humans, spellblade], excludes_trait: elementalist, offered: false}
+  - {id: tide_thrift, name: Water Thrift, rarity: common, kind: refund, params: {target: tide}, tags: [tide]}
+  - {id: spare_motion, name: Spare Motion, rarity: common, kind: discount, params: {target: guard, percent: 20}, tags: [stone, sellsword, warden, stonekin], excludes_trait: fistsworn, offered: false}
   - {id: forked_path, name: Forked Path, rarity: uncommon, kind: extra_target, params: {forms: [bolt], count: 1}, tags: [storm, elementalist, ledger_clerk]}
   - {id: long_hold, name: Long Hold, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [binding, frost, arcanist, hexer]}
-  - {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, tags: [beast, fenfolk, wildblood, reaver], excludes_trait: reaver}
+  - {id: cornered_wolf, name: Cornered Wolf, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, tags: [beast, fenfolk, wildblood, reaver], excludes_trait: reaver, offered: false}
   - {id: opening_spark, name: Opening Spark, rarity: uncommon, kind: first_cast_free, params: {casts: 1}, tags: [cutpurse, spellblade, toll_ferry_orphan]}
-  - {id: honest_tongue, name: Honest Tongue, rarity: common, kind: purpose_bonus, params: {purpose: persuade, bonus: 10}, tags: [mind, cantor, humans, shrine_sweeper]}
-  - {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk]}
+  - {id: honest_tongue, name: Honest Tongue, rarity: uncommon, kind: innate, params: {purpose: persuade, words: "say one plainly true thing to someone and be believed", uses: 1}}
+  - {id: far_eye, name: Far Eye, rarity: common, kind: purpose_bonus, params: {purpose: find, bonus: 10}, tags: [wind, wayfinder, seer, ledger_clerk], offered: false}
   - {id: cold_fire, name: Cold Fire, rarity: uncommon, kind: second_element, params: {from: flame, also: frost, both_ways: 0}, tags: [flame, frost, elementalist, spellblade]}
   - {id: thunderhead_tide, name: Thunderhead Rain, rarity: uncommon, kind: second_element, params: {from: tide, also: storm, both_ways: 0}, tags: [tide, storm, saltborn, cantor]}
   - {id: warding_hand, name: Warding Hand, rarity: uncommon, kind: rider, params: {forms: [spell], adds: ward, size_step: 0}, tags: [arcanist, cantor, warden, life]}
@@ -39,15 +45,15 @@ talents:
   - {id: stubborn_heart, name: Stubborn Heart, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [stonekin, warden, sellsword, humans]}
   - {id: spite, name: Spite, rarity: uncommon, kind: last_stand, params: {saves: 1}, tags: [reaver, wildblood, hexer, toll_ferry_orphan]}
   - {id: iron_breath, name: Iron Breath, rarity: uncommon, kind: pool_swap, params: {pays_from: stamina, no_backlash: 0}, tags: [spellblade, fistsworn, sellsword, stonekin]}
-  - {id: iron_thrift, name: Iron Thrift, rarity: common, kind: discount, params: {target: iron, percent: 20}, tags: [iron]}
-  - {id: sap_thrift, name: Sap Thrift, rarity: common, kind: discount, params: {target: growth, percent: 20}, tags: [growth]}
-  - {id: light_feet, name: Light Feet, rarity: common, kind: discount, params: {target: move, percent: 20}}
-  - {id: patient_hands, name: Patient Hands, rarity: common, kind: discount, params: {target: mend, percent: 20}}
-  - {id: lockpickers_ear, name: Lockpicker's Ear, rarity: common, kind: purpose_bonus, params: {purpose: open, bonus: 10}}
-  - {id: steady_mender, name: Steady Mender, rarity: common, kind: purpose_bonus, params: {purpose: mend, bonus: 10}, tags: [life, growth]}
+  - {id: iron_thrift, name: Iron Thrift, rarity: common, kind: discount, params: {target: iron, percent: 20}, tags: [iron], offered: false}
+  - {id: sap_thrift, name: Sap Thrift, rarity: common, kind: refund, params: {target: growth}, tags: [growth]}
+  - {id: light_feet, name: Light Feet, rarity: uncommon, kind: innate, params: {purpose: cross, words: "cross where nothing should hold you, such as thin ice, a slack rope or a rotten beam", uses: 1}}
+  - {id: patient_hands, name: Patient Hands, rarity: uncommon, kind: innate, params: {purpose: mend, words: "treat your own wounds with only what is at hand", uses: 1}}
+  - {id: lockpickers_ear, name: Lockpicker's Ear, rarity: uncommon, kind: innate, params: {purpose: find, words: "put an ear to a door or a wall and know what is behind it", uses: 1}}
+  - {id: steady_mender, name: Steady Mender, rarity: uncommon, kind: cure, params: {days: 7}}
   - {id: split_shot, name: Split Shot, rarity: uncommon, kind: extra_target, params: {forms: [strike], count: 1}}
   - {id: lasting_mark, name: Lasting Mark, rarity: uncommon, kind: lingering, params: {exchanges: 1}, tags: [blood, death, shadow]}
-  - {id: second_wind, name: Second Wind, rarity: uncommon, kind: wounded_power, params: {bonus: 10}}
+  - {id: second_wind, name: Second Wind, rarity: uncommon, kind: wounded_power, params: {bonus: 10}, offered: false}
   - {id: ready_hands, name: Ready Hands, rarity: uncommon, kind: first_cast_free, params: {casts: 1}}
   - {id: bright_iron, name: Bright Iron, rarity: uncommon, kind: second_element, params: {from: iron, also: light, both_ways: 0}, tags: [iron, light]}
   - {id: night_bloom, name: Night Bloom, rarity: uncommon, kind: second_element, params: {from: growth, also: shadow, both_ways: 0}, tags: [growth, shadow]}
@@ -67,10 +73,19 @@ talents:
   - {id: turned_edge, name: Turned Edge, rarity: uncommon, kind: riposte, params: {bonus: 10, affinities: []}}
   - {id: second_chorus, name: Second Chorus, rarity: uncommon, kind: echo, params: {percent: 50, affinities: [song, wind]}}
   - {id: practised_form, name: Practised Form, rarity: uncommon, kind: echo, params: {percent: 25, affinities: []}}
-  - {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: windfall, params: {rolls: 1, affinities: [death, spirit]}}
-  - {id: lucky_pockets, name: Lucky Pockets, rarity: rare, kind: windfall, params: {rolls: 1, affinities: []}}
-  - {id: green_thumb, name: Green Thumb, rarity: uncommon, kind: tradecraft, params: {bonus: 15, works: [gather]}, tags: [growth, life]}
-  - {id: sure_hands, name: Sure Hands, rarity: uncommon, kind: tradecraft, params: {bonus: 10, works: [craft, gather]}}
+  - {id: grave_gleaner, name: Grave Gleaner, rarity: rare, kind: windfall, params: {rolls: 1, affinities: [death, spirit]}, offered: false}
+  - {id: lucky_pockets, name: Lucky Pockets, rarity: rare, kind: innate, params: {purpose: any, words: "turn out to be carrying the small, ordinary thing you need", uses: 1}}
+  - {id: green_thumb, name: Green Thumb, rarity: uncommon, kind: choose_find, params: {picks: 1}, tags: [growth, life]}
+  - {id: sure_hands, name: Sure Hands, rarity: uncommon, kind: no_waste, params: {}}
+  - {id: last_hand, name: Last Hand, rarity: rare, kind: innate, params: {purpose: find, words: "hold an object and see the last person who held it", uses: 1}}
+  - {id: fog_walker, name: Fog Walker, rarity: rare, kind: innate, params: {purpose: cross, words: "call a fog thick enough to walk through unseen", uses: 1}, tags: [wind, storm, tide]}
+  - {id: a_known_face, name: A Known Face, rarity: rare, kind: innate, params: {purpose: open, words: "wear the face of someone you have met, long enough to be let in", uses: 1}, tags: [mind, shadow]}
+  - {id: leaning_flame, name: Leaning Flame, rarity: rare, kind: innate, params: {purpose: find, words: "light a flame that leans toward something lost", uses: 1}, tags: [flame, light]}
+  - {id: homeward, name: Homeward, rarity: uncommon, kind: innate, params: {purpose: find, words: "know which way a place you have been lies, however lost you are", uses: 1}}
+  - {id: broken_bread, name: Broken Bread, rarity: uncommon, kind: innate, params: {purpose: persuade, words: "share food with someone and put them at ease", uses: 1}}
+  - {id: nobody_in_particular, name: Nobody in Particular, rarity: rare, kind: innate, params: {purpose: cross, words: "walk past people as someone nobody will remember", uses: 1}}
+  - {id: green_door, name: Green Door, rarity: rare, kind: innate, params: {purpose: cross, words: "ask a hedge, a thicket or a wood to let you through", uses: 1}, tags: [growth, beast]}
+  - {id: heard_it_sung, name: Heard It Sung, rarity: rare, kind: innate, params: {purpose: find, words: "hum to a place and hear the last loud thing that happened there", uses: 1}, tags: [song, spirit]}
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
@@ -89,3 +104,7 @@ growth:
   echo: [{tiers: [2, 4, 6], add: {percent: 5}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
   windfall: [{tiers: [3, 5, 7], add: {rolls: 1}}]
   tradecraft: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
+  refund: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
+  cure: [{tiers: [2, 4, 6], add: {days: -1}}, {tiers: [3, 5, 7], add: {check_bonus: 5}}]
+  choose_find: [{tiers: [4], add: {picks: 1}}, {tiers: [2, 3, 5, 6, 7], add: {check_bonus: 5}}]
+  no_waste: [{tiers: [2, 3, 4, 5, 6, 7], add: {check_bonus: 5}}]
