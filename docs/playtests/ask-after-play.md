@@ -1,0 +1,27 @@
+# Questions for after the owner has played (milestones MF and MP)
+
+The 11 new features (MF, D-161) were built with some first guesses that only real play can judge. The owner's playtests are on hold, so nothing here is asked yet. Send them as `questions` rounds on the form inbox once the owner has played two sittings; ask only about features they met.
+
+Each line names the guess and its home, which holds the reasons and wins if the two differ. Hidden titles, job and rift pieces, and companion stories stay hidden: ask about pace and size, never by name. Delete a line when its answer is in DECISIONS.
+
+## Ask the owner
+
+- **S1 titles** (D-163): do titles turn up often enough? The target is one every two or three sessions. A rare one gives +4 to a stat or +10 to a kind of check.
+- **S2 where you left off** (D-164): is a 4 hour break the right moment for the card?
+- **S3 bestiary** (D-165): Mastered takes 10 points, and only two successful studies count for each creature.
+- **S4 jobs and small rifts** (D-166): 3 failed checks lose a job; small rifts stop at Tier 2 (no Tier 3 foes are written, G-47); closing one does not count for older story gates.
+- **S5 people who remember** (D-167): the size of each deed; at least 7 days between unasked visits; three deeds shown before the rest fold.
+- **S6 companion** (D-170, D-181, D-184): the first story step after 10 turns together, then 15 turns between steps, the last hidden step only when they are Trusted; 5 more for a deed that touches what they care about; first word of a written person at turn 20, then 40 turns between.
+- **S7 grudges** (D-171): heard of 3 days ahead; the foe loses the trail after 10 days; one try at a peaceful way out each time; a fight that ends in the story counts as peace unless the foe got away.
+- **S8 home** (D-176, `docs/specs/home.md` "Risks"): do rooms at 70 to 90 sp feel dear for what they give? Is losing half on a sale too much if play moves between regions? The two capitals and the largest port cost double.
+- **S9 vows** (D-177, `world/data/vows.yaml`): how much each size of vow asks for; a rule is tried only in a hard fight; one vow settled by rolls for each level. MF2.S3 (finish a vow early) may change these first.
+- **S10 weeks** (D-178, `world/data/weeks.yaml`): a week cut short keeps its whole XP and full rest; training outside a week is at most 3 days a turn; the pay and bonus sizes.
+- **S11 past characters** (D-179 (7)): word of them from turn 10; Level 5 before they leave a lesson or keepsake; their vows shown as a count, not in words.
+- **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight? This also decides whether the other 16 affinities get theirs.
+
+## Check in the saves, not with the owner
+
+- How often the narrator calls `remember_deed` and `introduce_npc` (S5).
+- How well it matches a typed vow to a kind of proof (S9), tells a week (S10), and brings in a companion's story step (S6).
+- Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
+- How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).
