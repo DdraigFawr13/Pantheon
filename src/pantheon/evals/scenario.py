@@ -14,6 +14,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from pantheon.engine.state import GameState, apply_event
+from pantheon.world.schemas import WrittenPerson
 from pantheon.world.yamlio import read_yaml
 
 # Characters a shell reads inside double quotes.
@@ -85,6 +86,7 @@ class Scenario(_Strict):
     choose: tuple[tuple[str, str], ...] = ()  # `session choose` steps; "first" takes the first offer.
     setup: tuple[ToolStep, ...] = ()  # Tool calls applied at turn 0.
     given: tuple[Given, ...] = ()  # Events folded in at turn 0, after `setup`.
+    people: tuple[WrittenPerson, ...] = ()  # Made up, in place of canon's, which are kept from the owner.
     opening: bool = False  # Turn 1 is the game's own opening, and the lines start at turn 2.
     lines: tuple[str, ...] = Field(min_length=1)
     expect: tuple[Expect, ...] = ()

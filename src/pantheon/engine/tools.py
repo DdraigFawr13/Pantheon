@@ -2605,7 +2605,7 @@ def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int,
 
 
 def _refund(sim: Simulation, skill: Skill, pool: str | None, cost: int, outcome: Outcome) -> str | None:
-    """A `refund` Talent (D-192): a failed skill of its affinity gives back what its pool paid."""
+    """A `refund` Talent (D-197): a failed skill of its affinity gives back what its pool paid."""
     state, data = sim.state, sim.rules.data
     if outcome is not Outcome.FAILURE or not cost or pool not in ("mana", "stamina"):
         return None
@@ -2875,7 +2875,7 @@ def _woven(data: GameData, args: Cast) -> tuple[tuple[str, int], ...]:
 
 
 def _talent_cure(sim: Simulation, skill: Skill, outcome: Outcome) -> dict[str, Any]:
-    """A `cure` Talent (D-192): a clean Mend outside a fight also lifts the oldest Injury, once in a while."""
+    """A `cure` Talent (D-197): a clean Mend outside a fight also lifts the oldest Injury, once in a while."""
     if outcome not in magic.CLEAN or not talents.cure_ready(sim.state, sim.rules.data):
         return {}
     name = talents.label(sim.state, sim.rules.data)

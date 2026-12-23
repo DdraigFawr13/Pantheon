@@ -402,3 +402,31 @@ def test_d191_each_new_run_gets_its_own_empty_form() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
     assert "delete box.dataset.ready" in html[html.index("function clearCreate()") :].split("\n", 1)[0]
     assert 'clearCreate(); $("tabs").hidden = false;' in _page_function(html, "render")
+
+
+def test_d192_a_run_is_deleted_after_one_question_and_never_the_one_being_played() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    rows = html[
+        html.index("runNames().forEach((name) => {") : html.index(
+            'const form = el("form"); form.autocomplete'
+        )
+    ]
+    here, delete = rows.index("if (here) { box.append(b); return; }"), rows.index('"Delete", "del"')
+    assert here < delete  # The run being played returns before the button is made.
+    assert "doomed = name;" in rows and "moveSave(" not in rows  # The first tap only asks.
+    ask = html[html.index("function askDelete(") : html.index("function renderGone(")]
+    assert 'runButton("Yes, delete", "yes", () => moveSave(name, false)' in ask
+    skill = (TABLE_PAGE.parents[2] / ".claude" / "skills" / "play" / "SKILL.md").read_text(encoding="utf-8")
+    for message in ("Pantheon delete run: ", "Pantheon bring back run: "):
+        assert f"`{message}${{name}}`" in html and f"**`{message}<name>`**" in skill
+
+
+def test_d192_the_new_list_ends_the_wait_even_after_a_reload() -> None:
+    """No turn passes, so the screen's version never moves: without this the page would stay locked."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    listener = html.index('db.doc("game/runs").onSnapshot(')
+    assert "moveDone();" in html[listener : html.index("renderRuns();", listener)]
+    done = html[html.index("function moveDone()") : html.index("function goneNames()")]
+    assert "sentAt = null;" in done and "sessionStorage.removeItem(SENT_KEY)" in done
+    restore = html[html.index("function restoreSent(s)") : html.index("function render() {")]
+    assert restore.index("sentAt = kept.version") < restore.index("moveDone();")

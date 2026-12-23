@@ -1,4 +1,4 @@
-"""D-192 (docs/specs/talents-rework.md): an offer whose Talents all work, and Talents that do something."""
+"""D-197 (docs/specs/talents-rework.md): an offer whose Talents all work, and Talents that do something."""
 
 from typing import Any
 
@@ -63,7 +63,7 @@ def _check_offer(sim: Simulation) -> None:
         assert talent_draw.works(DATA, t, skills), t.id
 
 
-def test_d192_every_offer_has_one_for_fights_one_for_outside_and_all_three_work() -> None:
+def test_d197_every_offer_has_one_for_fights_one_for_outside_and_all_three_work() -> None:
     for seed in range(1, 61):
         sim = made(seed)
         talents.ensure_talent_offer(sim)
@@ -75,7 +75,7 @@ def test_d192_every_offer_has_one_for_fights_one_for_outside_and_all_three_work(
         _check_offer(sim)
 
 
-def test_d192_works_reads_skill_forms_not_only_affinities() -> None:
+def test_d197_works_reads_skill_forms_not_only_affinities() -> None:
     """The measured fault: a Bolt Talent offered to someone with no Bolt."""
     skills = {s.id: s for s in DATA.skills}
     bolt = next(s for s in DATA.skills if s.form == "bolt" and s.affinity == "flame")
@@ -87,7 +87,7 @@ def test_d192_works_reads_skill_forms_not_only_affinities() -> None:
     assert not talent_draw.works(DATA, CANON["steady_mender"], [bolt])
 
 
-def test_d192_an_unpicked_offer_from_an_older_draw_is_drawn_again_once() -> None:
+def test_d197_an_unpicked_offer_from_an_older_draw_is_drawn_again_once() -> None:
     sim = made(4)
     sim.emit("talent_offered", {"options": ["watchful_step", "second_wind", "steady_mender"]})
     assert talents.stale(sim.state) and talents.due(sim.state)
@@ -101,7 +101,7 @@ def test_d192_an_unpicked_offer_from_an_older_draw_is_drawn_again_once() -> None
     assert replay(sim.events) == sim.state
 
 
-def test_d192_a_held_talent_no_longer_offered_still_works() -> None:
+def test_d197_a_held_talent_no_longer_offered_still_works() -> None:
     retired = [t.id for t in CANON.values() if not t.offered]
     assert "far_eye" in retired
     assert not {t.id for t in talent_draw.eligible(made(5).state, DATA)} & set(retired)
@@ -109,7 +109,7 @@ def test_d192_a_held_talent_no_longer_offered_still_works() -> None:
     assert talents.kind(sim.state, DATA) == CANON["far_eye"].kind
 
 
-def test_d192_the_same_seed_draws_the_same_offer() -> None:
+def test_d197_the_same_seed_draws_the_same_offer() -> None:
     assert made(9).state.talent_offers == made(9).state.talent_offers
 
 
@@ -123,7 +123,7 @@ def _water(form: str) -> str:
 
 
 @pytest.mark.parametrize(("outcome", "back"), [(Outcome.FAILURE, True), (Outcome.SUCCESS_AT_COST, False)])
-def test_d192_a_failed_water_skill_gives_its_cost_back(force: Any, outcome: Outcome, back: bool) -> None:
+def test_d197_a_failed_water_skill_gives_its_cost_back(force: Any, outcome: Outcome, back: bool) -> None:
     bolt = _water("bolt")
     sim = _holding("tide_thrift", bolt)
     fight(sim, "strike", "strike")
@@ -139,7 +139,7 @@ def test_d192_a_failed_water_skill_gives_its_cost_back(force: Any, outcome: Outc
     assert replay(sim.events) == sim.state
 
 
-def test_d192_a_refund_is_for_its_own_affinity_only(force: Any) -> None:
+def test_d197_a_refund_is_for_its_own_affinity_only(force: Any) -> None:
     bolt = next(s.id for s in DATA.skills if s.affinity == "flame" and s.form == "bolt" and s.pool == "mana")
     sim = _holding("tide_thrift", bolt)
     fight(sim, "strike", "strike")
@@ -160,7 +160,7 @@ MEND = next(s.id for s in DATA.skills if s.form == "mend" and s.tier <= 1 and s.
 HURT = {"stat": "agility", "amount": 5, "reason": "a fall"}
 
 
-def test_d192_a_clean_mend_cures_an_injury_once_a_week_even_at_full_hp(force: Any) -> None:
+def test_d197_a_clean_mend_cures_an_injury_once_a_week_even_at_full_hp(force: Any) -> None:
     force(Outcome.SUCCESS)
     sim = _holding("steady_mender", MEND)
     refused = _mend(sim)
@@ -178,7 +178,7 @@ def test_d192_a_clean_mend_cures_an_injury_once_a_week_even_at_full_hp(force: An
     assert replay(sim.events) == sim.state
 
 
-def test_d192_a_mend_that_is_not_clean_cures_nothing(force: Any) -> None:
+def test_d197_a_mend_that_is_not_clean_cures_nothing(force: Any) -> None:
     force(Outcome.SUCCESS_AT_COST)
     sim = _holding("steady_mender", MEND)
     sim.emit("injury_gained", HURT)
@@ -189,7 +189,7 @@ def test_d192_a_mend_that_is_not_clean_cures_nothing(force: Any) -> None:
 # Work -------------------------------------------------------------------------------------------------------
 
 
-def test_d192_green_thumb_chooses_a_find_and_others_may_not(force: Any) -> None:
+def test_d197_green_thumb_chooses_a_find_and_others_may_not(force: Any) -> None:
     force(Outcome.SUCCESS)
     sim = _holding("green_thumb")
     assert _trade_view(sim.state, DATA)["trade"]["finds"] == ["healing_herbs", "glowcap"]
@@ -205,7 +205,7 @@ def test_d192_green_thumb_chooses_a_find_and_others_may_not(force: Any) -> None:
     assert not apply_tool(other, "gather", {"reason": "herbs", "want": ["glowcap"]}).accepted
 
 
-def test_d192_green_thumb_is_not_offered_to_a_trade_that_does_not_gather() -> None:
+def test_d197_green_thumb_is_not_offered_to_a_trade_that_does_not_gather() -> None:
     sim = made(3)
     sim.state.affinities = {"growth": 1}
     for trade, offered in (("herbalist", True), ("smith", False)):
@@ -214,7 +214,7 @@ def test_d192_green_thumb_is_not_offered_to_a_trade_that_does_not_gather() -> No
 
 
 @pytest.mark.parametrize(("talent", "lost", "finds"), [("sure_hands", 0, 1), ("light_feet", 1, 0)])
-def test_d192_sure_hands_wastes_nothing(force: Any, talent: str, lost: int, finds: int) -> None:
+def test_d197_sure_hands_wastes_nothing(force: Any, talent: str, lost: int, finds: int) -> None:
     force(Outcome.FAILURE)
     sim = _holding(talent)
     assert apply_tool(sim, "gather", {"reason": "herbs"}).accepted
@@ -232,7 +232,7 @@ def test_d192_sure_hands_wastes_nothing(force: Any, talent: str, lost: int, find
 # Gifts ------------------------------------------------------------------------------------------------------
 
 
-def test_d192_lucky_pockets_serves_open_find_or_cross_and_nothing_else() -> None:
+def test_d197_lucky_pockets_serves_open_find_or_cross_and_nothing_else() -> None:
     for purpose in ("open", "find", "cross"):
         sim = _holding("lucky_pockets")
         args = {"skill": "gift", "purpose": purpose, "target": "the gate", "stat": "agility"}
@@ -247,13 +247,13 @@ def test_d192_lucky_pockets_serves_open_find_or_cross_and_nothing_else() -> None
     assert not refused.accepted and "open, find or cross" in refused.reason
 
 
-def test_d192_no_offered_talent_is_only_a_number() -> None:
+def test_d197_no_offered_talent_is_only_a_number() -> None:
     """Morgan, 2026-12-23: "not just straight numbers all the time". The kinds that only add or discount."""
     plain = {"discount", "purpose_bonus", "wounded_power", "study_bonus", "tradecraft"}
     assert {t.id for t in CANON.values() if t.offered and t.kind in plain} == set()
 
 
-def test_d192_every_new_kind_reads_and_grows() -> None:
+def test_d197_every_new_kind_reads_and_grows() -> None:
     for kind in ("refund", "cure", "choose_find", "no_waste"):
         chosen: Talent = next(t for t in CANON.values() if t.kind == kind)
         assert talents.rule(kind, chosen.params)

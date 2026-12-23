@@ -110,7 +110,7 @@ def gathering_for(state: GameState, data: GameData) -> tuple[Gathering, Trade]:
 
 
 def check_wanted(state: GameState, data: GameData, gathering: Gathering, wanted: list[str]) -> None:
-    """Green Thumb's named finds (D-192), refused before anything rolls. They may be above the profession's
+    """Green Thumb's named finds (D-197), refused before anything rolls. They may be above the profession's
     level: two trades have a single find open at level 1, and choosing from one would be no choice."""
     if len(wanted) > (most := talents.finds_chosen(state, data)):
         raise Rejected(f"the character chooses {most or 'none'} of what they gather")
@@ -124,7 +124,7 @@ def finish_gather(
     sim: Simulation, gathering: Gathering, outcome: Outcome, reason: str, wanted: list[str] | None = None
 ) -> dict[str, Any]:
     """Draw the finds the outcome allows from the finds open at this profession level. `wanted` finds take
-    the place of the first drawn (Green Thumb, D-192)."""
+    the place of the first drawn (Green Thumb, D-197)."""
     state, terms = sim.state, sim.rules.data.rewards.profession
     open_finds = [f for f in gathering.finds if f.level <= state.profession_level]
     count = terms.gather_yield.get(outcome.value, 0)
@@ -132,7 +132,7 @@ def finish_gather(
     if count and perk is not None:
         count += perk.gather_extra
     if not count and talents.no_waste(state, sim.rules.data):
-        count = 1  # Sure Hands: a failed gathering still brings one thing home (D-192).
+        count = 1  # Sure Hands: a failed gathering still brings one thing home (D-197).
     total = sum(f.weight for f in open_finds)
     found: list[str] = []
     for _ in range(count):

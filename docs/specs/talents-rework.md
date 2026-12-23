@@ -1,6 +1,6 @@
 # Talents that do something (MT)
 
-- **Status:** Approved (owner, 2026-12-23: round `questions-talents-3` on the form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Decision: D-192. Builds on `docs/specs/talent-kinds.md` (D-079) and D-153, D-156.
+- **Status:** Approved (owner, 2026-12-23: round `questions-talents-3` on the form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Decision: D-197. Builds on `docs/specs/talent-kinds.md` (D-079) and D-153, D-156.
 - **Problem (owner's words, 2026-12-23):** "make talents more interesting and not just straight numbers all the time".
 - **Measured before:** over 4,200 simulated affinity characters, 57 % of offers held a Talent that no held or pickable skill sets off, and 58 % held one that only adds a number (17 of 52 Talents).
 

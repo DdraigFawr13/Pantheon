@@ -94,9 +94,9 @@ function bashAllowed(command) {
   const spoken = w.some((x, n) => x === "session" && (w[n + 1] === "begin" || w[n + 1] === "create"));
   if (!spoken && /secret|sealed/i.test(command)) return false;
   if (w[0] === "scripts/saves.sh") {
-    // `pull` and `push` may name a run (D-149); `list` takes nothing.
+    // `pull` and `push` may name a run (D-149), `delete` and `restore` must (D-192); `list` takes nothing.
     if (w.length === 2) return ["pull", "push", "list"].includes(w[1]);
-    return w.length === 4 && (w[1] === "pull" || w[1] === "push") && w[2] === "--run" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(w[3]);
+    return w.length === 4 && ["pull", "push", "delete", "restore"].includes(w[1]) && w[2] === "--run" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(w[3]);
   }
   let i = w[0] === "uv" && w[1] === "run" ? 2 : -1;
   if (i < 0) return false;
@@ -130,7 +130,7 @@ function verdict(event) {
   if (HARMLESS.has(tool)) return null;
   switch (tool) {
     case "Bash":
-      return bashAllowed(input.command || "") ? null : "During play, Bash runs only `uv run pantheon session <step>` and `scripts/saves.sh pull|push [--run <name>]|list`.";
+      return bashAllowed(input.command || "") ? null : "During play, Bash runs only `uv run pantheon session <step>` and `scripts/saves.sh pull|push [--run <name>]|delete|restore --run <name>|list`.";
     case "Read": {
       if (input.file_path && savedOutput(input.file_path)) return null;
       const rel = inside(input.file_path);

@@ -1308,7 +1308,7 @@ def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Pa
             assert main([*base, "choose", "skill", offers[0][0]]) == 0
     with Database.open(
         db_path
-    ) as db:  # One that works outside fights, so the fight's prices are plain (D-192).
+    ) as db:  # One that works outside fights, so the fight's prices are plain (D-197).
         offers = db.load_state(db.latest_timeline() or "").talent_offers
     talent = next(o for o in offers if (t := WORLD.data.talent_of(o)) is not None and t.kind in OUTSIDE_KINDS)
     assert main([*base, "choose", "talent", talent]) == 0

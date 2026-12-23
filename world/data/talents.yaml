@@ -1,6 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
 # One per character, picked from three the engine offers: one for fights, one for outside them, one of either sort,
-# each as likely as any other of its slot, and each works with something the character holds or can pick (D-192).
+# each as likely as any other of its slot, and each works with something the character holds or can pick (D-197).
 # Tags decide which affinities a Talent fits. Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.
 # Kinds (A4): discount {target, percent}, extra_target {forms, count}, lingering {exchanges},
@@ -16,7 +16,7 @@
 # affinities} (after a clean skill, the next of its form costs percent less, rounded down, never below 1),
 # windfall {rolls, affinities} (extra loot rolls after a won fight; tied: one of its skills felled a foe),
 # tradecraft {bonus, works} (+bonus on the profession's craft and/or gather checks).
-# Batch 4 (docs/specs/talents-rework.md, D-192): the plain-number Talents get rules that do something, and more
+# Batch 4 (docs/specs/talents-rework.md, D-197): the plain-number Talents get rules that do something, and more
 # join. refund {target} (a failed skill of that affinity gives its cost back), cure {days} (a clean Mend outside
 # fights also lifts an Injury, once in that many days), choose_find {picks} (the player names that many of a
 # gathering's finds), no_waste {} (a failed craft keeps its materials, a failed gathering finds one thing).

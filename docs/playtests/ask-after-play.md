@@ -18,7 +18,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **S10 weeks** (D-178, `world/data/weeks.yaml`): a week cut short keeps its whole XP and full rest; training outside a week is at most 3 days a turn; the pay and bonus sizes.
 - **S11 past characters** (D-179 (7)): word of them from turn 10; Level 5 before they leave a lesson or keepsake; their vows shown as a count, not in words.
 - **MF2.S2 settling a foe** (D-189): is one passed roll for each hit too slow for talk? Is half pay right for a grudge talked round? Does it feel right that a settled fight earns no title for a victory?
-- **MT Talents** (D-192): do gifts used once a day come up often enough outside fights? Which held Talent never got used?
+- **MT Talents** (D-197): do gifts used once a day come up often enough outside fights? Which held Talent never got used?
 - **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight? This also decides whether the other 16 affinities get theirs.
 
 ## Check in the saves, not with the owner

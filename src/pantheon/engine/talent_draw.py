@@ -1,4 +1,4 @@
-"""Which Talents an offer may hold, and the draw itself (docs/specs/talents-rework.md, D-192).
+"""Which Talents an offer may hold, and the draw itself (docs/specs/talents-rework.md, D-197).
 
 An offer is three Talents: one that works in fights, one that works outside them, and one of either sort. Each
 must work with something the character holds or can pick now, so no offer holds a Talent that does nothing.

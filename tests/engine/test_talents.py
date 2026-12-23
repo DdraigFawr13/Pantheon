@@ -44,7 +44,7 @@ DEEP_THRIFT = Talent.model_validate(
     }
 )
 assert DATA.talents is not None
-# The plain-number Talents D-192 reworked, as they were: their kinds stay, and so do the kinds' tests.
+# The plain-number Talents D-197 reworked, as they were: their kinds stay, and so do the kinds' tests.
 PLAIN = {
     row["id"]: Talent.model_validate(row)
     for row in yaml.safe_load(Path(__file__).with_name("plain_talents.yaml").read_text(encoding="utf-8"))

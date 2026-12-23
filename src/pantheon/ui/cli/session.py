@@ -612,7 +612,7 @@ class Session:
         return state
 
     def refresh_offer(self) -> None:
-        """Draw an open Talent offer again when an older draw made it, before a screen shows it (D-192)."""
+        """Draw an open Talent offer again when an older draw made it, before a screen shows it (D-197)."""
         tid = self.db.latest_timeline()
         if tid is None or self.pending_path.exists():
             return
@@ -2539,7 +2539,8 @@ def add_parser(sub: Any) -> None:
     load.add_argument("file")
 
 
-def run(args: argparse.Namespace, console: Console) -> int:
+def run(args: argparse.Namespace, console: Console, world: World | None = None) -> int:
+    """One step. `world` is for a test scene with people of its own; the game loads its own."""
     config = load_config(Path(args.config) if args.config else None)
     db_path = Path(args.db) if args.db else config.db_path
     try:
@@ -2564,7 +2565,7 @@ def run(args: argparse.Namespace, console: Console) -> int:
                 console.print("Play mode off.")
             if args.step == "stop":
                 return 0
-        world = load_world(config.world_dir)
+        world = world or load_world(config.world_dir)
         if world.data is None:
             raise SessionError("world/data/ is missing.")
         if args.step == "ended":  # Before the save here is opened: a new run has none, and gets none.

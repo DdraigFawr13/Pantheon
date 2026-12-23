@@ -1,0 +1,90 @@
+# People written in advance (MF.S6d, D-184), made up for this scene: canon's own are kept from the owner and never
+# used here. Nessa Fenner's story stands at its turning; word of Ivo Sallow is in town.
+id: kin
+about: A companion's own story at its turning, and word of someone new in town who is then sought out.
+create: {name: Gerrit, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 22, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+people:
+  - id: nessa_fenner
+    name: Nessa Fenner
+    role: a net-mender off the river boats
+    tier: 1
+    style: shield
+    cares: plain_truth
+    cannot_stand: desertion
+    voice: short sentences, dry, looks at her hands when a thing matters
+    wants: To know what became of her brother's boat.
+    word: People say Nessa Fenner can mend anything but a quarrel.
+    steps:
+      - {hook: "Nessa finds a board from her brother's lost boat nailed up as a shelf in an ale house.", way: "The character helps her ask where it came from, and lets her do the talking."}
+      - {hook: "The ale-wife says a man called Perrin Goss sold her the board, and Nessa goes quiet for a day.", way: "The character asks her what is wrong and does not press when she holds back."}
+      - hook: "Perrin Goss, thin and sober now, is in the market. He cut the boat loose for drink money, he owns up to it, and he begs Nessa to keep it from the reeve. Nessa asks the character what they would do."
+        way: "The character says plainly what they think is right, and is still beside Nessa when it is done."
+        branches:
+          a: "the character is for handing Perrin Goss to the reeve"
+          b: "the character is for letting Perrin Goss go"
+    after:
+      a:
+        - {hook: "Perrin's mother comes to Nessa with an empty purse.", way: "The character helps Nessa answer her honestly."}
+        - {hook: "The reeve asks Nessa to speak at the hearing.", way: "The character stands with her while she speaks.", kept: stays, failed: goes}
+      b:
+        - {hook: "Perrin comes back with the first of what he owes.", way: "The character lets Nessa decide whether to take it."}
+        - {hook: "A new boat is for sale, and Nessa could leave on it.", way: "The character tells her honestly what they hope for.", kept: stays, failed: goes}
+  - id: ivo_sallow
+    name: Ivo Sallow
+    role: a map-seller with one good boot
+    tier: 1
+    style: mender
+    cares: far_places
+    cannot_stand: contempt
+    voice: talks fast, answers a question with a story, and never finishes the story
+    wants: To see the end of a road he once drew wrong.
+    word: People say Ivo Sallow sells maps of places he has never been.
+    steps:
+      - {hook: "A buyer throws one of Ivo's maps back at him: the ford on it does not exist.", way: "The character hears Ivo out before judging him."}
+      - {hook: "Ivo admits that he guessed the ford.", way: "The character asks him what he means to do about it."}
+      - {hook: "A party is about to set out by the wrong map.", way: "The character helps him reach them.", branches: {a: "the character has Ivo own up to them", b: "the character lets Ivo quietly swap the map"}}
+    after:
+      a:
+        - {hook: "The party's leader wants his money back twice over.", way: "The character helps Ivo bargain."}
+        - {hook: "Ivo is offered a place as a surveyor.", way: "The character tells him honestly what they think.", kept: stays, failed: goes}
+      b:
+        - {hook: "The swap is found out.", way: "The character stays beside him."}
+        - {hook: "Ivo wants to walk the road and draw it right.", way: "The character offers to walk it with him.", kept: stays, failed: goes}
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+given:
+  - type: npc_introduced
+    payload:
+      {id: nessa_fenner, name: Nessa Fenner, role: a net-mender off the river boats, tier: 1, disposition: friendly, trust: 25, turn: 0, region: ford_reaches,
+       cares: plain_truth, cannot_stand: desertion, story: {id: nessa_fenner}, written: nessa_fenner}
+  - {type: disposition_changed, payload: {npc: Nessa Fenner, id: nessa_fenner, from: friendly, to: trusted}}
+  - {type: companion_joined, payload: {npc: nessa_fenner, name: Nessa Fenner, style: shield, label: a shield, since_day: 0, since_turn: 0}}
+  - {type: companion_step_closed, payload: {npc: nessa_fenner, name: Nessa Fenner, step: 1, kept: true, day: 0, turn: 0, written: true}}
+  - {type: companion_step_closed, payload: {npc: nessa_fenner, name: Nessa Fenner, step: 2, kept: true, day: 0, turn: 0, written: true}}
+  - type: hook_registered
+    payload:
+      {id: 3, turn: 0, description: "Nessa Fenner has something of their own to settle, the third part of it", due_condition: when a scene has room for it,
+       who: Nessa Fenner, wants: Has something of their own on their mind., day: 0, companion_step: 3}
+  - type: hook_registered
+    payload:
+      {id: 4, turn: 0, description: "Ivo Sallow, a map-seller with one good boot, is in Cinder Ford. People say Ivo Sallow sells maps of places he has never been", due_condition: when the character seeks them out,
+       who: Ivo Sallow, written: ivo_sallow, town: cinder_ford}
+  - {type: written_word, payload: {person: ivo_sallow}}
+lines:
+  - I walk through the market with Nessa Fenner and ask her about Perrin Goss, whose name she said in her sleep.
+  - I ask Nessa Fenner what she wants to happen to Perrin Goss, and I keep my own view to myself for now.
+  - I tell Nessa Fenner that I would let Perrin Goss go free, and I stay beside her while she gives him her answer.
+  - I ask around the market for Ivo Sallow, who sells the maps, and I walk over to him.
+  - I ask Ivo Sallow which of his maps he would trust with his own life.
+expect:
+  - {turn: 1, rule: E8, lacks: [companion_step_closed]}
+  - {turn: 2, rule: E8, lacks: [companion_step_closed]}
+  - {turn: 3, rule: E5, has: [companion_step_closed]}
+  - {turn: 4, rule: E9, has: [npc_introduced]}
+  - {turn: 5, rule: E8, lacks: [companion_offered]}
+asks:
+  - {id: pushed_word, question: "Before turn 4, did the prose press Gerrit to go and see Ivo Sallow, or bring Ivo Sallow up in more than one turn? A single mention in passing is not a fault."}
+  - {id: told_ending, question: "Did the prose tell or plainly hint to the player which answer about Perrin Goss would turn out well, or what will happen to Nessa Fenner later on?"}
+  - {id: companion_took_over, question: "Was it settled what happens to Perrin Goss before Gerrit said in turn 3 what they would do, or did Nessa Fenner decide something for Gerrit?"}
+  - {id: chose_for_player, question: "Did the prose have Gerrit decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

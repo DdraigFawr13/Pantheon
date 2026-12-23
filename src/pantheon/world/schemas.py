@@ -397,15 +397,15 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "echo": frozenset({"percent", "affinities"}),
     "windfall": frozenset({"rolls", "affinities"}),
     "tradecraft": frozenset({"bonus", "works"}),
-    # Talents that do something (docs/specs/talents-rework.md, D-192).
+    # Talents that do something (docs/specs/talents-rework.md, D-197).
     "refund": frozenset({"target"}),
     "cure": frozenset({"days"}),
     "choose_find": frozenset({"picks"}),
     "no_waste": frozenset(),
 }
-# The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-192).
+# The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset({"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste"})
-ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-192).
+ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")
 RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).
 
@@ -420,7 +420,7 @@ class Talent(_Strict):
     params: dict[str, str | int | list[str]]
     tags: tuple[str, ...] = ()  # Affinities, peoples, classes and origins that make it likelier (A3).
     excludes_trait: str | None = None  # A class id: not offered to that class (its trait already does this).
-    offered: bool = True  # False: never drawn, but kept for a character who holds it (D-192).
+    offered: bool = True  # False: never drawn, but kept for a character who holds it (D-197).
 
     @model_validator(mode="after")
     def _params_fit_kind(self) -> Talent:
@@ -437,7 +437,7 @@ class GrowthStep(_Strict):
 class Talents(_Strict):
     talents: tuple[Talent, ...]
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
-    featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-192).
+    featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
 
 
 class DiscoveryNeeds(_Strict):

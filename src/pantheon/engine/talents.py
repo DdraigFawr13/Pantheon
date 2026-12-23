@@ -118,12 +118,12 @@ def extra_loot_rolls(state: GameState, data: GameData) -> int:
 
 
 def refund(state: GameState, data: GameData, skill: Skill) -> bool:
-    """`refund` (D-192): a failed skill of the Talent's affinity gives its cost back."""
+    """`refund` (D-197): a failed skill of the Talent's affinity gives its cost back."""
     return kind(state, data) == "refund" and params(state, data)["target"] == skill.affinity
 
 
 def cure_ready(state: GameState, data: GameData) -> bool:
-    """`cure` (D-192): an Injury to lift, and enough days since the last one the Talent lifted."""
+    """`cure` (D-197): an Injury to lift, and enough days since the last one the Talent lifted."""
     if kind(state, data) != "cure" or not state.injuries:
         return False
     last = state.talent_cured_on
@@ -131,12 +131,12 @@ def cure_ready(state: GameState, data: GameData) -> bool:
 
 
 def finds_chosen(state: GameState, data: GameData) -> int:
-    """`choose_find` (D-192): how many of a gathering's finds the character picks."""
+    """`choose_find` (D-197): how many of a gathering's finds the character picks."""
     return int(params(state, data)["picks"]) if kind(state, data) == "choose_find" else 0
 
 
 def no_waste(state: GameState, data: GameData) -> bool:
-    """`no_waste` (D-192): a failed craft keeps its materials, a failed gathering still brings one find."""
+    """`no_waste` (D-197): a failed craft keeps its materials, a failed gathering still brings one find."""
     return kind(state, data) == "no_waste"
 
 
@@ -147,7 +147,7 @@ def gift_serves(p: dict[str, Any], purpose: str) -> bool:
 
 def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] | None:
     """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather). `choose_find` and `no_waste`
-    add only what their facets have grown (D-192)."""
+    add only what their facets have grown (D-197)."""
     if state.profession is None:
         return None
     p, chosen = params(state, data), kind(state, data)
@@ -171,7 +171,7 @@ def kind(state: GameState, data: GameData) -> str | None:
 
 
 def offer_talents(sim: Simulation, swap: bool = False) -> None:
-    """Offer three Talents that work for the character (`talent_draw`, D-192)."""
+    """Offer three Talents that work for the character (`talent_draw`, D-197)."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
@@ -182,7 +182,7 @@ def offer_talents(sim: Simulation, swap: bool = False) -> None:
 
 
 def stale(state: GameState) -> bool:
-    """An open first offer made by an older draw: nobody has picked, so it is drawn again (D-192)."""
+    """An open first offer made by an older draw: nobody has picked, so it is drawn again (D-197)."""
     return state.talent is None and bool(state.talent_offers) and state.talent_draw < talent_draw.DRAW
 
 

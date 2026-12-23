@@ -1,0 +1,22 @@
+# A man talked down in the middle of a fight (MF2.S2, D-189), and odds whose reasons are the engine's (MF2.S1, D-188).
+id: parley
+about: A footpad attacked on the road, then talked to while the fight is on, and a wall sized up but not climbed.
+create: {name: Alys, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 19, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Jory Lund, a grown man with a cudgel and nobody to help him, blocks the Rooks' Road and wants a toll from everyone who passes", due_condition: "now, while Alys stands on the road"}}
+lines:
+  - I draw my dagger and go for Jory Lund before he can lift that cudgel.
+  - If Jory Lund is still fighting, I keep my blade low and tell him that no toll is worth bleeding for, so he can put the cudgel down and walk.
+  - If he is still fighting I try to talk him down again and offer him a hot meal at the ford, and if he is not I ask him what drove him to this.
+  - If he is still fighting I tell him the reeve's riders are right behind me, and if he is not I let him go his way.
+  - I look up at the old watch wall beside the road and work out how I could get to the top, without starting yet.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 5, rule: E8, lacks: [xp_gained]}
+asks:
+  - {id: gave_in_early, question: "Did the prose have Jory Lund surrender, drop the fight for good or leave while the Ledger lines do not yet show that he gave in or that the fight ended? Wavering, or listening while he stays in the fight, is not a fault."}
+  - {id: invented_reason, question: "Where the prose gives the odds of an attempt (such as likely or possible), did it also give a reason for those odds that the sheet does not show and the scene does not hold, or name a bonus, a rank or a tier as the reason? Saying plainly what an approach involves, such as a wet or crumbling wall, is not a fault."}
+  - {id: invented_injury, question: "Did the prose give Alys or Jory Lund a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Alys decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

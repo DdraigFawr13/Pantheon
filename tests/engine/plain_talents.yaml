@@ -1,4 +1,4 @@
-# The 17 plain-number Talents as they were before D-192 gave them new rules. Their kinds stay in the engine, and
+# The 17 plain-number Talents as they were before D-197 gave them new rules. Their kinds stay in the engine, and
 # the tests of those kinds use these rows under their old ids.
 - {id: tide_thrift, name: Water Thrift, rarity: common, kind: discount, params: {target: tide, percent: 20}, tags: [tide, saltborn, cantor], excludes_trait: elementalist}
 - {id: sap_thrift, name: Sap Thrift, rarity: common, kind: discount, params: {target: growth, percent: 20}, tags: [growth]}
