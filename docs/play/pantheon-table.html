@@ -1266,7 +1266,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         return li;
       }), ""));
     });
-    const aff = card("Affinities");
+    const aff = card("Affinities", s.affinity_room || "");
     const values = s.affinity_values || {};
     const weavable = s.weavable || {};
     aff.append(list(words(s.affinities).map(([a, r]) => {
@@ -1646,8 +1646,22 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
     const second = select("c-second", setup.second_affinities || [["", "Rolled"]]);
     const secondField = field("Second affinity", second);
-    const showSecond = () => { secondField.hidden = !setup.second_affinities || rules.value !== "affinity"; };
-    rules.addEventListener("change", showSecond); showSecond();
+    const rite = setup.rites ? setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint) : null;
+    const wild = () => Boolean(rite) && rules.value === "affinity" && rite.dataset.value === "wild";
+    // A wild rite leaves both affinity choices to the dice: the second's field goes, the innate one says so.
+    const showSecond = () => {
+      if (rite) rite.hidden = rules.value !== "affinity";
+      secondField.hidden = !setup.second_affinities || rules.value !== "affinity" || wild();
+      affField.hidden = affinity.options.length < 2;
+      const rolled = wild() && !affField.hidden, note = affinity.querySelector('[value="wild"]');
+      if (rolled && !note) {
+        const o = el("option", null, "Rolled by the wild rite"); o.value = "wild";
+        affinity.dataset.was = affinity.value; affinity.append(o); affinity.value = "wild";
+      }
+      if (!rolled && note) { note.remove(); affinity.value = affinity.dataset.was; }
+      affinity.disabled = rolled;
+    };
+    rules.addEventListener("change", showSecond); if (rite) rite.addEventListener("click", showSecond);
     const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
     const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
     const past = setup.past ? setPick("c-past", "Someone who came before", [["", "Nobody", "A world where none of your characters ever lived."], ...setup.past.rows], "", setup.past.hint) : "";
@@ -1659,7 +1673,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       affinity.replaceChildren(...p.affinities.map((a) => { const o = el("option", null, cap(a)); o.value = a; return o; }));
       // Random: the engine rolls one of these at creation (questions-coins-1).
       if (p.affinities.length > 1) { const r = el("option", null, "Random"); r.value = "random"; affinity.append(r); }
-      affField.hidden = p.affinities.length < 2;
+      affinity.disabled = false; showSecond();
       originText.textContent = setup.origins.find((o) => o.id === origin.value).text;
     }
     people.addEventListener("change", sync); origin.addEventListener("change", sync);
@@ -1673,17 +1687,17 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       const p = setup.peoples.find((x) => x.id === people.value);
       const parts = [`name=${name.value.trim()}`, `age=${age.value}`, `people=${people.value}`,
         ...(p.stat === "any" ? [`people_stat=${peopleStat.value}`] : []),
-        ...(p.affinities.length > 1 ? [`affinity=${affinity.value}`] : []),
+        ...(p.affinities.length > 1 ? [`affinity=${wild() ? "random" : affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
-        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(second.value ? [`second=${second.value}`] : [])] : []),
+        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(wild() ? ["rite=wild"] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
         `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, secondField, death, violence, past, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, rite || "", secondField, death, violence, past, err, go);
   }
 
   async function start() {

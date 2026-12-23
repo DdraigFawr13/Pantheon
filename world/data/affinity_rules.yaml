@@ -5,7 +5,9 @@ rarity_gate: {common: 10, uncommon: 25, rare: 50}   # Epic and above: not learna
 awake_at: 10
 awake_cap: {base: 2, per_tier: 1}     # tier + 2: 3 at Tier 1
 value_cap_by_tier: [49, 74, 99, 100]  # index = tier - 1; tier 4 and above 100 (rank cap tier + 1, as today)
-rite: {innate: [18, 30], second: [10, 17], hidden_basic: [0, 9], hidden_rare: [0, 4]}
+rite: {innate: [18, 30], second: [10, 17], hidden_basic: [0, 9], hidden_rare: [0, 4],
+       extra: {more_one_in: 4, four_one_in: 4, rare_one_in: 10}}   # one time in N (D-194): more than two wake;
+                                      # then four and not three; and each extra one is rare
 aptitude_percent_per_start_point: 2   # growth x (1 + start x 2 %): start 30 gives x1.6, start 5 x1.1
 growth: {tenths_per_clean_use: 10, daily_cap_tenths: 30}
 shard_points: 10

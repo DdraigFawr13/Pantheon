@@ -142,6 +142,7 @@ from pantheon.ui.cli import past_games, phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     OPENING_INPUT,
+    RITES,
     UNWRITTEN_WARNING,
     create_timeline,
     element_id,
@@ -1413,7 +1414,7 @@ class Session:
             word = match.group(0)
             if word in names:
                 return names[word]
-            if word in STATS or word in data.affinities.basic or word in data.professions.all():
+            if word in STATS or word in data.professions.all():
                 return word.capitalize()
             return word.replace("_", " ") if "_" in word else word
 
@@ -1935,6 +1936,7 @@ class Session:
             "choice_groups": self.choice_groups(state),
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
+            "affinity_room": self.affinity_room(state),
             "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
             "known_weaves": [
                 {**row, "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)}
@@ -2178,6 +2180,12 @@ class Session:
             shown["intent_note"] = "; ".join(notes)
         return shown
 
+    def affinity_room(self, state: GameState) -> str:
+        """The Affinities card's line while every place for an awake affinity is taken (D-194)."""
+        assert self.world.data is not None
+        tier = affinity.room_at(state, self.world.data.affinity_rules) if affinity.on(state) else None
+        return f"No other can wake until Tier {tier}." if tier is not None else ""
+
     def setup_data(self) -> dict[str, Any]:
         """The choices for a new character, for the game page's creation form."""
         assert self.world.data is not None
@@ -2208,6 +2216,10 @@ class Session:
                 ["", "Rolled"],
                 *([a, data.affinities.label(a)] for a in data.affinity_rules.choosable_second),
             ],
+            "rites": {
+                "rows": [list(row) for row in RITES],
+                "hint": "You pick one skill for each affinity that wakes.",
+            },
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
             **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),
@@ -2244,6 +2256,8 @@ class Session:
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
         chosen = ", ".join(data.affinity_rules.choosable_second)
         out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
+        out("  --rite wild: with those rules, three or four affinities wake and the dice pick them all;")
+        out("  leave out --affinity and --second. The usual rite wakes two, and now and then more.")
         came = past_games.form(self.past_found(), data)
         if came is not None:
             out(f"  --past <id>: someone who came before, or nobody. {came['hint']}", highlight=False)
@@ -2278,7 +2292,7 @@ class Session:
             affinities = innate_affinity_options(blank, args.people)
         except Rejected as exc:
             raise SessionError(f"Character not created: {exc}") from exc
-        if args.affinity is None and len(affinities) > 1:
+        if args.affinity is None and len(affinities) > 1 and args.rite != "wild":
             raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}, or random.")
         choices = CharacterChoices(
             name=args.name,
@@ -2289,10 +2303,11 @@ class Session:
             debt=args.debt or "A favour owed",
             stats=stats,
             people_stat=args.people_stat,
-            innate_affinity=args.affinity or affinities[0],
+            innate_affinity=args.affinity or (affinities[0] if len(affinities) == 1 else None),
             unwritten=args.unwritten,
             ruleset=args.ruleset,
             second_affinity=args.second,
+            rite=args.rite,
         )
         try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
             create_character(blank, choices)
@@ -2442,6 +2457,12 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument(
         "--second", help="affinity rules: the second affinity to wake, such as spirit (D-180)"
+    )
+    create.add_argument(
+        "--rite",
+        choices=("usual", "wild"),
+        default="usual",
+        help="affinity rules: a wild rite wakes three or four, all rolled (D-194)",
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")

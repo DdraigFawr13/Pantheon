@@ -15,10 +15,25 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel
+
 from pantheon.engine.state import EventRecord, GameState, replay
 from pantheon.engine.version import RULES_VERSION, SCHEMA_VERSION
 
 SNAPSHOT_EVERY = 10
+
+
+def _is_whole(value: Any) -> bool:
+    """Whether a loaded snapshot named every field this build has. One it lacks, at any depth, came from an
+    older build and holds a default, not what the events say (D-196)."""
+    if isinstance(value, BaseModel):
+        fields = type(value).model_fields
+        return fields.keys() <= value.model_fields_set and all(_is_whole(getattr(value, f)) for f in fields)
+    if isinstance(value, dict):
+        return all(_is_whole(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return all(_is_whole(v) for v in value)
+    return True
 
 
 class SaveError(RuntimeError):
@@ -383,13 +398,16 @@ class Database:
         return state
 
     def load_state(self, timeline_id: str) -> GameState:
-        """Rebuild the state from the nearest snapshot and the events after it (ENG-06)."""
+        """Rebuild the state from the nearest snapshot and the events after it (ENG-06), or from every event
+        if an older build wrote that snapshot. Reading never changes the save."""
         row = self.conn.execute(
             "SELECT turn, state_json FROM snapshot WHERE timeline_id = ? ORDER BY turn DESC LIMIT 1",
             (timeline_id,),
         ).fetchone()
         start = GameState.model_validate_json(row[1]) if row else None
-        after = row[0] if row else -1
+        if start is not None and not _is_whole(start):
+            start = None
+        after = row[0] if start is not None else -1
         records = self.conn.execute(
             "SELECT type, payload_json FROM event WHERE timeline_id = ? AND turn > ? ORDER BY seq",
             (timeline_id, after),

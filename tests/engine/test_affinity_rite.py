@@ -298,3 +298,122 @@ def test_loot_without_spirit_is_unchanged() -> None:
             assert _found(sim) == set(DATA.affinities.basic)
             events.append([p for t, p in sim.events if t == "shard_gained"])
         assert events[0] == events[1]
+
+
+# Three or four affinities at the start, and the wild rite (D-194) -------------------------------------------
+
+NEVER = 10**9
+
+
+def with_odds(
+    seed: int = 1, more: int = NEVER, four: int = NEVER, rare: int = NEVER, **changes: Any
+) -> Simulation:
+    """A character made with these one-in-N odds in place of the table's, so a test needs no lucky seed."""
+    table = DATA.affinity_rules
+    extra = table.rite.extra.model_copy(
+        update={"more_one_in": more, "four_one_in": four, "rare_one_in": rare}
+    )
+    rite = table.rite.model_copy(update={"extra": extra})
+    data = DATA.model_copy(update={"affinity_rules": table.model_copy(update={"rite": rite})})
+    sim = Simulation(GameState(), RngStreams.from_seed(seed), replace(RULES, data=data), 0)
+    create_character(sim, _choices(**changes))
+    return sim
+
+
+HUMAN: dict[str, Any] = {"people": "humans", "people_stat": "vigor"}
+WILD: dict[str, Any] = {**HUMAN, "rite": "wild"}
+
+
+def test_d194_the_odds_table() -> None:
+    extra = DATA.affinity_rules.rite.extra
+    assert (extra.more_one_in, extra.four_one_in, extra.rare_one_in) == (4, 4, 10)
+
+
+@pytest.mark.parametrize(("four", "count"), [(NEVER, 3), (1, 4)])
+@pytest.mark.parametrize("changes", [{"innate_affinity": "flame", **HUMAN}, WILD])
+def test_d194_more_than_two_wake(four: int, count: int, changes: dict[str, Any]) -> None:
+    more = NEVER if "rite" in changes else 1  # A wild rite never asks the first odds.
+    sim = with_odds(more=more, four=four, **changes)
+    state, rite = sim.state, DATA.affinity_rules.rite
+    awake = affinity.awake(state)
+    assert len(awake) == count and awake.keys() <= set(DATA.affinities.basic)
+    strong, *faint = sorted(awake.values(), reverse=True)
+    assert rite.innate[0] <= strong <= rite.innate[1]
+    assert all(rite.second[0] <= v <= rite.second[1] for v in faint)
+    hidden = {a: v for a, v in state.affinity_values.items() if a not in awake}
+    assert set(state.affinity_values) == NAMED and state.affinity_start == state.affinity_values
+    assert all(v < DATA.affinity_rules.awake_at for v in hidden.values())
+    # The Ledger names every one, and each brings its everyday spells and one pick.
+    (told,) = [p["awake"] for t, p in sim.events if t == "affinity_values_set"]
+    assert told == awake
+    for a in awake:
+        assert set(DATA.affinity_kits[a]) <= set(state.skills)
+    assert sorted(str(SKILLS[o[0]].affinity) for o in state.skill_offers) == sorted(awake)
+
+
+def test_d194_the_usual_rite_mostly_wakes_two() -> None:
+    assert len(with_odds().state.affinities) == 2
+
+
+def test_d194_an_extra_may_be_rare() -> None:
+    state = with_odds(more=1, four=1, rare=1, innate_affinity="flame", **HUMAN).state
+    rare = set(state.affinities) & set(DATA.affinities.rare)
+    assert len(rare) == 2 and "flame" in state.affinities
+
+
+def test_d194_extras_come_on_top_of_a_chosen_spirit() -> None:
+    state = with_odds(more=1, second_affinity="spirit").state
+    assert {"tide", "spirit"} < _awake(state) and len(state.affinities) == 3
+
+
+def test_d194_a_wild_rite_rolls_the_innate_affinity_from_the_peoples_list() -> None:
+    def innate(seed: int, people: str) -> str:
+        values = with_odds(seed, people=people, rite="wild").state.affinity_values
+        return max(values, key=lambda a: values[a])
+
+    assert {innate(seed, "stonekin") for seed in range(12)} == {"stone", "iron"}
+    assert innate(1, "saltborn") == "tide"  # One choice is no choice.
+
+
+@pytest.mark.parametrize(
+    ("changes", "why"),
+    [
+        ({**WILD, "innate_affinity": "flame"}, "a wild rite rolls every affinity"),
+        ({**WILD, "second_affinity": "spirit"}, "a wild rite rolls every affinity"),
+        ({**WILD, "ruleset": "classes"}, "only on the affinity ruleset"),
+    ],
+)
+def test_d194_a_wild_rite_refuses_a_choice(changes: dict[str, Any], why: str) -> None:
+    sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
+    with pytest.raises(Rejected, match=why):
+        create_character(sim, _choices(**changes))
+    assert sim.events == []
+
+
+def test_d194_a_wild_rite_same_seed_same_character() -> None:
+    assert made(5, **WILD).events == made(5, **WILD).events
+
+
+def test_d194_four_awake_leave_no_room_until_tier_3() -> None:
+    sim = with_odds(more=1, four=1)
+    state = sim.state
+    born = _awake(state)
+    hidden = next(a for a in DATA.affinities.basic if a not in born)
+    affinity.raise_value(sim, hidden, 100, "shard")
+    assert state.affinity_values[hidden] >= DATA.affinity_rules.awake_at
+    for level in (1, 20):  # Tiers 1 and 2.
+        state.level = level
+        affinity.maybe_wake(sim, "tier")
+        assert _awake(state) == born
+    assert affinity.room_at(state, DATA.affinity_rules) == 3  # What the Affinities card says.
+    state.level = 21
+    assert state.tier == 3
+    assert affinity.room_at(state, DATA.affinity_rules) is None
+    affinity.maybe_wake(sim, "tier")
+    assert _awake(state) == born | {hidden}
+
+
+def test_d194_a_rare_one_awake_from_birth_drops_shards() -> None:
+    sim = with_odds(more=1, rare=1, innate_affinity="flame", **HUMAN)
+    (rare,) = _awake(sim.state) & set(DATA.affinities.rare)
+    assert _found(sim) == set(DATA.affinities.basic) | {rare}
