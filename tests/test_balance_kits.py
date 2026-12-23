@@ -116,8 +116,7 @@ OWN = (
     "Deep cold", "Kept on ice", "Deep cold, on ice",
     "A seed that doubles", "A vine that feeds", "A seed and a vine", "A moving tide",
     "A moving tide, Common", "A moving tide, at Low Water",
-    "Rooted", "Frenzy", "Hunger", "Hunger, 3 meals", "Frenzy and hunger",
-    "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
+    "Rooted", "Frenzy", "Hunger", "Frenzy and hunger", "Hunger with a wolf",
     "A heartbeat", "Life that spills over", "A heartbeat, spilling over",
 )  # fmt: skip
 
