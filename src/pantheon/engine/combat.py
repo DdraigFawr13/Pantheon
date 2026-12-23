@@ -39,9 +39,9 @@ from pantheon.engine.magic import (
     hit_conditions,
     hit_length,
     hits_after_modifiers,
-    is_held,
     lose_hit_source,
     mend_heal,
+    no_blow_words,
     pair_ends,
     rider_effect,
     second_marks,
@@ -208,7 +208,7 @@ def move_terms(
 def _blow_percent(sim: Simulation, foe: Foe) -> int:
     table = sim.rules.data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
-    if intent.damage_percent == 0 or is_held(foe):
+    if intent.damage_percent == 0 or has_effect(sim.rules.data, foe, "no_blow"):  # Held, frightened, asleep.
         return 0
     gap = foe.tier - sim.state.tier
     percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
@@ -759,7 +759,7 @@ def resolve_exchange(
         strayed = effects.stray(sim, [f for f in acting if _blow_percent(sim, f) > 0])
         words += [f"{f.name}'s blow strays." for f in strayed]
         acting = [f for f in acting if f not in strayed]
-        words += [f"{f.name} is held and cannot strike." for f in acting if is_held(f)]
+        words += [no_blow_words(f) for f in acting]
     hitters = [f for f in acting if _blow_percent(sim, f) > 0] if ended is None else []
     if skill is not None and skill.form in effects.SELF_FORMS and ended is None:
         said, second = effects.on_cast(

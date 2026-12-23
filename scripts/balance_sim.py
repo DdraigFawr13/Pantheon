@@ -32,7 +32,6 @@ from typing import Any
 import yaml
 
 from pantheon.engine import effects
-from pantheon.engine.combat import is_held
 from pantheon.engine.commands import (
     CharacterChoices,
     choose_attunement,
@@ -40,6 +39,7 @@ from pantheon.engine.commands import (
     choose_profession,
     create_character,
 )
+from pantheon.engine.magic import is_held
 from pantheon.engine.paths import choose_path
 from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams

@@ -103,8 +103,8 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     own = [e for e in DATA.effects if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
     tier_2 = [e for e in own if e.id.startswith("own_t2_")]  # Counted in test_tier2_skills (D-128).
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),
-    # 3 in MP.S1 and 12 in MP.S2 (D-180).
-    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 114
+    # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1 (D-198).
+    assert len(DATA.effects) - len(own) == 82 and len(own) - len(tier_2) == 133
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
@@ -114,13 +114,13 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     six = ("flame", "frost", "tide", "storm", "wind", "stone")
     # S3 mapped 11, 5, 4, 10, 4 and 3; S4 (D-103) took 2 more Tide, 2 Wind and 1 Stone from the leftovers;
     # step 4b (D-106) mapped the pending skills of these six elements; MA.S3 (D-140) added 1 Frost, 1 Storm;
-    # MP.S1 (D-180) added 5 Frost, MP.S2 6 Water.
+    # MP.S1 (D-180) added 5 Frost, MP.S2 6 Water, MP2.S1 (D-198) 7 Wind.
     assert {a: len(mapped[a]) for a in six} == {
         "flame": 15,
         "frost": 12,
         "tide": 13,
         "storm": 20,
-        "wind": 12,
+        "wind": 19,
         "stone": 13,
     }
     ember = next(s for s in DATA.skills if s.id == "ember_brand")

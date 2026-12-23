@@ -45,6 +45,21 @@ def test_water_and_spirit_kits_hold(kits: Any) -> None:
     assert {name: w for name, w in wrong.items() if w} == {}, rows
 
 
+# One kit for each affinity of MP2 (D-198): the fewest elite wins in the 200-seed report among those that also
+# hold at seeds 1 to 20. Skydancer wins fewer, but not 75 % of 20.
+PUSHED = {"shadow": "Terror, Common", "wind": "Breath-taker"}
+
+
+def test_one_kit_for_each_affinity(kits: Any) -> None:
+    rules = kits.bench.load_rules()
+    named = {k.name: k for k in kits.KITS}
+    assert {named[name].affinity: name for name in PUSHED.values()} == PUSHED
+    for affinity, name in PUSHED.items():
+        (today,) = (k for k in kits.KITS if k.affinity == affinity and k.today)
+        row, before = (kits.measure(rules, k, SEEDS) for k in (named[name], today))
+        assert kits.problems(named[name], row, before) == [], (name, row)
+
+
 def test_a_weak_kit_is_named(kits: Any) -> None:
     rack = next(k for k in kits.KITS if k.name == "Icicle Rack")
     row = dict.fromkeys(kits.COLUMNS, 0.5)

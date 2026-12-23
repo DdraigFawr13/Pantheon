@@ -1551,7 +1551,7 @@ class Vows(_Strict):
 class Purpose(_Strict):
     """An out-of-fight purpose a `cast` serves (docs/specs/magic.md A7, magic S5): its check and its forms."""
 
-    id: Literal["open", "mend", "find", "cross", "persuade", "speak", "scout", "endure"]
+    id: Literal["open", "mend", "find", "cross", "persuade", "speak", "scout", "endure", "pass"]
     difficulty: CheckDifficulty
     forms: tuple[Form, ...] = ()
     skills: tuple[str, ...] = ()  # In place of forms: these alone, and the spell lasts (MP.S3, D-180).

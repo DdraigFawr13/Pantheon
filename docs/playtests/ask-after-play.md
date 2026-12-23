@@ -19,7 +19,8 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **S11 past characters** (D-179 (7)): word of them from turn 10; Level 5 before they leave a lesson or keepsake; their vows shown as a count, not in words.
 - **MF2.S2 settling a foe** (D-189): is one passed roll for each hit too slow for talk? Is half pay right for a grudge talked round? Does it feel right that a settled fight earns no title for a victory?
 - **MT Talents** (D-197): do gifts used once a day come up often enough outside fights? Which held Talent never got used? Did Pay the Toll or Paid in Silver ever feel worth the price?
-- **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight? This also decides whether the other 16 affinities get theirs.
+- **MP play types** (D-180): do the Frost, Water and Spirit kits feel different from each other? Is +15 on one roll worth a cast outside a fight?
+- **MP2.S1 Shadow and Wind** (D-198): do the kits feel different from each other and from the old Shadow and Wind skills? Is `pass` (+15 on one roll to go by unseen) worth a cast? Do fear and sleep, which now stop blows, make fights too easy?
 
 ## Check in the saves, not with the owner
 
