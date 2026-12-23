@@ -122,6 +122,8 @@ OWN = (
     "A heartbeat", "Life that spills over", "A heartbeat, spilling over",
     "What the light shows", "Coloured light", "Light, shown and coloured",
     "A thought", "A step ahead", "A thought, a step ahead",
+    "Last breaths", "The hour", "Last breaths and the hour", "Last breaths with a corpse",
+    "A debt", "On the edge", "A debt, on the edge",
 )  # fmt: skip
 
 
@@ -177,13 +179,15 @@ def test_a_kit_played_apart_never_meets_and_leaves_the_rule_as_it_was(kits: Any)
 
 def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     """A path beside a rod is read against the rod alone, and one beside a wolf against the wolf:
-    each is out of the band without any path."""
+    each is out of the band without any path. Blood's stand beside
+    Bleeding Cuts, which wins more than today's attack."""
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
     beside = [k for k in kits.KITS if k.against]
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
         "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
+        "A debt", "On the edge", "A debt, on the edge",
     ]  # fmt: skip
     for kit in beside:
         base = named[kit.against]

@@ -1167,7 +1167,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         "defense or sustain; and passes twice a class bar only where today does or where that is the path's "
         f"point. With both paths it loses at most {MEET_LOSS * 100:.0f} points in any fight to the same kit "
         "with the paths apart. One with a rod or a wolf is held against the rod or the wolf alone, "
-        "which already wins them all.",
+        "which already wins them all, and Blood's against Bleeding Cuts, which wins more than Blood Lash.",
         "",
         "**Policies.** A move the engine refuses falls to a plain attack, or a plain guard in the defense "
         "fight.",

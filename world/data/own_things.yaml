@@ -227,5 +227,39 @@
   text: "You say what a foe will do next. If you are right, it fails, and your next clean hit does 1 extra. If you are wrong, nothing happens."
   meets: "When you are right, a thought in that foe comes due that turn."
 # MP3.S8: Death, Blood
+- id: breath
+  affinity: death
+  order: 1
+  name: Last Breaths
+  stock: breath
+  skills: [dying_breath, inhale, exhale]
+  offer: [dying_breath, inhale]
+  params: {fell: 1, withered: 1, on_time: 3}   # fell: each foe that falls. withered: a turn one stands withered. on_time: one its hour fells, with both paths.
+  text: "You catch 1 breath when a foe falls, and 1 each turn a withered foe is still standing, up to 3."
+- id: hour
+  affinity: death
+  order: 2
+  name: The Hour
+  skills: [set_the_hour, hasten_the_hour]
+  offer: [set_the_hour]
+  params: {closer: 1, toll: 3}   # closer: turns a clean hit takes off. toll: hits the foe loses when it comes.
+  text: "You set a foe's hour, 4 turns away. Each clean hit on that foe brings it 1 closer. When it comes, the foe loses 3 hits at once."
+  meets: "A foe that dies at its hour gives you 3 breaths, not 1."
+- id: debt
+  affinity: blood
+  order: 1
+  name: A Debt
+  skills: [blood_debt, collect_debt]
+  offer: [blood_debt, collect_debt]
+  text: "You borrow from your own health and must win it back. What you are owed is lost when the fight ends."
+- id: edge_of_death
+  affinity: blood
+  order: 2
+  name: On the Edge
+  skills: [cut_deep, hold_the_edge]
+  offer: [cut_deep]
+  params: {under: 50, attack: 5, hits: 1}   # under: percent HP. hits: more on a clean hit with a Blood skill.
+  text: "Under half health your blood is up: your attacks are surer, and your Blood skills do 1 extra hit. Heal back over half and it stops."
+  meets: "On the edge, any foe pays your debt in full."
 # MP3.S9: Binding, Song
 # MP3.S10: Spirit, Space

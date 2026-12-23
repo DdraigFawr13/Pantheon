@@ -82,6 +82,9 @@ MP = {
     "steady_heartbeat", "surging_heartbeat", "fill_to_the_brim", "spill_over",
     "reveal_weakness", "reveal_attack", "every_colour", "white_light", "plant_thought", "spread_thought",
     "predict_a_blow", "predict_a_guard",  # MP3.S7.
+    # MP3.S8 (D-199): Death and Blood.
+    "dying_breath", "inhale", "exhale", "set_the_hour", "hasten_the_hour",
+    "blood_debt", "collect_debt", "cut_deep", "hold_the_edge",
     # MP2.S1 (D-198): Shadow and Wind.
     "unseen", "one_clean_cut", "something_behind_you", "scared_stiff", "lights_going_out", "lift_the_nerve",
     "borrow_a_face", "door_in_the_dark", "in_and_out", "lee_side", "return_post", "winded", "stolen_breath",
