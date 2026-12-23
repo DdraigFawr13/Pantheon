@@ -68,8 +68,8 @@ def _leaves_condition(data: GameData, skill: Skill) -> bool:
 
 def _leaves(data: GameData, skill: Skill, condition: str) -> bool:
     """Whether a clean use of the skill puts this condition on a foe."""
-    if skill.form == "bind" and condition == "held":
-        return True
+    if skill.form == "bind" and condition == "held":  # Unless it sends the foe away instead (MP2.S9).
+        return not any((r := data.effect_of(e)) is not None and r.kind == "away" for e in skill.effects)
     if skill.form not in (*_HITS, "bind"):
         return False
     if skill.effects:

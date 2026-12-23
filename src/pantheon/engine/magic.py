@@ -14,10 +14,10 @@ from pantheon.engine import affinity, bestiary, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
-from pantheon.engine.state import Fight, Foe, GameState
+from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.schemas import GameData, Skill
+from pantheon.world.schemas import Condition, GameData, Skill
 
 CLEAN = frozenset({Outcome.TRIUMPH, Outcome.SUCCESS})
 _STEPPED = ("ward_bonus", "move_bonus", "mend_percent", "sense_bonus")
@@ -179,6 +179,7 @@ def has_effect(data: GameData, foe: Foe, *effects: str) -> bool:
 
 
 _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198).
+    AWAY: "is out of the world and cannot strike",
     HELD: "is held and cannot strike",
     "frightened": "is too frightened to strike",
     "lulled": "sleeps and does not strike",
@@ -251,6 +252,14 @@ def hits_after_modifiers(
     return hits + plus, element, pair.id if pair else None
 
 
+def wake(sim: Simulation, foe: Foe) -> None:
+    """A foe that took a hit wakes: each condition that `ends_on_hit` is over (D-102)."""
+    for name in sorted(foe.conditions):
+        known = sim.rules.data.condition_of(name)
+        if known is not None and known.ends_on_hit and foe.conditions[name] > 0:
+            sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": name})
+
+
 def pair_ends(data: GameData, pair: str | None) -> str | None:
     """The condition a pair takes off its foe (shatter ends burning), if any."""
     found = next((p for p in data.elements.pairs if p.id == pair), None) if data.elements else None
@@ -265,25 +274,28 @@ def apply_condition(
     tag: str | None = None,
     second: bool = False,
     tied: bool = False,
+    back: bool = False,
 ) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
 
     `tag` is a signature's short words (`engine/effects.py`); the Ledger shows it instead of the plain line.
     `second` is Two Rivers' other mark, which lands once a fight (D-197). `tied` came through a tie from a
-    foe that has it, for the same span, so nothing lengthens it again (MP2.S8).
+    foe that has it, for the same span, so nothing lengthens it again (MP2.S8). `back` is what a foe that
+    was away returns with; its tag names the foe.
 
-    A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules).
+    A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules), and a
+    foe sent away counts as held (MP2.S9).
     """
     fight = sim.state.fight
     assert fight is not None
     where = {"foe": foe.id, "name": foe.name, "condition": condition}
-    if condition == HELD and foe.id in fight.held_last:
+    if condition in (HELD, AWAY) and foe.id in fight.held_last:
         sim.emit("condition_resisted", where)
         return f"{foe.name} shakes off the hold."
     if talents.kind(sim.state, sim.rules.data) == "lingering" and not tied:
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
-    more |= {"tied": True} if tied else {}
+    more |= {**({"tied": True} if tied else {}), **({"back": True} if back else {})}
     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
     known = sim.rules.data.condition_of(condition)
     return f"{foe.name} is {known.name if known else condition}."
@@ -381,7 +393,7 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     assert fight is not None
     burned = 0
     for foe in fight.standing:
-        if has_effect(data, foe, "lose_hit"):
+        if has_effect(data, foe, "lose_hit") and not foe.away:
             sim.emit(
                 "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": lose_hit_source(data, foe)}
             )
@@ -394,7 +406,7 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
         left = {c: n - 1 for c, n in foe.conditions.items() if n > 1} if foe.hits_left else {}
         for condition in sorted(set(foe.conditions) - set(left)) if foe.hits_left else []:
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": condition})
-            if condition == HELD:
+            if condition in (HELD, AWAY):
                 held_ended.append(foe.id)
         counts[foe.id] = left
     return {
@@ -403,9 +415,31 @@ def tick_conditions(sim: Simulation) -> tuple[dict[str, Any], int]:
     }, burned
 
 
+def aftermaths(sim: Simulation) -> list[tuple[Foe, Condition]]:
+    """Before the exchange's tick: each standing foe with a condition about to run out that leaves another
+    (`then`: a foe sent away comes back prone, MP2.S9)."""
+    fight, data = sim.state.fight, sim.rules.data
+    assert fight is not None
+    return [
+        (foe, known)
+        for foe in fight.standing
+        for name, left in sorted(foe.conditions.items())
+        if left == 1 and (known := data.condition_of(name)) is not None and known.then
+    ]
+
+
+def leave_marks(sim: Simulation, found: list[tuple[Foe, Condition]]) -> None:
+    """After the tick, so each lasts its whole span from the next exchange on."""
+    for foe, known in found:
+        assert known.then is not None
+        after = sim.rules.data.condition_of(known.then)
+        said = f"{foe.name} is back, and {after.name if after else known.then}"
+        apply_condition(sim, foe, known.then, known.then_exchanges, tag=said, back=True)
+
+
 def bolt_targets(fight: Fight, target: str, count: int) -> list[Foe]:
     """A Bolt's extra targets: the lowest-id standing foes other than its target (Build rules, Fights)."""
-    return [f for f in fight.standing if f.id != target][:count]
+    return [f for f in fight.reachable if f.id != target][:count]
 
 
 def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:

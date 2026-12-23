@@ -47,13 +47,14 @@ class Kit:
 
 
 def _first(sim: Simulation) -> Foe:
+    """The first foe within reach; with every foe out of the world (MP2.S9), the first still standing."""
     assert sim.state.fight is not None
-    return sim.state.fight.standing[0]
+    return [*sim.state.fight.reachable, *sim.state.fight.standing][0]
 
 
 def _heavy(sim: Simulation) -> bool:
     assert sim.state.fight is not None
-    return any(f.intent == "heavy" for f in sim.state.fight.standing)
+    return any(f.intent == "heavy" for f in sim.state.fight.reachable)
 
 
 def _guard(stat: str, skill: str) -> Move:
@@ -298,7 +299,7 @@ def _resting(sim: Simulation) -> bool:
     """No foe strikes this exchange, so a turn spent on oneself costs nothing but the hit."""
     assert sim.state.fight is not None
     idle = {i.id for i in sim.rules.data.combat.intents if not i.damage_percent}
-    return all(f.intent in idle for f in sim.state.fight.standing)
+    return all(f.intent in idle for f in sim.state.fight.reachable)
 
 
 def _shelled(attack: str, shell: str, throw: str | None = None) -> Callable[..., list[Move]]:
@@ -398,6 +399,97 @@ def _tying(
         return [*found, _hit(sim, stat, last)]
 
     return moves
+
+
+def _pending(sim: Simulation, skill: str) -> bool:
+    return any(e.effect.startswith(f"own_{skill}") for e in effects.waiting(sim.state.fight))
+
+
+def _fuse(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """The blast is set for a heavy blow, or on a foe it is worth it for; Cinder Shot, then Detonate on a foe
+    that burns, calls it in (MP2.S9)."""
+    fuse, waits = _guard(stat, "delayed_blast"), _pending(sim, "delayed_blast")
+    if mode == "defend":
+        return [fuse]
+    if mode == "fight" and _heavy(sim):
+        return [fuse, {"move": "guard", "stat": stat}]
+    foe = _first(sim)
+    if not waits and foe.hits_left >= 3:
+        return [fuse]
+    burns = foe.conditions.get("burning", 0) > 0
+    return [_hit(sim, stat, "detonate" if waits and burns else "cinder_shot")]
+
+
+def _sliding(*slides: str) -> Callable[[Simulation, str, str], list[Move]]:
+    """A slide is set for a heavy blow or on a foe with three hits or more, and guards feed the Rockslide
+    until it lands; Rock Fist on the rest. Avalanche goes first against several foes (MP2.S9)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        many = [s for s in slides if s == "avalanche" and len(fight.reachable) > 1]
+        setting = [_guard(stat, s) for s in dict.fromkeys((*many, *slides)) if not _pending(sim, s)]
+        guards: list[Move] = [*setting, {"move": "guard", "stat": stat}]
+        big = _first(sim).hits_left >= 3
+        if mode == "defend" or big or (mode == "fight" and _heavy(sim)):
+            return guards
+        return [*setting[: len(many)], _hit(sim, stat, "rock_fist")]
+
+    return moves
+
+
+def _sowing(harvest: bool) -> Callable[[Simulation, str, str], list[Move]]:
+    """The seed goes in for a heavy blow and while no foe strikes; Early Harvest once hurt (MP2.S9)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        waits, hurt = _pending(sim, "healing_seed"), sim.state.hp * 10 < sim.state.max_hp * 7
+        found = [_guard(stat, "early_harvest")] if harvest and hurt else []
+        found += [] if waits else [_guard(stat, "healing_seed")]
+        if mode == "defend":
+            return found
+        if mode == "fight" and (_heavy(sim) or _resting(sim)):
+            return [*found, *([{"move": "guard", "stat": stat}] if _heavy(sim) else []),
+                    _hit(sim, stat, "thorn_spray")]  # fmt: skip
+        return [_hit(sim, stat, "thorn_spray")]
+
+    return moves
+
+
+def _borrowing(attack: str, collect: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:
+    """Strength is borrowed whenever it can be; `collect` passes the debt on while one waits (MP2.S9)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        owed, borrow = _pending(sim, "borrow_strength"), _guard(stat, "borrow_strength")
+        ward = _guard(stat, "debt_ward")
+        if mode == "defend":
+            return [ward]
+        if mode == "fight" and _heavy(sim):
+            return [ward] if owed else [borrow, ward]
+        found = [] if owed or _first(sim).hits_left < 3 else [borrow]
+        return [*found, *([_hit(sim, stat, collect)] if owed and collect else []), _hit(sim, stat, attack)]
+
+    return moves
+
+
+def _exiler(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """A foe with three hits or more that shows a plain strike is sent away, and struck while it is down;
+    Crooked Space for a heavy blow from a foe that is not (MP2.S9)."""
+    fight = sim.state.fight
+    assert fight is not None
+    ward = _guard(stat, "bent_path")
+    if mode == "defend":
+        return [ward]
+    if not fight.reachable:
+        return [{"move": "guard", "stat": stat}]
+    down = next((f for f in fight.reachable if f.conditions.get("prone", 0)), None)
+    if mode == "fight" and any(f.intent == "heavy" and f is not down for f in fight.reachable):
+        return [ward]
+    if down is not None:
+        return [{**_hit(sim, stat, "strike_the_fallen"), "target": down.id}]
+    foe = _first(sim)
+    away: list[Move] = [{"move": "cast", "stat": stat, "skill": "exile", "target": foe.id}]
+    worth = foe.hits_left >= 3 and foe.intent == "strike"
+    return [*(away if worth else []), _hit(sim, stat, "rend")]
 
 
 KITS = (
@@ -772,6 +864,35 @@ KITS = (
     Kit("Blood-twin, Common", "blood", ("blood_link", "thick_blood"),
         _tying("blood_link", "blood_link", "thick_blood"),
         "Blood Link over and over, and Thick Blood for a heavy blow", stat="vigor"),
+    # MP2.S9 (D-198): now or later.
+    Kit("Fuse-layer", "flame", ("cinder_shot", "delayed_blast", "detonate"), _fuse,
+        "Delayed Blast for a heavy blow, or on a foe with three hits or more, then Cinder Shot, and Detonate "
+        "once the foe burns; plain guards"),
+    Kit("Slow Avalanche", "stone", ("rock_fist", "start_a_rockslide", "avalanche"),
+        _sliding("start_a_rockslide", "avalanche"),
+        "Start a Rockslide and Avalanche for a heavy blow or on a foe with three hits or more, and plain "
+        "guards until they land; Avalanche first against several foes, Rock Fist on smaller ones",
+        stat="vigor"),
+    Kit("Slow Avalanche, Common", "stone", ("rock_fist", "start_a_rockslide"), _sliding("start_a_rockslide"),
+        "Start a Rockslide for a heavy blow or on a foe with three hits or more, and plain guards until it "
+        "lands; Rock Fist on smaller ones", stat="vigor"),
+    Kit("Seed-sower", "growth", ("thorn_spray", "healing_seed", "early_harvest"), _sowing(True),
+        "Healing Seed for a heavy blow or while no foe strikes, Early Harvest instead under 70 % HP, Thorn "
+        "Spray between", stat="presence"),
+    Kit("Seed-sower, Common", "growth", ("thorn_spray", "healing_seed"), _sowing(False),
+        "Healing Seed for a heavy blow or while no foe strikes, Thorn Spray between", stat="presence"),
+    Kit("Borrower", "binding", ("knotted_spite", "borrow_strength", "pass_the_debt", "debt_ward"),
+        _borrowing("knotted_spite", "pass_the_debt"),
+        "Borrow Strength for a heavy blow, or on a foe with three hits or more, Pass the Debt while one is "
+        "owed, Hex Bolt between, and Returned in Kind for a heavy blow while one is owed"),
+    Kit("Borrower, Common", "binding", ("knotted_spite", "borrow_strength", "debt_ward"),
+        _borrowing("knotted_spite"),
+        "Borrow Strength for a heavy blow, or on a foe with three hits or more, Hex Bolt between, and "
+        "Returned in Kind for a heavy blow while a debt is owed"),
+    Kit("Exiler", "space", ("rend", "exile", "strike_the_fallen", "bent_path"), _exiler,
+        "Exile on a foe with three hits or more that shows a strike, Strike the Fallen while it is down, "
+        "Crooked Space for another's heavy blow, Rend between, and a plain guard while none is in reach",
+        stat="agility"),
 )  # fmt: skip
 
 
