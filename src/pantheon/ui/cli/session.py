@@ -144,7 +144,6 @@ from pantheon.ui.cli.app import (
     OPENING_INPUT,
     UNWRITTEN_WARNING,
     create_timeline,
-    drop_vow,
     element_id,
     home_step,
     hook_lines,
@@ -170,6 +169,7 @@ from pantheon.ui.cli.app import (
     status_line,
     tell_beast,
     tell_companion,
+    tell_vow,
     trial_name,
     week_step,
 )
@@ -1500,7 +1500,7 @@ class Session:
                 text = settle_offer(sim, choice)
             elif kind == "clash":  # An Oath clash (M4.S5): keep one Oath, the other is breached.
                 text = settle_offer(sim, f"clash:{choice}")
-            elif kind == "vow":  # The player's own vow (MF.S9): swear or leave.
+            elif kind == "vow":  # The player's own vow: swear, leave (MF.S9), finish or carry (MF2.S3).
                 text = settle_offer(sim, f"vow:{choice}")
             elif kind in handlers:
                 handlers[kind](sim, choice)
@@ -1607,15 +1607,17 @@ class Session:
         self.console.print(said, markup=False, highlight=False)
 
     def vow_step(self, words: list[str]) -> None:
-        """`session vow drop <n>` shows what giving up a vow costs; `yes` after it does it (MF.S9, D-177)."""
+        """`session vow drop <n>` shows what giving up a vow costs; `yes` after it does it (MF.S9, D-177).
+        `finish <n>` ends one early once its deed is done, `carry <n>` takes that back (MF2.S3, D-190)."""
         self.no_pending()
         sim = self.command_sim()
         try:
-            told = drop_vow(sim, words)
+            told = tell_vow(sim, words)
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
-        self.console.print(told, markup=False)
+        if told:
+            self.console.print(told, markup=False)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
@@ -2472,7 +2474,9 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("trial", help="face the Ascension Trial")
     omens = steps.add_parser("foresee", help="Omens: see a foe's next intents, once a fight (D-059)")
     omens.add_argument("foe", help="the foe's id on the fight screen, such as f1")
-    own = steps.add_parser("vow", help="give up a vow: `vow drop <n>` shows the cost, `yes` does it (MF.S9)")
+    own = steps.add_parser(
+        "vow", help="give up a vow (`drop <n>`, then `yes`), or `finish <n>` or `carry <n>`"
+    )
     own.add_argument("words", nargs="+")
     week = steps.add_parser("week", help="spend a week on two things, in a town with a job board (D-178)")
     week.add_argument("picks", help='the two, such as "train lore; work"')

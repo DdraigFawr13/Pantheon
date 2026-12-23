@@ -33,7 +33,7 @@ The narrator matches the player's words to one row. The engine checks that the m
 
 - **Tier:** fixed at swearing, to the character's tier then. Foes, jobs, rifts and rolls count at that tier or above, so growing never makes an open vow harder. A fight counts for a rule only with a standard or elite foe at that tier.
 - **Rules** (a fixed list): never run (`fled` breaks it), no tonic or draught in a fight, bring down no person. A fight counts only when it is won and the rule was tried in it: for running or tonics, the character started it at half HP or more and fell below half; for people, one of them was worn down to half their hits and the fight then ended in the story with nobody brought down, since a won fight leaves no one standing. Someone a companion brings down breaks that rule too. A fight that did not try the rule counts for nothing and breaks nothing.
-- **Rolls:** `request_check` takes an optional `vow: <id>`, Hard or tougher, at the character's tier or above. At least 3 turns pass between two that count, so an ordinary vow takes 10 turns or more. Any outcome but a failure passes, as for jobs. Failing the last roll takes one step back, and the last roll can be tried again.
+- **Rolls:** `request_check` takes an optional `vow: <id>`, Hard or tougher, at the character's tier or above. At least 3 turns pass between two that count, so an ordinary vow takes 10 turns or more. Any outcome but a failure passes, as for jobs. Failing the last roll takes one step back, and the last roll can be tried again. One can end early: see "Finishing early".
 - No vow is weighed or sworn in the middle of a fight, so nothing already done in it counts.
 - **Refused:** what would come anyway: a level, a tier, a skill rank, days passing, coin held (default). The narrator says so in the story and offers a nearby goal.
 - Only what happens after swearing counts (default).
@@ -53,6 +53,20 @@ The narrator matches the player's words to one row. The engine checks that the m
 - An ordinary vow pays the `major` reward (161 XP at Tier 1), a great one the `milestone` reward (403), scaled by tier as every reward is (D-134). One great vow open at a time (default). `grant_xp` is refused once a vow is kept in the turn, as for a paid job; XP the story granted earlier in the same turn, for something else, stands.
 - The person who heard it remembers: kept counts as a help (+10), broken as a harm (-10), through `trust.remember`, the same sizes as a promise, and under the same limit: a person warms by one deed's worth a day (D-167).
 - It is recorded in the Chronicle and the novel. No title, stat or lasting bonus: hidden titles hold that slot under a ceiling (D-163).
+
+## Finishing early (MF2.S3, D-190)
+
+A vow settled by rolls can end before its count is full (owner, round `questions-vow-early-1`, 2026-12-23: both recommended answers, no default vetoed). Every other kind is still counted in full.
+
+1. **The story does the deed.** The narrator calls `offer_vow_end {vow, reason}`, on its own judgement or because the player's move says so. It keeps nothing. It is offered as a tool only while such a vow is open, and never in a fight.
+2. **The player decides.** With at least one step passed, the page asks on the vow card: "Finish it now" or "Carry on", with both pays. Carrying on is free. It can be changed later by typing it (`session vow finish <n>`, `session vow carry <n>`), and the card asks again once a step moves.
+3. **One last roll.** Their next move that serves the vow makes it, as hard as that size's last roll always is, without the wait between two rolls that count. It cannot settle a job, a grudge or a Trial as well.
+   - **Passed:** the vow is kept, and pays (steps passed + 1) of its steps: 80 of 161 XP at 1 of 4, 134 of 403 at 1 of 6. Whoever heard it trusts the character as for any kept vow, and the waits after a kept vow are the same.
+   - **Failed:** a step back, as for any last roll. The player is asked again while a step is left.
+
+**Pace** (`scripts/pacing_sim.py` copied with rolls vows played step by step, 1,000 runs a line; the play pattern, how often a turn serves a vow and how often an end comes early are estimates). Median turns to the end of Level 10: 188 against 187 without early ends in likely play with an ordinary vow. A player who only farms vows, with a narrator who always agrees, gains about 1 turn at most over three seeds (173, 174 and 173 against 173, 175 and 174). Full pay would have given 160 against 173.
+
+Tests: `tests/engine/test_vow_early.py`.
 
 ## Breaking one (form)
 

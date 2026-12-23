@@ -134,6 +134,7 @@ SCRIBE_TOOLS = (
     "register_hook",
     "resolve_hook",
     "propose_vow",
+    "offer_vow_end",
     "introduce_npc",
     "remember_deed",
     "offer_companion",
@@ -476,6 +477,8 @@ def turn_tools(
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
         names = tuple(n for n in names if n != "propose_vow")
+    if not vows.could_end(state):  # Only while the deed of an open vow may still come early (MF2.S3).
+        names = tuple(n for n in names if n != "offer_vow_end")
     if not past.waiting(
         state
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).

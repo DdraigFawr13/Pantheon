@@ -511,7 +511,13 @@ def _vow_lines(type_: str, p: dict[str, Any]) -> list[str]:
         case "vow_progressed" if p["done"] < p["need"]:
             return [f"Vow: {words} {p['done']} of {p['need']}"]
         case "vow_kept":
-            return [f"[bold]Vow kept:[/bold] {words} +{p['xp']} XP"]
+            early = f", finished early at {p['early']}" if "early" in p else ""
+            return [f"[bold]Vow kept:[/bold] {words} +{p['xp']} XP{early}"]
+        case "vow_deed_done":
+            return [f"Vow: {words} The deed is done."]
+        case "vow_closing":
+            now = "Your next move for it makes the last roll." if p["on"] else "You carry on with it."
+            return [f"Vow: {words} {now}"]
         case "vow_broken":
             return [f"[bold]Vow {p['how'] if p['how'] == 'given up' else 'broken'}:[/bold] {words}"]
         case "vow_released":
@@ -1496,7 +1502,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
     offers gods make on notice (D-059), then someone's offer to come along (MF.S6) or move in (MF.S8). Ids
     carry no spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`,
-    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `vow:<swear|leave>`."""
+    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `vow:<swear|leave|finish|carry>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1566,8 +1572,9 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
     terms |= {i: text for i, _, text in beasts.offer_choices(state, data)}
     vow = vows.card(state, data)
     if vow is not None:
-        terms["vow:swear"] = f"{vow['vow']} " + " ".join(f"{k}: {t}" for k, t in vow["terms"])
-        terms["vow:leave"] = "Walking away costs nothing. To change it, type it again in other words."
+        yes, no = (f"vow:{c['id']}" for c in vow["choices"])
+        terms[yes] = f"{vow['vow']} " + " ".join(f"{k}: {t}" for k, t in vow["terms"])
+        terms[no] = vow["foot"]
     return terms
 
 
@@ -1606,6 +1613,9 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     if choice in ("vow:swear", "vow:leave"):
         vows.answer(sim, choice == "vow:swear")
         return ""  # The scene that holds the vow is already told.
+    if choice in ("vow:finish", "vow:carry"):
+        vows.answer_end(sim, choice == "vow:finish")
+        return ""  # Their next move for it makes the last roll.
     if choice.startswith("housemate:"):
         return home.answer(sim, choice == "housemate:yes")
     if choice == "refuse" or (sim.state.opening_gods and not sim.state.offer_resolved):
@@ -1630,16 +1640,20 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     return f"[I swear the {oath.name} to {god}{taken}. Narrate the swearing and what changes.]"
 
 
-def drop_vow(sim: Simulation, words: list[str]) -> str:
-    """The player gives a vow of their own up: `drop <n>` names the price and changes nothing, `drop <n> yes`
-    does it. Returns what to tell them."""
+def tell_vow(sim: Simulation, words: list[str]) -> str:
+    """The player's word on an open vow of their own. `drop <n>` names the price and changes nothing; `drop
+    <n> yes` gives it up. `finish <n>` ends one early once its deed is done; `carry <n>` takes that back.
+    Returns what to tell them; the Ledger lines say the rest."""
+    if len(words) == 2 and words[0] in ("finish", "carry") and words[1].isdigit():
+        vows.answer_end(sim, words[0] == "finish", int(words[1]))
+        return ""
     if (
         len(words) not in (2, 3)
         or words[0] != "drop"
         or not words[1].isdigit()
         or words[2:] not in ([], ["yes"])
     ):
-        raise Rejected("say drop and the vow's number, such as `vow drop 1`")
+        raise Rejected("say drop, finish or carry and the vow's number, such as `vow drop 1`")
     vow = vows.find(sim.state, int(words[1]))
     if vow is None:
         held = ", ".join(f"{v.id} “{v.words}”" for v in sim.state.vows) or "none"
@@ -1896,15 +1910,16 @@ class Game:
             self.console.print(f"  {line}")
 
     def _vow(self, words: list[str]) -> None:
-        """`/vow drop <number>`: what giving it up costs, and `yes` after it does it (MF.S9)."""
+        """`/vow drop <number>`: what giving it up costs, and `yes` after it does it (MF.S9). `/vow finish
+        <number>` ends one early, `/vow carry <number>` takes that back (MF2.S3)."""
         sim = self._command_sim()
         try:
-            told = drop_vow(sim, words)
+            told = tell_vow(sim, words)
         except Rejected as exc:
             self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
             return
         self._commit_commands(sim)
-        for line in [escape(told), *ledger_lines(sim.events, self.world.data)]:
+        for line in [*([escape(told)] if told else []), *ledger_lines(sim.events, self.world.data)]:
             self.console.print(f"  {line}")
 
     def _companion(self, word: str) -> str | None:
@@ -2054,7 +2069,7 @@ class Game:
             terms = offer_terms(self.state, self.world)
             for number, (choice_id, label) in enumerate(offers, first):
                 self.console.print(f"  {number}. [bold]{label}[/bold]")
-                self.console.print(f"     [dim]{terms[choice_id]}[/dim]")
+                self.console.print(f"     [dim]{escape(terms[choice_id])}[/dim]")
             fighting = self.state.fight is not None
             self.console.print(
                 "  [dim]Or type your own.[/dim]" if fighting else "  [dim]Type what you do.[/dim]"

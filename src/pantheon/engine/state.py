@@ -353,6 +353,9 @@ class Vow(BaseModel):
     roll_ready: bool = True  # Enough turns have passed since then.
     test_ready: bool = False  # The story may test it now.
     tested: int | None = None  # The turn of its last test.
+    deed_done: bool = False  # The story has brought it about before its count is full (MF2.S3).
+    closing: bool = False  # The player finishes it early: its next roll is the last.
+    carried: bool = False  # The player carries on instead; asked again once a step moves.
 
 
 class KeptVow(BaseModel):
@@ -1529,8 +1532,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "vow_progressed":
             vow = next(v for v in state.vows if v.id == payload["vow"])
             vow.done = payload["done"]
+            vow.closing = vow.carried = False
             if vow.kind == "rolls":
                 vow.counted, vow.roll_ready = payload["turn"], False
+        case "vow_deed_done":
+            next(v for v in state.vows if v.id == payload["vow"]).deed_done = True
+        case "vow_closing":
+            vow = next(v for v in state.vows if v.id == payload["vow"])
+            vow.closing, vow.carried = payload["on"], not payload["on"]
         case "vow_ready":
             setattr(next(v for v in state.vows if v.id == payload["vow"]), f"{payload['what']}_ready", True)
         case "vow_tested":

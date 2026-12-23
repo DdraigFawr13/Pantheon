@@ -767,10 +767,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function renderOffer(o, blocked) {
     const box = $("offer"); box.replaceChildren(); box.hidden = !o || blocked;
     if (!o || blocked) return;
-    if (o.vow) { // MF.S9: a goal the player set; the terms are the engine's.
-      box.append(el("h2", null, "Swear this vow?"), el("div", "gl", o.vow));
+    if (o.vow) { // A goal the player set, to swear (MF.S9) or to finish early (MF2.S3); the terms are the engine's.
+      box.append(el("h2", null, o.title), el("div", "gl", o.vow));
       o.terms.forEach(([k, t]) => { const d = el("div", "gl"); d.append(el("b", null, k + " "), document.createTextNode(t)); box.append(d); });
-      box.append(el("div", "sub", "To change it, type it again in other words. Walking away costs nothing."));
+      box.append(el("div", "sub", o.foot));
       const rows = el("div", "choices");
       o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: vow ${c.id}`)));
       box.append(rows); return;
@@ -1312,6 +1312,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       pips.setAttribute("role", "img"); pips.setAttribute("aria-label", `${v.done} of ${v.of}`);
       li.append(pips, el("div", "sub", `${v.count} · ${v.pays}`));
       if (v.heard) li.append(el("div", "sub", v.heard));
+      if (v.end) li.append(el("div", "sub", v.end));
       return li;
     }), ""));
     const hooks = card("Threads", "", "Debts, promises and people who may come back.");
