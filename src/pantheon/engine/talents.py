@@ -161,9 +161,12 @@ def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] |
     return (label(state, data), int(p["bonus"])) if work in p["works"] else None
 
 
-def third_less(state: GameState, data: GameData, amount: int) -> int:
-    """`distrust_magic` (D-216): what a blow by magic or a healing skill comes to, a third off in favour of
-    the larger; anything else as it is."""
+PARTS = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth"}  # Of `distrust_magic`, in words.
+
+
+def part_less(state: GameState, data: GameData, amount: int) -> int:
+    """`distrust_magic` (D-216): what a blow by magic or a healing skill comes to, less its `part` rounded
+    down; anything else as it is."""
     if kind(state, data) != "distrust_magic":
         return amount
     return amount - amount // int(params(state, data)["part"])
@@ -674,9 +677,10 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "the foe is weak to it."
             )
         case "distrust_magic":
+            part = PARTS[int(p["part"])]
             return (
-                "Attacks made with an affinity do a third less damage to you. Healing skills heal you a "
-                "third less, your own too."
+                f"Attacks made with an affinity do {part} less damage to you. Healing skills heal you {part} "
+                "less, your own too."
             )
         case "useful_curse":
             return (

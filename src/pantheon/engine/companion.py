@@ -435,7 +435,7 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     ally = fight.ally
     rule = _act_of(sim.rules.data, ally.style, ally.act)
     if rule.heal and state.mendable and not state.downed:
-        size = talents.third_less(state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100))
+        size = talents.part_less(state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100))
         amount = min(state.mendable, size)
         sim.emit(
             "effect_applied",

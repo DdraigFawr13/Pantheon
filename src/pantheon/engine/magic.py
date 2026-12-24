@@ -523,7 +523,7 @@ def mend_size(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     elif outcome not in CLEAN:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
-    return talents.third_less(state, data, math.ceil(state.max_hp * percent / 100) * boost)
+    return talents.part_less(state, data, math.ceil(state.max_hp * percent / 100) * boost)
 
 
 def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:

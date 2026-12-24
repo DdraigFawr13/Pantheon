@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from pantheon.engine import adapted_talents
+from pantheon.engine import adapted_talents, talents
 from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count
 from pantheon.ui.cli.glossary import hp
 from pantheon.ui.cli.talent_cards import LIMIT, Held
@@ -149,7 +149,7 @@ def _make_weakness(t: Held) -> Card:
 
 
 def _distrust_magic(t: Held) -> Card:
-    part = {2: "half", 3: "a third"}.get(int(t.p["part"]), f"1 part in {t.p['part']}")
+    part = talents.PARTS[int(t.p["part"])]
     return card(
         f"Magic attacks do {part} less damage to you, and healing skills heal you {part} less.",
         [

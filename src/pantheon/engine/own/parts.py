@@ -375,7 +375,7 @@ def mend(sim: Simulation, amount: int, name: str, skill: bool = False) -> int:
     """The same for an amount of HP."""
     state = sim.state
     asked = amount if state.hp > 0 else 0
-    asked = talents.third_less(state, sim.rules.data, asked) if skill else asked
+    asked = talents.part_less(state, sim.rules.data, asked) if skill else asked
     healed = min(asked, state.mendable)
     if healed > 0:
         sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})

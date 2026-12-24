@@ -5,13 +5,13 @@ talents:
   - {id: half_right, name: Half Right, rarity: uncommon, kind: half_right, params: {}}
   - {id: win_the_room, name: Win the Room, rarity: uncommon, kind: win_room, params: {every_days: 1}}
   - {id: knows_someone, name: Knows Someone, rarity: rare, kind: knows_someone, params: {every_days: 7}}
-  - {id: battle_medic, name: Battle Medic, rarity: uncommon, kind: battle_medic, params: {uses: 1, percent: 12}}
+  - {id: battle_medic, name: Battle Medic, rarity: uncommon, kind: battle_medic, params: {uses: 1, percent: 25}}
   - {id: cutting_words, name: Cutting Words, rarity: uncommon, kind: cutting_words, params: {uses: 1}}
   - {id: second_target, name: Second Target, rarity: uncommon, kind: second_target, params: {uses: 1}}
   - {id: push_your_luck, name: Push Your Luck, rarity: uncommon, kind: push_luck, params: {one_in: 4}}
   - {id: know_the_outcome, name: Know the Outcome, rarity: rare, kind: know_outcome, params: {uses: 1}}
   - {id: make_a_weakness, name: Make a Weakness, rarity: rare, kind: make_weakness, params: {uses: 1}}
-  - {id: distrust_magic, name: Distrust Magic, rarity: rare, kind: distrust_magic, params: {part: 3}}
+  - {id: distrust_magic, name: Distrust Magic, rarity: rare, kind: distrust_magic, params: {part: 4}}
   - {id: a_useful_curse, name: A Useful Curse, rarity: rare, kind: useful_curse, params: {flee: 20, turns: 1}}
   - {id: small_companion, name: Small Companion, rarity: uncommon, kind: small_companion, params: {uses: 1, every_days: 1}}
 

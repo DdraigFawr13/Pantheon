@@ -449,8 +449,15 @@ def started(sim: Simulation) -> None:
 
 
 def distrusts(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
-    """Distrust Magic: the blow of a foe with an affinity does a third less."""
-    return talents.third_less(state, data, percent) if foe.affinity else percent
+    """Distrust Magic: the blow of a foe with an affinity does less."""
+    return talents.part_less(state, data, percent) if foe.affinity else percent
+
+
+def foe_notes(state: GameState, data: GameData, foe: Foe) -> list[str]:
+    """What these Talents did to a foe, for the fight panel."""
+    made = [data.affinities.label(k.removeprefix(WEAK)) for k in foe.own if k.startswith(WEAK)]
+    found = [f"Weak to {_and(made)}"] if made else []
+    return [*found, "It attacks only you"] if goaded(state, foe) else found
 
 
 # What the narrator reads, and the sheet ---------------------------------------------------------------------

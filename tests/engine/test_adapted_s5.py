@@ -263,7 +263,7 @@ def test_d216_battle_medic_heals_with_no_roll_and_no_mana(monkeypatch: pytest.Mo
 
     monkeypatch.setattr("pantheon.engine.tools.resolve_check", boom)
     done = move(sim, **MEDIC)
-    assert sim.state.hp - before == -(-sim.state.max_hp * 12 // 100) and sim.state.mana == mana
+    assert sim.state.hp - before == -(-sim.state.max_hp * 25 // 100) and sim.state.mana == mana
     assert "heals" in done["result"]["summary"] and of(done["events"], "exchange_ended")
     assert "spent" in refused(sim, **MEDIC)
     assert_replays(sim)
@@ -435,17 +435,18 @@ def test_d216_make_a_weakness_adds_a_hit_for_the_fight(force: Any, outcome: Outc
     assert "weak to Water" in done["result"]["summary"]
     assert magic.weak_to(DATA, sim.state.fight.foes[0]) == ["tide"]
     assert magic.weak_to(DATA, sim.state.fight.foes[1]) == []
+    assert adapted_talents.foe_notes(sim.state, DATA, sim.state.fight.foes[0]) == ["Weak to Water"]
 
 
 # Distrust Magic ---------------------------------------------------------------------------------------------
 
 
 def test_d216_distrust_magic_cuts_blows_by_magic_alone() -> None:
-    for talent, part in (("far_eye", 1.0), ("distrust_magic", 2 / 3)):
+    for talent, part in (("far_eye", 1.0), ("distrust_magic", 0.75)):
         sim = fight(held(talent), "strike", "strike", foes=(EMBER, WOLF))
         assert sim.state.fight is not None
         burning, plain = sim.state.fight.foes
-        assert blow_percent(sim.state, DATA, burning) == 15 * part
+        assert blow_percent(sim.state, DATA, burning) == 15 - int(15 * (1 - part))
         assert blow_percent(sim.state, DATA, plain) == 15
 
 
@@ -458,7 +459,7 @@ def test_d216_distrust_magic_cuts_healing_skills_too(force: Any) -> None:
         done = move(sim, move="cast", skill="mending_tide")
         healed[talent] = sum(p["amount"] for p in of(done["events"], "effect_applied") if p["kind"] == "heal")
     full = healed["far_eye"]
-    assert healed["distrust_magic"] == full - full // 3 < full
+    assert healed["distrust_magic"] == full - full // 4 < full
 
 
 # A Useful Curse ---------------------------------------------------------------------------------------------

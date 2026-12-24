@@ -1071,6 +1071,17 @@ def test_d207_session_swear_off_takes_no_turn(game: Game) -> None:
     assert game.state()[0].sworn_off == "" and game("swear-off", "guard")[0] != 0
 
 
+def test_d216_session_talent_takes_no_turn(game: Game) -> None:
+    game.started()
+    pick = {"talent": "a_useful_curse", "name": "Salt Luck", "rarity": "rare", "settled": True}
+    _gets(game, ("talent_chosen", pick))
+    assert game("talent", "wings")[0] != 0
+    code, out = game("talent", "pale")
+    assert code == 0 and "Salt Luck: Pale eyes, for good" in out, out
+    assert game.state()[0].skill_notes["useful_curse"] == {"curse": "pale"}
+    assert game("talent", "limp")[0] != 0
+
+
 def test_d199_session_early_adds_to_a_roll_that_waits(game: Game) -> None:
     """Spend Early: `session early` before the roll; the odds come again with the bonus, and it is saved."""
     who = ("--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "3")

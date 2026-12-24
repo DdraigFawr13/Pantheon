@@ -40,6 +40,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    limits,
     mixes,
     own,
     past,
@@ -80,7 +81,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery
+from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -874,6 +875,8 @@ class Session:
             if run.sim.state.cooldowns:
                 rest = ", ".join(f"{k} ({n})" for k, n in run.sim.state.cooldowns.items())
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
+            if gone := limits.burnt(run.sim.state):  # Push Your Luck (D-216).
+                out(f"Burnt out until a full rest: {escape(', '.join(gone))}. Suggest none of them.")
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
             elif run.outcomes:
@@ -2486,7 +2489,7 @@ class Session:
         if foe.affinity:
             shown["element"] = {
                 "name": data.affinities.label(foe.affinity),
-                "weak_to": [data.affinities.label(a).lower() for a in row.weak_to] if row else [],
+                "weak_to": [data.affinities.label(a).lower() for a in weak_to(data, foe)],
                 "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
             }
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
@@ -2506,6 +2509,7 @@ class Session:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
         notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
+        notes += adapted_talents.foe_notes(state, data, foe)
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
         if notes:
