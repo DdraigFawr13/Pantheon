@@ -341,6 +341,16 @@ def test_lift_and_drop_never_locks_a_foe(force: Any) -> None:
     assert struck(done) == 1 and blows(sim) == [whole // 2]
 
 
+def test_only_the_foe_it_lifted_falls_hard(force: Any) -> None:
+    """Tornado (MF7.S6) lifts foes too; they land without this skill's hit."""
+    sim = tough("lift_and_drop", "tornado", foes=(TOUGH, TOUGH))
+    force(HIT)
+    done = attack(sim, "tornado")["events"]
+    sim.state.cooldowns.clear()
+    done += move(armed(sim), move="flee")["events"]
+    assert not of(done, "foe_hit")
+
+
 def test_a_foe_that_dies_in_the_fall_wins_the_fight(force: Any) -> None:
     sim = facing("lift_and_drop", hits=1)
     force(HIT)

@@ -35,6 +35,7 @@ SLOWED = "slowed_on"  # On a foe: the exchange in which Slow Down took hold.
 SNOWED = "snowed"  # On a foe: the exchange in which its attack misses.
 BALL, CARRIED = "water_ball", "in_the_ball"  # The ball's last exchange; on a foe, the last it was carried in.
 CLOUD, AIMED = "storm_cloud", "lightning_at"  # The cloud's last exchange, and the foe chosen.
+THROWN = "thrown_up"  # On a foe: Lift and Drop has it in the air, so it falls hard.
 ENTERED, INSIDE, COMING_OUT = "stone_entered", "stone_inside", "stone_ready"
 SHARP = "razor_edge"
 ATE = "ate_a_berry"  # The exchange in which one was eaten.
@@ -208,11 +209,13 @@ class LiftAndDrop(Joined):
             fell = begun and not blow.foe.hits_left
             return [] if fell else [put(sim, blow.foe, PRONE, down, f"{row.name}: {PRONE} ({down})")]
         turns = row.params["exchanges"]
+        note(sim, THROWN, 1, blow.foe)
         return [put(sim, blow.foe, LIFTED, turns, f"{row.name}: up in the air ({turns})")]
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
-        down = [f for f, c in found.ended if c == LIFTED and f.hits_left]
+        down = [f for f, c in found.ended if c == LIFTED and f.hits_left and f.own.get(THROWN)]
         for foe in down:
+            note(sim, THROWN, None, foe)
             lose(sim, foe, row.params["hits"], "the fall")
         turns = row.params["prone"]
         return [Later(f, PRONE, turns, f"{row.name}: {PRONE} ({turns})") for f in down if f.hits_left]
