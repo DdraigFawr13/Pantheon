@@ -714,9 +714,26 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
         return None
     use = in_use(state, data, skill)
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
-    if skill.form in ATTACKS:
-        return _attack_card(use)
-    return build.get(str(skill.form), _block_card)(use)
+    made = (_attack_card if skill.form in ATTACKS else build.get(str(skill.form), _block_card))(use)
+    return {**made, "does": [*made["does"], *long_lines(skill)]}
+
+
+def long_lines(skill: Skill) -> list[str]:
+    """A skill's long version (D-210): one line on what it is, and one for each of its turns."""
+    if skill.long is None:
+        return []
+    return [
+        "Once a fight you can cast the long version instead, for the same cost. It takes 2 turns.",
+        f"Long version, turn 1: you don't roll. {skill.long.casting.says} {RUSH}",
+        f"Long version, turn 2: you roll. On a Triumph or a Success: {skill.long.lands.says} "
+        "On a Success at a cost, each number of hits and turns is 1 smaller, but never 0. On a Failure you "
+        "can try again next turn.",
+        "You can put off turn 2 by blocking, for up to 2 turns. A heavy attack that costs you HP on a turn "
+        "you don't block ends it, and you get half its cost back.",
+    ]
+
+
+RUSH = "The next attack of one foe becomes a [[heavy|heavy attack]]."
 
 
 def in_use(state: GameState, data: GameData, skill: Skill) -> Use:

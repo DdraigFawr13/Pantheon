@@ -9,12 +9,13 @@ from typing import Any, get_args
 
 import pytest
 
-from pantheon.engine import effects
+from pantheon.engine import casting, effects
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Creature, Fight, Foe, GameState
 from pantheon.engine.timeline import Simulation
+from pantheon.engine.tools import apply_tool
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import cards, fight_cards, glossary, skill_cards
 from pantheon.world.schemas import EffectKind
@@ -341,3 +342,57 @@ def test_d211_a_talent_that_makes_conditions_last_shows_on_the_card() -> None:
     assert (
         card is not None and "The foe is [[chilled|Chilled]] this turn and the next 2 turns." in card["does"]
     )
+
+
+# A spell cast over two turns (D-210) ------------------------------------------------------------------------
+
+LONG = sorted(i for i, s in ROWS.items() if s.long is not None)
+
+
+def test_d210_a_card_has_a_line_for_each_turn_of_a_long_version() -> None:
+    carded = [i for i in LONG if i in CARDS]
+    assert carded
+    for skill in carded:
+        text, row = cards.as_text(CARDS[skill]), ROWS[skill].long
+        assert row is not None
+        for line in ("Long version, turn 1: ", "Long version, turn 2: ", row.casting.says, row.lands.says):
+            assert cards.plain(line).replace(" %", "\u00a0%") in text
+
+
+@pytest.mark.parametrize("skill", LONG)
+def test_d210_the_choice_to_finish_says_what_the_commit_does(skill: str, force: Any) -> None:
+    move = FORM_MOVES[str(ROWS[skill].form)]
+    first = facing(skill)
+    begun = _choice(first, move, skill, long="begin")
+    assert "rolls" not in begun and len(begun["does"]) == 3
+    assert apply_tool(first, "fight_move", _args(move, skill, long="begin")).accepted
+    for outcome in Outcome:
+        sim = Simulation(first.state, RngStreams.from_seed(1), CANON, 2)
+        card = _choice(sim, move, skill, long="finish")
+        assert not BANNED.search(cards.as_text(card))
+        glossary.meanings(sim.state, DATA, [card])
+        said, spell = results(card)[OUTCOMES[outcome]], casting.building(sim.state)
+        assert spell is not None and sim.state.fight is not None
+        before = {f.id: f.hits_left for f in sim.state.fight.foes}
+        force(outcome)
+        assert apply_tool(sim, "fight_move", _args(move, skill, long="finish", target="f1")).accepted
+        landed = [p for t, p in sim.events if t == "foe_hit" and p.get("source") == "long"]
+        for n in (1, 2, 3):
+            lost = sum(p["hits"] for p in landed if p["foe"] == f"f{n}")
+            assert (f"Foe {n} loses {lost} hit" in said) is bool(lost), (outcome, said, before)
+        hurt = bool(lost_hp(sim, 0))
+        assert hurt is ("still attack" in said), (outcome, said)
+
+
+def _args(move: str, skill: str | None = None, **more: Any) -> dict[str, Any]:
+    return {"move": move, "stat": "intellect", **({"skill": skill} if skill else {}), **more}
+
+
+def test_d210_another_choice_says_what_it_does_to_the_spell() -> None:
+    sim = facing("noonfall")
+    assert apply_tool(sim, "fight_move", _args("attack", "noonfall", long="begin")).accepted
+    assert _choice(sim, "guard")["does"][0] == "You keep casting Sunburst. No attack can end it this turn."
+    assert _choice(sim, "attack")["does"][0] == "You give up Sunburst. You get 4 mana back."
+    hidden = facing("noonfall", ambush=True)
+    said = _choice(hidden, "attack", "noonfall", long="begin")
+    assert "happens this turn" in said["does"][0] and "used up" in results(said)["Failure"]

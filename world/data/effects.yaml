@@ -96,6 +96,7 @@
 - {id: own_running_wolf, affinity: beast, name: Running Wolf, kind: sure_flee, params: {}, grows: {}}
 - {id: own_lick_the_wound, affinity: beast, name: Beast's Mending, kind: regrow, params: {percent: 5, exchanges: 2}, grows: {percent: 2}}
 - {id: own_pack_hold, affinity: beast, name: Pack Hold, kind: condition, params: {condition: held, exchanges: 2}, grows: {exchanges: 1}}
+- {id: long_circling_pack, affinity: beast, name: Circling Pack, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
 - {id: own_circling_pack, affinity: beast, name: Circling Pack, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_x_skinchanger_howl, affinity: beast, name: Howl, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {}}
 - {id: own_x_skinchanger_peck_the_eyes, affinity: beast, name: Peck the Eyes, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}

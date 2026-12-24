@@ -11,9 +11,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, rare_foes, settle
+from pantheon.engine import ally_parts, casting, effects, grudges, rare_foes, settle
 from pantheon.engine.checks import Outcome
-from pantheon.engine.combat import blow_percent, foretell, would_answer
+from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
 from pantheon.engine.companion import full_hits
 from pantheon.engine.magic import guarding, size_of
 from pantheon.engine.state import Foe, GameState
@@ -23,6 +23,7 @@ from pantheon.ui.cli.cards import Card, card, chances, listed
 from pantheon.ui.cli.skill_cards import (
     BLOCKS,
     LINES,
+    RUSH,
     Use,
     block_results,
     by_hand,
@@ -51,6 +52,8 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     skill = skill_data(state, data, check.get("skill"))
     if skill is None and check.get("skill"):
         return None
+    if skill is not None and check.get("long"):
+        return _long(state, rules, skill, check)
     if (
         skill is not None
         and by_hand(state, data, skill)
@@ -70,7 +73,58 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     elif move in ("study", "settle") and foe is not None:
         made = _study(state, data, foe) if move == "study" else _settle(state, data, foe)
     note = rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
-    return None if note else made
+    if note or made is None:
+        return None
+    casts = _while_casting(state, move, skill)
+    return {**made, "does": [*casts, *made["does"]]} if casts else made
+
+
+# A spell cast over two turns (D-210) ------------------------------------------------------------------------
+
+
+def _long(state: GameState, rules: Rules, skill: Skill, check: dict[str, Any]) -> Card | None:
+    """Beginning a long version, which never rolls, or finishing it, with what each result does now."""
+    fight, now = state.fight, casting.unseen(state)
+    assert fight is not None and skill.long is not None
+    if check["long"] == "begin" and not now:
+        return card(
+            "",
+            [
+                f"This turn, you don't roll. {skill.long.casting.says}",
+                RUSH,
+                "Next turn you can finish it with a roll. On a Triumph or a Success: "
+                f"{skill.long.lands.says}",
+            ],
+        )
+    foe = next((f for f in fight.reachable if f.id == check.get("target")), None)
+    if foe is None:
+        return None
+    rolls = {
+        o.value: _result(state, rules.data, foe, *foretell_long(state, rules, foe.id, o, skill))
+        for o in Outcome
+    }
+    spell = casting.building(state)
+    if spell is None:
+        rolls["failure"] += " The long version is used up for this fight."
+        does = ["No foe has seen you yet, so the long version happens this turn."]
+    else:
+        again = casting.holds_left(state) > 0
+        rolls["failure"] += " You can try again next turn." if again else f" You lose {spell.name}."
+        does = []
+    return card("", does, (SAY, rolls))
+
+
+def _while_casting(state: GameState, move: str, skill: Skill | None) -> list[str]:
+    """What another move does to the spell that is being cast."""
+    spell = casting.building(state)
+    if spell is None:
+        return []
+    if casting.cuts(state, skill.id if skill is not None else None, None):
+        return [f"This is the short version of {spell.name}. You have paid for it already."]
+    if move == "guard" and casting.holds_left(state):
+        return [f"You keep casting {spell.name}. No attack can end it this turn."]
+    back = f" You get {spell.cost // 2} {spell.pool} back." if spell.cost // 2 else ""
+    return [f"You give up {spell.name}.{back}"]
 
 
 # Who does what ----------------------------------------------------------------------------------------------
@@ -127,8 +181,14 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
 
 def _after(state: GameState, rules: Rules, target: Foe, outcome: Outcome, skill: Skill | None) -> str:
     """One result of an attack, from the difference it makes to the fight."""
-    after, attacking = foretell(state, rules, target.id, outcome, skill)
-    data, was, now = rules.data, state.fight, after.fight
+    return _result(state, rules.data, target, *foretell(state, rules, target.id, outcome, skill))
+
+
+def _result(
+    state: GameState, data: GameData, target: Foe, after: GameState, attacking: dict[str, int]
+) -> str:
+    """The difference between the fight now and after the move, and who still attacks."""
+    was, now = state.fight, after.fight
     assert was is not None and now is not None
     could = {f.id for f in _attackers(state, data)}
     later = {f.id: f for f in now.foes}
@@ -156,6 +216,8 @@ def _befalls(data: GameData, foe: Foe, later: Foe) -> list[str]:
     for name, turns in later.conditions.items():
         if turns > foe.conditions.get(name, 0):
             does.append(f"is {condition_word(data, name)} {span(turns)}")
+    if later.blown > foe.blown:
+        does.append(f"is blown far off {span(later.blown)}")
     return does + [
         f"is no longer {condition_word(data, name)}"
         for name, turns in foe.conditions.items()
