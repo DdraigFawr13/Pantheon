@@ -97,6 +97,16 @@ def test_d208_an_epic_needs_25_in_its_affinity_and_the_affinity_rules() -> None:
     assert not rare.fits(classic.state, DATA, "epic")
 
 
+def test_d208_one_that_is_not_live_is_neither_found_nor_learned() -> None:
+    off = tuple(s.model_copy(update={"live": False}) for s in RARE.skills)
+    sim = able(flame=30, growth=30)
+    data = DATA.model_copy(update={"rare_skills": RARE.model_copy(update={"skills": off})})
+    sim.rules = replace(sim.rules, data=data)
+    assert not rare.fits(sim.state, data, "epic")
+    with pytest.raises(Rejected):
+        rare.learn(sim, EMBERS)
+
+
 def test_d208_one_that_names_no_affinity_takes_any_at_the_gate() -> None:
     wish = next(s for s in RARE.skills if s.id == "small_wish").model_copy(update={"live": True})
     data = DATA.model_copy(update={"rare_skills": RARE.model_copy(update={"skills": (wish,)})})
