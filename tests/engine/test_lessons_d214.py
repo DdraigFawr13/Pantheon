@@ -11,7 +11,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.narrator.assemble import due_material
 from pantheon.narrator.loop import turn_tools
 from pantheon.ui.cli.app import ledger_lines
-from pantheon.ui.cli.words import lessons_card
+from pantheon.ui.cli.skill_cards import lessons_card
 from tests.conftest import WORLD
 from tests.engine.test_affinity_learning import _shard
 from tests.engine.test_affinity_rite import from_before, made
@@ -160,7 +160,7 @@ def test_the_narrator_and_the_page_are_told() -> None:
     assert card is not None and [g["affinity"] for g in card["groups"]] == [
         DATA.affinities.label(a) for a in lessons.taught(sim.state, DATA)
     ]
-    assert all(x["blurb"] and x["price"] for g in card["groups"] for x in g["skills"])
+    assert all((x.get("about") or x.get("blurb")) and x["price"] for g in card["groups"] for x in g["skills"])
     sim.state.place = "rooks_road"
     away = lessons_card(sim.state, DATA)
     assert away is not None and away["groups"] == [] and "Halewick" in away["says"]

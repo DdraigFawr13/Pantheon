@@ -385,8 +385,9 @@ def test_session_screen_uses_names_a_player_reads(game: Game, tmp_path: Path) ->
     assert kinds == ["talent", "class", "profession"]  # All asked at once; the Talent first (D-080, D-082).
     classes = screen["choice_groups"][1]
     assert classes["options"][0]["name"][0].isupper()
-    assert all(o["blurb"] and o["trait"] for o in classes["options"])
-    assert len(screen["class_catalogue"]) == len(classes["options"])
+    assert all(
+        o["about"]["lead"] and o["about"]["facts"] for o in classes["options"]
+    )  # Each on its card (D-211).
     assert not any("_" in line for line in screen["ledger"])
 
 
@@ -514,6 +515,7 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     gear = json.loads(page.read_text(encoding="utf-8"))["gear"]
+    about = gear[0].pop("about")
     assert gear == [
         {
             "id": "dagger",
@@ -521,9 +523,11 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
             "kind": "weapon",
             "count": 1,
             "in_use": True,
-            "detail": "+5 on attacks, worth 3 sp",
             "bound": False,
         }
+    ]
+    assert "gets 5 more chances in 100" in about["does"][0] and about["facts"] == [
+        ["Worth", "3 [[copper|silver]]"]
     ]
     assert "Dagger (in use)" in game("sheet")[1]
     assert game("unequip", "weapon")[0] == 0
@@ -539,7 +543,8 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
     assert len(codex["gods"]) == 7 and not any(g["sworn"] for g in codex["gods"])
     assert all(g["oaths"] for g in codex["gods"])
     # Only the Sworn gifts show before an Oath reaches the later levels (owner, Oath S2 form).
-    assert all([lv for lv, _ in o["ladder"]] == ["Sworn"] for g in codex["gods"] for o in g["oaths"])
+    given = [line for g in codex["gods"] for o in g["oaths"] for line in o["about"]["does"]]
+    assert len(given) >= 7 and not any("A new class" in line or "New skills" in line for line in given)
     assert all(g["line"] for g in codex["gods"])  # The public Codex lines (D-064).
     assert codex["bestiary"] == [{"name": "Ash Hound", "tier": 0, "threat": "standard", "met": 1, "down": 0}]
 
@@ -1186,7 +1191,7 @@ def test_d207_a_lesson_is_a_choice_that_comes_first(game: Game) -> None:
     assert "lesson: iron_hail, decline" in game("start")[1]
     groups = json.loads((game.db.parent / "screen.json").read_text(encoding="utf-8"))["choice_groups"]
     (group,) = [g for g in groups if g["kind"] == "lesson"]
-    assert [o["id"] for o in group["options"]] == ["iron_hail", "decline"] and group["options"][0]["blurb"]
+    assert [o["id"] for o in group["options"]] == ["iron_hail", "decline"] and group["options"][0]["about"]
     code, out = game("choose", "lesson", "iron_hail")
     assert code == 0 and "Iron Hail" in out, out
     assert game.state()[0].skills["iron_hail"] == 1
@@ -1448,7 +1453,7 @@ def test_j2_session_choose_path_asks_and_records_it(game: Game, tmp_path: Path) 
     group = next(
         g for g in json.loads(out.read_text(encoding="utf-8"))["choice_groups"] if g["kind"] == "path"
     )
-    assert group["options"][2]["name"] == "Threadbinder" and group["options"][2]["detail"]
+    assert group["options"][2]["name"] == "Threadbinder" and group["options"][2]["about"]["does"]
     code, text = game("choose", "path", "reaper")
     assert code != 0 and "choose malefic or pactkeeper or threadbinder" in text
     code, text = game("choose", "path", "threadbinder")
@@ -2027,7 +2032,7 @@ def test_d194_create_takes_a_wild_rite(game: Any, tmp_path: Path) -> None:
     code, out = game(*wild)
     assert code == 0, out
     awake = len(re.findall(r"\(rank \d\)", out))
-    assert awake in (3, 4)
+    assert awake == 3
     path = tmp_path / "screen.json"
     assert game("screen", str(path))[0] == 0
     room = json.loads(path.read_text(encoding="utf-8"))["affinity_room"]

@@ -171,7 +171,9 @@
 - {id: green_mending, name: Green Mending, affinity: growth, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [greenwarden], fx: "Regrow: heal a little at each turn's end, 3 turns", blurb: "Moss and sap close over the wound, and it knits beneath.", effects: [growth_regrow]}
 - {id: through_the_thicket, name: Through the Thicket, affinity: growth, form: move, rarity: common, pool: mana, cost: 5, classes: [greenwarden], fx: "Move through any plants; they close and entangle pursuers", blurb: "Branches part before you and close behind.", effects: [growth_entangle]}
 - {id: overgrowth, name: Overgrowth, affinity: growth, form: shape, rarity: common, pool: mana, cost: 5, classes: [greenwarden], fx: "Outside fights: vines pull down a wall or make a ladder", blurb: "Vines pull down a wall, root through a lock or climb into a ladder."}
-- {id: grasping_roots, name: Grasping Roots, affinity: growth, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [greenwarden], fx: "Entangle", blurb: "Roots burst from the ground and wind up the foe's legs.", effects: [growth_entangle]}
+- {id: grasping_roots, name: Grasping Roots, affinity: growth, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [greenwarden], fx: "Entangle", blurb: "Roots burst from the ground and wind up the foe's legs.", effects: [growth_entangle],
+   long: {casting: {says: "The ground is overgrown: every third turn it takes hold of every foe, and none can attack on the turn after.", ground: overgrown},
+          lands: {says: "Every foe loses 1 hit and can't attack this turn or the next. An elite misses only this turn's attack. The ground stays overgrown.", hits: 1, condition: held, turns: 2}}}
 - {id: bramble_hedge, name: Bramble Hedge, affinity: growth, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [greenwarden], fx: "Thorn hedge: foes crossing it are entangled", blurb: "A thicket of thorns grows waist-high in a breath.", effects: [growth_entangle]}
 # M3.5 Tier 1 class skills, batch 5 (D-097): Wildkin, Skinchanger, Hearthwright, Runesmith, Gearwright. Earlier Flame,
 # Iron and Storm skills above also list them; Beast gets its first skills here.
@@ -183,7 +185,9 @@
 - {id: lick_the_wound, name: "Beast's Mending", affinity: beast, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [wildkin, skinchanger], fx: "Stop Bleed and poison on yourself", blurb: "Tend a wound as an animal would, and it closes clean.", effects: [own_lick_the_wound]}
 - {id: badgers_dig, name: "Badger's Dig", affinity: beast, form: shape, rarity: common, pool: mana, cost: 5, classes: [wildkin, skinchanger], fx: "Outside fights: dig through earth or a rotten door", blurb: "Claws tear through earth, plaster or a rotten door."}
 - {id: pack_hold, name: Pack Hold, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildkin], fx: "Pack: your beast holds a foe, 2 turns", blurb: "The beast at your side pins the foe by the throat.", effects: [own_pack_hold]}
-- {id: circling_pack, name: Circling Pack, affinity: beast, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [wildkin], fx: "Beasts circle you: any foe that closes takes 1 hit", blurb: "Beasts answer the call and circle you, snarling, a living wall.", effects: [own_circling_pack]}
+- {id: circling_pack, name: Circling Pack, affinity: beast, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [wildkin], fx: "Beasts circle you: any foe that closes takes 1 hit", blurb: "Beasts answer the call and circle you, snarling, a living wall.", effects: [own_circling_pack],
+   long: {casting: {says: "Every attack on you costs half as much HP.", eases: 50},
+          lands: {says: "You take no damage this turn. The pack stays 3 turns, and each turn one foe loses 1 hit.", effect: long_circling_pack}}}
 - {id: side_by_side, name: Side by Side, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wildkin], fx: "Hit, ignores guard · out: open", blurb: "You and the beast strike together, from two sides."}
 - {id: jaws_that_hold, name: Lockjaw, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [skinchanger], fx: "Bite and hold: foe held and Bleed 1", blurb: "Teeth close on a limb and do not let go.", effects: [beast_rend]}
 - {id: maul, name: Maul, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [skinchanger], fx: "Hit, ignores guard · +1 hit · out: open", blurb: "Bear down on the foe with the whole weight of the body."}
@@ -942,7 +946,9 @@
 - {id: split_beam, name: Split Beam, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit; the foe is blinded, 2 turns; jumps to 2 more foes that already suffer something", effects: [own_split_beam, own_split_beam_2]}
 - {id: bright_shield, name: Blinding Shield, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Guard; whoever strikes you takes 1 hit back, and is blinded, 2 turns", effects: [own_bright_shield, own_bright_shield_2]}
 - {id: first_light, name: Gather Light, affinity: light, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard, and gather a measure of light (up to 3) for Sunburst", effects: [own_first_light]}
-- {id: noonfall, name: Sunburst, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit, +1 hit for each light you need; the foe is blinded, 2 turns", effects: [own_noonfall, own_noonfall_2]}
+- {id: noonfall, name: Sunburst, affinity: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], fx: "Hit, +1 hit for each light you need; the foe is blinded, 2 turns", effects: [own_noonfall, own_noonfall_2],
+   long: {casting: {says: "No attack costs you HP.", eases: 100},
+          lands: {says: "Every foe loses 1 hit and is blinded: for 3 turns its attacks cost you half as much HP.", hits: 1, condition: blinded, turns: 3}}}
 - {id: plain_speech, name: Plain Speech, affinity: light, form: sense, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: one person speaks plainly to you for a minute"}
 - {id: steady_pulse, name: Steady Healing, affinity: life, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Guard, and heal each turn, 4 turns", effects: [own_steady_pulse]}
 - {id: clean_hands, name: Cleansing Heal, affinity: life, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "A strong heal that ends 2 backlash costs, and +20 defence, 1 turn", effects: [own_clean_hands, own_clean_hands_2]}
@@ -1071,7 +1077,9 @@
 - {id: slam_to_the_ground, name: Slam to the Ground, affinity: wind, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], fx: "Hit; the ground does its worst to the foe; on plain ground it falls, 2 turns", effects: [own_slam_to_the_ground]}
 - {id: knock_together, name: Knock Together, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], fx: "Hit, and the foe is thrown into the next one, which loses 1 hit", effects: [own_knock_together]}
 # MP3.S1 (D-199; docs/specs/affinity-own.md): Wind's own thing, momentum; for the affinity rules only.
-- {id: crashing_winds, name: Crashing Winds, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends all your momentum for +1 hit, and every foe falls, 2 turns", effects: [own_crashing_winds]}
+- {id: crashing_winds, name: Crashing Winds, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; spends all your momentum for +1 hit, and every foe falls, 2 turns", effects: [own_crashing_winds],
+   long: {casting: {says: "The first attack on you misses.", aside: 1},
+          lands: {says: "The foe you aim at loses 1 hit. Every foe is blown far off: it can't attack or be attacked this turn or the next. An elite is back next turn. Your momentum is not spent.", aimed: 1, blown: 2}}}
 # MP3.S2 (D-199): Shadow's two paths and Wind's second.
 - {id: slip_away, name: Slip Away, affinity: shadow, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "No blow lands this turn, and you are hidden", effects: [own_slip_away]}
 - {id: unseen_strike, name: Unseen Strike, affinity: shadow, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; from hiding, 2 extra hits instead of 1", effects: [own_unseen_strike]}
@@ -1082,9 +1090,13 @@
 # MP3.S3: Storm, Frost
 - {id: spark_dodge, name: Spark Dodge, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Spend 1 charge: no blow lands this turn, and you take a second move", effects: [own_spark_dodge, own_spark_dodge_2]}
 - {id: call_thunder, name: Call Thunder, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and thunder rolls this turn", effects: [own_call_thunder]}
-- {id: rolling_thunder, name: Rolling Thunder, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and thunder follows for the next 3 turns", effects: [own_rolling_thunder]}
+- {id: rolling_thunder, name: Rolling Thunder, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and thunder follows for the next 3 turns", effects: [own_rolling_thunder],
+   long: {casting: {says: "Every foe is dismayed: each attack costs you less HP, by 10 % of your max HP.", condition: dismayed, turns: 1},
+          lands: {says: "Every foe loses 1 hit, and the foe you aim at loses 1 more. Every foe is dismayed again this turn.", hits: 1, aimed: 1, condition: dismayed, turns: 1}}}
 - {id: deep_chill, name: Deep Chill, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and 2 cold on the foe instead of 1", effects: [own_deep_chill]}
-- {id: cold_wave, name: Cold Wave, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and every other foe gains 1 cold", effects: [own_cold_wave]}
+- {id: cold_wave, name: Cold Wave, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and every other foe gains 1 cold", effects: [own_cold_wave],
+   long: {casting: {says: "The ground turns to ice: each attack on you misses 1 time in 4.", ground: icy},
+          lands: {says: "Every foe loses 1 hit, and the foe you aim at loses 1 more. No foe can attack this turn or the next two. An elite misses only this turn's attack.", hits: 1, aimed: 1, condition: held, turns: 3}}}
 - {id: keep_on_ice, name: Keep on Ice, affinity: frost, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, classes: [], affinity_only: true, fx: "Guard; for 3 turns no mark on any foe runs out, except one that stops it", effects: [own_keep_on_ice]}
 - {id: thaw, name: Thaw, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, +1 hit for each different mark on the foe, up to 3", effects: [own_thaw]}
 # MP3.S4: Growth, Water

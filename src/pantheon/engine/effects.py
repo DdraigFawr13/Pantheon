@@ -1768,6 +1768,16 @@ def _self(
     )
 
 
+def put_up(sim: Simulation, skill: Skill, effect_id: str, short: int = 0) -> list[str]:
+    """A timed signature that a long spell puts on the character (D-210), `short` turns less, at least 1."""
+    effect = sim.rules.data.effect_of(effect_id)
+    assert effect is not None
+    a = Active(effect, sized(sim.state, sim.rules.data, skill, effect))
+    a.params["exchanges"] = max(1, int(a.params["exchanges"]) - short)
+    _self(sim, skill, a, a.params["exchanges"], dict(a.params))
+    return [f"{a.tag}."]
+
+
 def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
     """End `count` backlash costs: exhaustion first, then the largest strain (ties by stat name)."""
     words = []

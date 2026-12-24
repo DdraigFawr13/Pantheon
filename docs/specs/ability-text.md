@@ -86,3 +86,44 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - `tests/test_rules_cards.py` holds the banned words and checks numbers against play. A new card goes through its `check_text`.
 - Two fresh readers answered 38 rules questions from the Talent cards alone. One answer was wrong (whether Ember Thrift works on a foe that gives in); that card now says it, and what they called unclear was reworded.
 - `talents.rule` keeps the old text for the narrator, the sheet and the Ledger.
+
+## S2 as built (2026-12-24)
+
+- `ui/cli/skill_cards.py` writes a skill's card from its form, cost and effect rows; `ui/cli/fight_cards.py` writes what a fight choice would do now, from the same functions that resolve the turn (`combat.foretell`). Shown at the picks (setup, rests, shards), in town lessons, the rolls, the skill list and the fight choices. A skill with no card keeps its old line. The narrator's brief is unchanged.
+- Of 1,120 skills not cut, 771 have a card. `tests/test_skill_cards.py` plays them through the engine and compares hits, conditions, blocking and healing. Two fresh readers answered 46 questions on 40 skills and 6 fight choices; every rule answer was right, and what they left unsettled or read twice was reworded.
+
+**What a new or changed skill needs** to get its card: nothing beyond its row in `skills.yaml` with its form, cost and effects. Then, only where the slice adds one of these (`test_skill_cards.py` fails until it is there):
+
+- a new effect kind, or a new parameter that changes what a kind does: a sentence in `skill_cards.LINES`, filled from `params`, that says who, what, when and how much, and a played check in the test;
+- a new condition, count or ground: its data row, which already writes its popup; a new game word: a row in `glossary.WORDS`;
+- a new form: a card function beside `_attack_card` and `_block_card`;
+- a move that takes more than one turn (D-210): a bullet for each turn in the card, and `foretell` for the first turn;
+- a rule that lives only in `fx`, or an `own` or `story` effect: no card is forced. `own`, `story`, Sense and Shape are left out by themselves; add any other id to `WAITS`, and S3 writes it by hand.
+
+**Left for S3 (349):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
+
+**Where the old text and the rule disagree** (the card follows the rule; no rule was changed):
+
+- 43 skills say they stop the "next N blows"; the rule stops every attack for N turns.
+- 10 skills put a 1-turn condition on a foe that ends before it matters: Kestrel Drop, Foreseen, Stormstride, Echo Palm, Portcullis, Maze, Ribcage, Crushing Embrace, Struck True and Tripwire. The card leaves the condition out.
+- Skills that save you at 0 HP say they leave you with a share of your HP; the rule never gives back more than you had before the attack.
+- `x_gearwright_flash_powder` says it blinds every foe; the rule is a plain attack.
+- Mending Water says it ends one condition; the rule ends only Exhausted or Strained.
+
+## S4 as built (2026-12-24)
+
+- Items, titles, conditions and Injuries are in `ui/cli/item_cards.py`, classes, evolved classes and class paths in `class_cards.py`, Oaths in `oath_cards.py`. Numbers come from the engine's rows, so a new item, title or evolved class needs no text. A new base class, class path or Oath needs its line in `_LEADS`, `_PATHS` or `_RULE`; a test fails without it.
+- A foe's condition is one line in the fight panel, and its name opens the meaning. The fight panel says "Turn", not "Exchange".
+- `class_catalogue` left the feed: the Codex holds the classes. The screen data grew by 7 to 14 kB (24 to 30 %) and takes the same time to write (13.5 ms against 12.8 ms, one run each of 20).
+- `tests/test_rules_cards_s4.py` checks each class card's bonuses against `traits.bonuses` in seven fight situations, and used-up items against play. The deed in a title's lead is canon, so the banned words do not apply to it.
+- Two fresh readers: the first answered 22 questions and found nine sentences to fix; the second answered 12 on the fixed text, all right.
+- Left: the names of a foe's moves. Left alone: the terminal's and the Ledger's lines.
+
+**Where the old text and the rules disagree.** The cards say what the engine does.
+
+- Twelve base classes were promised something no rule runs (D-045): Oathknight, Spellblade, Wayfinder, Riftwalker, Arcanist, Cantor, Seer, Votary, Gravewalker, Greenwarden, Runesmith and Gearwright. Their cards show it under "Not in the game yet".
+- Every Oath's new skills and new class at the later levels do nothing yet. The card says so once the level is reached.
+- Hexer: canon says the foe gets -10 on its checks. In play your attacks on it get 10 more chances, and its attacks do less damage.
+- Inquisitor: canon says "a foe you have studied". In play it is every attack on every foe from turn 2.
+- Sellsword: only attacks count toward the bonus, or end it.
+- `world/power_tiers.md` gives a bonus with a favoured god's affinities. No rule runs it, so no card says it.

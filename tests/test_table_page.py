@@ -27,15 +27,15 @@ def _groups(world: World, state: Any) -> list[dict[str, Any]]:
     return Session.choice_groups(SimpleNamespace(world=world), state)  # type: ignore[arg-type]
 
 
-def test_d080_each_fight_move_shows_one_rule_line(game: Game, tmp_path: Path) -> None:
+def test_d211_each_fight_move_shows_what_it_does_now(game: Game, tmp_path: Path) -> None:
     _start_a_fight(game, tmp_path)
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     attack, guard, shout = json.loads(page.read_text(encoding="utf-8"))["options"]
-    assert attack["rule"].startswith(("A success takes 1 hit and stops its blow", "It is guarding"))
-    assert "Triumph takes" in attack["rule"]
-    assert guard["rule"] == "Blocks every blow on a success, 50 % at a cost."
-    assert shout["rule"] == ""  # Not a fight move: no rule line.
+    rows = dict(attack["about"]["rolls"]["rows"])
+    assert "Ash Hound loses " in rows["Triumph"] and rows["Failure"].startswith("No foe loses a hit.")
+    assert guard["about"]["rolls"]["rows"][0] == ["Triumph or Success", "You take no damage"]
+    assert "rule" not in attack and "about" not in shout and shout["rule"] == ""  # Not a fight move.
 
 
 def test_d080_free_points_ask_for_every_point_with_what_each_stat_does(world: World, game: Game) -> None:
@@ -53,11 +53,17 @@ def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
     state, _ = game.state()
     state.skill_offers = [["spark_bolt", "mending_tide"]]
     skill = next(g for g in _groups(world, state) if g["kind"] == "skill")
-    bolt, mend = (o["blurb"] for o in skill["options"])
+    bolt, mend = skill["options"]
+    assert bolt["detail"] == "Common · Bolt · Storm" and mend["detail"] == "Common · Mend · Water"
     # D-102: Static Dart has the Shock signature, which replaces Storm's old "held" hit rule.
-    assert bolt.startswith("Bolt · Storm · 5 mana. In a fight, an attack; signature: Shock (1) on its target")
-    assert mend.startswith("Mend · Water · 5 mana · rests 2 exchanges after use. Heals you 10 % of max HP")
-    assert mend.endswith("Outside fights: mend.")
+    assert bolt["about"]["does"][1] == "The foe is [[held|Held]] this turn."
+    facts = dict(mend["about"]["facts"])
+    assert facts["Cost"] == "5 [[mana|mana]]" and facts["Wait"].startswith("2 turns.")
+    assert facts["Also"].startswith("Outside a fight, once a day.")
+    state.skill_offers = [["turn_the_tide"]]  # Its text waits for S3, so its old line stays.
+    (option,) = next(g for g in _groups(world, state) if g["kind"] == "skill")["options"]
+    assert option["blurb"] == skill_words(state, world.data, "turn_the_tide")  # type: ignore[arg-type]
+    assert "about" not in option
     assert skill_words(state, world.data, "no_such_skill") == ""  # type: ignore[arg-type]
 
 
@@ -216,16 +222,24 @@ def test_d194_wild_rite_on_the_create_form(game: Game, tmp_path: Path) -> None:
     path = tmp_path / "screen.json"
     assert game("screen", str(path))[0] == 0
     setup = json.loads(path.read_text(encoding="utf-8"))["setup"]
-    assert [row[0] for row in setup["rites"]["rows"]] == ["usual", "wild"]
-    assert WORLD.data is not None and WORLD.data.affinity_rules.rite.extra.more_one_in == 4
-    assert (
-        "About 1 time in 4 more than two wake" in setup["rites"]["rows"][0][2]
-    )  # The table's odds, in words.
+    assert [row[0] for row in setup["rites"]["rows"]] == ["usual", "wild", "twin"]
+    assert WORLD.data is not None
+    rite = WORLD.data.affinity_rules.rite  # The table's odds and values, in words.
+    usual, wild, twin = (row[2] for row in setup["rites"]["rows"])
+    assert f"1 time in {rite.extra.more_one_in} a third one wakes" in usual
+    for text in (usual, wild):
+        assert f"1 time in {rite.strong_one_in} it is strong" in text
+        assert "at {} to {}".format(*rite.innate) in text and "at {} to {}".format(*rite.second) in text
+    assert all("at {} to {}".format(*rite.strong) in text for text in (usual, wild, twin))
+    assert f"at {rite.strong[0]} or more is strong" in setup["rites"]["hint"]
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint)' in page
-    assert '`affinity=${wild() ? "random" : affinity.value}`' in page and '["rite=wild"]' in page
+    assert (
+        '`affinity=${wild() ? "random" : affinity.value}`' in page
+        and "[`rite=${rite.dataset.value}`]" in page
+    )
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
-    assert "`rite=wild` as `--rite wild`" in skill
+    assert "`rite=wild` as `--rite wild`" in skill and "`rite=twin` as `--rite twin`" in skill
 
 
 def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None:
@@ -234,7 +248,10 @@ def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None
     assert game("screen", str(path))[0] == 0
     fates = json.loads(path.read_text(encoding="utf-8"))["setup"]["fates"]
     assert [row[0] for row in fates["rows"]] == ["ordinary", "fated"]
-    assert "about 3 times in 4 more than two wake" in fates["usual"]
+    assert "About 2 times in 3 a third one wakes" in fates["rites"]["usual"]
+    assert WORLD.data is not None
+    first = "Your first starts at {} to {}".format(*WORLD.data.affinity_rules.fated.innate)
+    assert all(first in text for text in fates["rites"].values())
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint)' in page
     assert 'fate.dataset.value === "fated" ? ["fate=fated"] : []' in page
@@ -361,10 +378,10 @@ def test_lasting_card() -> None:
     card = html[at : html.index("charEmpty = [", at)]
     for part in (
         '"Spells still with you"',
-        '"They end at a full rest or on a new day."',
+        '"These spells still work. They stop when you take a full rest or a new day starts."',
         "x.name",
         "x.does",
-        "[big, who, lasting, talent,",
+        "[big, who, mine, lasting, talent,",
     ):
         assert part in card
 
@@ -547,7 +564,7 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
 
 def test_d214_the_lessons_card_draws_what_the_engine_fills_in() -> None:
     drawn = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "lessonsCard")
-    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb"):
+    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb", "x.about"):
         assert field in drawn
     assert "send(`Pantheon learn: ${x.id}`" in drawn
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
@@ -594,8 +611,11 @@ def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_p
     values = [screen["affinity_values"][a["name"]] for a in rolled["affinities"]]
     assert values == sorted(values, reverse=True)
     for a, value in zip(rolled["affinities"], values, strict=True):
-        assert a["strength"] == f"{value} of 100, {'strong' if value >= 18 else 'faint'}"
-        assert a["about"] and all(k["does"] for k in a["came"])
+        assert (
+            a["strength"]
+            == f"{value} of 100, {'strong' if value >= 25 else 'steady' if value >= 18 else 'faint'}"
+        )
+        assert a["about"] and all(k.get("about") or k["fx"] for k in a["came"])
         opens = (
             "Common and Uncommon skills. Rare ones open at 50."
             if value >= 25
@@ -634,3 +654,10 @@ def test_d213_the_page_shows_the_rolls_alone_first_and_folded_over_the_picks() -
         assert f"r.{field}" in page
     for field in ("name", "strength", "about", "learns", "came", "short"):
         assert f"a.{field}" in page
+
+
+def test_d215_the_page_shows_the_mix_name_in_both_places(game: Game, tmp_path: Path) -> None:
+    screen = _create(game, tmp_path, "--ruleset", "affinity", "--second", "space")
+    assert screen["mix"] and screen["rolled"]["mix"] == screen["mix"]
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "r.mix ?" in page and "if (s.mix)" in page
