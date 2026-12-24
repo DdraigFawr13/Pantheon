@@ -12,7 +12,7 @@ from pantheon.ui.cli.skill_cards import (
     Use,
     block_results,
     condition_word,
-    facts,
+    facts_of,
     hits_word,
     span,
 )
@@ -42,7 +42,7 @@ def _attack(use: Use, lead: str, does: Sequence[str]) -> Card:
         "failure": "Nothing happens",
     }
     say = "Your [[roll|roll]] decides if this happens:"
-    return card(lead, does, (say, results), facts(use, MOVE_COST))
+    return card(lead, does, (say, results), facts_of(use, MOVE_COST))
 
 
 def _smoke_burst(use: Use) -> Card:
@@ -80,7 +80,7 @@ def _snowball(use: Use) -> Card:
     ]
     others = f"{MOVE_COST} The other foes still attack you."
     thrown = "Or throw it at someone, which makes them laugh or makes them angry."
-    return card("Make one foe's attack miss you.", does, None, _also(facts(use, others), thrown))
+    return card("Make one foe's attack miss you.", does, None, _also(facts_of(use, others), thrown))
 
 
 def _water_ball(use: Use) -> Card:
@@ -111,7 +111,10 @@ def _call_lightning(use: Use) -> Card:
             f"{SURE} You stay in the fight.",
         ],
         None,
-        facts(use, f"{MOVE_COST} You don't [[block|block]] on the turn you use it, and the foes attack you."),
+        facts_of(
+            use,
+            f"{MOVE_COST} You don't [[block|block]] on the turn you use it, and the foes attack you.",
+        ),
     )
 
 
@@ -132,7 +135,7 @@ def _lift_and_drop(use: Use) -> Card:
 def _step_into_stone(use: Use) -> Card:
     params = _params(use)
     hide = "Or hide in rock or earth for up to an hour, where nobody can find you."
-    rows = [*facts(use, MOVE_COST), ("Uses", "Once a fight, for 1 turn or 2 turns in a row.")]
+    rows = [*facts_of(use, MOVE_COST), ("Uses", "Once a fight, for 1 turn or 2 turns in a row.")]
     return card(
         "Avoid every attack this turn, then hit harder.",
         [
@@ -155,7 +158,7 @@ def _razor_edge(use: Use) -> Card:
     ]
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
     rolls = block_results(use.state, use.data, use.skill)
-    return card("Block, and make your best attacks do more.", does, (say, rolls), facts(use, MOVE_COST))
+    return card("Block, and make your best attacks do more.", does, (say, rolls), facts_of(use, MOVE_COST))
 
 
 def _healing_berries(use: Use) -> Card:
@@ -187,7 +190,7 @@ def _animal_gift(use: Use) -> Card:
             SURE,
         ],
         None,
-        facts(use, "Outside a fight."),
+        facts_of(use, "Outside a fight."),
     )
 
 

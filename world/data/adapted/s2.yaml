@@ -1,9 +1,7 @@
 # MF7.S2 (D-216; docs/specs/pathfinder.md): new plays for Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth and
 # Beast. `no_hit`: an attack that rolls and stops its foe's attack as any does, but does no hits itself.
+# Lift and Drop uses the condition `lifted` of s6.yaml.
 slice: s2
-
-conditions:
-  - {id: lifted, name: up in the air, effect: no_blow}
 
 effects:
   - {id: own_mf7_smoke_burst, affinity: flame, name: Smoke Burst, kind: own, params: {does: rule, no_hit: 1, exchanges: 2, says: "that foe stops burning, and every foe is blinded, this turn and the next"}, grows: {}}
