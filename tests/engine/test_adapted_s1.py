@@ -8,6 +8,8 @@ from pantheon.engine import affinity, own
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.timeline import Simulation
+from pantheon.ui.cli.cards import as_text
+from pantheon.ui.cli.skill_cards import skill_card
 from pantheon.ui.cli.words import skill_words
 from pantheon.world import adapted
 from tests.engine.own.test_shadow import TWO, the
@@ -184,6 +186,45 @@ def test_thunderclap_kick_halves_the_foes_attacks(force: Any, outcome: Outcome) 
     assert blows(sim) == [whole // 2 if clean else whole]
     move(sim, move="guard")
     assert blows(sim) == [whole]
+
+
+# Ten that answer the first foe to strike (found by D-211 S3)
+
+ANSWERS = {  # What the foe has on the turn after its attack.
+    "t2_cutpurse_kestrel_drop": "prone",
+    "t2_wayfinder_foreseen": "prone",
+    "t2_wildblood_ride_the_bolt": "held",
+    "t2_fistsworn_turned_force": "prone",
+    "t2_marshal_portcullis": "prone",
+    "t2_riftwalker_maze": "confused",
+    "t2_gravewalker_ribcage": "held",
+    "t2_skinchanger_crushing_embrace": "held",
+    "t2_runesmith_struck_true": "prone",
+    "t2_gearwright_tripwire": "held",
+}
+
+
+@pytest.mark.parametrize("skill", ANSWERS)
+def test_an_answer_still_works_on_the_foes_next_turn(force: Any, skill: str) -> None:
+    sim = facing(skill)
+    whole = blows(sim)[0]
+    force(HIT)
+    form = next(s.form for s in DATA.skills if s.id == skill)
+    move(sim, move="flee" if form == "move" else "guard", skill=skill)
+    if form == "move" and not the(sim).foes[0].conditions:  # The turn waits for the second move.
+        move(sim, move="guard")
+    foe = the(sim).foes[0]
+    assert foe.conditions == {ANSWERS[skill]: 1}
+    now = whole - (15 if skill == "t2_runesmith_struck_true" else 0)  # Its defence, still up.
+    assert blows(sim) == [{"held": 0, "prone": now // 2, "confused": now}[ANSWERS[skill]]]
+    move(sim, move="guard")
+    assert not foe.conditions and blows(sim) == [whole]
+
+
+@pytest.mark.parametrize("skill", ANSWERS)
+def test_an_answers_card_says_what_the_foe_has_next_turn(skill: str) -> None:
+    made = skill_card(awake(skill).state, DATA, skill)
+    assert made is not None and "for the turn after its attack" in as_text(made)
 
 
 # What is no longer offered
