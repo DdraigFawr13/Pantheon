@@ -74,6 +74,46 @@ Shared files a slice still touches: `version.py`, `DECISIONS.md` and `HANDOFF.md
 
 **Acceptance for each slice:** every ability is played through the engine once for each result; its rule text matches what happened; a save made before the slice loads and plays; each fight ability is measured in `scripts/balance_kits.py`'s fights and none lifts its kit past the 97 % line or its Talent past +11.8 points, or the note says so; the local checks pass.
 
+## Adding one
+
+A slice works in three files of its own, which S1 made or which it makes: `world/data/adapted/<slice>.yaml`, `src/pantheon/engine/own/adapted_<slice>.py` and `tests/engine/test_adapted_<slice>.py`. `s1.yaml`, `adapted_s1.py` and `test_adapted_s1.py` are worked examples. The loader checks what is said here and names the row that breaks it.
+
+**1. The data.** `slice: s2`, then any of these, each optional:
+
+| Key | Holds |
+|---|---|
+| `effects` | Rows as in `effects.yaml`. The id begins with `own_mf7_`. |
+| `skills` | Rows as in `skills.yaml`. New ones are `affinity_only: true`. |
+| `talents` | Rows as in `talents.yaml`. |
+| `conditions`, `counts`, `grounds` | Rows as in the tables of the same name. |
+| `martial_affinities` | A weapon skill's id and the affinities it suits. |
+| `purposes` | A purpose's id and the skills that serve it outside a fight (`uses.yaml`). |
+| `changes` | `{id, to: {...}, on: true}`: a skill that keeps its id. `to` may set `name`, `form`, `pool`, `cost`, `cooldown`, `limit`, `blurb`, `fx` and `effects`. A holder gets it at the next turn and is told `fx` once. |
+| `swaps` | `{old, new, why, on: true}`: `old` is no longer offered and `new` is. Leave `new` out for a plain retirement. Works for skills and Talents. |
+
+`on: false` puts a swap or a change back on its own. A skill in a first pick, a path or another skill's `needs` can't be retired until that names another.
+
+**2. The rule.** First look for an effect that exists: a condition, a ground, a count, a use outside a fight (`uses.yaml`). Many need no code. For a rule of its own, give the skill an effect `{kind: own, params: {does: rule, says: "...", ...}}` with its numbers in `params`, write a class on `Joined`, and put it in the slice's `RULES` under the skill's id. Every hook gets `row`, whose `params` are those numbers. The hooks are in `own/parts.py`; the ones S1 added:
+
+| Hook | For |
+|---|---|
+| `check_bonus` | A bonus to one roll, by what is done and to whom, in a fight or out of it. `attack_bonus` is for every attack. |
+| `blow` | One foe's blow, in percent, after everything else: a half, none, a quarter more. |
+| `no_use`, `use` | A use outside a fight with no roll: `cast` with the purpose `use`. `no_use` returns `None` when it can be done. |
+| `rested` | The end of a full rest. |
+| `before = "<path>"` | Run ahead of that path, when the order matters. |
+| `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
+
+`limit: fight`, `foe`, `day` or `week` on the skill's row is the whole of a limit: it is checked before anything is paid and counted on a miss too.
+
+**3. Turns.** A condition a hit puts on ticks at the end of the same turn, so "can't attack next turn" is 2 there. One that `after_tick` returns as `Later` starts after the tick, so 1 is the whole of the next turn. A foe that can't guard is `sundered`. Put on a condition that stops a foe with `put`, which keeps one foe from being held for ever.
+
+**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes.
+
+**5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
+
+**Not built by S1**, since only one slice needs each: rolling twice or again (S3), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8).
+
 ## Measured
 
 - **Skills whose hold does nothing** (`docs/specs/ability-text.md`, Found on the way, listed 12). All 12 played through the engine on 2026-12-24 against one and two foes, with a success and then a failed attack, beside a plain attack. **Five** changed nothing on either turn: Static Dart, Seed Pod, Snarl, Death Rattle, Thunderclap Kick. The other seven stopped the foe's next attack: Uncommon and Rare skills hold a turn longer than their row says.

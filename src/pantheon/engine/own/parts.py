@@ -87,6 +87,16 @@ class Act:
 
 
 @dataclass(frozen=True)
+class Check:
+    """A roll about to be made, in a fight or outside one."""
+
+    move: str | None  # `attack`, `guard` and so on; a cast's purpose outside fights; None for other checks.
+    skill: str | None
+    target: str | None  # The foe's id, in a fight.
+    category: str | None  # The everyday skill it falls under, if it does.
+
+
+@dataclass(frozen=True)
 class Later:
     """A condition a path puts on once the exchange is closed, so its own tick does not count it."""
 
@@ -103,6 +113,7 @@ class Path:
     fed = False  # A clean hit of its own affinity moves it by itself.
     any_hit = False  # Any clean hit does, or any attack.
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
+    before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
         """A fight begins."""
@@ -122,12 +133,20 @@ class Path:
     def attack_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
         return 0
 
+    def check_bonus(self, state: GameState, data: GameData, row: OwnThing, check: Check) -> int:
+        """What it adds to this one roll, under its name. `attack_bonus` is for every attack alike."""
+        return 0
+
     def defence_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
         return 0
 
     def blow_cut(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> int:
         """Percent points off this foe's blow."""
         return 0
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        """This foe's blow, in percent, after all that is taken off it: a half, or a quarter more."""
+        return percent
 
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
@@ -220,6 +239,17 @@ class Path:
     def won(self, sim: Simulation, row: OwnThing) -> None:
         """The fight is won and not yet over."""
 
+    def no_use(self, state: GameState, data: GameData, row: OwnThing, target: str) -> str | None:
+        """Why the skill can't be used outside a fight now (`cast` with the purpose `use`)."""
+        return f"{row.name} has no use of this kind outside a fight"
+
+    def use(self, sim: Simulation, row: OwnThing, target: str) -> str:
+        """It is used outside a fight, with no roll. `target` is what the player said. Returns the words."""
+        return ""
+
+    def rested(self, sim: Simulation, row: OwnThing) -> None:
+        """A full rest is over."""
+
     def starts(self, state: GameState, data: GameData, row: OwnThing) -> int:
         """How much of its stock a fight begins with."""
         return starting_counts(state, data).get(row.stock or "", 0)
@@ -294,6 +324,12 @@ def note(sim: Simulation, key: str, to: int | str | None, foe: Foe | None = None
         return
     where = {"foe": foe.id} if foe is not None else {}
     sim.emit("own_changed", {"key": key, "to": to, **where, **({"tag": tag} if tag else {})})
+
+
+def remember(sim: Simulation, row: OwnThing, tag: str = "", **kept: int | str | None) -> None:
+    """Set what a skill keeps from one fight to the next (`GameState.skill_notes`); None takes it off. The
+    Ledger says `tag`."""
+    sim.emit("skill_noted", {"skill": row.id, "set": kept, **({"tag": tag} if tag else {})})
 
 
 def mark(sim: Simulation, key: str) -> None:

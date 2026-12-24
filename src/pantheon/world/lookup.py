@@ -34,6 +34,22 @@ def once[T, R](work: Callable[[tuple[T, ...]], R]) -> Callable[[tuple[T, ...]], 
     return found
 
 
+def once_for[R](work: Callable[..., R]) -> Callable[..., R]:
+    """The same for an answer about several tuples at a time."""
+    kept: dict[tuple[int, ...], tuple[Any, R]] = {}
+
+    def found(*tables: tuple[Any, ...]) -> R:
+        key = tuple(map(id, tables))
+        known = kept.get(key)
+        if known is None:
+            if len(kept) >= _MOST:
+                kept.clear()
+            known = kept[key] = (tables, work(*tables))
+        return known[1]
+
+    return found
+
+
 @once
 def _by_id(rows: tuple[_Row, ...]) -> Mapping[str, _Row]:
     return {row.id: row for row in reversed(rows)}  # The first row of an id wins, as a search would have it.

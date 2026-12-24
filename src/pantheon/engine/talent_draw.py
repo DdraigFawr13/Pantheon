@@ -61,7 +61,8 @@ def in_reach(state: GameState, data: GameData) -> list[Skill] | None:
     if state.class_id is None and not affinity.on(state) and not state.unwritten:
         return None
     ids = {*state.skills, *(s for offer in state.skill_offers for s in offer)}
-    return [s for s in data.skills if s.id in ids] + [s for i, s in state.invented.items() if i in ids]
+    rows = data.skills_on(affinity.on(state))
+    return [s for s in rows if s.id in ids] + [s for i, s in state.invented.items() if i in ids]
 
 
 def in_fights(data: GameData, skill: Skill) -> bool:
@@ -172,11 +173,13 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     from pantheon.engine import own_talents  # They read rules that read the Talents.
 
     base, skills = base_class(state, data), in_reach(state, data)
+    closed = data.adapted.closed_talents if affinity.on(state) else {}  # Replaced by another (MF7, D-216).
     return [
         t
         for t in sorted(data.talents.talents, key=lambda t: t.id)
         if t.offered
         and t.id != state.talent
+        and t.id not in closed
         and (t.excludes_trait is None or t.excludes_trait != base)
         and fits(state, data, t)
         and (skills is None or works(data, t, skills))

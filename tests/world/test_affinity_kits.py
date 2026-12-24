@@ -11,16 +11,17 @@ from tests.world.test_data import WORLD
 DATA = load_data(WORLD / "data")
 NAMED = (*DATA.affinities.basic, *DATA.affinities.rare)
 # The owner's approved kits, copied from the round (tools/core1-form-gen.py KITS).
+# D-216: Ask a Tree for Speak with Plants and Track by Blood for Blood Trail, which are no longer offered.
 KITS = {
     "flame": ("y_candle", "kindle"), "frost": ("y_chill_drink", "ice_bridge"),
     "tide": ("y_make_water", "y_clean_water"), "storm": ("call_the_spark", "y_static_hair"),
     "wind": ("y_breeze", "y_whisper"), "stone": ("masons_touch", "feel_the_footfall"),
-    "iron": ("bend_the_bar", "y_compass_needle"), "growth": ("listen_to_the_leaves", "y_quicken"),
+    "iron": ("bend_the_bar", "y_compass_needle"), "growth": ("ask_the_oldest_tree", "y_quicken"),
     "beast": ("keen_nose", "y_animal_call"), "light": ("y_light", "lantern_eye"),
     "shadow": ("y_dim", "y_night_eyes"), "life": ("count_the_pulse", "y_soothe"),
     "death": ("grave_sense", "y_preserve"), "mind": ("y_remember", "quiet_word"),
     "song": ("y_hum", "y_echo"), "binding": ("y_tie_off", "y_promise_thread"),
-    "space": ("y_pocket", "y_measure"), "blood": ("red_mist", "y_blood_trail"),
+    "space": ("y_pocket", "y_measure"), "blood": ("red_mist", "follow_the_drop"),
     "spirit": ("y_spirit_sight", "y_call_a_spirit"),
 }  # fmt: skip
 

@@ -18,6 +18,7 @@ from pantheon.engine.effects import is_step
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.traits import known_skills
 from pantheon.world.schemas import GameData, Skill
 
 if TYPE_CHECKING:
@@ -236,7 +237,7 @@ def can_forget(state: GameState, data: GameData) -> list[str]:
     p = _held(state, data, "skill_for_life")
     if p is None or state.fight is None or state.fight.talent_uses >= int(p["uses"]):
         return []
-    rows = {**{s.id: s for s in data.skills}, **state.invented}
+    rows = known_skills(state, data)
     return [s for s in state.skills if s in rows and talent_draw.in_fights(data, rows[s])]
 
 
@@ -249,7 +250,7 @@ def stay_up(sim: Simulation, amount: int) -> int:
     if chosen is None or chosen not in options:
         return amount
     keep = max(1, math.ceil(state.max_hp * int(talents.params(state, data)["hp_percent"]) / 100))
-    row = {**{s.id: s for s in data.skills}, **state.invented}[chosen]
+    row = known_skills(state, data)[chosen]
     sim.emit(
         "skill_forgotten",
         {
@@ -303,7 +304,7 @@ def off_words(data: GameData, off: str) -> str:
 def can_swear_off(state: GameState, data: GameData) -> list[str]:
     """What the character uses and so could give up: guarding and running away, mending with a Mend on the
     sheet, and each awake affinity with a skill on the sheet."""
-    rows = {**{s.id: s for s in data.skills}, **state.invented}
+    rows = known_skills(state, data)
     mine = [rows[s] for s in state.skills if s in rows]
     awake = affinity.awake(state) if affinity.on(state) else state.affinities
     used = {a for s in mine if talent_draw.in_fights(data, s) for a in s.affinities}

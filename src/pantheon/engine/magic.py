@@ -632,6 +632,7 @@ def maybe_offer_discovery(sim: Simulation) -> None:
         d.skill
         for d in data.discoveries
         if d.skill not in (*state.skills, *state.forgotten)
+        and not affinity.retired(state, data, d.skill)
         and state.skill_uses.get(f"{d.needs.affinity}:{d.needs.form}", 0) >= d.needs.uses
     )
     if ready:

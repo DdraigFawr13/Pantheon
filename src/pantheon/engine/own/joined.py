@@ -1,5 +1,6 @@
 """Joined skills (MP3.S11, D-199; docs/specs/affinity-own.md, "Joined skills"): each needs two affinities and
-counts as both.
+counts as both. A skill of one affinity or of none may have a rule of its own in the same way (MF7, D-216;
+`adapted_s1.py` and its kin, docs/specs/pathfinder.md, "Adding one").
 
 A joined skill's rule is asked at the same moments as a path's, so it is a `Path` too: but it is there for
 whoever can use the skill, whichever paths are carried, and its `row` is made from the skill (`row_of`). What
@@ -34,7 +35,8 @@ from pantheon.engine.own.parts import (
 )
 from pantheon.engine.state import AWAY, Foe, GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.world.schemas import GameData, OwnThing, Skill
+from pantheon.world.lookup import once_for
+from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
 BLEEDING, CONFUSED, SUNDERED, WITHERED = "bleeding", "confused", "sundered", "withered"
 
@@ -80,7 +82,7 @@ AFTER_A_HIT = ("mend",)  # Those that need a hit that did something, not only a 
 
 
 class Joined(Path):
-    """A joined skill's rule. `hit` and `cast` are called for its own skill only."""
+    """The rule of a skill, joined or not. `hit`, `cast` and `use` are called for its own skill only."""
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         return []
@@ -305,6 +307,19 @@ RULES: dict[str, Joined] = {  # The others, by skill id.
 
 def row_of(data: GameData, skill: Skill) -> OwnThing:
     """The row its rule reads: its own name and the numbers of its `own` effects."""
+    kept = _rows(data.effects)
+    if kept.get(skill.id, (None, None))[0] is not skill:
+        kept[skill.id] = (skill, _row(data, skill))
+    return kept[skill.id][1]
+
+
+@once_for
+def _rows(effects: tuple[Effect, ...]) -> dict[str, tuple[Skill, OwnThing]]:
+    """The rows made so far with these effects, each with the skill it was made from."""
+    return {}
+
+
+def _row(data: GameData, skill: Skill) -> OwnThing:
     params: dict[str, int] = {}
     for effect_id in skill.effects:
         effect = data.effect_of(effect_id)
@@ -325,6 +340,7 @@ def rule_of(skill: Skill) -> Path:
 
 
 def rules(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
-    """The rule and row of each joined skill the character can use, in the order of the data."""
-    for skill in own_paths.joined(state, data):
+    """The rule and row of each skill with a rule of its own that the character can use, in the order of the
+    data."""
+    for skill in own_paths.ruled(state, data):
         yield rule_of(skill), row_of(data, skill)

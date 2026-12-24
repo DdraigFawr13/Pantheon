@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from pantheon.engine.checks import Outcome
+from pantheon.world.adapted import OWN
 from tests.engine.test_magic import DATA, RULES, character, damage, fight, force, move, of
 from tests.test_effects import BRUTE, armed
 
@@ -48,7 +49,7 @@ def _skill(id_: str) -> Any:
 def test_s4b_the_approved_signatures_are_canon_and_used() -> None:
     used = {e for s in DATA.skills for e in s.effects}
     assert all(DATA.effect_of(i) is not None and i in used for i in APPROVED)
-    own = [e for e in DATA.effects if e.id.startswith("own_")]
+    own = [e for e in DATA.effects if e.id.startswith("own_") and not e.id.startswith(OWN)]
     owners = {e.id: [s.id for s in DATA.skills if e.id in s.effects] for e in own}
     # One skill each, its own; a second own effect on one skill takes the suffix _2 (D-113).
     assert all(owners[e.id] == [e.id.removeprefix("own_").removesuffix("_2")] for e in own)

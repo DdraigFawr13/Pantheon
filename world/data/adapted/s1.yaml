@@ -1,0 +1,53 @@
+# MF7.S1 (D-216; docs/specs/pathfinder.md): the repairs and the plain retirements. How a file here works: that spec, "Adding one".
+slice: s1
+
+effects:
+  - {id: own_mf7_static_dart, affinity: storm, name: Static Dart, kind: own, params: {does: rule, bonus: 10, turns: 2, says: "your next attack on that foe, this turn or in the next 2, has 10 more chances in 100 to succeed"}, grows: {}}
+  - {id: own_mf7_seed_pod, affinity: growth, name: Seed Pod, kind: ground, params: {to: overgrown}, grows: {}}
+  - {id: own_mf7_snarl, affinity: beast, name: Snarl, kind: own, params: {does: rule, left: 1, says: "a foe left with 1 hit runs away and is out of the fight, alive, unless it is an elite"}, grows: {}}
+  - {id: own_mf7_death_rattle, affinity: death, name: Death Rattle, kind: own, params: {does: rule, turns: 3, exchanges: 1, says: "for 3 turns, this one included, each time a foe falls no other foe can attack on the next turn"}, grows: {}}
+  - {id: own_mf7_thunderclap_kick, affinity: storm, name: Knocked Down, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
+
+changes:
+  - {id: spark_bolt, to: {effects: [own_mf7_static_dart], fx: "1 hit. Your next attack on that foe, this turn or in the next 2, has 10 more chances in 100 to succeed"}}
+  - {id: y_seed_pod, to: {effects: [own_mf7_seed_pod], fx: "1 hit, and the ground is overgrown for the rest of the fight: every third turn it takes hold of every foe, and your guards heal you a little"}}
+  - {id: y_snarl, to: {effects: [own_mf7_snarl], fx: "1 hit. If the foe then has 1 hit left and is not an elite, it runs away: it is out of the fight, alive, and counts as beaten"}}
+  - {id: y_death_rattle, to: {effects: [own_mf7_death_rattle], fx: "1 hit. For 3 turns, this one included, each time a foe falls no other foe can attack on the next turn"}}
+  - {id: thunderclap_kick, to: {effects: [own_mf7_thunderclap_kick], fx: "1 hit, and the foe is on the ground: its attack next turn does half damage"}}
+
+swaps:  # Each is much like another skill that stays. Nothing takes its place.
+  - {old: x_greenwarden_speak_with_beasts_and_trees, why: "Ask an Animal does it, with a roll and rules"}  # Speak with Beasts
+  - {old: x_wildkin_beast_speech, why: "Ask an Animal does it, with a roll and rules"}  # Beast Speech
+  - {old: x_gravewalker_speak_with_the_dead, why: "Question the Dead does it, with a roll and rules"}  # Speak with the Dead
+  - {old: y_last_words, why: "Question the Dead does it, with a roll and rules"}  # Last Words
+  - {old: y_sense_sickness, why: "Diagnose does it, with a roll and rules"}  # Sense Sickness
+  - {old: y_blood_trail, why: "Track by Blood does it, with a roll and rules"}  # Blood Trail
+  - {old: t2_skinchanger_thick_pelt, why: "the same rule as Hackles, in the same affinity"}  # Thick Pelt
+  - {old: t2_oathknight_vigil, why: "the same rule as Conviction, in the same affinity"}  # Vigil
+  - {old: t2_hearthwright_lamp_oil, why: "only burns a foe, as Cinder Shot does"}  # Lamp Oil
+  - {old: t2_spellblade_flashpoint, why: "the same rule as Wildfire"}  # Flashpoint
+  - {old: t2_hearthwright_smoke_out, why: "Smoke Burst blinds everyone, and can be learned much earlier"}  # Smoke Out
+  - {old: t2_elementalist_mantle_of_embers, why: "Ember Mantle burns whoever strikes, already at Common"}  # Ember Cloak
+  - {old: t2_elementalist_crown_of_sparks, why: "Static Skin shocks whoever strikes, already at Common"}  # Crown of Sparks
+  - {old: t2_gearwright_snap, why: "the same rule as Discharge"}  # Snap
+  - {old: t2_gearwright_arc_flash, why: "the same rule as Skyfall"}  # Arc Flash
+  - {old: t2_gearwright_ball_bearings, why: "Groundswell does it, and throwing everyone down is Stone's"}  # Ball Bearings
+  - {old: t2_wayfinder_hawk_on_the_wind, why: "a helper that does 1 hit a turn, one of 13"}  # Skyhunter
+  - {old: t2_fistsworn_wind_twin, why: "a helper that does 1 hit a turn, one of 13"}  # Wind Twin
+  - {old: t2_warden_mountains_answer, why: "Falls on the first to strike, as four others do"}  # Rockfall
+  - {old: t2_marshal_breach, why: "the same rule as Split, on another condition"}  # Breach
+  - {old: t2_runesmith_circle_of_nails, why: "Volley fills Iron's place for a lasting field"}  # Iron Ring
+  - {old: t2_runesmith_breaking_word, why: "only a longer Wrench, paid in HP"}  # Breaking Word
+  - {old: t2_marshal_forlorn_hope, why: "only a bigger number, paid in HP"}  # Forlorn Hope
+  - {old: t2_votary_halo, why: "a bigger number, and Blinding Shield burns whoever strikes already at Common"}  # Halo
+  - {old: t2_inquisitor_verdict, why: "the same rule as Lance of Dawn"}  # Verdict
+  - {old: t2_oathknight_penance, why: "the same rule as Lance of Dawn, on another condition"}  # Penance
+  - {old: t2_oathknight_herald, why: "a helper that does 1 hit a turn, one of 13"}  # Herald
+  - {old: t2_wildkin_kindred, why: "Call a Wolf does it better, already at Common"}  # Kindred
+  - {old: t2_wildkin_dragged_down, why: "falls on the first to strike, as four others do"}  # Dragged Down
+  - {old: t2_riftwalker_cave_in, why: "the same rule as Singularity"}  # Cave In
+  - {old: t2_riftwalker_kaleidoscope, why: "the same rule as Labyrinth"}  # Kaleidoscope
+  - {old: t2_reaver_bloodkin, why: "a helper that does 1 hit a turn, one of 13"}  # Blood Echo
+  - {old: listen_to_the_leaves, why: "Ask a Tree does it, with a roll and rules"}  # Speak with Plants
+  - {old: y_bird_s_eye, why: "Scout Bird does it, with a roll and rules"}  # Bird's Eye
+  - {old: knotted_spite, why: "the same curse as Hex"}  # Hex Bolt

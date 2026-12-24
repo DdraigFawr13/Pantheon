@@ -262,7 +262,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     percent = max(0, percent - blow_cut(data, foe))
     if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
-    return percent
+    return own.blow(state, data, foe, percent)
 
 
 def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:

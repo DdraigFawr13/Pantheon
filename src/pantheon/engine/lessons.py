@@ -51,7 +51,7 @@ def taught(state: GameState, data: GameData) -> dict[str, list[Skill]]:
     awake = sorted(state.affinities, key=lambda a: (-affinity.learning_value(state, data, a), a))
     found: dict[str, list[Skill]] = {a: [] for a in awake}
     waiting = {s for offer in state.skill_offers for s in offer}
-    for skill in data.skills:
+    for skill in data.skills_on(True):
         if skill.rarity != "common" or skill.tier > max(1, state.tier):
             continue
         if skill.id in state.skills or skill.id in waiting:

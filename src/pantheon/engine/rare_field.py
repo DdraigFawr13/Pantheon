@@ -13,7 +13,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import effects, rare, talent_moves
+from pantheon.engine import affinity, effects, rare, talent_moves
 from pantheon.engine.checks import Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.magic import HELD, apply_condition, wake
@@ -466,6 +466,7 @@ def wishable(state: GameState, data: GameData) -> list[Skill]:
         and s.form is not None
         and s.pool is not None
         and s.id not in state.forgotten
+        and not affinity.retired(state, data, s.id)
         and not (s.cut or s.path or s.evolution or s.joins or s.needs)
         and own_paths.path_of(data, s) is None
     ]
