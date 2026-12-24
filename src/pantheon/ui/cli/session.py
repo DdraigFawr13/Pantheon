@@ -30,6 +30,7 @@ from pantheon.config import Config, load_config
 from pantheon.engine import (
     affinity,
     ally_parts,
+    answers,
     beasts,
     casting,
     changes,
@@ -2442,6 +2443,7 @@ class Session:
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
             "effects": [
+                *answers.chips(state, self.world.data),
                 *casting.chips(state),
                 *own.chips(state, self.world.data),
                 *rare_foes.chips(state),

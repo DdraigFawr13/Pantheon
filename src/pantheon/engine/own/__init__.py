@@ -220,6 +220,7 @@ def check(
     now, and one whose target or choice is missing. A skill older than the paths needs none, and a skill with
     a rule of its own needs no path carried. A rule may also bar the move itself (`Path.bars`)."""
     barred = next((why for p, row in _paths(state, data) if (why := p.bars(state, row, move))), None)
+    ordered = orders(state, data)
     if barred is not None:
         raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
@@ -228,16 +229,20 @@ def check(
     if skill is not None and affinity_on(state) and own_paths.has_rule(data, skill):
         path, rule, asks = joined.row_of(data, skill), joined.rule_of(skill), True
     if skill is None or path is None:
-        if choice is not None:
-            raise Rejected("this move has nothing to choose")
+        if choice is not None and choice not in ordered:
+            raise Rejected(_not_ordered(ordered))
         return
     if not asks and skill.id not in path.older:
         raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
-    choices = rule.choices(skill)
-    if choice is not None and choice not in choices:
-        raise Rejected(
-            f"choice must be one of {list(choices)}" if choices else f"{skill.name} has nothing to choose"
-        )
+    choices = rule.options(state, data, path, skill)
+    if choice is not None and choice not in choices and ordered and not choices:
+        if choice not in ordered:
+            raise Rejected(_not_ordered(ordered))
+    elif choice is not None and choice not in choices:
+        if choices:
+            raise Rejected(f"choice must be one of {list(choices)}")
+        why = rule.refusal(state, data, path, skill) if asks else None
+        raise Rejected(why or f"{skill.name} has nothing to choose")
     if choices and choice is None:
         raise Rejected(f"{skill.name} needs a choice: one of {list(choices)}")
     within = [f.id for f in fight_of(state).reachable]
@@ -249,6 +254,30 @@ def check(
         why = rule.not_on(state, data, path, foe)
     if why is not None:
         raise Rejected(why)
+
+
+def orders(state: GameState, data: GameData) -> tuple[str, ...]:
+    """What may be chosen with any move now, from every rule at work (MF7)."""
+    return tuple(o for p, row in _paths(state, data) for o in p.orders(state, row))
+
+
+def _not_ordered(ordered: tuple[str, ...]) -> str:
+    return f"choice must be one of {list(ordered)}" if ordered else "this move has nothing to choose"
+
+
+def asks(state: GameState, data: GameData, skill: Skill | None) -> tuple[str, ...]:
+    """What an attack with this skill asks the player once its roll is clean (MF7)."""
+    if skill is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return ()
+    return joined.rule_of(skill).asks(skill)
+
+
+def led_astray(sim: Simulation, target: str | None) -> str | None:
+    """The foe an attack really goes at: another one if a rule leads it astray (MF7)."""
+    for p, row in _paths(sim.state, sim.rules.data):
+        if (to := p.leads_astray(sim, row, target)) is not None:
+            return to
+    return target
 
 
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -419,13 +448,18 @@ def healed(sim: Simulation, skill: Skill | None, asked: int, given: int) -> None
 
 
 def acted(
-    sim: Simulation, move: str, skill: Skill | None, target: str | None, last: bool = True
+    sim: Simulation,
+    move: str,
+    skill: Skill | None,
+    target: str | None,
+    last: bool = True,
+    choice: str | None = None,
 ) -> list[str]:
     """A move of any kind is done, before the foes strike. `last`: no second move comes first."""
     fight = sim.state.fight
     if fight is None or not fight.standing:
         return []
-    act = Act(act_of(move, skill), skill, target, fight.first_act, last)
+    act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice)
     return [w for p, row in _paths(sim.state, sim.rules.data) for w in p.acted(sim, row, act)]
 
 

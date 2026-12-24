@@ -48,6 +48,8 @@ def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
     step = data.sizes.tier_step * max(0, state.tier - 1)
     for key in _STEPPED:
         row[key] = min(row[key] + step, _CAPS.get(key, row[key] + step))
+    if own_paths.one_foe(data, skill_data(state, data, skill_id)):
+        row["extra_targets"] = 0
     return {"rarity": rarity, **row}
 
 
@@ -443,7 +445,7 @@ def tick_conditions(
     assert fight is not None
     burned = 0
     for foe in fight.standing:
-        if has_effect(data, foe, "lose_hit") and not foe.away:
+        if has_effect(data, foe, "lose_hit") and not (foe.away or foe.under):
             sim.emit(
                 "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": lose_hit_source(data, foe)}
             )

@@ -1705,6 +1705,36 @@ def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -
     assert '"skill": "y_douse"' in said and "Engine fight" in said, said
 
 
+def test_mf7_a_choice_after_a_roll_is_offered_and_picked_in_play(tmp_path: Path, capsys: Any) -> None:
+    """D-216 "S8 as built" end to end: the roll, the turn that asks, the page's options, and the answer."""
+    held = {"skill": "breathe_fire", "rank": 1, "rarity": "rare"}
+    base, db_path = _affinity_fight(tmp_path, ("skill_gained", held))
+    assert main([*base, "begin", "I breathe fire at the hound"]) == 0
+    move = {"move": "attack", "stat": "intellect", "target": "f1", "skill": "breathe_fire"}
+    capsys.readouterr()
+    assert main([*base, "tool", "fight_move", json.dumps(move)]) == 0
+    said = capsys.readouterr().out
+    assert "the player chooses now" in said, said  # Seed 3 rolls clean.
+    prose = tmp_path / "narration.md"
+    prose.write_text("Heat fills your chest.\n\n<<CHECK>>\n\nThe hounds see it, and wait.", "utf-8")
+    assert main([*base, "narrate", str(prose)]) == 0, capsys.readouterr().out
+    offers = [{"label": f"Breathe on {c}", "fight": {**move, "choice": c}} for c in ("one", "every")]
+    assert main([*base, "tool", "suggest_actions", json.dumps({"actions": offers})]) == 0
+    assert main([*base, "commit"]) == 0, capsys.readouterr().out
+    out = tmp_path / "screen.json"
+    assert main([*base, "screen", str(out)]) == 0
+    screen = json.loads(out.read_text(encoding="utf-8"))
+    shown = [" ".join(o["about"]["does"]) for o in screen["options"]]
+    assert len(shown) == 2 and all("You have rolled already" in s for s in shown)
+    assert "Breathe Fire works: choose now (one or every)" in json.dumps(screen)
+    capsys.readouterr()
+    assert main([*base, "begin", "--option", "2"]) == 0
+    assert "Ash Hound is burning" in capsys.readouterr().out
+    with Database.open(db_path) as db:
+        fight = db.load_state(db.latest_timeline() or "").fight
+    assert fight is not None and fight.exchange == 1  # The first turn is still open until this one is saved.
+
+
 def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any) -> None:
     """MA.S5 end to end: a clean Douse in a fight raises Water by its aptitude, and the save keeps it (J7)."""
     base, db_path = _affinity_fight(tmp_path)

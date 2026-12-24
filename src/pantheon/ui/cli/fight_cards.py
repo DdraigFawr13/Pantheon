@@ -11,16 +11,19 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import ally_parts, casting, effects, grudges, own, rare_foes, settle
+from pantheon.engine import ally_parts, answers, casting, effects, grudges, own, rare_foes, settle
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
 from pantheon.engine.companion import full_hits
+from pantheon.engine.magic import CLEAN as CLEAN_ROLLS
 from pantheon.engine.magic import guarding, size_of
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Foe, GameState
-from pantheon.engine.timeline import Rules
+from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import own_lines
-from pantheon.ui.cli.cards import Card, card, chances, listed
+from pantheon.ui.cli.adapted_cards_s8 import ANSWERS, after_choice, snowed
+from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, listed
 from pantheon.ui.cli.skill_cards import (
     BLOCKS,
     LINES,
@@ -42,7 +45,7 @@ from pantheon.world.schemas import GameData, Skill
 CLEAN = "On a Triumph or a Success, "
 SAY = "Your [[roll|roll]] decides what happens:"
 # What else a move may call on: such a move does more than its skill, so its old line stays.
-CALLS = ("rare", "weave", "talent", "trait", "choice", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
+CALLS = ("rare", "weave", "talent", "trait", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
 # An attack's effects that outlast it: its results, worked out for this turn, don't show them.
 LASTING = ("bonus", "tether", "tie")
 # What a path leaves on a foe (`own.foe_marks`), in the words of its card: when there is more of it, and when
@@ -58,6 +61,10 @@ MARKS = {
     "glowing": ("glows", "no longer glows"),
     "boiling": ("now loses hits when it attacks", "no longer loses hits when it attacks"),
     "can't see you": ("can't see you", "can see you again"),
+    "under water, out of reach": ("is pulled under water", "comes up out of the water"),
+    "can't breathe": ("can't breathe", "can breathe again"),
+    "turning to stone, can't run": ("starts to turn to stone", "is no longer turning to stone"),
+    "in a cage of thorns": ("is in a cage of thorns", "is out of the cage"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
 }
 # For a card written whole, whose hits the results count already.
@@ -78,6 +85,16 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         return _long(state, rules, skill, check)
     if skill is not None and by_hand(state, data, skill):
         return None
+    if answers.asked(state) is not None:
+        return _answer(state, rules, skill, check)
+    chosen: list[str] = []
+    if check.get("choice"):
+        sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
+        said = after_choice(sim, str(check["choice"]))
+        if said is None:
+            return None
+        chosen, state = said, sim.state
+    assert state.fight is not None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
     made: Card | None = None
     if move == "attack" and foe is not None:
@@ -93,8 +110,27 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     note = rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
     if note or made is None:
         return None
-    casts = _while_casting(state, move, skill)
-    return {**made, "does": [*casts, *made["does"]]} if casts else made
+    first = [*snowed(state), *_while_casting(state, move, skill)]
+    return {**made, "does": [*first, *made["does"], *chosen]} if first or chosen else made
+
+
+def _answer(state: GameState, rules: Rules, skill: Skill | None, check: dict[str, Any]) -> Card | None:
+    """The choice after a roll (`engine/answers.py`): the roll is known, so there is one result."""
+    held, choice = answers.asked(state), str(check.get("choice"))
+    fight = state.fight
+    assert held is not None and fight is not None
+    if skill is None or skill.id != held.skill or choice not in own.asks(state, rules.data, skill):
+        return None
+    foe = next(f for f in fight.foes if f.id == held.target)
+    rolled = f"You have rolled already: {OUTCOME_NAMES[held.outcome.value]}. This costs nothing more."
+    return card("", [rolled, _chosen(state, rules, foe, held.outcome, skill, choice)])
+
+
+def _chosen(state: GameState, rules: Rules, foe: Foe, outcome: Outcome, skill: Skill, choice: str) -> str:
+    """What the attack does with this answer."""
+    sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
+    answers.choose(sim, skill, choice)
+    return _after(state, rules, foe, outcome, skill, sim.state)
 
 
 # A spell cast over two turns (D-210) ------------------------------------------------------------------------
@@ -189,6 +225,17 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
         whole = rule_card(state, data, skill)
         if "rolls" not in whole:  # It never rolls, so there are no results to tell apart.
             return _bare(whole, _ally(state, data, skill))
+    asks = own.asks(state, data, skill)
+    if skill is not None and asks:
+        rolls = {
+            o.value: " ".join(f"{ANSWERS[a]}: {_chosen(state, rules, foe, o, skill, a)}" for a in asks)
+            for o in CLEAN_ROLLS
+        }
+        rolls |= {o.value: _after(state, rules, foe, o, skill) for o in Outcome if o not in CLEAN_ROLLS}
+        blocks = [f"{foe.name} is [[blocking|blocking]] this turn."] if guarding(data, foe) else []
+        return card("", [*blocks, *rule_card(state, data, skill)["does"]], (SAY, rolls))
+    if snowed(state) and len(state.fight.reachable) > 1:  # type: ignore[union-attr]
+        return _in_the_snow(state, data, skill)
     rolls = {o.value: _after(state, rules, foe, o, skill) for o in Outcome}
     does: list[str] = []
     rest: list[str] = []
@@ -208,9 +255,30 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
     return card("", [*now, *does, *_ally(state, data, skill), *rest], (SAY, rolls))
 
 
-def _after(state: GameState, rules: Rules, target: Foe, outcome: Outcome, skill: Skill | None) -> str:
-    """One result of an attack, from the difference it makes to the fight."""
-    return _result(state, rules.data, target, *foretell(state, rules, target.id, outcome, skill))
+def _in_the_snow(state: GameState, data: GameData, skill: Skill | None) -> Card:
+    """An attack that goes at a foe nobody knows yet, so its results name none."""
+    assert state.fight is not None
+    names = listed([f.name for f in state.fight.reachable], "or")
+    at = f"Your attack goes at {names}, at random, whichever you choose."
+    if skill is not None:
+        return _bare(rule_card(state, data, skill), [at])
+    table = data.combat.attack_hits
+    rolls = {o.value: f"The foe you attack loses {hits_word(table[o.value])}." for o in Outcome}
+    shut = "If that foe is [[blocking|blocking]], it loses hits only on a Triumph."
+    return card("", [at, shut], (SAY, rolls))
+
+
+def _after(
+    state: GameState,
+    rules: Rules,
+    target: Foe,
+    outcome: Outcome,
+    skill: Skill | None,
+    chosen: GameState | None = None,
+) -> str:
+    """One result of an attack, from the difference it makes to the fight. `chosen`: the same fight, with an
+    answer given."""
+    return _result(state, rules.data, target, *foretell(chosen or state, rules, target.id, outcome, skill))
 
 
 def _result(

@@ -342,6 +342,8 @@ FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
 WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
 BLOWN = "blown"  # The turns a foe a long spell threw off is still far away (MF5, D-210).
+UNDER = "under"  # A foe pulled under water: it neither strikes nor can be reached or hurt (MF7, D-216).
+UNHEALED = "unhealed"  # On the fight: the last turn in which nothing heals the character (MF7).
 RUSHES = "rushes"  # The next blow it shows is heavy: it saw a long spell begin.
 WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
 
@@ -386,6 +388,11 @@ class Foe(BaseModel):
     def blown(self) -> bool:
         """Thrown far off by a long spell (D-210): it neither strikes nor can be reached until it is back."""
         return self.own.get(BLOWN, 0) > 0
+
+    @property
+    def under(self) -> bool:
+        """Pulled under water (MF7, D-216): it neither strikes nor can be reached or hurt until it is out."""
+        return self.own.get(UNDER, 0) > 0
 
     @property
     def foiled(self) -> bool:
@@ -682,10 +689,10 @@ class Fight(BaseModel):
     @property
     def reachable(self) -> list[Foe]:
         """The standing foes something can be done to: not one that is out of the world (MP2.S9), far off
-        (MP3) or behind a wall, and none while up is down (D-208)."""
+        (MP3), behind a wall or under water, and none while up is down (D-208)."""
         if self.rare.get("fall_upward"):
             return []
-        return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown)]
+        return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown or f.under)]
 
 
 class FightDeeds(BaseModel):
@@ -1111,9 +1118,17 @@ class GameState(BaseModel):
 
     @property
     def mendable(self) -> int:
-        """The wounds healing can take off now: none while a stance lets nothing heal (MP2.S6)."""
-        up = self.fight.self_effects if self.fight is not None else []
-        return 0 if any(e.left > 0 and e.params.get("no_heal") for e in up) else self.wounds
+        """The wounds healing can take off now."""
+        return 0 if self.healing_barred else self.wounds
+
+    @property
+    def healing_barred(self) -> bool:
+        """Whether nothing heals the character now: in a stance (MP2.S6), or a body of fire (MF7)."""
+        if self.fight is None:
+            return False
+        up = any(e.left > 0 and e.params.get("no_heal") for e in self.fight.self_effects)
+        # A body of fire goes out as the character falls, or no one could raise them.
+        return up or (self.hp > 0 and self.fight.own.get(UNHEALED, 0) >= self.fight.exchange)
 
     @property
     def offer_resolved(self) -> bool:
