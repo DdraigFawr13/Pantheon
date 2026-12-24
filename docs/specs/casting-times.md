@@ -1,6 +1,6 @@
 # Casting times: big spells take more than one turn (MF5)
 
-- **Status:** Draft, Proposed. Nothing is built. Form round `spec-approval-casting-1` on the form inbox. Decision: D-209.
+- **Status:** Draft, Proposed. Nothing is built. Form round `spec-approval-casting-1` on the form inbox. Decision: D-210.
 - **Asked** (owner, 2026-12-24): "I want to have a sort of action economy similarish to pathfinder in that some more powerful spells simly take more time and that can cause a narrative difference. Like I can't cast eventually some sort of cataclysm spell in an instant you know? [...] Maybe it's too much for now I just want to help abilities be more varied and interesting".
 - **Sources:** `docs/research/2026-12-24-casting-times.md` (Pathfinder's rules, and our own measurements).
 
