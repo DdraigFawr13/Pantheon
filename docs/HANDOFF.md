@@ -16,7 +16,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Next
 
-0. **MF3 a fated start** (D-206): S1 is built. The table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (Legendary Talents) waits on the owner's answers to `review-legendary-2`.
+0. **MF3 a fated start** (D-206): S1 is built. The table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (19 Legendary Talents, D-207, spec `docs/specs/legendary-talents.md`) is approved: build S2.1 alone, then S2.2 to S2.4 two at a time, S2.5, and S2.6 last, which turns them all on.
 0. **MT Talents** (D-197, approved 2026-12-23): all three slices are built. Left: growth gets its own form round before a character nears Tier 2.
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP2 play types for the other 16 affinities closed 2026-12-23** (D-198, spec `docs/specs/play-types-2.md`, S1 to S12 merged). Nothing left to build.
@@ -38,7 +38,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Pages
 
 - Progress page (`ledger` skill; the coordinator owns it): https://claude.ai/artifact/1yhCna2WLvDyZhvQvRSwej
-- Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03). Open: `review-legendary-2` (MF3.S2, 2026-12-24; `review-legendary-1` agreed all nine, draft `docs/specs/legendary-talents.md`); build after it is answered.
+- Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03).
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
 

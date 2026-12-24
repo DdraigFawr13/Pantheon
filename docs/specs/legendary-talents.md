@@ -1,6 +1,6 @@
 # Legendary Talents (MF3.S2)
 
-- **Status:** The first nine and the three defaults are agreed (owner, 2026-12-24, round `review-legendary-1`: every one "Agree" or "Keep", no notes). The ten under "Second set" are Proposed and wait on round `review-legendary-2` (form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Approved before (D-206 (2)): a fated character's offer holds one 1 time in 4 and an ordinary one's 1 time in 20. Nothing is built before the second round is answered; a fresh session builds.
+- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). Not built; fresh sessions build it, one slice each.
 - **Why a second set** (owner, 2026-12-24): "But also have some more for offence and other areas of play I don't get that sense in these".
 - **Aim (owner's words):** "some rare or like legendary options", "Not to like make it crazy unfair or ridiculous"; each one unique, playing out in unexpected or clever ways, "or be a straightforward boost, and everything in between".
 - **Rule for all:** strange rather than strong. In `scripts/balance_talents.py` none may add more wins than D-197's line: 5 points over the best older fight Talent, so +11.8 points on the Mind kit.
@@ -19,7 +19,7 @@
 | Foes Become Friends | A foe you talk down, calm or scare off and let live stands with you in your next fight. It takes half of each of the first two blows that hurt you, then goes its way. | fights |
 | A Skill for a Life | Once a fight, when a blow would Down you, you may forget one fight skill for good. You stay up at 15 % HP and can never learn it again. | fights |
 
-## Second set: proposed
+## Second set: agreed
 
 | Area | Talent | Rule |
 |---|---|---|
@@ -68,7 +68,7 @@ Script and output: the project files, `pantheon-plan/tools/legendary/` (`proto.p
 2. A fated character made before these gets one swap offer, and one Legendary is in it for sure (assumed in `fated-start.md`).
 3. Growth at higher tiers waits for the growth round every Talent waits for (D-197 (5)).
 
-4. Proposed: however many are kept, the chance of seeing one stays as approved, so more Talents mean more variety, not more Legendaries.
+4. However many there are, the chance of seeing one stays as approved, so more Talents mean more variety, not more Legendaries.
 
 ## For the build
 
@@ -76,7 +76,23 @@ Script and output: the project files, `pantheon-plan/tools/legendary/` (`proto.p
 - Morning Gift can use the guest skills Guest in the Blood has. Late Wounds needs each foe's share of a blow, which `combat._hurt` does not get today. Take It Back is the dearest: it takes back state while the events stay, and the narrator must be told.
 - Late Wounds: decide in a test that what is owed when a fight ends is never paid.
 - `Turn Back Time`, `Borrowed Hour` and `Iron Promise` are taken names, hence Take It Back, Late Wounds and Unbreakable Deal.
-- All 19 are too much for one session. Assumed cut, one build each: fights (Late Wounds, Never Twice, A Skill for a Life and the four attack ones); the offer, the swap and the rest that reuse what exists; then Take It Back alone.
 - Always Another Way can ride `check_rerolled`, as Pay the Toll does. A Truth for a Truth: sealed canon is never revealed; the person says they will not answer. Chosen by a Beast adds a way to be `entitled` in `engine/beasts.py`, and is not offered to someone who already is. Swear It Off reads what it gave up in the engine, never from the narrator, and cannot name something the character does not have.
 - **On top of MF3.S1** (merged, PR 242). Assumed: a Legendary counts as a Rare in `talent_draw.rare_count`, so it meets the sure Rare and adds the same points to the floor. The floor throws poor starts away, which would push the share holding a Legendary above 1 in 4: tune the draw so that it is 1 in 4 after the floor, and test that share over 2,000 fated starts. An ordinary draw must never hold one outside its 1 in 20.
 - The swap offer goes to a character with `state.fated` whose `state.talent_draw` is older than the raised `DRAW`.
+
+## Slices
+
+Each Talent goes in with `offered: false`, so nobody meets half a list, and the one swap offer is not spent on it. S2.6 turns all 19 on together.
+
+| Slice | What | Files it touches most | When |
+|---|---|---|---|
+| MF3.S2.1 | Groundwork: Legendaries never fall into an ordinary draw; one place for "once a day", "once a week" and "silent for 30 days"; report rows that also run a second way of playing. Then the two that reuse what exists: Equal Strength, Morning Gift. | `schemas.py`, `state.py`, `talents.py`, `talent_draw.py`, `talent_days.py`, `affinity.py`, `scripts/balance_talents.py` | first, alone |
+| MF3.S2.2 | Fights: Late Wounds, Never Twice, A Skill for a Life, All or Nothing, No Wasted Blow, Who Is Next, Two at Once, Swear It Off | `combat.py`, `talent_moves.py`, `magic.py`, `checks.py` (bonuses) | after S2.1 |
+| MF3.S2.3 | Rolls and trades: Saved Luck, Always Another Way, Master for a Day, Learn What Hurts You | `tools.py`, `talent_days.py`, `professions.py`, `progression.py` | after S2.1 |
+| MF3.S2.4 | People and beasts: Unbreakable Deal, A Truth for a Truth, Foes Become Friends, Chosen by a Beast | `trust.py`, `settle.py`, `beasts.py`, `companion.py`, `tools.py` | after S2.1 |
+| MF3.S2.5 | Take It Back | `timeline.py`, `state.py`, `session.py`, the narrator's material | after S2.2 to S2.4, since it must take back all they add |
+| MF3.S2.6 | Turn them on: the chances (1 in 4 after the floor, 1 in 20), one an offer, the swap offer, `DRAW` raised, the whole balance report, the page seen at 412 px | `talent_draw.py`, `fate.py`, `talents.yaml` | last, alone |
+
+- **Side by side:** S2.2, S2.3 and S2.4, at most two at once, S2.2 with S2.4 first since they share least. All three add to `world/data/talents.yaml`, `schemas.py`, `state.py` and `tools.py`, and each raises `RULES_VERSION`: whichever merges second brings in main and raises it again. Put each slice's rules in its own new module and keep the calls into shared files to a line or two.
+- **After every slice:** its Talents can be given in a test by id; a save made before it replays the same; the play skill says how to call on each one that is called.
+- **After the whole:** a fated character made after S2.6 that sees one has it from the setup rolls; nothing else about being fated reaches later play (D-206, Confirmed).
