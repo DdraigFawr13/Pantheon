@@ -22,6 +22,7 @@ from pantheon.engine import (
     legend_people,
     legend_rolls,
     own,
+    own_paths,
     own_talents,
     rare,
     rare_field,
@@ -605,6 +606,8 @@ def _struck_hits(
     Talent called on with it. Returns (hits, whether Long Hunt's first strike doubled it)."""
     fight = state.fight
     assert fight is not None
+    if own_paths.no_hit(data, skill):
+        return 0, False
     form = skill.form if skill is not None and outcome in CLEAN else None
     hits = data.combat.attack_hits[outcome.value]
     trait = trait_of(state, data)
@@ -747,6 +750,9 @@ def _attack(
     left = foe.hits_left
     dropped = 1 if hits and not left else 0
     words = [*melted, *tying, _taken(foe.name, hits, left, why)]
+    bare = own_paths.no_hit(data, skill)  # MF7: only its rule works on the foe.
+    if bare and skill is not None:
+        words = [] if outcome in CLEAN else [f"{skill.name} fails to take hold of {foe.name}."]
     if given is not None and given.params.get("others"):
         before = len(sim.events)
         dropped += effects.burst_body(sim, foe, given)
@@ -762,7 +768,7 @@ def _attack(
         dropped += carried
         words.append(carry_words)
     if form in ("bolt", "strike") and skill is not None:
-        reaches = form == "bolt" or extra_count(state, data, skill)
+        reaches = not bare and (form == "bolt" or extra_count(state, data, skill))
         extra, said, more = _bolt_extras(sim, foe.id, skill, size) if reaches else ([], [], 0)
         words += said
         dropped += more
