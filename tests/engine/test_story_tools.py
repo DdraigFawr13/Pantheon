@@ -153,14 +153,15 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
     assert names <= set(after)
-    # Only with one to meet (MF.S11), a vow open (MF2.S3), the Talent it belongs to (D-207), or a rarer
-    # ability known (D-208).
+    # Only with one to meet (MF.S11), a vow open (MF2.S3), the Talent it belongs to (D-207), a rarer
+    # ability known (D-208), or the affinity rules (D-214).
     rare = (
         "meet_past_character",
         "offer_vow_end",
         "make_deal",
         "ask_truth",
         "use_rare_skill",
+        "learn_in_town",
         "come_to_light",
     )
     everyday = tuple(n for n in SCRIBE_TOOLS if n not in rare)
@@ -355,6 +356,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "ask_truth",
         "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).
         "use_rare_skill",  # Only to who knows a rarer ability (D-208; test_rare_d208.py).
+        "learn_in_town",  # Only on the affinity rules (D-214; test_lessons_d214.py).
     }
     assert {d["name"] for d in tool_definitions()} <= offered
     assert {"craft", "gather"} <= set(turn_tools(state, "I work the seam"))  # They roll, so before the prose.

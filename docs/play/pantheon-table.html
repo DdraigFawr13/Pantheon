@@ -465,6 +465,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .both b { font-weight: 600; color: var(--ink); }
 .pathbox { gap: 10px; }
 .paths .now { font: .95rem/1.45 var(--prose); }
+.lessons summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.lessons summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
+.lessons [open] summary::after { content: "Hide"; }
 /* Past characters (MF.S11, D-179). */
 .retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
@@ -1078,6 +1081,29 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return c;
   }
 
+  // D-214: what a town's teachers sell, one fold for each affinity. Every string is the engine's.
+  const lessonsOpen = new Set();
+  function lessonsCard(s) {
+    const l = s.lessons;
+    if (!l) return null;
+    const c = card("Lessons in town", "", l.says);
+    c.classList.add("paths", "lessons");
+    l.groups.forEach((g) => {
+      const d = el("details"); d.open = lessonsOpen.has(g.affinity);
+      d.append(el("summary", null, `${g.affinity} · ${g.skills.length} to learn`));
+      d.addEventListener("toggle", () => { if (d.open) lessonsOpen.add(g.affinity); else lessonsOpen.delete(g.affinity); });
+      d.append(list(g.skills.map((x) => {
+        const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name));
+        const b = el("button", x.can_pay ? "gearbtn go" : "gearbtn", x.can_pay ? `Learn · ${x.price}` : `${x.price} · not enough coin`); b.type = "button";
+        b.disabled = !x.can_pay || busy() || pathsHeld(s) || sendState !== "available";
+        b.addEventListener("click", () => send(`Pantheon learn: ${x.id}`, b, `Learn ${x.name} for ${x.price}`));
+        li.append(head, el("div", "sub", x.blurb), b); return li;
+      }), ""));
+      c.append(d);
+    });
+    return c;
+  }
+
   // MF4: the Epic and Legendary abilities found in play. Every string is the engine's.
   function rareCard(s) {
     if (!(s.rare || []).length) return null;
@@ -1378,7 +1404,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || sentMsg.startsWith("Pantheon paths:") ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn):/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {
@@ -1665,7 +1691,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
-    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, job, aff, weaves, titles].filter(Boolean));
+    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),

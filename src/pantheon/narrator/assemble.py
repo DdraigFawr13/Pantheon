@@ -25,10 +25,12 @@ from pantheon.engine import (
     lasting,
     legend_back,
     legend_people,
+    lessons,
     own,
     own_paths,
     own_talents,
     past,
+    rare_finds,
     rare_use,
     rifts,
     rival,
@@ -447,7 +449,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         )
     lines += weeks.lines(state, world.data, turn)
     open_hooks = [
-        h for h in state.hooks if not (h.resolved or h.past or h.written or h.deal)
+        h for h in state.hooks if not (h.resolved or h.past or h.written or h.deal or h.hunt)
     ]  # Those have lines.
     shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
@@ -492,6 +494,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += legend_people.lines(state, world.data)
     lines += legend_back.lines(state, world.data, turn)
     lines += rare_use.lines(state, world.data)
+    lines += rare_finds.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
     lines += vows.lines(state, world.data)
@@ -509,6 +512,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
         lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
     lines += home.lines(state, world.data)
+    lines += lessons.lines(state, world.data)
     lines += past.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)

@@ -120,7 +120,7 @@ def test_d208_a_find_rolls_only_when_something_fits(monkeypatch: pytest.MonkeyPa
     rare.find(sim, "core")
     assert sim.rng.state() == before
     odds = RARE.finds["core"]
-    for roll, found in ((odds.legendary + odds.epic, True), (odds.legendary + odds.epic + 1, False)):
+    for roll, found in ((odds, True), (odds + 1, False)):
         sim = able(flame=30, growth=30)
         pay(monkeypatch, sim, roll)
         rare.find(sim, "core")
