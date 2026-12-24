@@ -28,6 +28,8 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | A room at home: Sickroom | 90 sp |
 | A room at home: Guest room | 70 sp |
 | Repairing a shut room at home | a quarter of its price |
+| A lesson in a Common skill of an affinity you have, in any town with a Tallyhouse board | 10 sp |
+| A lesson in everyday magic, the same way | 3 sp |
 | Tallyhouse registration | 5 sp |
 | Tier 1 bounty, typical reward | 5 to 30 sp |
 | Shard fragment (Common) | 20 sp |
