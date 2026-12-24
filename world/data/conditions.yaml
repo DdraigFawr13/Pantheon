@@ -33,3 +33,7 @@
 # MF4.S2 (D-208): Turn into a Hare's and Kneel's. Only those two rare skills put them on a foe.
 - {id: hare, name: a hare, effect: no_blow, ends_on_hit: true}
 - {id: kneeling, name: kneeling, effect: no_blow}
+# MF5.S2 (D-210): only the long versions of Mass Slumber and Waking Dream put these on a foe. `wakes_to`: the first hit
+# turns it into that condition for the turns it had left. `strays_into`: a blow that strays costs another foe these hits.
+- {id: fast_asleep, name: fast asleep, effect: no_blow, ends_on_hit: true, wakes_to: lulled}
+- {id: dreaming, name: dreaming, effect: strays, strays_into: 1}
