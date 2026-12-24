@@ -68,6 +68,7 @@ def _mercy(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"You can only use this on a foe with {hits_word(p['left'])} left.",
         f"That foe is out of the fight, even if it is [[blocking|blocking]]. {NO_ROLL}",
+        "An [[elite|elite]] foe is the exception: you roll, and it works only on a Triumph or a Success.",
         f"You heal {use.hp(p['heals'])} HP.",
     ]
 

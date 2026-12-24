@@ -279,9 +279,10 @@ def test_four_seasons_each_do_their_own(force: Any) -> None:
     before = hits(sim)
     wait(sim, "guard", choice="summer")
     force(MISS)
-    assert hits(sim) == [n - 1 for n in before]
+    after = [before[0] - 1, *before[1:]]  # Summer is hard on one foe.
+    assert hits(sim) == after
     done = wait(sim, "heavy", choice="winter")
-    assert hurt(done) == 0 and hits(sim) == [n - 1 for n in before] and "in the cold" in said(done)
+    assert hurt(done) == 0 and hits(sim) == after and "in the cold" in said(done)
     force(HIT)
     armed(sim, "guard")
     done = move(sim, move="attack", target="f1", choice="autumn")

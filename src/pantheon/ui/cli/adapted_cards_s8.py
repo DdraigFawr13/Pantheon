@@ -14,7 +14,7 @@ from pantheon.engine.own.parts import note
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, count, listed
-from pantheon.ui.cli.skill_cards import Use, block_card, condition_word, facts_of, hits_word
+from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, facts_of, hits_word
 from pantheon.world.schemas import GameData
 
 type Lines = Callable[[Use, dict[str, Any]], list[str]]
@@ -45,6 +45,11 @@ def _turns(n: int) -> str:
 def _attack(lead: str, does: Lines) -> Callable[[Use], Card]:
     """An attack skill that does no hit when it is used: only its rule, on a Triumph or a Success."""
     return lambda use: card(lead, does(use, _own(use)), (SAY, ALL_OR_NOTHING), facts_of(use, MOVE_COST))
+
+
+def _struck(lead: str, does: Lines) -> Callable[[Use], Card]:
+    """An attack skill that does an attack's usual hits, and its rule on a Triumph or a Success."""
+    return lambda use: attack_card(use, lead, does(use, _own(use)))
 
 
 def _block(lead: str, does: Lines) -> Callable[[Use], Card]:
@@ -255,11 +260,11 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
     "ride_the_lightning": _ride,
     "wandering_lightning": _attack("Get balls of lightning that hit random foes each turn.", _balls),
     "take_the_air": _attack("Weaken one foe over three turns, then take many hits.", _air),
-    "turn_to_stone": _attack("Turn one foe to stone over three turns.", _stone),
+    "turn_to_stone": _struck("Attack one foe, and turn it to stone over three turns.", _stone),
     "arm_the_room": _block("Block, and get the weapons of beaten foes to fight for you.", _weapons),
     "wall_of_blades": _block("Block, and hurt each foe that attacks you.", _blades),
     "wake_the_trees": _wake_the_trees,
-    "cage_of_thorns": _attack("Put one foe in a cage that hurts it when it attacks.", _cage),
+    "cage_of_thorns": _struck("Attack one foe, and put it in a cage that hurts it when it attacks.", _cage),
     "trample": _attack("Hit every foe and put them on the ground.", _trample),
     "take_its_shape": _take_its_shape,
 }

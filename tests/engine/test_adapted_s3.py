@@ -240,6 +240,7 @@ def test_final_mercy_needs_a_foe_on_its_last_hit() -> None:
 @pytest.mark.parametrize("intent", ["strike", "guard"])
 def test_final_mercy_fells_it_with_no_roll_and_heals(intent: str) -> None:
     sim = facing("final_mercy", foes=TWO, hits=1)
+    the(sim).foes[0].threat = "standard"  # An elite takes a roll.
     sim.state.wounds = 30
     cut_down(sim, 1, 1)
     check = {"move": "attack", "target": "f1", "skill": "final_mercy", "stat": "resolve"}
@@ -251,6 +252,18 @@ def test_final_mercy_fells_it_with_no_roll_and_heals(intent: str) -> None:
     assert healed == [-(-sim.state.max_hp * 8 // 100)]
     again = {"move": "attack", "target": "f2", "skill": "final_mercy", "stat": "resolve"}
     assert "cooling down" in no(sim, "fight_move", **again)
+
+
+@pytest.mark.parametrize(("outcome", "falls"), [(HIT, True), (MISS, False)])
+def test_final_mercy_rolls_against_an_elite(force: Any, outcome: Outcome, falls: bool) -> None:
+    sim = facing("final_mercy", foes=TWO, hits=1)
+    sim.state.wounds = 30
+    check = {"move": "attack", "target": "f1", "skill": "final_mercy", "stat": "resolve"}
+    assert the(sim).foes[0].threat == "elite" and not check_terms(sim.state, DATA, check).sure
+    force(outcome)
+    done = move(armed(sim, "guard"), move="attack", target="f1", skill="final_mercy")
+    assert of(done["events"], "check_resolved") and (the(sim).foes[0].hits_left == 0) == falls
+    assert any(p["kind"] == "heal" for p in of(done["events"], "effect_applied")) == falls
 
 
 def test_final_mercy_wins_a_fight() -> None:

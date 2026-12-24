@@ -43,7 +43,7 @@ from pantheon.engine.magic import is_held
 from pantheon.engine.paths import choose_path
 from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import GameState
+from pantheon.engine.state import WON, GameState
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.world.loader import load_world
@@ -366,7 +366,7 @@ def fight_once(
         cut, healed, exchanges = cut + got["cut"], healed + got["healed"], exchanges + 1
     ended = [p["result"] for t, p in sim.events if t == "fight_ended"]
     return {
-        "win": bool(ended) and ended[-1] == "victory",
+        "win": bool(ended) and ended[-1] in WON,
         "exchanges": exchanges,
         "hp": max(sim.state.hp, 0),
         "mana": sim.state.mana,
@@ -389,6 +389,8 @@ def offense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> float:
         sim.state.wounds = 0
         offense = lambda: choose_move(sim, stat, policy, "offense")  # noqa: E731
         hits += exchange(sim, offense(), offense)["hits"]
+        if sim.state.downed:  # One exchange can take it all from a character who is left open (Wild Swing).
+            sim.state.downed, sim.state.fight = False, None
     return hits / OFFENSE_EXCHANGES
 
 
@@ -403,7 +405,7 @@ def defense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> dict[s
     while not sim.state.downed and exchanges < DEFENSE_CAP:
         if sim.state.fight is None:  # D-111: a foe that falls to Thorns or the like is replaced.
             ended = [p["result"] for t, p in sim.events if t == "fight_ended"]
-            if ended and ended[-1] != "victory":
+            if ended and ended[-1] not in WON:
                 break  # Fled: the measure ends.
             _start(sim, _foes(sim, DEFENSE_FOES))
         defend = lambda: choose_move(sim, stat, policy, "defend")  # noqa: E731

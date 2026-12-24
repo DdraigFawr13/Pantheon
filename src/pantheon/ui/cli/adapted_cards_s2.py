@@ -10,6 +10,7 @@ from typing import Any
 from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count
 from pantheon.ui.cli.skill_cards import (
     Use,
+    attack_card,
     block_results,
     condition_word,
     facts_of,
@@ -60,14 +61,13 @@ def _smoke_burst(use: Use) -> Card:
 
 def _slow_down(use: Use) -> Card:
     turns, elite = _params(use)["turns"], _params(use)["elite"]
-    return _attack(
+    return attack_card(
         use,
-        "Stop one foe from attacking on every second turn.",
+        "Attack one foe, and stop it from attacking on every second turn.",
         [
             f"For {turns} turns after this one, the foe you choose can't attack on the first turn, can on "
             "the second, can't on the third, and so on.",
             f"On an elite it ends after {elite} turns instead, so an elite misses one attack.",
-            "The foe loses no [[hits|hits]] from this.",
         ],
     )
 
@@ -84,16 +84,15 @@ def _snowball(use: Use) -> Card:
 
 
 def _water_ball(use: Use) -> Card:
-    return _attack(
+    return attack_card(
         use,
-        "Stop one foe from attacking on each of the next turns.",
+        "Attack one foe, and stop one foe from attacking on each of the next turns.",
         [
             f"On each of the next {_params(use)['turns']} turns a ball of water picks up one foe, and that "
             "foe can't attack on that turn.",
             "It takes the foe that is about to do the most damage. You don't choose it.",
             "It never takes the same foe two turns in a row. If only one foe is left, that foe can attack on "
             "every second turn.",
-            "No foe loses [[hits|hits]] from this.",
         ],
     )
 

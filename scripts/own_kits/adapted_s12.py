@@ -72,7 +72,8 @@ def _crows(base: Kit) -> Kit:
 KITS = (
     _with(_IRON, "rust_rain", "Rust Rain on several foes, or one that needs more than a hit",
           _crowd_or_tough),
-    _with(_STONE, "buried_in_sand", "Buried in Sand for a heavy blow or a crowd", _crowd, wards=True),
+    _with(_STONE, "buried_in_sand", "Buried in Sand for a heavy blow or a crowd", _crowd, wards=True,
+          point=("control",)),
     _with(_BEAST, "same_thought", "Same Thought on several foes, or one that needs more than a hit",
           _crowd_or_tough, wards=True),
     _seasons(_GROWTH),
