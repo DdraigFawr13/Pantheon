@@ -481,26 +481,27 @@ def tick_conditions(
     }, burned
 
 
-def aftermaths(sim: Simulation) -> list[tuple[Foe, Condition]]:
+def aftermaths(sim: Simulation) -> list[tuple[Foe, Condition, str | None]]:
     """Before the exchange's tick: each standing foe with a condition about to run out that leaves another
-    (`then`: a foe sent away comes back prone, MP2.S9)."""
+    (`then`: a foe sent away comes back prone, MP2.S9), with the skill that left the first."""
     fight, data = sim.state.fight, sim.rules.data
     assert fight is not None
     return [
-        (foe, known)
+        (foe, known, foe.left_by.get(name))
         for foe in fight.standing
         for name, left in sorted(foe.conditions.items())
         if left == 1 and (known := data.condition_of(name)) is not None and known.then
     ]
 
 
-def leave_marks(sim: Simulation, found: list[tuple[Foe, Condition]]) -> None:
+def leave_marks(sim: Simulation, found: list[tuple[Foe, Condition, str | None]]) -> None:
     """After the tick, so each lasts its whole span from the next exchange on."""
-    for foe, known in found:
+    for foe, known, by in found:
         assert known.then is not None
         after = sim.rules.data.condition_of(known.then)
         said = f"{foe.name} is back, and {after.name if after else known.then}"
-        apply_condition(sim, foe, known.then, known.then_exchanges, tag=said, back=True)
+        with sim.done_by(by):
+            apply_condition(sim, foe, known.then, known.then_exchanges, tag=said, back=True)
 
 
 def bolt_targets(fight: Fight, target: str, count: int) -> list[Foe]:

@@ -138,7 +138,11 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
-**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (built by S8: `asks` above; its fight choice needs its words in `ANSWERS`, `ui/cli/adapted_cards_s8.py`), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
+**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (built by S8: `asks` above; its fight choice needs its words in `ANSWERS`, `ui/cli/adapted_cards_s8.py`), and which skill left a mark on a foe (built by S11: `Foe.left_by`, below).
+
+**Whose doing it is** (S11). `sim.by` is the skill at work, and every event that marks a foe, lays a ground or starts an effect carries it as `by`. A skill's own hooks run as that skill already. Code that acts for another skill, or for none, says so: `with sim.done_by(<skill or None>):`. Read it with `left_on(state, data, foe)` in `engine/own/adapted_s11.py`.
+
+**A play for any mix.** A skill with `mix: 2` has no affinity of its own; a full rest offers it once that many awake affinities each have a learned skill that leaves a mark. A Talent of this sort has `mix` in its `params` and its rule in `engine/mix_talents.py`.
 
 ## Second batch (S11 and S12)
 
@@ -337,7 +341,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Set Them Off | Any | Uncommon bolt | Every mark your skills have left on every foe goes off and is gone: each foe loses 1 hit for each different affinity among its marks, up to 3. | needs two affinities; wait 4 turns | Runesmith |  |
+| Set Them Off | Any | Uncommon bolt | 1 hit. Then every mark your skills have left on every foe goes off and is gone: each foe loses 1 hit for each different affinity among its marks, up to 3. | needs two affinities; wait 4 turns | Runesmith |  |
 | Moving Spark | Any | Uncommon talent | A spark sits in one of your affinities. While it is there, you can use one skill of that affinity that you would have to wait for. Then the spark moves to another of your affinities, and you choose which. | needs two affinities; three times a fight | Exemplar |  |
 | Three in a Row | Any | Rare talent | Use a skill of a different affinity on each of three turns in a row. The third one gets its best result, with no roll. | needs three affinities; once a fight | Kineticist |  |
 

@@ -44,6 +44,7 @@ RIDES: dict[str, tuple[str, ...]] = {
     "push": ("attack", "guard", "cast", "flee"),
     "pet": ("attack", "guard", "cast"),
     "medic": (adapted_talents.MOVE,),
+    "spark": ("attack", "guard", "cast", "flee"),  # `mix_talents.py` (MF7.S11).
 }
 ON_TOP = ("release", "pet")  # The skill goes off with no cost and no roll, and the turn's own move follows.
 AIMED = ("change", "cow", "insult", "weaken")  # These name a foe of their own in `talent_target`.
@@ -261,9 +262,9 @@ def turn_blow(sim: Simulation, foe: Foe) -> str:
 # The ones that run by themselves ----------------------------------------------------------------------------
 
 
-def jumps(sim: Simulation) -> list[tuple[Foe, str]]:
-    """`jump`: for each foe that just fell with the Talent's condition on it, the next foe it goes to. Read
-    before the exchange closes, while the fallen still carry it."""
+def jumps(sim: Simulation) -> list[tuple[Foe, str, str | None]]:
+    """`jump`: for each foe that just fell with the Talent's condition on it, the next foe it goes to, and
+    the skill that left it. Read before the exchange closes, while the fallen still carry it."""
     state, data = sim.state, sim.rules.data
     if talents.kind(state, data) != "jump" or state.fight is None:
         return []
@@ -274,13 +275,15 @@ def jumps(sim: Simulation) -> list[tuple[Foe, str]]:
         if not f.hits_left and not f.settled and f.conditions.get(condition, 0) > 0
     ]
     free = [f for f in state.fight.reachable if not f.conditions.get(condition)]
-    return [(foe, condition) for _, foe in zip(fallen, free, strict=False)]
+    return [(foe, condition, was.left_by.get(condition)) for was, foe in zip(fallen, free, strict=False)]
 
 
-def jump(sim: Simulation, found: list[tuple[Foe, str]]) -> None:
+def jump(sim: Simulation, found: list[tuple[Foe, str, str | None]]) -> None:
     """Put it on them once the exchange has closed, so it bites from the next one."""
-    for foe, condition in found:
-        apply_condition(sim, foe, condition, hit_length(sim.rules.data, condition), _leap_tag(sim, condition))
+    for foe, condition, by in found:
+        turns, said = hit_length(sim.rules.data, condition), _leap_tag(sim, condition)
+        with sim.done_by(by):
+            apply_condition(sim, foe, condition, turns, said)
 
 
 def _leap_tag(sim: Simulation, condition: str) -> str:

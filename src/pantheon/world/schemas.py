@@ -556,6 +556,7 @@ class Skill(_Strict):
     needs: str | None = None  # A skill to hold before this one is offered, drawn or taught (MP3, D-199).
     affinity_only: bool = False  # Never reaches a character on the class rules (MP3, D-199).
     joins: str | None = None  # The second affinity of a joined skill, which needs and counts as both (MP3, D-199).
+    mix: int = Field(default=0, ge=0)  # A play for any mix of this many affinities, which it needs (MF7, D-216).
     leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
     limit: Literal["fight", "foe", "day", "week"] | None = None  # Used once in each: `engine/limits.py` (D-216).
     long: Long | None = None  # What it does when cast over two turns instead of now (MF5, D-210).
@@ -564,6 +565,11 @@ class Skill(_Strict):
     def affinities(self) -> tuple[str, ...]:
         """Every affinity the skill counts as: none, one, or the two of a joined skill."""
         return tuple(a for a in (self.affinity, self.joins) if a is not None)
+
+    @property
+    def rest_only(self) -> bool:
+        """Whether only a full rest offers it: a joined skill, or a play for any mix."""
+        return self.joins is not None or bool(self.mix)
 
 
 TalentKind = Literal[
@@ -639,6 +645,8 @@ TalentKind = Literal[
     "distrust_magic",
     "useful_curse",
     "small_companion",
+    "moving_spark",
+    "three_in_row",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -726,10 +734,13 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "distrust_magic": frozenset({"part"}),  # One part of so many comes off blows and healing.
     "useful_curse": frozenset({"flee", "turns"}),
     "small_companion": frozenset({"uses", "every_days"}),
+    # MF7.S11: plays for a mix of affinities (`engine/mix_talents.py`), which need so many of them awake.
+    "moving_spark": frozenset({"uses", "mix"}),
+    "three_in_row": frozenset({"uses", "mix"}),
 }
 # The kinds that may have no growth yet, besides every Legendary's (D-207, D-216).
 UNGROWN = frozenset(
-    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion"}
+    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion", "moving_spark", "three_in_row"}
 )
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.

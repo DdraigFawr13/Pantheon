@@ -32,7 +32,7 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
     listed = {t.id: t for t in rules.data.talents.talents if t.kind in kinds}
     legends = {r.talent for r in found.LEGENDS}
     assert set(listed) - set(judged) == {"open_hand", "quiet_exit"}
-    assert set(judged) - set(listed) == legends | {r.talent for r in found.ADAPTED}
+    assert set(judged) - set(listed) == legends | {r.talent for r in (*found.ADAPTED, *found.MIXED)}
 
     used: set[str] = set()
     play = found.bench.fight_once
@@ -74,6 +74,23 @@ def test_d216_the_report_plays_each_adapted_talent_and_calls_on_it(found: Any, m
         found.measure(rules, row, 5)
     assert set(rows) - used == {"distrust_magic", "a_useful_curse"}  # These run by themselves.
     assert {r.talent for r in found.chosen("s5") if r.talent and not r.older} == set(rows)
+
+
+def test_d216_the_report_plays_each_talent_for_a_mix_and_calls_on_it(found: Any) -> None:
+    rules, used = found.bench.load_rules(), set()
+    foes = {"moving_spark": found.FIGHTS[0], "three_in_a_row": found.FIGHTS[1]}
+    for row in dict.fromkeys(found.MIXED):
+        if row.kit == "Paying off":  # Its foes fall before the spark is worth it: the report says so.
+            continue
+        kit = found.kits.Kit(row.kit, "mind", found.SKILLS[row.kit], found.policy_of(row), "")
+        for seed in range(1, 6):
+            sim = found.kits.build(rules, kit, seed)
+            found.wake(sim, row.kit)
+            sim.emit("talent_offered", {"options": [row.talent]})
+            found.talents.choose_talent(sim, row.talent)
+            found.bench.fight_once(sim, foes[row.talent], kit.stat, kit.policy)
+            used |= {p["talent"] for t, p in sim.events if t == "talent_used"}
+    assert used == set(foes) == {r.talent for r in found.chosen("s11") if r.talent and not r.older}
 
 
 def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> None:

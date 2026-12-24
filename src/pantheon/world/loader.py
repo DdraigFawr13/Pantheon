@@ -633,6 +633,9 @@ def _joined_problems(data: GameData, affinities: set[str]) -> list[str]:
     offered |= {s for row in data.affinity_kits.values() for s in row}
     of = {t.id: t.affinity for t in data.own_things}
     for s in data.skills:
+        if s.mix and (s.affinities or s.classes or not s.affinity_only or s.mix < 2 or s.id in offered):
+            problems.append(f"skill {s.id}: a play for a mix has no affinity or class, needs 2 or more, "
+                            "is affinity_only and comes only from a full rest")  # fmt: skip
         if s.joins is None:
             continue
         if s.joins not in affinities or s.affinity in (None, s.joins):

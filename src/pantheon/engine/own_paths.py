@@ -131,19 +131,33 @@ def ruled(state: GameState, data: GameData) -> list[Skill]:
     return [s for i, s in rows.items() if i in state.skills or i in state.guest_skills]
 
 
+@once
+def _rest_among(rows: tuple[Skill, ...]) -> tuple[Skill, ...]:
+    return tuple(s for s in rows if s.rest_only)
+
+
+def rest_skills(data: GameData) -> tuple[Skill, ...]:
+    """What only a full rest offers: every joined skill, and each play for any mix of affinities (MF7.S11)."""
+    return _rest_among(data.skills)
+
+
 def joinable(state: GameState, data: GameData) -> list[Skill]:
-    """The joined skills a full rest may offer now: both affinities awake, a skill learned from each side that
-    is no cheap basic nor a joined one, and the path it leans on started, if it leans on one."""
+    """Those of them a full rest may offer now. A joined one: both affinities awake, a skill learned from each
+    side that is no cheap basic nor a joined one, and the path it leans on started, if it leans on one. A play
+    for a mix: that many affinities awake, each with such a skill learned that leaves a mark for it to use."""
+    from pantheon.engine.talent_draw import leaves_condition  # Here: it reads rules that read this module.
+
     basics, begun = data.basic_ids(), {t.id for t in started(state, data)}
     rows = {**state.invented, **{s.id: s for s in data.skills}}
-    sides = {
-        rows[i].affinity for i in state.skills if i in rows and i not in basics and rows[i].joins is None
-    }
+    learned = [rows[i] for i in state.skills if i in rows and i not in basics and rows[i].joins is None]
+    sides = {s.affinity for s in learned}
+    marking = {s.affinity for s in learned if s.affinity in state.affinities and leaves_condition(data, s)}
     return [
         s
-        for s in joined_skills(data)
+        for s in rest_skills(data)
         if s.id not in (*state.skills, *state.forgotten, *data.adapted.closed)
         and all(a in sides and a in state.affinities for a in s.affinities)
+        and len(marking) >= s.mix
         and (s.leans is None or s.leans in begun)
     ]
 

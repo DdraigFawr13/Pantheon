@@ -132,7 +132,7 @@ def test_d153_new_talents_batch_spreads_offers() -> None:
     ordinary = [
         t for t in DATA.talents.talents if t.rarity != "legendary"
     ]  # Those have their own tests (D-207).
-    assert len(ordinary) == 97  # 52 after D-156, 18 more in D-197's first two, 12 in MF7.S5 (D-216)
+    assert len(ordinary) == 99  # 52 after D-156, 18 more in D-197's first two, 14 in MF7 (D-216)
     batch = {"unbowed", "hard_breath", "folded_step", "storm_choir", "blood_price"}
     assert batch <= {t.id for t in DATA.talents.talents}
     seen: Counter[str] = Counter()

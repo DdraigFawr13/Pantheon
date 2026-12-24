@@ -212,7 +212,8 @@ def end(sim: Simulation, act: str, lose: Lose) -> int:
         rare.mark(sim, {UPWARD: 0}, f"{name_of(data, UPWARD)}: everyone falls")
         dropped += _strike_all(sim, UPWARD)
         for foe in fight.reachable:
-            apply_condition(sim, foe, "prone", 2, tag=f"{name_of(data, UPWARD)}: prone (2)")
+            with sim.done_by(UPWARD):
+                apply_condition(sim, foe, "prone", 2, tag=f"{name_of(data, UPWARD)}: prone (2)")
         harm += _self_harm(sim, UPWARD, act)
     if _on(fight, STORM) and _turn(fight, STORM) >= int(params(data, STORM)["turns"]):
         rare.mark(sim, {STORM: 0}, f"{name_of(data, STORM)}: lightning")
@@ -277,12 +278,14 @@ def opening(sim: Simulation, frozen: Sequence[Foe]) -> None:
     if _turn(fight, STORM) == 3:
         rare.mark(sim, {}, f"{name_of(data, STORM)}: thunder, and no foe can guard")
         for foe in fight.standing:
-            apply_condition(sim, foe, "shaken", 2, tag=f"{name_of(data, STORM)}: shaken (2)")
+            with sim.done_by(STORM):
+                apply_condition(sim, foe, "shaken", 2, tag=f"{name_of(data, STORM)}: shaken (2)")
     for foe in frozen:  # Past the rule against holding a foe twice running: it froze by its own doing.
         if foe.hits_left:
             tag = f"{name_of(data, NIGHT)}: {foe.name} freezes (1)"
             found = {"foe": foe.id, "name": foe.name, "condition": HELD, "exchanges": 1, "tag": tag}
-            sim.emit("condition_applied", {**found, "back": True})
+            with sim.done_by(NIGHT):
+                sim.emit("condition_applied", {**found, "back": True})
 
 
 # Longest Night ----------------------------------------------------------------------------------------------
@@ -467,7 +470,7 @@ def wishable(state: GameState, data: GameData) -> list[Skill]:
         and s.pool is not None
         and s.id not in state.forgotten
         and not affinity.retired(state, data, s.id)
-        and not (s.cut or s.path or s.evolution or s.joins or s.needs)
+        and not (s.cut or s.path or s.evolution or s.rest_only or s.needs)
         and own_paths.path_of(data, s) is None
     ]
 

@@ -356,6 +356,8 @@ def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
         return f"{skill.name} is only for the affinity rules"
     if skill.joins is not None:
         return f"{skill.name} joins two affinities; it comes only at the end of a full rest"
+    if skill.mix:
+        return f"{skill.name} is a play for a mix of affinities; it comes only at the end of a full rest"
     path = own_paths.path_of(data, skill) if on(state) else None
     if path is not None and not own_paths.is_open(state, data, path):
         return f"{skill.name} belongs to a path that is not open yet: {path.name}"

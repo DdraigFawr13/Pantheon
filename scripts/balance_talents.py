@@ -10,6 +10,7 @@ The Legendary Talents (MF3.S2, D-207) each play twice, in `LEGENDS`: as the kit 
 which wins more here, each against the same way of playing with no Talent. `--only legendary` plays those rows
 and the older ones they are held against.
 The Talents of MF7.S5 (D-216) are in `ADAPTED`, played the same two ways: `--only s5`.
+Those of MF7.S11 are in `MIXED`, the same again, with two or three affinities awake: `--only s11`.
 The rarer abilities (MF4, D-208) are in `RARES`, played the same two ways: `--only rare`.
 Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
 """
@@ -35,6 +36,7 @@ from pantheon.engine import (
     legend_fights,
     legend_people,
     legend_rolls,
+    mix_talents,
     own_paths,
     own_talents,
     rare,
@@ -85,7 +87,17 @@ SKILLS = {
     # For MF7.S5: an attack that must wait, a skill that stops a foe, and a small animal's attack.
     "Waiting": ("link_all_minds", "y_mind_blank"),
     "Holding": ("dread_word", "y_mind_blank", "waking_dream"),
+    # For MF7.S11: two affinities, each with an attack that leaves a mark and one that waits and uses it.
+    # And two whose attacks take every foe's own attacks away for a time.
+    "Whole room": ("lights_going_out", "bright_ward", "harsh_noon", "glare"),
+    "Paying off": ("grave_chill", "ember_mantle", "years_at_once", "cinder_shot", "last_match"),
 }
+AWAKE = {  # The affinities a kit's character has, the first the strongest; else those it was made with.
+    "Whole room": ("shadow", "light"),
+    "Paying off": ("death", "flame"),
+    "Three by turns": ("mind", "frost", "death"),
+}
+SKILLS["Three by turns"] = SKILLS["Wide"]
 # The Wide kit tries each of its skills for the move in turn.
 WIDE = {"attack": ("dread_word", "rime_dart", "grave_chill"), "guard": ("y_mind_blank", "frost_shell")}
 ROWS = (
@@ -193,15 +205,24 @@ ADAPTED = (
     Row("small_companion", "Mind", "the animal uses the attack skill on the first turn"),
     Row("small_companion", "Death", "the same"),
 )
+# The Talents of MF7.S11 for a mix of affinities.
+MIXED = (
+    Row("moving_spark", "Whole room", "called on to frighten or blind every foe again at once"),
+    Row("moving_spark", "Paying off", "called on to use the attack that needs a mark again at once"),
+    Row(
+        "three_in_a_row", "Three by turns", "runs by itself; attacks and guards with a new affinity each turn"
+    ),
+)
 _PLAIN = {(r.kit, r.bold, r.foes) for r in ROWS if r.talent is None and not r.own}
+_NEW = (*ADAPTED, *MIXED)
 ROWS += (
     *(
         Row(None, kit, "no Talent", bold=bold, foes=foes)
-        for kit, foes in dict.fromkeys((r.kit, r.foes) for r in ADAPTED)
+        for kit, foes in dict.fromkeys((r.kit, r.foes) for r in _NEW)
         for bold in (False, True)
         if (kit, bold, foes) not in _PLAIN
     ),
-    *(replace(r, bold=bold) for r in ADAPTED for bold in (False, True)),
+    *(replace(r, bold=bold) for r in _NEW for bold in (False, True)),
 )
 
 
@@ -211,7 +232,7 @@ ROWS += (
     *(
         Row(None, kit, "no Talent", bold=True)
         for kit in dict.fromkeys(r.kit for r in RARES)
-        if kit not in {r.kit for r in (*LEGENDS, *ADAPTED)}
+        if kit not in {r.kit for r in (*LEGENDS, *_NEW)}
     ),
     *(replace(r, bold=bold) for r in RARES for bold in (False, True)),
 )
@@ -252,6 +273,12 @@ def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
 def policy_of(row: Row) -> Policy:
     if row.bold:
         return _never_guarding(policy_of(replace(row, bold=False)))
+    if row.kit == "Three by turns":
+        return _by_turns()
+    if row.kit == "Paying off":
+        return _paying_off
+    if row.kit == "Whole room":
+        return _whole_room
     skills = SKILLS[row.kit]
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -324,6 +351,78 @@ def policy_of(row: Row) -> Policy:
         return usual
 
     return moves
+
+
+def _by_turns() -> Policy:
+    """Three attacks and two guards of three affinities, one that the last two turns had not each turn. The
+    kit's skills need no wait and cost little, so the first choice is what it does."""
+    did: dict[int, str] = {}  # By turn of this fight; the first turn begins it again.
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        fight = sim.state.fight
+        assert fight is not None
+        now, of = fight.exchange, {s.id: str(s.affinity) for s in sim.rules.data.skills}
+        if now <= 1:
+            did.clear()
+        had = {did.get(now - n) for n in (1, 2)}
+        heavy = any(f.intent == "heavy" for f in fight.standing)
+        found: list[Move] = [
+            {"move": kind, "stat": stat, "skill": s, "target": fight.standing[0].id}
+            for kind in (("guard", "attack") if heavy else ("attack",))
+            for s in sorted(WIDE[kind], key=lambda s: of[s] in had)
+        ]
+        did[now] = of[str(found[0]["skill"])]
+        return found
+
+    return moves
+
+
+def _whole_room(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Fear, which stops every foe's attack, while no foe is afraid; then blindness, which halves them; then
+    a plain attack skill. With Moving Spark, one that waits is used again if the spark is in it."""
+    fight = sim.state.fight
+    assert fight is not None
+    waits, at = sim.state.cooldowns, mix_talents.sits(sim.state, sim.rules.data)
+    spark = at is not None and talents.uses_left(sim.state, sim.rules.data) > 0
+    blow: Move = {"move": "attack", "stat": stat, "target": fight.standing[0].id}
+    found: list[Move] = []
+    of = {"shadow": ("lights_going_out", "frightened"), "light": ("harsh_noon", "blinded")}
+    for name, (skill, mark) in of.items():
+        if any(f.conditions.get("frightened", 0) or f.conditions.get(mark, 0) for f in fight.standing):
+            continue
+        if not waits.get(skill):
+            found.append(blow | {"skill": skill})
+        elif spark and at == name:
+            found.append(blow | {"skill": skill, "talent": True})
+    heavy = any(f.intent == "heavy" and not f.conditions.get("frightened", 0) for f in fight.standing)
+    guards: list[Move] = [{"move": "guard", "stat": stat, "skill": "bright_ward"}] if heavy else []
+    return [*found, *guards, blow | {"skill": "glare"}, blow]
+
+
+def _paying_off(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """An attack that leaves a mark, then the one that does 2 more hits to a foe that has it. With Moving
+    Spark, that one again at once, for whichever affinity the spark is in."""
+    fight = sim.state.fight
+    assert fight is not None
+    target, waits = fight.standing[0], sim.state.cooldowns
+    at = mix_talents.sits(sim.state, sim.rules.data)
+    spark = at is not None and talents.uses_left(sim.state, sim.rules.data) > 0
+    guards = any(f.intent == "heavy" for f in fight.standing)
+    found: list[Move] = [{"move": "guard", "stat": stat, "skill": "ember_mantle"}] if guards else []
+    blow: Move = {"move": "attack", "stat": stat, "target": target.id}
+    of = {
+        "death": ("grave_chill", "years_at_once", "withered"),
+        "flame": ("cinder_shot", "last_match", "burning"),
+    }
+    for name, (_, big, mark) in of.items():
+        if target.conditions.get(mark, 0):
+            if not waits.get(big):
+                found.append(blow | {"skill": big})
+            elif spark and at == name and target.hits_left > 1:
+                found.append(blow | {"skill": big, "talent": True})
+    usable = [n for n in of if not waits.get(of[n][1]) or (spark and at == n)]
+    order = dict.fromkeys((*usable, *of))
+    return [*found, *(blow | {"skill": of[n][0]} for n in order)]
 
 
 def _knowing(sim: Simulation, usual: list[Move]) -> list[Move]:
@@ -411,6 +510,13 @@ def _awake(sim: Simulation, skill: str) -> None:
     sim.state.affinities, sim.state.affinity_values = {mine: 1}, {mine: 25}
 
 
+def wake(sim: Simulation, kit: str) -> None:
+    """The affinities a kit of several needs, and no others."""
+    if names := AWAKE.get(kit):
+        sim.state.affinities = dict.fromkeys(names, 1)
+        sim.state.affinity_values = {a: 30 - n for n, a in enumerate(names)}
+
+
 def _gives_up(skills: tuple[str, ...]) -> Callable[[list[str]], str | None]:
     """The guard first, then the attack, and only then anything else."""
     return lambda held: next((s for s in (skills[1], skills[0], *held) if s in held), None)
@@ -447,6 +553,7 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.pair is not None:
                 sim.state.affinities = dict.fromkeys(row.pair, 1)
                 sim.state.affinity_values = dict.fromkeys(row.pair, 25)
+            wake(sim, row.kit)
             if row.talent == "carry_over":  # As if a step was held when the last fight ended.
                 path = own_paths.stepped(sim.state, rules.data, start=True)
                 sim.emit("own_kept", {"path": path.id if path is not None else None})
@@ -499,15 +606,15 @@ def _played(skills: dict[str, str], row: Row) -> str:
 
 
 def chosen(only: str) -> tuple[Row, ...]:
-    """The rows to play: all, or with `s5` those of `ADAPTED` and with `legendary` those of `LEGENDS`, with
-    their kits alone and the older ones."""
+    """The rows to play: all, or with `s5` those of `ADAPTED`, `s11` those of `MIXED` and with
+    `legendary` those of `LEGENDS`, with their kits alone and the older ones."""
     if only == "rare":
         used = {r.kit for r in ROWS if r.rare or r.older}
         return tuple(
             r for r in ROWS if r.rare or r.older or (r.talent is None and not r.own and r.kit in used)
         )
-    if only == "s5":
-        mine_ = {(r.kit, r.talent) for r in ADAPTED}
+    if only in ("s5", "s11"):
+        mine_ = {(r.kit, r.talent) for r in (ADAPTED if only == "s5" else MIXED)}
         used = {(r.kit, r.foes) for r in ROWS if (r.kit, r.talent) in mine_ or r.older}
         return tuple(
             r
@@ -592,7 +699,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--runs", type=int, default=200)
     parser.add_argument("--date", required=True)
     parser.add_argument("--jobs", type=int, default=1)
-    parser.add_argument("--only", choices=["legendary", "rare", "s5"], default="")
+    parser.add_argument("--only", choices=["legendary", "rare", "s5", "s11"], default="")
     args = parser.parse_args(argv)
     print(report(bench.load_rules(), args.runs, args.date, args.jobs, args.only), end="")
 
