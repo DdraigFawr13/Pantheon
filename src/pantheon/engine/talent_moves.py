@@ -11,7 +11,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import effects, own, talents
+from pantheon.engine import effects, legend_fights, own, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
 from pantheon.engine.state import Foe, GameState
@@ -37,6 +37,8 @@ RIDES: dict[str, tuple[str, ...]] = {
     "release": ("attack", "guard", "cast"),
     "again": ("attack", "guard", "cast", "flee"),  # A joined skill that waits (MP3.S13).
     "heal": ("attack",),
+    "all": ("attack",),
+    "two": ("attack",),
 }
 AIMED = ("change", "cow")  # These name a foe of their own in `talent_target`.
 NO_ROLL = {
@@ -86,7 +88,9 @@ def aimed_at(args: FightMove) -> str | None:
 
 
 def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> None:
-    """Refuse a call on the Talent that cannot be, from state alone (GAME-02)."""
+    """Refuse a call on the Talent that cannot be, and a move it bars, from state alone (GAME-02)."""
+    legend_fights.check_second(state, args.move)
+    legend_fights.check_off(state, data, args.move, skill)
     if not args.talent:
         if args.talent_target is not None:
             raise Rejected("talent_target goes with talent: true")
@@ -116,6 +120,9 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
             raise Rejected(f"{skill.name} is not waiting, so it needs no Talent")
     if act == "heal":
         _check_heal(state, data, args, skill, name)
+    if act in (legend_fights.ALL, legend_fights.TWO):
+        aim = next((f for f in state.fight.standing if f.id == args.target), None)
+        legend_fights.check_call(state, act, aim, name)
     if act in ("swap", "trick"):
         if args.weave:
             raise Rejected(f"{name} takes no weave")

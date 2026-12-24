@@ -26,6 +26,7 @@ from pantheon.engine import (
     home,
     jobs,
     lasting,
+    legend_fights,
     magic,
     own,
     own_story,
@@ -997,6 +998,7 @@ def _named_bonuses(
         *magic.bonuses(state, data, args.skill, move, target, args.stat),
         *own.attack_bonuses(state, data, move),
         *own_talents.check_bonus(state, data, move),
+        *legend_fights.check_bonus(state, data, move, args.skill),
         *_speciality_bonus(state, data, args, category),
         *trust.ask_bonus(state, args.asks),
         *_lead_bonus(state, data, args),
@@ -1015,6 +1017,7 @@ def _check_request(
     activating: bool = False,
     extra: tuple[tuple[str, int], ...] = (),
 ) -> CheckRequest:
+    legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
     overcome = None
     if args.overcome == "oath":
         if not set(state.oaths) - set(state.breached):
@@ -1974,6 +1977,8 @@ def training_terms(
         raise Rejected("nobody trains in a fight")
     rifts.no_rest(state, "train")
     skill = args.skill.strip().lower()
+    if skill in state.forgotten:
+        raise Rejected(f"{args.skill} was given up for good, and nobody can teach it again")
     fee = 0 if args.teacher is None else _teacher_fee(state, data, args, skill, days, funds)
     is_speciality = (
         data.speciality_of(skill) is not None
@@ -2916,6 +2921,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     else:
         checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
+    legend_fights.note_used(sim, args)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     resolved = resolve_exchange(
@@ -2958,6 +2964,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if cost > {"mana": state.mana, "stamina": state.stamina}.get(pool or "", cost):
         raise Rejected(f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight")
     tier = args.challenge_tier
+    legend_fights.check_off(state, data, None, skill, purpose.id)
     if purpose.id == "mend":
         if args.target.lower() != "self":
             raise Rejected("a Mend outside a fight heals the caster: target self")

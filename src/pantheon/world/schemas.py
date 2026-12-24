@@ -568,6 +568,14 @@ TalentKind = Literal[
     "own_carry",
     "equal_strength",
     "morning_gift",
+    "late_wounds",
+    "never_twice",
+    "skill_for_life",
+    "all_or_nothing",
+    "no_wasted_blow",
+    "who_is_next",
+    "two_at_once",
+    "swear_off",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -623,6 +631,15 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     # `every_days`, and one that can fall silent `silent_days` (`engine/talent_limits.py`).
     "equal_strength": frozenset(),
     "morning_gift": frozenset(),
+    # In fights (MF3.S2.2, `engine/legend_fights.py`). Percents, but for `times` and `most`, which are hits.
+    "late_wounds": frozenset(),
+    "never_twice": frozenset({"new", "used"}),
+    "skill_for_life": frozenset({"uses", "hp_percent"}),
+    "all_or_nothing": frozenset({"times", "worse"}),
+    "no_wasted_blow": frozenset({"most"}),
+    "who_is_next": frozenset(),
+    "two_at_once": frozenset({"uses"}),
+    "swear_off": frozenset({"bonus", "silent_days"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.

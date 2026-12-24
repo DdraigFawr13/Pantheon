@@ -588,6 +588,7 @@ class Fight(BaseModel):
     second_mark: bool = False  # Two Rivers has left its other affinity's mark, once a fight (D-197).
     first_act: str = ""  # What the first of two moves was, for an affinity's own thing (MP3, `own.act_of`).
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
+    talent_marks: dict[str, int] = Field(default_factory=dict)  # `engine/legend_fights.py` (D-207).
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
@@ -906,6 +907,8 @@ class GameState(BaseModel):
     spells_held: int = 0  # How many it has held since the last full rest.
     talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
     talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
+    sworn_off: str = ""  # What a Swear It Off Talent gave up: guard, mend, flee or an affinity (D-207).
+    forgotten: list[str] = Field(default_factory=list)  # Skills given up for good (A Skill for a Life).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
     settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
@@ -1175,6 +1178,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.guest, state.guest_skills = None, [payload["skill"]]
         case "talent_spent":
             state.talent_spent_on = state.day
+        case "talent_marked":  # What a Legendary Talent keeps during a fight (D-207).
+            assert state.fight is not None
+            marks = state.fight.talent_marks | payload["set"]
+            state.fight.talent_marks = {k: n for k, n in marks.items() if n}
+        case "skill_forgotten":  # A Skill for a Life (D-207).
+            assert state.fight is not None
+            state.fight.talent_uses += 1
+            state.wounds -= payload["heal"]
+            state.skills.pop(payload["skill"])
+            state.cooldowns.pop(payload["skill"], None)
+            state.forgotten.append(payload["skill"])
+        case "sworn_off":
+            state.sworn_off = payload["to"]
         case "talent_silenced":
             state.talent_silent_until = payload["until"]
         case "spell_held":
@@ -1377,6 +1393,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
             state.guest, state.guest_skills, state.held_spell = None, [], None
             state.talent_spent_on, state.talent_silent_until = None, None
+            state.sworn_off = ""
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True

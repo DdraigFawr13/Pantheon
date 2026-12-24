@@ -12,7 +12,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Just done
 
 - 2026-12-24 **MF3.S2.1 Legendary groundwork** (D-207, RULES_VERSION 2026.12.114; PR open): the limits, the draw exclusion, Equal Strength and Morning Gift, both switched off. **To add a Legendary Talent**, S2.2 to S2.5 follow "Adding one" in `docs/specs/legendary-talents.md`.
-- 2026-12-24 **MF3.S1 the fated start is built** (D-206, RULES_VERSION 2026.12.113): `session create --fate fated`, `fate=fated` from the page, better odds, the floor, a sure Rare Talent and the sign. Left: the Table page file and the play skill changed, so the table thread republishes the page, updates to `main`, rereads the skill, then makes Garin and Ddraig again (the steps are in D-206).
+- 2026-12-24 **MF3.S2.2 the Legendary Talents for fights** (D-207, RULES_VERSION 2026.12.115): Late Wounds, Never Twice, A Skill for a Life, All or Nothing, No Wasted Blow, Who Is Next, Two at Once, Swear It Off, in `engine/legend_fights.py`, all switched off. The play skill changed (`session forget`, `session swear-off`); the Table page file did not.
 
 ## Next
 

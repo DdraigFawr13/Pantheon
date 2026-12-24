@@ -18,6 +18,7 @@ from pantheon.engine import (
     ground,
     grudges,
     jobs,
+    legend_fights,
     own,
     own_talents,
     settle,
@@ -279,6 +280,8 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
         amount = state.hp - 1
     if amount and amount >= state.hp:
         amount = effects.downed_by(sim, amount)  # A `downed` trigger (D-128), after Unfallen and Sustain.
+    if amount and amount >= state.hp:
+        amount = legend_fights.stay_up(sim, amount)  # A Skill for a Life, after what costs nothing (D-207).
     if amount:
         sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": source, "reason": reason})
     if amount and state.hp == 0:
@@ -571,9 +574,10 @@ def _struck_hits(
     outcome: Outcome,
     skill: Skill | None,
     acts: list[effects.Active],
+    act: str | None = None,
 ) -> tuple[int, bool]:
-    """An attack's hits on its target after the foe's guard, before its element and signatures. Returns
-    (hits, whether Long Hunt's first strike doubled it)."""
+    """An attack's hits on its target after the foe's guard, before its element and signatures. `act` is the
+    Talent called on with it. Returns (hits, whether Long Hunt's first strike doubled it)."""
     fight = state.fight
     assert fight is not None
     form = skill.form if skill is not None and outcome in CLEAN else None
@@ -591,7 +595,7 @@ def _struck_hits(
     through = effects.ignores_guard(acts) or (outcome in CLEAN and own.ignores_guard(state, data, foe, skill))
     if form != "strike" and _guarded(data, foe) and not through:
         hits = max(0, hits - 1)
-    return hits, struck
+    return legend_fights.struck(state, data, outcome, hits, act), struck
 
 
 def _spends(
@@ -634,11 +638,16 @@ def _spends(
 
 
 def would_spend(
-    state: GameState, data: GameData, foe: Foe, skill: Skill | None, healing: bool = False
+    state: GameState,
+    data: GameData,
+    foe: Foe,
+    skill: Skill | None,
+    healing: bool = False,
+    act: str | None = None,
 ) -> tuple[effects.Active | None, effects.Active | None, list[effects.Spend]]:
     """What a success on this foe would spend, for the preview: the commit's own sums (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
-    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
+    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
     return _spends(state, data, foe, skill, acts, hits, plus, healing)[1:]
 
@@ -667,9 +676,10 @@ def would_answer(state: GameState, data: GameData, skill: Skill) -> tuple[bool, 
 
 
 def _attack(
-    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None, healing: bool = False
+    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None, act: str | None = None
 ) -> tuple[list[str], int, int, int, bool]:
-    """The attack move: hits on the target, then a clean Bolt's or Strike's form. `healing` as in `_spends`.
+    """The attack move: hits on the target, then a clean Bolt's or Strike's form. `act` is the Talent called
+    on with it; `heal` turns the hits the character's own thing adds into healing, as in `_spends`.
     Returns (words, hits, left, dropped, struck)."""
     state, table, data = sim.state, sim.rules.data.combat, sim.rules.data
     assert state.fight is not None
@@ -682,12 +692,12 @@ def _attack(
     seen = effects.facts(data, foe, state.fight)
     spends: list[effects.Spend] = []
     plus = effects.extra_hits(acts, seen)
-    hits, struck = _struck_hits(state, data, foe, outcome, skill, acts)
+    hits, struck = _struck_hits(state, data, foe, outcome, skill, acts, act)
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     given: effects.Active | None = None
     if outcome in CLEAN:
-        base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus, healing)
+        base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus, act == "heal")
         passed = effects.passing(state.fight, acts, base)
         if passed is not None:
             melted.append(effects.pass_on(sim, *passed))
@@ -904,18 +914,21 @@ def resolve_exchange(
     assert state.fight is not None
     begun = len(sim.events)
     opened = begun if opened is None else opened
-    acting = list(state.fight.standing)
+    acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
     words: list[str] = []
     hits, left, block = 0, 0, 0
     ended = None
     dropped, struck, walled = 0, False, False
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
-        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act == "heal")
+        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
         words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
         if act != "open" and outcome not in _LANDED:  # Take the Hit: every blow lands, the target's too.
             acting = [f for f in acting if f.id != target]
         words.append(talent_moves.raise_shade(sim, skill, dropped))
+        words += legend_fights.after_attack(sim, outcome)
+        if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
+            words, acting = [*words, *back], []
     elif move == "cast" and outcome is not None and skill is not None:
         words = _cast(sim, target, outcome, skill)
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
@@ -993,7 +1006,10 @@ def resolve_exchange(
             dropped += felled
             words += said
         hitters = [f for f in hitters if _blow_percent(sim, f) > 0]
-    if act == "release" and ended is None and state.fight.standing:  # Spell in Hand (D-197).
+    two = act == legend_fights.TWO and bool(state.fight.reachable)
+    if two and outcome is not None:
+        legend_fights.first_of_two(sim, outcome, target)
+    if two or (act == "release" and ended is None and state.fight.standing):  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
@@ -1055,6 +1071,10 @@ def resolve_exchange(
     percent = percent * (100 - block) // 100
     percent, eased = own.soften(state, sim.rules.data, percent)  # Wind's momentum (MP3.S1).
     words += eased
+    percent = legend_fights.worsened(state, sim.rules.data, act, outcome, percent)
+    blows = {f.id: reaches[f.id] * (shares.get(f.id, 0) if f in drawn else 100) for f in [*acting, *drawn]}
+    percent, late = legend_fights.delay(sim, percent, blows, ended is not None)
+    words += late
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     shell, before = state.fight.shell, len(sim.events)
@@ -1064,6 +1084,8 @@ def resolve_exchange(
     words += soaked
     if shell is not None and state.fight.shell is None:
         words += effects.burst(sim, shell, [f for f in hitters if f.hits_left])
+    forgot = legend_fights.forgot_words(sim.events[before:])
+    words += forgot
     if state.fight.sustain_used != sustained:
         words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
     if sum(e.kind == "trigger" for e in state.fight.self_effects) < triggers:
@@ -1077,7 +1099,7 @@ def resolve_exchange(
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
     elif soaked or held:
         words.append("None of it reaches the character.")
-    else:
+    elif not (forgot or late):
         words.append("No blow lands on the character." if drawn or stopped or gone else "No blow lands.")
     if act == "turn" and outcome in CLEAN and turned is not None and turned.hits_left:
         words.append(talent_moves.turn_blow(sim, turned))

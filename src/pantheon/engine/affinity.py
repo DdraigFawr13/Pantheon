@@ -111,7 +111,7 @@ def grant_kit(sim: Simulation, name: str) -> None:
     rank 1 (MA.S3b, D-142). The class ruleset never calls this."""
     skills = {s.id: s for s in sim.rules.data.skills}
     for skill_id in sim.rules.data.affinity_kits.get(name, ()):
-        if skill_id not in sim.state.skills:
+        if skill_id not in (*sim.state.skills, *sim.state.forgotten):
             rarity = skills[skill_id].rarity
             sim.emit("skill_gained", {"skill": skill_id, "rank": 1, "rarity": rarity, "kit": name})
 
@@ -322,6 +322,8 @@ def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
     """Why no offer, draw, shop or teacher gives this character the skill yet, or None: it is for the affinity
     rules alone, its path is not open, or it needs another skill first (MP3, D-199). It says nothing of the
     value a skill needs."""
+    if skill.id in state.forgotten:  # A Skill for a Life (D-207).
+        return f"{skill.name} was given up for good"
     if skill.affinity_only and not on(state):
         return f"{skill.name} is only for the affinity rules"
     if skill.joins is not None:

@@ -51,7 +51,7 @@ def lendable(state: GameState, data: GameData) -> list[Skill]:
         s
         for s in data.skills
         if s.affinity is not None
-        and s.id not in state.skills
+        and s.id not in (*state.skills, *state.forgotten)
         and s.pool is not None
         and s.tier <= tier
         and s.id not in basics

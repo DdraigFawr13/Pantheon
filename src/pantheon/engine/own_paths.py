@@ -99,7 +99,7 @@ def joinable(state: GameState, data: GameData) -> list[Skill]:
     return [
         s
         for s in joined_skills(data)
-        if s.id not in state.skills
+        if s.id not in (*state.skills, *state.forgotten)
         and all(a in sides and a in state.affinities for a in s.affinities)
         and (s.leans is None or s.leans in begun)
     ]

@@ -97,7 +97,7 @@ def missed_skill_offers(state: GameState, data: GameData) -> int:
     reached = sum(1 for level in range(start + 1, state.level + 1) if level % 10 in _OFFER_LEVELS)
     reached += 1 if start else 0
     mine = _class_ids(state, data)
-    held = sum(1 for s in data.skills if s.id in state.skills and mine & set(s.classes))
+    held = sum(1 for s in data.skills if s.id in (*state.skills, *state.forgotten) and mine & set(s.classes))
     return max(0, reached - held - len(state.skill_offers))
 
 
@@ -137,7 +137,7 @@ def _offer_class_skills(sim: Simulation) -> None:
         and not s.cut  # Never offered, though held ones stay (D-099 (6)).
         and (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
         and (s.evolution is None or s.evolution == state.class_id)  # Only that evolution's (D-128).
-        and s.id not in state.skills
+        and s.id not in (*state.skills, *state.forgotten)
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
         and s.tier <= max(1, state.tier)
     ]
@@ -328,6 +328,8 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     skill = _skill(sim.state, sim.rules.data, target)
     if skill.cut and target not in state.skills:
         raise Rejected(f"{skill.name} is no longer taught")
+    if target in state.forgotten:
+        raise Rejected(f"{skill.name} was given up for good")
     if affinity.on(state) and target not in state.skills:  # The value gate (MA.S2).
         refusal = affinity.learn_refusal(state, sim.rules.data, skill, rarity)
         if refusal:

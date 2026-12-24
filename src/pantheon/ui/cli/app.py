@@ -9,7 +9,7 @@ import re
 import secrets
 import sys
 from collections.abc import Callable
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +49,7 @@ from pantheon.engine.commands import (
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.grudges import shown as foe_name
+from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -132,6 +133,7 @@ _HELP = (
     "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
+    "/swear-off <thing or break> (a Swear It Off Talent) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -1184,6 +1186,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_lent":
                 lent = f"{skill(p['skill'])} ({_element(data, p['affinity'])})"
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
+            case "talent_marked" if p.get("tag"):
+                lines.append(escape(p["tag"]))
+            case "skill_forgotten":
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] {escape(p['skill_name'])} is forgotten for good; "
+                    f"you stay up at {p['hp']} HP"
+                )
+            case "sworn_off":
+                lines.append(escape(p["tag"]))
             case "talent_silenced":
                 lines.append(f"[bold]{escape(p['name'])}[/bold] falls silent for {p['days']} days")
             case "spell_held":
@@ -2036,11 +2047,11 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
-    def _early(self) -> None:
-        """Spend Early: a bonus on the next check, which takes no turn (MP3.S13)."""
+    def _no_turn(self, command: Callable[[Simulation], None]) -> None:
+        """A Talent's command that takes no turn: Spend Early (MP3.S13), Swear It Off (D-207)."""
         sim = self._command_sim()
         try:
-            spend_early(sim)
+            command(sim)
         except Rejected as exc:
             self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
             return
@@ -2178,7 +2189,9 @@ class Game:
             case "/foresee":
                 self._foresee(rest.strip())
             case "/early":
-                self._early()
+                self._no_turn(spend_early)
+            case "/swear-off":
+                self._no_turn(partial(swear_off, wanted=rest))
             case "/vow":
                 self._vow(rest.split())
             case "/companion":
