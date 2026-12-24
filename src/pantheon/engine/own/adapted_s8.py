@@ -420,7 +420,7 @@ class WakeTheTrees(_Lasting):
         fight = fight_of(sim.state)
         if not self.left(sim.state):
             return []
-        if act.choice is not None:
+        if act.choice is not None and act.choice.partition(" ")[0] in (GUARD, HIT, HOLD):  # Not a season.
             note(sim, TOLD, act.choice)
         if not act.last:
             return []
