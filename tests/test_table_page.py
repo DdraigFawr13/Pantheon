@@ -273,10 +273,13 @@ def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None
     assert game("screen", str(path))[0] == 0
     fates = json.loads(path.read_text(encoding="utf-8"))["setup"]["fates"]
     assert [row[0] for row in fates["rows"]] == ["ordinary", "fated"]
-    assert "About 2 times in 3 a third one wakes" in fates["rites"]["usual"]
     assert WORLD.data is not None
-    first = "Your first starts at {} to {}".format(*WORLD.data.affinity_rules.fated.innate)
-    assert all(first in text for text in fates["rites"].values())
+    rite = WORLD.data.affinity_rules.rite
+    texts = fates["rites"]  # Every rite has a line for the fated: two strong, up to two weaker (D-221).
+    assert list(texts) == ["usual", "wild", "twin"]
+    assert all("at {} to {}".format(*rite.strong) in text for text in texts.values())
+    assert all("at {} to {}".format(*rite.second) in texts[r] for r in ("usual", "wild"))
+    assert "None, one or two weaker" in texts["usual"] and "One or two weaker" in texts["wild"]
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint)' in page
     assert 'fate.dataset.value === "fated" ? ["fate=fated"] : []' in page

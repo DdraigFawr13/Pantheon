@@ -253,30 +253,28 @@ RITES = (
 )
 RITES_HINT = (
     "An affinity at 25 or more is strong: it can learn Uncommon skills, not only Common ones. You pick one "
-    "skill for each affinity that wakes. Nobody starts with more than three."
+    "skill for each affinity that wakes. An ordinary character starts with at most three, a fated "
+    "one with at most four."
 )
 
 
-# A fated start, as both creation forms show it (MF3.S1, D-206), and the rites' lines for the fated, with the
-# odds as they come out after the floor (D-217).
+# A fated start, as both creation forms show it (MF3.S1, D-206), and the rites' lines for the fated: two
+# strong affinities and up to two weaker ones (D-221).
 FATES = (
     ("ordinary", "Ordinary", "The usual odds."),
     (
         "fated",
         "Fated",
-        "Better odds for this new character: your first affinity starts higher, and a third affinity, a "
-        "rare one or a second strong one is more likely. At least one of the Talents you can "
-        "pick is Rare. Nothing after the start gets easier.",
+        "A better start for this new character: two strong affinities, and up to two weaker ones. At least "
+        "one of the Talents you can pick is Rare. Nothing after the start gets easier.",
     ),
 )
-_FATED_VALUES = (
-    "Your first starts at 24 to 30. Each other one starts at 10 to 17, but about 2 times in 5 it is strong "
-    "and starts at 25 to 30."
-)
+_FATED_STRONG = "Two strong affinities wake, each at 25 to 30."
 FATED_RITES = {
-    "usual": f"Two affinities wake. About 2 times in 3 a third one wakes too. {_FATED_VALUES}",
-    "wild": "Three affinities wake and the dice pick all three, the first from your people's list. "
-    + _FATED_VALUES.replace("2 times in 5", "1 time in 3"),
+    "usual": f"{_FATED_STRONG} None, one or two weaker ones wake too, each as likely, at 10 to 17.",
+    "wild": f"The dice pick every affinity, the first from your people's list. {_FATED_STRONG} One or two "
+    "weaker ones wake too, each as likely, at 10 to 17.",
+    "twin": f"{_FATED_STRONG} No weaker one wakes at the start.",
 }
 
 

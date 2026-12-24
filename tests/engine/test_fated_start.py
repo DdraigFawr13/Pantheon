@@ -43,31 +43,29 @@ def with_floor(**changes: Any) -> Any:
 
 
 def test_d206_the_odds_table() -> None:
-    odds = FATED.extra
-    assert FATED.innate == (24, 30)
-    assert (odds.more_one_in, odds.rare_one_in, FATED.strong_one_in) == (2, 4, 3)
+    assert FATED.innate == DATA.affinity_rules.rite.strong == (25, 30)
+    assert FATED.weaker == {"usual": (0, 2), "wild": (1, 2)} and FATED.rare_one_in == 4
     assert (FLOOR.least, FLOOR.tries) == (288, 20)
 
 
 @pytest.mark.usefixtures("uncounted")
 def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
     """The spec's bands, on the usual rite, and a Legendary Talent in 1 offer of 4 after the floor (D-207)."""
-    more = rare = strong = legends = 0
+    rare = legends = 0
+    weaker = [0, 0, 0]
     for seed in range(1, STARTS + 1):
         sim = fated(seed)
         found, state = extras(sim), sim.state
         assert fate.points(state, DATA, found) >= FLOOR.least, seed
         assert rare_talents(sim) >= 1 and len(set(state.talent_offers)) == 3, seed
         assert FATED.innate[0] <= state.affinity_values["flame"] <= FATED.innate[1], seed
-        more += bool(found)
+        weaker[len(found)] += 1
         rare += bool(set(found) & RARE)
-        strong += sum(v >= 25 for v in affinity.awake(state).values()) >= 2
         mine = [o for o in state.talent_offers if o in LEGENDS]
         assert len(mine) <= 1, seed
         legends += len(mine)
-    assert 0.64 <= more / STARTS <= 0.73  # "About 2 times in 3" on the form (D-217).
-    assert 0.12 <= rare / STARTS <= 0.20
-    assert 0.50 <= strong / STARTS <= 0.60
+    assert all(0.30 <= n / STARTS <= 0.37 for n in weaker)  # "Each as likely" on the form (D-221).
+    assert 0.19 <= rare / STARTS <= 0.26
     assert 0.22 <= legends / STARTS <= 0.28
 
 
@@ -113,8 +111,41 @@ def test_d206_a_chosen_second_is_kept_and_does_not_count_as_rare() -> None:
 def test_d206_a_wild_rite_takes_it() -> None:
     for seed in range(1, 30):
         sim = made(seed, **WILD, fate="fated")
-        assert len(sim.state.affinities) == 3 and rare_talents(sim) >= 1
+        assert len(sim.state.affinities) in (3, 4) and rare_talents(sim) >= 1
         assert max(affinity.awake(sim.state).values()) >= FATED.innate[0]
+
+
+@pytest.mark.parametrize(
+    ("changes", "weaker"),
+    [
+        (FLAME, {0, 1, 2}),
+        ({**FLAME, "second_affinity": "space"}, {0, 1, 2}),
+        (WILD, {1, 2}),
+        ({**FLAME, "rite": "twin"}, {0}),
+    ],
+)
+def test_d221_a_fated_start_has_two_strong_affinities_and_up_to_two_weaker(
+    changes: dict[str, Any], weaker: set[int]
+) -> None:
+    """The owner's rule, 2026-12-24. The first two are the strong ones, so a chosen second is too."""
+    rite, seen = DATA.affinity_rules.rite, set()
+    for seed in range(1, 61):
+        sim = made(seed, **changes, fate="fated")
+        values = affinity.awake(sim.state)
+        found = extras(sim)
+        assert len(set(found)) == len(found) == len(values) - 2, seed
+        assert all(rite.strong[0] <= values[a] <= rite.strong[1] for a in values.keys() - set(found)), seed
+        assert all(rite.second[0] <= values[a] <= rite.second[1] for a in found), seed
+        assert len(sim.state.skill_offers) == len(values), seed  # One starting skill for each (D-214).
+        assert "second_affinity" not in changes or values["space"] >= rite.strong[0]
+        seen.add(len(found))
+    assert seen == weaker
+
+
+def test_d221_the_fated_table_must_score_every_start_it_can_roll() -> None:
+    three = FATED.model_dump() | {"weaker": {"usual": (0, 3), "wild": (1, 2)}}
+    with pytest.raises(ValueError, match="points for everything"):
+        type(FATED).model_validate(three)
 
 
 def test_d206_the_class_rules_refuse_it() -> None:

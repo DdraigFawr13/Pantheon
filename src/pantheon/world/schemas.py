@@ -973,7 +973,7 @@ class FatedFloor(_Strict):
     first: dict[int, int]  # By the first affinity's value.
     awake: dict[int, int]  # By how many wake.
     strong: dict[int, int]  # By how many after the first are strong (D-217).
-    rare_extras: dict[int, int]  # By whether the third is rare; a chosen second does not count.
+    rare_extras: dict[int, int]  # By how many beyond the first two are rare.
     rare_talents: dict[int, int]  # By how many Talents on offer are Rare.
 
 
@@ -981,8 +981,8 @@ class FatedRules(_Strict):
     """A fated start's odds, in place of the rite's own (MF3.S1, D-206)."""
 
     innate: tuple[int, int]
-    strong_one_in: int = Field(ge=1)
-    extra: ExtraAffinities
+    weaker: dict[Literal["usual", "wild"], tuple[int, int]]  # How many wake beside the two strong (D-221).
+    rare_one_in: int = Field(ge=1)  # Each weaker affinity is a rare one.
     legend_one_in: int = Field(ge=1)  # The Talent offer holds a Legendary, counted after the floor (D-207).
     floor: FatedFloor
 
@@ -990,11 +990,12 @@ class FatedRules(_Strict):
     def _every_start_has_points(self) -> FatedRules:
         low, high = self.innate
         floor = self.floor
+        most = max(high for _, high in self.weaker.values())
         rows = (
             (floor.first, range(low, high + 1)),
-            (floor.awake, range(2, 4)),
+            (floor.awake, range(2, 3 + most)),
             (floor.strong, range(3)),
-            (floor.rare_extras, range(2)),
+            (floor.rare_extras, range(1 + most)),
             (floor.rare_talents, range(4)),
         )
         if any(not set(wanted) <= set(row) for row, wanted in rows):

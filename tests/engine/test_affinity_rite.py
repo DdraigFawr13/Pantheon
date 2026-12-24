@@ -469,12 +469,11 @@ def test_d217_a_strong_affinity_opens_uncommon_skills_and_rank_2() -> None:
 
 
 @pytest.mark.usefixtures("uncounted")
-@pytest.mark.parametrize("fate", ["ordinary", "fated"])
 @pytest.mark.parametrize("changes", KINDS)
-def test_d217_no_start_wakes_more_than_three_and_each_may_have_two_strong(
-    changes: dict[str, Any], fate: str
+def test_d217_no_ordinary_start_wakes_more_than_three_and_each_may_have_two_strong(
+    changes: dict[str, Any],
 ) -> None:
-    sims = [made(seed, **changes, fate=fate) for seed in range(1, 201)]
+    sims = [made(seed, **changes) for seed in range(1, 201)]
     assert max(len(s.state.affinities) for s in sims) <= 3
     assert any(strong(s) >= 2 for s in sims)
 
