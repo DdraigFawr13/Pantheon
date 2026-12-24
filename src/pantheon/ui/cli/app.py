@@ -1196,7 +1196,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
             case "talent_marked" if p.get("tag"):
                 lines.append(escape(p["tag"]))
-            case "rare_marked" | "spell_tied" | "wish_made" | "world_marked" if p.get("tag"):
+            case "spell_tied" | "wish_made" | "world_marked" if p.get("tag"):
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")  # A rarer ability (D-208).
             case "skill_forgotten":
                 lines.append(
