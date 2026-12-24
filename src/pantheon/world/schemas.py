@@ -505,6 +505,28 @@ class Backlash(_Strict):
         return next((r for r in self.rows if r.low <= over <= r.high), None)
 
 
+class LongPart(_Strict):
+    """One turn of a long version (MF5, D-210): what it does, in data, and `says`, the same in plain words."""
+
+    says: str
+    hits: int = Field(default=0, ge=0)  # On every foe within reach. Only as it lands.
+    aimed: int = Field(default=0, ge=0)  # More hits on the foe it is aimed at. Only as it lands.
+    condition: str | None = None  # On every foe within reach, for `turns`, this one counted.
+    turns: int = Field(default=1, ge=1)
+    ground: str | None = None  # The ground it lays.
+    blown: int = Field(default=0, ge=0)  # Turns every foe is far off, this one counted.
+    effect: str | None = None  # A signature it puts on the character.
+    eases: int = Field(default=0, ge=0, le=100)  # The percent it stops of every blow. Only while casting.
+    aside: int = Field(default=0, ge=0)  # Blows it turns aside. Only while casting.
+
+
+class Long(_Strict):
+    """A skill's long version: cast over two turns, once a fight, at the short one's cost."""
+
+    casting: LongPart
+    lands: LongPart
+
+
 class Skill(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -526,6 +548,7 @@ class Skill(_Strict):
     affinity_only: bool = False  # Never reaches a character on the class rules (MP3, D-199).
     joins: str | None = None  # The second affinity of a joined skill, which needs and counts as both (MP3, D-199).
     leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
+    long: Long | None = None  # What it does when cast over two turns instead of now (MF5, D-210).
 
     @property
     def affinities(self) -> tuple[str, ...]:

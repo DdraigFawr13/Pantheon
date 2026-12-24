@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, lasting, legend_fights, own, rare_foes
+from pantheon.engine import ally_parts, casting, effects, grudges, lasting, legend_fights, own, rare_foes
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
@@ -52,6 +52,11 @@ def _move_rule(
     state: GameState, data: GameData, check: dict[str, Any], move: str, skill: Skill | None
 ) -> str:
     table = data.combat
+    if (long := check.get("long")) and skill is not None and skill.long is not None:
+        return casting.rule_words(state, skill, str(long))
+    if casting.building(state) is not None:  # What this does to the spell being cast (D-210).
+        plain = _move_rule(state.model_copy(update={"fight": _not_casting(state)}), data, check, move, skill)
+        return f"{casting.move_words(state, move, check.get('skill'))} {plain}".strip()
     if move == "attack":
         return _attack_rule(state, data, check, skill)
     if move == "guard":
@@ -81,6 +86,10 @@ def _move_rule(
     if move == "cast" and skill is not None:
         return _cast_rule(state, data, skill)
     return ""
+
+
+def _not_casting(state: GameState) -> Fight | None:
+    return state.fight.model_copy(update={"casting": None}) if state.fight is not None else None
 
 
 def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill: Skill | None) -> str:
@@ -260,5 +269,5 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
 
 def sheet_words(state: GameState, data: GameData, skill: Skill) -> str:
     """A held skill's effect text on the sheet. An own thing's first skill held says its rule (MP3)."""
-    rule = own.held_rule_words(state, data, skill)
-    return " ".join(p for p in (f"{skill.fx.rstrip('.')}.", rule) if p) if rule else skill.fx
+    more = [p for p in (own.held_rule_words(state, data, skill), casting.sheet_words(skill)) if p]
+    return " ".join([f"{skill.fx.rstrip('.')}.", *more]) if more else skill.fx

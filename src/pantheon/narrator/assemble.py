@@ -16,6 +16,7 @@ from pantheon.engine import (
     arcs,
     beasts,
     bestiary,
+    casting,
     companion,
     effects,
     ground,
@@ -354,7 +355,8 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
             continue
         rule = data.form_rule(skill.form)
         move = "" if rule is None else " (outside fights)" if rule.move == "none" else f" ({rule.move})"
-        found.append(f"{i} is {skill.name}{move}: {skill.fx.rstrip('.')}")
+        long = f". {casting.sheet_words(skill).rstrip('.')}" if skill.long is not None else ""
+        found.append(f"{i} is {skill.name}{move}: {skill.fx.rstrip('.')}{long}")
     if not found:
         return []
     lines = [
@@ -395,6 +397,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             f"shows {intent_label(world.data, f.intent, f.kind)}"
             + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
             + ("; sensed" if f.sense_bonus else "")
+            + ("; blown far off, out of reach" if f.blown else "")
             + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
             for f in state.fight.standing
@@ -409,6 +412,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             lines.append(
                 f"The character's stance: {effects.chip(world.data, stance)}. Never state its numbers."
             )
+        lines += casting.lines(state, world.data)  # A spell cast over two turns (D-210).
         if paths := own.words(state, world.data):  # What its paths hold, and what it can't use (MP3.S2).
             lines.append(paths)
         trait = trait_of(state, world.data)

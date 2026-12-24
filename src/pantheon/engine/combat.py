@@ -13,6 +13,7 @@ from typing import Any
 from pantheon.engine import (
     ally_parts,
     bestiary,
+    casting,
     companion,
     effects,
     ground,
@@ -63,7 +64,18 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
-from pantheon.engine.state import AWAY, HP_PER_VIGOR, STATS, WON, Fight, Foe, GameState, Grudge, Tie
+from pantheon.engine.state import (
+    AWAY,
+    HP_PER_VIGOR,
+    RUSHES,
+    STATS,
+    WON,
+    Fight,
+    Foe,
+    GameState,
+    Grudge,
+    Tie,
+)
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -200,7 +212,7 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
     within = [f for f in fight.standing if f in fight.reachable or f.id in far]
     foe = next((f for f in within if f.id == target), None)
     if foe is None and not within:
-        where = "too far off" if any(f.far for f in fight.standing) else "out of the world"
+        where = "too far off" if any(f.far or f.blown for f in fight.standing) else "out of the world"
         where = "behind a wall" if any(f.walled for f in fight.standing) else where
         raise Rejected(f"every foe is {where} this turn; guard, cast on yourself or flee")
     if foe is None:
@@ -236,7 +248,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
     stopped = (
-        foe.far or foe.walled or foe.foiled or has_effect(data, foe, "no_blow")
+        foe.far or foe.walled or foe.blown or foe.foiled or has_effect(data, foe, "no_blow")
     )  # Held, frightened, asleep.
     stopped = stopped or rare_field.out_of_reach(state)  # D-208.
     if intent.damage_percent == 0 or stopped:
@@ -344,6 +356,9 @@ def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
     fresh draw (Intent sight)."""
     if foe.intent_queue:
         used.append(foe.id)
+    if foe.own.get(RUSHES):  # It saw a long spell begin (D-210).
+        return casting.HEAVY
+    if foe.intent_queue:
         return foe.intent_queue[0]
     return _then(sim.rules.data, foe.intent) or _draw_intent(sim, foe.kind)
 
@@ -396,6 +411,7 @@ def _end_exchange(
         dropped += felled
         if breach and state.fight.standing:
             _lose(sim, math.ceil(state.max_hp * breach / 100), own.SOURCE, "Breaking the law")
+    casting.end(sim)  # D-210.
     regrown = effects.regrow(sim) if not ended else 0
     if not ended:
         effects.stance_price(sim)
@@ -455,6 +471,7 @@ def _end_exchange(
         see_ahead(sim)
         rare_field.opening(sim, frozen)
     if result:
+        casting.over(sim, "over")
         rare_field.fight_over(sim)
         effects.pay_debts(sim)
         if result in WON:
@@ -919,6 +936,37 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
     return said + [apply_condition(sim, other, held, length, tag=tag) or "" for other in extra]
 
 
+def land_long(
+    sim: Simulation, skill: Skill, target: str | None, outcome: Outcome, waits: dict[str, Any]
+) -> dict[str, Any]:
+    """The turn a long spell is finished (D-210), before the foes strike: its hits on every foe within reach,
+    then the rest of what it does. A Triumph adds a hit on the foe it was aimed at; at a cost every hit and
+    every span is 1 less, never below 1. Returns the turn's `done`; a spell with a guard's form guards too."""
+    state = sim.state
+    assert state.fight is not None and skill.long is not None
+    if outcome is Outcome.FAILURE:
+        return {**casting.fail(sim), "opens": True}
+    block, walled = 0, False
+    if skill.form in talent_moves.GUARDS:
+        block, walled = _guard_form(sim, skill, outcome, sim.rules.data.combat.block_percent[outcome.value])
+    short = 1 if outcome is Outcome.SUCCESS_AT_COST else 0
+    words, up = [f"{skill.name} lands."], len(state.fight.standing)
+    lands = skill.long.lands
+    for foe in state.fight.reachable:
+        hits = lands.hits + (lands.aimed if foe.id == target else 0)
+        if not hits:
+            continue
+        hits = max(1, hits - short)
+        hits += 1 if outcome is Outcome.TRIUMPH and foe.id == target else 0
+        hits -= 1 if _guarded(sim.rules.data, foe) else 0
+        got, why, _ = _land(sim, foe, hits, skill, {"source": "long", "tag": skill.name})
+        words.append(_taken(foe.name, got, foe.hits_left, why))
+    words += casting.land(sim, skill, short, waits)
+    dropped = up - len(state.fight.standing)
+    done = {"summary": " ".join(words), "block": block, "walled": walled, "dropped": dropped}
+    return {**done, "opens": True}
+
+
 def resolve_exchange(
     sim: Simulation,
     move: str,
@@ -934,7 +982,8 @@ def resolve_exchange(
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
     is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3).
-    `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208)."""
+    `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208), or a turn of a long
+    spell (`casting.begin`, `land_long`; D-210), which may fell foes and use up an ambush."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
@@ -945,6 +994,7 @@ def resolve_exchange(
     hits, left, block = 0, 0, 0
     ended = None
     dropped, struck, walled = 0, False, False
+    opens = move == "attack" or bool(done and done.get("opens"))
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
@@ -967,6 +1017,7 @@ def resolve_exchange(
             acting = [f for f in acting if f.id != target]
     elif done is not None:
         block, ended = int(done.get("block", 0)), done.get("ended")
+        dropped, walled = int(done.get("dropped", 0)), bool(done.get("walled"))
         words.append(done["summary"])
     elif move == "item" or outcome is None:
         words.append(
@@ -1050,7 +1101,7 @@ def resolve_exchange(
         legend_fights.first_of_two(sim, outcome, target, skill)
     if two or (act == "release" and ended is None and state.fight.standing):  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
-        done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}
+        done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
@@ -1065,7 +1116,7 @@ def resolve_exchange(
         words.append(f"What was let go first stops {state.fight.held_block} percent of what comes.")
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
         name = talents.label(state, sim.rules.data)
-        spent = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
+        spent = {"talent": True, "tag": name, "attacked": opens, "struck": struck}
         sim.emit("extra_move_granted", spent | first)
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
@@ -1093,8 +1144,15 @@ def resolve_exchange(
     if slip and hitters:
         block = 100
         words.append(f"{slip}: the blows slide off.")
+    if (eased_by := casting.eases(state)) and ended is None:  # D-210.
+        block = max(block, eased_by)
+        words.append(f"The spell takes {eased_by} percent off every blow." if hitters else "")
     before = len(sim.events)
     aimed = list(hitters) if block < 100 else []
+    if (aside := casting.turn_aside(sim, aimed)) is not None:  # D-210.
+        aimed.remove(aside)
+        acting = [f for f in acting if f is not aside]
+        words.append(f"The spell turns {aside.name}'s blow aside.")
     for _ in range(min(state.fight.shades, len(aimed))):  # Each shade takes one blow, the worst first.
         worst = max(aimed, key=lambda f: _blow_percent(sim, f))
         aimed.remove(worst)
@@ -1149,6 +1207,9 @@ def resolve_exchange(
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")
         if ended is None and not state.downed:
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
+        if not state.downed:
+            hit_by = [f for f in acting if f not in drawn and reaches[f.id] > 0]
+            words.append(casting.struck(sim, hit_by, damage))
     elif soaked or held:
         words.append("None of it reaches the character.")
     elif not (warded or forgot or late):
@@ -1189,7 +1250,7 @@ def resolve_exchange(
         sim,
         ended,
         momentum,
-        move == "attack",
+        opens,
         dropped,
         struck,
         walled,
@@ -1380,6 +1441,7 @@ def _die(sim: Simulation) -> None:
     if permadeath or count >= table.final_reckoning:
         sim.emit("died", {"reckonings": state.reckonings})
         if state.fight is not None:
+            casting.over(sim, "over")
             sim.emit("fight_ended", {"result": "death"})
         return
     if state.xp:
@@ -1407,6 +1469,7 @@ def _die(sim: Simulation) -> None:
     if state.rift is not None:  # The shrine is outside; the floor is left behind (D-116).
         sim.emit("rift_left", {"rift": state.rift.rift, "reason": f"Reckoning {count}"})
     if state.fight is not None:
+        casting.over(sim, "over")
         companion.fight_over(sim, "reckoning")
         fight = state.fight
         own_talents.fight_ending(sim)
