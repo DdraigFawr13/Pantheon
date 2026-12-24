@@ -24,6 +24,11 @@ CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silv
 type EventRecord = tuple[str, dict[str, Any]]
 
 
+def first_offer_key(affinity: str) -> str:
+    """How `style_offered` records that an affinity's one starting pick was offered (D-214)."""
+    return f"first:{affinity}"
+
+
 def own_copy[M: BaseModel](model: M) -> M:
     """A copy that shares nothing with `model`, as `model_copy(deep=True)` makes, in less than half the time:
     every turn and every simulated fight starts from one (D-204)."""
@@ -981,6 +986,7 @@ class GameState(BaseModel):
     talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
     taken_back: int | None = None  # The last turn a `take_back` Talent undid (D-207).
     sworn_off: str = ""  # What a Swear It Off Talent gave up: guard, mend, flee or an affinity (D-207).
+    one_start: bool = False  # Began with one skill for each affinity; towns teach the rest (D-214).
     forgotten: list[str] = Field(default_factory=list)  # Skills given up for good (A Skill for a Life).
     truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
     truth_owed: TruthOwed | None = None  # The question one of them asked back.
@@ -1150,6 +1156,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.keepsakes = list(payload.get("keepsakes", []))
             state.ruleset = payload.get("ruleset", "classes")
             state.fated = payload.get("fated", False)
+            state.one_start = payload.get("one_start", False)
         case "settings_set":  # Either key may be missing (ENG-14).
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
@@ -2104,6 +2111,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "lasting_cleared":
             state.lasting, state.lasting_used = {}, []
             _drop_uses(state)
+        case "start_trimmed":  # Made before D-214, and not begun: it starts by the new rule.
+            state.one_start = True
+            for held in payload["skills"]:
+                state.skills.pop(held, None)
+                state.skill_rarity.pop(held, None)
+            state.style_offered += [first_offer_key(a) for a in payload["affinities"]]
         case "style_offered":
             state.style_offered.append(payload["affinity"])
         case "rare_offered":

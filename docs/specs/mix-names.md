@@ -32,7 +32,7 @@
 3. The state keeps the ordered mix the name was last set from, written when `affinity_woke` and `crossed` (or whatever event raises the tier) are applied, so replaying an older save gives its character a name with no new event and no remake. A snapshot from the older build must give way to the events (D-196).
 4. The two places on the page, the line on a change, the narrator's brief and its rule line, and the play skill if it lists what the brief holds.
 
-**Runs into:** the clearer setup text (D-211) and the starting skills (D-214) change the same setup screens; build after them or merge `main` often.
+**Runs into:** the clearer setup text (D-211), which changes the same setup screens; build after it or merge `main` often.
 
 **Acceptance**
 

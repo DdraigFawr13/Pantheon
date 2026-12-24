@@ -25,6 +25,7 @@ from pantheon.engine import (
     lasting,
     legend_back,
     legend_people,
+    lessons,
     own,
     own_paths,
     own_talents,
@@ -509,6 +510,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
         lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
     lines += home.lines(state, world.data)
+    lines += lessons.lines(state, world.data)
     lines += past.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
