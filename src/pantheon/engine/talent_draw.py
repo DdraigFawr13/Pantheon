@@ -62,7 +62,7 @@ def in_reach(state: GameState, data: GameData) -> list[Skill] | None:
     return [s for s in data.skills if s.id in ids] + [s for i, s in state.invented.items() if i in ids]
 
 
-def _in_fights(data: GameData, skill: Skill) -> bool:
+def in_fights(data: GameData, skill: Skill) -> bool:
     rule = data.form_rule(skill.form)
     return rule is not None and rule.move != "none"
 
@@ -118,7 +118,7 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
         case "rider":
             forms = _strings(p["forms"])
             return some(forms) or (
-                "spell" in forms and any(s.affinity and _in_fights(data, s) for s in skills)
+                "spell" in forms and any(s.affinity and in_fights(data, s) for s in skills)
             )
         case "second_element":
             return some(_HITS, of=str(p["from"]))
@@ -130,10 +130,10 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
         case "turncoat":
             return any(s.form in (*_HITS, "bind") for s in costed)
         case "first_cast_free":
-            return any(_in_fights(data, s) for s in costed)
+            return any(in_fights(data, s) for s in costed)
         case "echo":
             return any(
-                _in_fights(data, s) and (not tied or any(a in tied for a in s.affinities)) for s in costed
+                in_fights(data, s) and (not tied or any(a in tied for a in s.affinities)) for s in costed
             )
         case "pool_swap":
             return any(s.pool == "mana" for s in skills)
@@ -149,8 +149,10 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             return any(_leaves(data, s, str(p["condition"])) for s in skills)
         case "shade":
             return some(_HITS)
+        case "skill_for_life":
+            return any(in_fights(data, s) for s in skills)
         case "wild":
-            return any(_in_fights(data, s) and s.affinity for s in costed)
+            return any(in_fights(data, s) and s.affinity for s in costed)
         case "cure":
             return some(("mend",))
     return True

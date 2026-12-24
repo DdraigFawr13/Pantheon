@@ -25,7 +25,16 @@ import balance_sim as bench
 from kit_base import first
 from own_kits import KITS as OWN_KITS
 
-from pantheon.engine import beasts, legend_people, legend_rolls, own_paths, own_talents, talent_days, talents
+from pantheon.engine import (
+    beasts,
+    legend_fights,
+    legend_people,
+    legend_rolls,
+    own_paths,
+    own_talents,
+    talent_days,
+    talents,
+)
 from pantheon.engine.timeline import Rules, Simulation
 
 Move = dict[str, object]
@@ -63,7 +72,10 @@ SKILLS = {
     "Death": ("grave_chill", "grave_shroud"),
     "Frost": ("rime_dart", "frost_shell"),
     "Mind": ("dread_word", "y_mind_blank", "mindnote"),
+    "Wide": ("dread_word", "y_mind_blank", "rime_dart", "grave_chill", "frost_shell"),  # Never Twice's best.
 }
+# The Wide kit tries each of its skills for the move in turn.
+WIDE = {"attack": ("dread_word", "rime_dart", "grave_chill"), "guard": ("y_mind_blank", "frost_shell")}
 ROWS = (
     *(Row(None, kit, "no Talent") for kit in SKILLS),
     Row("opening_spark", "Mind", "runs by itself", older=True),
@@ -118,6 +130,23 @@ ROWS += (
 LEGENDS = (
     Row("morning_gift", "Mind", "uses what the night lent if it is an attack or a guard"),
     Row("morning_gift", "Mind", "the same, when every night lends an attack skill", pick="attack"),
+    *(
+        Row(talent, kit, says)
+        for talent, says in (
+            ("late_wounds", "aims at a foe whose blow is still owed"),
+            ("a_skill_for_a_life", "gives up its guard, then its attack, rather than go down"),
+            ("all_or_nothing", "called on with every attack it can be"),
+            ("no_wasted_blow", "runs by itself"),
+            ("who_is_next", "runs by itself"),
+            ("two_at_once", "called on with the first attack"),
+            ("swear_it_off", "running away is given up; the way that never guards gives up guarding"),
+        )
+        for kit in ("Mind", "Death", *(["Wide"] if talent == "two_at_once" else []))
+    ),
+    *(
+        Row("never_twice", kit, "uses what is new to the fight first, and else plays as the kit does")
+        for kit in ("Mind", "Death", "Wide")
+    ),
     Row("foes_become_friends", "Mind", "runs by itself, as if a foe gave in just before every fight"),
     Row("chosen_by_a_beast", "Mind", "runs by itself, with a beast that knows Quick", pick="quick"),
     Row("saved_luck", "Mind", "spends a middling good roll on the first attack below half HP", pick="20"),
@@ -151,6 +180,8 @@ def policy_of(row: Row) -> Policy:
         assert sim.state.fight is not None
         data, standing = sim.rules.data, sim.state.fight.standing
         target = standing[0].id
+        if talents.kind(sim.state, data) == "late_wounds":
+            target = min(standing, key=lambda f: (not legend_fights.owes(sim.state, f), f.hits_left)).id
         heavy = next((f.id for f in standing if f.intent == "heavy"), None)
         attack: Move = {"move": "attack", "stat": stat, "target": target, "skill": skills[0]}
         guard: Move = {"move": "guard", "stat": stat, "skill": skills[1]}
@@ -160,6 +191,16 @@ def policy_of(row: Row) -> Policy:
             usual = [attack, plain]
         if talents.kind(sim.state, data) == "morning_gift":
             return _with_lent(sim, stat, usual)
+        if row.kit == "Wide":
+            usual = [
+                *(m | {"skill": s} for m in usual for s in WIDE[str(m["move"])] if "skill" in m),
+                *(m for m in usual if "skill" not in m),
+            ]
+        if talents.kind(sim.state, data) == "never_twice":
+            new = [m for m in usual if not legend_fights.is_used(sim.state, str(m["move"]), m.get("skill"))]
+            usual = [
+                m for kind in ("guard", "attack") for part in (new, usual) for m in part if m["move"] == kind
+            ]
         if sim.state.kept_roll and not sim.state.kept_called:
             if usual[0]["move"] == "attack" and sim.state.hp * 2 < sim.state.max_hp:
                 legend_rolls.call_luck(sim)
@@ -168,6 +209,8 @@ def policy_of(row: Row) -> Policy:
         if act is None or not talents.uses_left(sim.state, data):
             return usual
         called: Move = {"talent": True}
+        if act in (legend_fights.ALL, legend_fights.TWO):
+            return [n for m in usual for n in ([m | called, m] if m["move"] == "attack" else [m])]
         if act == "release":
             return [attack | called, *usual]
         if act == "clean" or (act == "open" and heavy is None):
@@ -229,6 +272,11 @@ def _a_night(sim: Simulation, pick: str) -> None:
         talent_days.after_rest(sim)
 
 
+def _gives_up(skills: tuple[str, ...]) -> Callable[[list[str]], str | None]:
+    """The guard first, then the attack, and only then anything else."""
+    return lambda held: next((s for s in (skills[1], skills[0], *held) if s in held), None)
+
+
 def _a_beast(sim: Simulation, trick: str) -> None:
     """The beast the Talent brings, bonded and taught its one trick."""
     beasts.offer(sim, "marsh wolf", "hide")
@@ -264,6 +312,10 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim.emit("own_early", {"to": own_talents.SPENT})
             if row.talent == "morning_gift":
                 _a_night(sim, row.pick)
+            if row.talent == "a_skill_for_a_life":
+                sim.forget = _gives_up(SKILLS[row.kit])
+            if row.talent == "swear_it_off":
+                legend_fights.swear_off(sim, "guard" if row.bold else "flee")
             if row.talent == "foes_become_friends":
                 legend_people.talked_round(sim, "the foe that gave in")
             if row.talent == "chosen_by_a_beast":
@@ -352,7 +404,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
         "",
         "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
         "",
-        *(
+        *dict.fromkeys(
             f"- {_name(names, row)}{f' ({row.kit})' if row.own else ''}: {row.says}."
             for row in rows
             if row.talent and not row.older and not row.bold

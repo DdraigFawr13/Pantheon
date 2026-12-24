@@ -59,6 +59,7 @@ from pantheon.engine.commands import (
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.leftoff import left_off
+from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.legend_rolls import (
     LESSON_TITLE,
     call_luck,
@@ -211,6 +212,8 @@ SCREEN_STEPS = frozenset(
         "way",
         "luck",
         "early",
+        "forget",
+        "swear-off",
         "finish",
         "commit",
         "abandon",
@@ -323,6 +326,7 @@ class Pending:
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
     rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
     tolled: list[str] = field(default_factory=list)  # Check ids a Pay the Toll bought (D-197).
+    forgets: str | None = None  # The skill given up to stay standing (D-207).
     ways: list[str] = field(default_factory=list)  # Check ids an Always Another Way got past (D-207).
     put_away: list[str] = field(default_factory=list)  # Check ids whose good roll Saved Luck kept (D-207).
     breaks: str | None = None  # The Oath the picked action breaks; the Breach is recorded on `go` (Oath S5).
@@ -351,6 +355,7 @@ class Replay:
     fighting: bool = False  # A fight was on when the turn began.
     downed: bool = False  # The turn began Downed in a fight, so the foes' exchange ran on its own.
     owed: Owed | None = None  # The summary the save owes this turn's scribe step (M3).
+    could_forget: list[str] = field(default_factory=list)  # Skills one of which would have kept them up.
 
 
 class Session:
@@ -545,6 +550,15 @@ class Session:
             state, RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid)), self.rules, pending.turn
         )
         sim.said = pending.player_input
+        could_forget: list[str] = []
+
+        def forget(skills: list[str]) -> str | None:
+            if pending.forgets not in skills:
+                could_forget[:] = skills
+                return None
+            return pending.forgets
+
+        sim.forget = forget
         sim.put_away = set(pending.put_away)
         allowed = numbers_in(
             state_view(state, self.world.data)
@@ -582,7 +596,7 @@ class Session:
                     outcomes.append(result.data["outcome"])
                     summaries += [result.data["summary"]] if "summary" in result.data else []
                     allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
-        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed)
+        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed, could_forget)
 
     @staticmethod
     def _replay_reroll(
@@ -802,6 +816,12 @@ class Session:
             if tollable(run.sim) is not None:
                 price = toll_price(run.sim.state, run.sim.rules.data)
                 out(f"The check failed: ask if the player pays {price} HP to pass; `session toll` pays it.")
+            if run.could_forget:
+                out(
+                    "A blow brings the character down: before any prose, ask if the player gives up one "
+                    f"skill for good to stay up: {', '.join(run.could_forget)}. "
+                    "`session forget <skill>` does it."
+                )
             name = talents.label(run.sim.state, run.sim.rules.data)
             if passable(run.sim) is not None:
                 out(
@@ -1208,6 +1228,7 @@ class Session:
                 calls=[c for c in pending.calls if c["name"] in ("fight_move", *REFEREE_TOOLS)],
                 rerolled=pending.rerolled,
                 tolled=pending.tolled,
+                forgets=pending.forgets,
                 ways=pending.ways,
                 put_away=pending.put_away,
                 breaks=pending.breaks if pending.break_go else None,
@@ -1341,6 +1362,25 @@ class Session:
         pending.tolled.append(check_id)
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
+
+    def forget(self, skill: str) -> None:
+        """A Skill for a Life: give one up for good, and the blow does not bring the character down (D-207).
+        The turn is played again from the same dice, so nothing before the blow changes."""
+        pending = self.need_pending()
+        if pending.narration is not None:
+            raise SessionError("The prose is written; a skill is given up right after the blow.")
+        options, wanted = self.replay(pending).could_forget, skill.strip().lower().replace(" ", "_")
+        if not options:
+            raise SessionError("Nothing to stay up from: no blow brought the character down this turn.")
+        if wanted not in options:
+            raise SessionError(f"Give up one of: {', '.join(options)}.")
+        pending.forgets = wanted
+        self.save_pending(pending)
+        self.next_step(pending, self.replay(pending))
+
+    def swear_off(self, what: str) -> None:
+        """Swear It Off: give one thing up, or `break` it (D-207). It takes no turn; not once dice rolled."""
+        self.early(lambda sim: swear_off(sim, what))
 
     def way(self) -> None:
         """Always Another Way: get past what the failed check was for, before any prose (D-207)."""
@@ -2692,6 +2732,10 @@ def add_parser(sub: Any) -> None:
     luck = steps.add_parser("luck", help="Saved Luck: put the good roll away, or use the kept one (D-207)")
     luck.add_argument("what", choices=("keep", "use"))
     steps.add_parser("early", help="Spend Early: a bonus on the next check, before it rolls (D-199)")
+    forget = steps.add_parser("forget", help="A Skill for a Life: give up a skill to stay up (D-207)")
+    forget.add_argument("skill")
+    off = steps.add_parser("swear-off", help="Swear It Off: guard, mend, flee, an affinity, or break (D-207)")
+    off.add_argument("what")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
@@ -2852,6 +2896,10 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.toll()
         case "early":
             session.early()
+        case "forget":
+            session.forget(args.skill)
+        case "swear-off":
+            session.swear_off(args.what)
         case "way":
             session.way()
         case "luck":

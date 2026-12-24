@@ -14,7 +14,7 @@ from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
 from pantheon.narrator.assemble import _PROMPT, SCENE_AIM, SCENE_LENGTH, assemble, history_window
-from pantheon.narrator.loop import TurnOutcome, take_turn
+from pantheon.narrator.loop import TurnOutcome, _give_up, take_turn
 from pantheon.narrator.notices import CHECK_MARKER, check_notice
 from pantheon.narrator.validators import prose_problems, strip_action_list
 from pantheon.storage.db import Database, TurnRecord
@@ -648,6 +648,21 @@ def test_d197_play_asks_for_the_toll_before_the_prose() -> None:
         assert outcome.state.hp == (hp - price if answer else hp)
         assert ("paid with HP to turn the check" in str(client.calls[1])) is answer
         assert ("Pay the Toll" in outcome.narration) is answer
+
+
+def test_d207_play_asks_which_skill_to_give_up_to_stay_standing() -> None:
+    """`pantheon play`: A Skill for a Life asks once whether, then which, at the blow itself."""
+    skills = ["quiet_word", "cinder_shot"]
+    for says, gives in (([False], None), ([True, False, True], "cinder_shot"), ([True, False, False], None)):
+        state, _ = sworn_state()
+        state.talent, answers, asked = "a_skill_for_a_life", list(says), list[str]()
+
+        def ask(text: str, answers: list[bool] = answers, asked: list[str] = asked) -> bool:
+            asked.append(text)
+            return answers.pop(0)
+
+        assert _give_up(state, RULES, ask, skills) == gives and not answers
+        assert "Forget a skill for good with A Skill for a Life to stay up?" in asked[0]
 
 
 LUCKY = next(n for n in range(50) if 5 < RngStreams.from_seed(n).roll("checks", 100) < 30)

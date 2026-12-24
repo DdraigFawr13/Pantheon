@@ -9,7 +9,7 @@ import re
 import secrets
 import sys
 from collections.abc import Callable
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +50,7 @@ from pantheon.engine.commands import (
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.grudges import shown as foe_name
+from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -134,6 +135,7 @@ _HELP = (
     "/retire (end this story while you live) · "
     "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
+    "/swear-off <thing or break> (a Swear It Off Talent) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -1186,6 +1188,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_lent":
                 lent = f"{skill(p['skill'])} ({_element(data, p['affinity'])})"
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
+            case "talent_marked" if p.get("tag"):
+                lines.append(escape(p["tag"]))
+            case "skill_forgotten":
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] {escape(p['skill_name'])} is forgotten for good; "
+                    f"you stay up at {p['hp']} HP"
+                )
+            case "sworn_off":
+                lines.append(escape(p["tag"]))
             case "deal_struck":
                 lines.append(f"[bold]A deal nobody can break[/bold] with {p['name']}")
             case "truth_told":
@@ -2076,8 +2087,8 @@ class Game:
             self.console.print(f"  {line}")
 
     def _early(self, call: Callable[[Simulation], None]) -> None:
-        """Something called for before the next check, which takes no turn: Spend Early's bonus (MP3.S13) or
-        Saved Luck's roll (D-207)."""
+        """Something called for before the next check, which takes no turn: Spend Early's bonus (MP3.S13),
+        Saved Luck's roll or what Swear It Off gives up (D-207)."""
         sim = self._command_sim()
         try:
             call(sim)
@@ -2221,6 +2232,8 @@ class Game:
                 self._early(spend_early)
             case "/luck":
                 self._early(legend_rolls.call_luck)
+            case "/swear-off":
+                self._early(partial(swear_off, wanted=rest))
             case "/vow":
                 self._vow(rest.split())
             case "/companion":

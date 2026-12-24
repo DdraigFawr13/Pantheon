@@ -257,6 +257,10 @@ def meet(sim: Simulation, reason: str) -> dict[str, Any]:
         _introduce(sim, who)
     if skill is None:
         return _finish(sim, {**met, "note": "They leave a name and a story, and teach nothing."})
+    if skill in state.forgotten:  # A Skill for a Life (D-207).
+        return _finish(
+            sim, {**met, "note": f"They would teach {skill}, but the character gave it up for good."}
+        )
     if _at_cap(state, data, skill):
         return {**met, "note": f"A lesson in {skill} waits until the character's own rank in it can rise."}
     rank = min(

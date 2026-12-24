@@ -535,6 +535,49 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "Each full rest lends you one skill you never learned, from any affinity, awake or not. "
                 "It is gone at the next full rest."
             )
+        case "late_wounds":
+            return (
+                "A blow that gets through hurts you one turn late. If the foe that struck it is out of the "
+                "fight by then, it never hurts you."
+            )
+        case "never_twice":
+            return (
+                f"In a fight, a skill or move you have not used yet in it gets +{p['new']}. One you have "
+                f"used gets {p['used']}."
+            )
+        case "skill_for_life":
+            return (
+                "Once a fight, when a blow would Down you, you may forget one fight skill for good. You stay "
+                f"up at {p['hp_percent']} % HP and can never learn it again."
+            )
+        case "all_or_nothing":
+            more = "half again as much" if p["worse"] == 50 else f"{p['worse']} % more"
+            return (
+                "Before an attack on a foe with more than 1 hit left, you may call it. A success or a "
+                "triumph does double hits. Anything less does none, and the blows that land on you "
+                f"this turn hurt {more}."
+            )
+        case "no_wasted_blow":
+            return (
+                f"Each attack that misses adds 1 hit to your next clean one, up to {p['most']}. "
+                "It is gone when the fight ends."
+            )
+        case "who_is_next":
+            return (
+                "When your attack brings a foe down, the others hold back: none of their blows land "
+                "this turn."
+            )
+        case "two_at_once":
+            return (
+                "Once a fight, take two attacks in one turn, each with its own skill and its own cost, the "
+                f"second at {p['second']}."
+            )
+        case "swear_off":
+            return (
+                "Give up one thing you use: guarding, mending, running away, or one awake affinity. While "
+                f"you hold to it, every other roll in a fight gets +{p['bonus']}. Break it and the Talent is "
+                f"silent for {p['silent_days']} days, then you choose again."
+            )
         case "deal":
             return (
                 f"{talent_limits.often(p)}, make a deal nobody can break. The other person does exactly "
@@ -715,7 +758,8 @@ def next_facet(state: GameState, data: GameData) -> str | None:
         state.talent_facets.remove(tier)
 
 
-CALLED = {"join_again": "again", "own_heal": "heal"}  # Kinds called on with a move, and their act (MP3.S13).
+# Kinds called on with a move, and their act (MP3.S13, D-207).
+CALLED = {"join_again": "again", "own_heal": "heal", "all_or_nothing": "all", "two_at_once": "two"}
 
 
 def act_of(state: GameState, data: GameData) -> str | None:
@@ -732,8 +776,8 @@ def uses_left(state: GameState, data: GameData) -> int:
         return 0
     if kind(state, data) == "held_spell":
         return int(state.held_spell is not None)
-    if kind(state, data) == "own_heal":
-        return 1  # On any attack its own thing adds hits to.
+    if kind(state, data) in ("own_heal", "all_or_nothing"):
+        return 1  # On any attack it can ride.
     return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
 
 
@@ -756,6 +800,10 @@ def _now(state: GameState, data: GameData) -> str:
         return f" Kept for the next fight: {kept}."
     if state.own_early and kind(state, data) == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
+    from pantheon.engine import legend_fights  # It imports this module.
+
+    if said := legend_fights.now(state, data):
+        return said
     held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
     from pantheon.engine import legend_rolls  # It reads the skills' rules, which read this module.
 

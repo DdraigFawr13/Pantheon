@@ -1011,6 +1011,61 @@ def test_d197_session_toll_buys_a_failed_check_before_the_prose(game: Game) -> N
     assert state.hp == before - -(-state.max_hp // 4) and state.rerolls_on == {}
 
 
+def _gets(game: Game, *events: EventRecord) -> None:
+    """Saved as an earlier turn of its own."""
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(tid, db.last_turn(tid) + 1, list(events), db.rng_state(tid))
+
+
+def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_path: Path) -> None:
+    """A Skill for a Life: the step that brings the character down asks; `session forget` plays it again."""
+    _start_a_fight(game, tmp_path)
+    pick = {"talent": "a_skill_for_a_life", "name": "Salt Luck", "rarity": "legendary", "settled": True}
+    wound = {"kind": "damage", "amount": game.state()[0].hp - 1, "source": "hazard:x", "reason": "x"}
+    _gets(game, ("talent_chosen", pick), ("effect_applied", wound))
+    out = ""
+    for _ in range(12):
+        code, out = game("begin", "--option", "2")
+        assert code == 0, out
+        if "session forget" in out:
+            break
+        assert game("forget", "x")[0] != 0  # Nothing to stay up from.
+        assert game.narrate("Wren braced.\n<<CHECK>>\nThe hound circled.")[0] == 0
+        assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
+        assert game("commit")[0] == 0
+    else:  # pragma: no cover
+        pytest.fail("no blow landed")
+    options = out.split("to stay up: ")[1].split(". `")[0].split(", ")
+    check = out.split("Engine check:")[1].split("\n")[0]
+    assert game("forget", "no_such_skill")[0] != 0
+    code, out = game("forget", options[0])
+    assert code == 0 and "is forgotten for good" in out and "to stay up:" not in out, out
+    assert check in out  # The same dice.
+    assert game.narrate("Wren fell, and did not.\n<<CHECK>>\nSomething was gone.")[0] == 0
+    assert game("forget", options[0])[0] != 0  # Never after the prose.
+    assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0 and "Salt Luck:" in out, out
+    state, _ = game.state()
+    assert state.forgotten == [options[0]] and options[0] not in state.skills and not state.downed
+    assert state.hp == -(-state.max_hp * 15 // 100)
+
+
+def test_d207_session_swear_off_takes_no_turn(game: Game) -> None:
+    game.started()
+    pick = {"talent": "swear_it_off", "name": "Salt Luck", "rarity": "legendary", "settled": True}
+    _gets(game, ("talent_chosen", pick))
+    assert game("swear-off", "break")[0] != 0
+    code, out = game("swear-off", "guard")
+    assert code == 0 and "Salt Luck: no more guarding" in out, out
+    assert game.state()[0].sworn_off == "guard"
+    code, out = game("swear-off", "break")
+    assert code == 0 and "falls silent for 30 days" in out, out
+    assert game.state()[0].sworn_off == "" and game("swear-off", "guard")[0] != 0
+
+
 def test_d199_session_early_adds_to_a_roll_that_waits(game: Game) -> None:
     """Spend Early: `session early` before the roll; the odds come again with the bonus, and it is saved."""
     who = ("--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "3")

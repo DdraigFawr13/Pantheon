@@ -26,7 +26,7 @@
 | Attack | All or Nothing | Before an attack on a foe with more than 1 hit left, you may call it. A success or a triumph does double hits. Anything less does none, and the blows that land on you this turn hurt half again as much. |
 | Attack | No Wasted Blow | Each attack that misses adds 1 hit to your next clean one, up to 2. It is gone when the fight ends. |
 | Attack | Who Is Next | When your attack brings a foe down, the others hold back: none of their blows land this turn. |
-| Attack | Two at Once | Once a fight, take two attacks in one turn, each with its own skill and its own cost. |
+| Attack | Two at Once | Once a fight, take two attacks in one turn, each with its own skill and its own cost, the second at -10. |
 | Exploring | Always Another Way | Once a day, when a way is shut to you or a check to get past fails, there is another way in. It always works, but it comes out somewhere you did not expect. |
 | Talking | A Truth for a Truth | Once a day, ask someone a question. They answer truthfully or say they will not, but cannot lie. Then they may ask you one, on the same terms. |
 | Companions | Chosen by a Beast | A beast bonds with you from the start, whatever your affinities. It guards you. It takes the companion's place. |

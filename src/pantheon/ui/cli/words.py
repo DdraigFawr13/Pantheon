@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, lasting, own
+from pantheon.engine import ally_parts, effects, grudges, lasting, legend_fights, own
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
@@ -88,6 +88,8 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     clean = max(0, table.attack_hits["success"] + plus - minus)
     top = max(0, table.attack_hits["triumph"] + plus - minus)
     lead = "It is guarding: " if guarded else ""
+    kept = legend_fights.kept(state, data)
+    clean, top = clean + kept, top + kept
     text = (
         f"{lead}a success takes {_hits(clean)} and stops its blow; "
         f"a Triumph takes {_hits(top)}, any spare carrying to the next foe."

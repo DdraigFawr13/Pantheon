@@ -12,6 +12,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any
 
 from pantheon.engine import beasts, companion, home, legend_people, past, talents, titles, vows, wayback
@@ -26,6 +27,7 @@ from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
+from pantheon.engine.traits import skill_data
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
@@ -549,6 +551,15 @@ def turn_tools(
     return (*names, owed.tool) if owed is not None else names
 
 
+def _give_up(state: GameState, rules: Rules, ask: Callable[[str], bool], skills: list[str]) -> str | None:
+    """A Skill for a Life (D-207): the skill the player forgets for good to stay up, or None to go down."""
+    name = talents.label(state, rules.data)
+    if not ask(f"This blow brings the character down. Forget a skill for good with {name} to stay up?"):
+        return None
+    rows = {s: skill_data(state, rules.data, s) for s in skills}
+    return next((s for s, row in rows.items() if row is not None and ask(f"Forget {row.name}?")), None)
+
+
 def take_turn(
     client: LLMClient,
     world: World,
@@ -588,6 +599,8 @@ def take_turn(
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
     sim.said = player_input
+    if reroll_ask is not None:
+        sim.forget = partial(_give_up, state, rules, reroll_ask)
     fitted = budget.fit(
         recent,
         memory or Memory(),
