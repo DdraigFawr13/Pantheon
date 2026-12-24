@@ -1543,3 +1543,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** 30 skills with a rule of their own, limited by time and not by numbers: 19 Epic, one for each affinity, and 11 Legendary. An Epic needs an affinity of 25 and a Legendary 40, so both can come at Tier 1. Epics come from closed rifts, beaten elites and deeds that suit them; each Legendary has its own hunt. One Epic and one Legendary are ready at once, one more Epic at each new tier, changed at a full rest. No second Epic for each affinity before the owner has played with these.
 - **Why:** Uncommon is the rarest skill a Tier 1 character can learn, nothing above Rare exists, and all 259 Rares use the same seven kinds (D-128).
 - **Assumed:** the ask means skills found in play, beyond the Legendary Talents; ideas come from Pathfinder's spells, names and wording are ours; nothing favours a fated character (D-206).
+
+## D-210 Clearer ability descriptions
+
+- **Status:** Proposed, waiting for the owner's answer on form round `mockup-approval-ability-text-1`. Spec `docs/specs/ability-text.md`, mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`).
+- **Decision:** every skill, spell and Talent is shown as one line on what it is for, bullets with one fact each, then its cost, use and limits. Game words are explained on the card. The game writes the words from its own rules wherever it can (793 of 1,120 skills, and all Talents by pattern); the rest are rewritten by hand. The skill list shows one line and opens to the full card. A choice in a fight shows only what the move does now.
+- **Why:** the owner found an ability "really difficult to read". A pick is one paragraph today, 185 characters at the median and 523 at most, and leaves out limits: Recall the Tide does not say that it works on a failed guard, or that it can't be used while all the water is held.
