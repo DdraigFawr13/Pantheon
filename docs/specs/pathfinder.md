@@ -16,7 +16,7 @@
 
 792 ideas are mapped in `docs/specs/pathfinder/map.yaml`: 458 we already have in some form, 97 feed the first 111 abilities here, 10 feed the second batch of 9, 203 are good ideas for later, and 24 do not fit. The first 111 are 89 new and 22 that change a skill of the same name. 75 old ones stop being offered.
 
-What matters most is that a mix plays differently. With S6 and S7, 70 of 171 pairs have a joined skill. A character with two random affinities has one to find 41 % of the time instead of 23 %; with three, 82 % instead of 57 % (simulated, 200,000 draws, every affinity equally likely).
+What matters most is that a mix plays differently. With S6 and S7, 70 of 171 pairs have a joined skill (76 with S12). A character with two random affinities has one to find 41 % of the time instead of 23 %; with three, 82 % instead of 57 % (simulated, 200,000 draws, every affinity equally likely).
 
 ## The map
 
@@ -124,6 +124,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `asks` | A choice the player makes once the roll is clean: "one", "every". The turn waits for it (`engine/answers.py`), and `chosen(state, <skill>)` reads it in the other hooks (S8). |
 | `options` | What can be chosen as the skill is used, when it depends on the fight; `choices` is the fixed list (S8). |
 | `orders` | What can be chosen with any move while the rule is at work: what the trees do this turn. `acted` gets it as `act.choice` (S8). |
+| `ordered` | Which of its `orders` came with the turn's first move, told before that move is played, or `None` when none did: a season that opens a guard must be there before the attack (S12). |
 | `leads_astray` | The foe the character's own attack goes at instead of the one chosen (S8). |
 | `one_foe: 1` in the effect's `params` | A bolt whose rarity gives it no second foe, as its rule says who is hit (S8). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
@@ -344,12 +345,12 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Rust Rain | Iron + Water | Uncommon bolt | It rains rust for 3 turns. No foe can guard, and each time a foe attacks, its attacks do a tenth less damage for the rest of the fight. |  | Rain of Rust |  |
-| Buried in Sand | Wind + Stone | Uncommon ward | For 4 turns, whoever attacks you is covered in more sand. The third time, that foe is buried: it can't attack for 2 turns. |  | Desert Wind, Shifting Sand |  |
-| Same Thought | Beast + Mind | Uncommon ward | For 3 turns your companion, or a wolf if you have none, does what you do. If you attack, it does 1 hit. If you guard, it takes the attack for you. If you heal, you heal 4 % more. |  | Act Together |  |
-| Four Seasons | Growth + Spirit | Uncommon ward | For 4 turns, choose a season each turn, each one once. Spring: heal 6 % of full HP. Summer: every foe loses 1 hit. Autumn: no foe can guard. Winter: no foe attacks. | once a fight | Turn the Wheel of Seasons |  |
-| Circling Crows | Beast + Death | Uncommon bolt | Crows circle for 3 turns. At the end of each turn, the foe with the fewest hits left loses 1 hit. Each foe that falls keeps them there 1 turn longer. |  | Mosquito Swarm |  |
-| Half Light | Light + Shadow | Uncommon ward | For 4 turns it is light and dark by turns, light first. In a light turn your attack does 1 more hit. In a dark turn no attack reaches you, and yours don't reach them. | once a fight | Touch of the Moon |  |
+| Rust Rain | Iron + Water | Uncommon bolt | 1 hit, and it rains rust for 3 turns, this one included. No foe can guard, and on each of those turns in which a foe attacks you, its attacks do 10 % less damage for the rest of the fight, 50 % at most. |  | Rain of Rust |  |
+| Buried in Sand | Wind + Stone | Uncommon ward | Block. For 4 turns, this one included, each turn a foe attacks you it is covered in more sand. The second time, it is buried: it can't attack for 2 turns. |  | Desert Wind, Shifting Sand |  |
+| Same Thought | Beast + Mind | Uncommon ward | Block. For the next 2 turns your companion, or a wolf if you have none, does what you do. If your attack makes a foe lose a hit, that foe loses 1 more. If you guard, it takes one attack for you. If you heal, you heal 4 % more. |  | Act Together |  |
+| Four Seasons | Growth + Spirit | Uncommon ward | Block. For 4 turns, this one included, choose a season each turn, each one once. Spring: heal 6 % of full HP. Summer: every foe loses 1 hit. Autumn: no foe can guard. Winter: no foe attacks. With none chosen, the first one left comes. | once a fight | Turn the Wheel of Seasons |  |
+| Circling Crows | Beast + Death | Uncommon bolt | 1 hit. Crows circle for 3 turns, this one included. At the end of each turn, the foe with the fewest hits left loses 1 hit. Each foe that falls keeps them there 1 turn longer. |  | Mosquito Swarm |  |
+| Half Light | Light + Shadow | Uncommon ward | Block. The next 4 turns are light and dark by turns, light first. In a light turn your attack does 1 more hit. In a dark turn no attack reaches you, and you can't attack. | once a fight | Touch of the Moon |  |
 
 ## No longer offered on the affinity rules
 

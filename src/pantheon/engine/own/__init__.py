@@ -290,6 +290,21 @@ def forbidden(state: GameState, data: GameData, skill: Skill) -> str | None:
     return next((why for p, row in _paths(state, data) if (why := p.bars_skill(state, row, skill))), None)
 
 
+def check_choice(state: GameState, data: GameData, choice: str | None) -> None:
+    """Refuse a choice, with a move that has none of its own, that no rule at work lets it carry."""
+    if choice is not None and choice not in (ordered := orders(state, data)):
+        raise Rejected(_not_ordered(ordered))
+
+
+def ordered(sim: Simulation, choice: str | None) -> list[str]:
+    """Each rule at work that takes orders hears this turn's, or that none was given, before the move is
+    played."""
+    up = [
+        (p, row, some) for p, row in _paths(sim.state, sim.rules.data) if (some := p.orders(sim.state, row))
+    ]
+    return [w for p, row, some in up for w in p.ordered(sim, row, choice if choice in some else None)]
+
+
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     """The path skills that wait with this one: those that slip share one wait (the spec, "Terms"), also one
     that slips the next exchange's blows."""
