@@ -19,6 +19,7 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 SOURCE = "own"  # The `source` of a hit that a path costs a foe: no attack, so nothing else answers it.
 OVERFLOW = "overflow"  # Life's second path, which counts what any skill heals past full.
 SPILLED = "spilled"  # Marked by a skill that did.
+CHOSEN = "chosen_"  # Before a skill's id, on the fight: the answer to what it asked after its roll (MF7).
 LOCK = 3  # Exchanges in which a foe that was stopped can't be stopped again by a path.
 
 
@@ -79,6 +80,7 @@ class Act:
     target: str | None
     first: str = ""  # What the first of two moves was, if this is the second.
     last: bool = True  # The foes strike next; not so for the first of two.
+    choice: str | None = None  # What the player chose with it.
 
     @property
     def guarded(self) -> bool:
@@ -168,6 +170,23 @@ class Path:
     def choices(self, skill: Skill) -> tuple[str, ...]:
         """What a skill asks the player to choose between (`FightMove.choice`)."""
         return ()
+
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        """The same, for a choice that depends on what the character has seen or done (MF7)."""
+        return self.choices(skill)
+
+    def orders(self, state: GameState, row: OwnThing) -> tuple[str, ...]:
+        """What the player may choose with any move while this is at work, or leave out (MF7)."""
+        return ()
+
+    def asks(self, skill: Skill) -> tuple[str, ...]:
+        """What an attack skill asks once its roll is clean (MF7, `engine/answers.py`). The answer is
+        `chosen` when its hooks run."""
+        return ()
+
+    def leads_astray(self, sim: Simulation, row: OwnThing, target: str | None) -> str | None:
+        """The foe an attack goes at in place of the one it was aimed at, by id (MF7)."""
+        return None
 
     def aims(self, skill: Skill) -> bool:
         """Whether a ward, guard or move of its own needs a `target`."""
@@ -375,6 +394,11 @@ def doing(acts: list[Active], does: str) -> Active | None:
     return next((a for a in acts if a.kind == "own" and a.params["does"] == does), None)
 
 
+def chosen(state: GameState, skill_id: str) -> str | None:
+    """The answer the player gave to what this skill asked after its roll, while it is being used (MF7)."""
+    return fight_of(state).own_words.get(f"{CHOSEN}{skill_id}")
+
+
 def marked(state: GameState, key: str) -> bool:
     """Whether `mark` noted this key in the exchange now being played."""
     return state.fight is not None and state.fight.own.get(key) == state.fight.exchange
@@ -460,8 +484,7 @@ def spill(sim: Simulation, asked: int, given: int) -> None:
 
 def can_heal(state: GameState) -> bool:
     """Whether healing does anything now: not for one who is down, nor in a stance that stops it."""
-    up = fight_of(state).self_effects
-    return state.hp > 0 and not any(e.left > 0 and e.params.get("no_heal") for e in up)
+    return state.hp > 0 and not state.healing_barred
 
 
 def burn(sim: Simulation, percent: int, name: str) -> int:
@@ -490,6 +513,7 @@ def can_stop(sim: Simulation, foe: Foe) -> bool:
     if (
         foe.far
         or foe.walled
+        or foe.under
         or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items())
     ):
         return False

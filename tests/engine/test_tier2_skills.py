@@ -1,6 +1,7 @@
 """D-128 to D-132: Tier 2 class skills canon, batches 1 to 5."""
 
 from pantheon.engine.commands import choose_class, create_character
+from pantheon.engine.own import adapted_s8
 from pantheon.engine.progression import _offer_class_skills
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
@@ -72,6 +73,7 @@ def test_d128_every_rare_skill_uses_a_rare_kind_and_no_uncommon_does() -> None:
     for s in DATA.skills:
         kinds = {e.kind for e in DATA.effects if e.id in s.effects}
         if s.rarity == "rare":
-            assert kinds & RARE_KINDS, s.id
+            # Pathfinder's Rares (MF7.S8, D-216) each have a class of their own instead: new by hand.
+            assert kinds & RARE_KINDS or s.id in adapted_s8.RULES, s.id
         else:
             assert not kinds & RARE_KINDS, s.id

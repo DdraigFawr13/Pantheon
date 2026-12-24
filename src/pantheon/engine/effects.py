@@ -1588,6 +1588,8 @@ def check_healing(state: GameState) -> None:
     now = stance_of(state.fight)
     if now is not None and now.params.get("no_heal"):
         raise Rejected(f"nothing heals the character {_while(now)}")
+    if state.healing_barred:
+        raise Rejected("nothing can heal the character this turn")
 
 
 def _while(now: SelfEffect) -> str:
@@ -1600,6 +1602,8 @@ def check_bars(state: GameState, data: GameData, move: str, skill: Skill | None)
     """Refuse a move the character's stance bars, before anything is spent. A skill with a `stance` is always
     allowed, so there is always a way out."""
     now = stance_of(state.fight)
+    if now is None and skill is not None and skill.form == "mend":
+        check_healing(state)
     if now is None or any(a.kind == "stance" for a in active(state, data, skill)):
         return
     if skill is not None and skill.form == "mend":

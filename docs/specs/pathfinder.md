@@ -121,6 +121,11 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `short_rest`, `short_rested` | More back from the next short rest, and the end of one (D-218). |
 | `brought_down` | An attack with the skill, clean or not, took a foe's last hit (S4). |
 | `keeps_off` | A hazard outside fights that never hurts the holder (S4). |
+| `asks` | A choice the player makes once the roll is clean: "one", "every". The turn waits for it (`engine/answers.py`), and `chosen(state, <skill>)` reads it in the other hooks (S8). |
+| `options` | What can be chosen as the skill is used, when it depends on the fight; `choices` is the fixed list (S8). |
+| `orders` | What can be chosen with any move while the rule is at work: what the trees do this turn. `acted` gets it as `act.choice` (S8). |
+| `leads_astray` | The foe the character's own attack goes at instead of the one chosen (S8). |
+| `one_foe: 1` in the effect's `params` | A bolt whose rarity gives it no second foe, as its rule says who is hit (S8). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
@@ -132,7 +137,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
-**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
+**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (built by S8: `asks` above; its fight choice needs its words in `ANSWERS`, `ui/cli/adapted_cards_s8.py`), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
 
 ## Second batch (S11 and S12)
 
@@ -296,19 +301,19 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
 | Breathe Fire | Flame | Rare bolt | Roll first. Then choose: 3 hits on one foe, or 1 hit on every foe and each burns for 2 turns. | wait 4 turns | Dragon's Breath | Tinder |
-| Body of Fire | Flame | Rare ward | For 3 turns you are fire. No foe can hold you, whoever attacks you burns, and your attacks set fire too. You can't guard, and you can't heal. | once a fight | Elemental Body | Salamander |
-| Whiteout | Frost | Rare ward | For 3 turns nobody can see. Every attack, yours too, goes at someone chosen by chance: foes hit each other. Your own never hit you. | once a fight | Ice Storm | Rime Wall |
+| Body of Fire | Flame | Rare ward | For 3 turns you are fire: whoever attacks you burns, and so does each foe you hit. After the first turn you can't guard, and nothing heals you. Outside a fight, nothing can hold you for a minute. | once a fight | Elemental Body | Salamander |
+| Whiteout | Frost | Rare ward | For 3 turns nobody can see. Each foe's attack goes at you or another foe by chance, and a foe hit this way loses 1 hit; a foe alone misses 1 time in 2. Yours go at a foe chosen by chance. | once a fight | Ice Storm | Rime Wall |
 | Pull Them Under | Water | Rare bolt | For 3 turns, one more foe a turn is pulled in. A foe inside can't attack and can't be hurt. When it ends, each foe inside loses 2 hits. | once a fight | Vortex |  |
-| Ride the Lightning | Storm | Rare move | You become the bolt and pass through every foe: 1 hit each. No attack reaches you this turn. | wait 5 turns | Lightning Arc | Blood Lightning |
+| Ride the Lightning | Storm | Rare move | You become the bolt and pass through every foe, with no roll: each that isn't guarding loses 1 hit. No attack reaches you this turn. | once a fight | Lightning Arc | Blood Lightning |
 | Wandering Lightning | Storm | Rare bolt | Three balls of lightning float in the fight. At the end of each turn each does 1 hit to a foe chosen by chance and is gone 1 time in 2. | once a fight | Ball Lightning | Spark Imp |
-| Take the Air | Wind | Rare bolt | The foe can't breathe for 3 turns. First its attacks are weaker, then it is on the ground, then it loses 3 hits. A clean hit from it on you breaks it. | once a fight | Suffocation | Stolen Footing |
-| Turn to Stone | Stone | Rare bolt | The foe turns to stone over 4 turns: it can't run, then can't guard, then its attacks do half damage, then it is a statue and out of the fight. Life can turn it back. An elite stops at the third step. | once a day | Flesh to Stone | Menhir |
-| Arm the Room | Iron | Rare ward | For the fight, the weapon of every foe that fell or was disarmed gets up and fights for you: 1 hit a turn, however many there are, and each takes one attack for you first. | once a fight | Animate Objects | Levy |
-| Wall of Blades | Iron | Rare wall | For 3 turns, turning blades stand between you and them. Whoever attacks through them loses 1 hit, and so do you: 8 % of full HP. | once a fight | Blade Barrier | Glyph |
-| Wake the Trees | Growth | Rare ward | Outdoors only. For 3 turns the trees take your side. Each turn you choose what they do: hold one foe, take one attack, or do 1 hit. | once a day | Animate Plants | Briarling |
-| Cage of Thorns | Growth | Rare bolt | The foe is in a cage for 4 turns. It can wait, or attack. Each attack costs it 2 hits. | once a fight | Liveoak, Wall of Thorns | Bloodroot |
+| Take the Air | Wind | Rare bolt | The foe can't breathe for 3 turns. First its attacks are weaker, then it is on the ground, then it loses 3 hits. If it hurts you on a turn you don't guard, it can breathe again. | once a fight | Suffocation | Stolen Footing |
+| Turn to Stone | Stone | Rare bolt | The foe turns to stone over 3 turns: it can't run, then can't guard, then its attacks do half damage, and then it is a statue and out of the fight. Life can turn it back. An elite stops at half damage. | once a day | Flesh to Stone | Menhir |
+| Arm the Room | Iron | Rare ward | For the fight, the weapon of every foe that fell or was disarmed gets up and fights for you: 1 hit a turn, however many there are, and each takes one attack for you, once. | once a fight | Animate Objects | Levy |
+| Wall of Blades | Iron | Rare ward | For 3 turns, blades turn between you and them. Each foe that attacks loses 1 hit, but not on a later turn in which you guard. Each attack of yours costs you 8 % of full HP. | once a fight | Blade Barrier | Glyph |
+| Wake the Trees | Growth | Rare ward | Outdoors only. For 3 turns the trees take your side. Each turn you choose what they do: hold one foe, take one attack, or do 1 hit, never the same twice in a row. | once a day | Animate Plants | Briarling |
+| Cage of Thorns | Growth | Rare bolt | The foe is in a cage for 4 turns. Each turn it means to attack, it waits instead 1 time in 2, and you see it first. Each attack costs it 2 hits. | once a fight | Liveoak, Wall of Thorns | Bloodroot |
 | Trample | Beast | Rare strike | Run through them all: every foe that is not guarding loses 1 hit and is on the ground, and a guarding foe can't guard on the next turn. | wait 5 turns | Strong Jaw, Stampede | Gnaw |
-| Take Its Shape | Beast | Rare ward | Become something you have beaten, for one fight or one hour. You resist what it resisted, you are weak to what hurt it, and its own kind takes you for one of them. | once a day | Monstrous Physique | Wear Its Face |
+| Take Its Shape | Beast | Rare ward | Become something you have beaten, for one fight or one hour. Foes of an affinity it resists do half damage to you, those of one it is weak to a quarter more, and its own kind leaves you alone until you attack one. | once a day | Monstrous Physique | Wear Its Face |
 
 ### MF7.S9 Rares, second half
 
