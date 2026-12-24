@@ -81,7 +81,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
 
-_INJURY_AMOUNT = 10
+INJURY_AMOUNT = 10
 _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
 # What the exchange's end tells of the character's own (MP.S2, MP2.S7, MP3).
 GATHERED = ("count_changed", "shell_changed", "own_changed", "meal_eaten")
@@ -1427,7 +1427,7 @@ def injure_stat(sim: Simulation, stat: str, reason: str) -> None:
     """The stat form of an Injury. Lost Vigor lowers max HP, but a character above 0 HP keeps 1: an Injury
     never leaves them at 0 without being Downed (D-159)."""
     state = sim.state
-    amount = min(_INJURY_AMOUNT, state.stats[stat])
+    amount = min(INJURY_AMOUNT, state.stats[stat])
     payload: dict[str, Any] = {"stat": stat, "amount": amount, "reason": reason}
     if stat == "vigor" and 0 < state.hp <= HP_PER_VIGOR * amount:
         if state.max_hp <= HP_PER_VIGOR * amount:  # No level or Renown yet: keep a point, so 1 HP fits.

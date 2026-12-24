@@ -77,3 +77,30 @@ Most-seen text first. Each slice is live when it merges. A thing not yet rewritt
 ## Found on the way
 
 A foe held or frightened for 1 turn by an attack gains the player nothing: the success already stops its attack, and the hold ends with that turn. Of the 12 attack skills listed here at first, all played through the engine on 2026-12-24, five do nothing more than a plain attack: Static Dart, Seed Pod, Snarl, Death Rattle and Thunderclap Kick. MF7.S1 repairs them (D-216). The other seven stop the foe's next attack, because Uncommon and Rare skills hold a turn longer: Thunderjar, Heaven's Brand, Ball Lightning, Blood Lightning, Bloodroot, Bolas and Freeze Solid.
+
+## S1 as built (2026-12-24)
+
+- A card is data (`ui/cli/cards.py`): a lead, bullets, the roll table and rows of facts. The feed keeps it under `about`; the page draws any `about` with `about()`. A word is marked `[[id|words shown]]` where the text is written, never searched for afterwards.
+- One meaning for each word (`ui/cli/glossary.py`), with the character's own numbers. The feed's `words` holds the meanings the shown cards need. A marked word with no meaning is an error, and a test fails on it.
+- Every Talent kind has its own writer (`talent_cards.py`, `talent_cards_more.py`). A card reads the Talent's numbers at the character's Tier, then says the totals of the Tiers to come.
+- `tests/test_rules_cards.py` holds the banned words and checks numbers against play. A new card goes through its `check_text`.
+- Two fresh readers answered 38 rules questions from the Talent cards alone. One answer was wrong (whether Ember Thrift works on a foe that gives in); that card now says it, and what they called unclear was reworded.
+- `talents.rule` keeps the old text for the narrator, the sheet and the Ledger.
+
+## S4 as built (2026-12-24)
+
+- Items, titles, conditions and Injuries are in `ui/cli/item_cards.py`, classes, evolved classes and class paths in `class_cards.py`, Oaths in `oath_cards.py`. Numbers come from the engine's rows, so a new item, title or evolved class needs no text. A new base class, class path or Oath needs its line in `_LEADS`, `_PATHS` or `_RULE`; a test fails without it.
+- A foe's condition is one line in the fight panel, and its name opens the meaning. The fight panel says "Turn", not "Exchange".
+- `class_catalogue` left the feed: the Codex holds the classes. The screen data grew by 7 to 14 kB (24 to 30 %) and takes the same time to write (13.5 ms against 12.8 ms, one run each of 20).
+- `tests/test_rules_cards_s4.py` checks each class card's bonuses against `traits.bonuses` in seven fight situations, and used-up items against play. The deed in a title's lead is canon, so the banned words do not apply to it.
+- Two fresh readers: the first answered 22 questions and found nine sentences to fix; the second answered 12 on the fixed text, all right.
+- Left for S2: the fight choices' rule lines and the names of a foe's moves. Left alone: the terminal's and the Ledger's lines.
+
+**Where the old text and the rules disagree.** The cards say what the engine does.
+
+- Twelve base classes were promised something no rule runs (D-045): Oathknight, Spellblade, Wayfinder, Riftwalker, Arcanist, Cantor, Seer, Votary, Gravewalker, Greenwarden, Runesmith and Gearwright. Their cards show it under "Not in the game yet".
+- Every Oath's new skills and new class at the later levels do nothing yet. The card says so once the level is reached.
+- Hexer: canon says the foe gets -10 on its checks. In play your attacks on it get 10 more chances, and its attacks do less damage.
+- Inquisitor: canon says "a foe you have studied". In play it is every attack on every foe from turn 2.
+- Sellsword: only attacks count toward the bonus, or end it.
+- `world/power_tiers.md` gives a bonus with a favoured god's affinities. No rule runs it, so no card says it.
