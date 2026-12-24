@@ -1564,6 +1564,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - The people named as hearing Everyone Believes count it as harm at dawn, and a thread opens in the place.
   - A foe out of its bottle always comes away with a grudge, even past the usual two. The rival is never bottled.
   - A miracle's price is a petition with the time a god's request has; refused or left undone it is a Breach. One price is open at a time.
+- **S5 as built** (MF4.S5, 2026-12-24, RULES_VERSION 2026.12.125; `engine/rare_finds.py`, `world/hunts/`): 19 deeds, one for each Epic, and 11 hunts, one for each Legendary. Their content is kept from the owner; only the counts are shown. A reviewer agent checked it twice and the findings were fixed.
+  - **Balance rule:** an ability is judged at its real limit, at one fight a day. All 30 are listed in `docs/playtests/rare-all-2026-12-24.md` (800 seeds; nine cannot be measured in a fight). None is over +11.8 points at its real limit, so nothing was tuned. Sweep Away and Kneel against one elite with two minions wait for the owner's play.
+  - **Deeds** (Assumed): a deed counts once, and only for a character who can learn its Epic. It brings a choice of the Epic it earned and up to two others. The choice waits while an earlier one is open. An Epic turned down after its deed can come back only by chance.
+  - **Hunts** (Assumed): a Legendary now comes only from its hunt; the small chance from rifts and elites is gone. Epics keep theirs: 15 % for a beaten elite, 50 % for a closed rift, 25 % for a small one. One hunt runs at a time, for a Legendary the character can learn. The first starts at turn 10 or later. Each hunt has three parts, at least 8 turns apart. The next hunt starts at least 60 turns after the last one ended. A part that fails comes back.
+  - **Proof:** the engine accepts the end of a part only after a passed check that turn, hard or worse, or an elite beaten since the part began, by force or by talk.
+  - Call a Miracle's hunt needs a kept Oath. A Legendary turned down can be hunted again after the others.
 
 ## D-209 Switching runs shows the other run at once, and a move that did not send is kept
 
@@ -1605,6 +1611,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured** (simulated Level 1 fights, wins, 40 characters a row, standard error about 2 points against three minions): old start 80.8 % against three minions, 92.8 % against an elite; new start 80.8 % and 93.1 %. The free skills did not win fights. What is lost is the first rest's free picks (86.5 % and 95.9 %); one lesson gives most of the minion part back (84.2 % and 91.8 %).
 - **How it is built:** `engine/lessons.py`; `one_start` on the character; `session learn <skill>` and the "Lessons in town" card on the Character tab; the tool `learn_in_town` when the player pays for a lesson in their own words. Prices are in `world/data/affinity_rules.yaml` and `world/economy.md`.
 - **Why:** the owner's ask. Too many skills at once are hard to learn and leave little to look forward to.
+
+## D-215 Names for affinity mixes (milestone MF6)
+
+- **Status:** Accepted (owner, 2026-12-24: "Go with all you come up with as recommended and work on building it all through the next 8 hours"), the names included. Asked the same day: "various names for different affinity mixes. Sort of like names for mana mixes in magic the gathering but like with real things like the verdant mage". Round `spec-approval-mix-names-1` stays open for vetoes and new names. Spec `docs/specs/mix-names.md`.
+- **Decision:** (1) each of the 171 pairs of affinities has its own name, and 24 trios do. (2) Any other three or four take the two strongest's name with "of" and a word for each of the rest. (3) It is a name only; nothing in the rules reads it. (4) It is set at the rite and again when an affinity wakes or a tier is reached, not as values move. (5) It shows on the rolls card and the Character tab, and people who know of the character's magic may use it. (6) Affinity rules only; a class character keeps the class name. (7) Saved characters get theirs without a remake.
+- **Why:** 969 trios and 3,876 fours are too many to name well by hand, and a rule built on the pair's name still says what the character is. A name that followed every change in value would flicker between two close affinities.
 
 ## D-216 Pathfinder's ideas, mapped and adapted (milestone MF7)
 

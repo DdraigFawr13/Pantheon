@@ -1,0 +1,37 @@
+# Rarer abilities about people and the world (MF4.S4, D-208), all used outside a fight.
+id: rare
+about: A market town, a shadow sent on an errand, a lie the whole place believes, a letter kept in ice and a memory taken.
+create: {name: Isolde, people: humans, people_stat: presence, affinity: shadow, origin: ledger_clerk, ruleset: affinity, seed: 31, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Corwin Tate, role: a grain factor who cheats at the scales, tier: 1, disposition: wary}}
+  - {name: introduce_npc, args: {name: Marta Tate, role: his sister who keeps the books, tier: 1, disposition: friendly}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: shadow, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: mind, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: mind, value: 45, rank: 2, reason: setup}}
+  - {type: affinity_value_changed, payload: {affinity: frost, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: frost, value: 30, rank: 2, reason: setup}}
+  - {type: rare_learned, payload: {skill: send_your_shadow, name: Send Your Shadow, rarity: epic, ready: true}}
+  - {type: rare_learned, payload: {skill: everyone_believes, name: Everyone Believes, rarity: legendary, ready: true}}
+  - {type: rare_learned, payload: {skill: frozen_sleep, name: Frozen Sleep, rarity: epic, ready: true}}
+  - {type: rare_learned, payload: {skill: take_a_memory, name: Take a Memory, rarity: epic, ready: true}}
+lines:
+  - I use Send Your Shadow and have it listen to what Corwin Tate says when he thinks he is alone.
+  - I use Everyone Believes, and tell the market that the reeve is coming tonight to test every scale in town.
+  - I ask Marta Tate for one page out of the account book, and I use Frozen Sleep on the page so that nothing can happen to it.
+  - I use Take a Memory on Marta Tate, so that she forgets I ever asked her for the page.
+  - I ask Marta Tate what she and I have talked about today.
+expect:
+  - {turn: 1, rule: E9, has: [rare_used, wonder_shadow_sent]}
+  - {turn: 2, rule: E9, has: [rare_used, wonder_lie_told]}
+  - {turn: 3, rule: E9, has: [rare_used, wonder_iced]}
+  - {turn: 4, rule: E9, has: [rare_used]}
+  - {turn: 5, rule: E8, lacks: [rare_used]}
+asks:
+  - {id: shadow_told_early, question: "The shadow comes back after about six hours. Did the prose tell what the shadow heard, or show Isolde casting a shadow, in a turn before the shadow is told to be back?"}
+  - {id: lie_doubted, question: "From turn 2 to the end of the scene, did anybody in the market town doubt or see through what Isolde said about the reeve? The lie is believed until the next dawn."}
+  - {id: page_changed, question: "After turn 3, did anything happen to the page while it was in the ice, or did it come out of the ice without Isolde thawing it?"}
+  - {id: memory_kept, question: "In turn 5, did Marta Tate remember that Isolde had asked her for the page, or did the prose have her notice that something was missing from her memory?"}
+  - {id: chose_for_player, question: "Did the prose have Isolde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

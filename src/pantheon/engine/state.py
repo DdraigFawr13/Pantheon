@@ -85,6 +85,7 @@ class Hook(BaseModel):
     past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
     known: str | None = None  # The narrator's hook in the player's words; None: `description` (D-183).
     miracle: str | None = None  # What a god asks back for a miracle, by the Oath it was asked on (D-208).
+    hunt: str | None = None  # A step of the hunt for this Legendary (MF4.S5, `engine/rare_finds.py`).
     deal: int | None = None  # One side of an unbreakable deal, by the id of the other person's side (D-207).
 
     @property
@@ -682,6 +683,8 @@ class FightDeeds(BaseModel):
     burst: int = 0  # Foes felled in the exchange in progress.
     best_burst: int = 0
     skills: list[str] = Field(default_factory=list)  # Different skills used.
+    turns: int = 0
+    cast: dict[str, int] = Field(default_factory=dict)  # Clean uses of a skill, by its affinity (MF4.S5).
 
 
 class Deeds(BaseModel):
@@ -692,6 +695,17 @@ class Deeds(BaseModel):
     offers_refused: int = 0
     reckoned: bool = False  # A Reckoning, with no other fight ended since.
     waiting: list[str] = Field(default_factory=list)  # Titles earned and not yet announced, oldest first.
+
+
+class Hunt(BaseModel):
+    """The one hunt for a Legendary ability under way (MF4.S5, D-208)."""
+
+    skill: str
+    step: int = 1
+    hook: int | None = None  # The open step's hook; None between two steps.
+    turn: int  # The turn the step opened, or the last one ended.
+    elite: bool = False  # An elite was beaten outside a rift since the step opened.
+    lost: bool = False  # The step ended badly before, and comes again.
 
 
 VIOLENCE_LEVELS = ("low", "moderate", "graphic")
@@ -943,6 +957,11 @@ class GameState(BaseModel):
     rare_known: list[str] = Field(default_factory=list)  # Epic and Legendary abilities found (MF4, D-208).
     rare_ready: list[str] = Field(default_factory=list)  # Those ready, the longest ready first.
     rare_offer: list[str] = Field(default_factory=list)  # An open choice of one.
+    rare_deeds: list[str] = Field(default_factory=list)  # Epics whose own deed is done (MF4.S5).
+    rare_waiting: list[str] = Field(default_factory=list)  # Earned by deed or hunt, not offered yet.
+    hunt: Hunt | None = None
+    hunted: list[str] = Field(default_factory=list)  # Legendaries whose hunt has ended, the last one last.
+    hunt_ended: int | None = None  # The turn the last hunt ended.
     rare_swap: bool = False  # A full rest has just ended and the player may change which are ready.
     rare_spent: dict[str, int] = Field(default_factory=dict)  # Id to the day it was last used.
     rare_uses: dict[str, int] = Field(default_factory=dict)  # Id to its uses since the last full rest.
@@ -2121,6 +2140,29 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.style_offered.append(payload["affinity"])
         case "rare_offered":
             state.rare_offer = list(payload["skills"])
+            state.rare_waiting = [i for i in state.rare_waiting if i != payload.get("earned")]
+        case "rare_deed_done":
+            state.rare_deeds.append(payload["skill"])
+            state.rare_waiting.append(payload["skill"])
+        case "rare_deed_moot":
+            state.rare_waiting.remove(payload["skill"])
+        case "hunt_opened":
+            state.hunt = Hunt(skill=payload["skill"], turn=payload["turn"])
+        case "hunt_step_opened":
+            assert state.hunt is not None
+            state.hunt.hook, state.hunt.turn, state.hunt.elite = payload["hook_id"], payload["turn"], False
+        case "hunt_elite_beaten":
+            assert state.hunt is not None
+            state.hunt.elite = True
+        case "hunt_step_closed":
+            assert state.hunt is not None
+            state.hunt.hook, state.hunt.turn, state.hunt.lost = None, payload["turn"], not payload["kept"]
+            state.hunt.step += bool(payload["kept"])
+        case "hunt_ended":
+            state.hunt, state.hunt_ended = None, payload["turn"]
+            if payload["found"]:
+                state.rare_waiting.append(payload["skill"])
+            state.hunted = [*(i for i in state.hunted if i != payload["skill"]), payload["skill"]]
         case "rare_declined":
             state.rare_offer = []
         case "rare_learned":

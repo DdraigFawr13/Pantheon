@@ -14,7 +14,7 @@ from pantheon.engine.checks import shown_chance
 from pantheon.engine.state import FightDeeds
 from pantheon.world.gates import Node, evaluate, parse
 from pantheon.world.lookup import once
-from pantheon.world.schemas import Title
+from pantheon.world.schemas import RareDeed, Skill, Title
 
 if TYPE_CHECKING:
     from pantheon.engine.timeline import Simulation
@@ -37,29 +37,45 @@ def _hidden(titles: tuple[Title, ...]) -> dict[str, list[Title]]:
     return found
 
 
+@once
+def _rare(deeds: tuple[RareDeed, ...]) -> dict[str, list[RareDeed]]:
+    """The deeds that earn a rarer ability, by the event that can do them (MF4.S5, D-208)."""
+    found: dict[str, list[RareDeed]] = {}
+    for deed in deeds:
+        found.setdefault(deed.event, []).append(deed)
+    return found
+
+
 def _percent(part: int, whole: int) -> int:
     return part * 100 // whole if whole else 0
 
 
 def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
-    """Tally one event just folded into `sim.state`, then claim each hidden title it earns."""
-    hidden = _hidden(sim.rules.data.titles)
-    if not hidden:
+    """Tally one event just folded into `sim.state`, then claim each hidden title and rarer ability it earns
+    (`engine/rare_finds.py` settles the second kind)."""
+    hidden, rare = _hidden(sim.rules.data.titles), _rare(sim.rules.data.rare_deeds)
+    if not hidden and not rare:
         return
     if type_ == "check_rerolled":  # A Fair Wager reroll replaces the check, and what it claimed (D-059).
         type_, payload = "check_resolved", _rerolled(sim, payload)
         sim.claims = {t: c for t, c in sim.claims.items() if c != payload["check_id"]}
+        sim.rare_claims = {s: c for s, c in sim.rare_claims.items() if c != payload["check_id"]}
     _tally(sim, type_, payload)
     # A fight already under way when the tally began was only half seen: it earns nothing.
     unseen = type_ == "fight_ended" and sim.deeds.fight is None
     asked = [] if unseen else hidden.get(type_, [])
     known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims} if asked else set()
     candidates = [t for t in asked if t.id not in known]
-    if candidates:
+    done = {*sim.state.rare_known, *sim.state.rare_deeds, *sim.rare_claims}
+    able = [] if unseen else [d for d in rare.get(type_, []) if d.skill not in done]
+    if candidates or able:
         facts = view(sim, type_, payload)
         for title in candidates:
             if evaluate(_parsed(title.when or "false"), facts):
                 sim.claims[title.id] = payload.get("check_id")
+        for deed in able:
+            if evaluate(_parsed(deed.when), facts):
+                sim.rare_claims[deed.skill] = payload.get("check_id")
     if type_ == "fight_ended":
         sim.deeds.fight = None
         if payload["result"] != "reckoning":  # The fight the Reckoning itself ended is not the next one.
@@ -71,6 +87,13 @@ def _rerolled(sim: Simulation, payload: dict[str, Any]) -> dict[str, Any]:
         (p for t, p in sim.events if t == "check_resolved" and p["check_id"] == payload["check_id"]), {}
     )
     return {**first, **payload}
+
+
+def note_cast(sim: Simulation, skill: Skill | None, clean: bool) -> None:
+    """Tally a clean skill of a fight before its blow lands, so that one that ends the fight counts too."""
+    fight = sim.deeds.fight
+    if fight is not None and clean and skill is not None and skill.affinity is not None:
+        fight.cast[skill.affinity] = fight.cast.get(skill.affinity, 0) + 1
 
 
 def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
@@ -103,6 +126,7 @@ def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
         case "skill_spent" if fight is not None and payload["skill"] not in fight.skills:
             fight.skills.append(payload["skill"])
         case "exchange_ended" if fight is not None:
+            fight.turns += 1
             fight.attacks += bool(payload.get("attacked"))
             fight.burst = 0
         case "oath_refused" if payload["reason"] == "refused":  # Not an offer left to lapse.
