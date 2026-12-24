@@ -64,7 +64,6 @@ def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
         mine = [o for o in state.talent_offers if o in LEGENDS]
         assert len(mine) <= 1, seed
         legends += len(mine)
-    print(more / STARTS, rare / STARTS, legends / STARTS)
     assert 0.70 <= more / STARTS <= 0.78
     assert 0.18 <= rare / STARTS <= 0.26
     assert 0.22 <= legends / STARTS <= 0.28

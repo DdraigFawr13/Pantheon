@@ -584,6 +584,7 @@ TalentKind = Literal[
     "another_way",
     "master_day",
     "hurt_lesson",
+    "take_back",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -657,6 +658,7 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "another_way": frozenset({"every_days"}),
     "master_day": frozenset({"every_days"}),
     "hurt_lesson": frozenset({"every_days"}),
+    "take_back": frozenset({"every_days"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.

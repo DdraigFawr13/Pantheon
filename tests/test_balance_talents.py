@@ -78,6 +78,17 @@ def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> No
         used |= {p["talent"] for t, p in sim.events if t == "talent_used"}
     assert used == {"all_or_nothing", "two_at_once"}
 
+    undo = next(r for r in found.LEGENDS if r.talent == "take_it_back")
+    undone = []
+    for seed in range(1, 6):
+        kit = found.kits.Kit(
+            "Mind", "mind", found.SKILLS["Mind"], found._taking_back(found.policy_of(undo)), ""
+        )
+        sim = found.kits.build(rules, kit, seed)
+        found.bench.fight_once(sim, found.FIGHTS[3], kit.stat, kit.policy)
+        undone.append(sum(t == "turn_taken_back" for t, _ in sim.events))
+    assert max(undone) == 1  # Once a fight at most.
+
     gift = next(r for r in found.LEGENDS if r.pick == "attack")
     guards = {False: 0, True: 0}
     for bold in guards:

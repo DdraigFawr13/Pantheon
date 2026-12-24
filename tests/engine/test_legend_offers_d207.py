@@ -36,7 +36,7 @@ def chose_before(sim: Simulation) -> Simulation:
 
 
 def test_d207_all_are_switched_on() -> None:
-    assert len(LEGENDS) >= 18 and all(t.offered for t in LEGENDS.values())
+    assert len(LEGENDS) == 19 and all(t.offered for t in LEGENDS.values())
     assert talent_draw.DRAW >= talent_draw.WITH_LEGENDS
 
 

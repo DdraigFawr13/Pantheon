@@ -928,6 +928,7 @@ class GameState(BaseModel):
     spells_held: int = 0  # How many it has held since the last full rest.
     talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
     talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
+    taken_back: int | None = None  # The last turn a `take_back` Talent undid (D-207).
     sworn_off: str = ""  # What a Swear It Off Talent gave up: guard, mend, flee or an affinity (D-207).
     forgotten: list[str] = Field(default_factory=list)  # Skills given up for good (A Skill for a Life).
     truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
@@ -1207,6 +1208,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
         case "skill_lent":  # Morning Gift (D-207): one skill, until the next full rest.
             state.guest, state.guest_skills = None, [payload["skill"]]
+        case "turn_began":  # Where a turn a `take_back` Talent may undo begins; not state itself.
+            pass
+        case "turn_taken_back":  # `legend_back.live` has left the turn out; this counts the use.
+            state.talent_spent_on, state.taken_back = payload["day"], payload["turn"]
         case "talent_spent":
             state.talent_spent_on = state.day
         case "talent_marked":  # What a Legendary Talent keeps during a fight (D-207).

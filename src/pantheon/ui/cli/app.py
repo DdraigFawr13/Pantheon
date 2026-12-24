@@ -27,6 +27,7 @@ from pantheon.engine import (
     companion,
     home,
     lasting,
+    legend_back,
     legend_rolls,
     own,
     past,
@@ -89,6 +90,7 @@ from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice
 from pantheon.storage.db import Database, SaveError, TurnRecord
+from pantheon.storage.undo import take_back
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
@@ -136,6 +138,7 @@ _HELP = (
     "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
     "/swear-off <thing or break> (a Swear It Off Talent) · "
+    "/take-back (a Take It Back Talent, to undo the turn you just took) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
 )
@@ -1212,6 +1215,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['name']}[/bold] stands with you")
             case "friend_took":
                 lines.append(f"[bold]{p['name']}[/bold] takes part of {p['by']}'s blow")
+            case "turn_taken_back":
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] turn {p['turn']} never happened; only you remember it"
+                )
             case "luck_called":
                 how = "decides your next check" if p["on"] else "stays put away"
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the roll you kept {how}")
@@ -2101,6 +2108,19 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
+    def _take_back(self) -> None:
+        """`/take-back`: undo the turn just taken (Take It Back, D-207); the scene before it stands again."""
+        try:
+            sim = take_back(self.db, self.tid, self.rules)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
+            return
+        self.state = sim.state
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        self.console.print(Panel(Markdown(self.db.last_scene(self.tid)), border_style="blue"))
+        self.player_choices()
+
     def _vow(self, words: list[str]) -> None:
         """`/vow drop <number>`: what giving it up costs, and `yes` after it does it (MF.S9). `/vow finish
         <number>` ends one early, `/vow carry <number>` takes that back (MF2.S3)."""
@@ -2236,6 +2256,8 @@ class Game:
                 self._early(legend_rolls.call_luck)
             case "/swear-off":
                 self._early(partial(swear_off, wanted=rest))
+            case "/take-back":
+                self._take_back()
             case "/vow":
                 self._vow(rest.split())
             case "/companion":
@@ -2251,8 +2273,7 @@ class Game:
             self.console.print(_HELP)
             self.turn(OPENING_INPUT)
         else:
-            last = self.db.recent_turns(self.tid, 1)[0][1]
-            self.console.print(Panel(Markdown(last), border_style="blue"))
+            self.console.print(Panel(Markdown(self.db.last_scene(self.tid)), border_style="blue"))
             self.player_choices()  # A choice left open by quitting, or by forking at that turn.
         while True:
             if self.state.dead:
@@ -2433,7 +2454,8 @@ def _log(args: argparse.Namespace, console: Console) -> int:
         tid = _timeline(db, args.timeline, console)
         if tid is None:
             return 1
-        logged = db.events(tid)
+        logged = db.events(tid, every=True)
+    stand = {e["seq"] for e in legend_back.live(logged)}  # The log is the whole record (D-207).
     data = load_world(config.world_dir).data  # Skills, gods and Oaths by name, as the sheet shows them.
     if args.turn is not None:
         logged = [e for e in logged if e["turn"] == args.turn]
@@ -2444,6 +2466,7 @@ def _log(args: argparse.Namespace, console: Console) -> int:
     for event in shown:
         lines = ledger_lines([(event["type"], event["payload"])], data)
         text = lines[0] if lines else escape(json.dumps(event["payload"], separators=(",", ":")))
+        text += "" if event["seq"] in stand else " [dim](taken back)[/dim]"
         console.print(f"[dim]t{event['turn']:<4}{event['type']:<22}[/dim] {text}")
     return 0
 
