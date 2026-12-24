@@ -100,7 +100,7 @@ def note_beaten(state: GameState) -> None:
             affinity=f.affinity,
         )
         for f in state.fight.foes
-        if not f.extra
+        if not f.extra and not f.swept
     ]
     state.wonders.beaten_day = state.day
 

@@ -170,6 +170,11 @@ def person_line(person: Npc) -> str:
         told = " ".join(f"({'warmer' if d.up else 'colder'}) {d.text}" for d in person.deeds[-SHOWN:][::-1])
         line += f"; remembers, newest first: {told}"
     line += fate_words(person)
+    if person.dreamt_on is not None:
+        line += (
+            " The character once walked in their body for an hour (Borrow a Body); they recall it as a "
+            "dream, and do not know."
+        )
     if person.betrayed:
         line += " Holds a betrayal not made right."
     return line

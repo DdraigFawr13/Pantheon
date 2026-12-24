@@ -1,6 +1,6 @@
 # Rare abilities about people and the world in fights, 2026-12-24
 
-Written by `scripts/balance_rare_story.py` (MF4.S4, D-208), rules 2026.12.121: 200 seeds a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The line is +11.8% wins (`talents-2026-12-24.md`). Each is counted in the one fight it is used in; none can be used in every fight. None is over the line.
+Written by `scripts/balance_rare_story.py` (MF4.S4, D-208), rules 2026.12.122: 200 seeds a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The line is +11.8% wins (`talents-2026-12-24.md`). Each is counted in the one fight it is used in; none can be used in every fight. None is over the line.
 
 Before tuning, on the Mind kit: a bottled elite added +23.6% (it took 2 blows), a god's mending +20.2% (every wound), a god's strike +31.8% (3 hits, in the first exchange).
 

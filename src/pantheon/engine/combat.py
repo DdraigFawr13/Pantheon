@@ -24,6 +24,7 @@ from pantheon.engine import (
     own,
     own_talents,
     rare,
+    rare_foes,
     rare_story,
     settle,
     talent_moves,
@@ -200,6 +201,7 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
     foe = next((f for f in within if f.id == target), None)
     if foe is None and not within:
         where = "too far off" if any(f.far for f in fight.standing) else "out of the world"
+        where = "behind a wall" if any(f.walled for f in fight.standing) else where
         raise Rejected(f"every foe is {where} this turn; guard, cast on yourself or flee")
     if foe is None:
         raise Rejected(f"target must be one of {[f.id for f in within]}")
@@ -233,7 +235,9 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     """What the foe's shown blow costs, in percent of max HP, before the character's own block."""
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
-    stopped = foe.far or foe.foiled or has_effect(data, foe, "no_blow")  # Held, frightened, asleep.
+    stopped = (
+        foe.far or foe.walled or foe.foiled or has_effect(data, foe, "no_blow")
+    )  # Held, frightened, asleep.
     if intent.damage_percent == 0 or stopped:
         return 0
     gap = foe.tier - state.tier
@@ -385,6 +389,10 @@ def _end_exchange(
         effects.gather(sim)  # Low Water (MP.S2).
         effects.scar(sim, hurt)  # MP2.S10.
         dropped += own.end(sim, act, hurt, hitters, opened)  # Each affinity's own paths (MP3).
+        felled, breach = rare_foes.end(sim, act, [f for f in hitters if f.hits_left])  # One Law (D-208).
+        dropped += felled
+        if breach and state.fight.standing:
+            _lose(sim, math.ceil(state.max_hp * breach / 100), own.SOURCE, "Breaking the law")
     regrown = effects.regrow(sim) if not ended else 0
     if not ended:
         effects.stance_price(sim)
@@ -456,6 +464,7 @@ def _end_exchange(
         vows.fight_ending(sim, result)
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
+        rare_foes.fight_over(sim, fight, result)
         rare_story.fight_ending(sim)
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
     return regrown
@@ -926,6 +935,7 @@ def resolve_exchange(
     assert state.fight is not None
     begun = len(sim.events)
     opened = begun if opened is None else opened
+    rare_foes.begin(sim, move)  # Lead the Dance (D-208).
     acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
     words: list[str] = []
     hits, left, block = 0, 0, 0
@@ -935,7 +945,8 @@ def resolve_exchange(
         assert outcome is not None  # An attack always rolls.
         words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
         words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
-        if act != "open" and outcome not in _LANDED:  # Take the Hit: every blow lands, the target's too.
+        every = act == "open" or rare_foes.in_step(state)  # Take the Hit, Lead the Dance.
+        if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
             acting = [f for f in acting if f.id != target]
         words.append(talent_moves.raise_shade(sim, skill, dropped))
         words += legend_fights.after_attack(sim, outcome)
@@ -988,6 +999,7 @@ def resolve_exchange(
         words += [f"{f.name}'s blow strays." for f in strayed]
         acting = [f for f in acting if f not in strayed]
         words += [no_blow_words(f) for f in acting]
+        acting = rare_foes.acting(sim, move, acting)
     hitters = [f for f in acting if _blow_percent(sim, f) > 0] if ended is None else []
     first = own.first_act(state, sim.rules.data, move, skill)  # Kept if this move leaves a second one.
     second = False

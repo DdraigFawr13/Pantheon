@@ -40,6 +40,7 @@ from pantheon.engine import (
     own_paths,
     past,
     rare,
+    rare_foes,
     rare_story,
     rare_use,
     talents,
@@ -2399,7 +2400,7 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
-            "effects": own.chips(state, self.world.data),
+            "effects": [*own.chips(state, self.world.data), *rare_foes.chips(state)],
             "companion": self.companion_row(state),
             "foes": [
                 {
@@ -2451,6 +2452,8 @@ class Session:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
         notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
+        if held := rare_foes.foe_note(state, foe):
+            notes.append(held)
         if notes:
             shown["intent_note"] = "; ".join(notes)
         return shown

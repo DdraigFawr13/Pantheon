@@ -486,6 +486,12 @@ def test_d208_only_a_foe_beaten_today_goes_in_the_bottle() -> None:
     assert "nobody" in wont(make(), "bottle_a_foe", target="Split-Ear")
     assert "Split-Ear" in wont(won(sim=make()), "bottle_a_foe", target="Grey Muzzle")
     assert "nobody" in wont(next_day(won(sim=make())), "bottle_a_foe", target="Split-Ear")
+    swept = fight(WOLF, {**WOLF, "name": "Grey Muzzle"}, sim=make())
+    swept.emit("foes_swept", {"foes": ["f1"], "tag": "x"})
+    down = now(swept).foes[1]
+    swept.emit("foe_hit", {"foe": "f2", "name": down.name, "hits": down.hits_left, "source": "x", "tag": "x"})
+    resolve_exchange(swept, "rare", None, None, done={"summary": ""})
+    assert [b.name for b in swept.state.wonders.beaten] == ["Grey Muzzle"]  # Carried off is not beaten.
     fled = fight(WOLF)
     call(fled, "end_fight", reason="x")
     assert "nobody" in wont(fled, "bottle_a_foe", target="Split-Ear")

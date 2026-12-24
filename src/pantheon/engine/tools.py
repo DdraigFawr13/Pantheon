@@ -35,6 +35,7 @@ from pantheon.engine import (
     own_talents,
     past,
     professions,
+    rare_foes,
     rare_story,
     rare_use,
     rifts,
@@ -2572,6 +2573,8 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
         raise Rejected("there is no fight to end")
     if sim.state.downed:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
+    if args.got_away and rare_foes.holds(sim.state):
+        raise Rejected("One Law forbids running, so no foe can break off while it holds")
     pay_kills(sim)
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)

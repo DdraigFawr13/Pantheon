@@ -9,6 +9,7 @@ rematch always works, and a foe comes back twice at most, so nobody is locked in
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from pantheon.engine import bestiary, legend_people, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
@@ -76,14 +77,19 @@ def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
             felled = result in WON and foe is not None and not foe.settled
             _end(sim, grudge, "beaten" if felled else "peace")
     elif cause is not None and foe is None:
-        _form(sim, fight, cause)
+        _form(sim, fight.standing, cause)
 
 
-def _form(sim: Simulation, fight: Fight, cause: str) -> None:
-    """The strongest foe still standing holds it, unless two are open or this one cannot. The one more foe a
+def took(sim: Simulation, foes: Sequence[Foe]) -> None:
+    """One of these foes, carried off alive by a rare skill, holds a grudge (D-208)."""
+    _form(sim, foes, "got_away")
+
+
+def _form(sim: Simulation, foes: Sequence[Foe], cause: str) -> None:
+    """The strongest of the foes left holds it, unless two are open or this one cannot. The one more foe a
     companion brings never does (D-170)."""
     state, order = sim.state, [threat for threat, _ in _STEPS]
-    standing = [f for f in fight.standing if not f.extra]
+    standing = [f for f in foes if not f.extra]
     if len(state.grudges) >= MAX_OPEN or not standing:
         return
     foe = max(standing, key=lambda f: (f.tier, order.index(f.threat), f.hits_left))

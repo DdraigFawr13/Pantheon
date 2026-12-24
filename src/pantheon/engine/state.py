@@ -167,6 +167,7 @@ class Npc(BaseModel):
     cannot_stand: str = ""
     story: OwnStory | None = None
     region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
+    dreamt_on: int | None = None  # The day the character walked as them, a dream to them (D-208).
     written: str = ""  # The id of the written person they are (MF.S6d).
     # MF4.S4 (D-208), all absent from older saves: `engine/rare_story.py`.
     dead: bool = False  # Known to have died: One More Day gives them a day, and only one.
@@ -333,6 +334,8 @@ class Injury(BaseModel):
 AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
+WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
+WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
 
 
 class Foe(BaseModel):
@@ -353,6 +356,7 @@ class Foe(BaseModel):
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
+    swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
 
     @property
@@ -364,6 +368,11 @@ class Foe(BaseModel):
     def far(self) -> bool:
         """Too far off to strike or be struck (MP3): a path of Space puts it there and brings it back."""
         return self.own.get(FAR, 0) > 0
+
+    @property
+    def walled(self) -> bool:
+        """Behind the wall that split the fight (D-208): it neither strikes nor can be reached."""
+        return self.own.get(WALLED, 0) > 0
 
     @property
     def foiled(self) -> bool:
@@ -643,9 +652,9 @@ class Fight(BaseModel):
 
     @property
     def reachable(self) -> list[Foe]:
-        """The standing foes something can be done to: not one that is out of the world (MP2.S9) or far
-        off (MP3)."""
-        return [f for f in self.standing if not f.away and not f.far]
+        """The standing foes something can be done to: not one that is out of the world (MP2.S9), far off
+        (MP3) or behind a wall (D-208)."""
+        return [f for f in self.standing if not f.away and not f.far and not f.walled]
 
 
 class FightDeeds(BaseModel):
@@ -1475,6 +1484,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             foe.settled = foe.hits_left <= 0
             if payload.get("again"):
                 foe.xp_paid = True  # A person settled with in an earlier fight pays nothing more.
+        case "foes_swept":  # Alive and out of it: no XP, no loot, and nothing learned (D-208).
+            assert state.fight is not None
+            for foe in [f for f in state.fight.foes if f.id in payload["foes"]]:
+                foe.hits_left, foe.settled, foe.swept = 0, True, True
+                foe.xp_paid = foe.learned = True
+        case "foes_turned":
+            assert state.fight is not None
+            for foe in state.fight.foes:
+                foe.intent = payload["intents"].get(foe.id, foe.intent)
+        case "body_walked":
+            next(n for n in state.npcs if n.id == payload["id"]).dreamt_on = state.day
         case "talent_offered":
             state.talent_offers = list(payload["options"])
             state.talent_draw = payload.get("draw", 0)
@@ -1663,7 +1683,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                         foe.conditions = dict(payload["conditions"].get(foe.id, {}))
         case "fight_ended":
             for foe in state.fight.foes if state.fight is not None else []:
-                if foe.settled and foe.creature is None:
+                if foe.settled and not foe.swept and foe.creature is None:
                     _settled_with(state, foe.name)
             if state.fight is not None and payload["result"] in WON:
                 rare_story_state.note_beaten(state)

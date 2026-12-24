@@ -32,15 +32,25 @@ def settle(sim: Simulation, foe: Foe, outcome: Outcome) -> str:
     hits = min(_PASSES[outcome], foe.hits_left)
     if not hits:
         return f"{foe.name} will not hear it."
-    again = foe.hits_left == hits and foe.creature is None and settled_before(sim.state, foe.name)
+    _take(sim, foe, hits)
+    if foe.hits_left:
+        more = f"{foe.hits_left} more passed roll{'s' if foe.hits_left > 1 else ''}"
+        return f"{foe.name} wavers: {more} and it gives in."
+    return f"{foe.name} gives in and is out of the fight, alive."
+
+
+def _take(sim: Simulation, foe: Foe, hits: int) -> None:
     left = foe.hits_left - hits
+    again = not left and foe.creature is None and settled_before(sim.state, foe.name)
     sim.emit(
         "foe_settled",
         {"foe": foe.id, "name": foe.name, "hits": hits, "left": left, **({"again": True} if again else {})},
     )
-    if left:
-        return f"{foe.name} wavers: {left} more passed roll{'s' if left > 1 else ''} and it gives in."
-    return f"{foe.name} gives in and is out of the fight, alive."
+
+
+def give_in(sim: Simulation, foe: Foe) -> None:
+    """The foe gives in at once, whatever it had left: a rare skill did it (D-208)."""
+    _take(sim, foe, foe.hits_left)
 
 
 def won_as(fight: Fight) -> str:

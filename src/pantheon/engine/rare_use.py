@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from pantheon.engine import legend_fights, rare, rare_first, rare_story
+from pantheon.engine import legend_fights, rare, rare_first, rare_foes, rare_story
 from pantheon.engine.rare import Handler, RareUse
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -25,7 +25,7 @@ class _Module(Protocol):
     def rows(self, state: GameState, data: GameData) -> dict[str, str]: ...
 
 
-_MODULES: tuple[_Module, ...] = (rare_first, rare_story)
+_MODULES: tuple[_Module, ...] = (rare_first, rare_foes, rare_story)
 HANDLERS: dict[str, Handler] = {i: h for module in _MODULES for i, h in module.HANDLERS.items()}
 
 
