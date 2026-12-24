@@ -38,6 +38,7 @@ INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',31,1,'profession_c
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',32,1,'rival_introduced','{"class_id": "gravewalker"}');
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',33,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Gravewalker", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',34,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "surface_thoughts"}');
+INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "hold_the_hour"}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
