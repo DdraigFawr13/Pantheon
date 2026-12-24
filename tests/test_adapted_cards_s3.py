@@ -1,4 +1,4 @@
-"""The cards of skills with a rule of their own (D-211, D-216, `ui/cli/own_cards/`): MF7.S3's twelve.
+"""The cards of skills with a rule of their own (D-211, D-216, `ui/cli/adapted_cards_s3.py`).
 
 Their words are written by hand, so each number and claim in them is played here through the engine.
 """
@@ -10,15 +10,16 @@ import pytest
 from pantheon.engine import own
 from pantheon.engine.checks import Outcome
 from pantheon.engine.own import adapted_s3
+from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli import cards, fight_cards, skill_cards
-from pantheon.ui.cli.own_cards import HANDS, hand_of
+from pantheon.ui.cli.adapted_cards_s3 import WRITTEN
 from tests.engine.test_adapted_s3 import blow, bonus, guard, the, used
 from tests.engine.test_magic import DATA, damage, force, move, of
 from tests.engine.test_own import attack, awake, facing, struck
 from tests.engine.test_play_types_outside import do, no, rest
 from tests.test_effects import BRUTE, armed
-from tests.test_rules_cards import check_text
+from tests.test_rules_cards import check_text, somebody
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
@@ -42,11 +43,7 @@ def choice(sim: Simulation, how: str, skill: str) -> str:
 
 
 def test_every_rule_of_the_slice_has_its_words() -> None:
-    effects = {e.id for e in DATA.effects if e.kind == "own"}
-    assert set(HANDS) <= effects
-    assert {f"own_mf7_{i}" for i in adapted_s3.RULES} <= set(HANDS)
-    rows = {s.id: s for s in DATA.skills_on(True)}
-    assert all(hand_of(DATA, rows[i]) is not None for i in adapted_s3.RULES)
+    assert set(WRITTEN) == set(adapted_s3.RULES) <= set(skill_cards.written())
 
 
 def test_the_words_read_their_numbers_from_the_rule() -> None:
@@ -68,8 +65,10 @@ def test_the_words_read_their_numbers_from_the_rule() -> None:
 
 
 def test_the_class_rules_keep_the_old_marching_song() -> None:
-    old = next(s for s in DATA.skills_on(False) if s.id == "marching_song")
-    assert hand_of(DATA, old) is None
+    state = GameState(level=1, stats=somebody().stats)
+    made = skill_cards.skill_card(state, DATA, "marching_song")
+    assert made is not None
+    assert "You then make a second move" in cards.as_text(made) and "run away" not in cards.as_text(made)
 
 
 @pytest.mark.parametrize("outcome", ALL)
@@ -77,7 +76,7 @@ def test_mark_with_light_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("mark_with_light", hits=30)
     words = says(sim, "mark_with_light")
     assert "The foe you choose loses 1 hit." in words and "glows for the next 3 turns" in words
-    assert "On a Triumph or a Success, the foe glows" in choice(sim, "attack", "mark_with_light")
+    assert "The foe glows for the next 3 turns" in choice(sim, "attack", "mark_with_light")
     force(outcome)
     assert struck(attack(sim, "mark_with_light")) == {TOP: 2, HIT: 1, COST: 1, MISS: 0}[outcome]
     seen = []

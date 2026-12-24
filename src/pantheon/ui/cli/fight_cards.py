@@ -20,7 +20,6 @@ from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Rules
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import Card, card, chances, listed
-from pantheon.ui.cli.own_cards import hand_of
 from pantheon.ui.cli.skill_cards import (
     BLOCKS,
     LINES,
@@ -29,12 +28,12 @@ from pantheon.ui.cli.skill_cards import (
     block_results,
     by_hand,
     condition_word,
-    hand_lines,
     hits_word,
     in_use,
     lines,
     skill_card,
     span,
+    written,
 )
 from pantheon.world.schemas import GameData, Skill
 
@@ -59,14 +58,14 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if (
         skill is not None
         and by_hand(state, data, skill)
+        and skill.id not in written()
         and not (skill.form == "sense" and not skill.effects)
     ):
         return None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
     made: Card | None = None
-    hand = hand_of(data, skill) if skill is not None else None
-    if hand is not None and hand.when and skill is not None:
-        whole = skill_card(state, data, skill.id)
+    if skill is not None and skill.id in written():
+        whole = skill_card(state, data, skill.id)  # Its words are the rule's: nothing here is worked out.
         made = _bare(whole, _ally(state, data, skill)) if whole is not None else None
     elif move == "attack" and foe is not None:
         made = _attack(state, rules, foe, skill)
@@ -180,7 +179,6 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
         for a in use.acts:
             kept = a.kind in LASTING or a.kind == "steal"
             does += LINES["bonus" if a.kind == "steal" else a.kind](use, a) if kept else []
-        does += hand_lines(use)
     now = [f"{foe.name} is [[blocking|blocking]] this turn."] if guarding(data, foe) else []
     does = [CLEAN + line[0].lower() + line[1:] for line in does]
     return card("", [*now, *does, *_ally(state, data, skill)], (SAY, rolls))

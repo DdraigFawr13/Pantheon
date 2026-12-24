@@ -74,6 +74,13 @@ def card(
     return made
 
 
+def also(made: Card, words: str) -> Card:
+    """The card with one more use outside a fight."""
+    facts = dict(made.get("facts", []))
+    facts["Also"] = " ".join(w for w in (facts.get("Also", ""), words) if w)
+    return {**made, "facts": [[name, text] for name, text in facts.items()]}
+
+
 def _merged(results: Mapping[str, str]) -> list[tuple[str, str]]:
     """The four results from best to worst; neighbours that do the same share a row."""
     if set(results) != set(OUTCOME_NAMES):

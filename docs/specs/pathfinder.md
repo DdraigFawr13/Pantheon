@@ -113,6 +113,8 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `hands_over` | An item used in a fight leaves the turn's move. |
 | `no_hit: 1` in the effect's `params` | An attack that does no hit of its own, only its rule. |
 | `lets_strike: 1` in the effect's `params` | An attack that never stops its target's blow this turn, whatever the roll. |
+| `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
+| `bars` | Why a move can't be made this turn, with any skill or none (S6). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
@@ -120,7 +122,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **3. Turns.** A condition a hit puts on ticks at the end of the same turn, so "can't attack next turn" is 2 there. One that `after_tick` returns as `Later` starts after the tick, so 1 is the whole of the next turn. A foe that can't guard is `sundered`. An attack skill that does no hit, only its rule, has `no_hit: 1` in that effect's `params`; `hit` then runs on a clean roll with `blow.hits` 0. Put on a condition that stops a foe with `put`, which keeps one foe from being held for ever.
 
-**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes. The card at the picks and on the page is written from the row and its effects, the adapted ones too ("S2 as built" there says what a new kind, condition, count or ground needs). A skill with an `own` effect needs its words written by hand: one `Hand` in `ui/cli/own_cards/<slice>.py`, by the effect's id, merged in `own_cards/__init__.py` (`adapted_s3.py` is the example). Without `when` its lines join the card of the skill's form; with `when` they are the whole card. Every number comes from `params`, and `tests/test_own_cards.py` plays the words. Until it has them the skill shows its `fx`. `limit` shows by itself.
+**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes. The card at the picks and on the page is written from the row and its effects, the adapted ones too ("S2 as built" there says what a new kind, condition, count or ground needs). A skill with an `own` effect needs its words written by hand: a function from `Use` to `Card` in `ui/cli/adapted_cards_<slice>.py`, by the skill's id in `WRITTEN`, merged in `skill_cards.written()`. `attack_card` and `block_card` take the rule's own lines as `own`. A fight choice shows the same card. Every number comes from `params`, and the slice's tests play the words. Until it has them the skill shows its `fx`. `limit` shows by itself.
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
@@ -246,13 +248,13 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Blizzard | Frost + Wind | Uncommon ward | For 3 turns every attack, yours too, misses 1 time in 4. A foe that misses can't attack on the turn after. |  | Ice Storm |  |
-| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 1 hit, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
+| Blizzard | Frost + Wind | Uncommon ward | For 3 turns each foe's attack misses you 1 time in 4, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. |  | Ice Storm |  |
+| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 2 hits, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
 | Shared Life | Life + Binding | Uncommon bolt | Tie yourself to a foe for 3 turns. Each turn in which you heal, it loses 1 hit. |  | Shield Other |  |
-| Carry a Voice | Wind + Song | Uncommon bolt | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
+| Carry a Voice | Wind + Song | Uncommon move | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Then you take your move as usual. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
 | Peace to the Dead | Light + Death | Uncommon bolt | 1 hit, and 1 more for each foe that has fallen in this fight, up to 2 more. The dead and spirits take 1 more. |  | Undeath to Death |  |
-| Wake the Stone | Stone + Life | Uncommon ward | A stone guard stands up and takes the next 2 attacks for you. If it still stands when the fight ends, you heal 10 % of full HP. Outside a fight, ask a statue one question. |  | Stone to Flesh |  |
-| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn, and no foe can guard on the next. You can't guard on the next turn either. |  | Whirlwind |  |
+| Wake the Stone | Stone + Life | Uncommon ward | A stone guardian stands up and takes the next attack that gets past your block. If it still stands when you win the fight, you heal 10 % of full HP. Outside a fight, ask a statue one question. | once a fight | Stone to Flesh |  |
+| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn. On the next, no foe can guard and their attacks do half damage; you can't guard on that turn either. |  | Whirlwind |  |
 | Pillar of Fire | Flame + Light | Uncommon bolt | 2 hits that no guard and no resistance can lower. |  | Flame Strike |  |
 | Hidden Order | Mind + Binding | Uncommon bolt | 1 hit, and an order the foe does not know it has: its next attack goes at another foe, or at itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose. |  | Suggestion |  |
 | Black Fire | Flame + Shadow | Uncommon bolt | The foe burns for 3 turns with a fire that gives no light. While it burns, its attacks miss you 1 time in 2. |  | Shadow Evocation |  |

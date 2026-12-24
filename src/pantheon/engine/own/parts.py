@@ -157,6 +157,10 @@ class Path:
         """The words for an item being used in a fight on top of the move, once it is (MF7)."""
         return None
 
+    def bars(self, state: GameState, row: OwnThing, move: str) -> str | None:
+        """Why this move can't be made now, with any skill or none (MF7)."""
+        return None
+
     def choices(self, skill: Skill) -> tuple[str, ...]:
         """What a skill asks the player to choose between (`FightMove.choice`)."""
         return ()
@@ -232,6 +236,11 @@ class Path:
 
     def slips(self, state: GameState, row: OwnThing) -> str | None:
         """The name of what lets every blow of this exchange slide off."""
+        return None
+
+    def strays(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
+        """The words for this foe's blow missing the character (MF7), before a guard, a shade, a body or a
+        companion meets it. Asked for each blow above 0, in fight order."""
         return None
 
     def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:

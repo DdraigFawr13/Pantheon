@@ -18,7 +18,6 @@ from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import cards, fight_cards, glossary, skill_cards
-from pantheon.ui.cli.own_cards import hand_of
 from pantheon.world.schemas import EffectKind
 from tests.engine.test_magic import force  # The fixture is imported so pytest finds it here.
 from tests.test_rules_cards import BANNED, DATA, check_text, somebody
@@ -33,9 +32,8 @@ FORM_MOVES = {
     "move": "flee",
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
-CARDS = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
-# A card written whole by hand names no hits of its own: `test_own_cards.py` plays these.
-WHOLE = {i for i in CARDS if (h := hand_of(DATA, ROWS[i])) is not None and h.when}
+EVERY = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
+CARDS = {i: c for i, c in EVERY.items() if i not in skill_cards.written()}  # Those are played by each slice.
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 
 
@@ -80,7 +78,7 @@ def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand
     state = somebody()
     for card in CARDS.values():
         check_text(card, state)
-    left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in CARDS}
+    left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in EVERY}
     assert all(left.values())
     # A skill made only of ordinary effects gets its card with no extra work.
     kinds = {i: {DATA.effect_of(e).kind for e in s.effects} for i, s in ROWS.items()}  # type: ignore[union-attr]
@@ -99,7 +97,7 @@ def test_d211_every_effect_kind_has_a_sentence() -> None:
 def test_d211_every_attack_card_counts_the_hits_the_engine_takes(uncounted: None) -> None:
     """Each attack with each result, on a foe with nothing on it: hits on every foe, and conditions."""
     told = 0
-    for skill in (i for i in CARDS if ROWS[i].form in effects.HIT_FORMS and i not in WHOLE):
+    for skill in (i for i in CARDS if ROWS[i].form in effects.HIT_FORMS):
         words = text_of(skill, facing(skill))
         base = int(re.search(r"The foe you choose loses (\d+) hit", words)[1])  # type: ignore[index]
         others = re.search(r"- (One|\d+) other foes? loses? 1 hit", words)
@@ -306,7 +304,7 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
 
 def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncounted: None) -> None:
     """Every carded skill in a fight; an attack's words against the same attack made."""
-    for skill in (i for i in CARDS if i not in WHOLE):
+    for skill in CARDS:
         move, sim = FORM_MOVES[str(ROWS[skill].form)], facing(skill)
         card = _choice(sim, move, skill)
         assert card is not None, skill
