@@ -109,3 +109,21 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - Skills that save you at 0 HP say they leave you with a share of your HP; the rule never gives back more than you had before the attack.
 - `x_gearwright_flash_powder` says it blinds every foe; the rule is a plain attack.
 - Mending Water says it ends one condition; the rule ends only Exhausted or Strained.
+
+## S4 as built (2026-12-24)
+
+- Items, titles, conditions and Injuries are in `ui/cli/item_cards.py`, classes, evolved classes and class paths in `class_cards.py`, Oaths in `oath_cards.py`. Numbers come from the engine's rows, so a new item, title or evolved class needs no text. A new base class, class path or Oath needs its line in `_LEADS`, `_PATHS` or `_RULE`; a test fails without it.
+- A foe's condition is one line in the fight panel, and its name opens the meaning. The fight panel says "Turn", not "Exchange".
+- `class_catalogue` left the feed: the Codex holds the classes. The screen data grew by 7 to 14 kB (24 to 30 %) and takes the same time to write (13.5 ms against 12.8 ms, one run each of 20).
+- `tests/test_rules_cards_s4.py` checks each class card's bonuses against `traits.bonuses` in seven fight situations, and used-up items against play. The deed in a title's lead is canon, so the banned words do not apply to it.
+- Two fresh readers: the first answered 22 questions and found nine sentences to fix; the second answered 12 on the fixed text, all right.
+- Left: the names of a foe's moves. Left alone: the terminal's and the Ledger's lines.
+
+**Where the old text and the rules disagree.** The cards say what the engine does.
+
+- Twelve base classes were promised something no rule runs (D-045): Oathknight, Spellblade, Wayfinder, Riftwalker, Arcanist, Cantor, Seer, Votary, Gravewalker, Greenwarden, Runesmith and Gearwright. Their cards show it under "Not in the game yet".
+- Every Oath's new skills and new class at the later levels do nothing yet. The card says so once the level is reached.
+- Hexer: canon says the foe gets -10 on its checks. In play your attacks on it get 10 more chances, and its attacks do less damage.
+- Inquisitor: canon says "a foe you have studied". In play it is every attack on every foe from turn 2.
+- Sellsword: only attacks count toward the bonus, or end it.
+- `world/power_tiers.md` gives a bonus with a favoured god's affinities. No rule runs it, so no card says it.
