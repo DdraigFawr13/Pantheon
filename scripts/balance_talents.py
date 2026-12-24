@@ -25,7 +25,7 @@ import balance_sim as bench
 from kit_base import first
 from own_kits import KITS as OWN_KITS
 
-from pantheon.engine import legend_fights, own_paths, own_talents, talent_days, talents
+from pantheon.engine import beasts, legend_fights, legend_people, own_paths, own_talents, talent_days, talents
 from pantheon.engine.timeline import Rules, Simulation
 
 Move = dict[str, object]
@@ -50,7 +50,9 @@ class Row:
     own: bool = False  # `kit` is one of `own_kits/`, with `other` as its attack if there is one (MP3.S13).
     other: str = ""
     bold: bool = False  # Never guards: the second way of playing (D-207).
-    pick: str = ""  # Morning Gift: `attack` has every morning lend an attack skill, the most it can give.
+    # Morning Gift: `attack` has every morning lend an attack skill, the most it can give. Chosen by a Beast:
+    # the trick its beast knows.
+    pick: str = ""
 
 
 # The kits: an attack, a guard for a heavy blow, and what the Talent needs beside them.
@@ -135,6 +137,8 @@ LEGENDS = (
         Row("never_twice", kit, "uses what is new to the fight first, and else plays as the kit does")
         for kit in ("Mind", "Death", "Wide")
     ),
+    Row("foes_become_friends", "Mind", "runs by itself, as if a foe gave in just before every fight"),
+    Row("chosen_by_a_beast", "Mind", "runs by itself, with a beast that knows Quick", pick="quick"),
 )
 ROWS += (
     *(Row(None, kit, "no Talent", bold=True) for kit in dict.fromkeys(r.kit for r in LEGENDS)),
@@ -258,6 +262,13 @@ def _gives_up(skills: tuple[str, ...]) -> Callable[[list[str]], str | None]:
     return lambda held: next((s for s in (skills[1], skills[0], *held) if s in held), None)
 
 
+def _a_beast(sim: Simulation, trick: str) -> None:
+    """The beast the Talent brings, bonded and taught its one trick."""
+    beasts.offer(sim, "marsh wolf", "hide")
+    beasts.answer(sim, yes=True)
+    beasts.teach(sim, trick)
+
+
 def verdict(added: float, best: float) -> str:
     return "wins too much" if added > best + MARGIN else "ok"
 
@@ -290,6 +301,10 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim.forget = _gives_up(SKILLS[row.kit])
             if row.talent == "swear_it_off":
                 legend_fights.swear_off(sim, "guard" if row.bold else "flee")
+            if row.talent == "foes_become_friends":
+                legend_people.talked_round(sim, "the foe that gave in")
+            if row.talent == "chosen_by_a_beast":
+                _a_beast(sim, row.pick)
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             got = bench.fight_once(sim, scenario, kit.stat, kit.policy)

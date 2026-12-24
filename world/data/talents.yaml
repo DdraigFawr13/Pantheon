@@ -41,6 +41,9 @@
 # worse} (a called attack: hits times `times`, or none and blows `worse` % harder), no_wasted_blow {most} (misses
 # kept as hits), who_is_next {} (felling a foe stops the other blows), two_at_once {uses, second} (a second attack in the
 # turn, at that much on its roll), swear_off {bonus, silent_days} (one thing given up: a bonus on every roll in a fight).
+# People and beasts (MF3.S2.4): deal {every_days, silent_days} (a deal the other side cannot break), truth
+# {every_days} (one true answer or none), befriend {blows, percent} (a foe that gave in takes percent of each of the
+# next fight's first blows that hurt), beast_bond {way} (a beast that fights this way bonds, whatever the affinities).
 # An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
@@ -141,6 +144,10 @@ talents:
   - {id: who_is_next, name: Who Is Next, rarity: legendary, offered: false, kind: who_is_next, params: {}}
   - {id: two_at_once, name: Two at Once, rarity: legendary, offered: false, kind: two_at_once, params: {uses: 1, second: -10}}
   - {id: swear_it_off, name: Swear It Off, rarity: legendary, offered: false, kind: swear_off, params: {bonus: 5, silent_days: 30}}
+  - {id: unbreakable_deal, name: Unbreakable Deal, rarity: legendary, kind: deal, params: {every_days: 7, silent_days: 30}, offered: false}
+  - {id: a_truth_for_a_truth, name: A Truth for a Truth, rarity: legendary, kind: truth, params: {every_days: 1}, offered: false}
+  - {id: foes_become_friends, name: Foes Become Friends, rarity: legendary, kind: befriend, params: {blows: 2, percent: 50}, offered: false}
+  - {id: chosen_by_a_beast, name: Chosen by a Beast, rarity: legendary, kind: beast_bond, params: {way: hide}, offered: false}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}

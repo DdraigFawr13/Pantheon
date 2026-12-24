@@ -576,6 +576,10 @@ TalentKind = Literal[
     "who_is_next",
     "two_at_once",
     "swear_off",
+    "deal",
+    "truth",
+    "befriend",
+    "beast_bond",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -640,13 +644,18 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "who_is_next": frozenset(),
     "two_at_once": frozenset({"uses", "second"}),
     "swear_off": frozenset({"bonus", "silent_days"}),
+    # People and beasts (MF3.S2.4, `engine/legend_people.py`).
+    "deal": frozenset({"every_days", "silent_days"}),
+    "truth": frozenset({"every_days"}),
+    "befriend": frozenset({"blows", "percent"}),
+    "beast_bond": frozenset({"way"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth"}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")

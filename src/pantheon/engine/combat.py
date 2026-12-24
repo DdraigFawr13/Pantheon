@@ -19,6 +19,7 @@ from pantheon.engine import (
     grudges,
     jobs,
     legend_fights,
+    legend_people,
     own,
     own_talents,
     settle,
@@ -169,6 +170,7 @@ def start_fight(
     effects.ready_counts(sim)
     own.started(sim)
     own_talents.started(sim)
+    legend_people.started(sim)
     see_ahead(sim)
     bestiary.meet(
         sim,
@@ -444,6 +446,7 @@ def _end_exchange(
         companion.fight_over(sim, result)
         fight = state.fight
         own_talents.fight_ending(sim)
+        legend_people.fight_ending(sim, result)
         vows.fight_ending(sim, result)
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
@@ -1066,6 +1069,8 @@ def resolve_exchange(
     shares = companion.shared(sim.events[before:])  # Part of a blow meant for the companion (D-181).
     brace = ground.brace(state, sim.rules.data, own.act_of(move, skill))  # Off each blow (MP2.S12).
     reaches = {f.id: max(0, _blow_percent(sim, f) - brace) for f in [*acting, *drawn]}
+    reaches, said = legend_people.step_in(sim, [f for f in acting if f not in drawn], reaches, block)
+    words += said
     percent = sum(reaches[f.id] for f in acting if f not in drawn)
     percent += sum(reaches[f.id] * shares.get(f.id, 0) // 100 for f in drawn)
     percent = percent * (100 - block) // 100
@@ -1355,6 +1360,7 @@ def _die(sim: Simulation) -> None:
         companion.fight_over(sim, "reckoning")
         fight = state.fight
         own_talents.fight_ending(sim)
+        legend_people.fight_ending(sim, "reckoning")
         vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
         grudges.fight_over(sim, fight, "reckoning")

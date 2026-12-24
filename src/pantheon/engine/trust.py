@@ -182,8 +182,15 @@ def close_promise(sim: Simulation, hook_id: int, kept: bool, missed: bool = Fals
         return
     end = "and kept your word" if kept else "and missed the day" if missed else "and did not"
     text = f"You promised to {hook.promise}, {end}."
+    if hook.deal is not None:
+        text = f"You made a deal to {hook.promise}, {end}."
     if not any(d.text.casefold() == text.casefold() for d in person.deeds):
-        remember(sim, person, "help" if kept else "harm", text)
+        broken = "harm" if hook.deal is None else "betrayal"
+        remember(sim, person, "help" if kept else broken, text)
+    if hook.deal is not None and not kept:
+        from pantheon.engine import legend_people  # Here: it imports us.
+
+        legend_people.deal_broken(sim, hook)
 
 
 def lapse_promises(sim: Simulation) -> None:

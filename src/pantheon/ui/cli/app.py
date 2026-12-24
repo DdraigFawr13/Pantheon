@@ -1195,6 +1195,21 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 )
             case "sworn_off":
                 lines.append(escape(p["tag"]))
+            case "deal_struck":
+                lines.append(f"[bold]A deal nobody can break[/bold] with {p['name']}")
+            case "truth_told":
+                told = f"answers truly: {p['answer']}" if p["answer"] else "will not say, and cannot lie"
+                lines.append(f"[bold]{p['name']}[/bold], asked {p['question']}, {told}")
+                if p["asks"]:
+                    lines.append(f"[bold]{p['name']}[/bold] asks in return: {p['asks']}")
+            case "friend_made":
+                lines.append(
+                    f"[bold]{p['talent']}:[/bold] {p['name']} will stand with you in your next fight"
+                )
+            case "friend_joined":
+                lines.append(f"[bold]{p['name']}[/bold] stands with you")
+            case "friend_took":
+                lines.append(f"[bold]{p['name']}[/bold] takes part of {p['by']}'s blow")
             case "talent_silenced":
                 lines.append(f"[bold]{escape(p['name'])}[/bold] falls silent for {p['days']} days")
             case "spell_held":
