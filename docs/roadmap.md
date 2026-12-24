@@ -166,7 +166,7 @@ Approved 2026-12-24 (D-208; spec `docs/specs/rare-abilities.md`): 19 Epic and 11
 
 Approved 2026-12-24 (D-210; spec `docs/specs/casting-times.md`): one Uncommon skill for each affinity gets a bigger version that takes two turns.
 
-- S1 the rule and 6 skills, after MF4.S2 and S3. S2 the other 13. Later, once the owner has played: foes that cast, quick moves, hours outside fights, times for the rarer abilities.
+- S1 the rule and 6 skills (built 2026-12-24). S2 the other 13. Later, once the owner has played: foes that cast, quick moves, hours outside fights, times for the rarer abilities.
 
 **Acceptance:** each slice's checks pass; a character with a long version wins within 5 points of the same one without it, except from an ambush.
 
