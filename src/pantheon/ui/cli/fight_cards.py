@@ -82,7 +82,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     elif move == "guard":
         made = _block(state, data, skill)
     elif move == "flee":
-        made = _run(state, data, skill, foe)
+        made = _run(state, data, skill)
     elif move == "cast" and skill is not None:
         made = _cast(state, data, skill, foe)
     elif move in ("study", "settle") and foe is not None:
@@ -187,7 +187,7 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
     rest: list[str] = []
     if skill is not None:
         use = in_use(state, data, skill)
-        if written(skill) is not None:
+        if written(state, skill) is not None:
             made = rule_card(state, data, skill)
             all_of_it = any(text.startswith("All of it") for _, text in made["rolls"]["rows"])
             rest = [CLEAN + ALL_OF_IT if all_of_it else COUNTED, *made["does"]]
@@ -333,15 +333,17 @@ def _bare(made: Card, more: Sequence[str] = ()) -> Card:
     }
 
 
-def _run(state: GameState, data: GameData, skill: Skill | None, foe: Foe | None) -> Card | None:
+def _run(state: GameState, data: GameData, skill: Skill | None) -> Card | None:
     attackers = _attackers(state, data)
     if skill is not None and skill.form != "move":
         return None
     if skill is not None and effects.is_step(data, skill):
         use, made = in_use(state, data, skill), rule_card(state, data, skill)
+        if written(state, skill) is not None:  # Its own words say which foes still attack.
+            return _bare(
+                made, [t.removeprefix("In a fight. ") for name, t in made["facts"] if name == "When"]
+            )
         safe = use.has("slip") or use.has("extra_move")
-        if own.aims(state, data, skill):  # The foe it is used on doesn't get to the character (MF7).
-            attackers = [f for f in attackers if f is not foe]
         return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers)])])
     if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
         does = lines(in_use(state, data, skill)) if skill is not None else []

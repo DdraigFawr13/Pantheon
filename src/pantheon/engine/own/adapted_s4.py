@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import re
 
-from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import AIMED, Active, Spend, helpers
 from pantheon.engine.magic import HELD
 from pantheon.engine.own.joined import Joined
@@ -142,7 +141,7 @@ class PommelStrike(Joined):
 
 class PalmStrike(Joined):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if blow.felled or blow.outcome is not Outcome.TRIUMPH:
+        if blow.felled or not blow.best:
             return []
         turns = row.params["exchanges"]
         return [put(sim, blow.foe, HELD, turns, f"{row.name}: {HELD} ({turns})")]

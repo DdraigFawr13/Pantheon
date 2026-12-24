@@ -194,7 +194,7 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
         "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
-        "A debt", "On the edge", "A debt, on the edge",
+        "A debt", "On the edge", "A debt, on the edge", "Smoke Burst",
     ]  # fmt: skip
     for kit in beside:
         base = named[kit.against]

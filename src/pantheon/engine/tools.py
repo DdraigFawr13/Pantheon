@@ -865,7 +865,7 @@ class FightMove(_Args):
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe.",
+        "guard or a move takes one only if its skill needs a foe, or while Call Lightning is up.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -1004,7 +1004,8 @@ class Cast(_Args):
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
         "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
-        "or use, with no roll, for a skill whose own text says what it does outside a fight."
+        "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
+        "top of a move (then call it before fight_move)."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, who is asked and "
@@ -3386,8 +3387,8 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
 
 def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str | None, int]:
     """The skill of a `use` and what it is paid with, or Rejected if it can't be used now (GAME-02)."""
-    if state.fight is not None:
-        raise Rejected("in a fight, a skill rides fight_move")
+    if state.downed:
+        raise Rejected("the Downed cannot act")
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
@@ -3403,7 +3404,8 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
 
 
 def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
-    """A skill whose own rule works outside fights with no roll (MF7): pay, then the rule does it."""
+    """A skill whose own rule works with no roll, outside a fight or on top of a move (MF7): pay, then the
+    rule does it."""
     skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
     if pool in PRICES:
         _pay_price(sim, skill, pool, cost)

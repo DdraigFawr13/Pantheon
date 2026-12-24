@@ -31,6 +31,7 @@ class Kit:
     against: str = ""  # The kit it is held to in place of today: its own skills with no path.
     without: str = ""  # A joined skill's kit: the same one without it, which it beats in something.
     meals: int = 0  # Meals of Beast's hunger it starts each fight with, as if eaten in the fights before.
+    rested: bool = False  # Holds what its skills grow at a full rest (MF7).
 
 
 def first(sim: Simulation) -> Foe:

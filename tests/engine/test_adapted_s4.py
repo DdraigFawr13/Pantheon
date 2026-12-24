@@ -81,6 +81,7 @@ def test_switched_off_it_is_the_plain_one_again(skill: str) -> None:
     off = DATA.model_copy(update={"adapted": DATA.adapted.model_copy(update={"changed": changed})})
     sim = awake(skill, data=off)
     row = skill_data(sim.state, off, skill)
+    assert skill_cards.skill_card(sim.state, off, skill) is not None
     assert row is not None and not row.effects and not own_paths.has_rule(off, row)
     others = {s.id for s in own_paths.ruled(awake(*STRIKES, *MOVES, data=off).state, off)}
     assert others >= {*adapted_s4.RULES} - {skill} and skill not in others
@@ -153,8 +154,8 @@ def choice(sim: Simulation, how: str, skill: str) -> str:
 
 def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> None:
     sim = armed(facing("sidestep", "rolling_fall", "wild_swing", foes=(BRUTE, HOUND)))
-    assert "Ash Hound still attacks you." in choice(sim, "flee", "sidestep")
-    assert "Brute and Ash Hound still attack you." in choice(sim, "flee", "rolling_fall")
+    assert "The other foes still attack you." in choice(sim, "flee", "sidestep")
+    assert "The foes still attack you." in choice(sim, "flee", "rolling_fall")
     wild = choice(sim, "attack", "wild_swing")
     assert "Brute loses 3 hits" in wild and "On a Triumph or a Success, everything" not in wild
 

@@ -33,7 +33,7 @@ FORM_MOVES = {
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
 EVERY = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
-CARDS = {i: c for i, c in EVERY.items() if not skill_cards.written(ROWS[i])}  # Those: test_adapted_s*.py.
+CARDS = {i: c for i, c in EVERY.items() if i not in skill_cards.whole_cards()}  # The ones made from data.
 OWN = {i for i in CARDS if any((e := DATA.effect_of(x)) and e.kind == "own" for x in ROWS[i].effects)}
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 
@@ -77,7 +77,7 @@ def text_of(skill: str, sim: Simulation) -> str:
 
 def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand() -> None:
     state = somebody()
-    for card in CARDS.values():
+    for card in EVERY.values():
         check_text(card, state)
     left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in EVERY}
     assert all(left.values())
@@ -325,7 +325,9 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
 
 def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> None:
     """Every bullet of the skill's own card stands on its fight choice too."""
-    for skill in (i for i in EVERY if skill_cards.written(ROWS[i])):
+    for skill in skill_cards.whole_cards():
+        if ROWS[skill].form == "shape":  # For life outside fights.
+            continue
         sim = facing(skill)
         there = skill_cards.skill_card(sim.state, DATA, skill)
         card = _choice(sim, FORM_MOVES[str(ROWS[skill].form)], skill)
