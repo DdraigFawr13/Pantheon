@@ -400,6 +400,21 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .week .prow { display: flex; gap: 8px; }
 .week .prow button { min-height: 44px; }
 .week .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
+/* Choosing the two paths to carry. */
+.sentaway { display: none !important; }
+.pathrow { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
+.pathrow .pick { min-height: 44px; }
+.pathrow .pick[aria-pressed="true"] .pname::before { content: "✓ "; color: var(--brass); font-weight: 700; }
+.pathrow .pname, .pathhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+.pathrow .more { border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); font: 600 .85rem var(--mono); cursor: pointer; }
+.pathrow .full { grid-column: 1 / -1; border-left: 3px solid var(--brass); padding: 2px 10px; font: .95rem/1.45 var(--prose); }
+.pathrow .idle, .paths .idle { font: .88rem/1.4 var(--prose); color: var(--muted); }
+.both { display: grid; gap: 6px; }
+.both .on { color: var(--ink); } .both .on b { color: var(--stam); }
+.both div { font: .95rem/1.45 var(--prose); color: var(--muted); }
+.both b { font-weight: 600; color: var(--ink); }
+.pathbox { gap: 10px; }
+.paths .now { font: .95rem/1.45 var(--prose); }
 /* Past characters (MF.S11, D-179). */
 .retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
@@ -440,6 +455,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <section class="offer" id="offer" hidden></section>
   <section class="offer clash" id="clash" hidden></section>
   <section class="offer week" id="week" hidden></section>
+  <section class="offer week pathbox" id="pathbox" hidden></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <div class="choices" id="choices"></div>
@@ -546,10 +562,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
   // sheet, journal or moves: while its screen is on the way, and while the new character is being made.
   function clearCharacter() {
+    closePaths(); pathFull.clear(); // Another run, or a new life.
     $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("tabs").hidden = true;
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "ledgerbox"].forEach((id) => {
+    ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -683,6 +700,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       choices.append(row);
     }
     renderWeek(s.week, blocked);
+    renderPaths(s.paths, pathsHeld(s));
+    if (!pathsHeld(s) && s.paths && s.paths.open && !pathsOpen) {
+      const up = s.paths.list.filter((p) => p.carried).map((p) => p.name).join(" and ");
+      const row = choiceRow({ label: "Choose which two paths to carry", tag: "PATHS", odds: `Now: ${up}`, n: null }, "paths");
+      const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);
+      tap.addEventListener("click", () => { pathsOpen = true; render(); });
+      choices.append(row);
+    }
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
     renderClash(s.oath_clash, groups.length > 0 || !!s.retired);
     const mustName = s.talent_naming && !s.talent_naming.optional, toName = mustName ? s.talent_naming : s.beast_naming || s.talent_naming;
@@ -773,6 +798,74 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     go.addEventListener("click", () => send("Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; "), go, "A week"));
     back.addEventListener("click", () => { weekOpen = false; weekPicks = []; render(); });
     row.append(go, back); box.append(row);
+  }
+
+  // The two paths to carry, open after a full rest. Every string about a path is the engine's.
+  let pathsOpen = false, pathPicks = null, pathsSent = false;
+  const pathFull = new Set();
+  function closePaths() { pathsOpen = pathsSent = false; pathPicks = null; }
+  // A pick that is owed or a roll shown first is answered before the paths; a fight or the end closes them.
+  const pathsHeld = (s) => Boolean((s.choice_groups || []).length || s.oath_clash || s.preview || s.fight || s.dead || s.retired);
+  const bothOn = (p, ids) => p.ids.every((id) => ids.includes(id));
+  function bothLines(both, ids) {
+    const box = el("div", "both");
+    both.forEach((p) => {
+      const on = bothOn(p, ids), d = el("div", on ? "on" : "");
+      d.append(el("b", null, `Both ${p.affinity} paths${on ? " ✓" : ""}: `), document.createTextNode(p.gives));
+      box.append(d);
+    });
+    return box;
+  }
+  function renderPaths(p, blocked) {
+    const box = $("pathbox"); box.replaceChildren();
+    // Carried as asked: the list closes, and the row shows the new two.
+    if (!p || !p.open || (pathsSent && pathPicks && p.list.every((x) => x.carried === pathPicks.includes(x.id)))) pathsOpen = pathsSent = false;
+    box.hidden = blocked || !pathsOpen;
+    if (box.hidden) { pathPicks = null; return; }
+    const now = p.list.filter((x) => x.carried).map((x) => x.id);
+    pathPicks = pathPicks || now;
+    box.append(el("h2", null, "Choose two paths"), el("div", "sub", "Tap one off, then tap another on. No turn passes."));
+    const rows = el("div", "picks wide");
+    p.list.forEach((x) => {
+      const on = pathPicks.includes(x.id), wrap = el("div", "pathrow"), b = el("button", "pick"), more = el("button", "more", "?");
+      b.type = more.type = "button"; b.dataset.path = x.id; b.setAttribute("aria-pressed", String(on)); b.disabled = busy();
+      const name = el("span", "pname", x.name); name.append(el("span", "pill", x.affinity));
+      if (x.carried) name.append(el("span", "pill lvlpill", "carried now"));
+      b.append(name, el("span", "pblurb", x.does));
+      if (!on && x.idle.length) b.append(el("span", "idle", `If you leave it, you can't use ${x.idle.join(" or ")} in a fight.`));
+      b.addEventListener("click", () => { pathsSent = false; pathPicks = on ? pathPicks.filter((i) => i !== x.id) : [...pathPicks, x.id].slice(-2); render(); });
+      const open = pathFull.has(x.id);
+      more.setAttribute("aria-label", `Full rule: ${x.name}`); more.setAttribute("aria-expanded", String(open));
+      more.addEventListener("click", () => { if (open) pathFull.delete(x.id); else pathFull.add(x.id); render(); });
+      wrap.append(b, more); if (open) wrap.append(el("div", "full", x.rule));
+      rows.append(wrap);
+    });
+    box.append(rows);
+    if (p.both.length) box.append(bothLines(p.both, pathPicks));
+    const same = pathPicks.length === 2 && now.every((i) => pathPicks.includes(i)), names = pathPicks.map((i) => p.list.find((x) => x.id === i).name);
+    const row = el("div", "prow"), go = el("button", "primary go", pathPicks.length < 2 ? `Choose ${2 - pathPicks.length} more` : same ? "Already carried" : "Carry these two"), back = el("button", "back", "Not now");
+    go.type = back.type = "button"; go.id = "carryGo"; go.dataset.off = same || pathPicks.length !== 2 ? "1" : "";
+    go.addEventListener("click", () => { pathsSent = true; send(`Pantheon paths: ${pathPicks.join(" ")}`, go, `Carry ${names.join(" and ")}`); });
+    back.addEventListener("click", () => { closePaths(); render(); });
+    row.append(go, back); box.append(row);
+  }
+  function pathsCard(s) {
+    const p = s.paths;
+    if (!p) return null;
+    const c = card("Paths", "", "A path is something only one affinity can do. Learn any number; two work at a time.");
+    c.classList.add("paths");
+    c.append(list(p.list.map((x) => {
+      const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name), el("span", "pill", x.affinity));
+      if (x.carried) head.append(el("span", "pill lvlpill", "carried"));
+      li.append(head, el("div", "sub", x.does));
+      if (!x.carried && x.idle.length) li.append(el("div", "idle", `Not carried, so you can't use ${x.idle.join(" or ")} in a fight.`));
+      return li;
+    }), ""));
+    if (p.both.length) c.append(bothLines(p.both, p.list.filter((x) => x.carried).map((x) => x.id)));
+    const b = el("button", "gearbtn", "Change paths"); b.type = "button"; b.disabled = !p.open || busy() || pathsHeld(s);
+    b.addEventListener("click", () => { pathsOpen = true; showTab("story"); render(); $("pathbox").scrollIntoView({ block: "start" }); });
+    c.append(el("div", "now", s.dead || s.retired ? "" : p.open && pathsHeld(s) ? "Answer what waits on the Story tab first, then you can change them." : p.when)); if (p.list.length > 2) c.append(b);
+    return c;
   }
 
   // M4.S5: an Oath clash (spec D6, canon power_tiers.md "Oath conflict", mock-up approved 2026-12-14).
@@ -1007,7 +1100,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (runIndex) renderRuns();
     const st = $("state");
     const waiting = busy();
-    document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available"; });
+    document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available" || (b.id === "carryGo" && b.dataset.off === "1"); });
     ownLeft();
     syncSettings(note, sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
@@ -1047,12 +1140,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     $("preview").classList.toggle("locked", !!answer);
     $("preview").querySelectorAll("button").forEach((b) => { b.classList.toggle("chosen", b === answer); if (answer) b.disabled = true; });
     if (answer) answer.textContent = sentMsg === "Pantheon go" ? "Sent ✓ Rolling" : "Sent ✓ Backing off";
+    $("pathbox").classList.toggle("sentaway", on && sentMsg.startsWith("Pantheon paths:"));
     const own = $("own");
     if (on && !own.hidden) { own.hidden = true; own.dataset.sentHid = "1"; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || sentMsg.startsWith("Pantheon paths:") ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label) {
@@ -1291,7 +1385,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     // Spells cast outside a fight that still wait or still hold (MP.S3).
     const lasting = (s.lasting || []).length ? card("Spells still with you", "", "They end at a full rest or on a new day.") : null;
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
-    box.append(...[big, who, lasting, talent, stats, skills, aff, weaves, titles].filter(Boolean));
+    box.append(...[big, who, lasting, talent, stats, pathsCard(s), skills, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),

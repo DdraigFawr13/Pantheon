@@ -1816,6 +1816,12 @@ def test_mp3_s2_carry_chooses_the_two_paths_after_a_full_rest(game: Any, tmp_pat
     code, out = game("carry", "On the Wind", "hidden")
     assert code == 0 and "Paths carried: On the Wind and Hidden" in out
     assert game.state()[0].own_carried == ["carried_marks", "hidden"]
+    path = tmp_path / "screen.json"
+    assert game("carry", "momentum", "hidden")[0] == 0  # By id, as the page sends them (D-203).
+    assert game("screen", str(path))[0] == 0
+    page = json.loads(path.read_text(encoding="utf-8"))["paths"]
+    assert page["open"] and [r["id"] for r in page["list"] if r["carried"]] == ["momentum", "hidden"]
+    assert game("carry", "On the Wind", "hidden")[0] == 0
     assert "Momentum (not carried)" in " ".join(re.sub("│", " ", game("sheet")[1]).split())
 
 
