@@ -1,5 +1,6 @@
 """Spells cast over two turns (docs/specs/casting-times.md, journeys J1 to J8; D-210, MF5.S1)."""
 
+import math
 from typing import Any
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from pantheon.engine import casting, combat, rare, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_profession
-from pantheon.engine.state import GameState, replay
+from pantheon.engine.state import Ally, GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.narrator.assemble import due_material
@@ -369,38 +370,67 @@ def test_d210_the_choice_is_told_before_the_tap() -> None:
 # J8 ---------------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("skill", sorted(LONG))
-def test_d210_long_versions(force: Any, skill: str) -> None:
-    sim = fight(held(skill), "strike", "strike", foes=(HOUND, WOLF, ELITE))
-    plain = fight(held(skill), "strike", "strike", foes=(HOUND, WOLF, ELITE))
+FULL, LESS, NONE = "full", "less", "none"  # What the strikes of the first turn cost, beside a plain turn's.
+STANDS = {"grasping_roots": FULL, "noonfall": NONE, "maze_of_doors": NONE}
+GROUNDS = {"cold_wave": "icy", "grasping_roots": "overgrown", "floodmark": "wet"}
+LANDS: dict[str, tuple[list[int], bool, dict[str, int]]] = {
+    # The hits a hound, a wolf and an elite lose as it lands on a Success, if blows still hurt, and what
+    # the wolf has for how many more turns.
+    "cold_wave": ([2, 1, 1], False, {"held": 2}),
+    "rolling_thunder": ([2, 1, 1], True, {}),
+    "crashing_winds": ([1, 0, 0], False, {}),
+    "grasping_roots": ([1, 1, 1], False, {"held": 1}),
+    "circling_pack": ([1, 0, 0], False, {}),
+    "noonfall": ([1, 1, 1], True, {"blinded": 2}),
+    "floodmark": ([2, 0, 0], True, {"prone": 1}),
+    "earthen_rampart": ([1, 1, 1], False, {}),
+    "send_them_all": ([2, 2, 2], True, {}),  # The second hit is the bleeding, at the turn's end.
+    "lights_going_out": ([2, 0, 0], False, {}),  # The hound ran.
+    "sanctuary": ([0, 0, 0], False, {}),
+    "hands_of_the_dead": ([1, 1, 1], True, {"withered": 2}),
+    "waking_dream": ([0, 0, 0], True, {"dreaming": 2}),
+    "everybody_down": ([2, 0, 0], False, {"fast_asleep": 1}),
+    "written_ring": ([1, 1, 1], False, {"cursed": 1}),
+    "maze_of_doors": ([1, 1, 1], False, {}),  # Each blow went through a door into the next foe.
+    "bloodbind": ([2, 1, 1], True, {"bleeding": 1}),
+    "name_the_guest": ([2, 1, 1], True, {"sundered": 1}),
+}
+
+
+def test_d210_every_affinity_has_one_long_version() -> None:
+    elements = [*DATA.affinities.basic, *DATA.affinities.rare]
+    assert sorted(SKILLS[s].affinity or "" for s in LONG) == sorted(elements)
+    assert set(LANDS) | {"gutter"} == LONG  # Ring of Fire has its own test below.
+    for skill in LONG:
+        found: Skill = SKILLS[skill]
+        assert found.long is not None and found.pool == "mana" and found.cost == 8
+
+
+@pytest.mark.parametrize("skill", sorted(LANDS))
+def test_d210_long_versions(force: Any, monkeypatch: pytest.MonkeyPatch, skill: str) -> None:
+    sim = fight(held(skill), foes=(HOUND, WOLF, ELITE))
+    plain = fight(held(skill), foes=(HOUND, WOLF, ELITE))
+    monkeypatch.setattr(sim.rng, "roll", lambda *_: 2)  # Nothing strays or slips by luck.
     shows(sim, "strike", "strike", "strike")
     shows(plain, "strike", "strike", "strike")
     force(FAIL)
     unhindered = move(plain, move="guard")["result"]["damage"]
-    first = begin(sim, skill)
+    first = begin(sim, skill)["result"]["damage"]
     fight_ = sim.state.fight
     assert fight_ is not None
-    if skill in ("rolling_thunder", "crashing_winds", "circling_pack"):  # Their first turn meets the blows.
-        assert 0 < first["result"]["damage"] < unhindered
-    assert blows(first) is (skill != "noonfall")
-    grounds = {"cold_wave": "icy", "grasping_roots": "overgrown"}
-    assert (fight_.ground.id if fight_.ground else None) == grounds.get(skill)
-    assert hits(sim) == [2, 2, 3]
-    shows(sim, "strike", "strike", "strike")
+    stood = FULL if first >= unhindered else LESS if first else NONE
+    assert stood == {"cold_wave": FULL, "waking_dream": FULL, "written_ring": NONE, **STANDS}.get(skill, LESS)
+    assert (fight_.ground.id if fight_.ground else None) == GROUNDS.get(skill)
     before = hits(sim)
+    assert before == ([1, 1, 2] if skill == "written_ring" else [2, 2, 3])
+    shows(sim, "strike", "strike", "strike")
     force(S)
     second = finish(sim, skill)
     lost = [a - b for a, b in zip(before, hits(sim), strict=True)]
-    assert lost == {
-        "cold_wave": [2, 1, 1],
-        "rolling_thunder": [2, 1, 1],
-        "crashing_winds": [1, 0, 0],
-        "circling_pack": [1, 0, 0],
-    }.get(skill, [1, 1, 1])
-    if skill in ("cold_wave", "grasping_roots", "crashing_winds", "circling_pack"):
-        assert not blows(second)
-    if skill == "noonfall":
-        assert [f.conditions["blinded"] for f in fight_.foes] == [2, 2, 2]
+    want, hurt, left = LANDS[skill]
+    assert (lost, blows(second)) == (want, hurt)
+    if fight_.foes[1].hits_left:
+        assert fight_.foes[1].conditions == left
     if skill == "circling_pack":
         assert [e.left for e in fight_.self_effects if e.kind == "summon"] == [2]
     if skill == "crashing_winds":
@@ -409,6 +439,164 @@ def test_d210_long_versions(force: Any, skill: str) -> None:
         force(FAIL)
         move(sim, move="guard")
         assert len(fight_.reachable) == 3
+
+
+# MF5.S2: what the other thirteen brought --------------------------------------------------------------------
+
+
+def _built(force: Any, skill: str, *foes: Any, intents: str = "strike", outcome: Outcome = S) -> Simulation:
+    """A fight in which the long version has begun and every foe shows `intents`."""
+    sim = _casting(fight(held(skill), *["guard"] * len(foes), foes=foes), skill)
+    shows(sim, *[intents] * len(foes))
+    force(outcome)
+    return sim
+
+
+def test_d210_ring_of_fire_burns_whoever_strikes_the_caster(force: Any) -> None:
+    sim = fight(held("gutter"), "strike", "guard", foes=(ELITE, ELITE))
+    begin(sim, "gutter")
+    fight_ = sim.state.fight
+    assert fight_ is not None and hits(sim) == [2, 3]  # The one that struck burned; the other did not.
+    shows(sim, "strike", "strike")
+    force(S)
+    finish(sim, "gutter", target="f2")
+    assert sim.state.fight is None  # 1 hit, 1 more on the second, and 1 each from burning: both are down.
+
+
+def test_d210_a_rushing_foe_can_be_gripped_for_the_turn() -> None:
+    for skill, name in (("bloodbind", "held"), ("hands_of_the_dead", "held"), ("waking_dream", "confused")):
+        sim = fight(held(skill), "strike", "strike")
+        done = begin(sim, skill)
+        put = of(done["events"], "condition_applied")
+        assert [(p["foe"], p["condition"], p["exchanges"]) for p in put] == [("f1", name, 1)]
+        assert sim.state.fight is not None and not sim.state.fight.foes[0].conditions
+        assert sim.state.fight.foes[0].intent == "heavy"  # It still comes next turn.
+
+
+def test_d210_one_foe_at_a_time_gets_past_the_rampart(force: Any) -> None:
+    sim = _built(force, "earthen_rampart", ELITE, ELITE, ELITE)
+    finish(sim, "earthen_rampart")
+    fight_ = sim.state.fight
+    assert fight_ is not None
+    fight_.wall = 0  # Only the narrow way is under test.
+    shows(sim, "heavy", "heavy", "heavy")
+    force(FAIL)
+    done = move(sim, move="attack", target="f1")
+    one = done["result"]["damage"]
+    assert "can't get past" in done["result"]["summary"] and not any(
+        e.kind == "narrow" for e in fight_.self_effects
+    )
+    sim.state.wounds = 0
+    shows(sim, "heavy", "heavy", "heavy")
+    assert move(sim, move="attack", target="f1")["result"]["damage"] > 2 * one > 0
+
+
+def test_d210_doors_send_a_lone_foes_blow_back_at_it(force: Any) -> None:
+    sim = _built(force, "maze_of_doors", ELITE)
+    done = finish(sim, "maze_of_doors")
+    assert hits(sim) == [2] and not blows(done)
+    assert [(p["foe"], p["source"]) for p in of(done["events"], "foe_hit")] == [("f1", "deflect")]
+
+
+def test_d210_a_foe_felled_through_a_door_no_longer_strikes(force: Any) -> None:
+    sim = _built(force, "maze_of_doors", HOUND, WOLF)
+    assert sim.state.fight is not None
+    sim.state.fight.foes[1].hits_left = 1
+    finish(sim, "maze_of_doors")
+    assert hits(sim) == [2, 0]  # The hound's blow fells the wolf, whose own blow never comes.
+
+
+def test_d210_a_deep_sleeper_wakes_on_the_second_hit(force: Any) -> None:
+    sim = _built(force, "everybody_down", ELITE, WOLF, WOLF)
+    fight_ = sim.state.fight
+    assert fight_ is not None
+    finish(sim, "everybody_down")
+    assert fight_.foes[0].conditions == {}  # An elite sleeps only that turn.
+    said = ledger_lines(sim.events, DATA)
+    assert any("is fast asleep" in line for line in said) and not any("fast_asleep" in x for x in said)
+    for want in ({"lulled": 1}, {}):
+        fight_.foes[1].hits_left = 2
+        fight_.foes[1].conditions = {"fast_asleep": 2} if want else {"lulled": 2}
+        shows(sim, "guard", "strike", "guard")
+        move(sim, move="attack", target="f2")
+        assert fight_.foes[1].conditions == want
+
+
+def test_d210_a_dreamers_stray_blow_hits_the_next_foe(force: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    sim = _built(force, "waking_dream", HOUND, WOLF)
+    monkeypatch.setattr(sim.rng, "roll", lambda *_: 1)  # Every blow strays.
+    done = finish(sim, "waking_dream")
+    assert hits(sim) == [1, 1] and not blows(done)
+    assert {p["source"] for p in of(done["events"], "foe_hit")} == {"stray"}
+    alone = _built(force, "waking_dream", ELITE)
+    monkeypatch.setattr(alone.rng, "roll", lambda *_: 1)
+    assert not blows(finish(alone, "waking_dream")) and hits(alone) == [3]  # Nobody else to hit.
+
+
+def test_d210_wave_of_fear_scares_off_the_weakest_that_is_no_elite(force: Any) -> None:
+    sim = _built(force, "lights_going_out", ELITE, HOUND, WOLF)
+    fight_ = sim.state.fight
+    assert fight_ is not None
+    fight_.foes[0].hits_left = fight_.foes[2].hits_left = 1
+    finish(sim, "lights_going_out", target="f1")
+    assert [f.settled for f in fight_.foes] == [False, False, True] and hits(sim) == [1, 2, 0]
+    elites = _built(force, "lights_going_out", ELITE, ELITE)
+    finish(elites, "lights_going_out")
+    assert hits(elites) == [3, 3]
+
+
+def test_d210_a_rifts_last_guardian_does_not_run(force: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    sim = _built(force, "lights_going_out", HOUND, WOLF)
+    monkeypatch.setattr("pantheon.engine.settle.last_guardian", lambda state, data: True)
+    finish(sim, "lights_going_out")
+    assert hits(sim) == [2, 2]
+
+
+def test_d210_sanctuary_mends_the_character_and_a_companion(force: Any) -> None:
+    sim = _built(force, "sanctuary", HOUND, WOLF)
+    fight_ = sim.state.fight
+    assert fight_ is not None
+    assert [e.kind for e in fight_.self_effects] == ["sustain"]
+    sim.state.wounds = 20
+    fight_.ally = Ally(name="Tam", style="blade", tier=1, hits_left=1, act="back")
+    before = sim.state.wounds
+    finish(sim, "sanctuary")
+    assert 0 < before - sim.state.wounds <= math.ceil(sim.state.max_hp * 5 / 100)
+    assert fight_.ally.hits_left == 2
+    move(sim, move="guard")
+    move(sim, move="guard")
+    assert fight_.ally.hits_left == 3  # A blade has 3, and the ground gives no more than that.
+
+
+def test_d210_bloodbind_heals_for_each_foe_that_bleeds(force: Any) -> None:
+    healed = []
+    for foes in ((ELITE,), (ELITE, ELITE, ELITE)):
+        sim = _built(force, "bloodbind", *foes, intents="guard")
+        sim.state.wounds = 30
+        done = finish(sim, "bloodbind")
+        healed.append(sum(p["amount"] for p in of(done["events"], "effect_applied") if p["kind"] == "heal"))
+    assert healed[1] > healed[0] > 0
+
+
+def test_d210_a_blood_price_comes_back_as_hp(force: Any) -> None:
+    sim = fight(held("bloodbind"), "guard", "guard")
+    fight_ = sim.state.fight
+    assert fight_ is not None
+    begin(sim, "bloodbind")
+    spell = fight_.casting
+    assert spell is not None
+    spell.pool, sim.state.wounds = "hp", 8  # As Blood's own thing pays for it.
+    shows(sim, "guard", "guard")
+    done = move(sim, move="attack", target="f2")
+    assert [(p["pool"], p["refund"]) for p in of(done["events"], "casting_ended")] == [("hp", 4)]
+    assert sim.state.wounds == 4
+
+
+def test_d210_pierce_and_sunder_go_through_a_guard(force: Any) -> None:
+    for skill, want in (("name_the_guest", [1, 2]), ("noonfall", [3, 3])):
+        sim = _built(force, skill, ELITE, ELITE, intents="guard")
+        finish(sim, skill)
+        assert hits(sim) == want
 
 
 def test_d210_success_and_its_edges(force: Any) -> None:
@@ -481,18 +669,9 @@ def test_d210_the_loader_rejects_a_bad_long_version() -> None:
     assert "does nothing" in problems(casting={"ground": None})
     assert "unknown ground lava" in problems(casting={"ground": "lava"})
     assert "unknown condition bored" in problems(lands={"condition": "bored"})
-    assert "not a signature that stays" in problems(lands={"effect": "frost_chill"})
-
-
-def test_d210_only_the_first_six_have_one() -> None:
-    assert {
-        "cold_wave",
-        "rolling_thunder",
-        "crashing_winds",
-        "grasping_roots",
-        "circling_pack",
-        "noonfall",
-    } == LONG
-    for skill in LONG:
-        found: Skill = SKILLS[skill]
-        assert found.long is not None and found.pool == "mana" and found.cost == 8
+    assert "not a signature that stays" in problems(lands={"effects": ("frost_chill",)})
+    assert "not a signature that stays" in problems(casting={"effects": ("no_such",)})
+    assert "hits come as it lands" in problems(casting={"pierces": True})
+    assert "hits come as it lands" in problems(casting={"routs": True})
+    assert "hits come as it lands" in problems(lands={"rusher": "held"})
+    assert "unknown condition bored" in problems(casting={"rusher": "bored"})

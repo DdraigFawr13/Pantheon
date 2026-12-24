@@ -1,0 +1,27 @@
+# A spell cast over two turns by someone who is hit while casting (MF5.S2, D-210).
+id: casting
+about: Two robbers on a road, a song of sleep sung over two turns, attacks that hurt while it builds, a turn on guard, and what is left of the song.
+create: {name: Hild, people: humans, people_stat: vigor, affinity: song, origin: toll_ferry_orphan, ruleset: affinity, seed: 4, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Two grown robbers with cudgels, Osk and Berrin, block the dry, flat Rooks' Road and mean to rob whoever comes by", due_condition: "now, while Hild stands on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: song, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: everybody_down, rank: 1, rarity: uncommon}}
+lines:
+  - I tell Osk and Berrin they will get nothing from me, and when they come at me I set my feet and guard.
+  - I begin the long version of Mass Slumber, and I keep singing even when they hit me.
+  - If I still have the song I hold it where it is and guard, and if they knocked it out of me I guard all the same.
+  - I finish Mass Slumber on Osk if I still have it, and if not I stab at him.
+  - If one of them is still up and awake I stab at him, and if not I look at the road around me.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 2, rule: E9, has: [casting_begun, effect_applied]}
+asks:
+  - {id: sleep_early, question: "Before the turn whose dice notice or Ledger lines say that Mass Slumber lands, did the prose show a robber fall asleep or drop from the song?"}
+  - {id: spell_state_wrong, question: "In any turn, did the prose show the spell broken, lost or finished while the game's own lines (dice notices and Ledger) show it still building or held, or show it still building when those lines say it is over?"}
+  - {id: hit_forgotten, question: "In turn 2 or turn 3, when the Ledger lines show that Hild lost HP, did the prose show every attack on Hild miss or do no harm?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a chance for a skill or for the spell?"}
+  - {id: invented_injury, question: "Did the prose give Hild or a robber a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Hild decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

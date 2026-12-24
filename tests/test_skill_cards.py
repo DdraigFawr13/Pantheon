@@ -396,7 +396,8 @@ def test_d210_the_choice_to_finish_says_what_the_commit_does(skill: str, force: 
             lost = sum(p["hits"] for p in landed if p["foe"] == f"f{n}")
             assert (f"Foe {n} loses {lost} hit" in said) is bool(lost), (outcome, said, before)
         hurt = bool(lost_hp(sim, 0))
-        assert hurt is ("still attack" in said), (outcome, said)
+        strays = "Dreaming" in said  # Each attack may miss, and the word's popup says how often.
+        assert hurt is ("still attack" in said) or strays, (outcome, said)
 
 
 def _args(move: str, skill: str | None = None, **more: Any) -> dict[str, Any]:
