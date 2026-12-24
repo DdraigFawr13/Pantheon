@@ -136,6 +136,7 @@ INSERT INTO "event" VALUES('f98824a460af4797a7793cea850c612e',32,1,'profession_c
 INSERT INTO "event" VALUES('f98824a460af4797a7793cea850c612e',33,1,'rival_introduced','{"class_id": "warden"}');
 INSERT INTO "event" VALUES('f98824a460af4797a7793cea850c612e',34,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Warden", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('f98824a460af4797a7793cea850c612e',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "y_death_rattle"}');
+INSERT INTO "event" VALUES('f98824a460af4797a7793cea850c612e',36,1,'start_trimmed','{"affinities": ["death", "growth", "storm"], "skills": ["grave_sense", "y_preserve", "call_the_spark", "y_static_hair", "listen_to_the_leaves", "y_quicken"]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
