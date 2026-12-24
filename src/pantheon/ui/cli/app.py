@@ -27,6 +27,7 @@ from pantheon.engine import (
     companion,
     home,
     lasting,
+    legend_rolls,
     own,
     past,
     talents,
@@ -132,6 +133,7 @@ _HELP = (
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
     "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
+    "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
     "/swear-off <thing or break> (a Swear It Off Talent) · "
     "/beast name <name>, trick <id>, wait or call · "
@@ -1210,6 +1212,21 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['name']}[/bold] stands with you")
             case "friend_took":
                 lines.append(f"[bold]{p['name']}[/bold] takes part of {p['by']}'s blow")
+            case "luck_called":
+                how = "decides your next check" if p["on"] else "stays put away"
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] the roll you kept {how}")
+            case "way_found":
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] another way past {escape(p['target'])}; "
+                    f"it comes out {p['comes_out']}"
+                )
+            case "mastery_called":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] a master's hand, for this one job")
+            case "lesson_offered":
+                taught = f"{_element(data, p['affinity'])} hurt you, and can teach you a skill"
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] {taught}")
+            case "lesson_declined":
+                lines.append("Lesson declined")
             case "talent_silenced":
                 lines.append(f"[bold]{escape(p['name'])}[/bold] falls silent for {p['days']} days")
             case "spell_held":
@@ -1533,6 +1550,13 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         found = names[sim.state.discovery_offer]
         options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]
         choose_discovery(sim, _pick(ask, console, "Your practice opens a new skill", options))
+    if sim.state.lesson_offer:
+        options = [
+            (o, f"{names[o].name} ({names[o].rarity}, {names[o].form})") for o in sim.state.lesson_offer
+        ]
+        legend_rolls.choose_lesson(
+            sim, _pick(ask, console, legend_rolls.LESSON_TITLE, [*options, (DECLINE, "Learn none")])
+        )
     if sim.state.branch_offers:
         branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
         picks = [(b.id, f"{b.name}: {branch_rule(b, data)}") for b in branch_list]
@@ -2062,11 +2086,12 @@ class Game:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
-    def _no_turn(self, command: Callable[[Simulation], None]) -> None:
-        """A Talent's command that takes no turn: Spend Early (MP3.S13), Swear It Off (D-207)."""
+    def _early(self, call: Callable[[Simulation], None]) -> None:
+        """Something called for before the next check, which takes no turn: Spend Early's bonus (MP3.S13),
+        Saved Luck's roll or what Swear It Off gives up (D-207)."""
         sim = self._command_sim()
         try:
-            command(sim)
+            call(sim)
         except Rejected as exc:
             self.console.print(f"[yellow]{escape(str(exc))}[/yellow]")
             return
@@ -2204,9 +2229,11 @@ class Game:
             case "/foresee":
                 self._foresee(rest.strip())
             case "/early":
-                self._no_turn(spend_early)
+                self._early(spend_early)
+            case "/luck":
+                self._early(legend_rolls.call_luck)
             case "/swear-off":
-                self._no_turn(partial(swear_off, wanted=rest))
+                self._early(partial(swear_off, wanted=rest))
             case "/vow":
                 self._vow(rest.split())
             case "/companion":

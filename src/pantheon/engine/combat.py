@@ -20,6 +20,7 @@ from pantheon.engine import (
     jobs,
     legend_fights,
     legend_people,
+    legend_rolls,
     own,
     own_talents,
     settle,
@@ -364,6 +365,7 @@ def _end_exchange(
     table = sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
+    legend_rolls.felt(sim, hitters, hurt)
     dropped += effects.retaliate(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     if not ended:
         effects.stance_strikers(sim, [f for f in hitters if f.hits_left])
@@ -442,6 +444,7 @@ def _end_exchange(
         effects.pay_debts(sim)
         if result in WON:
             own.won(sim)
+            legend_rolls.teach(sim)
             victory_loot(sim)
         companion.fight_over(sim, result)
         fight = state.fight

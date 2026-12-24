@@ -202,13 +202,14 @@ def check_odds(request: CheckRequest) -> CheckOdds:
     return CheckOdds(None, tier_gap, overcome_applied, chance)
 
 
-def resolve_check(rng: RngStreams, request: CheckRequest) -> CheckResult:
-    """Validate, then roll on the `checks` stream. A rejected request consumes no randomness (D-022)."""
+def resolve_check(rng: RngStreams, request: CheckRequest, kept: int | None = None) -> CheckResult:
+    """Validate, then roll on the `checks` stream. A rejected request consumes no randomness (D-022), nor does
+    one a `kept` roll decides (Saved Luck, D-207)."""
     odds = check_odds(request)
     if odds.outcome is not None or odds.chance is None:
         assert odds.outcome is not None
         return CheckResult(odds.outcome, True, odds.tier_gap, False, None, None, False)
-    roll = rng.roll("checks", 100)
+    roll = rng.roll("checks", 100) if kept is None else kept
     outcome = outcome_for(odds.chance, roll)
     return CheckResult(outcome, False, odds.tier_gap, odds.overcome_applied, odds.chance, roll, roll >= 96)
 

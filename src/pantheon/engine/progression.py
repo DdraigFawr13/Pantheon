@@ -364,7 +364,11 @@ def absorb_shard(sim: Simulation, index: int) -> None:
     shard = shards[index]
     if shard.fragment:
         raise Rejected("a fragment must be fused before it can be absorbed")
-    offered = [*(s for offer in sim.state.skill_offers for s in offer), sim.state.discovery_offer]
+    offered = [
+        *(s for offer in sim.state.skill_offers for s in offer),
+        sim.state.discovery_offer,
+        *sim.state.lesson_offer,
+    ]
     if shard.kind == "skill" and shard.target in offered and shard.target not in sim.state.skills:
         # Learned first from the shard, the offered pick would be spent on nothing or set its rank back.
         raise Rejected("that skill is on offer now; answer the offer first")

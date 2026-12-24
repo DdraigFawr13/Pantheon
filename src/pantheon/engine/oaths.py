@@ -221,6 +221,8 @@ def rerollable(sim: Simulation) -> str | None:
     check_id = sim.last_check
     if check_id is None or sim.rerolled or sim.state.fight is not None:
         return None
+    if check_id in sim.put_away:  # Its good roll was put away: this one stays failed (D-207).
+        return None
     if sim.checks.get(check_id) is not Outcome.FAILURE or not rerolls_left(sim.state, sim.rules.data):
         return None
     return check_id

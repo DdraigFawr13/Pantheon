@@ -595,6 +595,7 @@ class Fight(BaseModel):
         None  # The skill woven for the move in progress (MA.S4); cleared once it resolves.
     )
     weave: list[str] = Field(default_factory=list)  # The change ids that move added.
+    hurt_by: list[str] = Field(default_factory=list)  # Affinities that cost HP, for `hurt_lesson` (D-207).
     streak: int = 0  # A `momentum` Talent's bonus from clean hits in a row (D-156).
     riposte: bool = False  # A `riposte` Talent's guard stopped every blow: the next attack gets its bonus.
     echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
@@ -932,6 +933,9 @@ class GameState(BaseModel):
     truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
     truth_owed: TruthOwed | None = None  # The question one of them asked back.
     friend: str | None = None  # The spared foe who joins the next fight (D-207).
+    kept_roll: int = 0  # The good roll a `saved_luck` Talent has put away; 0 for none (D-207).
+    kept_called: bool = False  # The player has called for it: it decides the next check.
+    lesson_offer: list[str] = Field(default_factory=list)  # A `hurt_lesson`'s skills, one to learn (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
     settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
@@ -1187,13 +1191,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.free_points -= 1
         case "check_resolved":
             state.checks_made += 1
+            if payload.get("put_away"):  # Saved Luck (D-207): the check failed, and its roll waits.
+                state.kept_roll = payload["roll"]
+            if payload.get("kept_used"):
+                state.kept_roll, state.kept_called = 0, False
             if state.own_early == "armed" and state.fight is None:
                 state.own_early = "spent"
         case "check_rerolled":
             if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
                 state.toll_used = state.toll_used + 1 if state.toll_day == state.day else 1
                 state.toll_day = state.day
-            else:
+            elif not payload.get("way"):  # Always Another Way counts by `talent_spent` (D-207).
                 state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "guest_arrived":
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
@@ -1214,6 +1222,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.forgotten.append(payload["skill"])
         case "sworn_off":
             state.sworn_off = payload["to"]
+        case "luck_called":
+            state.kept_called = payload["on"]
+        case "way_found" | "mastery_called":
+            pass  # Ledger lines; what came of it has events of its own (D-207).
+        case "hurt_noted":
+            assert state.fight is not None
+            state.fight.hurt_by += payload["affinities"]
+        case "lesson_offered":
+            state.lesson_offer = list(payload["options"])
+        case "lesson_declined":
+            state.lesson_offer = []
         case "talent_silenced":
             state.talent_silent_until = payload["until"]
         case "spell_held":
@@ -1267,6 +1286,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.skill_rarity[payload["skill"]] = payload["rarity"]
             if payload.get("from_offer"):
                 state.skill_offers.pop(0)
+            if payload.get("lesson"):
+                state.lesson_offer = []
             if payload.get("from_discovery"):
                 state.discovery_offer = None
         case "skill_resolved":
@@ -1439,6 +1460,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.guest, state.guest_skills, state.held_spell = None, [], None
             state.talent_spent_on, state.talent_silent_until = None, None
             state.sworn_off = ""
+            state.kept_roll, state.kept_called, state.lesson_offer = 0, False, []
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True

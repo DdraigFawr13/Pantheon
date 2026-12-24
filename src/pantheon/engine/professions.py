@@ -17,10 +17,12 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Gathering, Recipe, Trade
 
 
-def level_bonus(state: GameState, data: GameData) -> tuple[str, int]:
-    """The profession level's bonus on its own craft and gather checks, as a Ledger line."""
-    amount = state.profession_level * data.rewards.profession.check_bonus_per_level
-    return (f"{(state.profession or '').capitalize()} level {state.profession_level}", amount)
+def level_bonus(state: GameState, data: GameData, reach: int = 0) -> tuple[str, int]:
+    """The profession level's bonus on its own craft and gather checks, as a Ledger line. `reach` here and
+    below is the level a Master for a Day works at (D-207), 0 for none."""
+    level = max(state.profession_level, reach)
+    amount = level * data.rewards.profession.check_bonus_per_level
+    return (f"{(state.profession or '').capitalize()} level {level}", amount)
 
 
 def trade_for(state: GameState, data: GameData, what: str) -> Trade:
@@ -37,12 +39,12 @@ def trade_for(state: GameState, data: GameData, what: str) -> Trade:
     return trade
 
 
-def plan_craft(sim: Simulation, recipe_id: str) -> tuple[Recipe, Trade]:
+def plan_craft(sim: Simulation, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
     """Every refusal before anything is rolled or spent (ENG-02)."""
-    return recipe_for(sim.state, sim.rules.data, recipe_id)
+    return recipe_for(sim.state, sim.rules.data, recipe_id, reach)
 
 
-def recipe_for(state: GameState, data: GameData, recipe_id: str) -> tuple[Recipe, Trade]:
+def recipe_for(state: GameState, data: GameData, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
     """A recipe the character could make now, or why not."""
     trade = trade_for(state, data, "craft")
     recipe = data.crafts.recipe_of(recipe_id.strip().lower())
@@ -53,7 +55,7 @@ def recipe_for(state: GameState, data: GameData, recipe_id: str) -> tuple[Recipe
         )
     if recipe.profession != state.profession:
         raise Rejected(f"{recipe.id} is a {recipe.profession}'s recipe")
-    if state.profession_level < recipe.level:
+    if max(state.profession_level, reach) < recipe.level:
         raise Rejected(f"{recipe.id} needs {recipe.profession} level {recipe.level}")
     missing = [f"{n} {i}" for i, n in recipe.inputs.items() if state.inventory.get(i, 0) < n]
     if missing:
@@ -66,8 +68,11 @@ def challenge_tier(sim: Simulation, item_id: str) -> int:
     return item.tier if item is not None else max(1, sim.state.tier)
 
 
-def finish_craft(sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str) -> dict[str, Any]:
-    """Spend the materials, make the item (a fine one on a triumph), pay profession XP."""
+def finish_craft(
+    sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str, reach: int = 0
+) -> dict[str, Any]:
+    """Spend the materials, make the item (a fine one on a triumph, or a master's clean result), pay
+    profession XP."""
     state, terms = sim.state, sim.rules.data.rewards.profession
     spent = dict(recipe.inputs)
     made: str | None = None
@@ -79,7 +84,8 @@ def finish_craft(sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str)
         for item in units[:lost]:
             spent[item] = spent.get(item, 0) + 1
     else:
-        made = recipe.fine if outcome is Outcome.TRIUMPH and recipe.fine else recipe.output
+        fine = outcome is Outcome.TRIUMPH or (reach > 0 and outcome is Outcome.SUCCESS)
+        made = recipe.fine if fine and recipe.fine else recipe.output
         if outcome is Outcome.SUCCESS_AT_COST:  # One material more is wasted, if one is left to waste.
             first = next(iter(recipe.inputs))
             if state.inventory.get(first, 0) > spent[first]:
@@ -121,12 +127,17 @@ def check_wanted(state: GameState, data: GameData, gathering: Gathering, wanted:
 
 
 def finish_gather(
-    sim: Simulation, gathering: Gathering, outcome: Outcome, reason: str, wanted: list[str] | None = None
+    sim: Simulation,
+    gathering: Gathering,
+    outcome: Outcome,
+    reason: str,
+    wanted: list[str] | None = None,
+    reach: int = 0,
 ) -> dict[str, Any]:
     """Draw the finds the outcome allows from the finds open at this profession level. `wanted` finds take
     the place of the first drawn (Green Thumb, D-197)."""
     state, terms = sim.state, sim.rules.data.rewards.profession
-    open_finds = [f for f in gathering.finds if f.level <= state.profession_level]
+    open_finds = [f for f in gathering.finds if f.level <= max(state.profession_level, reach)]
     count = terms.gather_yield.get(outcome.value, 0)
     perk = sim.rules.data.crafts.perks.get(state.profession or "")
     if count and perk is not None:

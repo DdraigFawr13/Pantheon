@@ -580,6 +580,10 @@ TalentKind = Literal[
     "truth",
     "befriend",
     "beast_bond",
+    "saved_luck",
+    "another_way",
+    "master_day",
+    "hurt_lesson",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -649,6 +653,10 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "truth": frozenset({"every_days"}),
     "befriend": frozenset({"blows", "percent"}),
     "beast_bond": frozenset({"way"}),
+    "saved_luck": frozenset(),
+    "another_way": frozenset({"every_days"}),
+    "master_day": frozenset({"every_days"}),
+    "hurt_lesson": frozenset({"every_days"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
@@ -700,6 +708,7 @@ class WildRow(_Strict):
 class Talents(_Strict):
     talents: tuple[Talent, ...]
     wild: tuple[WildRow, ...] = ()  # Each as likely as any other.
+    ways: tuple[str, ...] = ()  # Where an `another_way` comes out, after "it comes out" (D-207).
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
     featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
 

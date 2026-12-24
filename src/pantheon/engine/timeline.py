@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable
+from copy import copy
 from dataclasses import dataclass, field
 from typing import Any
+
+from pydantic import BaseModel
 
 from pantheon.engine import deeds
 from pantheon.engine.checks import CheckRequest, Outcome
@@ -59,6 +62,8 @@ class Simulation:
         self.checks: dict[str, Outcome] = {}
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
+        self.last_roll: str | None = None  # The check it rolled, whatever the call was: a fight move, a cast.
+        self.put_away: set[str] = set()  # Good rolls the player put away for later (Saved Luck, D-207).
         self.rerolled = False  # One reroll a turn (D-059 Fair Wager).
         self.flagged_check = False  # One search or wilds check a turn (D-060 A10).
         self.damaged_by: set[str] = set()
@@ -97,6 +102,19 @@ class Simulation:
     def failed_plainly(self) -> bool:
         """Whether something the character tried outside a fight, a craft or a gather failed this turn."""
         return any(self.checks[c] is Outcome.FAILURE for c in self.plain_checks)
+
+    def mark(self) -> dict[str, Any]:
+        """This moment of the turn, to come back to with `rewind`."""
+        kept = {k: own_copy(v) if isinstance(v, BaseModel) else copy(v) for k, v in vars(self).items()}
+        return {**kept, "rng": self.rng.state(), "rules": self.rules}
+
+    def rewind(self, mark: dict[str, Any]) -> None:
+        """Undo everything since the mark, the dice included, as if it had not happened."""
+        self.rng.restore(mark["rng"])
+        for name, value in mark.items():
+            if name not in ("rng", "events"):
+                setattr(self, name, value)
+        self.events[:] = mark["events"]
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         apply_event(self.state, type_, payload)

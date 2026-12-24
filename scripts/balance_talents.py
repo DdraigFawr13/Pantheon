@@ -25,7 +25,16 @@ import balance_sim as bench
 from kit_base import first
 from own_kits import KITS as OWN_KITS
 
-from pantheon.engine import beasts, legend_fights, legend_people, own_paths, own_talents, talent_days, talents
+from pantheon.engine import (
+    beasts,
+    legend_fights,
+    legend_people,
+    legend_rolls,
+    own_paths,
+    own_talents,
+    talent_days,
+    talents,
+)
 from pantheon.engine.timeline import Rules, Simulation
 
 Move = dict[str, object]
@@ -52,6 +61,7 @@ class Row:
     bold: bool = False  # Never guards: the second way of playing (D-207).
     # Morning Gift: `attack` has every morning lend an attack skill, the most it can give. Chosen by a Beast:
     # the trick its beast knows.
+    # Saved Luck: the roll put away before the fight, of 100; lower is better.
     pick: str = ""
 
 
@@ -139,6 +149,7 @@ LEGENDS = (
     ),
     Row("foes_become_friends", "Mind", "runs by itself, as if a foe gave in just before every fight"),
     Row("chosen_by_a_beast", "Mind", "runs by itself, with a beast that knows Quick", pick="quick"),
+    Row("saved_luck", "Mind", "spends a middling good roll on the first attack below half HP", pick="20"),
 )
 ROWS += (
     *(Row(None, kit, "no Talent", bold=True) for kit in dict.fromkeys(r.kit for r in LEGENDS)),
@@ -190,6 +201,10 @@ def policy_of(row: Row) -> Policy:
             usual = [
                 m for kind in ("guard", "attack") for part in (new, usual) for m in part if m["move"] == kind
             ]
+        if sim.state.kept_roll and not sim.state.kept_called:
+            if usual[0]["move"] == "attack" and sim.state.hp * 2 < sim.state.max_hp:
+                legend_rolls.call_luck(sim)
+            return usual
         act = talents.act_of(sim.state, data)
         if act is None or not talents.uses_left(sim.state, data):
             return usual
@@ -305,6 +320,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 legend_people.talked_round(sim, "the foe that gave in")
             if row.talent == "chosen_by_a_beast":
                 _a_beast(sim, row.pick)
+            if row.talent == "saved_luck":  # Put away before the fight; that failed check is its price.
+                sim.state.kept_roll = int(row.pick)
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             got = bench.fight_once(sim, scenario, kit.stat, kit.policy)
@@ -382,7 +399,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
         "",
         "Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, the other leaves. "
         "Nor are Paid in Silver and Red Ink: mana does not run out in one fight, so they change nothing. "
-        "Equal Strength changes what may be learned, not a fight.",
+        "Equal Strength changes what may be learned, not a fight; "
+        "Always Another Way, Master for a Day and Learn What Hurts You act outside one.",
         "",
         "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
         "",

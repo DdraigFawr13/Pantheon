@@ -1102,6 +1102,96 @@ def test_d199_session_early_adds_to_a_roll_that_waits(game: Game) -> None:
     assert game.state()[0].own_early == "spent"
 
 
+def _given(game: Game, talent: str) -> None:
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        pick: EventRecord = ("talent_chosen", {"talent": talent, "name": "x", "rarity": "x", "settled": True})
+        named: EventRecord = ("talent_named", {"name": "Salt Luck"})
+        db.commit_events(tid, db.last_turn(tid) + 1, [pick, named], db.rng_state(tid))
+
+
+def _until(game: Game, wanted: str, check: dict[str, Any]) -> str:
+    """Play turns with one check each until it has this outcome; that turn stays open."""
+    for attempt in range(30):
+        assert game("begin", f"I try the wall, attempt {attempt}.")[0] == 0
+        code, out = game("tool", "request_check", json.dumps(check))
+        assert code == 0, out
+        if "session go" in out:
+            code, out = game("go")
+            assert code == 0, out
+        if f'"outcome": "{wanted}"' in out:
+            return out
+        assert game.narrate("It went another way.\n<<CHECK>>\nShe let it be.")[0] == 0
+        assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+        assert game("commit")[0] == 0
+    pytest.fail(f"no {wanted}")  # pragma: no cover
+
+
+def _finish(game: Game) -> str:
+    assert game.narrate("She tried it.\n<<CHECK>>\nThe dust settled.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    return out
+
+
+def test_d207_session_luck_keeps_a_good_roll_and_uses_it_later(game: Game) -> None:
+    game.started()
+    _given(game, "saved_luck")
+    easy = {"stat": "vigor", "difficulty": "routine", "challenge_tier": 1, "stakes": "the wall"}
+    assert game("luck", "keep")[0] != 0 and game("luck", "use")[0] != 0  # Nothing rolled, nothing kept.
+    out = _until(game, "success", easy)
+    assert "`session luck keep` does it" in out and "Salt Luck" in out
+    code, out = game("luck", "keep")
+    assert code == 0 and '"outcome": "failure"' in out and "luck keep" not in out, out
+    assert game("luck", "keep")[0] != 0
+    assert "put away with Salt Luck" in _finish(game)
+    kept = game.state()[0].kept_roll
+    assert kept
+    code, out = game("luck", "use")
+    assert code == 0 and "decides your next check" in out, out
+    assert game("begin", "I try the wall again.")[0] == 0
+    code, out = game("tool", "request_check", json.dumps(easy))
+    assert code == 0 and "kept_used" in out and f'"roll": {kept}' in out, out
+    assert game("luck", "use")[0] != 0  # Never after the dice.
+    assert "the roll you kept with Salt Luck" in _finish(game)
+    assert game.state()[0].kept_roll == 0
+
+
+def test_d207_session_way_gets_past_a_failed_check(game: Game) -> None:
+    game.started()
+    _given(game, "always_another_way")
+    wall = {"stat": "presence", "difficulty": "heroic", "challenge_tier": 1, "stakes": "the wall"}
+    assert "`session way` takes another way" in _until(game, "failure", wall)
+    code, out = game("way")
+    assert code == 0 and "it comes out" in out and "session way" not in out, out
+    assert game("way")[0] != 0  # Once a day.
+    assert game.narrate("She tried it.\n<<CHECK>>\nThe dust settled.")[0] == 0
+    code, out = game("way")
+    assert code != 0 and "prose is written" in out
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0 and "Salt Luck: success; it comes out" in out, out
+
+
+def test_d207_a_lesson_is_a_choice_that_comes_first(game: Game) -> None:
+    game.started()
+    _given(game, "learn_what_hurts_you")
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        offer = {"affinity": "iron", "options": ["iron_hail"], "name": "Salt Luck"}
+        db.commit_events(tid, db.last_turn(tid) + 1, [("lesson_offered", offer)], db.rng_state(tid))
+    assert "lesson: iron_hail, decline" in game("start")[1]
+    groups = json.loads((game.db.parent / "screen.json").read_text(encoding="utf-8"))["choice_groups"]
+    (group,) = [g for g in groups if g["kind"] == "lesson"]
+    assert [o["id"] for o in group["options"]] == ["iron_hail", "decline"] and group["options"][0]["blurb"]
+    code, out = game("choose", "lesson", "iron_hail")
+    assert code == 0 and "Iron Hail" in out, out
+    assert game.state()[0].skills["iron_hail"] == 1
+
+
 def test_d059_breaking_option_breaches_on_go(game: Game) -> None:
     """Oath S5 (J5): a breaking option shows its price, always waits for `go`, and breaches on it."""
     game.started()

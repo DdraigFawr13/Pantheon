@@ -44,6 +44,9 @@
 # People and beasts (MF3.S2.4): deal {every_days, silent_days} (a deal the other side cannot break), truth
 # {every_days} (one true answer or none), befriend {blows, percent} (a foe that gave in takes percent of each of the
 # next fight's first blows that hurt), beast_bond {way} (a beast that fights this way bonds, whatever the affinities).
+# saved_luck {} (a good roll put away for later), another_way {every_days} (a shut way or a failed check passed; it
+# comes out at one of `ways`), master_day {every_days} (one craft or gathering above the trade's level), hurt_lesson
+# {every_days} (after a won fight, a Common skill of an affinity that hurt). `engine/legend_rolls.py`.
 # An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
@@ -148,6 +151,10 @@ talents:
   - {id: a_truth_for_a_truth, name: A Truth for a Truth, rarity: legendary, kind: truth, params: {every_days: 1}, offered: false}
   - {id: foes_become_friends, name: Foes Become Friends, rarity: legendary, kind: befriend, params: {blows: 2, percent: 50}, offered: false}
   - {id: chosen_by_a_beast, name: Chosen by a Beast, rarity: legendary, kind: beast_bond, params: {way: hide}, offered: false}
+  - {id: saved_luck, name: Saved Luck, rarity: legendary, kind: saved_luck, params: {}, offered: false}
+  - {id: always_another_way, name: Always Another Way, rarity: legendary, kind: another_way, params: {every_days: 1}, offered: false}
+  - {id: master_for_a_day, name: Master for a Day, rarity: legendary, kind: master_day, params: {every_days: 7}, offered: false}
+  - {id: learn_what_hurts_you, name: Learn What Hurts You, rarity: legendary, kind: hurt_lesson, params: {every_days: 7}, offered: false}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}
@@ -156,6 +163,14 @@ wild:
   - {id: spill, text: the magic spills back where it came from, does: refund}
   - {id: shimmer, text: a shimmer hangs in the air before you, does: shade}
   - {id: kick, text: the spell kicks back at you, does: hurt, amount: 15, bad: true}
+# Where an `another_way` comes out, each as likely as any other: the end of "it comes out ...".
+ways:
+  - in a room that somebody is using
+  - higher up than you went in, looking down on where you meant to be
+  - in the dark underneath, where something has been put away
+  - on the far side, and the way closes behind you
+  - behind someone who has not heard you yet
+  - by a door nobody has opened in years
 growth:
   discount: [{tiers: [2, 3, 4, 5, 6, 7], add: {percent: 5}}]
   wounded_power: [{tiers: [2, 3, 4, 5, 6, 7], add: {bonus: 5}}]
