@@ -18,6 +18,9 @@ from pantheon.engine.state import Foe, GameState, apply_event
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.cards import as_text
+from pantheon.ui.cli.skill_cards import skill_card
+from pantheon.ui.cli.words import sheet_words, skill_words
 from pantheon.world.schemas import Adapted, Discovery, Effect, GameData, OwnThing, Skill
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, character, fight, force, move
@@ -154,14 +157,14 @@ def test_a_holder_is_told_once() -> None:
     assert again.changes_known == [OLD]
 
 
-def test_nobody_is_told_in_a_fight_or_of_what_they_learned_so() -> None:
+def test_a_holder_is_told_in_a_fight_too_but_not_of_what_they_learned_so() -> None:
     sim = awake(OLD, data=changed())
     assert sim.state.changes_known == [OLD] and not changes.due(sim.state, sim.rules.data)
     sim = awake(OLD)
     sim.rules = replace(CANON, data=changed())
     fight(sim, "strike", foes=(BRUTE,))
     offer_missed_picks(sim)
-    assert not sim.state.changes_known
+    assert sim.state.changes_known == [OLD]
     classed = character(OLD, rules=CANON)
     assert not changes.due(classed.state, changed())
 
@@ -205,6 +208,17 @@ def test_once_a_day_and_once_a_week(
         assert "once a week" in no(sim, "fight_move", **args)
     sim.state.minutes += 1440
     attack(sim, "t_skill")
+
+
+@pytest.mark.parametrize(("limit", "said"), [("fight", "Once a fight"), ("foe", "Once on each foe")])
+def test_a_limit_shows_wherever_the_skill_does(limit: Any, said: str) -> None:
+    row = ROWS[OLD].model_copy(update={"limit": limit})
+    skills = tuple(row if s.id == OLD else s for s in DATA.skills)
+    data = DATA.model_copy(update={"skills": skills})
+    state = awake(OLD, data=data).state
+    card = skill_card(state, data, OLD)
+    assert card is not None and f"{said}." in as_text(card)
+    assert said.lower() in skill_words(state, data, OLD) and f"{said}." in sheet_words(state, data, row)
 
 
 # Rules ------------------------------------------------------------------------------------------------------

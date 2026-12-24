@@ -187,7 +187,8 @@ def test_d163_a_turn_shows_the_title_on_the_ledger_the_sheet_and_the_page(
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     screen = json.loads(page.read_text(encoding="utf-8"))
-    assert screen["titles"] == [shown] and f"Title: {shown}" in screen["ledger"]
+    assert [t["name"] for t in screen["titles"]] == ["Met"] and f"Title: {shown}" in screen["ledger"]
+    assert "5 more chances in 100" in screen["titles"][0]["about"]["does"][0]
 
 
 BASE = DATA.model_copy(update={"titles": PUBLIC})

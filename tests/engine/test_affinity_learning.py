@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, mixes
 from pantheon.engine.progression import absorb_shard, level_up, offer_skills
 from pantheon.engine.state import CP_PER_SP, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -98,7 +98,14 @@ def test_mas2_affinity_shard_wakes_hidden() -> None:
     assert state.affinity_values[hidden] == 13
     assert state.affinities[hidden] == 1
     new = sim.events[before:]
-    assert ("affinity_woke", {"affinity": hidden, "value": 13, "rank": 1, "reason": "shard"}) in new
+    woke = {
+        "affinity": hidden,
+        "value": 13,
+        "rank": 1,
+        "reason": "shard",
+        "mix": mixes.of(state, DATA),
+    }  # D-215.
+    assert ("affinity_woke", woke) in new
     lines = ledger_lines(new, DATA)
     assert f"[bold]{DATA.affinities.label(hidden)}[/bold] wakes in you: 13." in lines
     # With three awake, the next one stays hidden and its rise shows no line (J2).

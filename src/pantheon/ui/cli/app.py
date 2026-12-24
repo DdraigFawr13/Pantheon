@@ -24,6 +24,7 @@ from pantheon.engine import (
     affinity,
     ally_parts,
     beasts,
+    casting,
     companion,
     home,
     lasting,
@@ -1384,6 +1385,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 | "body_changed"
                 | "ground_changed"
                 | "meal_eaten"
+                | "casting_begun"
+                | "casting_held"
+                | "casting_turned"
+                | "casting_ended"
             ):
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
@@ -1419,6 +1424,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append("[red bold]The Ledger closes. This death is final.[/red bold]")
             case _:
                 pass
+    if named := [str(p["mix"]) for t, p in events if t in ("affinity_woke", "level_up") and "mix" in p]:
+        said = beasts.a(named[-1])
+        lines.append(
+            f"[bold]You are now {said[0].lower()}{escape(said[1:])}.[/bold]"
+        )  # Once, the last (D-215).
     return lines
 
 
@@ -1661,7 +1671,12 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
     data = world.data
-    if on_you := own.chips(state, data) + rare_foes.chips(state) + rare_field.chips(state, data):
+    if (
+        on_you := casting.chips(state)
+        + own.chips(state, data)
+        + rare_foes.chips(state)
+        + rare_field.chips(state, data)
+    ):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:

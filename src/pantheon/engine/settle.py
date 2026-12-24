@@ -13,7 +13,7 @@ from pantheon.engine.state import Fight, Foe, GameState, settled_before
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
-_PASSES = {Outcome.TRIUMPH: 2, Outcome.SUCCESS: 1, Outcome.SUCCESS_AT_COST: 1, Outcome.FAILURE: 0}
+PASSES = {Outcome.TRIUMPH: 2, Outcome.SUCCESS: 1, Outcome.SUCCESS_AT_COST: 1, Outcome.FAILURE: 0}
 
 
 def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> None:
@@ -29,7 +29,7 @@ def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> N
 
 def settle(sim: Simulation, foe: Foe, outcome: Outcome) -> str:
     """Apply a settle roll to its foe. Returns the engine's line."""
-    hits = min(_PASSES[outcome], foe.hits_left)
+    hits = min(PASSES[outcome], foe.hits_left)
     if not hits:
         return f"{foe.name} will not hear it."
     _take(sim, foe, hits)

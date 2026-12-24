@@ -20,6 +20,7 @@ from pantheon.engine import (
     arcs,
     beasts,
     bestiary,
+    casting,
     companion,
     deeds,
     effects,
@@ -82,6 +83,7 @@ from pantheon.engine.combat import (
     foe_of,
     injure,
     injure_stat,
+    land_long,
     landed_words,
     move_terms,
     resolve_exchange,
@@ -913,6 +915,11 @@ class FightMove(_Args):
     confirmed: bool = Field(
         default=False, description="True once the player saw the weave's price and goes on."
     )
+    long: Literal["begin", "finish"] | None = Field(
+        default=None,
+        description="Only for a skill the due material says has a long version, cast over two turns. begin: "
+        "start it, with no roll; finish: land the one being cast. Without long, the skill's short version.",
+    )
 
 
 class EnterRift(_Args):
@@ -1215,6 +1222,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     if "move" in check:
         move = FightMove.model_validate(check)
         args = _fight_terms(state, data, move)
+        if move.long == "begin" and not casting.unseen(state):
+            return _never_rolls(Outcome.SUCCESS, args, "beginning a spell never needs a roll")
         if move.move == "flee":
             skill = skill_data(state, data, move.skill)
             if effects.is_step(data, skill):  # A step never rolls (D-112).
@@ -2619,6 +2628,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     bestiary.learn_fallen(sim)
     rare_field.fight_over(sim)
     result = "got_away" if args.got_away else "story"
+    casting.over(sim, "over")
     before = len(sim.events)
     effects.pay_debts(sim)
     paid = landed_words(sim.events[before:], {})
@@ -2646,6 +2656,12 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if args.move == "settle":
         settle.check(state, data, args.skill, args.trait)
     used = skill_data(state, data, args.skill)
+    if args.long is not None:
+        _check_long(state, used, args, args.long)
+        if args.target is None and args.long == "begin" and not casting.unseen(state):
+            args = args.model_copy(update={"target": fight.reachable[0].id})  # It is aimed as it lands.
+    elif args.weave and casting.cuts(state, args.skill, None):
+        raise Rejected("a spell that is cut short takes no weave")
     effects.check_waiting(state, data, used)
     effects.check_body(state, data, used)
     own.check(state, data, used, args.target, args.choice)
@@ -2692,6 +2708,14 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     )
 
 
+def _check_long(state: GameState, skill: Skill | None, args: FightMove, long: str) -> None:
+    """A long version goes alone: nothing else changes how it is cast, or what pays for it (D-210)."""
+    casting.check(state, skill, long)
+    extras = ("trait", "talent", "weave", "choice", "pay_with_hp", "pay_with_coin")
+    if any(getattr(args, name) for name in extras):
+        raise Rejected("a spell cast over two turns takes no trait, Talent, weave or other price")
+
+
 def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str | None, int, int]:
     """(pool, cost, overspent percent) of the move's skill, or Rejected if it cannot be used now.
 
@@ -2722,6 +2746,8 @@ def _pool_cost(
     name = (args.skill or "").lower()
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if skill is not None and (args.long == "finish" or casting.cuts(state, name, args.long)):
+        return skill.pool, 0, 0  # Paid for when it was begun (D-210).
     if skill is not None and rare_field.wished(state, name):
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if skill is not None:
@@ -2820,14 +2846,22 @@ def _price_words(pool: str | None, cost: int) -> str:
     return format_cp(cost) if pool == "coin" else f"{cost} {'HP' if pool == 'hp' else pool}"
 
 
-def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int, int]) -> str | None:
+def _wait(skill: Skill | None) -> int:
+    """A cooldown of N shuts out the next N exchanges, and this exchange's own end also ticks it."""
+    return skill.cooldown + 1 if skill is not None and skill.cooldown else 0
+
+
+def _spend_skill(
+    sim: Simulation, args: FightMove, price: tuple[str | None, int, int], paid: bool = False
+) -> str | None:
     """Pay a skill's cost; an overspent pool rolls backlash, whose row is returned for the move's result.
-    `price` is `_skill_cost`, worked out before a weave's backlash could change what is left to pay with."""
+    `price` is `_skill_cost`, worked out before a weave's backlash could change what is left to pay with.
+    `paid`: it was paid for when its long version began (D-210)."""
     pool, cost, overspent = price
     name = (args.skill or "").lower()
     skill = skill_data(sim.state, sim.rules.data, name)
-    # A cooldown of N shuts out the next N exchanges, and this exchange's own end also ticks it.
-    cooldown = skill.cooldown + 1 if skill and skill.cooldown else 0
+    # A long spell that is only begun starts its wait when it lands (D-210).
+    cooldown = 0 if args.long == "begin" and not casting.unseen(sim.state) else _wait(skill)
     if pool == "coin" or (
         pool == "hp" and talents.pays_in(sim.state, sim.rules.data) == "hp" and args.pay_with_hp
     ):
@@ -2850,7 +2884,7 @@ def _spend_skill(sim: Simulation, args: FightMove, price: tuple[str | None, int,
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
         drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
-    free = skill is not None and talents.free_cast(sim.state, sim.rules.data, skill)
+    free = skill is not None and not paid and talents.free_cast(sim.state, sim.rules.data, skill)
     swapped = args.pay_with_stamina and not free
     waits = own.shared_wait(sim.state, sim.rules.data, skill) if cooldown else []
     sim.emit(
@@ -3054,6 +3088,7 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
         if args.ally_trait is not None:
             ally_parts.check_trait(sim, args.ally_trait, args.order)
     opened = len(sim.events)
+    lost = casting.on_move(sim, args.move, None) if whole else ""
     done = rare_use.use(sim, used)
     after = done.pop("after", None)
     if sim.state.fight is None:  # It ended the fight by itself (False Death), so no move is left to make.
@@ -3063,6 +3098,7 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
             companion.order(sim, args.order)
         if whole and args.ally_trait is not None:
             ally_parts.use_trait(sim, args.ally_trait)
+        done["summary"] = f"{lost} {done['summary']}".strip()
         result = resolve_exchange(sim, "rare", None, None, opened=opened, done=done)
     else:
         try:
@@ -3105,6 +3141,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         if args.weave:
             raise Rejected("an item takes no weave")
         return _fight_item(sim, args)
+    if args.long is not None:
+        return _fight_long(sim, args, args.long)
     opened = len(sim.events)
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
@@ -3119,6 +3157,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if args.weave:
         assert plain is not None
         woven = _weave_cast(sim, plain, args, price[1], price[0])
+    paid = casting.cuts(state, args.skill, None)
+    kept = casting.on_move(sim, args.move, args.skill)  # Held, cut short or dropped (D-210).
     if args.order is not None:  # It costs no move, and a refused move gives no order (D-170).
         companion.order(sim, args.order)
     if args.ally_trait is not None:
@@ -3131,7 +3171,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         )
     act = talents.act_of(state, sim.rules.data) if args.talent else None
     spends = args.skill is not None and act != "release"  # A held spell was paid for when it was cast.
-    backlash = _spend_skill(sim, args, price) if spends else None
+    backlash = _spend_skill(sim, args, price, paid) if spends else None
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
     blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
@@ -3157,7 +3197,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     resolved = resolve_exchange(
         sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
     )
-    resolved["summary"] = " ".join(w for w in (called, refunded, resolved["summary"]) if w)
+    resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act == "release" else used, args.move, outcome)
     rare_field.wish_over(sim, args.skill)
     return {
@@ -3165,6 +3205,50 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         "outcome": outcome.value,
         **({"backlash": backlash} if backlash else {}),
         **({"weave_backlash": woven} if woven and woven != "none" else {}),
+        **resolved,
+    }
+
+
+def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
+    """A turn of a long spell (MF5, D-210): it begins, with no roll, or it is finished. From an ambush it is
+    begun and finished at once."""
+    state, data = sim.state, sim.rules.data
+    opened = len(sim.events)
+    request = _fight_terms(state, data, args)
+    skill = skill_data(state, data, args.skill)
+    assert skill is not None
+    if args.order is not None:
+        companion.check_order(sim, args.order)
+    price = _skill_cost(state, data, args)
+    if args.ally_trait is not None:
+        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+    lands = long == "finish" or casting.unseen(state)
+    lost = casting.on_move(sim, "cast", None) if long == "begin" else ""  # Another spell was building.
+    if args.order is not None:
+        companion.order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.use_trait(sim, args.ally_trait)
+    backlash = _spend_skill(sim, args, price) if long == "begin" else None
+    legend_fights.note_used(sim, args)
+    if lands:
+        checked = roll_check(sim, request, args.move, args.target)
+        outcome = Outcome(checked["outcome"])
+        wait = _wait(skill) if long == "finish" else 0
+        shared = own.shared_wait(state, data, skill) if wait else []
+        waits = {"waits": [skill.id, *shared], "cooldown": wait} if wait else {}
+        deeds.note_cast(sim, skill, outcome in magic.CLEAN)  # Before it lands, as that may end the fight.
+        done = land_long(sim, skill, args.target, outcome, waits)
+    else:
+        checked, outcome = {"check_id": None}, None
+        done = casting.begin(sim, skill, price[0], price[1])
+    done["summary"] = f"{lost} {done['summary']}".strip()
+    resolved = resolve_exchange(sim, "long", args.target, None, opened=opened, done=done)
+    if outcome is not None:
+        magic.count_use(sim, skill, args.move, outcome)
+    return {
+        "check_id": checked["check_id"],
+        **({"outcome": outcome.value} if outcome is not None else {"casting": "begun"}),
+        **({"backlash": backlash} if backlash else {}),
         **resolved,
     }
 
@@ -3413,13 +3497,16 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
         companion.check_order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.check_trait(sim, args.ally_trait, args.order)
+    lost = casting.on_move(sim, "item", None)  # D-210.
     use_consumable(sim, item)
     vows.drank(sim, item)
     if args.order is not None:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
-    return {"item": item.id, **resolve_exchange(sim, "item", None, None)}
+    resolved = resolve_exchange(sim, "item", None, None)
+    resolved["summary"] = f"{lost} {resolved['summary']}".strip()
+    return {"item": item.id, **resolved}
 
 
 def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> Item:
@@ -3615,6 +3702,39 @@ def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
         )
 
 
+def _casting_choices(sim: Simulation) -> list[str]:
+    """Which of finish, hold and cut short the spell being cast allows now (D-210)."""
+    state, data, spell = sim.state, sim.rules.data, casting.building(sim.state)
+    if spell is None or state.fight is None or state.downed:
+        return []
+    skill = skill_data(state, data, spell.skill)
+    assert skill is not None
+    move = {"move": casting.finish_move(data, skill), "stat": "intellect"}
+    near = state.fight.reachable
+    aimed = {"target": near[0].id} if near else {}
+    tried = {
+        "finish": {**move, **aimed, "skill": skill.id, "long": "finish"},
+        "hold": {**move, "move": "guard"},
+        "cut": {**move, **aimed, "skill": skill.id},
+    }
+    found = []
+    for name, args in tried.items():
+        try:
+            _fight_terms(state, data, FightMove.model_validate(args))
+        except Rejected:
+            continue
+        found.append(name)
+    return [n for n in found if n != "hold" or casting.holds_left(state)]
+
+
+def _check_casting(sim: Simulation, actions: list[Action]) -> None:
+    """While a spell is being cast, the player sees every way it can go, and one move that gives it up."""
+    can = _casting_choices(sim)
+    offered = [a.check for a in actions if a.check is not None and "move" in a.check]
+    if lacks := casting.missing(sim.state, offered, can):
+        raise Rejected(f"a spell is being cast, so one action must be {lacks}")
+
+
 def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     actions = args.actions
     minimum = 3
@@ -3645,6 +3765,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     for action in settled:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
+    _check_casting(sim, settled)
     if all(a.violent for a in actions):
         raise Rejected("at least one action must be non-violent")
     if not any(a.cost for a in args.actions):

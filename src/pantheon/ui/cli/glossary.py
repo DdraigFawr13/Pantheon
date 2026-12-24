@@ -14,7 +14,7 @@ from typing import Any
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.state import GameState
 from pantheon.ui.cli.cards import Card, chances, count, marked
-from pantheon.world.schemas import Condition, GameData
+from pantheon.world.schemas import Condition, GameData, GroundMark
 
 type Says = Callable[[GameState, GameData], list[str]]
 
@@ -22,6 +22,11 @@ type Says = Callable[[GameState, GameData], list[str]]
 def hp(state: GameState, percent: int) -> int:
     """HP for a percent of the character's full HP, rounded up as the engine rounds it."""
     return math.ceil(state.max_hp * percent / 100)
+
+
+def share(most: int, percent: int) -> int:
+    """A percent of a full pool, rounded up as the engine rounds what an item or an Oath gives back."""
+    return math.ceil(most * percent / 100)
 
 
 def _always(*lines: str) -> Says:
@@ -66,6 +71,11 @@ def _pool(name: str, spells: str) -> Says:
     return says
 
 
+def _heavy(data: GameData) -> int:
+    damage = {i.id: i.damage_percent for i in data.combat.intents}
+    return round(damage["heavy"] / damage["strike"])
+
+
 def _condition(row: Condition) -> Says:
     """A condition's meaning, from its rule."""
 
@@ -94,7 +104,102 @@ def _condition(row: Condition) -> Says:
     return says
 
 
+def _count(kind: str) -> Says:
+    """Something a skill builds up in a fight and another spends."""
+
+    def says(state: GameState, data: GameData) -> list[str]:
+        row = data.counts[kind]
+        start = [
+            f"If you know a skill that gives you these and one that uses them, you start each fight with "
+            f"{row.start}."
+        ]
+        return [
+            "Something that some skills give you in a fight, and others use up.",
+            f"You can have {row.max} at most. You lose them when the fight ends.",
+            *(start if row.start else []),
+        ]
+
+    return says
+
+
+def _ground(kind: str) -> Says:
+    """What the ground does in a fight, from its row."""
+
+    def says(state: GameState, data: GameData) -> list[str]:
+        row, label = data.grounds[kind], data.affinities.label
+
+        def mark(put: GroundMark) -> str:
+            return f"[[{put.condition}|{put.condition.capitalize()}]]"
+
+        found = []
+        if row.miss_one_in:
+            found.append(f"Each attack on you misses 1 time in {row.miss_one_in}.")
+        if row.flee:
+            found.append(f"When you run away, your roll gets {chances(row.flee)}.")
+        if row.skills:
+            found.append(f"Your {label(row.skills.affinity)} skills get {chances(row.skills.bonus)}.")
+        if row.feeds:
+            found.append(
+                f"Your {label(row.feeds.affinity)} attacks take {count(row.feeds.hits, 'more hit')} on a "
+                "Triumph or a Success."
+            )
+        if row.marks:
+            found.append(
+                f"On a Triumph or a Success, your {label(row.marks.affinity)} attacks make the foe "
+                f"{mark(row.marks)} for {count(row.marks.exchanges, 'turn')}."
+            )
+        if row.bars:
+            found.append(f"No foe can become [[{row.bars}|{row.bars.capitalize()}]].")
+        if row.holds:
+            found.append(
+                f"Every {row.holds.every} turns, all foes become {mark(row.holds)} for the next "
+                f"{count(row.holds.exchanges, 'turn').removeprefix('1 ')}."
+            )
+        if row.guard_heals:
+            found.append(f"Each turn you block, you heal {hp(state, row.guard_heals)} HP.")
+        if row.guard_defence:
+            less = hp(state, row.guard_defence)
+            found.append(f"Each turn you block, each attack does about {less} HP less damage to you.")
+        if row.strikers:
+            found.append(
+                f"Each foe that attacks you while you block is {mark(row.strikers)} next turn."
+                if row.strikers.exchanges == 2
+                else f"Each foe that attacks you while you block is {mark(row.strikers)} for the next "
+                f"{row.strikers.exchanges - 1} turns."
+            )
+        if row.ended_by:
+            burst = f" Every foe is then {mark(row.burst)}." if row.burst else ""
+            found.append(
+                f"It ends when your {label(row.ended_by)} attack rolls a Triumph or a Success.{burst}"
+            )
+        return found
+
+    return says
+
+
 WORDS: dict[str, tuple[str, Says]] = {
+    "blocking": (
+        "Blocking",
+        _always(
+            "Some foes block instead of attacking. The fight shows which ones do this turn.",
+            "A foe that blocks doesn't attack you this turn, and it loses 1 [[hits|hit]] fewer from most "
+            "attacks. After that, its next move is a [[heavy|heavy attack]].",
+        ),
+    ),
+    "heavy": (
+        "Heavy attack",
+        lambda state, data: [
+            "A foe's stronger attack. The fight shows when a foe is about to make one.",
+            f"It does {_heavy(data)} times the damage of a plain attack.",
+        ],
+    ),
+    "shell": (
+        "Shell",
+        _always(
+            "Extra health on top of your HP. Attacks take from the shell first.",
+            "It lasts until it is used up or the fight ends. You can have one shell at a time.",
+        ),
+    ),
     "roll": (
         "Roll",
         _always(
@@ -262,7 +367,8 @@ WORDS: dict[str, tuple[str, Says]] = {
     "copper": (
         "Copper",
         lambda state, data: [
-            "The smallest coin. 10 copper make a large copper, and 100 make a silver.",
+            "The smallest coin. 10 copper make a large copper, and 10 large copper make a silver.",
+            "10 silver make a large silver, 10 large silver a gold, and 10 gold a large gold.",
         ],
     ),
     "job_level": (
@@ -299,12 +405,40 @@ WORDS: dict[str, tuple[str, Says]] = {
             "one of its skills. Many paths build something up during a fight.",
         ),
     ),
+    "level": (
+        "Level",
+        _always("You gain levels as you play. Each one makes your character stronger."),
+    ),
+    "standing": (
+        "Standing",
+        _always(
+            "A number for how much a god or a group likes you. It goes up when you do things they want and "
+            "someone sees it. It goes down when you act against them.",
+        ),
+    ),
+    "oath": (
+        "Oath",
+        _always(
+            "A promise you make to a god. The god gives you something for it, and you must follow one rule.",
+        ),
+    ),
+    "companion": (
+        "Companion",
+        _always("Someone who travels with you and fights beside you: a person or an animal."),
+    ),
+    "surprise": (
+        "Surprise attack",
+        _always("You attack before the foe knows you are there. The story decides when you can."),
+    ),
 }
 
 
 def words(data: GameData) -> dict[str, tuple[str, Says]]:
-    """Every word that has a meaning: the list above and each condition."""
-    return {**{c.id: (c.name.capitalize(), _condition(c)) for c in data.conditions}, **WORDS}
+    """Every word that has a meaning: the list above, each condition, count and ground."""
+    counts = {f"count_{i}": (row.name, _count(i)) for i, row in data.counts.items()}
+    grounds = {f"ground_{i}": (row.name, _ground(i)) for i, row in data.grounds.items()}
+    conditions = {c.id: (c.name.capitalize(), _condition(c)) for c in data.conditions}
+    return {**conditions, **counts, **grounds, **WORDS}
 
 
 def meanings(state: GameState, data: GameData, made: Sequence[Card]) -> dict[str, dict[str, Any]]:

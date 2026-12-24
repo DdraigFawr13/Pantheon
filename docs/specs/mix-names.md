@@ -1,8 +1,8 @@
 # Names for affinity mixes (MF6)
 
-- **Status:** Approved (owner, 2026-12-24: "Go with all you come up with as recommended and work on building it all through the next 8 hours"). The list is on form round `spec-approval-mix-names-1` (form inbox, HANDOFF "Pages") for vetoes and new names afterwards; nothing waits on it. Nothing is built yet. Decision: D-215.
+- **Status:** Approved (owner, 2026-12-24: "Go with all you come up with as recommended and work on building it all through the next 8 hours"). The list is on form round `spec-approval-mix-names-1` (form inbox, HANDOFF "Pages") for vetoes and new names afterwards; nothing waits on it. Built 2026-12-24 (MF6.S1). Decision: D-215.
 - **Asked** (owner, 2026-12-24): "I want there to be various names for different affinity mixes. Sort of like names for mana mixes in magic the gathering but like with real things like the verdant mage and shit".
-- **The names:** `docs/specs/mix-names/names.yaml`, checked by `python3 docs/specs/mix-names/check.py` (every pair covered, no name used twice, none already a name in the game or one of Magic's faction names, three words at most).
+- **The names:** `world/data/mixes.yaml`, checked by the loader and `tests/engine/test_mixes_d215.py` (every pair covered, no name used twice, none already a name in the game or one of Magic's faction names, three words at most).
 
 **Terms.** *Mix*: a character's awake affinities. *Strongest*: highest value first, ties in `affinities.yaml` order.
 

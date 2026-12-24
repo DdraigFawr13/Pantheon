@@ -6,6 +6,7 @@ Every Markdown file except README.md carries YAML frontmatter. Files are read-on
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -265,7 +266,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers",
+    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes",
 )
 
 
@@ -329,6 +330,23 @@ def _kit_problems(data: GameData, affinities: set[str]) -> list[str]:
             s = skills.get(skill_id)
             if s is None or (s.affinity, s.rarity, s.path, s.evolution, s.cut) != (name, "common", None, None, False):
                 problems.append(f"affinity_kits: {name} names {skill_id}, not a Common skill of {name}")
+    return problems
+
+
+def _mix_problems(data: GameData) -> list[str]:
+    """Every pair of affinities has a name, every affinity a word to add, and no name is used twice (D-215)."""
+    if data.mixes is None:
+        return []
+    order, mixes = data.affinities.all_named(), data.mixes
+    pairs = {(a, b): name for a, row in mixes.pairs.items() for b, name in row.items()}
+    every, trios = set(combinations(order, 2)), [three for three, _ in mixes.trios]
+    problems = [f"mixes: {a} and {b} have no name" for a, b in sorted(every - set(pairs))]
+    problems += [f"mixes: {a} and {b} are not two affinities in order" for a, b in sorted(set(pairs) - every)]
+    problems += [f"mixes: {', '.join(t)} are not three affinities in order" for t in sorted(set(trios) - set(combinations(order, 3)))]
+    problems += [f"mixes: {', '.join(t)} named twice" for t in sorted({t for t in trios if trios.count(t) > 1})]
+    problems += [f"mixes: {a} has no word to add, or is unknown" for a in sorted(set(order) ^ set(mixes.adds))]
+    named = [*pairs.values(), *(name for _, name in mixes.trios), *(f"{data.affinities.label(a)} Mage" for a in order)]
+    problems += [f"mixes: {n} names two mixes" for n in sorted({n for n in named if named.count(n) > 1})]
     return problems
 
 
@@ -491,6 +509,7 @@ def _rift_problems(data: GameData, items: set[str]) -> list[str]:
 
 MARTIAL = "martial"  # The affinity an own effect of a no-affinity skill names (D-112).
 _MARTIAL_FORMS = ("strike", "guard", "move")  # D-056 (1): skills with no affinity.
+_LONG_FORMS = ("bolt", "strike", "bind", "ward", "guard", "wall")
 
 
 def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
@@ -669,6 +688,29 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
                 problems.append(f"skill {skill.id}: unknown effect {effect_id}")
             elif found.affinity != (skill.affinity or MARTIAL):
                 problems.append(f"skill {skill.id}: effect {effect_id} is {found.affinity}, not its affinity")
+    return problems + _long_problems(data)
+
+
+def _long_problems(data: GameData) -> list[str]:
+    """A long version (MF5, D-210) sits on a skill that costs something and is used in a fight, each turn of
+    it does something, and what it names exists."""
+    problems, effects = [], {e.id: e for e in data.effects}
+    for skill in [s for s in data.skills if s.long is not None]:
+        assert skill.long is not None
+        if skill.pool is None or skill.form not in _LONG_FORMS:
+            problems.append(f"skill {skill.id}: a long version needs a cost and a form that attacks, holds or guards")
+        if skill.long.casting.hits or skill.long.casting.aimed or skill.long.lands.eases or skill.long.lands.aside:
+            problems.append(f"skill {skill.id}: hits come as it lands, and what meets a blow while it is cast")
+        for part in (skill.long.casting, skill.long.lands):
+            if not part.model_dump(exclude={"says", "turns"}, exclude_defaults=True):
+                problems.append(f"skill {skill.id}: a turn of its long version does nothing")
+            if part.ground is not None and part.ground not in data.grounds:
+                problems.append(f"skill {skill.id}: unknown ground {part.ground}")
+            if part.condition is not None and data.condition_of(part.condition) is None:
+                problems.append(f"skill {skill.id}: unknown condition {part.condition}")
+            found = effects.get(part.effect or "")
+            if part.effect is not None and (found is None or found.kind not in ("retaliate", "summon")):
+                problems.append(f"skill {skill.id}: {part.effect} is not a signature that stays on the character")
     return problems
 
 
@@ -1034,6 +1076,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     problems += _martial_problems(data, affinities)
     problems += _kit_problems(data, affinities)
+    problems += _mix_problems(data)
     problems += _basic_problems(data, affinities)
     problems += _beast_problems(data, affinities, classes)
     special = {"any_basic", "birth_rift"}
