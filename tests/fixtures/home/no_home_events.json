@@ -90,9 +90,9 @@
 "talent_offered",
 {
 "options": [
-"ready_hands",
-"lockpickers_ear",
-"paid_in_silver"
+"spell_in_hand",
+"sure_hands",
+"knows_someone"
 ],
 "draw": 2
 }
@@ -477,9 +477,9 @@
 "talent_offered",
 {
 "options": [
-"ready_hands",
-"lockpickers_ear",
-"paid_in_silver"
+"spell_in_hand",
+"sure_hands",
+"knows_someone"
 ],
 "draw": 2
 }

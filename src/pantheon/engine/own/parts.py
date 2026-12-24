@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from pantheon.engine import own_paths
+from pantheon.engine import own_paths, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Facts, Spend, starting_counts
@@ -419,6 +419,7 @@ def mend(sim: Simulation, amount: int, name: str, skill: bool = False) -> int:
     """The same for an amount of HP."""
     state = sim.state
     asked = amount if state.hp > 0 else 0
+    asked = talents.part_less(state, sim.rules.data, asked) if skill else asked
     healed = min(asked, state.mendable)
     if healed > 0:
         sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})

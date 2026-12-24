@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from pantheon.world.schemas import GameData
 from pantheon.world.yamlio import read_yaml
@@ -33,22 +33,30 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class Change(_Strict):
+class _Switched(_Strict):
+    on: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bare_on(cls, row: Any) -> Any:
+        """YAML reads a bare `on` as true, so the switch comes in under that key."""
+        return {("on" if k is True else k): v for k, v in row.items()} if isinstance(row, dict) else row
+
+
+class Change(_Switched):
     """A skill that keeps its id and gets other rules on the affinity rules. `to` is what is new in its row."""
 
     id: str
     to: _Row = Field(min_length=1)
-    on: bool = True
 
 
-class Swap(_Strict):
+class Swap(_Switched):
     """A skill or Talent no longer offered on the affinity rules, and what is offered in its place, if
     anything. Switched off, the old one is offered and the new one is not; who holds either keeps it."""
 
     old: str
     new: str | None = None
     why: str = Field(min_length=1)
-    on: bool = True
 
 
 class AdaptedFile(_Strict):

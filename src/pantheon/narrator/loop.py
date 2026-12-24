@@ -200,6 +200,10 @@ SCRIBE_TOOLS = (
     "come_to_light",
     "make_deal",
     "ask_truth",
+    "record_half_truth",
+    "win_the_room",
+    "call_contact",
+    "send_animal",
     "use_rare_skill",
     "suggest_actions",
 )

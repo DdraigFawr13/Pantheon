@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     arcs,
@@ -27,6 +28,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    limits,
     mixes,
     own,
     own_paths,
@@ -230,6 +232,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **(_weave_view(state, data) if data and affinity.on(state) else {}),
         "skills": state.usable_skills,
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
+        **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
@@ -498,6 +501,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)
+    lines += adapted_talents.lines(state, world.data)
     lines += legend_back.lines(state, world.data, turn)
     lines += rare_use.lines(state, world.data)
     lines += rare_finds.lines(state, world.data)

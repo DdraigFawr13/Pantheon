@@ -1,4 +1,5 @@
-"""Talents: what they need of a skill's rule (MF7.S5, D-216; docs/specs/pathfinder.md). None yet."""
+"""MF7.S5 (D-216; docs/specs/pathfinder.md) has Talents alone: their rules are in
+`engine/adapted_talents.py`, and no skill needs one of its own."""
 
 from __future__ import annotations
 
