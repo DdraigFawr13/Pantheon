@@ -103,6 +103,8 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `blow` | One foe's blow, in percent, after everything else: a half, none, a quarter more. |
 | `no_use`, `use` | A use outside a fight with no roll: `cast` with the purpose `use`. `no_use` returns `None` when it can be done. |
 | `rested` | The end of a full rest. |
+| `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
+| `bars` | Why a move can't be made this turn, with any skill or none (S6). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
@@ -236,13 +238,13 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Blizzard | Frost + Wind | Uncommon ward | For 3 turns every attack, yours too, misses 1 time in 4. A foe that misses can't attack on the turn after. |  | Ice Storm |  |
-| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 1 hit, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
+| Blizzard | Frost + Wind | Uncommon ward | For 3 turns each foe's attack misses you 1 time in 4, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. |  | Ice Storm |  |
+| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 2 hits, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
 | Shared Life | Life + Binding | Uncommon bolt | Tie yourself to a foe for 3 turns. Each turn in which you heal, it loses 1 hit. |  | Shield Other |  |
-| Carry a Voice | Wind + Song | Uncommon bolt | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
+| Carry a Voice | Wind + Song | Uncommon move | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Then you take your move as usual. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
 | Peace to the Dead | Light + Death | Uncommon bolt | 1 hit, and 1 more for each foe that has fallen in this fight, up to 2 more. The dead and spirits take 1 more. |  | Undeath to Death |  |
-| Wake the Stone | Stone + Life | Uncommon ward | A stone guard stands up and takes the next 2 attacks for you. If it still stands when the fight ends, you heal 10 % of full HP. Outside a fight, ask a statue one question. |  | Stone to Flesh |  |
-| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn, and no foe can guard on the next. You can't guard on the next turn either. |  | Whirlwind |  |
+| Wake the Stone | Stone + Life | Uncommon ward | A stone guardian stands up and takes the next attack that gets past your block. If it still stands when you win the fight, you heal 10 % of full HP. Outside a fight, ask a statue one question. | once a fight | Stone to Flesh |  |
+| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn. On the next, no foe can guard and their attacks do half damage; you can't guard on that turn either. |  | Whirlwind |  |
 | Pillar of Fire | Flame + Light | Uncommon bolt | 2 hits that no guard and no resistance can lower. |  | Flame Strike |  |
 | Hidden Order | Mind + Binding | Uncommon bolt | 1 hit, and an order the foe does not know it has: its next attack goes at another foe, or at itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose. |  | Suggestion |  |
 | Black Fire | Flame + Shadow | Uncommon bolt | The foe burns for 3 turns with a fire that gives no light. While it burns, its attacks miss you 1 time in 2. |  | Shadow Evocation |  |
