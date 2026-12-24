@@ -900,11 +900,10 @@ class People(_Strict):
 
 
 class ExtraAffinities(_Strict):
-    """How often a rite wakes more than two affinities, each one time in N (D-194)."""
+    """How often a rite wakes a third affinity, the most at a start, each one time in N (D-194, D-217)."""
 
-    more_one_in: int = Field(ge=1)  # The usual rite wakes three or four; a wild one always does.
-    four_one_in: int = Field(ge=1)  # It is four, not three.
-    rare_one_in: int = Field(ge=1)  # An extra affinity is a rare one.
+    more_one_in: int = Field(ge=1)  # The usual rite wakes three; a wild one always does, a twin one never.
+    rare_one_in: int = Field(ge=1)  # The third affinity is a rare one.
 
 
 class AffinityRite(_Strict):
@@ -912,6 +911,8 @@ class AffinityRite(_Strict):
 
     innate: tuple[int, int]
     second: tuple[int, int]
+    strong: tuple[int, int]  # Both affinities of a twin rite, and a later one that comes out strong (D-217).
+    strong_one_in: int = Field(ge=1)  # Each affinity after the first is a strong one.
     hidden_basic: tuple[int, int]
     hidden_rare: tuple[int, int]
     extra: ExtraAffinities
@@ -924,7 +925,8 @@ class FatedFloor(_Strict):
     tries: int = Field(ge=1)
     first: dict[int, int]  # By the first affinity's value.
     awake: dict[int, int]  # By how many wake.
-    rare_extras: dict[int, int]  # By how many of the extra ones are rare; a chosen second does not count.
+    strong: dict[int, int]  # By how many after the first are strong (D-217).
+    rare_extras: dict[int, int]  # By whether the third is rare; a chosen second does not count.
     rare_talents: dict[int, int]  # By how many Talents on offer are Rare.
 
 
@@ -932,6 +934,7 @@ class FatedRules(_Strict):
     """A fated start's odds, in place of the rite's own (MF3.S1, D-206)."""
 
     innate: tuple[int, int]
+    strong_one_in: int = Field(ge=1)
     extra: ExtraAffinities
     legend_one_in: int = Field(ge=1)  # The Talent offer holds a Legendary, counted after the floor (D-207).
     floor: FatedFloor
@@ -942,8 +945,9 @@ class FatedRules(_Strict):
         floor = self.floor
         rows = (
             (floor.first, range(low, high + 1)),
-            (floor.awake, range(2, 5)),
-            (floor.rare_extras, range(3)),
+            (floor.awake, range(2, 4)),
+            (floor.strong, range(3)),
+            (floor.rare_extras, range(2)),
             (floor.rare_talents, range(4)),
         )
         if any(not set(wanted) <= set(row) for row, wanted in rows):

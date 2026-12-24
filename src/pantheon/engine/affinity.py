@@ -7,7 +7,7 @@ Engine rules branch on `on(state)`; the ruleset is compared by name only here an
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Literal, cast
 
 from pantheon.engine import mixes, own_paths, talent_limits
 from pantheon.engine.state import GameState
@@ -15,6 +15,8 @@ from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
 
 AFFINITY = "affinity"
+Rite = Literal["usual", "wild", "twin"]  # A new character's rite: a wild one wakes three, all rolled (D-194);
+# a twin one wakes two, both strong, and never a third (D-217).
 
 
 def named(ruleset: str) -> bool:
@@ -45,26 +47,39 @@ def _one_in(sim: Simulation, sides: int) -> bool:
     return sim.rng.roll("world", sides) == 1
 
 
-def _extras(sim: Simulation, woke: tuple[str, ...], wild: bool) -> tuple[str, ...]:
-    """The affinities that wake beyond the usual two (D-194): none, or on a wild rite and now and then on the
-    usual one, one or two more, each a basic one or now and then a rare one."""
+def _extras(sim: Simulation, woke: tuple[str, ...], kind: Rite) -> tuple[str, ...]:
+    """The affinity that wakes beyond the usual two, a basic one or now and then a rare one (D-194): always on
+    a wild rite, now and then on the usual one, never on a twin one. No start has more than three (D-217)."""
     listed, rules = sim.rules.data.affinities, sim.rules.data.affinity_rules
     odds = rules.fated.extra if sim.state.fated else rules.rite.extra
-    if not wild and not _one_in(sim, odds.more_one_in):
+    if kind == "twin" or (kind == "usual" and not _one_in(sim, odds.more_one_in)):
         return ()
-    extras: tuple[str, ...] = ()
-    for _ in range(2 if _one_in(sim, odds.four_one_in) else 1):
-        kind = listed.rare if _one_in(sim, odds.rare_one_in) else listed.basic
-        extras += sim.rng.choose_distinct("world", tuple(a for a in kind if a not in (*woke, *extras)), 1)
-    return extras
+    pool = listed.rare if _one_in(sim, odds.rare_one_in) else listed.basic
+    return tuple(sim.rng.choose_distinct("world", tuple(a for a in pool if a not in woke), 1))
 
 
-def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = False) -> tuple[str, ...]:
+def is_strong(rules: AffinityRules, value: int) -> bool:
+    """Whether a value is a strong start (D-217): it opens Uncommon skills, skill rank 2 and two changes in a
+    weave, as rank 2 begins there."""
+    return value >= rules.rite.strong[0]
+
+
+def _strengthen(sim: Simulation, innate: str, others: tuple[str, ...], kind: Rite) -> dict[str, int]:
+    """New values for the affinities that come out strong (D-217): both of a twin rite's, and on the other
+    rites now and then one after the first."""
+    rules = sim.rules.data.affinity_rules
+    if kind == "twin":
+        return {a: _draw(sim, *rules.rite.strong) for a in (innate, *others)}
+    odds = rules.fated.strong_one_in if sim.state.fated else rules.rite.strong_one_in
+    return {a: _draw(sim, *rules.rite.strong) for a in others if _one_in(sim, odds)}
+
+
+def rite(sim: Simulation, innate: str, chosen: str | None = None, kind: Rite = "usual") -> tuple[str, ...]:
     """Roll a value for each of the 19 named affinities on the `world` stream, in `affinities.yaml` order:
     the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
-    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2). Any extra
-    ones wake last, each as faint as the second, over the tier's awake cap if need be (D-194). Returns
-    those extra ones."""
+    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2). A third
+    one wakes last, as faint as the second (D-194); then some come out strong (D-217). Returns the third, if
+    there is one."""
     data = sim.rules.data
     rules = data.affinity_rules
     basic, rare = data.affinities.basic, data.affinities.rare
@@ -82,8 +97,9 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = F
         else:
             span = rules.rite.hidden_rare
         values[a] = _draw(sim, *span)
-    extras = _extras(sim, (innate, second), wild)
+    extras = _extras(sim, (innate, second), kind)
     values |= {a: _draw(sim, *rules.rite.second) for a in extras}
+    values |= _strengthen(sim, innate, (second, *extras), kind)
     woke = (innate, second, *extras)
     shown = {a: values[a] for a in woke}
     sim.emit(
