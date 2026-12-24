@@ -59,6 +59,7 @@ class Simulation:
         self.events: list[EventRecord] = []
         self.deeds = own_copy(state.deeds)  # Tallied as events happen; saved by `titles.settle`.
         self.claims: dict[str, str | None] = {}  # Hidden titles this turn earned, each with its check id.
+        self.rare_claims: dict[str, str | None] = {}  # Epics whose deed this turn did (D-208), the same way.
         self.checks: dict[str, Outcome] = {}
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.

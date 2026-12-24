@@ -158,7 +158,7 @@ Approved 2026-12-24 (D-206; spec `docs/specs/fated-start.md`):
 
 Approved 2026-12-24 (D-208; spec `docs/specs/rare-abilities.md`): 19 Epic and 11 Legendary skills found in play.
 
-- S1 groundwork and the first two. S2 foes in a fight, S3 time and ground, S4 people and the world, side by side. S5 deeds, hunts and the balance report.
+- S1 groundwork and the first two. S2 foes in a fight, S3 time and ground, S4 people and the world, side by side. S5 deeds, hunts and the balance report. All five are built (2026-12-24).
 
 **Acceptance:** each slice's checks pass; no rare skill wins too much at its real limit; nothing favours a fated character.
 

@@ -107,4 +107,4 @@
 
 - S1 first, alone. S2, S3 and S4 side by side. S5 last.
 - **Shared by all:** `skills.yaml`, `schemas.py`, `state.py`, `tools.py`, `ledger_lines` in `ui/cli/app.py`, `version.py`, the play skill. S2 and S3 also share `combat.py`: keep calls there to a line or two. Whichever merges second brings in main and raises `RULES_VERSION` again.
-- A skill is live when its slice merges, so the owner can play before all are done. Until S5, Legendaries come from the same rift cores and elites, more rarely (Assumed).
+- A skill is live when its slice merges, so the owner can play before all are done. Since S5 a Legendary comes only from its hunt.

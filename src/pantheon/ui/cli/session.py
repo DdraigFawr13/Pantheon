@@ -42,6 +42,7 @@ from pantheon.engine import (
     past,
     rare,
     rare_field,
+    rare_finds,
     rare_foes,
     rare_story,
     rare_use,
@@ -1139,6 +1140,7 @@ class Session:
         vows.settle(run.sim)
         home.settle(run.sim)
         past.settle(run.sim)
+        rare_finds.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).

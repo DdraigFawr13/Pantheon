@@ -90,30 +90,29 @@ def fits(state: GameState, data: GameData, rarity: str) -> list[RareSkill]:
 
 
 def find(sim: Simulation, source: Literal["elite", "core", "small_core"]) -> None:
-    """A deed that may turn one up: `elite`, `core` or `small_core`. Nothing is rolled when nothing fits, or
-    while an earlier find still waits for the player's choice."""
+    """A moment that may turn an Epic up by luck: `elite`, `core` or `small_core`. Nothing is rolled when
+    nothing fits, or while an earlier find still waits for the player's choice. Deeds earn Epics too, and only
+    a hunt leads to a Legendary (`engine/rare_finds.py`)."""
     state, data = sim.state, sim.rules.data
     if data.rare_skills is None or state.rare_offer:
         return
-    options = {r: fits(state, data, r) for r in ("legendary", "epic")}
-    if not any(options.values()):
-        return
-    odds = data.rare_skills.finds[source]
-    roll = sim.rng.roll("rare", 100)
-    if roll <= odds.legendary and options["legendary"]:
-        offer(sim, options["legendary"], source)
-    elif odds.legendary < roll <= odds.legendary + odds.epic and options["epic"]:
-        offer(sim, options["epic"], source)
+    options = fits(state, data, "epic")
+    if options and sim.rng.roll("rare", 100) <= data.rare_skills.finds[source]:
+        offer(sim, options, source)
 
 
-def offer(sim: Simulation, options: list[RareSkill], source: str) -> None:
-    """Offer a choice of up to three of these."""
+def offer(sim: Simulation, options: list[RareSkill], source: str, sure: str = "") -> None:
+    """Offer a choice of up to three of these; the one called `sure` is always among them."""
     found = sim.rules.data.rare_skills
     assert found is not None
     if len(options) > found.offer:
-        picked = sim.rng.choose_distinct("rare", tuple(s.id for s in options), found.offer)
-        options = [s for s in options if s.id in picked]
-    sim.emit("rare_offered", {"skills": [s.id for s in options], "source": source})
+        others = tuple(s.id for s in options if s.id != sure)
+        picked = sim.rng.choose_distinct("rare", others, found.offer - bool(sure))
+        options = [s for s in options if s.id in (sure, *picked)]
+    sim.emit(
+        "rare_offered",
+        {"skills": [s.id for s in options], "source": source, **({"earned": sure} if sure else {})},
+    )
 
 
 def beaten(sim: Simulation) -> None:
