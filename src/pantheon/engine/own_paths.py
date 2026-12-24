@@ -99,8 +99,23 @@ def has_rule(data: GameData, skill: Skill) -> bool:
 def no_hit(data: GameData, skill: Skill | None) -> bool:
     """Whether an attack skill does no hit of its own, on its foe or a second one, and all it does is its rule
     (MF7: `no_hit: 1` on its `own` effect)."""
+    return _says(data, skill, "no_hit")
+
+
+def lets_strike(data: GameData, skill: Skill | None) -> bool:
+    """Whether a clean attack with it leaves its foe free to attack this turn (MF7: `lets_strike: 1`)."""
+    return _says(data, skill, "lets_strike")
+
+
+def needs_another(data: GameData, skill: Skill | None) -> bool:
+    """Whether its rule does nothing without what another skill leaves, such as a bleeding foe (MF7: `needs`
+    on its `own` effect)."""
+    return _says(data, skill, "needs")
+
+
+def _says(data: GameData, skill: Skill | None, param: str) -> bool:
     found = [data.effect_of(i) for i in skill.effects] if skill is not None else []
-    return any(e is not None and e.kind == "own" and e.params.get("no_hit") for e in found)
+    return any(e is not None and e.kind == "own" and e.params.get(param) for e in found)
 
 
 def ruled(state: GameState, data: GameData) -> list[Skill]:

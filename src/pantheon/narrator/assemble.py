@@ -503,6 +503,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += rare_finds.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
+    lines += [f"In effect, {row['name']}: {row['does']}" for row in own.lasting(state, world.data)]
     lines += vows.lines(state, world.data)
     if state.fight is None:
         lines += grudges.lines(state)

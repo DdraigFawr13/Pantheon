@@ -4,7 +4,7 @@
 slice: s2
 
 effects:
-  - {id: own_mf7_smoke_burst, affinity: flame, name: Smoke Burst, kind: own, params: {does: rule, no_hit: 1, exchanges: 2, says: "that foe stops burning, and every foe is blinded, this turn and the next"}, grows: {}}
+  - {id: own_mf7_smoke_burst, affinity: flame, name: Smoke Burst, kind: own, params: {does: rule, needs: burning, no_hit: 1, exchanges: 2, says: "that foe stops burning, and every foe is blinded, this turn and the next"}, grows: {}}
   - {id: own_mf7_slow_down, affinity: frost, name: Slow Down, kind: own, params: {does: rule, no_hit: 1, turns: 4, elite: 2, says: "for 4 turns that foe can't attack on the first and the third; an elite shakes it off after 2"}, grows: {}}
   - {id: own_mf7_snowball, affinity: frost, name: Snowball, kind: own, params: {does: rule, says: "that foe's attack this turn misses you"}, grows: {}}
   - {id: own_mf7_water_ball, affinity: tide, name: Water Ball, kind: own, params: {does: rule, no_hit: 1, turns: 3, says: "on each of the next 3 turns one foe can't attack, never the same one twice in a row"}, grows: {}}

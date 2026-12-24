@@ -77,7 +77,7 @@ def text_of(skill: str, sim: Simulation) -> str:
 
 def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand() -> None:
     state = somebody()
-    for card in EVERY.values():
+    for card in CARDS.values():
         check_text(card, state)
     left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in EVERY}
     assert all(left.values())
@@ -314,7 +314,7 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
         text = cards.as_text(card)
         assert not (found := BANNED.search(text)), (skill, found, text)
         glossary.meanings(sim.state, DATA, [card])
-        if move == "attack":
+        if move == "attack" and "rolls" in card:  # Final Mercy never rolls: its own test plays it.
             said = results(card)["Success"]
             use(sim, skill, Outcome.SUCCESS)
             at_once = (None, "chain", "carry", "tie")  # The turn's end is not the attack.

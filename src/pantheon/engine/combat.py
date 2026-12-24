@@ -990,6 +990,7 @@ def _attack_move(
     words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
     words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
     every = act == "open" or rare_foes.in_step(sim.state)  # Take the Hit, Lead the Dance.
+    every = every or own_paths.lets_strike(sim.rules.data, skill)  # Boil the Blood (MF7).
     if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
         acting = [f for f in acting if f.id != target]
     words.append(talent_moves.raise_shade(sim, skill, dropped))
@@ -1144,6 +1145,9 @@ def resolve_exchange(
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
         hitters = [f for f in hitters if not f.far]  # One just pushed far off strikes at nothing.
+    if move == "item" and not state.fight.extra_move and (said_item := own.hands_over(sim)) is not None:
+        sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
+        return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
