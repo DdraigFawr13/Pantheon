@@ -824,12 +824,14 @@ def _attack(
         effects.story_line(sim, skill, acts)
     if outcome in CLEAN:  # What each affinity's own path makes of it, a plain attack too (MP3).
         up, before = len(state.fight.standing), len(sim.events)
-        blow = own.Blow(foe, skill, hits, acts, seen, spends)
+        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome)
         words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)
         said, felled = ground.after_hit(sim, foe, skill, hits, acts, seen)  # MP2.S12.
         words, dropped = [*words, *said], dropped + felled
+    if hits and not foe.hits_left and skill is not None:  # On any result (MF7).
+        words += own.brought_down(sim, skill, foe)
     if outcome in CLEAN and knot is not None:
         aside = (effects.BODY, own.SOURCE, ground.SOURCE)
         taking = [p["foe"] for t, p in sim.events[begun:] if t == "foe_hit" and p.get("source") not in aside]

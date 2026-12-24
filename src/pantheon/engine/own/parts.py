@@ -32,6 +32,7 @@ class Blow:
     acts: list[Active]
     seen: Facts  # The foe just before it.
     spends: list[Spend]
+    outcome: Outcome = Outcome.SUCCESS
 
     @property
     def felled(self) -> bool:
@@ -177,6 +178,10 @@ class Path:
         """A clean attack has landed, a plain one too, also one that did nothing (`blow.hits` 0)."""
         return []
 
+    def brought_down(self, sim: Simulation, row: OwnThing, foe: Foe) -> list[str]:
+        """A skill's rule: an attack with that skill, clean or not, took this foe's last hit."""
+        return []
+
     def after_cast(
         self,
         sim: Simulation,
@@ -255,6 +260,10 @@ class Path:
     def use(self, sim: Simulation, row: OwnThing, target: str) -> str:
         """It is used outside a fight, with no roll. `target` is what the player said. Returns the words."""
         return ""
+
+    def keeps_off(self, row: OwnThing, hazard: str) -> bool:
+        """Whether this hazard outside a fight never hurts who holds the skill (MF7)."""
+        return False
 
     def rested(self, sim: Simulation, row: OwnThing) -> None:
         """A full rest is over."""

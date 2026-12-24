@@ -709,16 +709,22 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
 
 def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     """The card of a skill as this character would use it; None for one that waits for its own (S3)."""
-    from pantheon.ui.cli.adapted_cards_s6 import WRITTEN  # Those cards are built with what is here.
-
-    skill = skill_data(state, data, skill_id)
-    if skill is None or (skill.id not in WRITTEN and by_hand(state, data, skill)):
+    skill, by_id = skill_data(state, data, skill_id), written()
+    if skill is None or (skill.id not in by_id and by_hand(state, data, skill)):
         return None
     use = in_use(state, data, skill)
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
     plain_card = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
-    made = WRITTEN.get(skill.id, plain_card)(use)
+    made = by_id.get(skill.id, plain_card)(use)
     return {**made, "does": [*made["does"], *long_lines(skill)]}
+
+
+def written() -> dict[str, Callable[[Use], Card]]:
+    """The cards written by hand, one module for each slice (MF7). A class character's skill of the same name
+    has no rule of its own, so `skill_card` asks for one only on the affinity rules."""
+    from pantheon.ui.cli import adapted_cards_s4, adapted_cards_s6  # They are built with what is here.
+
+    return {**adapted_cards_s4.WRITTEN, **adapted_cards_s6.WRITTEN}
 
 
 def long_lines(skill: Skill) -> list[str]:
