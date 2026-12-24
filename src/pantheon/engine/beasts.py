@@ -37,7 +37,7 @@ def _tricks(data: GameData) -> dict[str, Trick]:
 
 def entitled(state: GameState, data: GameData) -> bool:
     """A Wildkin or a class that evolved from it, an Oath's `companion` gift, a `beast_bond` Talent (D-207),
-    or on the affinity rules a high enough Beast value."""
+    or on the affinity rules a high enough Beast value or the skill that calls one (D-218)."""
     if data.companions is None or data.companions.beast is None:
         return False
     rules, cls = data.companions.beast, data.class_of(state.class_id)
@@ -47,7 +47,10 @@ def entitled(state: GameState, data: GameData) -> bool:
         return True
     if legend_people.beast_way(state, data) is not None:
         return True
-    return affinity.on(state) and state.affinity_values.get(rules.affinity, 0) >= rules.affinity_value
+    calls = rules.skill in state.skills
+    return affinity.on(state) and (
+        calls or state.affinity_values.get(rules.affinity, 0) >= rules.affinity_value
+    )
 
 
 def _too_soon(state: GameState, data: GameData) -> bool:

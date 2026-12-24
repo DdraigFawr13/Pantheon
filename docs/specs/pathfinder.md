@@ -116,7 +116,9 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `lets_strike: 1` in the effect's `params` | An attack that never stops its target's blow this turn, whatever the roll. |
 | `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
 | `bars` | Why a move can't be made this turn, with any skill or none (S6). |
-| `bars_skill` | Why a skill, whichever it is, can't be used now: no strikes while the weapon is in the air (S7). |
+| `bars_skill` | Why a skill, whichever it is, can't be used now, in a fight or out of it: no strikes while the weapon is in the air (S7). |
+| `quick`, or `quick: 1` in the effect's `params` | The skill leaves the turn's move, whatever the roll (D-218). |
+| `short_rest`, `short_rested` | More back from the next short rest, and the end of one (D-218). |
 | `brought_down` | An attack with the skill, clean or not, took a foe's last hit (S4). |
 | `keeps_off` | A hazard outside fights that never hurts the holder (S4). |
 | `asks` | A choice the player makes once the roll is clean: "one", "every". The turn waits for it (`engine/answers.py`), and `chosen(state, <skill>)` reads it in the other hooks (S8). |

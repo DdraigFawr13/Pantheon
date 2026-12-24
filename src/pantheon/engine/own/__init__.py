@@ -44,6 +44,7 @@ from pantheon.engine.own import (
     life,
     light,
     mind,
+    promises,
     shadow,
     song,
     space,
@@ -126,6 +127,7 @@ joined.RULES.update(adapted_s8.RULES)
 joined.RULES.update(adapted_s9.RULES)
 joined.RULES.update(adapted_s11.RULES)
 joined.RULES.update(adapted_s12.RULES)
+joined.RULES.update(promises.RULES)  # D-218.
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
@@ -223,7 +225,7 @@ def check(
     barred = next((why for p, row in _paths(state, data) if (why := p.bars(state, row, move))), None)
     ordered = orders(state, data)
     if barred is None and skill is not None:
-        barred = next((w for p, row in _paths(state, data) if (w := p.bars_skill(state, row, skill))), None)
+        barred = forbidden(state, data, skill)
     if barred is not None:
         raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
@@ -281,6 +283,11 @@ def led_astray(sim: Simulation, target: str | None) -> str | None:
         if (to := p.leads_astray(sim, row, target)) is not None:
             return to
     return target
+
+
+def forbidden(state: GameState, data: GameData, skill: Skill) -> str | None:
+    """Why no skill of this kind can be used now, in a fight or outside one (`Path.bars_skill`, D-218)."""
+    return next((why for p, row in _paths(state, data) if (why := p.bars_skill(state, row, skill))), None)
 
 
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -347,6 +354,11 @@ def hands_over(sim: Simulation) -> str | None:
         if (said := p.hands_over(sim, row)) is not None:
             return said
     return None
+
+
+def quick(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Whether a skill's own rule leaves the turn's move after it (D-218)."""
+    return any(p.quick(row, skill) for p, row in _paths(state, data))
 
 
 def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> bool:
@@ -664,6 +676,20 @@ def lasting(state: GameState, data: GameData) -> list[dict[str, str]]:
         for p, row in joined.rules(state, data)
         if (said := p.lasts(state, row))
     ]
+
+
+def short_rest(state: GameState, data: GameData) -> dict[str, int]:
+    """What the skills held add to a short rest taken now, in percent points by pool (D-218)."""
+    found = {"hp": 0, "mana": 0, "stamina": 0}
+    for p, row in _paths(state, data):
+        for pool, more in p.short_rest(state, row).items():
+            found[pool] += more
+    return found
+
+
+def short_rested(sim: Simulation) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.short_rested(sim, row)
 
 
 def rested(sim: Simulation) -> None:
