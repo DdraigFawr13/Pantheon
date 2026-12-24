@@ -31,7 +31,7 @@ class CharacterChoices(BaseModel):
     unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
     ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
     second_affinity: str | None = None  # On that ruleset, a rare one the player chose to wake (MP.S2, D-180).
-    rite: Literal["usual", "wild"] = "usual"  # On that ruleset: a wild one wakes 3 or 4, all rolled (D-194).
+    rite: affinity.Rite = "usual"  # On that ruleset: wild or twin instead (D-194, D-217).
     fate: Literal["ordinary", "fated"] = "ordinary"  # On that ruleset: better odds, with a floor (D-206).
 
 
@@ -66,8 +66,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         offered = ", ".join(data.affinity_rules.choosable_second)
         raise Rejected(f"the second affinity is rolled, or one of: {offered}")
     wild = choices.rite == "wild"
-    if wild and not on_affinity:
-        raise Rejected("a wild rite is held only on the affinity ruleset")
+    if choices.rite != "usual" and not on_affinity:
+        raise Rejected(f"a {choices.rite} rite is held only on the affinity ruleset")
     fated = choices.fate == "fated"
     if fated and not on_affinity:
         raise Rejected("a fated start is only for the affinity ruleset")
@@ -123,9 +123,9 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
     if fated:
-        fate.start(sim, lambda s: _hold_rite(s, innate, second, wild))
+        fate.start(sim, lambda s: _hold_rite(s, innate, second, choices.rite))
     elif on_affinity:
-        _hold_rite(sim, innate, second, wild)
+        _hold_rite(sim, innate, second, choices.rite)
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
         item = data.item_of(item_id)
@@ -152,10 +152,10 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         talents.ensure_talent_offer(sim)  # The Talent is the first pick, before class (D-080 (17)).
 
 
-def _hold_rite(sim: Simulation, innate: str, second: str | None, wild: bool) -> tuple[str, ...]:
+def _hold_rite(sim: Simulation, innate: str, second: str | None, kind: affinity.Rite) -> tuple[str, ...]:
     """The rite, then one Common pick for each awake affinity (MA.S1), and nothing more: towns teach the rest
     (D-214). Returns the rite's extra affinities."""
-    extras = affinity.rite(sim, innate, second, wild)
+    extras = affinity.rite(sim, innate, second, kind)
     for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
         offer_taught_skill(sim, element)
         sim.emit("style_offered", {"affinity": first_offer_key(element)})

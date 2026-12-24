@@ -514,6 +514,28 @@ class Backlash(_Strict):
         return next((r for r in self.rows if r.low <= over <= r.high), None)
 
 
+class LongPart(_Strict):
+    """One turn of a long version (MF5, D-210): what it does, in data, and `says`, the same in plain words."""
+
+    says: str
+    hits: int = Field(default=0, ge=0)  # On every foe within reach. Only as it lands.
+    aimed: int = Field(default=0, ge=0)  # More hits on the foe it is aimed at. Only as it lands.
+    condition: str | None = None  # On every foe within reach, for `turns`, this one counted.
+    turns: int = Field(default=1, ge=1)
+    ground: str | None = None  # The ground it lays.
+    blown: int = Field(default=0, ge=0)  # Turns every foe is far off, this one counted.
+    effect: str | None = None  # A signature it puts on the character.
+    eases: int = Field(default=0, ge=0, le=100)  # The percent it stops of every blow. Only while casting.
+    aside: int = Field(default=0, ge=0)  # Blows it turns aside. Only while casting.
+
+
+class Long(_Strict):
+    """A skill's long version: cast over two turns, once a fight, at the short one's cost."""
+
+    casting: LongPart
+    lands: LongPart
+
+
 class Skill(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -536,6 +558,7 @@ class Skill(_Strict):
     joins: str | None = None  # The second affinity of a joined skill, which needs and counts as both (MP3, D-199).
     leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
     limit: Literal["fight", "foe", "day", "week"] | None = None  # Used once in each: `engine/limits.py` (D-216).
+    long: Long | None = None  # What it does when cast over two turns instead of now (MF5, D-210).
 
     @property
     def affinities(self) -> tuple[str, ...]:
@@ -877,11 +900,10 @@ class People(_Strict):
 
 
 class ExtraAffinities(_Strict):
-    """How often a rite wakes more than two affinities, each one time in N (D-194)."""
+    """How often a rite wakes a third affinity, the most at a start, each one time in N (D-194, D-217)."""
 
-    more_one_in: int = Field(ge=1)  # The usual rite wakes three or four; a wild one always does.
-    four_one_in: int = Field(ge=1)  # It is four, not three.
-    rare_one_in: int = Field(ge=1)  # An extra affinity is a rare one.
+    more_one_in: int = Field(ge=1)  # The usual rite wakes three; a wild one always does, a twin one never.
+    rare_one_in: int = Field(ge=1)  # The third affinity is a rare one.
 
 
 class AffinityRite(_Strict):
@@ -889,6 +911,8 @@ class AffinityRite(_Strict):
 
     innate: tuple[int, int]
     second: tuple[int, int]
+    strong: tuple[int, int]  # Both affinities of a twin rite, and a later one that comes out strong (D-217).
+    strong_one_in: int = Field(ge=1)  # Each affinity after the first is a strong one.
     hidden_basic: tuple[int, int]
     hidden_rare: tuple[int, int]
     extra: ExtraAffinities
@@ -901,7 +925,8 @@ class FatedFloor(_Strict):
     tries: int = Field(ge=1)
     first: dict[int, int]  # By the first affinity's value.
     awake: dict[int, int]  # By how many wake.
-    rare_extras: dict[int, int]  # By how many of the extra ones are rare; a chosen second does not count.
+    strong: dict[int, int]  # By how many after the first are strong (D-217).
+    rare_extras: dict[int, int]  # By whether the third is rare; a chosen second does not count.
     rare_talents: dict[int, int]  # By how many Talents on offer are Rare.
 
 
@@ -909,6 +934,7 @@ class FatedRules(_Strict):
     """A fated start's odds, in place of the rite's own (MF3.S1, D-206)."""
 
     innate: tuple[int, int]
+    strong_one_in: int = Field(ge=1)
     extra: ExtraAffinities
     legend_one_in: int = Field(ge=1)  # The Talent offer holds a Legendary, counted after the floor (D-207).
     floor: FatedFloor
@@ -919,8 +945,9 @@ class FatedRules(_Strict):
         floor = self.floor
         rows = (
             (floor.first, range(low, high + 1)),
-            (floor.awake, range(2, 5)),
-            (floor.rare_extras, range(3)),
+            (floor.awake, range(2, 4)),
+            (floor.strong, range(3)),
+            (floor.rare_extras, range(2)),
             (floor.rare_talents, range(4)),
         )
         if any(not set(wanted) <= set(row) for row, wanted in rows):

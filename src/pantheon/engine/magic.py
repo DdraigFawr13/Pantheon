@@ -308,13 +308,14 @@ def apply_condition(
     second: bool = False,
     tied: bool = False,
     back: bool = False,
+    exact: bool = False,
 ) -> str | None:
     """Put a condition on a foe, or record that it shook it off. Returns the words for the summary.
 
     `tag` is a signature's short words (`engine/effects.py`); the Ledger shows it instead of the plain line.
     `second` is Two Rivers' other mark, which lands once a fight (D-197). `tied` came through a tie from a
     foe that has it, for the same span, so nothing lengthens it again (MP2.S8). `back` is what a foe that
-    was away returns with; its tag names the foe.
+    was away returns with; its tag names the foe. `exact` keeps the span as given, whatever lengthens one.
 
     A foe whose hold ended last exchange cannot be held this one (no stun-lock, third-pass rules), and a
     foe sent away counts as held (MP2.S9).
@@ -329,7 +330,7 @@ def apply_condition(
     if ground is not None and ground.bars == condition:  # Nothing burns on wet ground (MP2.S12).
         sim.emit("condition_resisted", {**where, "ground": ground.name})
         return f"{ground.name} keeps {foe.name} from {condition}."
-    if talents.kind(sim.state, sim.rules.data) == "lingering" and not tied:
+    if talents.kind(sim.state, sim.rules.data) == "lingering" and not (tied or exact):
         exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
     more |= {**({"tied": True} if tied else {}), **({"back": True} if back else {})}

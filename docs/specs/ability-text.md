@@ -96,9 +96,11 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 
 - a new effect kind, or a new parameter that changes what a kind does: a sentence in `skill_cards.LINES`, filled from `params`, that says who, what, when and how much, and a played check in the test;
 - a new condition, count or ground: its data row, which already writes its popup; a new game word: a row in `glossary.WORDS`;
-- a new form: a card function beside `_attack_card` and `_block_card`;
+- a new form: a card function beside `attack_card` and `block_card`;
 - a move that takes more than one turn (D-210): a bullet for each turn in the card, and `foretell` for the first turn;
 - a rule that lives only in `fx`, or an `own` or `story` effect: no card is forced. `own`, `story`, Sense and Shape are left out by themselves; add any other id to `WAITS`, and S3 writes it by hand.
+
+A card by hand for a slice's own rules (MF7.S6, first used there): a function from `Use` to a card in that slice's module, listed in its `WRITTEN` (`ui/cli/adapted_cards_s6.py`), which `skill_card` looks in first. `attack_card` and `block_card` take the rule's own lines and keep the rest from data.
 
 **Left for S3 (349):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
 

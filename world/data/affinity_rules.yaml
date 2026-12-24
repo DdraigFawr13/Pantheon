@@ -5,20 +5,23 @@ rarity_gate: {common: 10, uncommon: 25, rare: 50}   # Epic and above: not learna
 awake_at: 10
 awake_cap: {base: 2, per_tier: 1}     # tier + 2: 3 at Tier 1
 value_cap_by_tier: [49, 74, 99, 100]  # index = tier - 1; tier 4 and above 100 (rank cap tier + 1, as today)
-rite: {innate: [18, 30], second: [10, 17], hidden_basic: [0, 9], hidden_rare: [0, 4],
-       extra: {more_one_in: 4, four_one_in: 4, rare_one_in: 10}}   # one time in N (D-194): more than two wake;
-                                      # then four and not three; and each extra one is rare
+rite: {innate: [18, 30], second: [10, 17], strong: [25, 30], hidden_basic: [0, 9], hidden_rare: [0, 4],
+       strong_one_in: 5,              # one time in N each affinity after the first is a strong one (D-217)
+       extra: {more_one_in: 4, rare_one_in: 10}}   # one time in N a third wakes, the most there is at a
+                                      # start (D-217), and it is a rare one (D-194)
 fated:                                # a fated start's own odds (MF3.S1, D-206); the rest of `rite` stands
   innate: [24, 30]
-  extra: {more_one_in: 2, four_one_in: 4, rare_one_in: 4}
+  strong_one_in: 3
+  extra: {more_one_in: 2, rare_one_in: 4}
   legend_one_in: 4                    # the Talent offer holds a Legendary, counted after the floor (D-207)
   floor:                              # points, one row each; under `least` the affinities and Talents roll again
-    least: 232                        # 24 % of ordinary starts reach it
+    least: 288                        # 25 % of ordinary starts reach it
     tries: 20                         # at most; then the best of them stands
-    first: {18: 4, 19: 11, 20: 19, 21: 26, 22: 34, 23: 42, 24: 50, 25: 57, 26: 65, 27: 72, 28: 80, 29: 88, 30: 96}
-    awake: {2: 37, 3: 84, 4: 97}
-    rare_extras: {0: 49, 1: 99, 2: 100}
-    rare_talents: {0: 20, 1: 65, 2: 95, 3: 100}
+    first: {18: 3, 19: 9, 20: 14, 21: 20, 22: 26, 23: 32, 24: 38, 25: 45, 26: 54, 27: 63, 28: 72, 29: 83, 30: 94}   # the strongest
+    awake: {2: 37, 3: 87}
+    strong: {0: 44, 1: 94, 2: 100}      # how many more start at 25 or above (D-217)
+    rare_extras: {0: 49, 1: 99}
+    rare_talents: {0: 20, 1: 64, 2: 94, 3: 100}
 aptitude_percent_per_start_point: 2   # growth x (1 + start x 2 %): start 30 gives x1.6, start 5 x1.1
 growth: {tenths_per_clean_use: 10, daily_cap_tenths: 30}
 shard_points: 10

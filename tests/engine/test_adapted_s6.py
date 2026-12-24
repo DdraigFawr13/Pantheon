@@ -1,6 +1,7 @@
 """MF7.S6 (D-216, docs/specs/pathfinder.md): the first ten joined skills of the second batch, each played for
 each result."""
 
+import re
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from pantheon.engine.effects import facts
 from pantheon.engine.magic import CLEAN, apply_condition, guarding
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.timeline import Simulation
+from pantheon.ui.cli import cards, skill_cards
 from pantheon.world import adapted
 from tests.engine.own.test_joined_skills import healed, marks, share, wound
 from tests.engine.own.test_shadow import TWO, the
@@ -19,6 +21,7 @@ from tests.engine.test_magic import DATA, HOUND, force, move, of
 from tests.engine.test_own import attack, awake, facing, struck
 from tests.engine.test_play_types_outside import do, no, rest
 from tests.test_effects import BRUTE, armed
+from tests.test_rules_cards import check_text, somebody
 from tests.world.test_data import WORLD
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
@@ -123,6 +126,40 @@ def test_four_do_no_hit_of_their_own(force: Any, skill: str) -> None:
     force(Outcome.TRIUMPH)
     done = use(sim, skill)
     assert all(h["source"] == "burning" for h in of(done["events"], "foe_hit"))
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_each_card_reads_plainly_and_matches_the_engine(force: Any, skill: str) -> None:
+    """What the card says each result does to the foe chosen and the others, played on foes that attack."""
+    made = skill_cards.skill_card(somebody(), DATA, skill)
+    assert made is not None
+    check_text(made, somebody())
+    if SKILLS[skill].form != "bolt":
+        return
+    words = cards.as_text(made)
+    first = re.search(r"The foe you choose loses (\d) hits?\.", words)
+    base, others = int(first[1]) if first else 0, "One other foe loses 1 hit." in words
+    for outcome, plus, cost in (
+        (HIT, 0, 0),
+        (Outcome.TRIUMPH, 1, 0),
+        (Outcome.SUCCESS_AT_COST, 0, 1),
+        (MISS, 0, 0),
+    ):
+        force(outcome)
+        sim = facing(skill, foes=THREE)
+        done = [h for h in of(use(sim, skill)["events"], "foe_hit") if h.get("source") != "burning"]
+        on = sum(h["hits"] for h in done if h["foe"] == "f1")
+        assert on == ((base + plus if outcome in CLEAN else cost) if base else 0), outcome
+        assert sum(h["hits"] for h in done if h["foe"] != "f1") == int(others and outcome in CLEAN), outcome
+
+
+def test_peace_to_the_dead_is_blocked_whole_but_for_a_triumph(force: Any) -> None:
+    for outcome, hits in ((HIT, 0), (Outcome.TRIUMPH, 3)):
+        sim = facing("peace_to_the_dead", foes=(BRUTE, HOUND, HOUND))
+        the(sim).foes[1].hits_left = 0
+        the(sim).foes[2].hits_left = 0
+        force(outcome)
+        assert (struck(use(sim, "peace_to_the_dead", intent="guard")) > 0) == (hits > 0)
 
 
 # Blizzard ---------------------------------------------------------------------------------------------------

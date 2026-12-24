@@ -290,7 +290,7 @@ def opening(sim: Simulation, frozen: Sequence[Foe]) -> None:
 
 def _doing(data: GameData, foe: Foe) -> int:
     """What a foe does this turn, as a number from 1; 0 for one that does nothing."""
-    if not foe.hits_left or foe.away or foe.far or foe.walled or foe.conditions.get(HELD, 0):
+    if not foe.hits_left or foe.away or foe.far or foe.walled or foe.blown or foe.conditions.get(HELD, 0):
         return 0
     return 1 + next(n for n, i in enumerate(data.combat.intents) if i.id == foe.intent)
 

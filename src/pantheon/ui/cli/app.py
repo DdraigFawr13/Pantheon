@@ -11,7 +11,7 @@ import sys
 from collections.abc import Callable
 from functools import cache, partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rich.console import Console
 from rich.markdown import Markdown
@@ -24,6 +24,7 @@ from pantheon.engine import (
     affinity,
     ally_parts,
     beasts,
+    casting,
     companion,
     home,
     lasting,
@@ -224,38 +225,56 @@ AFFINITY_NOTE = (
 )
 
 
-# The two rites of the affinity rules, as both creation forms show them (D-194).
+# The rites of the affinity rules, as both creation forms show them (D-194, D-217). The numbers are the
+# table's (`affinity_rules.yaml`); a test holds them to it.
 RITES = (
     (
         "usual",
         "The usual rite",
-        "Two affinities wake: one strong, one faint. About 1 time in 4 more than two wake: usually three, "
-        "now and then four.",
+        "Two affinities wake. 1 time in 4 a third one wakes too. Your first starts at 18 to 30. Each other "
+        "one starts at 10 to 17, but 1 time in 5 it is strong and starts at 25 to 30.",
     ),
     (
         "wild",
         "A wild rite",
-        "The dice pick them all, the strong one from your people's list. At least three wake, now and then "
-        "four.",
+        "Three affinities wake and the dice pick all three, the first from your people's list. Your first "
+        "starts at 18 to 30. Each other one starts at 10 to 17, but 1 time in 5 it is strong and starts at "
+        "25 to 30.",
     ),
+    (
+        "twin",
+        "A twin rite",
+        "Two affinities wake and both are strong: each starts at 25 to 30. A third one never wakes at the "
+        "start.",
+    ),
+)
+RITES_HINT = (
+    "An affinity at 25 or more is strong: it can learn Uncommon skills, not only Common ones. You pick one "
+    "skill for each affinity that wakes. Nobody starts with more than three."
 )
 
 
-# A fated start, as both creation forms show it (MF3.S1, D-206), and the usual rite's line for the fated.
+# A fated start, as both creation forms show it (MF3.S1, D-206), and the rites' lines for the fated, with the
+# odds as they come out after the floor (D-217).
 FATES = (
-    ("ordinary", "Ordinary", "The dice fall as they fall."),
+    ("ordinary", "Ordinary", "The usual odds."),
     (
         "fated",
         "Fated",
-        "The dice lean your way: a stronger first affinity, more chance of a third or a rare one, and at "
-        "least one Rare Talent to pick from. Luckier than most, never beyond what the dice could give "
-        "anyone.",
+        "Better odds for this new character: your first affinity starts higher, and a third affinity, a "
+        "rare one or a second strong one is more likely. At least one of the Talents you can "
+        "pick is Rare. Nothing after the start gets easier.",
     ),
 )
-FATED_USUAL = (
-    "Two affinities wake: one strong, one faint. For the fated, about 3 times in 4 more than two wake: "
-    "usually three, now and then four."
+_FATED_VALUES = (
+    "Your first starts at 24 to 30. Each other one starts at 10 to 17, but about 2 times in 5 it is strong "
+    "and starts at 25 to 30."
 )
+FATED_RITES = {
+    "usual": f"Two affinities wake. About 2 times in 3 a third one wakes too. {_FATED_VALUES}",
+    "wild": "Three affinities wake and the dice pick all three, the first from your people's list. "
+    + _FATED_VALUES.replace("2 times in 5", "1 time in 3"),
+}
 
 
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
@@ -299,9 +318,9 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     second, rite, fate = "", "usual", "ordinary"
     if road == "affinity":
         fate = _pick(ask, console, "Your fate", [(id_, f"{name}. {text}") for id_, name, text in FATES])
-        texts = {id_: text for id_, _, text in RITES} | ({"usual": FATED_USUAL} if fate == "fated" else {})
+        texts = {id_: text for id_, _, text in RITES} | (FATED_RITES if fate == "fated" else {})
         rite = _pick(ask, console, "The rite", [(id_, f"{name}. {texts[id_]}") for id_, name, _ in RITES])
-    if road == "affinity" and rite == "usual":
+    if road == "affinity" and rite != "wild":
         rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
         second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
     create_character(
@@ -319,7 +338,7 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             unwritten=road == "unwritten",
             ruleset="affinity" if road == "affinity" else "classes",
             second_affinity=second or None,
-            rite="wild" if rite == "wild" else "usual",
+            rite=cast(affinity.Rite, rite),
             fate="fated" if fate == "fated" else "ordinary",
         ),
     )
@@ -1384,6 +1403,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 | "body_changed"
                 | "ground_changed"
                 | "meal_eaten"
+                | "casting_begun"
+                | "casting_held"
+                | "casting_turned"
+                | "casting_ended"
             ):
                 lines.append(p["tag"])
             case "self_effect_ended" if p.get("stance") or p.get("landed"):  # "The Bear leaves you" (MP.S2).
@@ -1666,7 +1689,12 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
     data = world.data
-    if on_you := own.chips(state, data) + rare_foes.chips(state) + rare_field.chips(state, data):
+    if (
+        on_you := casting.chips(state)
+        + own.chips(state, data)
+        + rare_foes.chips(state)
+        + rare_field.chips(state, data)
+    ):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:
