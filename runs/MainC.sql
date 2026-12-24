@@ -40,6 +40,9 @@ INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',33,1,'rival_introd
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',34,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Cantor", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "tideward"}');
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',36,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "lick_the_wound"}');
+INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',37,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "radiant_edge"}');
+INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',38,1,'npc_introduced','{"disposition": "neutral", "id": "edric_pell", "name": "Edric Pell", "region": "ford_reaches", "role": "Tallyhouse Registrar", "tier": 3, "turn": 1}');
+INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',39,1,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Climb Pell''s rope out of the rising water", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "the water is rising and the slabs may shift", "label": "Wade to the lost oil crates before they sink", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Answer Sorrel''s boast", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Pell what the Ledger''s three lines mean", "leads_to": null, "tag": null, "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -79,5 +82,20 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
+INSERT INTO "turn" VALUES('629354eba44c40f2a4022bbb5851f295',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','The first crack sounded like a ferry rope parting. Ddraig had a crate of lamp oil on his shoulder at the lip of the Sunken Stair when the top steps tipped inward, and the crew below him shouted all at once.
+
+He dropped the crate and grabbed for the hand rail. It came away in his fist. Then the stone under his boots went, and he fell with it, into cold air and roaring grit, down past the first landing and the second, until black water took him and the dark closed over.
+
+He came up coughing in a pocket of fallen slabs. River water ran down the broken steps around his knees. Somewhere above, a lantern swung.
+
+Then a page opened behind his eyes. It was ruled like a toll ledger and written in his own cramped hand, letters he had never set down: his name, his age, Level 1. Under it, three lines he did not understand: Tide, Beast, Light.
+
+"Still breathing down there?" A grey-bearded man in a Tallyhouse coat was lowering himself along a slab, rope looped at his waist. "Edric Pell, Registrar. Don''t stand up fast. Your eyes have gone strange, haven''t they? That''s the Ledger. Congratulations, and I''m sorry."
+
+Across the pool, someone laughed through a split lip. Sorrel Calloway, another porter, was already standing, dripping. "Down first again," she called. "That''s one to me."
+
+Pell tested the water with his boot. It was rising. "Out, both of you. You register with me before dark, or the Tallyhouse calls you lost."
+
+Ddraig could climb Pell''s rope now, or wade first to the crew''s lost crates, or answer Sorrel. The water kept climbing the steps.',0,5469,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
