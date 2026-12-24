@@ -9,6 +9,7 @@ kit with no Talent.
 The Legendary Talents (MF3.S2, D-207) each play twice, in `LEGENDS`: as the kit does, and never guarding,
 which wins more here, each against the same way of playing with no Talent. `--only legendary` plays those rows
 and the older ones they are held against.
+The rarer abilities (MF4, D-208) are in `RARES`, played the same two ways: `--only rare`.
 Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
 """
 
@@ -34,6 +35,7 @@ from pantheon.engine import (
     legend_rolls,
     own_paths,
     own_talents,
+    rare,
     talent_days,
     talents,
 )
@@ -65,6 +67,7 @@ class Row:
     # the trick its beast knows.
     # Saved Luck: the roll put away before the fight, of 100; lower is better.
     pick: str = ""
+    rare: bool = False  # `talent` is a rarer ability's id (D-208), ready and unspent before every fight.
 
 
 # The kits: an attack, a guard for a heavy blow, and what the Talent needs beside them.
@@ -158,6 +161,36 @@ ROWS += (
     *(Row(None, kit, "no Talent", bold=True) for kit in dict.fromkeys(r.kit for r in LEGENDS)),
     *(replace(r, bold=bold) for r in LEGENDS for bold in (False, True)),
 )
+
+
+# The rarer abilities: add one here, and how it is used in `rare_moves`. Each is played both ways.
+RARES = (Row("pocket_embers", "Mind", "throws one as the first move of the fight", rare=True),)
+ROWS += (
+    *(
+        Row(None, kit, "no Talent", bold=True)
+        for kit in dict.fromkeys(r.kit for r in RARES)
+        if kit not in {r.kit for r in LEGENDS}
+    ),
+    *(replace(r, bold=bold) for r in RARES for bold in (False, True)),
+)
+
+
+def rare_moves(ability: str, sim: Simulation, usual: list[Move]) -> list[Move]:
+    """The kit's moves with the ability tried first. A move the engine refuses gives way to the next."""
+    fight = sim.state.fight
+    row = rare.row(sim.rules.data, ability)
+    assert fight is not None and row is not None
+    if rare.refusal(sim.state, sim.rules.data, row):
+        return usual
+    call = {"rare": {"skill": ability}}
+    if row.takes == "move":
+        return [{"move": "rare", "stat": "vigor"} | call, *usual]
+    others = [m | {"target": f.id} for m in usual if "target" in m for f in fight.standing[1:]]
+    return [*(m | call for m in [*usual, *others]), *usual]
+
+
+def _with_rare(ability: str, policy: Policy) -> Policy:
+    return lambda sim, stat, mode: rare_moves(ability, sim, policy(sim, stat, mode))
 
 
 def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
@@ -324,7 +357,9 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
         wins = 0
         for seed in range(1, runs + 1):
             sim = kits.build(rules, kit, seed)
-            if row.talent is not None:
+            if row.rare and row.talent is not None:
+                rare.learn(sim, row.talent)
+            elif row.talent is not None:
                 sim.emit("talent_offered", {"options": [row.talent]})
                 talents.choose_talent(sim, row.talent)
             if row.pair is not None:
@@ -350,6 +385,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             policy = _taking_back(kit.policy) if row.talent == "take_it_back" else kit.policy
+            if row.rare and row.talent is not None:
+                policy = _with_rare(row.talent, kit.policy)
             got = bench.fight_once(sim, scenario, kit.stat, policy)
             wins += got["win"] and not sim.state.downed  # Take the Hit can win and go down in one blow.
             left.append(got["hp"] / sim.state.max_hp)
@@ -374,6 +411,11 @@ def _played(skills: dict[str, str], row: Row) -> str:
 
 def chosen(only: str) -> tuple[Row, ...]:
     """The rows to play: all, or with `legendary` those of `LEGENDS`, their kits alone and the older ones."""
+    if only == "rare":
+        used = {r.kit for r in ROWS if r.rare or r.older}
+        return tuple(
+            r for r in ROWS if r.rare or r.older or (r.talent is None and not r.own and r.kit in used)
+        )
     if only != "legendary":
         return ROWS
     mine = {(r.kit, r.pick, r.talent) for r in LEGENDS}
@@ -381,7 +423,7 @@ def chosen(only: str) -> tuple[Row, ...]:
     return tuple(
         r
         for r in ROWS
-        if not r.own
+        if not (r.own or r.rare)
         and (r.older or (r.kit, r.pick, r.talent) in mine or (r.talent is None and r.kit in kits_))
     )
 
@@ -399,9 +441,11 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
     best = max(n for row, n in zip(rows, gain, strict=True) if row.older)
     assert rules.data.talents is not None
     names = {t.id: t.name for t in rules.data.talents.talents}
+    if rules.data.rare_skills is not None:
+        names |= {s.id: s.name for s in rules.data.rare_skills.skills}
     skills = {s.id: s.name for s in rules.data.skills}
     lines = [
-        f"# Fight Talents, {date}",
+        f"# {'Rarer abilities' if only == 'rare' else 'Fight Talents'}, {date}",
         "",
         f"Written by `scripts/balance_talents.py` (MT.S2, D-197), rules {bench._version()}: {runs} seeds a "
         "fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
@@ -444,7 +488,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--runs", type=int, default=200)
     parser.add_argument("--date", required=True)
     parser.add_argument("--jobs", type=int, default=1)
-    parser.add_argument("--only", choices=["legendary"], default="")
+    parser.add_argument("--only", choices=["legendary", "rare"], default="")
     args = parser.parse_args(argv)
     print(report(bench.load_rules(), args.runs, args.date, args.jobs, args.only), end="")
 

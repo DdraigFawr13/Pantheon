@@ -39,7 +39,9 @@ from pantheon.engine import (
     own,
     own_paths,
     past,
+    rare,
     rare_story,
+    rare_use,
     talents,
     titles,
     vows,
@@ -232,6 +234,7 @@ SCREEN_STEPS = frozenset(
         "companion",
         "beast",
         "carry",
+        "ready",
         "vow",
         "use",
         "equip",
@@ -1502,6 +1505,8 @@ class Session:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
         if state.lesson_offer:
             due.append("lesson: " + ", ".join([*state.lesson_offer, DECLINE]))
+        if state.rare_offer:
+            due.append("rare: " + ", ".join([*state.rare_offer, rare.DECLINE]))
         if state.branch_offers:
             due.append("branch: " + ", ".join(state.branch_offers))
         if state.path_offers:
@@ -1590,6 +1595,12 @@ class Session:
             group("lesson", LESSON_TITLE, [*taught, (DECLINE, "Learn none", "The Talent stays ready")])
             for option in groups[-1]["options"][:-1]:
                 option["blurb"] = skill_words(state, data, option["id"])
+        if state.rare_offer:
+            rares = [r for i in state.rare_offer if (r := rare.row(data, i)) is not None]
+            found_ones = [(r.id, r.name, f"{r.rarity.capitalize()}, {r.limit}") for r in rares]
+            group("rare", rare.TITLE, [*found_ones, (rare.DECLINE, "Learn none", "It may be found again")])
+            for option, r in zip(groups[-1]["options"], rares, strict=False):
+                option["blurb"] = r.text
         if state.branch_offers:
             branch_list = [b for b in (branch_of(data, o) for o in state.branch_offers) if b is not None]
             group(
@@ -1733,6 +1744,7 @@ class Session:
             "skill": pick_skill,
             "discovery": choose_discovery,
             "lesson": choose_lesson,
+            "rare": rare.choose,
             "branch": choose_branch,
             "path": choose_path,
             "evolution": choose_evolution,
@@ -1920,6 +1932,18 @@ class Session:
         sim = self.command_sim()
         try:
             carry_paths(sim, paths)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
+    def ready(self, wanted: str) -> None:
+        """`session ready <ability>`: have a rarer ability ready, after a full rest (MF4, D-208)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            rare.make_ready(sim, wanted)
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
         self.commit_commands(sim)
@@ -2134,6 +2158,7 @@ class Session:
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
             "home": home.screen(state, data),
+            "rare": rare_use.rows(state, data),
             "paths": own_paths.screen(state, data) if affinity.on(state) else None,
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [
@@ -2794,6 +2819,8 @@ def add_parser(sub: Any) -> None:
     ally.add_argument("word", choices=COMPANION_WORDS)
     pet = steps.add_parser("beast", help="yes, no, name <name>, trick <id>, wait or call (MF.S6c)")
     pet.add_argument("words", nargs="+")
+    one = steps.add_parser("ready", help="after a full rest, a rarer ability to have ready (D-208)")
+    one.add_argument("ability", help='by name or id, such as "Tree Road"')
     two = steps.add_parser("carry", help="after a full rest, the two paths to carry (D-199)")
     two.add_argument("paths", nargs=2, help='each by name or id, such as "On the Wind" hidden')
     for verb, about in (
@@ -2958,6 +2985,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.companion_step(args.word)
         case "beast":
             session.beast_step(args.words)
+        case "ready":
+            session.ready(args.ability)
         case "carry":
             session.carry(args.paths)
         case "vow":

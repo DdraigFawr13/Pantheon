@@ -48,7 +48,7 @@ STEPS = frozenset(
         "finish",
         "commit",
     }
-    | {"early", "carry", "backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect"}
+    | {"early", "carry", "ready", "backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect"}
 )
 # The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two
 # commands, such as parting ways or selling the home, is no answer.

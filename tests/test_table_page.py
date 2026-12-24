@@ -481,7 +481,7 @@ def test_d203_the_paths_list_and_card_draw_what_the_engine_fills_in() -> None:
         "renderPaths(s.paths, pathsHeld(s));",
         '"Choose which two paths to carry"',
         'send(`Pantheon paths: ${pathPicks.join(" ")}`',
-        "talent, stats, pathsCard(s), skills",
+        "talent, stats, pathsCard(s), rareCard(s), skills",
     ):
         assert part in html
     drawn = _page_function(html, "renderPaths") + _page_function(html, "pathsCard")
@@ -503,6 +503,15 @@ def test_d203_the_paths_list_and_card_draw_what_the_engine_fills_in() -> None:
     assert "closePaths();" in _page_function(html, "clearCharacter")
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
     assert "Pantheon paths: <path> <path>` (→ `session carry <path> <path>`" in skill
+
+
+def test_d208_the_rarer_abilities_card_draws_what_the_engine_fills_in() -> None:
+    drawn = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "rareCard")
+    for field in ("x.name", "x.rarity", "x.ready", "x.text", "x.limit", "x.status", "x.note", "x.can_ready"):
+        assert field in drawn
+    assert "send(`Pantheon ready: ${x.id}`" in drawn
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "`Pantheon ready: <id>` (→ `session ready <id>`" in skill
 
 
 def test_d209_a_tapped_run_shows_at_once_and_its_moves_wait_for_the_narrator() -> None:

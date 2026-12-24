@@ -11,10 +11,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-24 **MF4.S4 people and the world built** (D-208 "S4 as built", RULES_VERSION 2026.12.121, `engine/rare_story.py`): eleven rare abilities live, none over the balance line. Merges after S1.
-- 2026-12-24 **MF4.S1 building** (D-208, branch `claude/project-thread-as0s48`): the shared parts are pushed (`world/data/rare_skills.yaml`, `engine/rare.py`, `engine/rare_use.py`), and S2 to S4 build on them. Left: the page, the choice, Ledger lines, the strength measure.
+- 2026-12-24 **MF4.S4 people and the world built** (D-208 "S4 as built", RULES_VERSION 2026.12.121, `engine/rare_story.py`): eleven rare abilities live, none over the balance line. Merged after S1; its PR is 254. The play skill changed (`come_to_light`, a miracle's price); the Table page file did not. Left: S2, S3, then S5.
+- 2026-12-24 **MF4.S1 rarer abilities, groundwork** (D-208 "S1 as built", RULES_VERSION 2026.12.120, merged): finding one, the choice of up to three, which are ready, limits, the page's card, Pocket Embers and Tree Road. The Table page file, the play skill and the play guard changed: play threads update to `main` and republish the page. Spec `docs/specs/rare-abilities.md` (approved, PR 249). Next: S2, S3 and S4 (building side by side), then S5 (deeds, hunts, the whole balance report).
 - 2026-12-24 **Switching runs is quick** (D-209, merged with its PR): the page shows the other run's last screen at once and unlocks moves when the narrator has loaded it; it can be read with no session, and a move that did not send is kept with Send again. What drops the page's link to the narrator is still unknown (twice on 12-24: note the time and the error words if it happens again). The Table page file and the play skill both changed: the table thread updates to `main`, republishes `main`'s page and rereads the skill, then times the owner's next real switch.
-- 2026-12-24 **MF4 rarer abilities approved** (D-208, spec `docs/specs/rare-abilities.md`, PR 249, merged): 30 Epic and Legendary skills, nothing built yet. Next: MF4.S1 alone, then S2 to S4 side by side, then S5; the owner wants them fast.
 
 ## Next
 
