@@ -221,6 +221,7 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
         where = "too far off" if any(f.far or f.blown for f in fight.standing) else "out of the world"
         where = "behind a wall" if any(f.walled for f in fight.standing) else where
         where = "under water" if any(f.under for f in fight.standing) else where
+        where = "on your side" if all(f.ours for f in fight.standing) else where
         raise Rejected(f"every foe is {where} this turn; guard, cast on yourself or flee")
     if foe is None:
         raise Rejected(f"target must be one of {[f.id for f in within]}")
@@ -240,10 +241,17 @@ def move_terms(
     if move == "cast" and skill is not None and skill.form == "mend":
         return "routine", state.tier
     if move in ("attack", "cast", "study", "settle"):
-        foe = foe_of(fight, target, own.reached(state, data, skill) if move == "attack" else ())
+        foe = foe_of(fight, target, _further(state, data, move, skill))
         return table.threats[foe.threat].difficulty, foe.tier
     highest = max(f.tier for f in fight.standing)
     return (table.guard_difficulty if move == "guard" else table.flee_difficulty), highest
+
+
+def _further(state: GameState, data: GameData, move: str, skill: Skill | None) -> Sequence[str]:
+    """The foes out of reach that this move gets to all the same."""
+    if move == "settle":
+        return own.heard(state, data)
+    return own.reached(state, data, skill) if move == "attack" else ()
 
 
 def _blow_percent(sim: Simulation, foe: Foe) -> int:
@@ -255,7 +263,13 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
     stopped = (
-        foe.far or foe.walled or foe.blown or foe.under or foe.foiled or has_effect(data, foe, "no_blow")
+        foe.far
+        or foe.walled
+        or foe.blown
+        or foe.under
+        or foe.ours
+        or foe.foiled
+        or has_effect(data, foe, "no_blow")
     )  # Held, frightened, asleep.
     stopped = stopped or rare_field.out_of_reach(state)  # D-208.
     if intent.damage_percent == 0 or stopped:
@@ -1117,7 +1131,9 @@ def resolve_exchange(
         foe = foe_of(state.fight, target)
         words.append(bestiary.study(sim, state.creatures[foe.creature or ""].name, foe.tier, outcome))
     elif move == "settle" and outcome is not None:
-        words.append(settle.settle(sim, foe_of(state.fight, target), outcome))
+        words.append(
+            settle.settle(sim, foe_of(state.fight, target, own.heard(state, sim.rules.data)), outcome)
+        )
         if outcome not in _LANDED:
             acting = [f for f in acting if f.id != target]
     elif done is not None:
@@ -1193,7 +1209,7 @@ def resolve_exchange(
     if skill is not None and outcome is not None and move != "attack" and ended is None:  # MP3.
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
-        hitters = [f for f in hitters if not f.far]  # One just pushed far off strikes at nothing.
+        hitters = [f for f in hitters if not (f.far or f.walled)]  # One just put out of reach.
         if not state.fight.extra_move and own.quick(state, sim.rules.data, skill):  # D-218.
             sim.emit("extra_move_granted", {"tag": f"{skill.name}: you still make a move"} | first)
             second = True

@@ -40,11 +40,12 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s6 as s6
     from pantheon.ui.cli import adapted_cards_s7 as s7
     from pantheon.ui.cli import adapted_cards_s8 as s8
+    from pantheon.ui.cli import adapted_cards_s9 as s9
     from pantheon.ui.cli import adapted_cards_s11 as s11
     from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import promise_cards
 
-    mine = (s2, s3, s4, s6, s7, s8, s11, s12, promise_cards)
+    mine = (s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards)
     return {skill: write for part in mine for skill, write in part.WRITTEN.items()}
 
 
@@ -1023,7 +1024,8 @@ def _outside(use: Use) -> list[str]:
     if use.skill.form == "mend":
         times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
         heals = use.hp(size_of(use.state, use.data, use.skill.id)["mend_percent"]) * times
-        return [f"Outside a fight, once a day. Then it only heals, {heals} HP."]
+        often = "" if use.skill.limit == "week" else ", once a day"
+        return [f"Outside a fight{often}. Then it only heals, {heals} HP."]
     return [f"Outside a fight, {listed(found, 'or')}."] if found else []
 
 

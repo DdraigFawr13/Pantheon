@@ -350,6 +350,7 @@ FOILED = "foiled"  # And of one whose move this exchange fails, as the character
 WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
 BLOWN = "blown"  # The turns a foe a long spell threw off is still far away (MF5, D-210).
 UNDER = "under"  # A foe pulled under water: it neither strikes nor can be reached or hurt (MF7, D-216).
+OURS = "ours"  # A foe that fights on the character's side (Take Control, MF7).
 UNHEALED = "unhealed"  # On the fight: the last turn in which nothing heals the character (MF7).
 RUSHES = "rushes"  # The next blow it shows is heavy: it saw a long spell begin.
 WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
@@ -405,6 +406,11 @@ class Foe(BaseModel):
     def under(self) -> bool:
         """Pulled under water (MF7, D-216): it neither strikes nor can be reached or hurt until it is out."""
         return self.own.get(UNDER, 0) > 0
+
+    @property
+    def ours(self) -> bool:
+        """On the character's side for now (MF7, D-216): it strikes the other foes and is no target."""
+        return self.own.get(OURS, 0) > 0
 
     @property
     def foiled(self) -> bool:
@@ -705,10 +711,10 @@ class Fight(BaseModel):
     @property
     def reachable(self) -> list[Foe]:
         """The standing foes something can be done to: not one that is out of the world (MP2.S9), far off
-        (MP3), behind a wall or under water, and none while up is down (D-208)."""
+        (MP3), behind a wall, under water or on our side, and none while up is down (D-208)."""
         if self.rare.get("fall_upward"):
             return []
-        return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown or f.under)]
+        return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown or f.under or f.ours)]
 
 
 class FightDeeds(BaseModel):

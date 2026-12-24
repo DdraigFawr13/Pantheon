@@ -318,7 +318,8 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
             said = results(card)["Success"]
             use(sim, skill, Outcome.SUCCESS)
             at_once = (None, "chain", "carry", "tie")  # The turn's end is not the attack.
-            mine = "Trample" if skill == "trample" else None  # Its rule's hits are the attack itself.
+            whole = {"trample", "touch_of_the_grave", "send_it_home"}  # Their rules' hits are the attack.
+            mine = ROWS[skill].name if skill in whole else None
             hits = [p for t, p in sim.events if t == "foe_hit"]
             hits = [p for p in hits if p.get("source") in at_once or (mine and p.get("tag") == mine)]
             lost = sum(p["hits"] for p in hits if p["foe"] == "f1")

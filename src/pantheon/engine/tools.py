@@ -3376,7 +3376,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
     asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
-    if asks and used is not None and args.target is not None and own.asks(state, sim.rules.data, used):
+    asks = asks and bool(own.asks(state, sim.rules.data, used, args.target))
+    if asks and used is not None and args.target is not None:
         begun = own.ordered(sim, args.choice)
         resolved = answers.ask(sim, used, args.target, outcome, act, opened)  # MF7.
         resolved["summary"] = " ".join([*begun, resolved["summary"]])

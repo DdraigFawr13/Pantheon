@@ -185,6 +185,10 @@ class Path:
         `chosen` when its hooks run."""
         return ()
 
+    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+        """The same, when what it asks depends on the foe it was used on (MF7)."""
+        return self.asks(skill)
+
     def leads_astray(self, sim: Simulation, row: OwnThing, target: str | None) -> str | None:
         """The foe an attack goes at in place of the one it was aimed at, by id (MF7)."""
         return None
@@ -223,6 +227,10 @@ class Path:
 
     def reaches(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None) -> bool:
         """Whether this attack reaches a foe that is far."""
+        return False
+
+    def heard(self, state: GameState, row: OwnThing) -> bool:
+        """Whether the character can still talk to foes behind a wall (MF7)."""
         return False
 
     def extra_hits(
@@ -520,6 +528,7 @@ def can_stop(sim: Simulation, foe: Foe) -> bool:
         foe.far
         or foe.walled
         or foe.under
+        or foe.ours
         or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items())
     ):
         return False

@@ -281,11 +281,12 @@ def _not_ordered(ordered: tuple[str, ...]) -> str:
     return f"choice must be one of {list(ordered)}" if ordered else "this move has nothing to choose"
 
 
-def asks(state: GameState, data: GameData, skill: Skill | None) -> tuple[str, ...]:
-    """What an attack with this skill asks the player once its roll is clean (MF7)."""
+def asks(state: GameState, data: GameData, skill: Skill | None, target: str | None) -> tuple[str, ...]:
+    """What an attack with this skill on this foe asks the player once its roll is clean (MF7)."""
     if skill is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
         return ()
-    return joined.rule_of(skill).asks(skill)
+    foe = next((f for f in fight_of(state).foes if f.id == target), None)
+    return joined.rule_of(skill).asks_of(state, skill, foe) if foe is not None else ()
 
 
 def led_astray(sim: Simulation, target: str | None) -> str | None:
@@ -398,6 +399,12 @@ def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     fight = state.fight
     far = [f for f in fight.standing if f.far and not f.away] if fight is not None else []
     return [f.id for f in far if any(p.reaches(state, data, row, f, skill) for p, row in _paths(state, data))]
+
+
+def heard(state: GameState, data: GameData) -> list[str]:
+    """The foes behind a wall, by id, that the character can still talk to (MF7)."""
+    walled = [f.id for f in fight_of(state).standing if f.walled]
+    return walled if walled and any(p.heard(state, row) for p, row in _paths(state, data)) else []
 
 
 def spending(

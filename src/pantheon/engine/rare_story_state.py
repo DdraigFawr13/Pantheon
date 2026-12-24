@@ -162,6 +162,11 @@ def fold(state: GameState, type_: str, p: dict[str, Any]) -> None:
             person.dead, person.gone, person.hurt_until = True, False, None
             held.risen = Risen(npc=p["npc"], until=p["until"])
             held.raised.append(p["npc"])
+        case "called_back":  # Call Them Back (MF7, D-216).
+            person = _person(state, p["npc"])
+            person.gone, person.hurt_until = False, p["until"]
+        case "tired_out":
+            state.exhausted = True
         case "laid_to_rest":
             _person(state, p["npc"]).gone = True
             held.risen = None

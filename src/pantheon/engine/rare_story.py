@@ -41,7 +41,7 @@ _DIGIT = re.compile(r"\d")
 _DEATH_KINDS = ("dies",)
 
 
-def _tell(sim: Simulation, event: str, tag: str, /, **more: Any) -> None:
+def tell(sim: Simulation, event: str, tag: str, /, **more: Any) -> None:
     sim.emit(PREFIX + event, {**more, "tag": tag})
 
 
@@ -116,7 +116,7 @@ def frozen_sleep(sim: Simulation, args: RareUse) -> dict[str, Any]:
         hooks=[h.id for h in threads if not h.resolved],
         day=state.day,
     )
-    _tell(sim, "iced", f"Frozen Sleep: time has stopped for {name}", ice=ice.model_dump())
+    tell(sim, "iced", f"Frozen Sleep: time has stopped for {name}", ice=ice.model_dump())
     return {"summary": f"{name} is in the ice. Time stands still for it until the character thaws it."}
 
 
@@ -154,7 +154,7 @@ def thaw(sim: Simulation) -> dict[str, Any]:
         raise Rejected("nothing is in the ice")
     _quiet(sim.state)
     days = sim.state.day - ice.day
-    _tell(sim, "thawed", f"Frozen Sleep: {ice.what} thaws, as it was", days=days)
+    tell(sim, "thawed", f"Frozen Sleep: {ice.what} thaws, as it was", days=days)
     return {"summary": f"{ice.what} thaws exactly as it went in; for it no time has passed."}
 
 
@@ -175,7 +175,7 @@ def ride_the_wind(sim: Simulation, args: RareUse) -> dict[str, Any]:
         raise Rejected(f"{place.name} is more than a day's road away; the wind carries them one day's road")
     travel.arrive(sim, place, "Ride the Wind")
     pass_time(sim, RIDE_MINUTES, "hours", "Ride the Wind")
-    _tell(sim, "rode", f"Ride the Wind: {place.name}, in an hour and unseen", place=place.id)
+    tell(sim, "rode", f"Ride the Wind: {place.name}, in an hour and unseen", place=place.id)
     return {
         "summary": f"The character and whoever held on are at {place.name} an hour later. Nobody saw "
         "them pass, and nothing on the road happened to them."
@@ -203,7 +203,7 @@ def send_your_shadow(sim: Simulation, args: RareUse) -> dict[str, Any]:
     if state.wonders.errand is not None:
         raise Rejected("the shadow is still away, or has only just come back")
     errand = Errand(task=args.choice, about=about, back_at=state.minutes + ERRAND_MINUTES)
-    _tell(sim, "shadow_sent", f"Your shadow leaves, {TASKS[args.choice]} {about}", errand=errand.model_dump())
+    tell(sim, "shadow_sent", f"Your shadow leaves, {TASKS[args.choice]} {about}", errand=errand.model_dump())
     return {"summary": "The shadow is gone for about six hours. The character casts none until it is back."}
 
 
@@ -220,7 +220,7 @@ def check_bonus(state: GameState, affinities: list[str]) -> list[tuple[str, int]
 # Move a Wound ---------------------------------------------------------------------------------------------
 
 
-def _beaten(state: GameState, name: str) -> Beaten | None:
+def beaten(state: GameState, name: str) -> Beaten | None:
     """A foe of the last fight won, if that was today."""
     if state.wonders.beaten_day != state.day:
         return None
@@ -245,7 +245,7 @@ def move_a_wound(sim: Simulation, args: RareUse) -> dict[str, Any]:
     mine, to_me = _is_me(state, giver), _is_me(state, taker)
     if (mine and to_me) or giver.casefold() == taker.casefold():
         raise Rejected("it must go from one living thing into another")
-    foe = None if to_me else _beaten(state, taker)
+    foe = None if to_me else beaten(state, taker)
     willing = None
     if not to_me and foe is None:
         willing = trust.known(state, taker)
@@ -264,7 +264,7 @@ def move_a_wound(sim: Simulation, args: RareUse) -> dict[str, Any]:
     if index is not None:
         tools.lift_injury(sim, index, f"moved into {taker}", {"skill": "move_a_wound"})
     until = state.day + WOUND_DAYS
-    _tell(
+    tell(
         sim,
         "wound_moved",
         f"Move a Wound: {what}, from {'you' if mine else giver} into {'you' if to_me else taker}",
@@ -312,7 +312,7 @@ def false_death(sim: Simulation, args: RareUse) -> dict[str, Any]:
     if thought_dead(state):
         raise Rejected("the world already thinks the character dead")
     fought = state.fight is not None
-    _tell(sim, "played_dead", "False Death: you drop dead, and everyone believes it", day=state.day)
+    tell(sim, "played_dead", "False Death: you drop dead, and everyone believes it", day=state.day)
     if fought:
         combat.leave_fight(sim, "the character dropped dead")
     grudges.lose_trail(sim)
@@ -330,7 +330,7 @@ def seen(sim: Simulation, person: Npc) -> None:
     state = sim.state
     if not thought_dead(state) or companion.with_you(state) is person or state.wonders.kin == person.id:
         return
-    _tell(sim, "seen_alive", f"{person.name} has seen you alive: False Death is over", npc=person.id)
+    tell(sim, "seen_alive", f"{person.name} has seen you alive: False Death is over", npc=person.id)
 
 
 # Take a Memory --------------------------------------------------------------------------------------------
@@ -369,7 +369,7 @@ def take_a_memory(sim: Simulation, args: RareUse) -> dict[str, Any]:
             level = min(level, trust.BETRAYED_CAP)
         more = {"deed": at, "trust": level, "to": disposition_of(level), "betrayed": betrayed}
         what = deed.text.rstrip(".")
-    _tell(
+    tell(
         sim, "memory_taken", f"Take a Memory: {person.name} forgets: {what}", npc=person.id, what=what, **more
     )
     if owed is not None:
@@ -384,7 +384,7 @@ def take_a_memory(sim: Simulation, args: RareUse) -> dict[str, Any]:
 
 def _found_out(sim: Simulation, person: Npc) -> None:
     what = person.taken[-1]
-    _tell(sim, "memory_known", f"{person.name} knows you took a memory from them", npc=person.id)
+    tell(sim, "memory_known", f"{person.name} knows you took a memory from them", npc=person.id)
     trust.remember(sim, person, "betrayal", f"You took a memory from them: {_as_part(what)}.")
 
 
@@ -405,8 +405,8 @@ def blood_kin(sim: Simulation, args: RareUse) -> dict[str, Any]:
         raise Rejected(f"{person.name} is {person.disposition}; only someone friendly or closer is willing")
     old = kin(state)
     if old is not None:
-        _tell(sim, "kin_ended", f"Blood Kin: {old.name} is your kin no longer")
-    _tell(sim, "kin_made", f"Blood Kin: {person.name} is your kin", npc=person.id)
+        tell(sim, "kin_ended", f"Blood Kin: {old.name} is your kin no longer")
+    tell(sim, "kin_made", f"Blood Kin: {person.name} is your kin", npc=person.id)
     return {"summary": f"{person.name} and the character are kin. Each knows where the other is."}
 
 
@@ -430,7 +430,7 @@ def share_harm(sim: Simulation, amount: int) -> int:
     if person is None or left >= state.hp:
         return amount
     until = state.day + KIN_HURT_DAYS
-    _tell(
+    tell(
         sim,
         "kin_took",
         f"Blood Kin: {person.name} takes half the harm, and you stay up",
@@ -466,7 +466,7 @@ def one_more_day(sim: Simulation, args: RareUse) -> dict[str, Any]:
         raise Rejected("someone is already living their one day")
     if person.gone and person.fate not in _DEATH_KINDS:
         raise Rejected(f"{trust.out_of_reach(person)}, not dead")
-    _tell(
+    tell(
         sim,
         "risen",
         f"One More Day: {person.name} lives until the next dawn",
@@ -494,7 +494,7 @@ def everyone_believes(sim: Simulation, args: RareUse) -> dict[str, Any]:
     place = args.target.strip() or (here.name if here is not None else mine) or "this place"
     heard = [trust.known(state, n) for n in args.other.split(",") if n.strip()]
     told = Lie(words=lie, place=place, until=dawn(state), heard=[n.id for n in heard])
-    _tell(
+    tell(
         sim,
         "lie_told",
         f"Everyone Believes: in {place} it is true that {_as_part(lie)}",
@@ -508,7 +508,7 @@ def everyone_believes(sim: Simulation, args: RareUse) -> dict[str, Any]:
 
 def _lie_ends(sim: Simulation, lie: Lie) -> None:
     state = sim.state
-    _tell(sim, "lie_known", f"Dawn: {lie.place} knows it was a lie, and that you told it")
+    tell(sim, "lie_known", f"Dawn: {lie.place} knows it was a lie, and that you told it")
     for person in [n for n in state.npcs if n.id in lie.heard and not n.gone]:
         trust.remember(sim, person, "harm", f"You made them believe a lie: {_as_part(lie.words)}.")
     add_engine_hook(
@@ -537,14 +537,14 @@ def bottle_a_foe(sim: Simulation, args: RareUse) -> dict[str, Any]:
     _quiet(state)
     if state.wonders.bottle is not None:
         raise Rejected(f"{state.wonders.bottle.name} is still in the bottle; one at a time")
-    foe = _beaten(state, args.target)
+    foe = beaten(state, args.target)
     if foe is None:
         names = [b.name for b in state.wonders.beaten] if state.wonders.beaten_day == state.day else []
         raise Rejected(f"only a foe beaten in the last fight, today: {names or 'nobody'}")
     if rival.named(sim.rules.data, foe.name):
         raise Rejected(f"{foe.name} slips it: the rival is never the character's to keep")
     held = args.other.strip() or "bottle"
-    _tell(sim, "bottled", f"Bottle a Foe: {foe.name} is sealed into your {held}", foe=foe.model_dump())
+    tell(sim, "bottled", f"Bottle a Foe: {foe.name} is sealed into your {held}", foe=foe.model_dump())
     return {
         "summary": f"{foe.name} is sealed into the {held}. Broken, it fights one fight for the character."
     }
@@ -557,7 +557,7 @@ def break_bottle(sim: Simulation) -> dict[str, Any]:
     if state.fight is None or state.downed:
         raise Rejected("break it in a fight, while the character still stands")
     blows, every = BOTTLED[foe.threat]
-    _tell(sim, "bottle_broken", f"The bottle breaks: {foe.name} fights for you")
+    tell(sim, "bottle_broken", f"The bottle breaks: {foe.name} fights for you")
     old = state.fight.body
     body = Body(effect=BOTTLE, name=foe.name, blows=blows, max=blows, every=every, since=state.fight.exchange)
     said = (
@@ -574,7 +574,7 @@ def fight_ending(sim: Simulation) -> None:
     foe = sim.state.wonders.freed
     if foe is None:
         return
-    _tell(sim, "bottled_foe_left", f"{foe.name} is free, and goes")
+    tell(sim, "bottled_foe_left", f"{foe.name} is free, and goes")
     grudges.hold(sim, foe, "bottled")
 
 
@@ -625,7 +625,7 @@ def call_a_miracle(sim: Simulation, args: RareUse) -> dict[str, Any]:
         "strike": "a blow falls from above",
         "sign": "the answer comes in its own way",
     }[args.choice]
-    _tell(sim, "miracle", f"{god} answers: {said}", answer=args.choice, god=god_id, asked=asked)
+    tell(sim, "miracle", f"{god} answers: {said}", answer=args.choice, god=god_id, asked=asked)
     if args.choice == "mend":
         why = f"{god}'s miracle"
         most = math.ceil(state.max_hp * MIRACLE_MEND / 100) if fight is not None else state.mendable
@@ -706,9 +706,9 @@ def time_passed(sim: Simulation) -> None:
         person = _by_id(state, held.risen.npc)
         assert person is not None
         _leave_side(sim, person, "dawn")
-        _tell(sim, "laid_to_rest", f"Dawn: {person.name}'s one day is over", npc=person.id)
+        tell(sim, "laid_to_rest", f"Dawn: {person.name}'s one day is over", npc=person.id)
     if held.errand is not None and held.errand.back_turn is None and state.minutes >= held.errand.back_at:
-        _tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
+        tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
 
 
 def settle(sim: Simulation) -> None:
@@ -716,10 +716,10 @@ def settle(sim: Simulation) -> None:
     state = sim.state
     errand = state.wonders.errand
     if errand is not None and errand.back_turn is not None and errand.back_turn < sim.turn:
-        _tell(sim, "shadow_told", "")
+        tell(sim, "shadow_told", "")
     person = kin(state)
     if person is not None and (person.gone or person.disposition in ("wary", "hostile")):
-        _tell(sim, "kin_ended", f"Blood Kin: {person.name} is your kin no longer")
+        tell(sim, "kin_ended", f"Blood Kin: {person.name} is your kin no longer")
 
 
 # What the narrator reads and the player sees --------------------------------------------------------------

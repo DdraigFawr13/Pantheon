@@ -69,7 +69,8 @@ def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
     over. `fight` is the fight as it ended."""
     foe = next((f for f in fight.foes if f.grudge), None)
     grudge = find(sim.state, foe.grudge) if foe is not None else None
-    cause = _CAUSES.get(result)
+    ran = [f for f in fight.foes if f.ours and f.settled]  # Take Control: they ran, and remember (MF7).
+    cause = "got_away" if foe is not None and foe in ran else _CAUSES.get(result)
     if grudge is not None:
         if cause is not None:
             _again(sim, grudge, cause)
@@ -78,6 +79,8 @@ def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
             _end(sim, grudge, "beaten" if felled else "peace")
     elif cause is not None and foe is None:
         _form(sim, fight.standing, cause)
+    elif ran:
+        took(sim, ran)
 
 
 def took(sim: Simulation, foes: Sequence[Foe]) -> None:

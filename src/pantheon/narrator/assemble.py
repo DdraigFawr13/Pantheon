@@ -406,6 +406,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             + ("; sensed" if f.sense_bonus else "")
             + ("; blown far off, out of reach" if f.blown else "")
             + ("; under water, out of reach" if f.under else "")
+            + ("; fights on the character's side, so it is no target" if f.ours else "")
             + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
             for f in state.fight.standing
