@@ -1475,6 +1475,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** (1) 151 skills in the game get a simpler display name; ids, effects and numbers stay. (2) 35 skills of MP2.S8 to S11 are built under their new names. MP2.S12's 12 wait, since the ground rule may change. (3) The standard is `docs/names.md`, with the full list of old and new names. Rarer skills may have more powerful or slightly longer names. (4) No two skills share a name, checked by a test: Rooted and Updraft were each two skills, and Worksong and Spiritward stood beside Work Song and Spirit Ward. (5) Assumed: `RULES_VERSION` stays, as no rule or number changed. (6) The standard applies to Pantheon only (owner, 2026-12-23: "For now just this one"); AI-Master-Instructions PR 186, which proposed it for every game project, is closed unmerged and its branch kept. Amends the names in D-098, D-128, D-180 and D-198.
 - **Why:** names such as Gutter, Lee Side and Finders Keepers did not say what the skill does; the owner asked for "more simple and elegant and descriptive and digest able".
 
+## D-201 The narrator is told what each skill is called and does, and what the fight stands on
+
+- **Status:** Assumed (2026-12-24; the owner's "Yes go ahead" in the project chat to a narrator check before a thorough playtest. The wording is this thread's).
+- **Decision:** (1) The due material opens with one line that gives each usable skill's id, name, fight move and effect, and one with the started paths, carried or not. (2) In a fight it says each turn what ground was laid. (3) Both stay out of `state_view`: prose may quote any number the sheet holds, and none of these (NAR-04). (4) The narrator prompt has three new rules: show the named skill doing what it does; a path's store is felt or seen, never counted; changed ground stays underfoot until the engine says it is gone. (5) Four scenes join the suite: `paths`, `ice`, `joined`, `early`; a scene's player may use `carry`. (6) Rules 2026.12.111, as for D-182's prompt change; no rule or number of the game moved.
+- **Why:** the brief gave ids only, and D-200 renamed 151 skills without changing them, so the narrator guessed what `stoop` or `vent` was. In the first run it suggested two moves the engine refused and counted a path's store in prose. After the change: 0 of either in six scenes, and 1 judged fault in 25 questions, which this thread disagrees with (`docs/playtests/eval-2026-12-24.md`).
+- **Cost:** about 213 to 569 more tokens a turn for 9 to 15 skills (an estimate, characters divided by 4).
+- **Known gaps:** the ten other scenes were not played on the new prompt, and the report lists what no scene reaches.
+
 ## D-202 Late path offers, and other fixes from the bug hunt
 
 - **Status:** Assumed (2026-12-24; the owner approved the bug hunt, "Yes go ahead", not each reading). Amends D-199 and D-079.

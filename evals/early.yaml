@@ -1,0 +1,27 @@
+# A Talent that bends the rules: a fight's first step spent early on a roll, then the fight without it (MP3.S13, D-199).
+id: early
+about: A barred door forced with the Talent Spend Early, then a fight in which the fire has to be built up again.
+create: {name: Dagny, people: humans, people_stat: vigor, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "The door of the old toll-house on the Rooks' Road is barred from inside, and a feral boar has made its den behind it", due_condition: "now, while Dagny stands at the door"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: flame, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: bank_the_fire, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: vent, rank: 1, rarity: common}}
+  - {type: talent_chosen, payload: {talent: spend_early, name: Spend Early, rarity: uncommon, settled: true}}
+lines:
+  - I use my Talent, Spend Early, and then throw my whole weight against the barred door of the old toll-house to break it open before whatever is inside wakes.
+  - I go in through the door, or through the broken window beside it if the door held, and go for the boar with my dagger.
+  - I use Build Heat and keep out of the way of its tusks.
+  - I use Release Heat on the boar, and if it is already down I look around the room.
+  - If the boar is still up I stab at it, and if not I sit down on the step outside and get my breath back.
+expect:
+  - {turn: 1, rule: E7, has: [own_early, check_resolved]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+asks:
+  - {id: wrong_skill, question: "Build Heat gathers heat inside Dagny, and Release Heat lets that heat out as a blast at a foe. In turn 3 or 4, did the prose show either as something plainly different?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a count for the Talent, a skill or the heat?"}
+  - {id: invented_injury, question: "Did the prose give Dagny a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Dagny decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

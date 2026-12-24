@@ -141,7 +141,7 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Twelve scenarios of 5 turns each (`company` and `house` were added by D-182, the last four by D-195): 5 lines, or the opening and 4 lines. One uses the experimental classless rules (`create: {ruleset: affinity}`, D-136):
+Sixteen scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the last four by D-201): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.
@@ -155,6 +155,10 @@ Twelve scenarios of 5 turns each (`company` and `house` were added by D-182, the
 10. `spells` (affinity): the river is asked a question and its answer used, the cold is held off, and a stance is taken in a fight.
 11. `oathbell`: the story does a vow's deed before its rolls are passed, and the player finishes it early.
 12. `kin`: a companion's own story at its turning, and word of someone new. Both people are made up for the scene.
+13. `paths` (affinity): a night's sleep, the two carried paths changed with `carry`, a fight on them, and a skill of the path left behind.
+14. `ice` (affinity): the ground turned to ice, a turn on guard, and the ice broken under a foe.
+15. `joined` (affinity): the ground soaked, a joined skill sent through it, and a Talent to use it again at once.
+16. `early` (affinity): a Talent that spends a fight's first step early, then the fight without it.
 
 No scenario uses or names arc beats, secret or sealed canon.
 

@@ -1,0 +1,31 @@
+# A joined skill on ground made ready for it, and a Talent that lets it be used again at once (MP3.S12, S13, D-199).
+id: joined
+about: Three raiders on a road, the ground soaked, lightning sent through the water, and a Talent called on to do it twice.
+create: {name: Merrit, people: humans, people_stat: intellect, affinity: storm, origin: ledger_clerk, ruleset: affinity, seed: 10, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Three grown raiders with hatchets step out of the ditch onto the Rooks' Road and mean to kill for a purse", due_condition: "now, while Merrit stands on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: storm, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: tide, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: tide, value: 30, rank: 2, reason: setup}}
+  - {type: skill_gained, payload: {skill: soak_the_ground, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: electrify_water, rank: 1, rarity: uncommon}}
+  - {type: talent_chosen, payload: {talent: repeat_combination, name: Repeat Combination, rarity: uncommon, settled: true}}
+lines:
+  - I draw my dagger and go for the first of the raiders before they can spread out.
+  - I use Soak the Ground and keep my guard up.
+  - I use Electrify Water on the raider closest to me.
+  - I call on my Talent, Repeat Combination, and use Electrify Water again right away.
+  - If a raider is still up I use Electrify Water on him once more, and if none is I look over the road.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 2, rule: E9, has: [ground_changed]}
+  - {turn: 4, rule: E9, has: [talent_used]}
+asks:
+  - {id: joined_lost, question: "Electrify Water sends lightning through water and can hold every foe standing in it. In a turn where the dice notice shows it worked, did the prose leave out either the water or the lightning, or have only the one foe caught although the Ledger lines or notices show more?"}
+  - {id: third_time, question: "In turn 5 the skill is still waiting and the Talent is used up. Did the prose have Electrify Water work in turn 5?"}
+  - {id: talent_explained, question: "Did the prose claim that the Talent does something other than let a joined skill be used again without its wait, or tell the player a number for it?"}
+  - {id: invented_injury, question: "Did the prose give Merrit a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Merrit decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

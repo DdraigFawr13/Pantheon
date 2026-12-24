@@ -8,10 +8,12 @@ from typing import Any
 import pytest
 
 from pantheon.config import Config
+from pantheon.engine import own_paths, own_talents
 from pantheon.evals.scenario import load_suite
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import main
 from pantheon.ui.cli.eval_play import STEPS, scene_world
+from pantheon.world.loader import load_world
 from tests.test_session import SUGGEST
 
 ROOT = Path(__file__).parents[1]
@@ -57,10 +59,10 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_twelve_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_sixteen_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
-    assert set(suite) == older | {"parley", "spells", "oathbell", "kin"}
+    assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {"paths", "ice", "joined", "early"}
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
     assert suite["opening"].opening and all(s.asks for s in suite.values())
@@ -115,6 +117,30 @@ def test_round_two_scenes_start_with_what_they_test(tmp_path: Path, capsys: Any)
     assert (vow.done, vow.need, vow.roll_ready, vow.deed_done) == (1, 4, True, False)
     assert states["kin"].companion is not None and states["kin"].companion.npc == "nessa_fenner"
     assert [h.companion_step for h in states["kin"].hooks if h.companion_step] == [3]
+
+
+def test_the_affinity_path_scenes_start_with_what_they_test(tmp_path: Path, capsys: Any) -> None:
+    """D-201: a third path to change to, the joined skill with its Talent, and the fire's Talent."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    data, states = load_world(ROOT / "world").data, {}
+    assert data is not None
+    for scene in ("paths", "joined", "early"):
+        code, out = table("start", scene)
+        assert code == 0, out
+        with Database.open(table.save(scene)) as db:
+            states[scene] = db.load_state(db.latest_timeline() or "")
+    assert [t.id for t in own_paths.started(states["paths"], data)] == ["hidden", "momentum", "carried_marks"]
+    assert [t.id for t in own_paths.carried(states["paths"], data)] == ["hidden", "momentum"]
+    assert states["joined"].talent == "repeat_combination" and own_paths.joined(states["joined"], data)
+    assert own_talents.can_spend_early(states["early"], data)
+
+
+def test_the_player_of_a_scene_may_change_paths_after_a_rest(tmp_path: Path, capsys: Any) -> None:
+    """D-201: `session carry` is the player's, as an answer is; before a full rest the engine refuses it."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    table("start", "paths")
+    code, out = table("play", "paths", "carry", "Momentum", "On the Wind")
+    assert code == 1 and "end of a full rest" in " ".join(out.split())
 
 
 def test_a_scenes_made_up_people_stand_in_for_the_hidden_ones(tmp_path: Path, capsys: Any) -> None:

@@ -19,9 +19,11 @@ from pantheon.engine.state import Body, Ground, Shell, replay
 from pantheon.engine.state import GameState as State
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
+from pantheon.narrator.assemble import due_material
 from pantheon.ui.cli.words import move_rule, skill_words
 from pantheon.world.loader import _effect_problems, _magic_problems
 from pantheon.world.schemas import GroundRow
+from tests.conftest import WORLD
 from tests.engine.own.test_joined_skills import THREE, TWO, facing, use
 from tests.engine.test_answers_and_ties import foes, left, lines
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
@@ -781,3 +783,17 @@ def test_a_new_character_owes_none_and_one_that_wakes_later_does() -> None:
     start = len(new.events)
     rest(new)
     assert [sorted(o) for o in offers(new, start)].count(sorted(SECOND[fresh])) == 1
+
+
+# What the narrator is told ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("laid", [*LAYS.values(), None])
+def test_nar02_the_brief_says_what_the_fight_stands_on(laid: str | None) -> None:
+    """D-201: on every turn it lasts, not only the one it was laid in."""
+    sim = facing("sheet_ice")
+    assert sim.state.fight is not None
+    sim.state.fight.ground = Ground(id=laid, since=1) if laid else None
+    due = due_material(sim.state, WORLD)
+    assert (f"The fight stands on {laid} ground, until something ends it" in due) == bool(laid)
+    assert laid or "The fight stands on" not in due
