@@ -920,7 +920,8 @@ class FightMove(_Args):
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe, or while Call Lightning is up.",
+        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn "
+        "after Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(

@@ -21,6 +21,8 @@ from pantheon.engine.own.parts import (
     note,
     put,
     remember,
+    turns_left,
+    turns_word,
 )
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -38,15 +40,6 @@ BLACK = "black_fire"  # On a foe, while the fire that Black Fire lit burns.
 DEAD = ("death", "spirit")  # The affinity of a foe that is one of the dead, or a spirit.
 
 
-def _left(last: int | None, state: GameState) -> int:
-    """The turns left up to this exchange, the one now played too."""
-    return max(0, last - fight_of(state).exchange + 1) if last is not None else 0
-
-
-def _turns(n: int) -> str:
-    return f"{n} turn{'' if n == 1 else 's'}"
-
-
 def _misses(sim: Simulation, foe: Foe, one_in: int, why: str) -> str | None:
     """Whether this blow misses the character, rolled for: the words, or None if it does not."""
     if sim.rng.roll("world", one_in) != 1:
@@ -61,12 +54,12 @@ class Blizzard(Joined):
         return ["A blizzard hides everyone from everyone."]
 
     def check_bonus(self, state: GameState, data: GameData, row: OwnThing, check: Check) -> int:
-        blows = state.fight is not None and _left(state.fight.own.get(BLIZZARD), state) > 0
+        blows = state.fight is not None and turns_left(state, state.fight.own.get(BLIZZARD)) > 0
         return -row.params["penalty"] if blows and check.move == "attack" else 0
 
     def strays(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         fight = fight_of(sim.state)
-        if not _left(fight.own.get(BLIZZARD), sim.state):
+        if not turns_left(sim.state, fight.own.get(BLIZZARD)):
             return None
         said = _misses(sim, foe, row.params["one_in"], "in the blizzard")
         if said is not None:
@@ -79,8 +72,8 @@ class Blizzard(Joined):
         return [Later(f, HELD, turns, f"{row.name}: {HELD} ({turns})") for f in lost]
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
-        left = _left(fight_of(state).own.get(BLIZZARD), state)
-        return [f"{row.name}: {_turns(left)}"] if left else []
+        left = turns_left(state, fight_of(state).own.get(BLIZZARD))
+        return [f"{row.name}: {turns_word(left)}"] if left else []
 
 
 class ScaldingSteam(Joined):
@@ -110,13 +103,13 @@ class SharedLife(Joined):
             mark(sim, HEALED)
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
-        tied = [f for f in fight_of(sim.state).standing if _left(f.own.get(SHARED), sim.state)]
+        tied = [f for f in fight_of(sim.state).standing if turns_left(sim.state, f.own.get(SHARED))]
         for foe in tied if marked(sim.state, HEALED) or _healed(sim) else ():
             lose(sim, foe, row.params["hits"], row.name)
         return []
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
-        left = _left(foe.own.get(SHARED), state)
+        left = turns_left(state, foe.own.get(SHARED))
         return {"shared life": left} if left else {}
 
 
