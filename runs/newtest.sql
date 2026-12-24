@@ -59,6 +59,7 @@ INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',32,1,'profession_c
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',33,1,'rival_introduced','{"class_id": "wildblood"}');
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',34,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Wildblood", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "recall_the_tide"}');
+INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',36,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "gather_bones"}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
