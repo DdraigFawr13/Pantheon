@@ -231,6 +231,8 @@ class RingingSteel(Joined):
 
 class ReturningBlade(Again):
     def bars_skill(self, state: GameState, row: OwnThing, skill: Skill) -> str | None:
+        if state.fight is None:  # Asked outside a fight too (D-218).
+            return None
         if self.due(state, row) and skill.form == "strike":
             return "your weapon is still in the air: you can't use a strike this turn"
         return None

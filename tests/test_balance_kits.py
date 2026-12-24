@@ -10,10 +10,11 @@ from typing import Any
 
 import pytest
 
-from tests.world.test_data import ADAPTED
+from tests.world.test_data import ADAPTED, PROMISED
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
+ONE_MORE = ADAPTED | PROMISED  # Each has a kit that is another kit and this skill.
 SEEDS = 20  # The full report uses 200 (docs/playtests/kits-*.md).
 
 
@@ -192,7 +193,7 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
     joined = {s.id for s in kits.bench.load_rules().data.skills if s.joins is not None}
-    one_more = {k.name for k in kits.KITS if k.without and ADAPTED & set(k.skills)}  # Held below.
+    one_more = {k.name for k in kits.KITS if k.without and ONE_MORE & set(k.skills)}  # Held below.
     beside = [k for k in kits.KITS if k.against and not joined & set(k.skills) and k.name not in one_more]
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
@@ -221,12 +222,12 @@ def test_a_joined_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) 
 def test_an_adapted_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) -> None:
     """MF7 (D-216): what it is read against differs by that skill alone, and has the same stat."""
     named = {k.name: k for k in kits.KITS}
-    held = [k for k in kits.KITS if k.without and ADAPTED & set(k.skills)]
+    held = [k for k in kits.KITS if k.without and ONE_MORE & set(k.skills)]
     assert held
     for kit in held:
         base = named[kit.without or kit.against]
         assert (
-            set(kit.skills) - set(base.skills) == ADAPTED & set(kit.skills)
-            and len(ADAPTED & set(kit.skills)) == 1
+            set(kit.skills) - set(base.skills) == ONE_MORE & set(kit.skills)
+            and len(ONE_MORE & set(kit.skills)) == 1
         )
         assert set(base.skills) < set(kit.skills) and (kit.stat, kit.affinity) == (base.stat, base.affinity)

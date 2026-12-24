@@ -85,6 +85,7 @@ beast:
   classes: [wildkin]        # And the classes that evolve from it. An Oath's `companion` gift entitles too.
   affinity: beast           # On the affinity rules, this affinity at `affinity_value` or more.
   affinity_value: 25
+  skill: x_wildkin_bonded_beast  # On the affinity rules, holding it is enough (D-218).
   trick_levels: [3, 6, 9]   # One trick to pick at each.
   again_days: 1             # After a no, before another may be offered.
   after_loss_days: 7
