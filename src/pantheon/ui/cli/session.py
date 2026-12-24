@@ -42,14 +42,12 @@ from pantheon.engine import (
     lessons,
     mixes,
     own,
-    own_paths,
     past,
     rare,
     rare_field,
     rare_finds,
     rare_foes,
     rare_story,
-    rare_use,
     talents,
     titles,
     vows,
@@ -166,7 +164,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import glossary, past_games, phone, rolls
+from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
@@ -209,6 +207,8 @@ from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_c
 from pantheon.ui.cli.fight_cards import fight_card
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
+from pantheon.ui.cli.rare_cards import rare_card
+from pantheon.ui.cli.rare_cards import screen as rare_screen
 from pantheon.ui.cli.sheet_cards import profession_card, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
@@ -1624,10 +1624,13 @@ class Session:
                 option |= offer_text(state, data, option["id"])
         if state.rare_offer:
             rares = [r for i in state.rare_offer if (r := rare.row(data, i)) is not None]
-            found_ones = [(r.id, r.name, f"{r.rarity.capitalize()}, {r.limit}") for r in rares]
+            found_ones = [(r.id, r.name, r.rarity.capitalize()) for r in rares]
             group("rare", rare.TITLE, [*found_ones, (rare.DECLINE, "Learn none", "It may be found again")])
             for option, r in zip(groups[-1]["options"], rares, strict=False):
-                option["blurb"] = r.text
+                if about := rare_card(state, data, r.id):
+                    option["about"] = about
+                else:
+                    option["blurb"] = r.text
         if state.branch_offers:
             branch_list = [b for b in (branch_of(data, o) for o in state.branch_offers) if b is not None]
             group(
@@ -2201,8 +2204,8 @@ class Session:
             "codex": self.codex(state, logged),
             "purse": coins(state.purse_cp),
             "home": home.screen(state, data),
-            "rare": rare_use.rows(state, data),
-            "paths": own_paths.screen(state, data) if affinity.on(state) else None,
+            "rare": rare_screen(state, data),
+            "paths": path_cards.screen(state, data) if affinity.on(state) else None,
             "lessons": lessons_card(state, data),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [

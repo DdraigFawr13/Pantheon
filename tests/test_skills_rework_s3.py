@@ -115,7 +115,11 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
-        a: [s.id for s in DATA.skills if s.effects and s.affinity == a and s.tier == 1]
+        a: [
+            s.id
+            for s in DATA.skills
+            if s.effects and s.affinity == a and s.tier == 1 and not s.effects[0].startswith(OWN)
+        ]
         for a in DATA.affinities.basic
     }
     six = ("flame", "frost", "tide", "storm", "wind", "stone")

@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import own
+from pantheon.engine import own, own_paths
 from pantheon.engine.checks import Outcome
-from pantheon.engine.own import joined_second
+from pantheon.engine.own import joined, joined_second
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
@@ -550,6 +550,7 @@ def test_joined_skills(force: Any, skill: str) -> None:
     sim = armed(fallen(skill))
     before, start = sim.state.model_copy(deep=True), len(sim.events)
     how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
-    move(sim, move=how, skill=skill, **({"target": "f1"} if how == "attack" else {}))
+    aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))
+    move(sim, move=how, skill=skill, **({"target": "f1"} if aims else {}))
     assert sim.state.cooldowns[skill] > 0
     assert replay(sim.events[start:], before) == sim.state

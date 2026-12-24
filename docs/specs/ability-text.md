@@ -96,11 +96,14 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 
 - a new effect kind, or a new parameter that changes what a kind does: a sentence in `skill_cards.LINES`, filled from `params`, that says who, what, when and how much, and a played check in the test;
 - a new condition, count or ground: its data row, which already writes its popup; a new game word: a row in `glossary.WORDS`;
-- a new form: a card function beside `_attack_card` and `_block_card`;
+- a new form: a card function beside `attack_card` and `block_card`;
 - a move that takes more than one turn (D-210): a bullet for each turn in the card, and `foretell` for the first turn;
-- a rule that lives only in `fx`, or an `own` or `story` effect: no card is forced. `own`, `story`, Sense and Shape are left out by themselves; add any other id to `WAITS`, and S3 writes it by hand.
+- an `own` effect: a row in `ui/cli/own_lines.py` (`OWN`, by what it `does`), or a whole card in the slice's `WRITTEN` (below). Without either the skill keeps its old line;
+- a Sense or Shape skill, or a `story` effect: its words by id in `ui/cli/story_text.py` (`SAYS`; `NOT_YET` for something its canon text promises and no rule does).
 
-**Left for S3 (349):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
+A card by hand for a slice's own rules (MF7.S6, first used there): a function from `Use` to a card in that slice's module, listed in its `WRITTEN` (`ui/cli/adapted_cards_s6.py`), which `skill_card` looks in first. `attack_card` and `block_card` take the rule's own lines and keep the rest from data.
+
+**Left for S3 (349, all written since: "S3 as built"):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
 
 **Where the old text and the rule disagree** (the card follows the rule; no rule was changed):
 
@@ -109,6 +112,21 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - Skills that save you at 0 HP say they leave you with a share of your HP; the rule never gives back more than you had before the attack.
 - `x_gearwright_flash_powder` says it blinds every foe; the rule is a plain attack.
 - Mending Water says it ends one condition; the rule ends only Exhausted or Strained.
+
+## S3 as built (2026-12-24)
+
+- All of the 349 have a card but 11, and those belong to Pathfinder's slices (D-216): 8 wait for them and 3 are retired. The affinity paths and the 30 rarer abilities have cards too.
+- `ui/cli/story_text.py`: skills for outside a fight. `ui/cli/path_cards.py`: paths and joined skills, on the page's path picks. `ui/cli/own_lines.py`: one sentence for each `own` effect. `ui/cli/rare_cards.py`: the 30 rarer abilities, on offers and in the skill list. A new path or rarer ability needs its row there; `tests/test_hand_cards.py` fails without it and compares the numbers with the rules.
+- **A fight choice shows the clear card for every skill that has one**, a `WRITTEN` one too: its bullets, and what each result does to the foes now. Two exceptions keep the old line: Swear an Oath, which needs a second pick, and a move that a rare foe's own rule changes.
+- The cards say a percent of your full HP as HP. The card of Low Water and High Water now says when you gain and use up its water, which S2 left out.
+- Three fresh readers answered 45 questions on a sample. The first two met about 24 cards; what they misread or found open was reworded, and the third answered 14 on the fixed text with every rule answer right.
+
+**Where the old text and the rules disagree** (the card follows the rule; no rule was changed):
+
+- 50 skills promise something no rule does. Each card says it under "Not in the game yet"; the list is `NOT_YET` in `story_text.py`. Most are bonuses to friends, repairs and runes on a weapon in a fight.
+- Pocket Embers says a companion can throw them too; no rule lets one.
+- One Law's note says that breaking the running ban costs HP; a foe or you getting away costs nothing.
+- Some skills name a bonus of their own; the rule gives 5 chances in 100 for each rank.
 
 ## S4 as built (2026-12-24)
 

@@ -12,7 +12,7 @@ in `Fight.own`, `Fight.own_words` and `Foe.own`, moved by `own_changed`.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 
 from pantheon.engine import effects, own_paths
 from pantheon.engine.affinity import on as affinity_on
@@ -205,11 +205,19 @@ def foe_marks(state: GameState, data: GameData, foe: Foe) -> dict[str, int]:
 
 
 def check(
-    state: GameState, data: GameData, skill: Skill | None, target: str | None, choice: str | None
+    state: GameState,
+    data: GameData,
+    skill: Skill | None,
+    target: str | None,
+    choice: str | None,
+    move: str = "",
 ) -> None:
     """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
     now, and one whose target or choice is missing. A skill older than the paths needs none, and a skill with
-    a rule of its own needs no path carried."""
+    a rule of its own needs no path carried. A rule may also bar the move itself (`Path.bars`)."""
+    barred = next((why for p, row in _paths(state, data) if (why := p.bars(state, row, move))), None)
+    if barred is not None:
+        raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
     rule = RULES.get(path.id, Path()) if path is not None else Path()
     asks = path is not None and path.id in running(state, data)
@@ -406,12 +414,23 @@ def slipping(state: GameState, data: GameData) -> str | None:
     return next((n for p, row in _paths(state, data) if (n := p.slips(state, row))), None)
 
 
+def astray(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:
+    """Of the blows above 0, in fight order, those that miss by a skill's own rule, and the words (MF7)."""
+    return _gone(coming, sim, lambda p, row, foe: p.strays(sim, row, foe))
+
+
 def take_blows(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:
     """Of the blows still coming, in fight order, those a path makes nothing of, and the words."""
+    return _gone(coming, sim, lambda p, row, foe: p.takes_blow(sim, row, foe))
+
+
+def _gone(
+    coming: list[Foe], sim: Simulation, asked: Callable[[Path, OwnThing, Foe], str | None]
+) -> tuple[list[Foe], list[str]]:
     gone, words = [], []
     for foe in coming:
         for p, row in _paths(sim.state, sim.rules.data):
-            if (said := p.takes_blow(sim, row, foe)) is not None:
+            if (said := asked(p, row, foe)) is not None:
                 gone.append(foe)
                 words.append(said)
                 break

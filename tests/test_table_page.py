@@ -10,6 +10,7 @@ import pytest
 
 from pantheon.engine.state import VIOLENCE_LEVELS, Creature
 from pantheon.storage.db import Database
+from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.rolls import AFFINITY_WORDS
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
@@ -48,7 +49,9 @@ def test_d080_free_points_ask_for_every_point_with_what_each_stat_does(world: Wo
     assert "2 max HP" in STAT_WORDS["vigor"]
 
 
-def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
+def test_d080_skill_picks_describe_each_spell(
+    world: World, game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
     game.create()
     state, _ = game.state()
     state.skill_offers = [["spark_bolt", "mending_tide"]]
@@ -60,7 +63,8 @@ def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
     facts = dict(mend["about"]["facts"])
     assert facts["Cost"] == "5 [[mana|mana]]" and facts["Wait"].startswith("2 turns.")
     assert facts["Also"].startswith("Outside a fight, once a day.")
-    state.skill_offers = [["turn_the_tide"]]  # Its text waits for S3, so its old line stays.
+    state.skill_offers = [["turn_the_tide"]]
+    monkeypatch.setattr(own_lines, "known", lambda data, skill: False)  # No card yet: its old line stays.
     (option,) = next(g for g in _groups(world, state) if g["kind"] == "skill")["options"]
     assert option["blurb"] == skill_words(state, world.data, "turn_the_tide")  # type: ignore[arg-type]
     assert "about" not in option
