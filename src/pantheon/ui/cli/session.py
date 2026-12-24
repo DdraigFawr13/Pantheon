@@ -40,6 +40,7 @@ from pantheon.engine import (
     own_paths,
     past,
     rare,
+    rare_field,
     rare_foes,
     rare_use,
     talents,
@@ -2398,7 +2399,11 @@ class Session:
             "last_breath": state.last_breath,
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
-            "effects": [*own.chips(state, self.world.data), *rare_foes.chips(state)],
+            "effects": [
+                *own.chips(state, self.world.data),
+                *rare_foes.chips(state),
+                *rare_field.chips(state, self.world.data),
+            ],
             "companion": self.companion_row(state),
             "foes": [
                 {

@@ -1,0 +1,6 @@
+# The weathers Choose the Weather can set over a region for a day (D-208, MF4.S3; engine/rare_field.py). ground: a row of
+# grounds.yaml that a fight under the sky starts on. roads_closed: nobody arrives anywhere from a place in that region.
+clear: {name: Clear skies, says: "Every road is open, and a fight under the sky starts on plain ground."}
+rain: {name: Hard rain, says: "A fight under the sky starts on wet ground, and the roads are under water.", ground: wet, roads_closed: true}
+frost: {name: Hard frost, says: "A fight under the sky starts on icy ground, and rivers can be walked over.", ground: icy}
+fog: {name: Thick fog, says: "A fight under the sky starts on dark ground, and nobody sees far.", ground: dark}

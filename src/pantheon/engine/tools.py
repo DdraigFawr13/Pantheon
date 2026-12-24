@@ -35,6 +35,7 @@ from pantheon.engine import (
     own_talents,
     past,
     professions,
+    rare_field,
     rare_foes,
     rare_use,
     rifts,
@@ -802,6 +803,9 @@ class StartFight(_Args):
     tracked: bool = Field(
         default=False, description="True if the character tracked this quarry down first. One a day."
     )
+    indoors: bool = Field(
+        default=False, description="True under a roof or underground, where the weather does not reach."
+    )
     scouted: bool = Field(
         default=False,
         description="True to spend the `scout` spell on a `Lasting:` line in the due material, when it "
@@ -1192,6 +1196,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
                 return _never_rolls(Outcome.TRIUMPH, args, "this escape cannot fail")
             if grudges.in_fight(state) is not None:  # Nor running from a grudge (MF.S7).
                 return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
+            if rare_field.still(state):
+                return _never_rolls(Outcome.TRIUMPH, args, "nobody moves to stop you")
         act = talents.act_of(state, data) if move.talent else None
         if act in talent_moves.NO_ROLL:
             why = (
@@ -1992,6 +1998,7 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     place = travel.known_place(state, data, args.place)
     if place.id == state.place:
         raise Rejected(f"the character is already at {place.name}")
+    rare_field.check_roads(state, data)
     _count(sim, "travel_to", 1, "at most 1 arrival a turn")
     travel.arrive(sim, place, args.reason)
     return {"place": place.id, "region": place.region}
@@ -2491,6 +2498,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.scouted:
         lasting.check_scouted(sim.state)
     done = _open_fight(sim, args)
+    rare_field.under_the_sky(sim, args.indoors)
     if args.scouted:
         scouted(sim)
         lasting.spend(sim, "scout", "fight")
@@ -2553,6 +2561,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     pay_kills(sim)
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
+    rare_field.fight_over(sim)
     result = "got_away" if args.got_away else "story"
     before = len(sim.events)
     effects.pay_debts(sim)
@@ -2587,6 +2596,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
     effects.check_bars(state, data, args.move, used)
+    rare_field.check_move(state, data, args.move, used)
     if (
         used is not None
         and used.form == "mend"
@@ -2655,6 +2665,8 @@ def _pool_cost(
     name = (args.skill or "").lower()
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if skill is not None and rare_field.wished(state, name):
+        return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) == "again"):
         raise Rejected(f"{args.skill} is cooling down")  # But for Repeat Combination (MP3.S13).
     if skill is None or skill.pool is None:
@@ -2974,6 +2986,7 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
     if whole:
         if args.weave:
             raise Rejected("a rarer ability takes no weave")
+        rare_field.check_move(sim.state, sim.rules.data, args.move, None)
         talent_moves.check(sim.state, sim.rules.data, plain, None)
         if args.order is not None:
             companion.check_order(sim, args.order)
@@ -3011,6 +3024,11 @@ def _use_rare_skill(sim: Simulation, args: UseRareSkill) -> dict[str, Any]:
         return {"skill": args.skill, **done}
 
     return _undone_if_refused(sim, act)
+
+
+def _fight_turn(sim: Simulation, args: FightMove) -> dict[str, Any]:
+    """The player's move, then the turn a character frozen by a Longest Night loses at once (D-208)."""
+    return rare_field.thaw(sim, _fight_move(sim, args))
 
 
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
@@ -3062,6 +3080,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     elif args.move == "flee" and grudges.in_fight(state) is not None:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
+    elif args.move == "flee" and rare_field.still(state):
+        checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # Nobody moves to stop it (D-208).
     elif act in talent_moves.NO_ROLL:
         checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
     else:
@@ -3075,6 +3095,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     )
     resolved["summary"] = " ".join(w for w in (called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act == "release" else used, args.move, outcome)
+    rare_field.wish_over(sim, args.skill)
     return {
         "check_id": checked["check_id"],
         "outcome": outcome.value,
@@ -3134,6 +3155,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
 
 def _cast_cost(state: GameState, data: GameData, skill: Skill, args: Cast) -> int:
     """A cast's cost outside a fight, with a weave's price on top (MA.S4)."""
+    if rare_field.wished(state, skill.id):
+        return 0
     cost = skill_cost(state, data, skill) if skill.pool else 0
     return cost + affinity.weave_extra(data.affinity_rules, cost, len(args.weave))
 
@@ -3253,6 +3276,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
+    rare_field.wish_over(sim, skill.id)
     result = {"check_id": checked["check_id"], "outcome": outcome.value}
     if refunded := _refund(sim, skill, pool, cost, outcome):
         result["refund"] = refunded
@@ -3717,7 +3741,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "gather": (GatherArgs, _gather),
     "start_fight": (StartFight, _start_fight),
     "end_fight": (EndFight, _end_fight),
-    "fight_move": (FightMove, _fight_move),
+    "fight_move": (FightMove, _fight_turn),
     "cast": (Cast, _cast),
     "use_rare_skill": (UseRareSkill, _use_rare_skill),
     "grant_loot": (GrantLoot, _grant_loot),

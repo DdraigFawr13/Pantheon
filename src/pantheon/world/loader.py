@@ -257,7 +257,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills",
+    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers",
 )
 
 
@@ -785,6 +785,8 @@ def _ground_problems(data: GameData, affinities: set[str]) -> list[str]:
     """Each ground's row names affinities and conditions that exist, and none is called plain (MP2.S12)."""
     conditions = {c.id for c in data.conditions}
     problems = [f"ground {PLAIN}: plain ground has no row"] if PLAIN in data.grounds else []
+    laid = [(w, row.ground) for w, row in data.weathers.items() if row.ground is not None]
+    problems += [f"weather {w}: unknown ground {g}" for w, g in laid if g not in data.grounds]
     for ground, row in data.grounds.items():
         rows = (row.marks, row.holds, row.strikers, row.burst, row.worst)
         named = [m.condition for m in rows if m is not None] + ([row.bars] if row.bars else [])
