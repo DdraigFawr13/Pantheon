@@ -2647,7 +2647,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     used = skill_data(state, data, args.skill)
     effects.check_waiting(state, data, used)
     effects.check_body(state, data, used)
-    own.check(state, data, used, args.target, args.choice)
+    own.check(state, data, used, args.target, args.choice, args.move)
     talent_moves.check(state, data, args, used)
     used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)

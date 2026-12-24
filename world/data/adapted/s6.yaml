@@ -1,0 +1,34 @@
+# MF7.S6 (D-216; docs/specs/pathfinder.md): joined skills for ten pairs of affinities that had none. How a file here works: that spec, "Adding one".
+# The rules are in `engine/own/adapted_s6.py`; Pillar of Fire is these rows alone.
+slice: s6
+
+conditions:
+  - {id: turned, name: turned round, effect: no_blow}  # Carry a Voice
+  - {id: lifted, name: up in the air, effect: no_blow}  # Tornado
+
+effects:
+  - {id: own_mf7_blizzard, affinity: frost, name: Blizzard, kind: own, params: {does: rule, turns: 3, one_in: 4, penalty: 15, holds: 1, says: "for 3 turns, this one included, each foe's attack misses you 1 time in 4, a foe that misses can't attack on the next turn, and your own attacks have 15 fewer chances in 100 to succeed"}, grows: {}}
+  - {id: own_mf7_scalding_steam, affinity: flame, name: Scalding Steam, kind: own, params: {does: rule, no_hit: 1, hits: 2, blind: 2, says: "every burning foe takes 2 hits and stops burning, and every other foe is blinded for 2 turns"}, grows: {}}
+  - {id: own_mf7_shared_life, affinity: life, name: Shared Life, kind: own, params: {does: rule, no_hit: 1, turns: 2, hits: 1, says: "for 3 turns, this one included, each turn in which you heal costs that foe 1 hit"}, grows: {}}
+  - {id: own_mf7_carry_a_voice, affinity: wind, name: Carry a Voice, kind: extra_move, params: {}, grows: {}}
+  - {id: own_mf7_carry_a_voice_2, affinity: wind, name: Carry a Voice, kind: own, params: {does: rule, exchanges: 1, says: "the foe you choose turns round and can't attack or guard this turn"}, grows: {}}
+  - {id: own_mf7_peace_to_the_dead, affinity: light, name: Peace to the Dead, kind: own, params: {does: rule, most: 2, dead: 1, says: "1 more hit for each foe that has fallen in this fight, 2 at most, and 1 more on the dead and on spirits"}, grows: {}}
+  - {id: own_mf7_wake_the_stone, affinity: stone, name: Wake the Stone, kind: body, params: {name: stone guard, blows: 1, every: 0}, grows: {}}
+  - {id: own_mf7_wake_the_stone_2, affinity: stone, name: Wake the Stone, kind: own, params: {does: rule, heal: 10, says: "if it still stands when you win the fight, you heal 10 % of your full HP"}, grows: {}}
+  - {id: own_mf7_tornado, affinity: storm, name: Tornado, kind: own, params: {does: rule, no_hit: 1, exchanges: 1, open: 2, says: "no foe can attack this turn; on the next, foes can't guard and their attacks do half damage, and you can't guard either"}, grows: {}}
+  - {id: own_mf7_pillar_of_fire, affinity: flame, name: Pillar of Fire, kind: ignore_guard, params: {}, grows: {}}
+  - {id: own_mf7_pillar_of_fire_2, affinity: flame, name: Pillar of Fire, kind: extra_hit, params: {hits: 1, when: {}}, grows: {}}
+  - {id: own_mf7_hidden_order, affinity: mind, name: Hidden Order, kind: own, params: {does: rule, hits: 1, says: "the next attack that foe makes on you does 1 hit to another foe instead, or to itself if it is alone"}, grows: {}}
+  - {id: own_mf7_black_fire, affinity: flame, name: Black Fire, kind: own, params: {does: rule, no_hit: 1, exchanges: 3, one_in: 2, says: "it burns for 3 turns, and while it burns its attacks miss you 1 time in 2"}, grows: {}}
+
+skills:
+  - {id: blizzard, name: Blizzard, affinity: frost, joins: wind, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Block. For 3 turns, this one included, each foe's attack misses you 1 time in 4, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. No use outside a fight", effects: [own_mf7_blizzard]}
+  - {id: scalding_steam, name: Scalding Steam, affinity: flame, joins: tide, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Every burning foe takes 2 hits and stops burning. Every other foe is blinded for 2 turns, this one included: its attacks do half damage", effects: [own_mf7_scalding_steam]}
+  - {id: shared_life, name: Shared Life, affinity: life, joins: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "No damage at once. For 3 turns, this one included, each turn in which you heal costs that foe 1 hit", effects: [own_mf7_shared_life]}
+  - {id: carry_a_voice, name: Carry a Voice, affinity: wind, joins: song, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Choose a foe. It hears its name behind it and turns round: it can't attack or guard this turn. Then you take your move as usual. Outside a fight, once a day, talk for a minute with anyone you have met, wherever they are", effects: [own_mf7_carry_a_voice, own_mf7_carry_a_voice_2]}
+  - {id: peace_to_the_dead, name: Peace to the Dead, affinity: light, joins: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "1 hit, and 1 more for each foe that has fallen in this fight, 2 at most. The dead and spirits take 1 more", effects: [own_mf7_peace_to_the_dead]}
+  - {id: wake_the_stone, name: Wake the Stone, affinity: stone, joins: life, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, limit: fight, classes: [], affinity_only: true, fx: "Block. A stone guard stands up and takes the next attack that gets past your block. If it still stands when you win the fight, you heal 10 % of your full HP. Outside a fight, ask a statue one question about what it has seen", effects: [own_mf7_wake_the_stone, own_mf7_wake_the_stone_2]}
+  - {id: tornado, name: Tornado, affinity: storm, joins: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "No damage. Everyone is lifted: no foe can attack this turn. On the next turn they are on the ground: they can't guard and their attacks do half damage. You can't guard on that turn either", effects: [own_mf7_tornado]}
+  - {id: pillar_of_fire, name: Pillar of Fire, affinity: flame, joins: light, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "2 hits. The foe's guard and its resistance don't lower them", effects: [own_mf7_pillar_of_fire, own_mf7_pillar_of_fire_2]}
+  - {id: hidden_order, name: Hidden Order, affinity: mind, joins: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "1 hit. The next attack that foe makes on you does 1 hit to another foe instead, or to itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose", effects: [own_mf7_hidden_order]}
+  - {id: black_fire, name: Black Fire, affinity: flame, joins: shadow, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "No damage at once. The foe burns for 3 turns, this one included, and loses 1 hit each turn. While it burns, its attacks miss you 1 time in 2", effects: [own_mf7_black_fire]}

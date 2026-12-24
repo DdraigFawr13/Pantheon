@@ -1085,6 +1085,9 @@ def resolve_exchange(
     blown = rare_field.missed(sim, [f for f in hitters if f not in missed]) if ended is None else []  # D-208.
     words += [f"{f.name} is blown aside and misses." for f in blown]
     missed = [*missed, *blown]
+    if ended is None:  # MF7: a blow that a skill's own rule makes miss, before a guard or a body meets it.
+        strayed, said = own.astray(sim, [f for f in hitters if f not in missed])
+        missed, words = [*missed, *strayed], [*words, *said]
     acting = [f for f in acting if f not in missed]
     hitters = [f for f in hitters if f not in missed]
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
