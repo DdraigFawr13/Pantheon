@@ -108,7 +108,7 @@ A card by hand for a slice's own rules (MF7.S6, first used there): a function fr
 **Where the old text and the rule disagree** (the card follows the rule; no rule was changed):
 
 - 43 skills say they stop the "next N blows"; the rule stops every attack for N turns.
-- 10 skills put a 1-turn condition on a foe that ends before it matters: Kestrel Drop, Foreseen, Stormstride, Echo Palm, Portcullis, Maze, Ribcage, Crushing Embrace, Struck True and Tripwire. The card leaves the condition out.
+- 10 skills put a 1-turn condition on a foe that ends before it matters: Kestrel Drop, Foreseen, Stormstride, Echo Palm, Portcullis, Maze, Ribcage, Crushing Embrace, Struck True and Tripwire. Repaired since on the affinity rules (D-216, "Ten more repairs"): it lasts through the foe's next turn, and the card says so.
 - Skills that save you at 0 HP say they leave you with a share of your HP; the rule never gives back more than you had before the attack.
 - `x_gearwright_flash_powder` says it blinds every foe; the rule is a plain attack.
 - Mending Water says it ends one condition; the rule ends only Exhausted or Strained.
