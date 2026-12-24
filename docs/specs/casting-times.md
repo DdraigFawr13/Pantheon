@@ -1,6 +1,6 @@
 # Casting times: big spells take more than one turn (MF5)
 
-- **Status:** Draft, Proposed. Nothing is built. Form round `spec-approval-casting-1` on the form inbox. Decision: D-210.
+- **Status:** Approved (owner, 2026-12-24, form round `spec-approval-casting-1`: "Approved, start building"; the small version first; only a heavy blow on an unguarded caster breaks it; no default vetoed). S1 and S2 are approved. S3 to S6 wait until the owner has played, foes that cast first. Nothing is built yet. Decision: D-210.
 - **Asked** (owner, 2026-12-24): "I want to have a sort of action economy similarish to pathfinder in that some more powerful spells simly take more time and that can cause a narrative difference. Like I can't cast eventually some sort of cataclysm spell in an instant you know? [...] Maybe it's too much for now I just want to help abilities be more varied and interesting".
 - **Sources:** `docs/research/2026-12-24-casting-times.md` (Pathfinder's rules, and our own measurements).
 
@@ -27,7 +27,7 @@ So the rule below: every turn of casting does something of its own.
 
 1. **Now, or longer.** A skill with a long version offers both. The short version does not change. The long one costs the same, paid when casting begins, and can be cast **once a fight**.
 2. **Two turns.** On the first turn the *while you cast* effect happens, then the foes strike. On the second the check rolls and the spell lands, before the foes strike.
-3. **They see it.** When casting begins, the first foe within reach that can act rushes you: the next blow it shows is a heavy one. A foe that is held, far off or away does not, and only one ever does. Finish at once and the spell lands first, but whoever is still able to strike does, and the rush is a heavy blow on someone with no guard up.
+3. **They see it.** When casting begins, the first foe within reach that can act rushes you: the next blow it shows is a heavy one, in place of the first one foreseen, if any was. A foe that is held, far off or away does not, and only one ever does. Finish at once and the spell lands first, but whoever is still able to strike does, and the rush is a heavy blow on someone with no guard up.
 4. **On each later turn you choose one:**
    - **Finish it:** the check rolls and it lands. Its target is chosen now.
    - **Hold it:** guard this turn, with any guard. Nothing breaks a spell held behind a guard, however the guard turns out. The *while you cast* effect does not repeat. At most 2 turns of holding.
@@ -71,6 +71,55 @@ One Uncommon skill for each affinity. Effects are first guesses, tuned before ea
 | Bloodbind (`bloodbind`) | Blood | Holds one foe and costs you HP. | You pay a little HP, and the foe that rushes you is held. | Every foe bleeds for 3 turns, and you heal as they do. | `blood_price`, held, bleeding, `drain` |
 | Spirit Breaker (`name_the_guest`) | Spirit | A hit through any guard, and the foe cannot guard. | A spirit steps in front of you and takes one blow. | Spirits pass through every foe: a hit each, and no foe can guard for 2 turns. | `body`, hits on all, shaken |
 <!-- /list -->
+
+## Journeys and checks
+
+New tests in `tests/engine/test_casting.py` unless another file is named. All fail today: there is no `Skill.long` and no casting state. Dice are fixed in each test.
+
+### J1 Cast it over two turns (S1)
+
+- **Given** two standard foes f1 and f2, both showing `strike`, and a character who knows Cold Wave
+- **When** the player begins the long version, then finishes it with a Success
+- **Then** on turn 1 the mana is spent once, the ground is icy, nobody is hit and no check rolls; f1 shows `heavy` next. On turn 2 both foes lose 1 hit and are held, neither strikes, and the casting state is gone. A second long Cold Wave in the same fight is refused; the short one is not. **Check:** `test_d210_long_version_lands_on_the_second_turn`
+
+### J2 Hold it behind a guard (S1)
+
+- **Given** J1 after turn 1, f1 showing `heavy`
+- **When** the player guards and the guard fails
+- **Then** the blow costs HP, the spell is kept, no other foe rushes, and one turn of holding is used. After two such turns only finishing, cutting short or dropping is offered. **Check:** `test_d210_a_guarded_turn_never_breaks_the_spell`
+
+### J3 Lose it (S1)
+
+- **Given** a foe showing `heavy` when casting begins, or J1 where the finishing check fails while f1 shows `heavy`
+- **When** that blow costs HP
+- **Then** the casting ends, half the mana comes back (rounded down) and the long version is spent for the fight. A plain blow, or a heavy one that costs no HP, keeps it. **Check:** `test_d210_only_a_heavy_blow_that_hurts_breaks_it`
+
+### J4 Cut it short, drop it, or run out of fight (S1)
+
+- **When**, in separate tests: the player cuts it short; makes another attack; flees; the companion fells the last foe during casting
+- **Then** the short version rolls for no more mana; or the spell is dropped and half the mana comes back; the same half comes back in the last two. **Check:** `test_d210_ways_a_casting_ends`
+
+### J5 They have not seen you (S1)
+
+- **Given** a fight begun with `ambush: true`
+- **When** the first move is a long version
+- **Then** its check rolls and it lands that turn, no foe rushes, and the ambush is used up. **Check:** `test_d210_an_ambush_lands_it_at_once`
+
+### J6 Elites, extra moves, saves (S1)
+
+- **Then** an elite held by a long version strikes again on the next turn, a standard foe does not; a Surge on the turn casting begins can't finish it; a save made mid-cast loads and finishes the same way, and one from before this loads. **Check:** `test_d210_elites_shake_off_holds`, `test_d210_extra_moves_do_not_shorten_casting`, `test_d210_saves_keep_a_casting` (`tests/engine/test_replay.py`)
+
+### J7 The player sees it (S1)
+
+- **Then** the fight card and the CLI name the spell, when it lands and what breaks it; the choices offered while casting are finish, hold, cut short and one other move, each with its odds or its price; the narrator's prompt holds the same facts and no effect number (NAR-04). Shown as a phone screenshot at 390 px, both themes, in the PR. **Check:** `test_d210_choices_and_prompt_while_casting`
+
+### J8 Every long version does what its row says (S1, S2)
+
+- **Then** each row's two effects happen, one test for each skill, and the report holds the balance target below. **Check:** `test_d210_long_versions[<skill>]`; a report in `docs/playtests/`
+
+### A real case, turn by turn
+
+Two elites (3 hits each), long Rolling Thunder. Turn 1: 8 mana, both foes weakened, both strike; the first now shows a heavy blow. Turn 2, finish: each loses 2 and keeps 1, then both strike, one of them heavily, at someone with no guard. Turn 2, hold instead: the guard meets the heavy blow; turn 3 lands the same 2 and 2 against plain blows. Worst case: three failed finishes in a row use up the holding, and half the mana comes back.
 
 ## What it does to balance
 
@@ -128,4 +177,5 @@ Their build is not touched. Once they are merged and played:
 
 - S1 starts after MF4.S2 and S3 merge: they share `combat.py`, `state.py` and `tools.py`.
 - Files for S1: a new `engine/casting.py`; `Skill.long` and its check in `world/schemas.py` and `loader.py`; `Fight.casting` in `state.py`; `FightMove` in `tools.py`; a call or two in `combat.py`; `magic.py` for the cost and cooldown; the fight card in the page and `ui/cli/words.py`; the narrator prompt and the play skill; `scripts/balance_kits.py`.
-- The journeys and their failing checks are written into this file once the owner has answered, before S1 starts.
+- S2 waits on S1. Its skills need three new effect rules (one foe at a time can reach you, blows meant for you hit a foe, sleep that survives the first hit); each is one row's rule, with a test of its own.
+- S1 and S2 each raise `RULES_VERSION`, update the play skill, the Table page if its card changes, and the balance report.
