@@ -103,6 +103,10 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `blow` | One foe's blow, in percent, after everything else: a half, none, a quarter more. |
 | `no_use`, `use` | A use outside a fight with no roll: `cast` with the purpose `use`. `no_use` returns `None` when it can be done. |
 | `rested` | The end of a full rest. |
+| `not_on` | Why it can't be used on this foe, refused before anything is paid: "needs a burning foe". |
+| `on_top = True` | Its `use` also works in a fight, on top of the turn's move (`cast` with the purpose `use`, before `fight_move`). `no_use` says when not. |
+| `lasts` | What it keeps between fights, for the sheet. |
+| `blow.best` | In `hit` and `after_hit`: the roll was the best result. |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
