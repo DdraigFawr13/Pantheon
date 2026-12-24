@@ -67,8 +67,11 @@ def _scenes(db: Database, timeline_id: str) -> list[tuple[int, int]]:
 def build(db: Database, timeline_id: str) -> Novel:
     """Read one timeline's prose into chapters of whole scenes."""
     final = db.load_state(timeline_id)
-    # A fallback turn holds the engine's stand-in text, not story: None marks the break it leaves.
-    told = {t.turn: None if t.is_fallback else prose(t.narration) for t in db.turns(timeline_id)}
+    # A fallback turn holds the engine's stand-in text, not story, and one that was taken back never happened
+    # (D-207): None marks the break it leaves.
+    told = {
+        t.turn: None if t.is_fallback or t.taken_back else prose(t.narration) for t in db.turns(timeline_id)
+    }
     spans: list[tuple[int, int]] = []
     start, words = None, 0
     for first, last in _scenes(db, timeline_id):

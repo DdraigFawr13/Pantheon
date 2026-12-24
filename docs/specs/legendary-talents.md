@@ -1,6 +1,6 @@
 # Legendary Talents (MF3.S2)
 
-- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). S2.1, S2.3 and S2.4 are built; fresh sessions build the rest, one slice each.
+- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). S2.1 to S2.5 are built; S2.6 is left.
 - **Why a second set** (owner, 2026-12-24): "But also have some more for offence and other areas of play I don't get that sense in these".
 - **Aim (owner's words):** "some rare or like legendary options", "Not to like make it crazy unfair or ridiculous"; each one unique, playing out in unexpected or clever ways, "or be a straightforward boost, and everything in between".
 - **Rule for all:** strange rather than strong. In `scripts/balance_talents.py` none may add more wins than D-197's line: 5 points over the best older fight Talent, so +11.8 points on the Mind kit.

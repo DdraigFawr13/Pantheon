@@ -172,6 +172,7 @@ def _turn(entry: Entry) -> str:
         else f'<p class="said">{html.escape(entry.player_input)}</p>\n'
     )
     mark = " <small>fallback</small>" if entry.is_fallback else ""
+    mark += " <small>taken back</small>" if entry.taken_back else ""
     return (
         f'<section id="t{entry.turn}"><h2>Turn {entry.turn}{mark}</h2>\n{said}'
         f"{_paragraphs(entry.narration)}\n{_ledger(entry.ledger)}</section>"

@@ -34,6 +34,8 @@ from pantheon.engine import (
     companion,
     home,
     lasting,
+    legend_back,
+    legend_people,
     own,
     own_paths,
     past,
@@ -153,6 +155,7 @@ from pantheon.narrator.loop import (
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
+from pantheon.storage.undo import take_back
 from pantheon.ui.cli import past_games, phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
@@ -210,6 +213,7 @@ SCREEN_STEPS = frozenset(
         "reroll",
         "toll",
         "way",
+        "take-back",
         "luck",
         "early",
         "forget",
@@ -550,6 +554,7 @@ class Session:
             state, RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid)), self.rules, pending.turn
         )
         sim.said = pending.player_input
+        legend_back.begin(sim)
         could_forget: list[str] = []
 
         def forget(skills: list[str]) -> str | None:
@@ -1104,6 +1109,8 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        beasts.settle(run.sim)
+        legend_people.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
         home.settle(run.sim)
@@ -1431,6 +1438,24 @@ class Session:
         if pending is not None:
             self.next_step(pending, self.replay(pending))
 
+    def take_back(self) -> None:
+        """Take It Back: undo the turn just saved (D-207). The scene before it stands again."""
+        self.no_pending()
+        tid = self.timeline()
+        self.alive(self.db.load_state(tid))
+        try:
+            sim = take_back(self.db, tid, self.rules)
+        except Rejected as exc:
+            raise SessionError(f"Not now: {exc}.") from exc
+        # The older scene's odds are the ones on screen again, so its options may roll at once (D-050).
+        self._write_side(self.shown_path, tid, self.db.last_turn(tid), {"shown": sim.state.odds_shown})
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        self.console.print(
+            f"The scene stands as it did before that turn:\n\n{escape(self.db.last_scene(tid))}"
+        )
+        self.menu()
+
     def go(self) -> None:
         """The player saw the preview and goes ahead: roll exactly the previewed check."""
         pending = self.need_pending()
@@ -1664,9 +1689,9 @@ class Session:
             self.console.print("No character yet. See `session setup`, then `session create`.")
             return
         pending = self.load_pending()
-        last = self.db.recent_turns(tid, 1)
+        last = self.db.last_scene(tid)
         if last:
-            self.console.print(escape(last[0][1]))
+            self.console.print(escape(last))
         if (state := self.db.load_state(tid)).retired:
             self.console.print(
                 f"{escape(state.name)} is retired. `session retire undo` picks the game up again."
@@ -1921,6 +1946,7 @@ class Session:
         rows = self.db.recent_turn_rows(tid, phone.EARLIER_SHOWN + 1)
         recent = [(said, prose) for _, said, prose in rows[-1:]]
         logged = self.db.events(tid)
+        changes = len(self.db.events(tid, every=True))  # Only ever grows, also when a turn is taken back.
         events = [(e["type"], e["payload"]) for e in logged if e["turn"] >= last]
         prose = recent[0][1] if recent else ""
         plain = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
@@ -2061,8 +2087,8 @@ class Session:
             "story": phone.story_so_far(self.db.summaries(tid), scenes.owed_spans(self.db, tid)),
             "timeline": tid[:8],
             "branch": self.branch_label(tid),
-            "turn": last,
-            "version": self.screen_version(tid, len(logged)),
+            "turn": rows[-1][0] if rows else last,  # The scene on the page.
+            "version": self.screen_version(tid, changes),
             "in_progress": self.pending_path.exists(),
             "preview": self.screen_preview(),
             "odds": phone.shown_odds(prose, state, data),
@@ -2729,6 +2755,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     steps.add_parser("toll", help="Pay the Toll: buy the failed check with HP before the prose (D-197)")
     steps.add_parser("way", help="Always Another Way: get past what the failed check was for (D-207)")
+    steps.add_parser("take-back", help="Take It Back: undo the turn just saved (D-207)")
     luck = steps.add_parser("luck", help="Saved Luck: put the good roll away, or use the kept one (D-207)")
     luck.add_argument("what", choices=("keep", "use"))
     steps.add_parser("early", help="Spend Early: a bonus on the next check, before it rolls (D-199)")
@@ -2902,6 +2929,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.swear_off(args.what)
         case "way":
             session.way()
+        case "take-back":
+            session.take_back()
         case "luck":
             session.keep_luck() if args.what == "keep" else session.early(call_luck)
         case "choose":

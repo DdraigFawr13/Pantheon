@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from pantheon.engine import legend_back
 from pantheon.engine.state import EventRecord, GameState, replay
 from pantheon.engine.version import RULES_VERSION, SCHEMA_VERSION
 
@@ -63,6 +64,7 @@ class TurnRecord:
     tokens_in: int = 0
     tokens_cached: int = 0
     tokens_out: int = 0
+    taken_back: bool = False  # Undone by a Take It Back Talent (D-207): told, but it never happened.
 
 
 _SCHEMA = """
@@ -355,7 +357,7 @@ class Database:
                 )
         later = [
             e["payload"]["violence"]
-            for e in self.events(timeline_id)
+            for e in self.events(timeline_id, every=True)
             if e["type"] == "settings_set" and e["turn"] > turn and "violence" in e["payload"]
         ]
         if later:  # The level is the player's wish, not part of the story they go back on (ENG-14).
@@ -409,11 +411,12 @@ class Database:
             start = None
         after = row[0] if start is not None else -1
         records = self.conn.execute(
-            "SELECT type, payload_json FROM event WHERE timeline_id = ? AND turn > ? ORDER BY seq",
+            "SELECT seq, type, payload_json FROM event WHERE timeline_id = ? AND turn > ? ORDER BY seq",
             (timeline_id, after),
         ).fetchall()
+        logged = legend_back.live({"seq": r[0], "type": r[1], "payload": json.loads(r[2])} for r in records)
         try:
-            return replay(((r[0], json.loads(r[1])) for r in records), start)
+            return replay(((e["type"], e["payload"]) for e in logged), start)
         except ValueError as exc:  # Never guess at a log this build cannot read (GAME-05).
             raise SaveError(f"Timeline {timeline_id[:8]} cannot be read by this build: {exc}") from exc
 
@@ -424,25 +427,60 @@ class Database:
             " FROM turn WHERE timeline_id = ? ORDER BY turn",
             (timeline_id,),
         ).fetchall()
+        undone = self.taken_back(timeline_id)
         return [
-            TurnRecord(int(r[0]), r[1], r[2], bool(r[3]), int(r[4] or 0), int(r[5] or 0), int(r[6] or 0))
+            TurnRecord(
+                int(r[0]),
+                r[1],
+                r[2],
+                bool(r[3]),
+                int(r[4] or 0),
+                int(r[5] or 0),
+                int(r[6] or 0),
+                r[0] in undone,
+            )
+            for r in rows
+        ]
+
+    def taken_back(self, timeline_id: str) -> set[int]:
+        """The turns a Take It Back Talent undid (D-207)."""
+        rows = self.conn.execute(
+            "SELECT payload_json FROM event WHERE timeline_id = ? AND type = ?",
+            (timeline_id, legend_back.BACK),
+        ).fetchall()
+        return {int(json.loads(r[0])["turn"]) for r in rows}
+
+    def _marked(self, timeline_id: str, rows: Iterable[sqlite3.Row]) -> list[tuple[int, str, str]]:
+        """Turns as the narrator reads them: one that was taken back says so before what the player said."""
+        undone = self.taken_back(timeline_id)
+        return [
+            (int(r[0]), f"{legend_back.MARK} {r[1]}" if r[0] in undone else str(r[1]), str(r[2]))
             for r in rows
         ]
 
     def recent_turn_rows(self, timeline_id: str, count: int) -> list[tuple[int, str, str]]:
-        """The last `count` turns as (turn, player_input, narration), oldest first (the phone page, D-069)."""
+        """The last `count` turns that stand, as (turn, player_input, narration), oldest first: what the
+        player sees (the phone page, D-069). One that was taken back is left out."""
+        undone = self.taken_back(timeline_id)
+        rows = self.conn.execute(
+            "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",
+            (timeline_id, count + len(undone)),
+        ).fetchall()
+        stand = [(int(r[0]), r[1], r[2]) for r in rows if r[0] not in undone][:count]
+        return stand[::-1]
+
+    def last_scene(self, timeline_id: str) -> str:
+        """The prose of the last turn that stands, or empty before the opening."""
+        rows = self.recent_turn_rows(timeline_id, 1)
+        return rows[-1][2] if rows else ""
+
+    def recent_turns(self, timeline_id: str, count: int) -> list[tuple[str, str]]:
+        """The last `count` turns as the narrator reads them, oldest first."""
         rows = self.conn.execute(
             "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",
             (timeline_id, count),
         ).fetchall()
-        return [(int(r[0]), r[1], r[2]) for r in reversed(rows)]
-
-    def recent_turns(self, timeline_id: str, count: int) -> list[tuple[str, str]]:
-        rows = self.conn.execute(
-            "SELECT player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",
-            (timeline_id, count),
-        ).fetchall()
-        return [(r[0], r[1]) for r in reversed(rows)]
+        return [(said, told) for _, said, told in self._marked(timeline_id, reversed(rows))]
 
     def commit_events(
         self, timeline_id: str, turn: int, events: Iterable[EventRecord], rng_state: dict[str, Any]
@@ -488,6 +526,25 @@ class Database:
                     (timeline_id, record.turn, state.model_dump_json()),
                 )
 
+    def take_back(
+        self,
+        timeline_id: str,
+        undone: int,
+        turn: int,
+        events: Iterable[EventRecord],
+        rng_state: dict[str, Any],
+    ) -> None:
+        """Record that a turn was taken back (D-207). Its events and prose stay. What was worked out from it
+        goes: a snapshot, which the events rebuild, and a summary of it, which the save then owes again."""
+        with self.conn:
+            self.conn.execute(
+                "DELETE FROM snapshot WHERE timeline_id = ? AND turn >= ?", (timeline_id, undone)
+            )
+            self.conn.execute(
+                "DELETE FROM summary WHERE timeline_id = ? AND span_end >= ?", (timeline_id, undone)
+            )
+            self._write_events(timeline_id, turn, events, rng_state)
+
     def add_summary(self, timeline_id: str, summary: Summary) -> None:
         """Store one summary outside a turn (`session backfill`). A second one for a span is refused."""
         with self.conn:
@@ -514,13 +571,13 @@ class Database:
         return [Summary(r[0], int(r[1]), int(r[2]), r[3]) for r in rows]
 
     def turn_rows(self, timeline_id: str, first: int, last: int) -> list[tuple[int, str, str]]:
-        """Turns `first` to `last` as (turn, player_input, narration), in order."""
+        """Turns `first` to `last` as (turn, player_input, narration), as the narrator reads them."""
         rows = self.conn.execute(
             "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? AND turn BETWEEN ? AND ?"
             " ORDER BY turn",
             (timeline_id, first, last),
         ).fetchall()
-        return [(int(r[0]), r[1], r[2]) for r in rows]
+        return self._marked(timeline_id, rows)
 
     def _write_events(
         self, timeline_id: str, turn: int, events: Iterable[EventRecord], rng_state: dict[str, Any]
@@ -540,9 +597,11 @@ class Database:
             "UPDATE timeline SET rng_state = ? WHERE id = ?", (json.dumps(rng_state), timeline_id)
         )
 
-    def events(self, timeline_id: str) -> list[dict[str, Any]]:
+    def events(self, timeline_id: str, *, every: bool = False) -> list[dict[str, Any]]:
+        """The events that stand, in order; with `every`, also those of a turn taken back (D-207)."""
         rows = self.conn.execute(
             "SELECT seq, turn, type, payload_json FROM event WHERE timeline_id = ? ORDER BY seq",
             (timeline_id,),
         ).fetchall()
-        return [{"seq": r[0], "turn": r[1], "type": r[2], "payload": json.loads(r[3])} for r in rows]
+        logged = [{"seq": r[0], "turn": r[1], "type": r[2], "payload": json.loads(r[3])} for r in rows]
+        return logged if every else legend_back.live(logged)

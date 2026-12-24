@@ -74,7 +74,7 @@ def read(
 ) -> Played:
     return Played(
         tuple(db.turns(timeline_id)),
-        tuple(db.events(timeline_id)),
+        tuple(db.events(timeline_id, every=True)),
         tuple(db.summaries(timeline_id)),
         scenario,
         answers,

@@ -18,7 +18,7 @@ from typing import Any
 from rich.console import Console
 
 from pantheon.config import Config
-from pantheon.engine import vows
+from pantheon.engine import legend_back, vows
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
@@ -291,12 +291,16 @@ def judge(name: str, suite_folder: Path, suite: Iterable[Scenario], config: Conf
     return judge_page(scenario.asks, body)
 
 
+def _state(events: Iterable[dict[str, Any]]) -> GameState:
+    return replay((e["type"], e["payload"]) for e in legend_back.live(events))
+
+
 def scene(db: Database, world: World, tid: str) -> str:
-    events = db.events(tid)
+    events = db.events(tid, every=True)
     out = []
     for entry in chronicle.build(db, world, tid).entries:
-        before = replay((e["type"], e["payload"]) for e in events if e["turn"] < entry.turn)
-        after = replay((e["type"], e["payload"]) for e in events if e["turn"] <= entry.turn)
+        before = _state(e for e in events if e["turn"] < entry.turn)
+        after = _state(e for e in events if e["turn"] <= entry.turn)
         answers = _answers(before, after, (e for e in events if e["turn"] == entry.turn))
         said = "(the game's opening)" if entry.player_input.startswith("[") else entry.player_input
         ledger = "\n".join(f"- {line}" for line in entry.ledger) or "- nothing"
