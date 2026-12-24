@@ -11,12 +11,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-24 **A fated ("chosen one") start** (D-206, Proposed): measured, mocked up (https://claude.ai/artifact/46FhayCNS5eXPfU4yQGYxi), round `questions-chosen-one-1` is out. Design only; a fresh session builds it after the answers.
+- 2026-12-24 **A fated ("chosen one") start approved** (D-206, spec `docs/specs/fated-start.md`; mock-up https://claude.ai/artifact/46FhayCNS5eXPfU4yQGYxi). Not built.
 - 2026-12-24 **Capitals in game names** (D-205): a run's name keeps the capitals the owner typed; names that differ only in capitals are the same run. Left: the Table page file and the play skill changed, so the table thread republishes the page, updates to `main` and rereads the skill.
-- 2026-12-24 **The full test run is about four times faster** (D-204): 239 s down to between 57 and 68 s here with coverage, every simulated fight and save the same as before. New tests of simulated fights take the `uncounted` fixture. Nothing is left to spare under the 60 s budget: the next batch of kit tests needs a look at `--durations=10`.
 
 ## Next
 
+0. **MF3 a fated start** (D-206): build S1 in a fresh session, then the table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (Legendary Talents) starts with a form of names and rules for the owner.
 0. **MT Talents** (D-197, approved 2026-12-23): all three slices are built. Left: growth gets its own form round before a character nears Tier 2.
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP2 play types for the other 16 affinities closed 2026-12-23** (D-198, spec `docs/specs/play-types-2.md`, S1 to S12 merged). Nothing left to build.

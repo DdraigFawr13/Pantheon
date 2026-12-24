@@ -146,6 +146,14 @@ Approved 2026-12-23 (D-199; spec `docs/specs/affinity-own.md`). Closed 2026-12-2
 
 **Acceptance:** each slice's checks pass; every kit wins at least 75 % of each simulated fight and at most 97 % against an elite (or its affinity's row today, if higher) at 200 seeds; no Talent wins too much; the class bars don't move; a saved character gets an offer for each awake affinity and carries two paths.
 
+## MF3: A fated start
+
+Approved 2026-12-24 (D-206; spec `docs/specs/fated-start.md`):
+
+- S1 the choice at creation, better odds with a floor, and the sign in the story. S2 about six Legendary Talents, after the owner has seen them on a form.
+
+**Acceptance:** each slice's checks pass; an ordinary start's dice are unchanged; no Legendary Talent wins too much.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
