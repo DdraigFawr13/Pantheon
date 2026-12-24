@@ -1,6 +1,6 @@
 # Legendary Talents (MF3.S2)
 
-- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). Not built; fresh sessions build it, one slice each.
+- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). S2.1 is built; fresh sessions build the rest, one slice each.
 - **Why a second set** (owner, 2026-12-24): "But also have some more for offence and other areas of play I don't get that sense in these".
 - **Aim (owner's words):** "some rare or like legendary options", "Not to like make it crazy unfair or ridiculous"; each one unique, playing out in unexpected or clever ways, "or be a straightforward boost, and everything in between".
 - **Rule for all:** strange rather than strong. In `scripts/balance_talents.py` none may add more wins than D-197's line: 5 points over the best older fight Talent, so +11.8 points on the Mind kit.
@@ -79,6 +79,22 @@ Script and output: the project files, `pantheon-plan/tools/legendary/` (`proto.p
 - Always Another Way can ride `check_rerolled`, as Pay the Toll does. A Truth for a Truth: sealed canon is never revealed; the person says they will not answer. Chosen by a Beast adds a way to be `entitled` in `engine/beasts.py`, and is not offered to someone who already is. Swear It Off reads what it gave up in the engine, never from the narrator, and cannot name something the character does not have.
 - **On top of MF3.S1** (merged, PR 242). Assumed: a Legendary counts as a Rare in `talent_draw.rare_count`, so it meets the sure Rare and adds the same points to the floor. The floor throws poor starts away, which would push the share holding a Legendary above 1 in 4: tune the draw so that it is 1 in 4 after the floor, and test that share over 2,000 fated starts. An ordinary draw must never hold one outside its 1 in 20.
 - The swap offer goes to a character with `state.fated` whose `state.talent_draw` is older than the raised `DRAW`.
+
+## Adding one (S2.1 as built)
+
+1. **Schema** (`world/schemas.py`): the kind in `TalentKind`, its params in `TALENT_PARAMS`. If it works outside fights and not in them, also `OUTSIDE_KINDS`.
+2. **Row** (`world/data/talents.yaml`): `rarity: legendary, offered: false`. No growth entry: a Legendary has none until the growth round, and the loader, the offer and the tier facets all accept that.
+3. **Words**: a case in `talents.rule`. What it is doing now goes in `talents._now`.
+4. **How often** (`engine/talent_limits.py`), for one used once in so many days or that can fall silent:
+   - Put `every_days` (1 a day, 7 a week) and `silent_days` in its params. `often(p)` opens the rule: "Once a day", "Once a week".
+   - Ask `talents.refusal(state, data, "<kind>")` first. It gives the reason, or None. Raise `Rejected` with it before anything is emitted.
+   - Then `talent_limits.spend(sim)`, or `talent_limits.silence(sim, name, days)` when its terms are broken.
+   - While it is silent `talents.kind` is None, so a rule that asks for its kind stops by itself. The sheet says "Ready.", "Used: ready again in 3 days." or "Silent for 12 days more.", and the narrator gets `can_use`. A swap clears both.
+   - A day is a calendar day, as for Pay the Toll. Once a fight is not here: use `fight.talent_uses`, as `once` does.
+5. **Who may be offered it**: a case in `talent_draw.fits` or `works`. `eligible` never returns a Legendary, on or off, so test `fits` with the row itself. S2.6 adds the chance that draws one.
+6. **Its rules** in a module of their own, with a line or two in the shared files. A new event needs a case in `state.apply_event` and one in `ledger_lines` (`ui/cli/app.py`).
+7. **Balance:** a row in `LEGENDS` in `scripts/balance_talents.py`, and what it does in `policy_of`. It then plays both ways, as the kit does and never guarding. `--only legendary --runs 200 --jobs 3` takes about half a minute.
+8. **In a test**, `held("<id>", *skills)` from `tests/engine/test_talent_moves_d197.py` gives it.
 
 ## Slices
 

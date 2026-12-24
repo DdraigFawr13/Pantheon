@@ -11,12 +11,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **MF3.S2.1 Legendary groundwork** (D-207, RULES_VERSION 2026.12.114, PR 243, merged): the limits, the draw exclusion, Equal Strength and Morning Gift, both switched off. Morning Gift is within the balance line (`docs/playtests/talents-2026-12-24-legendary.md`). **To add a Legendary Talent**, S2.2 to S2.5 follow "Adding one" in `docs/specs/legendary-talents.md`.
 - 2026-12-24 **MF3.S1 the fated start is built** (D-206, RULES_VERSION 2026.12.113): `session create --fate fated`, `fate=fated` from the page, better odds, the floor, a sure Rare Talent and the sign. Left: the Table page file and the play skill changed, so the table thread republishes the page, updates to `main`, rereads the skill, then makes Garin and Ddraig again (the steps are in D-206).
-- 2026-12-24 **Capitals in game names** (D-205): a run's name keeps the capitals the owner typed; names that differ only in capitals are the same run. Left: the Table page file and the play skill changed, so the table thread republishes the page, updates to `main` and rereads the skill.
 
 ## Next
 
-0. **MF3 a fated start** (D-206): S1 is built. The table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (19 Legendary Talents, D-207, spec `docs/specs/legendary-talents.md`) is approved: build S2.1 alone, then S2.2 to S2.4 two at a time, S2.5, and S2.6 last, which turns them all on.
+0. **MF3 a fated start** (D-206): S1 is built. The table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (19 Legendary Talents, D-207, spec `docs/specs/legendary-talents.md`) is approved: S2.1 is built, S2.2 to S2.4 are being built side by side (owner, 2026-12-24: "Build in parallel if possible"), then S2.5, and S2.6 last, which turns them all on.
 0. **MT Talents** (D-197, approved 2026-12-23): all three slices are built. Left: growth gets its own form round before a character nears Tier 2.
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP2 play types for the other 16 affinities closed 2026-12-23** (D-198, spec `docs/specs/play-types-2.md`, S1 to S12 merged). Nothing left to build.

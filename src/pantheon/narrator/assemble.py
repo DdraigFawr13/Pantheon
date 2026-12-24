@@ -30,6 +30,7 @@ from pantheon.engine import (
     rifts,
     rival,
     small_rifts,
+    talent_limits,
     talents,
     titles,
     trust,
@@ -103,6 +104,8 @@ def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
         view["tolls_left_today"] = talents.tolls_left(state, data)
     if talents.kind(state, data) == "own_early":  # `session early`, before a check (MP3.S13).
         view["can_spend_early"] = own_talents.can_spend_early(state, data)
+    if talent_limits.EVERY in (held := talents.params(state, data)):  # Used once in so many days (D-207).
+        view["can_use"] = talent_limits.wait(state, held) == 0
     if talents.kind(state, data) == "held_spell":
         view["held_spell"] = state.held_spell
         view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))

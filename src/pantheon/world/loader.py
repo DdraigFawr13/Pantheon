@@ -857,7 +857,7 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
             problems.append(f"talent {talent.id}: unknown condition {condition}")
         if talent.kind == "wild" and not data.talents.wild:
             problems.append(f"talent {talent.id}: no wild rows")
-        if talent.kind not in data.talents.growth:
+        if talent.kind not in data.talents.growth and talent.rarity != "legendary":  # Theirs waits (D-207).
             problems.append(f"talent {talent.id}: no growth for {talent.kind}")
     for row in data.talents.wild:
         if (row.does == "condition") != (row.condition is not None and data.condition_of(row.condition) is not None):

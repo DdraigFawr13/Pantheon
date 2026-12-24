@@ -566,6 +566,8 @@ TalentKind = Literal[
     "own_heal",
     "own_early",
     "own_carry",
+    "equal_strength",
+    "morning_gift",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -617,6 +619,10 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "own_heal": frozenset({"percent"}),
     "own_early": frozenset({"bonus"}),
     "own_carry": frozenset({"steps"}),
+    # Legendary Talents (docs/specs/legendary-talents.md, D-207). One used once in so many days takes
+    # `every_days`, and one that can fall silent `silent_days` (`engine/talent_limits.py`).
+    "equal_strength": frozenset(),
+    "morning_gift": frozenset(),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.

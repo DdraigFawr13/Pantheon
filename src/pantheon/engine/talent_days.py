@@ -1,6 +1,7 @@
 """Talents about affinities, prices and the day (docs/specs/talents-rework.md MT.S3, D-197).
 
-`guest` lends an affinity's everyday spells from one full rest to the next, `toll` buys a failed check with
+`guest` lends an affinity's everyday spells from one full rest to the next and `morning_gift` any one skill
+(D-207), `toll` buys a failed check with
 HP, and `held_spell` casts a fight spell ahead and lets it go on top of a move. `two_rivers` lives in
 `magic.skill_affinities` and `price_swap` in `tools`, where costs are paid.
 """
@@ -10,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import own_paths, talents
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
@@ -27,6 +28,8 @@ def after_rest(sim: Simulation) -> None:
     kind = talents.kind(state, data)
     if kind == "held_spell" and state.spells_held:
         sim.emit("hold_ready", {})
+    if kind == "morning_gift":
+        _lend(sim)
     if kind != "guest":
         return
     away = [a for a in data.affinities.all_named() if not state.affinities.get(a) and a in data.affinity_kits]
@@ -37,6 +40,35 @@ def after_rest(sim: Simulation) -> None:
     skills = [s for s in data.affinity_kits[guest] if s not in state.skills]
     name = talents.label(state, data)
     sim.emit("guest_arrived", {"affinity": guest, "skills": skills, "name": name})
+
+
+def lendable(state: GameState, data: GameData) -> list[Skill]:
+    """What a Morning Gift may lend (D-207): a skill of an affinity, awake or not, that was never learned,
+    costs something and is of the character's tier or below. One that does its work only beside something
+    else is left out: a path's, a class path's, an evolution's, a joined one, or one that needs another."""
+    basics, tier = data.basic_ids(), max(1, state.tier)
+    return [
+        s
+        for s in data.skills
+        if s.affinity is not None
+        and s.id not in state.skills
+        and s.pool is not None
+        and s.tier <= tier
+        and s.id not in basics
+        and not (s.cut or s.path or s.evolution or s.joins or s.needs)
+        and own_paths.path_of(data, s) is None
+    ]
+
+
+def _lend(sim: Simulation) -> None:
+    """The night's gift takes the place of the last one, and is not the same one twice running."""
+    state, data = sim.state, sim.rules.data
+    pool = sorted((s for s in lendable(state, data) if s.id not in state.guest_skills), key=lambda s: s.id)
+    if not pool:
+        return
+    lent = pool[sim.rng.roll("world", len(pool)) - 1]
+    name = talents.label(state, data)
+    sim.emit("skill_lent", {"skill": lent.id, "affinity": lent.affinity, "name": name})
 
 
 # Pay the Toll -----------------------------------------------------------------------------------------------

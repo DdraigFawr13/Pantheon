@@ -6,6 +6,9 @@ builder and the fights are `balance_kits.py`'s and `balance_sim.py`'s own. A Tal
 more than `MARGIN` to the wins that the best older Talent adds.
 The Talents for an affinity's own things (MP3.S13, D-199) each play on kits of `own_kits/`, against the same
 kit with no Talent.
+The Legendary Talents (MF3.S2, D-207) each play twice, in `LEGENDS`: as the kit does, and never guarding,
+which wins more here, each against the same way of playing with no Talent. `--only legendary` plays those rows
+and the older ones they are held against.
 Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
 """
 
@@ -34,6 +37,7 @@ FIGHTS = (
     bench.Scenario("three", "3 standard foes", "standard", 3),
 )
 MARGIN = 0.05
+ATTACKS, GUARDS = ("bolt", "strike"), ("ward", "guard", "wall")
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,8 @@ class Row:
     older: bool = False  # Built before D-197: what the new ones are held against.
     own: bool = False  # `kit` is one of `own_kits/`, with `other` as its attack if there is one (MP3.S13).
     other: str = ""
+    bold: bool = False  # Never guards: the second way of playing (D-207).
+    pick: str = ""  # Morning Gift: `attack` has every morning lend an attack skill, the most it can give.
 
 
 # The kits: an attack, a guard for a heavy blow, and what the Talent needs beside them.
@@ -105,9 +111,34 @@ ROWS += (
     Row(None, _SHARED[1], "no Talent", own=True, other="rime_dart"),
     Row(*_SHARED, own=True, other="rime_dart"),
 )
+# The Legendary Talents: add one here, and what it does in `policy_of`. Each is played both ways.
+LEGENDS = (
+    Row("morning_gift", "Mind", "uses what the night lent if it is an attack or a guard"),
+    Row("morning_gift", "Mind", "the same, when every night lends an attack skill", pick="attack"),
+)
+ROWS += (
+    *(Row(None, kit, "no Talent", bold=True) for kit in dict.fromkeys(r.kit for r in LEGENDS)),
+    *(replace(r, bold=bold) for r in LEGENDS for bold in (False, True)),
+)
+
+
+def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
+    """The kit's moves with the lent skill tried first, where its form makes the same move."""
+    lent = [s for s in sim.rules.data.skills if s.id in sim.state.guest_skills]
+    found = []
+    for move in usual:
+        for skill in lent:
+            if move["move"] == (
+                "attack" if skill.form in ATTACKS else "guard" if skill.form in GUARDS else ""
+            ):
+                found.append(move | {"skill": skill.id})
+        found.append(move)
+    return found
 
 
 def policy_of(row: Row) -> Policy:
+    if row.bold:
+        return _never_guarding(policy_of(replace(row, bold=False)))
     skills = SKILLS[row.kit]
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -121,6 +152,8 @@ def policy_of(row: Row) -> Policy:
         usual = [guard, attack, plain] if heavy else [attack, plain]
         if sim.state.fight.free_move:  # Second Wind's move comes before any blow: never spend it guarding.
             usual = [attack, plain]
+        if talents.kind(sim.state, data) == "morning_gift":
+            return _with_lent(sim, stat, usual)
         act = talents.act_of(sim.state, data)
         if act is None or not talents.uses_left(sim.state, data):
             return usual
@@ -138,6 +171,13 @@ def policy_of(row: Row) -> Policy:
         if act == "trick" and heavy:
             return [{"move": "cast", "stat": stat, "target": heavy, "skill": skills[2]} | called, *usual]
         return usual
+
+    return moves
+
+
+def _never_guarding(policy: Policy) -> Policy:
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        return [m for m in policy(sim, stat, mode) if m["move"] != "guard"]
 
     return moves
 
@@ -171,6 +211,14 @@ def _own_kit(row: Row) -> kits.Kit:
     return replace(kit, skills=(*kit.skills, *more), policy=own_policy(kit, row.other))
 
 
+def _a_night(sim: Simulation, pick: str) -> None:
+    """What a full rest lends; with `attack`, night after night until it is an attack skill."""
+    forms = {s.id: s.form for s in sim.rules.data.skills}
+    talent_days.after_rest(sim)
+    while pick == "attack" and forms[sim.state.guest_skills[0]] not in ATTACKS:
+        talent_days.after_rest(sim)
+
+
 def verdict(added: float, best: float) -> str:
     return "wins too much" if added > best + MARGIN else "ok"
 
@@ -197,6 +245,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim.emit("own_kept", {"path": path.id if path is not None else None})
             if row.talent == "spend_early":  # As if it was spent on a check since the last fight.
                 sim.emit("own_early", {"to": own_talents.SPENT})
+            if row.talent == "morning_gift":
+                _a_night(sim, row.pick)
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             got = bench.fight_once(sim, scenario, kit.stat, kit.policy)
@@ -213,23 +263,39 @@ def _measure(args: tuple[Rules, Row, int]) -> dict[str, float]:
 def _name(names: dict[str, str], row: Row) -> str:
     if row.talent is None:
         return "None"
-    return names[row.talent] + (f" ({' and '.join(a.capitalize() for a in row.pair)})" if row.pair else "")
+    note = " and ".join(a.capitalize() for a in row.pair) if row.pair else row.pick
+    return names[row.talent] + (f" ({note})" if note else "")
 
 
 def _played(skills: dict[str, str], row: Row) -> str:
-    return row.kit + (f", {skills[row.other]}" if row.other else "")
+    return row.kit + (f", {skills[row.other]}" if row.other else "") + (", never guards" if row.bold else "")
 
 
-def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
-    work = [(rules, row, runs) for row in ROWS]
+def chosen(only: str) -> tuple[Row, ...]:
+    """The rows to play: all, or with `legendary` those of `LEGENDS`, their kits alone and the older ones."""
+    if only != "legendary":
+        return ROWS
+    mine = {(r.kit, r.pick, r.talent) for r in LEGENDS}
+    kits_ = {r.kit for r in LEGENDS} | {r.kit for r in ROWS if r.older}
+    return tuple(
+        r
+        for r in ROWS
+        if not r.own
+        and (r.older or (r.kit, r.pick, r.talent) in mine or (r.talent is None and r.kit in kits_))
+    )
+
+
+def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") -> str:
+    rows = chosen(only)
+    work = [(rules, row, runs) for row in rows]
     if jobs > 1:
         with ProcessPoolExecutor(jobs) as pool:
             got = list(pool.map(_measure, work))
     else:
         got = [_measure(w) for w in work]
-    base = {(row.kit, row.other): g for row, g in zip(ROWS, got, strict=True) if row.talent is None}
-    gain = [g["all"] - base[row.kit, row.other]["all"] for row, g in zip(ROWS, got, strict=True)]
-    best = max(n for row, n in zip(ROWS, gain, strict=True) if row.older)
+    base = {(row.kit, row.other, row.bold): g for row, g in zip(rows, got, strict=True) if row.talent is None}
+    gain = [g["all"] - base[row.kit, row.other, row.bold]["all"] for row, g in zip(rows, got, strict=True)]
+    best = max(n for row, n in zip(rows, gain, strict=True) if row.older)
     assert rules.data.talents is not None
     names = {t.id: t.name for t in rules.data.talents.talents}
     skills = {s.id: s.name for s in rules.data.skills}
@@ -247,7 +313,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
         + " | All | Wins added | HP left | Verdict |",
         "|---|---|" + "---|" * (len(FIGHTS) + 4),
     ]
-    for row, g, n in zip(ROWS, got, gain, strict=True):
+    for row, g, n in zip(rows, got, gain, strict=True):
         says = verdict(n, best) if row.talent and not row.older else ""
         lines.append(
             f"| {_name(names, row)}{' (older)' if row.older else ''} | {_played(skills, row)} | "
@@ -257,14 +323,15 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     lines += [
         "",
         "Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, the other leaves. "
-        "Nor are Paid in Silver and Red Ink: mana does not run out in one fight, so they change nothing.",
+        "Nor are Paid in Silver and Red Ink: mana does not run out in one fight, so they change nothing. "
+        "Equal Strength changes what may be learned, not a fight.",
         "",
         "**Policies.** The kit's attack, and its guard for a heavy blow; then:",
         "",
         *(
             f"- {_name(names, row)}{f' ({row.kit})' if row.own else ''}: {row.says}."
-            for row in ROWS
-            if row.talent and not row.older
+            for row in rows
+            if row.talent and not row.older and not row.bold
         ),
     ]
     return "\n".join(lines) + "\n"
@@ -275,8 +342,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--runs", type=int, default=200)
     parser.add_argument("--date", required=True)
     parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--only", choices=["legendary"], default="")
     args = parser.parse_args(argv)
-    print(report(bench.load_rules(), args.runs, args.date, args.jobs), end="")
+    print(report(bench.load_rules(), args.runs, args.date, args.jobs, args.only), end="")
 
 
 if __name__ == "__main__":

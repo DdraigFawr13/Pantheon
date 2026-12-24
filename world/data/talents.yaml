@@ -33,6 +33,9 @@
 # moves it), own_empty {attack, defence} (while none is held), join_again {uses} (a joined skill used while it waits),
 # own_from_any {steps} (a clean hit of another affinity moves it), own_heal {percent} (extra hits as healing instead),
 # own_early {bonus} (the next fight's first step spent on a check), own_carry {steps} (kept from one fight to the next).
+# Legendary Talents (docs/specs/legendary-talents.md, D-207): equal_strength {} (every awake affinity counts as the
+# strongest for what may be learned and how high a skill may rise), morning_gift {} (each full rest lends one skill).
+# An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
@@ -122,6 +125,8 @@ talents:
   - {id: heal_instead, name: Heal Instead, rarity: uncommon, kind: own_heal, params: {percent: 8}}
   - {id: spend_early, name: Spend Early, rarity: uncommon, kind: own_early, params: {bonus: 10}}
   - {id: carry_over, name: Carry Over, rarity: uncommon, kind: own_carry, params: {steps: 1}}
+  - {id: equal_strength, name: Equal Strength, rarity: legendary, kind: equal_strength, params: {}, offered: false}
+  - {id: morning_gift, name: Morning Gift, rarity: legendary, kind: morning_gift, params: {}, offered: false}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}
