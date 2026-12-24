@@ -1665,3 +1665,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Assumed:** a chosen rare affinity may be strong too, on every rite but the wild one. A second affinity stronger than the first takes the lead for level gains, as the two strongest always have. Fated adds only its Talents to a twin rite, as both values are already high.
 - **Bench:** the kit report makes its characters without the strong dice. A strong affinity outside the kit moved the level gains and with them one kit on 20 seeds (Rain-caller, 70 %); over 600 seeds it wins 78.2 % with the dice and 78.5 % without.
 - **How it is built:** RULES_VERSION 2026.12.128; `strong` and `strong_one_in` in `affinity_rules.yaml`, `affinity.rite(kind=...)`, `session create --rite twin`, page `rite=twin`. The strong dice fall last. Scripts and output: the project files, `pantheon-plan/tools/strong-start/`.
+
+## D-218 No skill promises what no rule does
+
+- **Status:** Accepted for the direction (owner, 2026-12-24: "Do the clarity pass for everything similarly explained", and "Go with all you come up with as recommended and work on building it all through the next 8 hours"). Assumed: which promises were built and which dropped, every number, and that ten Senses leave the move.
+- **Decision:** Of the 50 skills whose card said "Not in the game yet", 27 have a rule on the affinity rules, 5 were kept already by their companion part and now say so, and 18 lost the promise. The lists are in `docs/specs/ability-text.md`, "The 50 promises".
+- **Why these:** a promise was built when it changes what the player does next (a mark to use up, a rune to choose, a shape to hold). It was dropped when it was a bonus to friends who have no such number, or a second name for something another skill does.
+- **Senses:** the ten leave the turn's move, whatever the roll, and work once on each foe (Read the Omens once a fight, as it reads every foe). Taking the whole turn, they lost fights even with the new rule. Every other Sense still uses the move; changing those is a question for the owner.
+- **Turned down when measured:** the edge, fire and storm runes (`docs/playtests/promises-2026-12-24.md`). Every kit is inside its line.
+- **Old saves:** a held skill keeps its id. A character on the affinity rules gets the new rule at the next turn and is told once.
+- **Two odd cases:** Pocket Embers loses its companion throw from the text, and One Law keeps its rule that getting away costs nothing.
+- **Left:** the promises of 12 classes (D-045), which their cards still name. They need rules on the class rules, so they are not cheap.
+- **How it is built:** RULES_VERSION 2026.12.138. New hooks in `engine/own/parts.py`: `quick` (the skill leaves the move), `short_rest` and `short_rested`. `bars_skill` (MF7.S7) is asked outside fights too.

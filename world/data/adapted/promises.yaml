@@ -1,0 +1,59 @@
+# D-218 (docs/specs/ability-text.md, "The 50 promises"): rules for what these skills' text promised and nothing did.
+slice: promises
+
+effects:
+  - {id: own_mf7_case_the_mark, affinity: shadow, name: Case the Mark, kind: own, params: {does: rule, quick: 1, hits: 1, ambush: 1, says: "your next attack that hits that foe does 1 more hit, or 2 more if you strike from hiding before the fight begins"}, grows: {}}
+  - {id: own_mf7_read_the_steel, affinity: iron, name: Flawfinder, kind: own, params: {does: rule, quick: 1, turns: 2, says: "your next attack that hits that foe breaks its weapon and its armour for 2 turns"}, grows: {}}
+  - {id: own_mf7_red_mist, affinity: blood, name: Bloodsense, kind: own, params: {does: rule, quick: 1, hits: 1, says: "for the rest of the fight, your attacks do 1 more hit to a bleeding foe"}, grows: {}}
+  - {id: own_mf7_feel_the_charge, affinity: storm, name: Feel the Charge, kind: own, params: {does: rule, quick: 1, says: "that foe's attack this turn misses you"}, grows: {}}
+  - {id: own_mf7_measured_space, affinity: space, name: Measured Space, kind: own, params: {does: rule, quick: 1, bonus: 10, says: "for the rest of the fight, your Bolts have 10 more chances in 100 on every foe, and reach foes that are far away"}, grows: {}}
+  - {id: own_mf7_quiet_word, affinity: mind, name: Quiet Word, kind: own, params: {does: rule, quick: 1, moves: 3, says: "you see that foe's next 3 moves"}, grows: {}}
+  - {id: own_mf7_read_the_omens, affinity: mind, name: Read the Omens, kind: own, params: {does: rule, quick: 1, says: "it works on every foe, not on one"}, grows: {}}
+  - {id: own_mf7_searing_mark, affinity: flame, name: Searing Mark, kind: own, params: {does: rule, quick: 1, turns: 2, longer: 1, says: "when you set another foe on fire, that foe burns too, for 2 turns, and fire you put on it lasts 1 turn longer"}, grows: {}}
+  - {id: own_mf7_t2_hexer_true_name, affinity: binding, name: True Name, kind: own, params: {does: rule, quick: 1, bonus: 10, says: "your Binding skills have 10 more chances in 100 on that foe"}, grows: {}}
+  - {id: own_mf7_x_seer_glimpse_ahead, affinity: mind, name: Glimpse Ahead, kind: own, params: {does: rule, quick: 1, says: "your next roll against that foe that fails is rolled again"}, grows: {}}
+  - {id: own_mf7_x_inquisitor_mark_of_judgement, affinity: light, name: Mark of Judgement, kind: own, params: {does: rule, settle: 10, says: "for the rest of the fight, talking that foe down has 10 more chances in 100"}, grows: {}}
+  - {id: own_mf7_read_the_embers, affinity: flame, name: Flare, kind: own, params: {does: every, condition: blinded, exchanges: 1, says: "the flash blinds every foe this turn"}, grows: {}}
+  - {id: own_mf7_hasten_rot, affinity: death, name: Hasten Rot, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
+  - {id: own_mf7_wall_of_noon, affinity: light, name: High Noon, kind: own, params: {does: rule, turns: 3, hits: 1, says: "for 3 turns, this one included, every foe of Shadow or Death loses 1 hit at the end of the turn"}, grows: {}}
+  - {id: own_mf7_x_fistsworn_iron_body, affinity: martial, name: Iron Body, kind: own, params: {does: rule, percent: 20, says: "with no armour on, this block takes 20 % more off"}, grows: {}}
+  - {id: own_mf7_x_gearwright_flash_powder, affinity: martial, name: Flash Powder, kind: own, params: {does: every, condition: blinded, exchanges: 2, no_hit: 1, says: "every foe is blinded, this turn and the next"}, grows: {}}
+  - {id: own_mf7_x_sellsword_second_wind, affinity: martial, name: Second Wind, kind: own, params: {does: rule, percent: 25, says: "you get back a quarter of your full stamina"}, grows: {}}
+  - {id: own_mf7_x_runesmith_rune_of_edge, affinity: iron, name: Edge Rune, kind: own, params: {does: rule, times: 2, hits: 1, says: "the first 2 attacks you make with your weapon in each fight do 1 more hit if they hit"}, grows: {}}
+  - {id: own_mf7_y_fire_rune, affinity: flame, name: Fire Rune, kind: own, params: {does: rule, turns: 2, says: "a Triumph with your weapon sets the foe on fire for 2 turns"}, grows: {}}
+  - {id: own_mf7_y_frost_rune, affinity: frost, name: Frost Rune, kind: own, params: {does: rule, times: 1, turns: 3, says: "the first attack with your weapon that hits each foe chills it for 3 turns"}, grows: {}}
+  - {id: own_mf7_y_storm_rune, affinity: storm, name: Storm Rune, kind: own, params: {does: rule, times: 2, turns: 1, says: "the first 2 attacks on you in each fight leave that foe confused on the turn after"}, grows: {}}
+  - {id: own_mf7_x_runesmith_rune_of_ward, affinity: iron, name: Ward Rune, kind: own, params: {does: rule, times: 1, less: 50, says: "on the first turn of each fight in which you would be hurt, you take half the damage"}, grows: {}}
+  - {id: own_mf7_warm_hearth, affinity: flame, name: Hearthrest, kind: own, params: {does: rule, hp: 10, says: "your next short rest gives back 10 % more of your full HP"}, grows: {}}
+  - {id: own_mf7_y_moss_bed, affinity: growth, name: Moss Bed, kind: own, params: {does: rule, hp: 5, stamina: 25, says: "your next short rest gives back 5 % more of your full HP and 25 % more of your full stamina"}, grows: {}}
+  - {id: own_mf7_freshen, affinity: life, name: Freshen, kind: own, params: {does: rule, says: "you are no longer Exhausted or Strained"}, grows: {}}
+  - {id: own_mf7_x_skinchanger_beast_shape, affinity: beast, name: Beast Shape, kind: own, params: {does: rule, bonus: 10, attack: 5, says: "Athletics, Stealth, Survival and Perception have 10 more chances in 100, attacks with claws and teeth have 5 more, and you can't speak or cast any spell but those of Beast"}, grows: {}}
+
+changes:
+  - {id: case_the_mark, to: {limit: foe, effects: [own_mf7_case_the_mark], fx: "Learn where a foe is weak. Your next attack that hits it does 1 more hit, or 2 more if you strike from hiding before the fight begins"}}
+  - {id: read_the_steel, to: {limit: foe, effects: [own_mf7_read_the_steel], fx: "Find the flaw in what a foe fights with. Your next attack that hits it breaks its weapon and its armour: for the 2 turns after, its attacks do half damage and it can't block well"}}
+  - {id: red_mist, to: {limit: foe, effects: [own_mf7_red_mist], fx: "For the rest of the fight, your attacks do 1 more hit to a foe that is bleeding"}}
+  - {id: feel_the_charge, to: {limit: foe, effects: [own_mf7_feel_the_charge], fx: "Feel a foe move before it does: its attack this turn misses you"}}
+  - {id: measured_space, to: {limit: foe, effects: [own_mf7_measured_space], fx: "For the rest of the fight, your Bolts have 10 more chances in 100 to succeed on every foe, and they reach foes that are far away"}}
+  - {id: quiet_word, to: {limit: foe, effects: [own_mf7_quiet_word], fx: "Read a mind. In a fight you see the foe's next 3 moves; outside one, you get one true answer"}}
+  - {id: read_the_omens, to: {limit: fight, effects: [own_mf7_read_the_omens], fx: "For the rest of the fight, your rolls against every foe are better, not only those against one"}}
+  - {id: searing_mark, to: {limit: foe, effects: [own_mf7_searing_mark], fx: "Mark a foe. When you set another foe on fire, the marked one burns too, for 2 turns, and fire you put on it lasts 1 turn longer"}}
+  - {id: t2_hexer_true_name, to: {limit: foe, effects: [own_mf7_t2_hexer_true_name], fx: "Learn a foe's true name. For the rest of the fight, your Binding skills have 10 more chances in 100 to succeed on it"}}
+  - {id: x_seer_glimpse_ahead, to: {limit: foe, effects: [own_mf7_x_seer_glimpse_ahead], fx: "Your next roll against that foe that fails is rolled again. Outside a fight, with no roll, once between two full rests: your next roll of any kind that fails is rolled again"}}
+  - {id: x_inquisitor_mark_of_judgement, to: {effects: [light_reveal, own_mf7_x_inquisitor_mark_of_judgement], fx: "The foe is held, and for the rest of the fight it can't hide, run away or lie, and talking it down has 10 more chances in 100 to succeed"}}
+  - {id: read_the_embers, to: {form: bolt, effects: [own_mf7_read_the_embers], fx: "1 hit, and the flash blinds every foe: their attacks this turn do half damage. Outside a fight, light up a dark place or give a signal that is seen for miles"}}
+  - {id: hasten_rot, to: {form: bolt, effects: [own_mf7_hasten_rot], fx: "1 hit, and the foe's armour rots: it can't block well this turn or the next 2. Outside a fight, rope, wood or leather falls apart"}}
+  - {id: wall_of_noon, to: {effects: [light_reveal, own_mf7_wall_of_noon], fx: "Block. For 3 turns, this one included, every foe of Shadow or Death loses 1 hit at the end of the turn, and nothing near you can hide"}}
+  - {id: x_fistsworn_iron_body, to: {effects: [own_mf7_x_fistsworn_iron_body], fx: "Block. With no armour on, the block takes 20 % more off"}}
+  - {id: x_gearwright_flash_powder, to: {cooldown: 3, effects: [own_mf7_x_gearwright_flash_powder], fx: "Blind every foe: their attacks do half damage this turn and the next. It does no hit"}}
+  - {id: x_wildkin_bonded_beast, to: {fx: "In the story, an animal may come and bond with you. It fights beside you, and begins each fight with 1 more hit"}}
+  - {id: x_sellsword_second_wind, to: {limit: fight, effects: [own_mf7_x_sellsword_second_wind], fx: "Heal a little and get back a quarter of your full stamina. Once a fight"}}
+  - {id: x_runesmith_rune_of_edge, to: {effects: [own_mf7_x_runesmith_rune_of_edge], fx: "Outside a fight, with no roll: a rune on your weapon until your next full rest. The first 2 attacks you make with it in each fight do 1 more hit if they succeed. One rune on the weapon at a time"}}
+  - {id: y_fire_rune, to: {effects: [own_mf7_y_fire_rune], fx: "Outside a fight, with no roll: a rune on your weapon until your next full rest. When you roll a Triumph on an attack with it, the foe burns for 2 turns. One rune on the weapon at a time"}}
+  - {id: y_frost_rune, to: {effects: [own_mf7_y_frost_rune], fx: "Outside a fight, with no roll: a rune on your weapon until your next full rest. The first attack with it that hits each foe chills it for 3 turns. One rune on the weapon at a time"}}
+  - {id: y_storm_rune, to: {effects: [own_mf7_y_storm_rune], fx: "Outside a fight, with no roll: a rune on your armour until your next full rest. The first 2 attacks on you in each fight shock that foe: it is confused on the turn after, so its attack then misses you 1 time in 2. One rune on the armour at a time"}}
+  - {id: x_runesmith_rune_of_ward, to: {effects: [own_mf7_x_runesmith_rune_of_ward], fx: "Outside a fight, with no roll: a rune on your armour until your next full rest. On the first turn of each fight in which you would be hurt, you take half the damage. One rune on the armour at a time"}}
+  - {id: warm_hearth, to: {cooldown: 0, effects: [own_mf7_warm_hearth], fx: "Outside a fight, with no roll: a fire that makes your next short rest give back 10 % more of your full HP"}}
+  - {id: y_moss_bed, to: {effects: [own_mf7_y_moss_bed], fx: "Outside a fight, with no roll: a bed of moss that makes your next short rest give back 5 % more of your full HP and 25 % more of your full stamina"}}
+  - {id: freshen, to: {effects: [own_mf7_freshen], fx: "Outside a fight, with no roll, once between two full rests: you are no longer Exhausted or Strained"}}
+  - {id: x_skinchanger_beast_shape, to: {effects: [own_mf7_x_skinchanger_beast_shape], fx: "Outside a fight, with no roll: turn into an animal until your next full rest, or turn back. Athletics, Stealth, Survival and Perception have 10 more chances in 100 to succeed, and attacks with your claws and teeth 5 more. You can't speak or cast any spell but those of Beast"}}

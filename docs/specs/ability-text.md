@@ -99,7 +99,7 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - a new form: a card function beside `attack_card` and `block_card`;
 - a move that takes more than one turn (D-210): a bullet for each turn in the card, and `foretell` for the first turn;
 - an `own` effect: a row in `ui/cli/own_lines.py` (`OWN`, by what it `does`), or a whole card in the slice's `WRITTEN` (below). Without either the skill keeps its old line;
-- a Sense or Shape skill, or a `story` effect: its words by id in `ui/cli/story_text.py` (`SAYS`; `NOT_YET` for something its canon text promises and no rule does).
+- a Sense or Shape skill, or a `story` effect: its words by id in `ui/cli/story_text.py` (`SAYS`). Nothing there may promise what no rule does (D-218).
 
 A card by hand for a slice's own rules (MF7.S6, first used there): a function from `Use` to a card in that slice's module, listed in its `WRITTEN` (`ui/cli/adapted_cards_<slice>.py`) and added to `skill_cards.whole_cards()`, where `skill_card` looks first. `attack_card` and `block_card` take the rule's own lines and keep the rest from data.
 
@@ -123,10 +123,22 @@ A card by hand for a slice's own rules (MF7.S6, first used there): a function fr
 
 **Where the old text and the rules disagree** (the card follows the rule; no rule was changed):
 
-- 50 skills promise something no rule does. Each card says it under "Not in the game yet"; the list is `NOT_YET` in `story_text.py`. Most are bonuses to friends, repairs and runes on a weapon in a fight.
-- Pocket Embers says a companion can throw them too; no rule lets one.
-- One Law's note says that breaking the running ban costs HP; a foe or you getting away costs nothing.
+- 50 skills promised something no rule did. Settled since: "The 50 promises" below.
 - Some skills name a bonus of their own; the rule gives 5 chances in 100 for each rank.
+
+## The 50 promises (D-218, 2026-12-24)
+
+No skill card says "Not in the game yet" any more. The 12 class cards still do ("S4 as built").
+
+- **27 have a rule now**, on the affinity rules: `world/data/adapted/promises.yaml`, `engine/own/promises.py`, cards in `ui/cli/promise_cards.py`, fights in `docs/playtests/promises-2026-12-24.md`. Class characters keep the old rules, and their cards promise nothing more.
+  - Ten Senses leave the turn's move, whatever the roll: Case the Mark, Flawfinder, Bloodsense, Feel the Charge, Measured Space, Quiet Word, Read the Omens, Searing Mark, True Name, Glimpse Ahead.
+  - In a fight: Mark of Judgement, Flare, Hasten Rot, High Noon, Iron Body, Flash Powder, Second Wind.
+  - Outside one, with no roll: five runes (edge, fire, frost, storm, ward), Hearthrest, Moss Bed, Freshen, Beast Shape. Bonded Beast brings a companion.
+- **5 were kept already** by what they do for a companion (D-181), which no card said. Every skill with such a part now has a "With a companion" line: Pinned in Light, Orders, Rally Cry, Weak Point, Spotter.
+- **18 lost the promise**, as a rule would add nothing worth playing: Truce, Patter, Elemental Shift, Old Counsel, Call Rain, Hot Meal, Quick Fix, Reforge, Banner, Resupply, Sermon, Masterwork, Watchful, Spell Parry, Stored Spell, Taunt, Wild Shift, Call the Pack.
+- Pocket Embers no longer says that a companion can throw them: a throw on top of your move was far too strong when D-208 measured it. One Law keeps its rule, and its text now says that getting away costs nothing.
+
+One fresh reader took the 27 cards; what it could read two ways was reworded.
 
 ## S4 as built (2026-12-24)
 

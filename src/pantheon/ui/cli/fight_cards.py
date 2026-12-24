@@ -21,6 +21,7 @@ from pantheon.engine.timeline import Rules
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.cards import Card, card, chances, listed
+from pantheon.ui.cli.promise_cards import LEAVES
 from pantheon.ui.cli.skill_cards import (
     BLOCKS,
     LINES,
@@ -375,6 +376,8 @@ def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None) -> Ca
         others = [f for f in attackers if f.id != foe.id]
         more = [_still(others)] if others else []
         return _bare(made, [*note, *_ally(state, data, skill), *more])
+    if skill.form == "sense" and written(state, skill) is not None:  # It leaves the turn's move (D-218).
+        return _bare(rule_card(state, data, skill), [LEAVES, *_ally(state, data, skill)])
     if skill.form == "sense":
         bonus = size_of(state, data, skill.id)["sense_bonus"]
         good = f"For the rest of the fight, all your rolls against {foe.name} get {chances(bonus)}."

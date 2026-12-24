@@ -233,6 +233,10 @@ class Path:
         """Any skill but an attack has been used, whatever its roll."""
         return []
 
+    def quick(self, row: OwnThing, skill: Skill) -> bool:
+        """Whether a skill that is no attack leaves the turn's move, whatever its roll (D-218)."""
+        return False
+
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         """A move is done, any move, hit or miss, with a foe standing; the foes have not struck yet."""
         return []
@@ -302,6 +306,13 @@ class Path:
     def keeps_off(self, row: OwnThing, hazard: str) -> bool:
         """Whether this hazard outside a fight never hurts who holds the skill (MF7)."""
         return False
+
+    def short_rest(self, state: GameState, row: OwnThing) -> dict[str, int]:
+        """Percent points more that a short rest now gives back, of `hp`, `mana` or `stamina` (D-218)."""
+        return {}
+
+    def short_rested(self, sim: Simulation, row: OwnThing) -> None:
+        """A short rest is over."""
 
     def rested(self, sim: Simulation, row: OwnThing) -> None:
         """A full rest is over."""

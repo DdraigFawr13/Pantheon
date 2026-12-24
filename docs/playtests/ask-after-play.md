@@ -42,6 +42,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP3.S13 Talents for your own thing** (D-199): is Free Combination worth a pick? Mana does not run out in one fight, so it adds nothing to simulated wins; it may matter over a long day. Do you ever choose healing with Heal Instead? It adds about nothing either, and hitting usually ends the fight sooner. Is +10 on one roll a fair price for starting the next fight a step behind?
 - **MF4 rarer abilities** (D-208): do Sweep Away and Kneel make a fight against an elite with two minions too easy? They lift simulated wins from 27 % to 61 % and 77 %. Do rarer abilities turn up often enough, and is a Legendary's hunt too slow or too quick (from turn 10, three parts at least 8 turns apart, then 60 turns to the next)?
 - **One starting skill** (D-214): does one skill for each affinity feel like a good start, or too thin before the first town? Are 10 sp a skill and 3 sp for everyday magic right? Is a list of about 30 lessons for one affinity too long to choose from?
+- **Senses that leave your move** (D-218): ten Senses now cost only mana, and you still make your move that turn. Do they get used, and should every other Sense work the same way?
 
 ## Check in the saves, not with the owner
 
