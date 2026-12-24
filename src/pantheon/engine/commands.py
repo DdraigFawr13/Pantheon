@@ -12,9 +12,8 @@ from pantheon.engine.progression import (
     offer_skills,
     offer_taught_skill,
     open_class_affinity,
-    second_offer_key,
 )
-from pantheon.engine.state import STATS, debt_hook
+from pantheon.engine.state import STATS, debt_hook, first_offer_key
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, trait_of
 
@@ -112,7 +111,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "skills": {origin.skill: 1},
             "standing": dict(origin.standing),
             "keepsakes": list(origin.keepsakes),
-            **({"ruleset": choices.ruleset} if on_affinity else {}),
+            **({"ruleset": choices.ruleset, "one_start": True} if on_affinity else {}),
             **({"fated": True} if fated else {}),
         },
     )
@@ -154,16 +153,12 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
 
 
 def _hold_rite(sim: Simulation, innate: str, second: str | None, wild: bool) -> tuple[str, ...]:
-    """The rite, then one Common pick for each awake affinity (MA.S1). Returns the rite's extra affinities."""
-    rules = sim.rules.data.affinity_rules
+    """The rite, then one Common pick for each awake affinity (MA.S1), and nothing more: towns teach the rest
+    (D-214). Returns the rite's extra affinities."""
     extras = affinity.rite(sim, innate, second, wild)
     for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
         offer_taught_skill(sim, element)
-    for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).
-        if element in rules.style_offer:
-            sim.emit("style_offered", {"affinity": element})
-        if element in rules.second_offer:
-            sim.emit("style_offered", {"affinity": second_offer_key(element)})
+        sim.emit("style_offered", {"affinity": first_offer_key(element)})
     return extras
 
 

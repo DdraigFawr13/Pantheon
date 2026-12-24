@@ -1,11 +1,11 @@
-"""MA.S3b: an affinity's core kit comes free when it wakes (owner's round questions-core-1; D-142)."""
+"""MA.S3b: an affinity's core kit comes free when it wakes, for a character made before D-214 (D-142)."""
 
 from pantheon.engine.progression import absorb_shard
 from pantheon.engine.state import GameState, apply_event
 from pantheon.ui.cli.app import ledger_lines
 from tests.conftest import WORLD
 from tests.engine.test_affinity_learning import _shard
-from tests.engine.test_affinity_rite import made
+from tests.engine.test_affinity_rite import from_before, made
 
 assert WORLD.data is not None
 DATA = WORLD.data
@@ -13,7 +13,7 @@ KITS = DATA.affinity_kits
 
 
 def test_mas3b_rite_grants_both_kits() -> None:
-    sim = made()
+    sim = from_before(made())
     state = sim.state
     assert len(state.affinities) == 2
     for name in state.affinities:
@@ -26,7 +26,7 @@ def test_mas3b_rite_grants_both_kits() -> None:
 
 def test_mas3b_rite_offer_skips_held_skills() -> None:
     for seed in range(1, 9):
-        sim = made(seed)
+        sim = from_before(made(seed))
         state = sim.state
         assert len(state.skill_offers) == 2
         for offer in state.skill_offers:
@@ -34,7 +34,7 @@ def test_mas3b_rite_offer_skips_held_skills() -> None:
 
 
 def test_mas3b_waking_later_brings_its_kit() -> None:
-    sim = made()
+    sim = from_before(made())
     state = sim.state
     hidden = next(a for a in DATA.affinities.basic if a not in state.affinities)
     assert not set(KITS[hidden]) & set(state.skills)
@@ -54,7 +54,7 @@ def test_mas3b_waking_later_brings_its_kit() -> None:
 
 def test_mas3b_hidden_rise_brings_no_kit() -> None:
     """A value that rises but cannot wake (three awake at Tier 1) gives no kit (J2: hidden stays hidden)."""
-    sim = made()
+    sim = from_before(made())
     state = sim.state
     third = next(a for a in DATA.affinities.basic if a not in state.affinities)
     state.affinity_values[third] = 3
@@ -67,7 +67,7 @@ def test_mas3b_hidden_rise_brings_no_kit() -> None:
 
 
 def test_mas3b_held_kit_skill_is_not_given_twice() -> None:
-    sim = made()
+    sim = from_before(made())
     state = sim.state
     hidden = next(a for a in DATA.affinities.basic if a not in state.affinities)
     first = KITS[hidden][0]
@@ -86,7 +86,7 @@ def test_mas3b_class_ruleset_gets_no_kits() -> None:
 
 
 def test_mas3b_kits_replay() -> None:
-    sim = made()
+    sim = from_before(made())
     state = GameState()
     for type_, payload in sim.events:
         apply_event(state, type_, payload)

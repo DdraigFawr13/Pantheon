@@ -30,6 +30,7 @@ from pantheon.engine import (
     legend_fights,
     legend_people,
     legend_rolls,
+    lessons,
     magic,
     own,
     own_story,
@@ -620,6 +621,14 @@ class NameTeacher(_Args):
 
     npc: str = Field(description="A known person, by name.")
     skills: list[str] = Field(min_length=1, description="Skill ids the person knows and will teach.")
+    reason: str
+
+
+class LearnInTown(_Args):
+    """Affinity rules only: in a town, pay a teacher for one lesson in a Common skill of an affinity the
+    character has. The engine sets the price, takes the coin and gives the skill; no time passes."""
+
+    skill: str = Field(description="The skill, by name or id.")
     reason: str
 
 
@@ -2047,7 +2056,7 @@ def _teacher_fee(
     rarity = cast(Rarity, state.skill_rarity.get(skill, row.rarity))
     terms = data.affinity_rules.teacher
     per_day = terms.fee_silver_per_day.get(rarity)
-    if rarity == "common" and skill in data.basic_ids():  # A cheap basic: half the fee (MA.S3b, D-142).
+    if rarity == "common" and skill in data.everyday_magic():  # Half the fee (MA.S3b, D-142, D-214).
         per_day = terms.basic_fee_silver_per_day
     if per_day is None:
         raise Rejected(f"a {rarity} skill cannot be taught on the affinity rules yet")
@@ -2183,6 +2192,10 @@ def _name_teacher(sim: Simulation, args: NameTeacher) -> dict[str, Any]:
     names = [skill_data(state, data, i).name for i in ids]  # type: ignore[union-attr]
     sim.emit("teacher_named", {"npc": npc.id, "name": npc.name, "skills": ids, "reason": args.reason})
     return {"teacher": npc.name, "skills": names}
+
+
+def _learn_in_town(sim: Simulation, args: LearnInTown) -> dict[str, Any]:
+    return lessons.learn(sim, args.skill)
 
 
 def _cure_injury(sim: Simulation, args: CureInjury) -> dict[str, Any]:
@@ -3769,6 +3782,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "travel_to": (TravelTo, _travel_to),
     "train": (Train, _train),
     "name_teacher": (NameTeacher, _name_teacher),
+    "learn_in_town": (LearnInTown, _learn_in_town),
     "cure_injury": (CureInjury, _cure_injury),
     "invent_skill": (InventSkill, _invent_skill),
     "sell_shard": (SellShard, _sell_shard),

@@ -16,6 +16,7 @@ from functools import partial
 from typing import Any
 
 from pantheon.engine import (
+    affinity,
     beasts,
     companion,
     home,
@@ -181,6 +182,7 @@ SCRIBE_TOOLS = (
     "travel_to",
     "train",
     "name_teacher",
+    "learn_in_town",
     "cure_injury",
     "sell_shard",
     "buy_shard",
@@ -564,6 +566,8 @@ def turn_tools(
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
         names = tuple(n for n in names if n != "use_rare_skill")
+    if not affinity.on(state) or state.fight is not None:  # A town's teachers (D-214).
+        names = tuple(n for n in names if n != "learn_in_town")
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
         names = tuple(n for n in names if n != "propose_vow")
