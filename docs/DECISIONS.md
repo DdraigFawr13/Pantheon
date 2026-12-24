@@ -1555,6 +1555,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - Spell Trigger is tied right after a full rest to the first blow that hurts, a foe that had more hits and is at its last, or an event of the story, and casts as a clean success.
   - Small Wish reaches the Common and Uncommon skills that work by themselves; the wished one waits for one free use and teaches nothing.
   - Choose the Weather is clear, rain, frost or fog, used outside a fight. Rain closes the region's roads for the day. It does nothing indoors or in a rift.
+- **S4 as built** (MF4.S4, 2026-12-24, `engine/rare_story.py`, `engine/rare_story_state.py`): the eleven about people and the world are live. Tuned down to stay under the balance line of +11.8 points (`docs/playtests/rare-story-2026-12-24.md`): a bottled foe takes one blow, an elite too; a god's miracle in a fight mends a third of the most HP, or strikes for 1 hit once the character is below half HP. Assumed:
+  - "The next dawn" is the next change of day at least half a day off. Ride the Wind stays inside the region, takes one hour, and no fight starts that turn. The shadow is back after six hours, with no roll, and never tells a secret.
+  - Frozen Sleep also holds the person's promises and any thread named with it. The hostile resist.
+  - Move a Wound goes into someone friendly or closer, or a foe beaten that day; a person carries it 3 days; taken onto oneself it is an Injury.
+  - False Death leaves no grudge and stops every hunt; a companion and a Blood Kin always knew. Take a Memory also takes back the trust the deed moved, ends a promise or grudge over it, and never works on a god's Vessel.
+  - Blood Kin halves only a blow that would down someone and only if half is survived; the kin is then hurt for 3 days.
+  - The people named as hearing Everyone Believes count it as harm at dawn, and a thread opens in the place.
+  - A foe out of its bottle always comes away with a grudge, even past the usual two. The rival is never bottled.
+  - A miracle's price is a petition with the time a god's request has; refused or left undone it is a Breach. One price is open at a time.
 
 ## D-209 Switching runs shows the other run at once, and a move that did not send is kept
 

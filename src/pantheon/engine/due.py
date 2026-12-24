@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import grudges, jobs, vows
+from pantheon.engine import grudges, jobs, rare_story_state, vows
 from pantheon.engine.arcs import mark_beats_due
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.clocks import fill_clocks
@@ -86,6 +86,7 @@ def mark_due(sim: Simulation) -> None:
     vows.release(sim)
     fill_clocks(sim)
     waiting = [h for h in sim.state.hooks if h.due and h.due_day is None and not h.resolved]
+    waiting = [h for h in waiting if not rare_story_state.waits(sim.state, h.id)]  # Frozen Sleep (D-208).
     if not waiting and not sim.rules.data.arcs:
         return
     view = precondition_view(sim.state, sim.rules.data)
