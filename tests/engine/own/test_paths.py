@@ -16,7 +16,7 @@ from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import _effect_problems, _magic_problems
 from tests.conftest import WORLD
 from tests.engine.own.test_shadow import the
-from tests.engine.test_affinity_rite import from_before, made
+from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, character, fight, force, move, of
 from tests.engine.test_own import CLASSES, NAMES, awake, facing, momentum, rested, saved
 from tests.engine.test_play_types_outside import do, no
@@ -105,10 +105,8 @@ def test_an_offer_waits_for_an_open_one_that_holds_its_skills() -> None:
     assert [sorted(o) for o in rested(sim)] == [["slip_away", "wake_your_shadow"]]
 
 
-def test_one_from_before_gets_its_first_offer_at_a_full_rest() -> None:
-    new = next(
-        from_before(s) for s in map(made, range(1, 90)) if {"wind", "shadow"} & set(s.state.affinities)
-    )
+def test_a_new_character_gets_its_first_offer_at_a_full_rest() -> None:
+    new = next(s for s in map(made, range(1, 90)) if {"wind", "shadow"} & set(s.state.affinities))
     assert not [k for k in new.state.style_offered if k.startswith("own:")]
     new.state.skill_offers.clear()
     assert rested(new)
@@ -129,7 +127,7 @@ def test_a_skill_that_needs_another_is_offered_once_that_one_is_known(
     path: str, first: str, late: str
 ) -> None:
     """D-202: it was left out of its path's one offer, which was then spent, so no rest ever offered it."""
-    sim = from_before(awake())
+    sim = awake()
     if PATHS[path].affinity not in sim.state.affinities:
         event = {"affinity": PATHS[path].affinity, "value": 13, "rank": 1, "reason": "test"}
         sim.emit("affinity_woke", event)

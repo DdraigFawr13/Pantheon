@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, lessons
+from pantheon.engine import affinity, lessons, own_paths
 from pantheon.engine.progression import absorb_shard, pick_skill, rested
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Rejected, Simulation
@@ -47,8 +47,28 @@ def test_eng01_a_start_is_one_picked_skill_for_each_affinity(changes: dict[str, 
         assert sorted(str(SKILLS[s].affinity) for s in own_skills(state)) == sorted(state.affinities)
 
 
-def test_rests_bring_no_more_free_skills() -> None:
+def earned(state: GameState) -> bool:
+    """Whether every offer open is one that rests still make: a joined skill, or the skills of a path."""
+    pathed = {s for t in DATA.own_things for s in t.offer}
+    return all(SKILLS[o[0]].joins is not None or set(o) <= pathed for o in state.skill_offers)
+
+
+def test_d199_rests_offer_a_new_character_the_paths_as_before_and_no_play_types() -> None:
+    """After one full rest each affinity has a path, or an offer that starts one, as before D-214."""
+    for seed in range(1, 12):
+        sim = begun(seed)
+        rested(sim)
+        state = sim.state
+        assert earned(state)
+        have = {t.affinity for t in own_paths.started(state, DATA)}
+        have |= {str(SKILLS[o[0]].affinity) for o in state.skill_offers if SKILLS[o[0]].joins is None}
+        assert have == set(state.affinities)
+
+
+def test_a_path_offer_comes_once() -> None:
     sim = begun()
+    rested(sim)
+    sim.state.skill_offers.clear()
     before = dict(sim.state.skills)
     for _ in range(3):
         rested(sim)
@@ -67,11 +87,11 @@ def test_an_affinity_that_wakes_later_brings_one_pick_at_the_next_rest() -> None
     absorb_shard(sim, _shard(sim, "affinity", hidden))
     assert hidden in state.affinities and set(state.skills) == held and not state.skill_offers
     rested(sim)
-    offers = [o for o in state.skill_offers if SKILLS[o[0]].joins is None]
-    assert len(offers) == 1 and {SKILLS[s].affinity for s in offers[0]} == {hidden}
+    assert f"first:{hidden}" in state.style_offered
+    assert {SKILLS[s].affinity for s in state.skill_offers[0]} == {hidden}
     state.skill_offers.clear()
     rested(sim)
-    assert all(SKILLS[o[0]].joins is not None for o in state.skill_offers)  # Once ever.
+    assert earned(state)  # Its pick came once; its paths may have waited for the pick to be answered.
 
 
 def test_a_town_teaches_every_other_common_skill_of_the_affinities() -> None:
@@ -158,7 +178,7 @@ def test_one_made_before_who_has_not_begun_starts_by_the_new_rule() -> None:
     assert not lessons.trim_due(state)
     pick_skill(sim, state.skill_offers[0][0])
     rested(sim)
-    assert all(SKILLS[o[0]].joins is not None for o in state.skill_offers)
+    assert earned(state)
 
 
 def test_older_characters_keep_what_they_have_and_may_learn_in_towns() -> None:
