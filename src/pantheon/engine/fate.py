@@ -1,0 +1,45 @@
+"""A fated start: the owner's "chosen one" option (MF3.S1, docs/specs/fated-start.md, D-206).
+
+The dice of the rite and of the first Talent offer fall until the start is worth `fated.floor.least` points.
+Every try but the one kept is thrown away: it leaves no event and is never shown.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from pantheon.engine import talent_draw, talents
+from pantheon.engine.state import GameState
+from pantheon.engine.timeline import Simulation
+from pantheon.world.schemas import GameData
+
+
+def points(state: GameState, data: GameData, extras: tuple[str, ...]) -> int:
+    """How lucky a start is, each thing the floor counts alike. `extras` woke beyond the first two."""
+    floor = data.affinity_rules.fated.floor
+    return (
+        floor.first[max(state.affinity_values.values())]
+        + floor.awake[len(state.affinities)]
+        + floor.rare_extras[sum(1 for a in extras if a in data.affinities.rare)]
+        + floor.rare_talents[talent_draw.rare_count(data, state.talent_offers)]
+    )
+
+
+def start(sim: Simulation, hold_rite: Callable[[Simulation], tuple[str, ...]]) -> None:
+    """Hold the rite and draw the Talents on a copy, again until one try reaches the floor, or the best of
+    `tries` if none does; then make that try the character's. The `world` dice run on from the last try."""
+    data = sim.rules.data
+    floor = data.affinity_rules.fated.floor
+    best, most = None, -1
+    for _ in range(floor.tries):
+        tried = Simulation(sim.state, sim.rng, sim.rules, sim.turn)
+        extras = hold_rite(tried)
+        talents.ensure_talent_offer(tried)
+        worth = points(tried.state, data, extras)
+        if worth > most:
+            best, most = tried, worth
+        if worth >= floor.least:
+            break
+    assert best is not None
+    for type_, payload in best.events:
+        sim.emit(type_, payload)

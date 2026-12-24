@@ -229,6 +229,23 @@ RITES = (
 )
 
 
+# A fated start, as both creation forms show it (MF3.S1, D-206), and the usual rite's line for the fated.
+FATES = (
+    ("ordinary", "Ordinary", "The dice fall as they fall."),
+    (
+        "fated",
+        "Fated",
+        "The dice lean your way: a stronger first affinity, more chance of a third or a rare one, and at "
+        "least one Rare Talent to pick from. Luckier than most, never beyond what the dice could give "
+        "anyone.",
+    ),
+)
+FATED_USUAL = (
+    "Two affinities wake: one strong, one faint. For the fated, about 3 times in 4 more than two wake: "
+    "usually three, now and then four."
+)
+
+
 def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     console.print(Panel("[bold]Who were you, before the fall?[/bold]"))
@@ -267,9 +284,11 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             "The Ledger opens",
             [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
         )
-    second, rite = "", "usual"
+    second, rite, fate = "", "usual", "ordinary"
     if road == "affinity":
-        rite = _pick(ask, console, "The rite", [(id_, f"{name}. {text}") for id_, name, text in RITES])
+        fate = _pick(ask, console, "Your fate", [(id_, f"{name}. {text}") for id_, name, text in FATES])
+        texts = {id_: text for id_, _, text in RITES} | ({"usual": FATED_USUAL} if fate == "fated" else {})
+        rite = _pick(ask, console, "The rite", [(id_, f"{name}. {texts[id_]}") for id_, name, _ in RITES])
     if road == "affinity" and rite == "usual":
         rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
         second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
@@ -289,6 +308,7 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             ruleset="affinity" if road == "affinity" else "classes",
             second_affinity=second or None,
             rite="wild" if rite == "wild" else "usual",
+            fate="fated" if fate == "fated" else "ordinary",
         ),
     )
     if affinity.on(sim.state):  # The rite's Ledger line, before the first pick (MA.S1).
@@ -411,7 +431,7 @@ def sheet(state: GameState, world: World) -> Panel:
     assert world.data is not None
     current = world.data.class_of(state.class_id)
     lines = [
-        f"[bold]{escape(state.name)}[/bold], {state.age}, {state.people}",
+        f"[bold]{escape(state.name)}[/bold], {state.age}, {state.people}{', Fated' if state.fated else ''}",
         f"Class: {current.name if current else 'none (affinity rules)' if affinity.on(state) else 'none'}"
         f"{_path_text(state, world.data)}"
         f" · Profession: {f'{state.profession} {state.profession_level}' if state.profession else 'none'}",
@@ -996,7 +1016,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "affinity_values_set":  # The rite (MA.S1): awake values only, never the hidden ones (J2).
                 rite = next((q.rite for q in data.peoples if q.id == p.get("people")), "") if data else ""
                 read = ", ".join(f"{_element(data, a)} {v}" for a, v in p["awake"].items())
-                lines.append(f"{rite} The Ledger reads: {read}.".strip())
+                sign = " It marks one line twice, and does not say why." if p.get("fated") else ""  # D-206
+                lines.append(f"{rite} The Ledger reads: {read}.{sign}".strip())
             case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
                 lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
             case "affinity_value_changed" if (

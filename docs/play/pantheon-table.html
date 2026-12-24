@@ -1334,7 +1334,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   let charEmpty = [];
   function renderCharacter(s) {
     const box = $("tab-character"); box.replaceChildren();
-    const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}`);
+    const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}${s.fated ? " · Fated" : ""}`);
     who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
       ...(s.trait ? [["Trait", s.trait + (s.attunement ? ` (${s.attunement})` : "")]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
@@ -1743,10 +1743,15 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const second = select("c-second", setup.second_affinities || [["", "Rolled"]]);
     const secondField = field("Second affinity", second);
     const rite = setup.rites ? setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint) : null;
+    const fate = setup.fates ? setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint) : null;
     const wild = () => Boolean(rite) && rules.value === "affinity" && rite.dataset.value === "wild";
     // A wild rite leaves both affinity choices to the dice: the second's field goes, the innate one says so.
     const showSecond = () => {
       if (rite) rite.hidden = rules.value !== "affinity";
+      if (fate) {
+        fate.hidden = rules.value !== "affinity";
+        if (rite) rite.querySelector('[data-v="usual"] .pblurb').textContent = fate.dataset.value === "fated" ? setup.fates.usual : setup.rites.rows[0][2];
+      }
       secondField.hidden = !setup.second_affinities || rules.value !== "affinity" || wild();
       affField.hidden = affinity.options.length < 2;
       const rolled = wild() && !affField.hidden, note = affinity.querySelector('[value="wild"]');
@@ -1757,7 +1762,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (!rolled && note) { note.remove(); affinity.value = affinity.dataset.was; }
       affinity.disabled = rolled;
     };
-    rules.addEventListener("change", showSecond); if (rite) rite.addEventListener("click", showSecond);
+    rules.addEventListener("change", showSecond); if (rite) rite.addEventListener("click", showSecond); if (fate) fate.addEventListener("click", showSecond);
     const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
     const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
     const past = setup.past ? setPick("c-past", "Someone who came before", [["", "Nobody", "A world where none of your characters ever lived."], ...setup.past.rows], "", setup.past.hint) : "";
@@ -1786,14 +1791,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         ...(p.affinities.length > 1 ? [`affinity=${wild() ? "random" : affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
-        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(wild() ? ["rite=wild"] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
+        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(fate && fate.dataset.value === "fated" ? ["fate=fated"] : []), ...(wild() ? ["rite=wild"] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
         `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
       field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, rite || "", secondField, death, violence, past, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, death, violence, past, err, go);
   }
 
   async function start() {

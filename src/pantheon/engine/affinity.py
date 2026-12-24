@@ -48,7 +48,8 @@ def _one_in(sim: Simulation, sides: int) -> bool:
 def _extras(sim: Simulation, woke: tuple[str, ...], wild: bool) -> tuple[str, ...]:
     """The affinities that wake beyond the usual two (D-194): none, or on a wild rite and now and then on the
     usual one, one or two more, each a basic one or now and then a rare one."""
-    listed, odds = sim.rules.data.affinities, sim.rules.data.affinity_rules.rite.extra
+    listed, rules = sim.rules.data.affinities, sim.rules.data.affinity_rules
+    odds = rules.fated.extra if sim.state.fated else rules.rite.extra
     if not wild and not _one_in(sim, odds.more_one_in):
         return ()
     extras: tuple[str, ...] = ()
@@ -58,11 +59,12 @@ def _extras(sim: Simulation, woke: tuple[str, ...], wild: bool) -> tuple[str, ..
     return extras
 
 
-def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = False) -> None:
+def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = False) -> tuple[str, ...]:
     """Roll a value for each of the 19 named affinities on the `world` stream, in `affinities.yaml` order:
     the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
     second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2). Any extra
-    ones wake last, each as faint as the second, over the tier's awake cap if need be (D-194)."""
+    ones wake last, each as faint as the second, over the tier's awake cap if need be (D-194). Returns
+    those extra ones."""
     data = sim.rules.data
     rules = data.affinity_rules
     basic, rare = data.affinities.basic, data.affinities.rare
@@ -72,7 +74,7 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = F
     values: dict[str, int] = {}
     for a in (*basic, *rare):
         if a == innate:
-            span = rules.rite.innate
+            span = rules.fated.innate if sim.state.fated else rules.rite.innate
         elif a == second:
             span = rules.rite.second
         elif a in basic:
@@ -86,7 +88,13 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = F
     shown = {a: values[a] for a in woke}
     sim.emit(
         "affinity_values_set",
-        {"values": values, "start": dict(values), "people": sim.state.people, "awake": shown},
+        {
+            "values": values,
+            "start": dict(values),
+            "people": sim.state.people,
+            "awake": shown,
+            **({"fated": True} if sim.state.fated else {}),  # The Ledger's sign (D-206).
+        },
     )
     for a in woke:
         sim.emit(
@@ -95,6 +103,7 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = F
         )
     for a in woke:
         grant_kit(sim, a)
+    return extras
 
 
 def grant_kit(sim: Simulation, name: str) -> None:
