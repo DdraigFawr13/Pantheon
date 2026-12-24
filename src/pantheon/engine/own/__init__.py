@@ -54,7 +54,9 @@ from pantheon.engine.own import (
     wind,
 )
 from pantheon.engine.own.parts import (
+    AGAIN,
     SOURCE,
+    TWICE,
     Act,
     Blow,
     Check,
@@ -73,7 +75,7 @@ from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
-__all__ = ["RULES", "SOURCE", "Blow", "Check", "met", "move_stock", "running"]
+__all__ = ["AGAIN", "RULES", "SOURCE", "TWICE", "Blow", "Check", "met", "move_stock", "running"]
 
 RULES: dict[str, Path] = {
     **wind.RULES,
@@ -286,6 +288,33 @@ def check_bonuses(state: GameState, data: GameData, check: Check) -> list[tuple[
     """What the rules add to this one roll, in a fight or outside one, by name (MF7)."""
     found = [(row.name, p.check_bonus(state, data, row, check)) for p, row in _paths(state, data)]
     return [(name, n) for name, n in found if n]
+
+
+def luck(state: GameState, data: GameData, check: Check, kind: str) -> tuple[Path, OwnThing] | None:
+    """The first rule that rolls twice, or again, for this roll (MF7)."""
+    return next((f for f in _paths(state, data) if f[0].luck(state, data, f[1], check) == kind), None)
+
+
+def rolled(sim: Simulation, check: Check) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.rolled(sim, row, check)
+
+
+def sure(state: GameState, data: GameData, move: str, skill: str | None, target: str | None) -> str | None:
+    """The name of what makes this move of a fight work with no roll (MF7)."""
+    if state.fight is None:
+        return None
+    return next(
+        (row.name for p, row in _paths(state, data) if p.sure(state, data, row, move, skill, target)), None
+    )
+
+
+def hands_over(sim: Simulation) -> str | None:
+    """An item has been used in a fight: the words if it leaves the turn's move, which this uses up (MF7)."""
+    for p, row in _paths(sim.state, sim.rules.data):
+        if (said := p.hands_over(sim, row)) is not None:
+            return said
+    return None
 
 
 def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> bool:
@@ -570,6 +599,17 @@ def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str |
 
 def use(sim: Simulation, skill: Skill, target: str) -> str:
     return joined.rule_of(skill).use(sim, joined.row_of(sim.rules.data, skill), target)
+
+
+def lasting(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """What the skills with a rule of their own hold between fights, as `lasting.rows` gives its own (MF7)."""
+    if not affinity_on(state):
+        return []
+    return [
+        {"name": row.name, "does": said}
+        for p, row in joined.rules(state, data)
+        if (said := p.lasts(state, row))
+    ]
 
 
 def rested(sim: Simulation) -> None:

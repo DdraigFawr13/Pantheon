@@ -55,6 +55,9 @@ MARKS = {
     "magnetised": ("is [[path_magnet|magnetised]]", "is no longer magnetised"),
     "weak spot": ("shows its [[path_weak_spot|weak spot]]", "no longer shows its weak spot"),
     "thought, turns left": ("has your [[path_thought|thought]] in it", "has no thought in it any more"),
+    "glowing": ("glows", "no longer glows"),
+    "boiling": ("now loses hits when it attacks", "no longer loses hits when it attacks"),
+    "can't see you": ("can't see you", "can see you again"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
 }
 # For a card written whole, whose hits the results count already.
@@ -181,6 +184,10 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
 
 def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Card:
     data = rules.data
+    if skill is not None and written(state, skill.id) is not None:
+        whole = rule_card(state, data, skill)
+        if "rolls" not in whole:  # It never rolls, so there are no results to tell apart.
+            return _bare(whole, _ally(state, data, skill))
     rolls = {o.value: _after(state, rules, foe, o, skill) for o in Outcome}
     does: list[str] = []
     rest: list[str] = []
@@ -337,9 +344,8 @@ def _run(state: GameState, data: GameData, skill: Skill | None) -> Card | None:
     if skill is not None and effects.is_step(data, skill):
         use, made = in_use(state, data, skill), rule_card(state, data, skill)
         if written(state, skill.id) is not None:  # Its own words say which foes still attack.
-            return _bare(
-                made, [t.removeprefix("In a fight. ") for name, t in made["facts"] if name == "When"]
-            )
+            when = [t.removeprefix("In a fight.").strip() for name, t in made["facts"] if name == "When"]
+            return _bare(made, [t for t in when if t])
         safe = use.has("slip") or use.has("extra_move")
         return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers)])])
     if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:

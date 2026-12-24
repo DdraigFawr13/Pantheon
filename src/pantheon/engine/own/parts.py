@@ -97,6 +97,9 @@ class Check:
     category: str | None  # The everyday skill it falls under, if it does.
 
 
+TWICE, AGAIN = "twice", "again"  # `Path.luck`: two rolls and the better one, or a second one after a failure.
+
+
 @dataclass(frozen=True)
 class Later:
     """A condition a path puts on once the exchange is closed, so its own tick does not count it."""
@@ -126,6 +129,32 @@ class Path:
 
     def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
         """Why a skill with a rule of its own can't be used on this foe now, before anything is paid."""
+        return None
+
+    def sure(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        move: str,
+        skill: str | None,
+        target: str | None,
+    ) -> bool:
+        """Whether this move of a fight needs no roll, and works (MF7)."""
+        return False
+
+    def luck(self, state: GameState, data: GameData, row: OwnThing, check: Check) -> str:
+        """`TWICE` or `AGAIN` if it does that for this roll, else nothing (MF7)."""
+        return ""
+
+    def lucky(self, sim: Simulation, row: OwnThing, check: Check) -> None:
+        """What it gave by `luck` has been used, before the roll's outcome counts."""
+
+    def rolled(self, sim: Simulation, row: OwnThing, check: Check) -> None:
+        """A roll has been made, any roll, in a fight or outside one (MF7)."""
+
+    def hands_over(self, sim: Simulation, row: OwnThing) -> str | None:
+        """The words for an item being used in a fight on top of the move, once it is (MF7)."""
         return None
 
     def bars(self, state: GameState, row: OwnThing, move: str) -> str | None:
@@ -291,7 +320,8 @@ class Path:
         return []
 
     def lasts(self, state: GameState, row: OwnThing) -> str:
-        """What the sheet says it holds from one fight to the next."""
+        """What the sheet says it holds from one fight to the next; for a skill's own rule, the narrator's
+        brief says it too."""
         return ""
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
