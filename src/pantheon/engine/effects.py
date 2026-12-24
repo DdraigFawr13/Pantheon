@@ -415,6 +415,15 @@ def active(state: GameState, data: GameData, skill: Skill | None) -> list[Active
     return [a if a is drive else Active(a.effect, _times(a.params, times)) for a in acts]
 
 
+def _of_kind(state: GameState, data: GameData, skill: Skill | None, kind: str) -> list[Active]:
+    """Those of its signatures that are of this kind. Most skills have none, and that is seen before any
+    number is worked out: every move asks this of its skill several times."""
+    rows = [data.effect_of(e) for e in skill.effects] if skill is not None else []
+    if not any(row is not None and row.kind == kind for row in rows):
+        return []
+    return [a for a in active(state, data, skill) if a.kind == kind]
+
+
 def _times(params: dict[str, Any], times: int) -> dict[str, Any]:
     return {
         k: v * times
@@ -426,7 +435,7 @@ def _times(params: dict[str, Any], times: int) -> dict[str, Any]:
 
 def overdrive_cost(state: GameState, data: GameData, skill: Skill | None) -> int:
     """HP an `overdrive` skill costs on top of its pool (0 for a skill with none)."""
-    found = [a for a in active(state, data, skill) if a.kind == "overdrive"]
+    found = _of_kind(state, data, skill, "overdrive")
     if not found or skill is None or not _carries(skill, "overdrive"):
         return 0
     return math.ceil(state.max_hp * int(found[0].params["hp_percent"]) / 100)
@@ -1008,7 +1017,7 @@ def _ready_words(fight: Fight, a: Active) -> str:
 
 def check_waiting(state: GameState, data: GameData, skill: Skill | None) -> None:
     """Refuse a skill whose own effect is still to land, before anything is spent."""
-    mine = [a.effect.id for a in active(state, data, skill) if a.kind == "later"]
+    mine = [a.effect.id for a in _of_kind(state, data, skill, "later")]
     up = next((e for e in waiting(state.fight) if e.effect in mine), None)
     if up is not None:
         raise Rejected(f"{up.name} is still waiting: {_later_words(up.params, _when_due(up))}")
@@ -1252,7 +1261,7 @@ def _body_preview(fight: Fight, a: Active) -> str:
 
 def check_body(state: GameState, data: GameData, skill: Skill | None) -> None:
     """Refuse to raise the dead while no foe has fallen, before anything is spent."""
-    raises = any(a.kind == "body" and a.params.get("fallen") for a in active(state, data, skill))
+    raises = any(a.params.get("fallen") for a in _of_kind(state, data, skill, "body"))
     if raises and state.fight is not None and not _down(state.fight):
         raise Rejected("no foe has fallen yet, so there is nothing to raise")
 
@@ -2100,7 +2109,7 @@ def sustaining(fight: Fight) -> SelfEffect | None:
 
 def blood_price(state: GameState, data: GameData, skill: Skill | None) -> Active | None:
     """The skill's `blood_price` signature, if it has one: its cost is paid in HP."""
-    found = [a for a in active(state, data, skill) if a.kind == "blood_price"]
+    found = _of_kind(state, data, skill, "blood_price")
     return found[0] if found else None
 
 

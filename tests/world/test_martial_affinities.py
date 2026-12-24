@@ -6,9 +6,11 @@ from pathlib import Path
 import pytest
 
 from pantheon.world.loader import CanonError, load_data
+from tests.conftest import WORLD as CANON
 from tests.world.test_data import WORLD
 
-DATA = load_data(WORLD / "data")
+assert CANON.data is not None
+DATA = CANON.data
 NAMED = (*DATA.affinities.basic, *DATA.affinities.rare)
 MARTIAL_FORMS = ("strike", "guard", "move")
 

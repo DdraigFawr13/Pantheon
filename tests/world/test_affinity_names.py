@@ -9,9 +9,11 @@ from pantheon.engine.state import GameState
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.words import skill_words
 from pantheon.world.loader import CanonError, load_data
+from tests.conftest import WORLD as CANON
 from tests.world.test_data import WORLD
 
-DATA = load_data(WORLD / "data")
+assert CANON.data is not None
+DATA = CANON.data
 
 
 def test_d088_tide_reads_as_water_and_other_affinities_keep_their_id() -> None:

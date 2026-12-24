@@ -22,7 +22,7 @@ from pantheon.engine.checks import (
     resolve_check,
     stat_edge,
 )
-from pantheon.engine.rng import RngStreams
+from pantheon.engine.rng import STREAMS, RngStreams
 
 
 @given(
@@ -319,3 +319,20 @@ def test_eng03_same_seed_and_inputs_give_the_same_results() -> None:
 
     # The pinned hash also proves Linux CI and the owner's Windows PC agree (D-021).
     assert run() == run() == "5c015f5cc79244ae1aaf908d3a6ce43abae57461f5bdb1044770f46e0d588e11"
+
+
+def test_eng_08_a_stream_rolls_the_same_whenever_it_is_first_read() -> None:
+    """D-219: a stream is made when it is first read, so reading order may not reach a roll or a save."""
+    forward, backward, saved = (RngStreams.from_seed(7) for _ in range(3))
+    restored = RngStreams.from_state(saved.state())  # Every stream made at once, before any roll.
+    rolls = {name: forward.roll(name, 100) for name in STREAMS}
+    assert {name: backward.roll(name, 100) for name in reversed(STREAMS)} == rolls
+    assert {name: restored.roll(name, 100) for name in STREAMS} == rolls
+    assert len(set(rolls.values())) > 1
+    one = RngStreams.from_seed(7)
+    one.roll(STREAMS[-1], 100)
+    assert list(one.state()) == list(STREAMS)
+    assert one.state()[STREAMS[0]] == saved.state()[STREAMS[0]]
+    assert one.state()[STREAMS[-1]] == forward.state()[STREAMS[-1]]
+    with pytest.raises(KeyError):
+        one.roll("no such stream", 6)

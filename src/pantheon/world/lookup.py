@@ -8,7 +8,7 @@ an answer about a tuple holds for as long as that very tuple is asked about.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, Protocol, cast
+from typing import Any, Protocol
 
 _MOST = 64  # Tuples each lookup remembers. A game asks about one of each; tests build changed tables.
 
@@ -59,4 +59,4 @@ def row_of[T: _Row](rows: tuple[T, ...], row_id: str | None) -> T | None:
     """The first row with this id; None for no id."""
     if row_id is None:
         return None
-    return cast("T | None", _by_id(rows).get(row_id))
+    return _by_id(rows).get(row_id)  # type: ignore[return-value]  # The rows it was made from.

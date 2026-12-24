@@ -22,6 +22,7 @@ ARMED, SPENT = "armed", "spent"  # `GameState.own_early`.
 STEPS = ("own_start", "own_on_miss", "own_from_any", "own_carry")
 JOINS = ("join_free", "join_again")
 _ATTACKS = ("bolt", "strike")
+_MINE = frozenset((*STEPS, *JOINS, "own_empty", "own_heal", "own_early"))  # The kinds `fits` answers for.
 
 
 def _held(state: GameState, data: GameData, kind: str) -> dict[str, Any] | None:
@@ -53,7 +54,7 @@ def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skil
     every Talent (D-197), `skills` are those held and those on open offers, so a path that one of them starts
     counts as carried: the only offer comes before the first skill is picked."""
     kind = chosen.kind
-    if kind not in (*STEPS, *JOINS, "own_empty", "own_heal", "own_early"):
+    if kind not in _MINE:
         return True
     if not affinity.on(state):
         return False

@@ -225,6 +225,26 @@ def test_a_path_chosen_and_then_lost_leaves_its_place_to_the_next() -> None:
     assert carried(sim) == ["hidden", "momentum"]
 
 
+def test_the_rules_that_run_follow_each_change_of_the_paths() -> None:
+    """D-219: the answer is kept between questions, so it must hang on every fact that changes it."""
+
+    def rules(sim: Simulation) -> set[str]:
+        return {row.id for _, row in own._paths(sim.state, DATA)}
+
+    sim = three()
+    assert rules(sim) == {"hidden", "momentum"} == set(carried(sim))
+    sim.emit("own_carried", {"paths": ["carried_marks", "hidden"], "names": []})
+    assert rules(sim) == {"carried_marks", "hidden"}
+    gone = sim.state.skills.pop("wind_catch")
+    assert rules(sim) == {"hidden", "momentum"}
+    sim.state.skills["wind_catch"] = gone
+    assert rules(sim) == {"carried_marks", "hidden"}
+    bare = DATA.model_copy(update={"own_things": tuple(t for t in DATA.own_things if t.id != "hidden")})
+    assert {row.id for _, row in own._paths(sim.state, bare)} == {"carried_marks", "momentum"}
+    sim.state.ruleset = "classes"
+    assert rules(sim) == set()
+
+
 def test_a_lent_skill_starts_no_path() -> None:
     sim = awake()
     sim.state.guest_skills = ["slip_away"]

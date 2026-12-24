@@ -16,6 +16,7 @@ from pantheon.engine.paths import offer_paths
 from pantheon.engine.state import GameState, first_offer_key, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
+from pantheon.world.lookup import once
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
@@ -97,7 +98,9 @@ def missed_skill_offers(state: GameState, data: GameData) -> int:
     reached = sum(1 for level in range(start + 1, state.level + 1) if level % 10 in _OFFER_LEVELS)
     reached += 1 if start else 0
     mine = _class_ids(state, data)
-    held = sum(1 for s in data.skills if s.id in (*state.skills, *state.forgotten) and mine & set(s.classes))
+    held = sum(
+        1 for s in data.skills if s.id in (*state.skills, *state.forgotten) and not mine.isdisjoint(s.classes)
+    )
     return max(0, reached - held - len(state.skill_offers))
 
 
@@ -134,7 +137,7 @@ def _offer_class_skills(sim: Simulation) -> None:
     open_skills = [
         s
         for s in sim.rules.data.skills
-        if mine & set(s.classes)
+        if not mine.isdisjoint(s.classes)
         and not s.cut  # Never offered, though held ones stay (D-099 (6)).
         and (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
         and (s.evolution is None or s.evolution == state.class_id)  # Only that evolution's (D-128).
@@ -151,6 +154,16 @@ def _offer_class_skills(sim: Simulation) -> None:
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})
 
 
+@once
+def _teachable(rows: tuple[Skill, ...]) -> dict[str, list[Skill]]:
+    """The Common skills that cost something and no path or cut holds back, by affinity."""
+    found: dict[str, list[Skill]] = {}
+    for s in rows:
+        if s.affinity and s.rarity == "common" and s.pool is not None and not s.cut and s.path is None:
+            found.setdefault(s.affinity, []).append(s)
+    return found
+
+
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
@@ -160,15 +173,8 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
     pool = [
         s.id
-        for s in sim.rules.data.skills
-        if s.affinity == affinity
-        and s.rarity == "common"
-        and s.pool is not None
-        and not s.cut
-        and s.path is None
-        and s.id not in held
-        and s.id not in everyday
-        and closed_to(sim.state, sim.rules.data, s) is None
+        for s in _teachable(sim.rules.data.skills).get(affinity, ())
+        if s.id not in held and s.id not in everyday and closed_to(sim.state, sim.rules.data, s) is None
     ]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))

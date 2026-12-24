@@ -16,7 +16,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 
 - Every push: `node .claude/master/sync.mjs --check`.
 - From M0 on: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -n auto --cov --cov-report= --cov-fail-under=90` (`--cov-report=` skips the table, not the 90 % gate; drop it to see the table).
-- Time budget: the full pytest run stays under 60 s on a cloud container (57 to 68 s over five runs at about 4,160 tests with coverage, 4 cores, Python 3.13, 2026-12-24, so nothing is left to spare; D-204). `-n auto` runs one process a core (D-186); leave it off for a single test file. Over it, find the slow tests (`--durations=10`) before adding more. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it.
+- Time budget: the full pytest run stays under 60 s on a cloud container. It is over: 83 s on Python 3.14 and 101 s on 3.13 (6,235 tests with coverage, 4 cores, 2026-12-24; D-219 says what the rest would take). Run it on 3.14, as CI does: coverage costs far less there. `uv sync --python 3.14` once in a fresh container. `-n auto` runs one process a core (D-186); leave it off for a single test file. A slice that adds tests times the full run before it merges and says the time in its PR (LESSONS checks ×2); find the slow ones with `--durations=10`. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it.
 
 ## What CI runs
 

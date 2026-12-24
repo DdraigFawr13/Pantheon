@@ -75,6 +75,7 @@ from pantheon.engine.own.parts import (
 )
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.lookup import once_for
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
 __all__ = ["AGAIN", "RULES", "SOURCE", "TWICE", "Blow", "Check", "met", "move_stock", "running"]
@@ -131,14 +132,43 @@ joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
 
 
-def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
+def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:
     """The rules that run, with their data, in the order of `AT_END`: those of the paths carried and those of
     the skills held that have one of their own."""
     if not affinity_on(state):
-        return
-    found: list[tuple[Path, OwnThing]] = list(joined.rules(state, data))
-    found += [(RULES[p], row) for p, row in running(state, data).items() if p in RULES]
-    yield from sorted(found, key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
+        return ()
+    skills, rows = _running_rows(state, data)
+    found = [(joined.rule_of(skill), row) for skill, row in skills]
+    found += [(RULES[row.id], row) for row in rows if row.id in RULES]
+    if len(found) > 1:
+        found.sort(key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
+    return found
+
+
+_MOST = 64  # Characters `_running_rows` remembers: a game has one, whose skills change now and then.
+type _Held = tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
+type _Rows = tuple[tuple[tuple[Skill, OwnThing], ...], tuple[OwnThing, ...]]
+
+
+@once_for
+def _seen(*tables: object) -> dict[_Held, _Rows]:
+    """What `_running_rows` has answered under these tables."""
+    return {}
+
+
+def _running_rows(state: GameState, data: GameData) -> _Rows:
+    """The skills held with a rule of their own, each with its row, and the rows of the paths carried. A fight
+    asks about thirty times an exchange, and the answer hangs on nothing but the skills held, those lent and
+    the paths chosen, so the last answers are kept."""
+    seen = _seen(data.skills, data.adapted.changed, data.effects, data.own_things)
+    held = (tuple(state.skills), tuple(state.guest_skills), tuple(state.own_carried))
+    known = seen.get(held)
+    if known is None:
+        if len(seen) >= _MOST:
+            seen.clear()
+        skills = tuple((s, joined.row_of(data, s)) for s in own_paths.ruled(state, data))
+        known = seen[held] = (skills, tuple(running(state, data).values()))
+    return known
 
 
 def _acting(
