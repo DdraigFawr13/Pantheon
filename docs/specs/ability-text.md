@@ -1,31 +1,41 @@
-# Clearer ability descriptions
+# Clearer rules text
 
-- **Status:** Proposed (D-211). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`), form round `mockup-approval-ability-text-1`. Nothing is built.
-- **Asked** (owner, 2026-12-24): "figure out a way to write abilities clearer. I got the release the tide ability and it is really difficult to read. Be clear. Use bullet points and just like make it easier to read and understand for all abilities" (spelling tidied).
-- **Reading (Assumed):** "release the tide" is Recall the Tide or Release the Flood, so both are shown. "All abilities" is every skill, spell and Talent, everywhere the player reads one.
+- **Status:** Proposed (D-211). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`, version 2), form round `mockup-approval-ability-text-1`. Nothing is built.
+- **Asked** (owner, 2026-12-24): "Be clear. Use bullet points and just like make it easier to read and understand for all abilities". On version 1: "Better but still not perfectly clear [...] very strangely worded [...] Bring more clarity". Then: "do the same treatment of making things clearer to skills and everything as well" and "the party tricks talent wasn't clear on what it did. Do the clarity pass for everything similarly explained".
+- **Reading (Assumed):** "everything" is all rules text the player sees: setup choices, Talents, skills, spells, professions, stats, affinities and paths, conditions, items, titles, classes, Oaths. Story prose stays as it is.
 
 ## The card
 
-1. **Lead:** what it is for, 12 words or fewer.
-2. **Bullets:** one fact each, most important first, five or six at most.
-3. **Rows:** Cost, Use, Also (outside fights), Not when, Limit. A row with nothing to say is left out.
-4. **How your <thing> works:** the affinity's own rule, in the same words on every skill of that path.
+1. **Lead:** what it is for, one short line.
+2. **Bullets:** one fact each, in the order it happens.
+3. **Your roll decides:** a table of the four results, when the thing rolls. Equal results share a row.
+4. **Rows:** Cost, When, Can't use, Wait, Limit, Also (outside fights), what a higher Tier gives as totals. A row with nothing to say is left out.
+5. **What the words mean:** the game words that belong to this card (Water, Chilled, Exhausted).
+
+Words nearly every card uses (Roll, Turn, Hits, Full HP, Full rest, Tier) are explained once, in a box above the choices, and in the Character tab's help.
 
 | Where | Shows |
 |---|---|
 | Skill, discovery, lesson and Talent picks | The whole card |
-| Skill list on the Character tab | Lead, cost, kind of move; Full rules opens the card |
-| A choice in a fight | Only what the move does now: a bullet for each result with the hits worked out, and what it spends |
+| Professions (15) and other long lists | Name and lead; a tap opens the card |
+| Skill list and stats on the Character tab | Lead (stats: the bar), cost, kind of move; a tap opens the card |
+| A choice in a fight | Only what the move does now: the result table with hits worked out for these foes, and what it spends |
 
 ## Writing standard
 
-- Plain words: "turn", not "exchange". No "signature", no bare number in brackets, no form name (Ward, Bolt) without what it means.
-- A game word is explained on the card that uses it (Held, Chilled, Backlash, Down).
-- Say what a percent is of, and the most it can reach. Numbers are for the character as it is now (tier, rarity, insight).
-- Say what happens on a failure if the ability still does something.
+- State the rule literally: who does what, when, and by how much. No story language, no figure of speech, no flavour line.
+- **The check:** someone who has never played can say exactly what happens from the card alone. Each slice gives its new sentence patterns and hand-written cards to a fresh agent that has only the card text, with questions whose answers come from the engine. A wrong or "not settled" answer is a wording bug.
+- One word for one thing: "attack" (never blow or strike), "block" (never guard or ward), "turn" (never exchange), "foe", "hits", "move". "Can't attack", not "held".
+- Name the actor: "the foe you choose", not "it", when two things could be meant.
+- Give the character's own numbers ("you heal 5 HP"), rounded as the engine rounds, and the percent only where the HP is approximate.
+- A bonus to a roll is "5 more chances in 100 to succeed", never "+5 on its checks". The odds of a move stay in words (D-080 (18)).
+- Say every result, a failure included, and what stays in force on a failure.
+- Name a wait by turns: "If you use it on turn 1, you can use it again on turn 4."
+- Growth is given as totals ("10 from Tier 5"), with what it applies to.
 - Rules that hold for every attack stay off the card; the fight choice shows them when they matter.
 - Name an affinity as the player knows it: Water, not tide.
-- No flavour line on the card.
+
+Tested on the mock-up's cards: five fresh readers in turn, 10 to 13 questions each. The first found that "all the water comes back" and "1 comes back" contradict each other on one card. The last answered every rules question right but one it called not settled (whether Party Tricks uses the turn's move), since reworded.
 
 ## Where the words come from
 
@@ -37,18 +47,24 @@ Measured on `world/data` at b791dc5, skills not cut:
 | Skills with an `own` or `story` effect | 104 | By hand, numbers filled in from `params` |
 | Skills with no effect row (122 are Shape, 87 Sense) | 223 | By hand from `fx`, cost and use from data |
 | Affinity paths | 36 | By hand, numbers from `params` |
-| Talents | 104, from 55 kinds | One pattern per kind in `talents.rule` |
+| Talents | 104, from 55 kinds | One pattern per kind (and per `once` act) in `talents.rule`, growth as totals from the growth table |
+| Professions | 15 | One pattern from `crafts.yaml` (finds, hours, perk, recipes) and the yields in `rewards` |
+| Stats | 5 | By hand, numbers from the state |
+| Conditions, items | 19, 82 | Patterns from their fields |
+| Titles, classes, evolutions, Oaths | 25, 25, 76, 7 | By hand from their rule text; hidden titles stay hidden (D-163) |
 
-A pick today is 185 characters at the median and 523 at most, in one paragraph. `fx`, shown on the skill list, is written by hand and has drifted: Mending Water says it ends "one condition", the engine ends a backlash cost.
+Today a skill pick is 185 characters at the median and 523 at most, in one paragraph; a profession pick says only "Gathering" or "Crafting". `fx`, shown on the skill list, is written by hand and has drifted: Mending Water says it ends "one condition", the engine ends a backlash cost.
 
 ## Slices
 
-They start after MF4's builds merge, since those add skills in the same files. MF5's two-turn versions (D-210) use the same card, with a bullet for each turn.
+Most-seen text first. Each slice is live when it merges. A thing not yet rewritten keeps its old text.
 
-- **S1** the card as data (lead, bullets, rows, how) from one builder in `ui/cli/words.py` or a module beside it, read by the picks, the skill list and the fight choices; patterns for every effect kind, condition and Talent kind; the page. A skill not yet rewritten keeps its old text inside the new shape.
-- **S2** the hand-written ones: 36 paths, 104 own and story skills, 223 with no effect row, and MF4's 30. Then `fx` is no longer shown.
+- **S1 the card and the first choices:** the card as data (lead, bullets, rolls, rows, words) from one module beside `ui/cli/words.py`; the page draws it; the box of common words; all Talents, professions and stats. It adds no skill text, so it need not wait for MF4. It shares the setup screen with the slice that shows the character's rolls before the choices, so the second of the two to start takes the first's merge.
+- **S2 skills from the rules:** a pattern for every effect kind and condition; skill picks, the skill list and fight choices. After MF4's builds merge, since those add skills and effect kinds. MF5's two-turn versions (D-210) use the same card, with a bullet for each turn.
+- **S3 skills by hand:** affinities and the 36 paths, the 104 own and story skills, the 223 with no effect row, MF4's 30. Then `fx` is no longer shown.
+- **S4 the rest:** conditions, items, titles, classes, evolutions, Oaths and the page's help text.
 
-**Tests:** every skill and Talent gives a card; no banned word in any; every number on a card comes from the engine's own values; each effect kind's sentence is checked against one fight played through the engine. The narrator's brief keeps its short `fx` line until S2 shows the new lead does as well.
+**Tests:** every row of a finished kind gives a card; no banned word in any; every number on a card comes from the engine's own values; each effect kind's sentence is checked against one fight played through the engine; a card with rolls names all four results. The narrator's brief keeps its short `fx` line until S3 shows the new lead does as well.
 
 ## Found on the way
 
