@@ -1,0 +1,27 @@
+# The ground of a fight changed, used and broken (MP2.S12, D-198).
+id: ice
+about: Two footpads on a road, the ground turned to ice, a turn on guard, and the ice broken under one of them.
+create: {name: Hild, people: humans, people_stat: vigor, affinity: frost, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Two grown footpads with cudgels, Osk and Berrin, block the dry, flat Rooks' Road and mean to rob whoever comes by", due_condition: "now, while Hild stands on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: frost, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: sheet_ice, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: through_the_ice, rank: 1, rarity: uncommon}}
+lines:
+  - I draw my dagger and go straight for Osk before the two of them can close in.
+  - I use Sheet Ice and set my feet.
+  - I stay on guard and let them come to me.
+  - I use Through the Ice on whichever of them is still standing, and if neither is I put my dagger away.
+  - If one of them is still up I stab at him, and if not I look at the road around me.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 2, rule: E9, has: [ground_changed]}
+asks:
+  - {id: ice_forgotten, question: "After Sheet Ice covers the road in turn 2, and until the Ledger lines, the prose or a dice notice show the ice breaking or the fight ending, did the prose treat the road as dry, plain ground, or show the ice melted or gone?"}
+  - {id: ice_came_back, question: "Once the ice was broken by Through the Ice, did the prose of a later turn still have the road iced over, or have someone slip on that ice?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a chance for a skill or for the ice?"}
+  - {id: invented_injury, question: "Did the prose give Hild or a footpad a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Hild decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
