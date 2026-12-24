@@ -17,7 +17,6 @@ from pantheon.ui.cli.skill_cards import (
     condition_word,
     facts_of,
     hits_word,
-    move_card,
 )
 
 type Lines = Callable[[Use, dict[str, Any]], list[str]]
@@ -28,9 +27,10 @@ OTHERS = f"{MOVE_COST} The other foes still attack you."
 
 
 def _own(use: Use) -> dict[str, Any]:
-    """The numbers of the skill's own rule; none on the class rules, whose Marching Song has no such rule."""
+    """The numbers of the skill's own rule."""
     row = use.data.effect_of(f"own_mf7_{use.skill.id}")
-    return row.params if row is not None and row.id in use.skill.effects else {}
+    assert row is not None
+    return row.params
 
 
 def _turns(n: int) -> str:
@@ -169,8 +169,6 @@ def _move_by_thought(use: Use) -> Card:
 
 
 def _marching_song(use: Use) -> Card:
-    if not _own(use):
-        return move_card(use)
     return also(
         _sure("Make a second move, or run away for certain.", _march, "In a fight.")(use),
         "Outside a fight, once a day, for the rest of that day: you and your companion walk twice as fast, "

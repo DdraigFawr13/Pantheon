@@ -169,3 +169,8 @@ def test_d078_elements_name_known_affinities_conditions_and_never_weak_and_resis
         elements.write_text(original.replace(old, new, 1), encoding="utf-8")
         with pytest.raises(CanonError, match=problem):
             load_data(tmp_path)
+
+
+def test_mf7_no_two_slices_name_the_same_condition() -> None:
+    ids = [c.id for c in load_data(WORLD / "data").conditions]
+    assert len(ids) == len(set(ids))

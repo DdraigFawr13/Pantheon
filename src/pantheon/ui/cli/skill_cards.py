@@ -709,21 +709,28 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
 
 def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     """The card of a skill as this character would use it; None for one that waits for its own (S3)."""
-    skill, by_id = skill_data(state, data, skill_id), written()
-    if skill is None or (skill.id not in by_id and by_hand(state, data, skill)):
+    skill = skill_data(state, data, skill_id)
+    if skill is None:
+        return None
+    by_slice = written() if by_hand(state, data, skill) else None
+    if by_slice is not None and skill.id not in by_slice:
         return None
     use = in_use(state, data, skill)
-    build = {"mend": _mend_card, "bind": _bind_card, "move": move_card}
+    build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
     plain_card = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
-    made = by_id.get(skill.id, plain_card)(use)
+    made = (by_slice[skill.id] if by_slice is not None else plain_card)(use)
     return {**made, "does": [*made["does"], *long_lines(skill)]}
 
 
 def written() -> dict[str, Callable[[Use], Card]]:
-    """The cards written by hand for skills with a rule of their own, one file for each slice (MF7, D-216)."""
-    from pantheon.ui.cli import adapted_cards_s3, adapted_cards_s6  # They are built with what is here.
+    """The cards written by hand for skills whose rule is their own, one file for each slice (MF7, D-216)."""
+    from pantheon.ui.cli import (
+        adapted_cards_s2,
+        adapted_cards_s3,
+        adapted_cards_s6,
+    )  # They are built with what is here.
 
-    return {**adapted_cards_s3.WRITTEN, **adapted_cards_s6.WRITTEN}
+    return {**adapted_cards_s2.WRITTEN, **adapted_cards_s3.WRITTEN, **adapted_cards_s6.WRITTEN}
 
 
 def long_lines(skill: Skill) -> list[str]:
@@ -894,7 +901,7 @@ def _bind_card(use: Use) -> Card:
     return card(_lead(use), does, (say, rolls), facts_of(use, others))
 
 
-def move_card(use: Use) -> Card:
+def _move_card(use: Use) -> Card:
     if use.has("sure_flee"):
         does = ["You get out of the fight.", "It always works. You don't roll for it.", *lines(use)]
         return card("Get out of the fight for certain.", does, None, facts_of(use, "In a fight."))
@@ -956,23 +963,23 @@ def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
     named = {str(a.params.get("condition")) for a in use.acts} | set(
         hit_conditions(use.state, use.data, skill)
     )
-    facts = [("Cost", cost_words(use)), ("When", when)]
+    found = [("Cost", cost_words(use)), ("When", when)]
     if wait:
-        facts.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
+        found.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
                       f"{wait + 2}."))  # fmt: skip
     if skill.limit:
-        facts.append(("Uses", f"{limit_words(skill)}."))
+        found.append(("Uses", f"{limit_words(skill)}."))
     if use.has("away"):
-        facts.append(
+        found.append(
             ("Limit", "This does nothing to a foe on the turn right after it stops being Held or Away.")
         )
     elif skill.form == "bind" or "held" in named:
-        facts.append(
+        found.append(
             ("Limit", "A foe can't be [[held|Held]] again on the turn right after it stops being Held.")
         )
     if also := _outside(use):
-        facts.append(("Also", " ".join(also)))
-    return facts
+        found.append(("Also", " ".join(also)))
+    return found
 
 
 def kind_words(state: GameState, data: GameData, skill: Skill) -> str:

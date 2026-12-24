@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 import yaml
 
-from pantheon.engine import affinity, own
+from pantheon.engine import affinity, own, talent_days
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.own import adapted_s3
@@ -102,6 +102,12 @@ def test_a_swap_can_be_switched_off(swap: adapted.Swap) -> None:
         return old, new
 
     assert offered(True) == (False, True) and offered(False) == (True, False)
+
+
+def test_a_skill_that_needs_another_is_never_lent() -> None:
+    pool = {s.id for s in talent_days.lendable(awake().state, DATA)}
+    assert not pool & {"boil_the_blood", "big_finish", "smoke_burst"}
+    assert {"final_mercy", "lend_luck", "slow_down"} <= pool
 
 
 # Mark with Light

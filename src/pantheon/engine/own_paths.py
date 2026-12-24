@@ -107,6 +107,12 @@ def lets_strike(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "lets_strike")
 
 
+def needs_another(data: GameData, skill: Skill | None) -> bool:
+    """Whether its rule does nothing without what another skill leaves, such as a bleeding foe (MF7: `needs` on
+    its `own` effect)."""
+    return _says(data, skill, "needs")
+
+
 def _says(data: GameData, skill: Skill | None, param: str) -> bool:
     found = [data.effect_of(i) for i in skill.effects] if skill is not None else []
     return any(e is not None and e.kind == "own" and e.params.get(param) for e in found)

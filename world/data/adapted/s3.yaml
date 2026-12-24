@@ -8,10 +8,10 @@ effects:
   - {id: own_mf7_final_mercy, affinity: death, name: Final Mercy, kind: own, params: {does: rule, no_hit: 1, left: 1, heals: 8, says: "a foe with 1 hit left falls, with no roll, and you heal 8 % of full HP"}, grows: {}}
   - {id: own_mf7_move_by_thought, affinity: mind, name: Move by Thought, kind: own, params: {does: rule, turns: 1, says: "that foe's attack this turn does half damage"}, grows: {}}
   - {id: own_mf7_marching_song, affinity: song, name: Marching Song, kind: own, params: {does: rule, says: "running away as your second move always works"}, grows: {}}
-  - {id: own_mf7_big_finish, affinity: song, name: Big Finish, kind: own, params: {does: rule, says: "the next roll of yours that fails while a song, a verse or a note of yours is running is rolled again, and that song ends"}, grows: {}}
+  - {id: own_mf7_big_finish, affinity: song, name: Big Finish, kind: own, params: {does: rule, needs: song, says: "the next roll of yours that fails while a song, a verse or a note of yours is running is rolled again, and that song ends"}, grows: {}}
   - {id: own_mf7_lend_luck, affinity: binding, name: Lend Luck, kind: own, params: {does: rule, rolls: 2, says: "your next 2 rolls in this fight are rolled twice and the better one counts"}, grows: {}}
   - {id: own_mf7_hidden_room, affinity: space, name: Hidden Room, kind: own, params: {does: rule, people: 4, says: "a hidden room that closes at dawn"}, grows: {}}
-  - {id: own_mf7_boil_the_blood, affinity: blood, name: Boil the Blood, kind: own, params: {does: rule, no_hit: 1, lets_strike: 1, turns: 3, more: 25, hits: 1, says: "for 3 turns, this one included, the foe's attacks do a quarter more damage, and each one costs it 1 hit"}, grows: {}}
+  - {id: own_mf7_boil_the_blood, affinity: blood, name: Boil the Blood, kind: own, params: {does: rule, needs: bleeding, no_hit: 1, lets_strike: 1, turns: 3, more: 25, hits: 1, says: "for 3 turns, this one included, the foe's attacks do a quarter more damage, and each one costs it 1 hit"}, grows: {}}
   - {id: own_mf7_spirit_helper, affinity: spirit, name: Spirit Helper, kind: own, params: {does: rule, hours: 24, says: "a small spirit helps you for a day"}, grows: {}}
   - {id: own_mf7_host_a_teacher, affinity: spirit, name: Host a Teacher, kind: own, params: {does: rule, bonus: 15, away: 7, says: "a dead expert helps one kind of roll until your next full rest"}, grows: {}}
 

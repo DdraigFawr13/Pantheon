@@ -192,11 +192,12 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
     joined = {s.id for s in kits.bench.load_rules().data.skills if s.joins is not None}
-    beside = [k for k in kits.KITS if k.against and not (joined | ADAPTED) & set(k.skills)]
+    one_more = {k.name for k in kits.KITS if k.without and ADAPTED & set(k.skills)}  # Held below.
+    beside = [k for k in kits.KITS if k.against and not joined & set(k.skills) and k.name not in one_more]
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
         "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
-        "A debt", "On the edge", "A debt, on the edge",
+        "A debt", "On the edge", "A debt, on the edge", "Smoke Burst",
     ]  # fmt: skip
     for kit in beside:
         base = named[kit.against]
@@ -219,13 +220,13 @@ def test_a_joined_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) 
 
 def test_an_adapted_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) -> None:
     """MF7 (D-216): what it is read against differs by that skill alone, and has the same stat."""
-    named, added = {k.name: k for k in kits.KITS}, ADAPTED
-    held = [k for k in kits.KITS if added & set(k.skills)]
+    named = {k.name: k for k in kits.KITS}
+    held = [k for k in kits.KITS if k.without and ADAPTED & set(k.skills)]
     assert held
     for kit in held:
         base = named[kit.without or kit.against]
         assert (
-            set(kit.skills) - set(base.skills) == added & set(kit.skills)
-            and len(added & set(kit.skills)) == 1
+            set(kit.skills) - set(base.skills) == ADAPTED & set(kit.skills)
+            and len(ADAPTED & set(kit.skills)) == 1
         )
         assert set(base.skills) < set(kit.skills) and (kit.stat, kit.affinity) == (base.stat, base.affinity)
