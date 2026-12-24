@@ -1207,7 +1207,7 @@ def test_d208_a_find_is_a_choice_and_ready_changes_after_a_rest(game: Game) -> N
     screen = game.db.parent / "screen.json"
     (group,) = json.loads(screen.read_text(encoding="utf-8"))["choice_groups"]
     assert group["kind"] == "rare" and [o["id"] for o in group["options"]] == ["pocket_embers", "decline"]
-    assert "embers" in group["options"][0]["blurb"]
+    assert "ember" in group["options"][0]["about"]["lead"] and "about" not in group["options"][1]
     code, out = game("choose", "rare", "pocket_embers")
     assert code == 0 and "Pocket Embers (known, not ready)" in out, out
     code, out = game("ready", "pocket_embers")
@@ -1217,6 +1217,7 @@ def test_d208_a_find_is_a_choice_and_ready_changes_after_a_rest(game: Game) -> N
     assert code == 0 and "in place of Tree Road" in out, out
     rows = json.loads(screen.read_text(encoding="utf-8"))["rare"]
     assert [(r["id"], r["ready"]) for r in rows] == [("pocket_embers", True), ("tree_road", False)]
+    assert all(r["about"]["facts"] for r in rows)
 
 
 def test_d059_breaking_option_breaches_on_go(game: Game) -> None:

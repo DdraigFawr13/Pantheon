@@ -8,9 +8,12 @@ Nothing here decides a rule (GAME-02): the writers read every number from the en
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+from pantheon.engine.state import GameState
 
 type Card = dict[str, Any]
 
@@ -32,6 +35,11 @@ def plain(text: str) -> str:
 def chances(n: int) -> str:
     """A bonus or a penalty to a roll, as players read it."""
     return f"{abs(n)} {'more' if n >= 0 else 'fewer'} chances in 100 to succeed"
+
+
+def hp(state: GameState, percent: int) -> int:
+    """HP for a percent of the character's full HP, rounded up as the engine rounds it."""
+    return math.ceil(state.max_hp * percent / 100)
 
 
 def count(n: int, one: str, many: str | None = None) -> str:

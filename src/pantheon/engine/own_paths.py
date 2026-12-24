@@ -108,8 +108,8 @@ def lets_strike(data: GameData, skill: Skill | None) -> bool:
 
 
 def needs_another(data: GameData, skill: Skill | None) -> bool:
-    """Whether its rule does nothing without what another skill leaves, such as a bleeding foe (MF7: `needs` on
-    its `own` effect)."""
+    """Whether its rule does nothing without what another skill leaves, such as a bleeding foe (MF7: `needs`
+    on its `own` effect)."""
     return _says(data, skill, "needs")
 
 

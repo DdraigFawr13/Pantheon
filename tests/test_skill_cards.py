@@ -28,12 +28,14 @@ __all__ = ["force"]
 FORM_MOVES = {
     **dict.fromkeys(effects.HIT_FORMS, "attack"),
     **dict.fromkeys(("ward", "guard", "wall"), "guard"),
-    **dict.fromkeys(("mend", "bind"), "cast"),
+    **dict.fromkeys(("mend", "bind", "sense"), "cast"),
     "move": "flee",
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
+WRITTEN = skill_cards.by_slice()
 EVERY = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
-CARDS = {i: c for i, c in EVERY.items() if i not in skill_cards.written()}  # The ones made from data.
+CARDS = {i: c for i, c in EVERY.items() if i not in WRITTEN}  # Each slice plays its own.
+OWN = {i for i in CARDS if any((e := DATA.effect_of(x)) and e.kind == "own" for x in ROWS[i].effects)}
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 
 
@@ -76,7 +78,7 @@ def text_of(skill: str, sim: Simulation) -> str:
 
 def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand() -> None:
     state = somebody()
-    for card in EVERY.values():
+    for card in CARDS.values():
         check_text(card, state)
     left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in EVERY}
     assert all(left.values())
@@ -86,12 +88,11 @@ def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand
     assert not [
         i for i, why in left.items() if kinds[i] and not kinds[i] & {"own", "story"} and why not in plain
     ]
-    assert set(left) >= skill_cards.WAITS, "a skill reworked since: take it off the list"
 
 
 def test_d211_every_effect_kind_has_a_sentence() -> None:
     """A new kind needs its pattern in `skill_cards.LINES` before a skill can use it."""
-    assert set(skill_cards.LINES) == set(get_args(EffectKind)) - {"own", "story"}
+    assert set(skill_cards.LINES) == set(get_args(EffectKind))
 
 
 def test_d211_every_attack_card_counts_the_hits_the_engine_takes(uncounted: None) -> None:
@@ -108,10 +109,11 @@ def test_d211_every_attack_card_counts_the_hits_the_engine_takes(uncounted: None
             assert sim.state.fight is not None
             source = {"chain", "tie", "throw"}
             hits = [p for t, p in sim.events if t == "foe_hit" and p.get("source") not in source]
-            assert sum(p["hits"] for p in hits if p["foe"] == "f1" and "source" not in p) == first, (
-                skill,
-                outcome,
-            )
+            lost = sum(p["hits"] for p in hits if p["foe"] == "f1" and "source" not in p)
+            if skill in OWN and outcome in (Outcome.TRIUMPH, Outcome.SUCCESS):
+                assert lost == first or (lost > first and "more hit" in words), (skill, outcome, lost)
+            else:
+                assert lost == first, (skill, outcome)
             clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS)
             assert sum(p.get("source") == "bolt" for p in hits) == (min(extra, 2) if clean else 0), skill
             on = [p for t, p in sim.events if t == "condition_applied" and p["foe"] == "f1"]
@@ -304,20 +306,31 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
 
 def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncounted: None) -> None:
     """Every carded skill in a fight; an attack's words against the same attack made."""
-    for skill in CARDS:
+    for skill in EVERY:
+        if ROWS[skill].form in (None, "shape"):  # For life outside fights: never a choice in one.
+            continue
         move, sim = FORM_MOVES[str(ROWS[skill].form)], facing(skill)
         card = _choice(sim, move, skill)
         assert card is not None, skill
         text = cards.as_text(card)
         assert not (found := BANNED.search(text)), (skill, found, text)
         glossary.meanings(sim.state, DATA, [card])
-        if move == "attack":
+        if move == "attack" and "rolls" in card:  # Final Mercy never rolls: its own test plays it.
             said = results(card)["Success"]
             use(sim, skill, Outcome.SUCCESS)
             at_once = (None, "chain", "carry", "tie")  # The turn's end is not the attack.
             hits = [p for t, p in sim.events if t == "foe_hit" and p.get("source") in at_once]
             lost = sum(p["hits"] for p in hits if p["foe"] == "f1")
-            assert f"Foe 1 loses {lost} hit" in said, (skill, said, hits)
+            assert f"Foe 1 loses {lost or 'no'} hit" in said, (skill, said, hits)
+
+
+def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> None:
+    """Every bullet of the skill's own card stands on its fight choice too."""
+    for skill in (i for i in WRITTEN if ROWS[i].form != "shape"):
+        sim = facing(skill)
+        there = skill_cards.skill_card(sim.state, DATA, skill)
+        card = _choice(sim, FORM_MOVES[str(ROWS[skill].form)], skill)
+        assert there is not None and set(there["does"]) <= set(card["does"]), skill
 
 
 def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its_line() -> None:
@@ -331,7 +344,6 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
         == "Foe 1 loses 2 hits and gives up. Foe 2 still attacks you."
     )
     assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
-    assert _choice(sim, "attack", "turn_the_tide") is None  # By hand in S3.
     state: GameState = sim.state.model_copy(update={"fight": None})
     assert fight_cards.fight_card(state, CANON, {"move": "attack", "target": "f1"}) is None
 
@@ -357,6 +369,7 @@ def test_d210_a_card_has_a_line_for_each_turn_of_a_long_version() -> None:
         text, row = cards.as_text(CARDS[skill]), ROWS[skill].long
         assert row is not None
         for line in ("Long version, turn 1: ", "Long version, turn 2: ", row.casting.says, row.lands.says):
+            line = skill_cards.in_own_hp(somebody(), line)
             assert cards.plain(line).replace(" %", "\u00a0%") in text
 
 

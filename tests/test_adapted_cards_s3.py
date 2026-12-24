@@ -43,7 +43,7 @@ def choice(sim: Simulation, how: str, skill: str) -> str:
 
 
 def test_every_rule_of_the_slice_has_its_words() -> None:
-    assert set(WRITTEN) == set(adapted_s3.RULES) <= set(skill_cards.written())
+    assert set(WRITTEN) == set(adapted_s3.RULES) <= set(skill_cards.by_slice())
 
 
 def test_the_words_read_their_numbers_from_the_rule() -> None:
@@ -94,6 +94,7 @@ def test_unseen_by_one_as_its_card_says(force: Any, outcome: Outcome) -> None:
     words = says(sim, "unseen_by_one")
     assert "for 3 turns (this turn and the next 2)" in words and "loses 1 more hit" in words
     assert "You don't roll for it" in choice(sim, "flee", "unseen_by_one")
+    assert "still attacks you" not in choice(sim, "flee", "unseen_by_one")  # It can't see the character.
     done = move(armed(sim), move="flee", skill="unseen_by_one", target="f1")
     assert not of(done["events"], "check_resolved") and not damage(done["events"])
     for _ in range(2):
@@ -190,7 +191,7 @@ def test_boil_the_blood_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("boil_the_blood", foes=(BRUTE,), hits=30)
     words, foe = says(sim, "boil_the_blood"), the(sim).foes[0]
     assert "For 3 turns (this turn and the next 2), the foe loses 1 hit" in words and "25 % more" in words
-    assert "Nothing happens" in choice(sim, "attack", "boil_the_blood")
+    assert "loses no hits and now loses hits when it attacks" in choice(sim, "attack", "boil_the_blood")
     whole, lost = blow(sim), []
     foe.conditions["bleeding"] = 1
     force(outcome)
