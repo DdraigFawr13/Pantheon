@@ -105,8 +105,13 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `rested` | The end of a full rest. |
 | `not_on` | Why it can't be used on this foe, refused before anything is paid: "needs a burning foe". |
 | `on_top = True` | Its `use` also works in a fight, on top of the turn's move (`cast` with the purpose `use`, before `fight_move`). `no_use` says when not. |
-| `lasts` | What it keeps between fights, for the sheet. |
+| `lasts` | What it keeps between fights, for the sheet and the narrator's brief. |
 | `blow.best` | In `hit` and `after_hit`: the roll was the best result. |
+| `luck`, `lucky` | A second roll for this check: `TWICE` rolls two and the better counts, `AGAIN` rolls again after a failure (not after a success at a cost). `lucky` is told when it was used. The odds shown count it, and the notice names the skill. |
+| `sure` | This move of a fight needs no roll: an attack is a Success, a flight a Triumph. |
+| `rolled` | Told of every roll made, in a fight or out of it. |
+| `hands_over` | An item used in a fight leaves the turn's move. |
+| `no_hit: 1` in the effect's `params` | An attack that does no hit of its own, only its rule. |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
