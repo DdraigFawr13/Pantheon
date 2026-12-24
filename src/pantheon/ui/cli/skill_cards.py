@@ -39,9 +39,10 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s4 as s4
     from pantheon.ui.cli import adapted_cards_s6 as s6
     from pantheon.ui.cli import adapted_cards_s7 as s7
+    from pantheon.ui.cli import adapted_cards_s8 as s8
     from pantheon.ui.cli import promise_cards
 
-    parts = (s2.WRITTEN, s3.WRITTEN, s4.WRITTEN, s6.WRITTEN, s7.WRITTEN, promise_cards.WRITTEN)
+    parts = (s2.WRITTEN, s3.WRITTEN, s4.WRITTEN, s6.WRITTEN, s7.WRITTEN, s8.WRITTEN, promise_cards.WRITTEN)
     return {skill: write for part in parts for skill, write in part.items()}
 
 

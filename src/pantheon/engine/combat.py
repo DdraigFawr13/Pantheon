@@ -220,6 +220,7 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
     if foe is None and not within:
         where = "too far off" if any(f.far or f.blown for f in fight.standing) else "out of the world"
         where = "behind a wall" if any(f.walled for f in fight.standing) else where
+        where = "under water" if any(f.under for f in fight.standing) else where
         raise Rejected(f"every foe is {where} this turn; guard, cast on yourself or flee")
     if foe is None:
         raise Rejected(f"target must be one of {[f.id for f in within]}")
@@ -254,7 +255,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
     stopped = (
-        foe.far or foe.walled or foe.blown or foe.foiled or has_effect(data, foe, "no_blow")
+        foe.far or foe.walled or foe.blown or foe.under or foe.foiled or has_effect(data, foe, "no_blow")
     )  # Held, frightened, asleep.
     stopped = stopped or rare_field.out_of_reach(state)  # D-208.
     if intent.damage_percent == 0 or stopped:
@@ -1067,7 +1068,11 @@ def foretell_long(
     assert fight is not None
     acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
     block = min(100, int(land_long(sim, skill, target, outcome, {}).get("block", 0)))
-    able = [f for f in acting if f.hits_left and not f.blown and not has_effect(rules.data, f, "no_blow")]
+    able = [
+        f
+        for f in acting
+        if f.hits_left and not (f.blown or f.under) and not has_effect(rules.data, f, "no_blow")
+    ]
     through = effects.reaching(fight, [f for f in able if _blow_percent(sim, f) > 0])
     return sim.state, {f.id: (f in through) * _blow_percent(sim, f) * (100 - block) // 100 for f in able}
 
@@ -1102,6 +1107,7 @@ def resolve_exchange(
     opens = move == "attack" or bool(done and done.get("opens"))
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
+        target = own.led_astray(sim, target)  # MF7.
         words, hits, left, dropped, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
     elif move == "cast" and outcome is not None and skill is not None:
         words = _cast(sim, target, outcome, skill)
@@ -1192,7 +1198,7 @@ def resolve_exchange(
         sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
         return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
-        words += own.acted(sim, move, skill, target, last=False)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice)
         return _first_of_two(sim, words, hits, left, opened)
     if turned_skill is not None and outcome is not None and ended is None:
         words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
@@ -1212,13 +1218,13 @@ def resolve_exchange(
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
-        words += own.acted(sim, move, skill, target, last=False)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice)
         return _first_of_two(sim, words, hits, left, opened)
     if (
         rare_field.still(state) and ended is None
     ):  # Stop Time: no blow comes until its moves are done (D-208).
         rare_field.stood_still(sim, block)
-        words += own.acted(sim, move, skill, target, last=False)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice)
         return _first_of_two(sim, words, hits, left, opened)
     if state.fight.held_block and ended is None:
         block = min(100, block + state.fight.held_block)
@@ -1227,9 +1233,9 @@ def resolve_exchange(
         name = talents.label(state, sim.rules.data)
         spent = {"talent": True, "tag": name, "attacked": opens, "struck": struck}
         sim.emit("extra_move_granted", spent | first)
-        words += own.acted(sim, move, skill, target, last=False)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice)
         return _first_of_two(sim, words, hits, left, opened)
-    if ended is None and (said := own.acted(sim, move, skill, target)):  # MP3.
+    if ended is None and (said := own.acted(sim, move, skill, target, choice=choice)):  # MP3.
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
     missed = ground.missed(sim, hitters) if ended is None else []  # MP2.S12.

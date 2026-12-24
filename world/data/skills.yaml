@@ -909,7 +909,7 @@
 - {id: something_behind_you, name: Sudden Fright, affinity: shadow, form: bolt, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], fx: "Hit; the foe is too frightened to strike, 2 turns", effects: [own_something_behind_you]}
 - {id: scared_stiff, name: Prey on Fear, affinity: shadow, form: strike, rarity: common, pool: stamina, cost: 5, classes: [], fx: "Hit; +1 hit on a frightened foe", effects: [own_scared_stiff]}
 - {id: lights_going_out, name: Wave of Fear, affinity: shadow, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], fx: "Hit; every foe is too frightened to strike, 2 turns", effects: [own_lights_going_out, own_lights_going_out_2],
-   long: {casting: {says: "Every attack on you costs 80 % less HP.", eases: 80},
+   long: {casting: {says: "Every attack on you costs 60 % less HP.", eases: 60},
           lands: {says: "The foe with the fewest hits left runs away and counts as beaten, unless it is an elite. No other foe can attack this turn.", routs: true, condition: frightened, turns: 1}}}
 - {id: lift_the_nerve, name: Steal Strength, affinity: shadow, form: ward, rarity: common, pool: mana, cost: 5, classes: [], fx: "Guard; whoever strikes you hits weaker, 2 turns, and you get +10 attack, 2 turns", effects: [own_lift_the_nerve, own_lift_the_nerve_2]}
 - {id: borrow_a_face, name: Change Face, affinity: shadow, form: shape, rarity: common, pool: mana, cost: 5, classes: [], fx: "Outside fights: look like someone you have seen"}
@@ -1117,7 +1117,7 @@
 - {id: spark_dodge, name: Spark Dodge, affinity: storm, form: move, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Spend 1 charge: no blow lands this turn, and you take a second move", effects: [own_spark_dodge, own_spark_dodge_2]}
 - {id: call_thunder, name: Call Thunder, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and thunder rolls this turn", effects: [own_call_thunder]}
 - {id: rolling_thunder, name: Rolling Thunder, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and thunder follows for the next 3 turns", effects: [own_rolling_thunder],
-   long: {casting: {says: "Every attack on you costs half as much HP.", eases: 50},
+   long: {casting: {says: "Every attack on you costs 60 % less HP.", eases: 60},
           lands: {says: "Every foe loses 1 hit, and the foe you aim at loses 1 more. Every foe is dismayed this turn: its attack costs you less HP, by 10 % of your max HP.", hits: 1, aimed: 1, condition: dismayed, turns: 1}}}
 - {id: deep_chill, name: Deep Chill, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and 2 cold on the foe instead of 1", effects: [own_deep_chill]}
 - {id: cold_wave, name: Cold Wave, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and every other foe gains 1 cold", effects: [own_cold_wave],

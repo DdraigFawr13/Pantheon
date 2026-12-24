@@ -18,6 +18,7 @@ from pantheon.engine import (
     adapted_talents,
     affinity,
     ally_parts,
+    answers,
     arcs,
     beasts,
     bestiary,
@@ -1284,6 +1285,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     """The one reading of a stored action's check: a fight move, a cast or a plain check (GAME-02)."""
     if "move" in check:
         move = FightMove.model_validate(check)
+        if (held := answers.asked(state)) is not None:  # MF7: it has been rolled already.
+            answers.check(state, data, move, held)
+            return _never_rolls(held.outcome, None, "you have rolled for this already")
         args = _fight_terms(state, data, move)
         if move.long == "begin" and not casting.unseen(state):
             return _never_rolls(Outcome.SUCCESS, args, "beginning a spell never needs a roll")
@@ -3286,6 +3290,8 @@ def _fight_turn(sim: Simulation, args: FightMove) -> dict[str, Any]:
 
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
+    if answers.asked(state) is not None:
+        return answers.answer(sim, args)
     if args.rare is not None and not (args.weave and not args.confirmed):  # A weave's price comes first.
         ability = args.rare
         return _undone_if_refused(sim, lambda: _fight_rare(sim, args, ability))
@@ -3354,9 +3360,13 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
-    resolved = resolve_exchange(
-        sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
-    )
+    asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
+    if asks and used is not None and args.target is not None and own.asks(state, sim.rules.data, used):
+        resolved = answers.ask(sim, used, args.target, outcome, act, opened)  # MF7.
+    else:
+        resolved = resolve_exchange(
+            sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
+        )
     resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
     rare_field.wish_over(sim, args.skill)
@@ -3550,6 +3560,7 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     """The skill of a `use` and what it is paid with, or Rejected if it can't be used now (GAME-02)."""
     if state.downed:
         raise Rejected("the Downed cannot act")
+    answers.refuse_others(state, data)
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
@@ -3820,6 +3831,9 @@ def _adjust_currency(sim: Simulation, args: AdjustCurrency) -> dict[str, Any]:
 
 def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
     """What a suggested move stores: the check it will roll, for the odds, plus the move itself (D-036)."""
+    if (held := answers.asked(sim.state)) is not None:  # MF7: rolled already, so there is no check to make.
+        answers.check(sim.state, sim.rules.data, args, held)
+        return args.model_dump(mode="json")
     request = _fight_terms(sim.state, sim.rules.data, args)
     if args.rare is not None:
         rare_use.check(sim.state, sim.rules.data, args.rare)
@@ -3928,6 +3942,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if not sim.state.offer_resolved:  # The game's menu already offers swearing and refusing.
         actions = [a for a in actions if not _OATH_CHOICE.search(a.label)]
         minimum = 1
+    if waits := answers.asked(sim.state):  # MF7: each answer to the roll, and nothing else.
+        answers.check_offers(sim.state, sim.rules.data, [a.fight for a in actions], waits)
+        minimum = len(actions)
     if not minimum <= len(actions) <= 4:
         raise Rejected("offer 3 to 4 actions")
     if any(len(a.label.split()) > MAX_ACTION_WORDS for a in actions):
@@ -3939,7 +3956,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("at most one action may break an Oath")
     for oath_id in breaking:
         breakable(sim.state, sim.rules.data, oath_id)
-    _check_way_back(sim, actions)
+    if not waits:
+        _check_way_back(sim, actions)
     tags = _character_tags(sim)
     settled = []
     for suggested in actions:
@@ -3953,9 +3971,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
     _check_casting(sim, settled)
-    if all(a.violent for a in actions):
+    if not waits and all(a.violent for a in actions):  # The answers to a roll are what they are.
         raise Rejected("at least one action must be non-violent")
-    if not any(a.cost for a in args.actions):
+    if not waits and not any(a.cost for a in args.actions):
         raise Rejected("at least one action must name a visible cost or risk in its cost field")
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
