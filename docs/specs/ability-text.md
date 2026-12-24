@@ -1,6 +1,6 @@
 # Clearer ability descriptions
 
-- **Status:** Proposed (D-210). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`), form round `mockup-approval-ability-text-1`. Nothing is built.
+- **Status:** Proposed (D-211). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`), form round `mockup-approval-ability-text-1`. Nothing is built.
 - **Asked** (owner, 2026-12-24): "figure out a way to write abilities clearer. I got the release the tide ability and it is really difficult to read. Be clear. Use bullet points and just like make it easier to read and understand for all abilities" (spelling tidied).
 - **Reading (Assumed):** "release the tide" is Recall the Tide or Release the Flood, so both are shown. "All abilities" is every skill, spell and Talent, everywhere the player reads one.
 

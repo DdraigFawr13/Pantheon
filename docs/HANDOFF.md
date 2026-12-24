@@ -11,7 +11,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
-- 2026-12-24 **Clearer ability descriptions designed** (D-210 Proposed, spec `docs/specs/ability-text.md`): layout, writing standard and mock-up. Waits for the owner on round `mockup-approval-ability-text-1`; then S1 builds in a fresh session once MF4 has merged. Nothing built.
+- 2026-12-24 **Clearer ability descriptions designed** (D-211 Proposed, spec `docs/specs/ability-text.md`): layout, writing standard and mock-up. Waits for the owner on round `mockup-approval-ability-text-1`; then S1 builds in a fresh session once MF4 has merged. Nothing built.
 - 2026-12-24 **MF4 rarer abilities approved** (D-208, spec `docs/specs/rare-abilities.md`, PR 249, merged): 30 Epic and Legendary skills, nothing built yet. Next: MF4.S1 alone, then S2 to S4 side by side, then S5; the owner wants them fast.
 - 2026-12-24 **MF3.S2.6 all 19 Legendary Talents on** (D-207 "S2.6 as built", RULES_VERSION 2026.12.119, PR 247, merged): 1 first offer in 20, 1 in 4 for a fated start; a fated character made before gets one offer with a sure Legendary. None over the balance line (`docs/playtests/talents-2026-12-24.md`). The Table page file and the play skill did not change here; play threads update to `main` and reread the play skill for the calls S2.2 to S2.5 added.
 
