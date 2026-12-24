@@ -78,7 +78,6 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
     apply_breaking_choice,
@@ -90,7 +89,7 @@ from pantheon.engine.oaths import (
     strongest,
 )
 from pantheon.engine.own_talents import spend_early
-from pantheon.engine.paths import choose_path, path_missed, path_name, path_style
+from pantheon.engine.paths import choose_path, path_missed, path_name
 from pantheon.engine.preview import (
     ODDS_MARKER,
     chance,
@@ -175,9 +174,7 @@ from pantheon.ui.cli.app import (
     element_id,
     home_step,
     hook_lines,
-    injury_text,
     inspect_option,
-    item_detail,
     ledger_lines,
     menu_price,
     oath_list,
@@ -203,11 +200,14 @@ from pantheon.ui.cli.app import (
     week_step,
 )
 from pantheon.ui.cli.cards import shown_in
+from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
+from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
+from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.sheet_cards import profession_card, stat_card
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
 from pantheon.ui.cli.words import STAT_WORDS, lessons_card, move_rule, sheet_words, skill_words
 from pantheon.world.loader import World, load_world
-from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
+from pantheon.world.schemas import GameData
 
 PLAYING = ".playing"
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
@@ -311,16 +311,7 @@ def god_codex_lines(world: World) -> dict[str, str]:
     return found
 
 
-# The fight panel's words for each condition effect (magic S3; the owner's slice 3 mock-up, D-078).
 _FATES = {"goes": "Gone", "dies": "Died"}  # On the People list; anyone else out of reach is Lost.
-_CONDITION_CHIP = {"lose_hit": "loses 1 hit at the end", "strays": "its blow is lost 1 time in 2"}
-
-
-def _condition_chip(known: Condition) -> str:
-    """The fight panel's words for what a condition does, from its data (magic S3; D-102)."""
-    if known.blow_cut or known.check_bonus:
-        return f"its blows -{known.blow_cut}, checks against it +{known.check_bonus}"
-    return _CONDITION_CHIP.get(known.effect, "")
 
 
 class SessionError(RuntimeError):
@@ -1564,16 +1555,13 @@ class Session:
                 ],
             )
             for option, cls in zip(groups[-1]["options"], data.classes, strict=True):
-                option["blurb"], option["trait"] = cls.blurb, cls.trait
+                option["about"] = class_card(state, data, cls)
         trait = trait_of(state, data)
         if trait is not None and needs_attunement(state, data):
             group(
                 "attunement",
                 f"{trait.name}: your element",
-                [
-                    (e, data.affinities.label(e), "Spells of it cost less and land surer")
-                    for e in trait.attunements
-                ],
+                [(e, data.affinities.label(e), attunement_line(state, data, e)) for e in trait.attunements],
             )
         if state.needs_profession:
             kinds = (
@@ -1637,8 +1625,10 @@ class Session:
             group(
                 "path",
                 "Your path: one of three, yours for good",
-                [(o, path_name(data, o), path_style(data, o)) for o in state.path_offers],
+                [(o, path_name(data, o), "") for o in state.path_offers],
             )
+            for option in groups[-1]["options"]:
+                option["about"] = path_card(state, data, option["id"])
         if state.talent_offers:
             swap = talents.swap_open(state)
             held = data.talent_of(state.talent) if swap else None
@@ -1661,11 +1651,10 @@ class Session:
                     continue
                 option["about"] = talent_card(state, data, offered)
         if state.needs_evolution:
-            group(
-                "evolution",
-                "Choose your evolved class",
-                [(e.id, e.name, "") for e in evolution_options(state, data)],
-            )
+            evolved = evolution_options(state, data)
+            group("evolution", "Choose your evolved class", [(e.id, e.name, "") for e in evolved])
+            for option, grown in zip(groups[-1]["options"], evolved, strict=True):
+                option["about"] = class_card(state, data, grown)
         groups.sort(key=lambda g: g["kind"] != "talent")  # The Talent comes first, before class (D-080).
         return groups
 
@@ -2052,6 +2041,7 @@ class Session:
         skills = known_skills(state, data)
         origin = next((o for o in data.origins.origins if o.id == state.origin), None)
         people = next((p for p in data.peoples if p.id == state.people), None)
+        fight = self.fight_data(state)
         clocks = []
         for clock in data.clocks:
             value = clock_value(state, data, clock.id)
@@ -2071,16 +2061,7 @@ class Session:
             "fated": state.fated,
             "flaw": state.flaw,
             "debt": state.open_debt,
-            "class_catalogue": [
-                {
-                    "name": c.name,
-                    "stats": f"{c.primary.capitalize()} / {c.secondary.capitalize()}",
-                    "blurb": c.blurb,
-                    "trait": c.trait,
-                    "current": c.id == state.class_id,
-                }
-                for c in data.classes
-            ],
+            "class_card": {"about": mine} if (mine := own_class_card(state, data)) else None,
             "class_stats": f"{current.primary.capitalize()} / {current.secondary.capitalize()}"
             if current
             else "",
@@ -2108,14 +2089,19 @@ class Session:
                 if any(sp.category == c.id and sp.id in state.specialities for sp in data.specialities)
             ],
             "oath_list": [
-                {**o, "next": self.rise_step(state, o), "atone": atone_line(state, o)}
+                {
+                    **o,
+                    "about": oath_card(
+                        state,
+                        data,
+                        next(x for x in data.oaths if x.id == o["id"]),
+                        [("To be raised", step)] if (step := self.rise_step(state, o)) else [],
+                    ),
+                    "atone": atone_line(state, o),
+                }
                 for o in oath_list(state, self.world)
             ],
-            "oath_empty": (
-                "No Oath yet. A god offers its Oath once it notices you: Standing "
-                f"{data.rewards.oath.notice_standing} or more with it, "
-                "and a deed for it that someone witnessed."
-            ),
+            "oath_empty": none_yet(data),
             "oath_offer": self.oath_offer(state, offers),
             "lasting": lasting.rows(state, data),
             "vow_offer": vows.card(state, data),
@@ -2195,9 +2181,9 @@ class Session:
                 {**(talent_view(state, data) or {}), "optional": True} if talents.unnamed(state) else None
             ),
             "beast_naming": beasts.naming(state),
-            "fight": self.fight_data(state),
+            "fight": fight,
             "codex": self.codex(state, logged),
-            "purse": format_cp(state.purse_cp),
+            "purse": coins(state.purse_cp),
             "home": home.screen(state, data),
             "rare": rare_use.rows(state, data),
             "paths": own_paths.screen(state, data) if affinity.on(state) else None,
@@ -2210,7 +2196,7 @@ class Session:
                     "kind": item.kind if item else "",
                     "count": n,
                     "in_use": k in state.equipped.values(),
-                    "detail": item_detail(item) if item else "",
+                    "about": item_card(state, data, item) if item else None,
                     "bound": bool(item and item.oath_item),
                 }
                 for k, n in state.inventory.items()
@@ -2232,8 +2218,12 @@ class Session:
             "skills": state.usable_skills,
             "oaths": [oaths[o] for o in state.oaths],
             "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
-            "titles": [titles.label(data, t) for t in state.titles],
-            "injuries": [injury_text(i, skill_names(state, data)) for i in state.injuries],
+            "titles": [
+                {"name": t.name, "about": title_card(t)} if t is not None else {"name": key}
+                for key in state.titles
+                for t in [next((t for t in data.titles if t.id == key), None)]
+            ],
+            "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
             "hooks": [h.shown for h in state.hooks if h.shown and not h.resolved],
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
@@ -2263,7 +2253,9 @@ class Session:
             ],
         }
         # What each marked word on those cards means, once for all of them (D-211).
-        return {**shown, "words": glossary.meanings(state, data, shown_in(shown))}
+        foes = fight["foes"] if fight is not None else []
+        lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
+        return {**shown, "words": glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])}
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
         """The Omens button for each standing foe, while the gift is unspent this fight (D-059)."""
@@ -2290,24 +2282,21 @@ class Session:
             god_id = next(o.god for o in self.world.data.oaths if o.id == oath["id"])
             if state.trial_after is not None and state.day < state.trial_after:
                 when = format_date(date_of(state.trial_after))
-                return (
-                    f"Chosen: {oath['god']} hears another Trial from {when} "
-                    f"(Standing now {state.standing.get(god_id, 0)})."
-                )
+                return f"Your last test failed. You can ask {oath['god']} for another from {when}."
             cls = self.world.data.class_of(state.class_id)
-            stat = f" {cls.primary.capitalize()}" if cls else ""
+            stat = f" with {cls.primary.capitalize()}" if cls else ""
             return (
-                f"Chosen: a Trial at Standing {terms.chosen_standing} with {oath['god']} "
-                f"(now {state.standing.get(god_id, 0)}) and Tier {terms.chosen_min_tier} "
-                f"(now Tier {state.tier}). "
-                f"Ask {oath['god']} for it; it is one Hard{stat} check a tier above yours."
+                f"You can be Chosen when your [[standing|Standing]] with {oath['god']} is "
+                f"{terms.chosen_standing} or more (it is {state.standing.get(god_id, 0)}) and you are "
+                f"[[tier|Tier]] {terms.chosen_min_tier} or higher (you are Tier {state.tier}). Then ask "
+                f"{oath['god']} for a test. It is one hard [[roll|roll]]{stat}."
             )
         god_id = next(o.god for o in self.world.data.oaths if o.id == oath["id"])
         when = format_date(date_of(state.sworn_day.get(oath["id"], state.day) + terms.favour_min_days))
         return (
-            f"Favoured: from {when}, at Standing {terms.favoured_standing} with {oath['god']} "
-            f"(now {state.standing.get(god_id, 0)}), ask {oath['god']}'s favour in a turn with a witnessed "
-            f"deed for {oath['god']}"
+            f"You can be Favoured from {when}, when your [[standing|Standing]] with {oath['god']} is "
+            f"{terms.favoured_standing} or more (it is {state.standing.get(god_id, 0)}). Then do something "
+            f"important that {oath['god']} wants while someone sees it, and ask {oath['god']} right after."
         )
 
     def oath_offer(self, state: GameState, offers: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -2319,14 +2308,18 @@ class Session:
         if oath is None:
             return None
         lapses = format_date(date_of(state.offered_on[oath.id] + data.rewards.oath.offer_days))
+        god = next(g.name for g in data.gods if g.id == oath.god)
         return {
-            "god": next(g.name for g in data.gods if g.id == oath.god),
+            "god": god,
             "oath": oath.name,
             "lapses": lapses,
-            "main": state.main_oath is None,
-            "gives": [g.text for g in oath.gifts.sworn],
-            "burden": oath.burden,
-            "choices": [o for o in offers if o["id"].removeprefix("refuse:").split(":")[0] == oath.id],
+            "about": oath_card(state, data, oath),
+            "later": offer_line(state, data, oath),
+            "choices": [
+                {**o, "terms": refusal_line(data, god) if o["id"].startswith("refuse:") else ""}
+                for o in offers
+                if o["id"].removeprefix("refuse:").split(":")[0] == oath.id
+            ],
         }
 
     def codex(self, state: GameState, logged: list[dict[str, Any]]) -> dict[str, Any]:
@@ -2375,8 +2368,7 @@ class Session:
                 {
                     "name": c.name,
                     "stats": f"{cap(c.primary)} / {cap(c.secondary)}",
-                    "blurb": c.blurb,
-                    "trait": c.trait,
+                    "about": class_card(state, data, c),
                     "current": c.id == state.class_id,
                 }
                 for c in data.classes
@@ -2406,15 +2398,7 @@ class Session:
                     "oaths": [
                         {
                             "name": o.name,
-                            "ladder": [["Sworn", "; ".join(x.text for x in o.gifts.sworn)]]
-                            + [
-                                [lv.capitalize(), "; ".join(x.text for x in o.gifts.at(lv))]
-                                for lv in ("favoured", "chosen")
-                                if o.id in state.oaths
-                                and OATH_LEVELS.index(state.oath_levels.get(o.id, "sworn"))
-                                >= OATH_LEVELS.index(lv)
-                            ],
-                            "burden": o.burden,
+                            "about": oath_card(state, data, o),
                         }
                         for o in data.oaths
                         if o.god == g.id
@@ -2487,16 +2471,17 @@ class Session:
             }
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
         shown["condition_list"] = [
-            {"name": k.name, "left": left, "does": _condition_chip(k)} for k, left in listed if k is not None
+            {"name": k.name, "left": left, "line": condition_line(k, left)}
+            for k, left in listed
+            if k is not None
         ]
-        by_effect = {k.effect: k.name for k, _ in listed if k is not None}
+        by_effect = {k.effect: k.name.capitalize() for k, _ in listed if k is not None}
         intent = next(i for i in data.combat.intents if i.id == foe.intent)
         notes = []
         if "no_blow" in by_effect:
-            guard = ", and its guard takes no hit off" if intent.guards else ""
-            notes.append(f"{by_effect['no_blow']}: no blow{guard}")
+            notes.append(f"{by_effect['no_blow']}: it can't do this")
         elif "no_guard" in by_effect and intent.guards:
-            notes.append(f"{by_effect['no_guard']}: its guard takes no hit off")
+            notes.append(f"{by_effect['no_guard']}: blocking doesn't protect it")
         if "half_blow" in by_effect and intent.damage_percent and "no_blow" not in by_effect:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
@@ -2691,14 +2676,14 @@ class Session:
 
 
 def atone_line(state: GameState, oath: dict[str, Any]) -> str:
-    """A breached Oath's line on the page: suspended until atoned, and until when the god waits."""
+    """A breached Oath's line on the page: what it lost, and until when the god waits."""
     if not oath["suspended"]:
         return ""
+    lost = f"You broke this Oath, so you get nothing from it now. To mend it, do the task {oath['god']} "
     hook = next((h for h in state.hooks if h.atones == oath["id"] and not h.resolved), None)
     if hook is None:
-        return f"Suspended until you atone, by a task {oath['god']} sets."
-    until = format_date(date_of(hook.deadline_day))
-    return f"Suspended until you atone. {oath['god']} waits for it until {until} (see Threads)."
+        return f"{lost}gives you."
+    return f"{lost}gives you, by {format_date(date_of(hook.deadline_day))}. It is in your Threads."
 
 
 def export_db(db_path: Path, out: Path) -> None:
