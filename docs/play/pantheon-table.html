@@ -1190,6 +1190,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // Naming a chosen Talent (magic S2, D-056): the field starts with the suggested name, so one tap keeps it.
   // The engine checks the name (2 to 40 letters, spaces, apostrophes, hyphens); the page checks it first.
   const namingBox = $("naming");
+  // An optional rename sits on the Character tab, under the Talent.
+  function placeNaming() {
+    const tab = $("tab-character"), tc = tab.querySelector(".card.talent");
+    if (!tc) { if (namingBox.parentNode !== tab) tab.prepend(namingBox); } else if (tc.nextSibling !== namingBox) tc.after(namingBox);
+  }
   function renderNaming(t, blocked) {
     const box = namingBox;
     // D-155: an optional rename can be put away for good with "Keep this name"; the page remembers it per run.
@@ -1203,7 +1208,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (show && t.optional) dot.append(el("span", "dot"));
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
     // The Character tab is rebuilt every render, so the box (and what is typed in it) is put back each time.
-    if (t.optional) { const tc = $("tab-character").querySelector(".card.talent"); if (tc) { if (tc.nextSibling !== box) tc.after(box); } else if (box.parentNode !== $("tab-character")) $("tab-character").prepend(box); }
+    if (t.optional) placeNaming();
     else if ($("sent").nextSibling !== box) $("sent").after(box);
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
@@ -1648,6 +1653,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   let charEmpty = [];
   function renderCharacter(s) {
+    const named = $("tab-character").contains(namingBox); // Rebuilding the tab must not lose this box: no move can be sent without it.
     const box = $("tab-character"); box.replaceChildren();
     const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}${s.fated ? " · Fated" : ""}`);
     if (s.mix) who.querySelector("h3").after(el("div", "mixname", s.mix));
@@ -1713,6 +1719,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
     box.append(...[big, who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
+    if (named) placeNaming();
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),
