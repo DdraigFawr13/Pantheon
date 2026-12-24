@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from pantheon.engine import rare_story_state
 from pantheon.engine.state import (
     DISPOSITIONS,
     FULL_WARMTH,
@@ -33,7 +34,7 @@ MAX_DEEDS_PER_TURN = 3
 MAX_WORDS = 25
 SHOWN = 3  # Deeds a person's entry shows before the rest fold away, on the page and in the prompt.
 VISIT_GAP_DAYS = 7
-_BETRAYED_CAP = TRUST_FLOORS["trusted"] - 1
+BETRAYED_CAP = TRUST_FLOORS["trusted"] - 1
 _DIGIT = re.compile(r"\d")
 
 
@@ -49,6 +50,8 @@ def known(state: GameState, name: str) -> Npc:
         raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
     if person.gone:
         raise Rejected(out_of_reach(person))
+    if rare_story_state.in_ice(state, person.id):
+        raise Rejected(f"{person.name} is in the ice, and nothing reaches them until it thaws")
     return person
 
 
@@ -97,7 +100,7 @@ def remember(
     trust = person.trust
     if size > 0:
         already = person.warm_today if person.warm_day == day and not beyond_day else 0
-        top = max(trust, _BETRAYED_CAP) if betrayed else 100
+        top = max(trust, BETRAYED_CAP) if betrayed else 100
         trust = min(top, trust + max(0, size - already))
     else:
         trust = max(-100, trust + size)
@@ -201,9 +204,12 @@ def close_promise(sim: Simulation, hook_id: int, kept: bool, missed: bool = Fals
 def lapse_promises(sim: Simulation) -> None:
     """A promise left past its day is broken, and the person it was made to remembers."""
     for hook in list(sim.state.hooks):
+        if rare_story_state.waits(sim.state, hook.id):  # Frozen Sleep: it waits with them (D-208).
+            continue
         if hook.promise and hook.deadline_day and not hook.resolved and sim.state.day > hook.deadline_day:
             sim.emit("hook_closed", {"hook_id": hook.id, "reason": "past the day promised"})
-            close_promise(sim, hook.id, kept=False, missed=True)
+            if sim.state.wonders.dead_since is None:  # Nobody blames the dead (False Death, D-208).
+                close_promise(sim, hook.id, kept=False, missed=True)
 
 
 # Visits: now and then someone acts on what they remember without being asked.
@@ -218,6 +224,8 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
     already there, someone lost cannot come (MF.S6), and a person whose own story waits has that to bring.
     """
     visits = [h for h in state.hooks if h.visit]
+    if state.wonders.dead_since is not None:  # Nobody visits the dead (False Death, D-208).
+        return None
     if state.fight is not None or state.downed or any(not h.resolved for h in visits):
         return None
     if visits and state.day - (visits[-1].day or 0) < VISIT_GAP_DAYS:
@@ -227,6 +235,7 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
         for n in state.npcs
         if n.id != skip
         and not n.gone
+        and not rare_story_state.in_ice(state, n.id)
         and not any(h.companion_step and not h.resolved and h.who == n.name for h in state.hooks)
         and (state.companion is None or n.id != state.companion.npc)
         and n.disposition != "neutral"

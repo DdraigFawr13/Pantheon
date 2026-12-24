@@ -42,6 +42,7 @@ from pantheon.engine import (
     rare,
     rare_field,
     rare_foes,
+    rare_story,
     rare_use,
     talents,
     titles,
@@ -1118,6 +1119,7 @@ class Session:
         stored = self.summaries_to_store(pending, run)
         beasts.settle(run.sim)
         legend_people.settle(run.sim)
+        rare_story.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
         home.settle(run.sim)
