@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any
 from pantheon.engine.checks import shown_chance
 from pantheon.engine.state import FightDeeds
 from pantheon.world.gates import Node, evaluate, parse
+from pantheon.world.lookup import once
+from pantheon.world.schemas import Title
 
 if TYPE_CHECKING:
     from pantheon.engine.timeline import Simulation
@@ -25,23 +27,34 @@ def _parsed(when: str) -> Node:
     return parse(when)
 
 
+@once
+def _hidden(titles: tuple[Title, ...]) -> dict[str, list[Title]]:
+    """The hidden titles by the event that can earn them, each list in the order of the data."""
+    found: dict[str, list[Title]] = {}
+    for title in titles:
+        if title.event is not None:
+            found.setdefault(title.event, []).append(title)
+    return found
+
+
 def _percent(part: int, whole: int) -> int:
     return part * 100 // whole if whole else 0
 
 
 def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     """Tally one event just folded into `sim.state`, then claim each hidden title it earns."""
-    hidden = [t for t in sim.rules.data.titles if t.event is not None]
+    hidden = _hidden(sim.rules.data.titles)
     if not hidden:
         return
     if type_ == "check_rerolled":  # A Fair Wager reroll replaces the check, and what it claimed (D-059).
         type_, payload = "check_resolved", _rerolled(sim, payload)
         sim.claims = {t: c for t, c in sim.claims.items() if c != payload["check_id"]}
     _tally(sim, type_, payload)
-    known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims}
     # A fight already under way when the tally began was only half seen: it earns nothing.
     unseen = type_ == "fight_ended" and sim.deeds.fight is None
-    candidates = [t for t in hidden if t.event == type_ and t.id not in known and not unseen]
+    asked = [] if unseen else hidden.get(type_, [])
+    known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims} if asked else set()
+    candidates = [t for t in asked if t.id not in known]
     if candidates:
         facts = view(sim, type_, payload)
         for title in candidates:

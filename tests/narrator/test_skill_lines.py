@@ -7,9 +7,8 @@ from pantheon.engine.state import GameState, replay
 from pantheon.evals.scenario import load_suite
 from pantheon.narrator.assemble import due_material, state_view
 from pantheon.narrator.loop import numbers_in
-from pantheon.world.loader import load_world
+from tests.conftest import WORLD
 
-WORLD = load_world(Path(__file__).parents[2] / "world")
 ROWS = {s.id: s for s in load_suite(Path(__file__).parents[2] / "evals")}
 
 

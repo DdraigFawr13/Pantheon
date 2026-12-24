@@ -15,11 +15,10 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, attempt_trial, resolve_offer
-from pantheon.world.loader import load_world
 from pantheon.world.schemas import Skill
+from tests.conftest import WORLD
 
 WORLD_DIR = Path(__file__).resolve().parents[2] / "world"
-WORLD = load_world(WORLD_DIR)
 assert WORLD.data is not None
 DATA = WORLD.data
 COMBAT = DATA.combat

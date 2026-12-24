@@ -28,7 +28,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from pantheon.engine.magic import apply_condition, has_effect, size_of, wake
+from pantheon.engine.magic import apply_condition, has_effect, size_rarity, wake
 from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -362,7 +362,7 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
 def sized(state: GameState, data: GameData, skill: Skill, effect: Effect) -> dict[str, Any]:
     """The row's `params` for this skill: each `grows` key adds once per rarity row above Common and once per
     insight level. A `when` and a text value pass through; `fight` and `scene` become `FIGHT`."""
-    rarity = size_of(state, data, skill.id)["rarity"]
+    rarity = size_rarity(state, data, skill.id)
     steps = RARITIES.index(rarity) + insight_level(state, skill.id)
     found: dict[str, Any] = {}
     for key, value in effect.params.items():
