@@ -904,6 +904,8 @@ class GameState(BaseModel):
     toll_used: int = 0  # Its uses that day.
     held_spell: str | None = None  # The spell a `held_spell` Talent has ready (D-197).
     spells_held: int = 0  # How many it has held since the last full rest.
+    talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
+    talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
     settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
@@ -1169,6 +1171,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "guest_arrived":
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
+        case "skill_lent":  # Morning Gift (D-207): one skill, until the next full rest.
+            state.guest, state.guest_skills = None, [payload["skill"]]
+        case "talent_spent":
+            state.talent_spent_on = state.day
+        case "talent_silenced":
+            state.talent_silent_until = payload["until"]
         case "spell_held":
             state.held_spell = payload["skill"]
             state.spells_held += 1
@@ -1368,6 +1376,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "talent_swapped":
             state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
             state.guest, state.guest_skills, state.held_spell = None, [], None
+            state.talent_spent_on, state.talent_silent_until = None, None
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True

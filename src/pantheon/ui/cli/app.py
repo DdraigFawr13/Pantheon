@@ -1181,6 +1181,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"[bold]{escape(p['name'])}:[/bold] {_element(data, p['affinity'])} visits{spells}"
                 )
+            case "skill_lent":
+                lent = f"{skill(p['skill'])} ({_element(data, p['affinity'])})"
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
+            case "talent_silenced":
+                lines.append(f"[bold]{escape(p['name'])}[/bold] falls silent for {p['days']} days")
             case "spell_held":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":

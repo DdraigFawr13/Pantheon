@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import talent_draw
+from pantheon.engine import talent_draw, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill, Talent
@@ -168,8 +168,18 @@ def label(state: GameState, data: GameData) -> str:
 
 
 def kind(state: GameState, data: GameData) -> str | None:
-    chosen = talent(state, data)
+    """The kind of the Talent at work: None with no Talent, or while it is silent (D-207)."""
+    chosen = talent_limits.acting(state, data)
     return chosen.kind if chosen else None
+
+
+def refusal(state: GameState, data: GameData, wanted: str) -> str | None:
+    """Why a Talent of this kind cannot be used now, or None: another is held, it was used too lately, or it
+    is silent (D-207)."""
+    chosen = talent(state, data)
+    if chosen is None or chosen.kind != wanted:
+        return "no Talent of the character's does this"
+    return talent_limits.refusal(state, params(state, data), label(state, data))
 
 
 def offer_talents(sim: Simulation, swap: bool = False) -> None:
@@ -260,13 +270,19 @@ def name_talent(sim: Simulation, name: str) -> None:
 def gain_facets(sim: Simulation, old_tier: int) -> None:
     """A facet per tier entered, Tier 2 to 7 (A10); the Unwritten enter tiers by Crossings (D-119)."""
     state, data = sim.state, sim.rules.data
-    if state.talent is None:
+    if not _grows(state, data):
         return
     for tier in range(max(2, old_tier + 1), min(state.tier, 7) + 1):
         if tier in state.talent_facets:
             continue
         payload = {"tier": tier, "params": _after(state, data, tier), "talent": state.talent}
         sim.emit("talent_facet_gained", {**payload, "name": label(state, data)})
+
+
+def _grows(state: GameState, data: GameData) -> bool:
+    """Whether the Talent held has growth steps. A Legendary has none until the growth round (D-207 (5))."""
+    chosen = talent(state, data)
+    return chosen is not None and data.talents is not None and bool(data.talents.growth.get(chosen.kind))
 
 
 def _after(state: GameState, data: GameData, tier: int) -> dict[str, Any]:
@@ -489,6 +505,16 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "own_carry":
             rule_ = "One step of what you still hold when a fight ends carries into the next."
             return rule_ + _plus(p, "on attacks")
+        case "equal_strength":
+            return (
+                "Every affinity you have awake counts as strong as your strongest, for what you may learn "
+                "and how high a skill may rise."
+            )
+        case "morning_gift":
+            return (
+                "Each full rest lends you one skill you never learned, from any affinity, awake or not. "
+                "It is gone at the next full rest."
+            )
     return ""
 
 
@@ -508,7 +534,7 @@ def _plus(p: dict[str, Any], where: str) -> str:
 
 
 def growth_words(kind_: str, data: GameData) -> str:
-    """How a kind grows, for the offer: from the growth table."""
+    """How a kind grows, for the offer: from the growth table; empty for one that does not grow yet."""
     assert data.talents is not None
     parts = []
     for step in data.talents.growth.get(kind_, ()):  # type: ignore[call-overload]
@@ -516,7 +542,7 @@ def growth_words(kind_: str, data: GameData) -> str:
         when = "at each tier from Tier 2" if tiers == [2, 3, 4, 5, 6, 7] else "at Tiers " + _and(tiers)
         for key, amount in step.add.items():
             parts.append(f"{_STEP_WORDS[key](amount)} {when}")
-    return "Grows: " + "; ".join(parts) + "."
+    return "Grows: " + "; ".join(parts) + "." if parts else ""
 
 
 # What each act of a `once` Talent does, after "Once a fight, " (D-197).
@@ -630,7 +656,9 @@ def _and(items: Sequence[int | str], word: str = "and") -> str:
 def next_facet(state: GameState, data: GameData) -> str | None:
     """The next growth step, for the Character tab: "At Tier 2: ..."."""
     chosen = talent(state, data)
-    if chosen is None or (state.level == 0 and not state.unwritten):  # Crossings bring facets (D-119).
+    if chosen is None or not _grows(state, data):
+        return None
+    if state.level == 0 and not state.unwritten:  # Crossings bring facets (D-119).
         return None
     upcoming = [t for t in range(max(2, state.tier + 1), 8) if t not in state.talent_facets]
     if not upcoming:
@@ -675,13 +703,15 @@ def _now(state: GameState, data: GameData) -> str:
         names = [s.name for s in data.skills if s.id in state.guest_skills]
         spells = f" ({_and(names)})" if names else ""
         return f" Visiting now: {data.affinities.label(state.guest)}{spells}."
+    if state.guest_skills and kind(state, data) == "morning_gift":
+        return f" Lent now: {_and([s.name for s in data.skills if s.id in state.guest_skills])}."
     kept = next((t.name for t in data.own_things if t.id == state.own_kept), None)
     if kept is not None and kind(state, data) == "own_carry":
         return f" Kept for the next fight: {kept}."
     if state.own_early and kind(state, data) == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
     held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
-    return f" Held now: {held}." if held else ""
+    return f" Held now: {held}." if held else talent_limits.now(state, params(state, data))
 
 
 def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
