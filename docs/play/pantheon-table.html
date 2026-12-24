@@ -2079,7 +2079,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (rite) rite.hidden = rules.value !== "affinity";
       if (fate) {
         fate.hidden = rules.value !== "affinity";
-        if (rite) rite.querySelector('[data-v="usual"] .pblurb').textContent = fate.dataset.value === "fated" ? setup.fates.usual : setup.rites.rows[0][2];
+        const fated = fate.dataset.value === "fated" ? setup.fates.rites || {} : {};
+        if (rite) setup.rites.rows.forEach(([v, , text]) => { rite.querySelector(`[data-v="${v}"] .pblurb`).textContent = fated[v] || text; });
       }
       secondField.hidden = !setup.second_affinities || rules.value !== "affinity" || wild();
       affField.hidden = affinity.options.length < 2;
@@ -2120,7 +2121,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         ...(p.affinities.length > 1 ? [`affinity=${wild() ? "random" : affinity.value}`] : []),
         `origin=${origin.value}`, `stats=${picked.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
-        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(fate && fate.dataset.value === "fated" ? ["fate=fated"] : []), ...(wild() ? ["rite=wild"] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
+        ...(rules.value === "affinity" ? ["ruleset=affinity", ...(fate && fate.dataset.value === "fated" ? ["fate=fated"] : []), ...(rite && rite.dataset.value !== "usual" ? [`rite=${rite.dataset.value}`] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
         `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);

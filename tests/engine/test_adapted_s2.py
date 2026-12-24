@@ -12,6 +12,8 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.companion import full_hits
 from pantheon.engine.timeline import Simulation
+from pantheon.ui.cli import skill_cards
+from pantheon.ui.cli.cards import as_text
 from pantheon.ui.cli.words import sheet_words, skill_words
 from pantheon.world import adapted
 from pantheon.world.loader import load_data
@@ -21,6 +23,7 @@ from tests.engine.test_magic import DATA, character, damage, fight, force, move,
 from tests.engine.test_own import attack, awake, facing, struck
 from tests.engine.test_play_types_outside import do, no, rest
 from tests.test_effects import BRUTE, armed
+from tests.test_rules_cards import check_text
 from tests.test_skills_rework_s3 import CANON
 from tests.world.test_data import WORLD
 
@@ -508,3 +511,23 @@ def test_a_save_from_before_the_slice_loads() -> None:
     sim.state = type(sim.state).model_validate(sim.state.model_dump(mode="json", exclude={"skill_notes"}))
     assert "Berries left: 0." in said(sim, "healing_berries")
     assert "No animal chosen yet." in said(sim, "animal_gift")
+
+
+# Their cards (D-211) ----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("skill", sorted(NEW | {"y_snowball"}))
+def test_each_has_a_card(skill: str) -> None:
+    state = awake(skill).state
+    made = skill_cards.skill_card(state, DATA, skill)
+    assert made is not None
+    check_text(made, state)
+    row = next(s for s in DATA.skills_on(True) if s.id == skill)
+    said = as_text(made)
+    assert not row.cooldown or f"{row.cooldown} turns" in said
+    assert row.limit is None or "Once" in said
+
+
+def test_a_class_character_reads_the_old_snowball_card() -> None:
+    made = skill_cards.skill_card(character("y_snowball", rules=CANON).state, DATA, "y_snowball")
+    assert made is not None and "Chilled" in as_text(made)

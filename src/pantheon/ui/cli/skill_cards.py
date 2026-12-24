@@ -708,14 +708,24 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
 
 
 def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
-    """The card of a skill as this character would use it; None for one that is written by hand (S3)."""
+    """The card of a skill as this character would use it; None for one that waits for S3."""
     skill = skill_data(state, data, skill_id)
-    if skill is None or by_hand(state, data, skill):
+    if skill is None:
         return None
+    if by_hand(state, data, skill):
+        write = written().get(skill.id)
+        return write(in_use(state, data, skill)) if write is not None else None
     use = in_use(state, data, skill)
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
     made = (_attack_card if skill.form in ATTACKS else build.get(str(skill.form), _block_card))(use)
     return {**made, "does": [*made["does"], *long_lines(skill)]}
+
+
+def written() -> dict[str, Callable[[Use], Card]]:
+    """The cards written by hand for skills whose rule is their own, one file for each slice (MF7, D-216)."""
+    from pantheon.ui.cli import adapted_cards_s2  # They are made of this module's parts.
+
+    return adapted_cards_s2.WRITTEN
 
 
 def long_lines(skill: Skill) -> list[str]:
@@ -799,7 +809,7 @@ def _attack_card(use: Use) -> Card:
             "failure": "The foe loses no hits",
         }
         say = "Your [[roll|roll]] decides how many hits it loses:"
-    return card(_lead(use, hits, others), does, (say, rolls), _facts(use, MOVE_COST))
+    return card(_lead(use, hits, others), does, (say, rolls), facts(use, MOVE_COST))
 
 
 def _less(percent: int) -> str:
@@ -833,10 +843,10 @@ def _block_card(use: Use) -> Card:
             f"Unless you roll a Failure, each attack next turn does about {less} HP less damage to you."
         )
     if stops:
-        return card(_lead(use), does, None, _facts(use, MOVE_COST))
+        return card(_lead(use), does, None, facts(use, MOVE_COST))
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
     results = block_results(use.state, use.data, use.skill)
-    return card(_lead(use), does, (say, results), _facts(use, MOVE_COST))
+    return card(_lead(use), does, (say, results), facts(use, MOVE_COST))
 
 
 def healing(use: Use) -> tuple[int, int]:
@@ -858,7 +868,7 @@ def _mend_card(use: Use) -> Card:
         "failure": "Nothing happens",
     }  # fmt: skip
     say = "Your [[roll|roll]] decides how much of this happens:"
-    return card(_lead(use), does, (say, rolls), _facts(use, _STILL))
+    return card(_lead(use), does, (say, rolls), facts(use, _STILL))
 
 
 _STILL = f"{MOVE_COST} The foes still attack you."
@@ -878,13 +888,13 @@ def _bind_card(use: Use) -> Card:
     )
     say = "Your [[roll|roll]] decides if this happens:"
     others = f"{MOVE_COST} The other foes still attack you."
-    return card(_lead(use), does, (say, rolls), _facts(use, others))
+    return card(_lead(use), does, (say, rolls), facts(use, others))
 
 
 def _move_card(use: Use) -> Card:
     if use.has("sure_flee"):
         does = ["You get out of the fight.", "It always works. You don't roll for it.", *lines(use)]
-        return card("Get out of the fight for certain.", does, None, _facts(use, "In a fight."))
+        return card("Get out of the fight for certain.", does, None, facts(use, "In a fight."))
     if use.acts:  # A step: no roll, and the character stays.
         does = lines(use)
         if use.has("extra_move"):
@@ -893,14 +903,14 @@ def _move_card(use: Use) -> Card:
         else:
             when = _STILL if not use.has("slip") else MOVE_COST
         does.append("It always works. You don't roll for it. You stay in the fight.")
-        return card(_lead(use), does, None, _facts(use, when))
+        return card(_lead(use), does, None, facts(use, when))
     bonus = size_of(use.state, use.data, use.skill.id)["move_bonus"]
     rolls = dict.fromkeys(OUTCOMES[:3], "You get away") | {"failure": "You stay, and the foes attack you"}
     return card(
         "Get out of the fight.",
         [f"You run away. The roll gets {chances(bonus)} than if you ran without this skill."],
         ("Your [[roll|roll]] decides if you get away:", rolls),
-        _facts(use, MOVE_COST),
+        facts(use, MOVE_COST),
     )
 
 
@@ -938,28 +948,28 @@ def _outside(use: Use) -> list[str]:
     return [f"Outside a fight, {s}." for s in said]
 
 
-def _facts(use: Use, when: str) -> list[tuple[str, str]]:
+def facts(use: Use, when: str) -> list[tuple[str, str]]:
     skill, wait = use.skill, use.skill.cooldown
     named = {str(a.params.get("condition")) for a in use.acts} | set(
         hit_conditions(use.state, use.data, skill)
     )
-    facts = [("Cost", cost_words(use)), ("When", when)]
+    found = [("Cost", cost_words(use)), ("When", when)]
     if wait:
-        facts.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
+        found.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
                       f"{wait + 2}."))  # fmt: skip
     if skill.limit:
-        facts.append(("Uses", f"{limit_words(skill)}."))
+        found.append(("Uses", f"{limit_words(skill)}."))
     if use.has("away"):
-        facts.append(
+        found.append(
             ("Limit", "This does nothing to a foe on the turn right after it stops being Held or Away.")
         )
     elif skill.form == "bind" or "held" in named:
-        facts.append(
+        found.append(
             ("Limit", "A foe can't be [[held|Held]] again on the turn right after it stops being Held.")
         )
     if also := _outside(use):
-        facts.append(("Also", " ".join(also)))
-    return facts
+        found.append(("Also", " ".join(also)))
+    return found
 
 
 def kind_words(state: GameState, data: GameData, skill: Skill) -> str:

@@ -100,6 +100,8 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - a move that takes more than one turn (D-210): a bullet for each turn in the card, and `foretell` for the first turn;
 - a rule that lives only in `fx`, or an `own` or `story` effect: no card is forced. `own`, `story`, Sense and Shape are left out by themselves; add any other id to `WAITS`, and S3 writes it by hand.
 
+**A skill with a rule of its own (MF7, D-216)** gets its card by hand in its slice's file, `ui/cli/adapted_cards_<slice>.py`: `WRITTEN`, a function from `Use` to a card for each skill id, added to `skill_cards.written()`. MF7.S2's ten are there.
+
 **Left for S3 (349):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
 
 **Where the old text and the rule disagree** (the card follows the rule; no rule was changed):

@@ -9,18 +9,22 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from pantheon.engine import talent_draw, talents
+from pantheon.engine import affinity, talent_draw, talents
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData
 
 
 def points(state: GameState, data: GameData, extras: tuple[str, ...]) -> int:
-    """How lucky a start is, each thing the floor counts alike. `extras` woke beyond the first two."""
-    floor = data.affinity_rules.fated.floor
+    """How lucky a start is, each thing the floor counts alike. `extras` woke beyond the first two; the
+    strongest counts as the first."""
+    rules = data.affinity_rules
+    floor = rules.fated.floor
+    first, *later = sorted(affinity.awake(state).values(), reverse=True)
     return (
-        floor.first[max(state.affinity_values.values())]
+        floor.first[first]
         + floor.awake[len(state.affinities)]
+        + floor.strong[sum(affinity.is_strong(rules, v) for v in later)]
         + floor.rare_extras[sum(1 for a in extras if a in data.affinities.rare)]
         + floor.rare_talents[talent_draw.rare_count(data, state.talent_offers)]
     )

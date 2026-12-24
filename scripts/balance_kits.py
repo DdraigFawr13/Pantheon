@@ -15,6 +15,7 @@ import sys
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
+from dataclasses import replace
 
 import balance_sim as bench
 from kit_base import Kit, Move
@@ -1053,6 +1054,16 @@ KITS = (
 # Playing them -----------------------------------------------------------------------------------------------
 
 
+def _plain_luck(rules: Rules) -> Rules:
+    """The same rules with no lucky strong affinity (D-217). One stronger than the kit's own would send the
+    level gains to its stat, so a row would measure the dice of the start and not the kit."""
+    table = rules.data.affinity_rules
+    rite = table.rite.model_copy(update={"strong_one_in": 10**9})
+    return replace(
+        rules, data=rules.data.model_copy(update={"affinity_rules": table.model_copy(update={"rite": rite})})
+    )
+
+
 def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     """A fresh level-5 character on the affinity ruleset who holds only the kit, at rank 1."""
     data = rules.data
@@ -1062,7 +1073,7 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     ]
     assert set(order) == set(STATS)
     array = sorted(data.origins.stat_array, reverse=True)
-    sim = Simulation(GameState(), RngStreams.from_seed(seed), rules, 1)
+    sim = Simulation(GameState(), RngStreams.from_seed(seed), _plain_luck(rules), 1)
     create_character(
         sim,
         CharacterChoices(
@@ -1070,6 +1081,7 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
             debt="None", stats=dict(zip(order, array, strict=True)), ruleset="affinity",
         ),
     )  # fmt: skip
+    sim.rules = rules
     choose_profession(sim, "merchant")
     while sim.state.level < bench.LEVEL:
         level_up(sim)

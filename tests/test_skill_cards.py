@@ -32,7 +32,8 @@ FORM_MOVES = {
     "move": "flee",
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
-CARDS = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
+MADE = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
+CARDS = {i: c for i, c in MADE.items() if i not in skill_cards.written()}  # The ones made from data.
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 
 
@@ -75,7 +76,7 @@ def text_of(skill: str, sim: Simulation) -> str:
 
 def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand() -> None:
     state = somebody()
-    for card in CARDS.values():
+    for card in MADE.values():
         check_text(card, state)
     left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in CARDS}
     assert all(left.values())
