@@ -1,6 +1,7 @@
 """D-208, MF4.S1 (docs/specs/rare-abilities.md): finding a rarer ability, keeping one ready, its limits, the
 call that uses one, and the first two: Pocket Embers and Tree Road."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -13,6 +14,7 @@ from pantheon.engine.state import RiftRun, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.loop import turn_tools
+from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.loader import _rare_problems
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, WOLF, damage, fight, force, move, of
@@ -36,6 +38,15 @@ def knows(*skills: str) -> Simulation:
     sim = able(flame=30, growth=30)
     for skill in skills:
         rare.learn(sim, skill)
+    return sim
+
+
+def on_top(*skills: str) -> Simulation:
+    """The same, in a world where an ember goes on top of a move, as some of the others do."""
+    sim = knows(*skills)
+    free = [s.model_copy(update={"takes": "free"}) if s.id == EMBERS else s for s in RARE.skills]
+    data = DATA.model_copy(update={"rare_skills": RARE.model_copy(update={"skills": tuple(free)})})
+    sim.rules = replace(sim.rules, data=data)
     return sim
 
 
@@ -86,6 +97,16 @@ def test_d208_an_epic_needs_25_in_its_affinity_and_the_affinity_rules() -> None:
     assert not rare.fits(classic.state, DATA, "epic")
 
 
+def test_d208_one_that_is_not_live_is_neither_found_nor_learned() -> None:
+    off = tuple(s.model_copy(update={"live": False}) for s in RARE.skills)
+    sim = able(flame=30, growth=30)
+    data = DATA.model_copy(update={"rare_skills": RARE.model_copy(update={"skills": off})})
+    sim.rules = replace(sim.rules, data=data)
+    assert not rare.fits(sim.state, data, "epic")
+    with pytest.raises(Rejected):
+        rare.learn(sim, EMBERS)
+
+
 def test_d208_one_that_names_no_affinity_takes_any_at_the_gate() -> None:
     wish = next(s for s in RARE.skills if s.id == "small_wish").model_copy(update={"live": True})
     data = DATA.model_copy(update={"rare_skills": RARE.model_copy(update={"skills": (wish,)})})
@@ -97,7 +118,7 @@ def test_d208_a_find_rolls_only_when_something_fits(monkeypatch: pytest.MonkeyPa
     sim = able(stone=RARE.gates.epic - 1)
     before = sim.rng.state()
     rare.find(sim, "core")
-    assert sim.rng.state() == before and not sim.events[len(sim.events) :]
+    assert sim.rng.state() == before
     odds = RARE.finds["core"]
     for roll, found in ((odds.legendary + odds.epic, True), (odds.legendary + odds.epic + 1, False)):
         sim = able(flame=30, growth=30)
@@ -186,7 +207,9 @@ def test_d208_the_swap_closes_with_the_day() -> None:
 
 def test_d208_each_limit_counts_its_own_way() -> None:
     sim = knows(EMBERS)
-    base = next(s for s in RARE.skills if s.id == EMBERS).model_copy(update={"per_rest": None})
+    base = next(s for s in RARE.skills if s.id == EMBERS).model_copy(
+        update={"per_rest": None, "per_fight": None}
+    )
     weekly, once = (base.model_copy(update=u) for u in ({"every_days": 7}, {"per_fight": 1}))
     fight(sim, "strike")
     sim.emit("rare_used", {"skill": EMBERS, "name": "x"})
@@ -247,8 +270,8 @@ def test_d208_the_tool_is_offered_only_to_someone_who_has_one() -> None:
 # Pocket Embers ----------------------------------------------------------------------------------------------
 
 
-def test_d208_an_ember_hits_every_foe_on_top_of_the_move(force: Any) -> None:
-    sim = fight(knows(EMBERS), "strike", "guard")
+def test_d208_one_on_top_of_a_move_comes_first_and_the_move_goes_on(force: Any) -> None:
+    sim = fight(on_top(EMBERS), "strike", "guard")
     hits = [f.hits_left for f in sim.state.fight.foes]  # type: ignore[union-attr]
     force(Outcome.FAILURE)
     done = move(sim, move="attack", target="f1", stat="intellect", rare={"skill": EMBERS})["result"]
@@ -261,15 +284,15 @@ def test_d208_an_ember_hits_every_foe_on_top_of_the_move(force: Any) -> None:
 def test_d208_three_embers_a_full_rest() -> None:
     sim = fight(knows(EMBERS), "strike")
     sim.state.rare_uses = {EMBERS: 3}
-    args = {"move": "guard", "stat": "vigor", "rare": {"skill": EMBERS}}
+    args = {"move": "rare", "stat": "vigor", "rare": {"skill": EMBERS}}
     assert "after a full rest" in refused(sim, "fight_move", **args)
     sim.state.fight = None
     rest(sim)
     assert not sim.state.rare_uses
 
 
-def test_d208_an_ember_that_fells_the_last_foe_wins_without_the_move(force: Any) -> None:
-    sim = fight(knows(EMBERS), "strike", "strike")
+def test_d208_one_that_fells_the_last_foe_wins_without_the_move() -> None:
+    sim = fight(on_top(EMBERS), "strike", "strike")
     for foe in sim.state.fight.foes:  # type: ignore[union-attr]
         foe.hits_left = 1
     done = move(sim, move="guard", stat="vigor", rare={"skill": EMBERS})["result"]
@@ -279,11 +302,23 @@ def test_d208_an_ember_that_fells_the_last_foe_wins_without_the_move(force: Any)
 
 
 def test_d208_a_move_at_a_foe_the_ember_fells_is_refused_and_nothing_is_spent() -> None:
-    sim = fight(knows(EMBERS), "strike", "strike")
+    sim = fight(on_top(EMBERS), "strike", "strike")
     sim.state.fight.foes[0].hits_left = 1  # type: ignore[union-attr]
     args = {"move": "attack", "target": "f1", "stat": "vigor", "rare": {"skill": EMBERS}}
     assert "with Pocket Embers used first" in refused(sim, "fight_move", **args)
     assert "on top of a move" in refused(sim, "fight_move", **{**args, "move": "rare"})
+
+
+def test_d208_an_ember_is_the_whole_move_and_hits_every_foe_once_a_fight() -> None:
+    sim = fight(knows(EMBERS), "strike", "guard")
+    assert sim.state.fight is not None
+    hits = [f.hits_left for f in sim.state.fight.foes]
+    ember = {"stat": "vigor", "rare": {"skill": EMBERS}}
+    assert "whole move" in refused(sim, "fight_move", move="guard", **ember)
+    did = move(sim, move="rare", **ember)
+    assert [f.hits_left for f in sim.state.fight.foes] == [n - 1 for n in hits]
+    assert damage(did["events"])  # The foes strike while it is thrown.
+    assert "in the next fight" in refused(sim, "fight_move", move="rare", **ember)
 
 
 def test_d208_an_ember_outside_a_fight_is_a_fuse() -> None:
@@ -347,3 +382,44 @@ def test_d208_no_tree_grows_in_a_rift() -> None:
     sim.state.rift = RiftRun(rift=DATA.rifts[0].id, floor=1)
     assert "rift" in refused(sim, "use_rare_skill", skill=ROAD)
     assert "open sky" in refused(sim, "use_rare_skill", skill=ROAD, choice="mark")
+
+
+# What the player sees ---------------------------------------------------------------------------------------
+
+
+def test_d208_every_event_the_player_should_see_has_a_ledger_line() -> None:
+    shown = [
+        ("rare_offered", {"skills": [EMBERS], "source": "core"}, "choose one, or none"),
+        ("rare_declined", {"skills": [EMBERS]}, "declined"),
+        (
+            "rare_learned",
+            {"skill": ROAD, "name": "Tree Road", "rarity": "epic", "ready": False},
+            "Epic ability:[/bold] Tree Road (known, not ready)",
+        ),
+        ("rare_swap_opened", {"spare": True}, "until the next fight"),
+        (
+            "rare_readied",
+            {"skill": ROAD, "name": "Tree Road", "out": EMBERS, "out_name": "X"},
+            "in place of X",
+        ),
+        ("rare_used", {"skill": ROAD, "name": "Tree Road"}, "Tree Road[/bold] used"),
+        ("rare_noted", {"skill": ROAD, "set": {}, "tag": "a tree is marked"}, "a tree is marked"),
+        ("foe_hit", {"foe": "f1", "name": "Hound", "hits": 1, "source": "rare", "tag": "Embers"}, "Embers"),
+    ]
+    for kind, payload, said in shown:
+        assert said in " ".join(ledger_lines([(kind, payload)], DATA)), kind
+    quiet = [("rare_swap_opened", {"spare": False}), ("rare_noted", {"skill": ROAD, "set": {}})]
+    assert not ledger_lines([*quiet, ("rare_marked", {"set": {}})], DATA)
+
+
+def test_d208_the_narrator_and_the_page_are_told_what_is_ready() -> None:
+    sim = knows(EMBERS, ROAD)
+    said = "\n".join(rare_use.lines(sim.state, DATA))
+    assert "Pocket Embers" in said and "use_rare_skill" in said and "Marked trees" not in said
+    fight(sim, "strike")
+    assert "move rare" in "\n".join(rare_use.lines(sim.state, DATA))
+    first, second = rare_use.rows(sim.state, DATA)
+    assert (first["id"], first["ready"], first["status"]) == (EMBERS, True, "Ready: 3 left")
+    assert (second["status"], second["can_ready"]) == ("Not ready", False)
+    sim.state.rare_swap = True
+    assert rare_use.rows(sim.state, DATA)[1]["can_ready"]

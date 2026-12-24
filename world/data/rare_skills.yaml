@@ -16,11 +16,12 @@ skills:
     name: Pocket Embers
     rarity: epic
     affinities: [flame]
-    text: "At a full rest you make 3 embers. Throw one on top of your move: 1 hit on every foe. A companion can throw them too, and outside a fight one is a fuse, a signal or a trap."
-    limit: "3 a full rest"
+    text: "At a full rest you make 3 embers. Throw one as your move, once a fight: 1 hit on every foe. A companion can throw them too, and outside a fight one is a fuse, a signal or a trap."
+    limit: "3 a full rest, one a fight"
     per_rest: 3
+    per_fight: 1
     where: both
-    takes: free
+    takes: move   # on top of a move it won 16 to 42 more fights in 100 (balance report 2026-12-24)
     params: {hits: 1}
     live: true
   - id: frozen_sleep
