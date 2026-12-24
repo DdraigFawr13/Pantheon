@@ -6,6 +6,7 @@ Every Markdown file except README.md carries YAML frontmatter. Files are read-on
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -265,7 +266,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers",
+    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes",
 )
 
 
@@ -329,6 +330,23 @@ def _kit_problems(data: GameData, affinities: set[str]) -> list[str]:
             s = skills.get(skill_id)
             if s is None or (s.affinity, s.rarity, s.path, s.evolution, s.cut) != (name, "common", None, None, False):
                 problems.append(f"affinity_kits: {name} names {skill_id}, not a Common skill of {name}")
+    return problems
+
+
+def _mix_problems(data: GameData) -> list[str]:
+    """Every pair of affinities has a name, every affinity a word to add, and no name is used twice (D-215)."""
+    if data.mixes is None:
+        return []
+    order, mixes = data.affinities.all_named(), data.mixes
+    pairs = {(a, b): name for a, row in mixes.pairs.items() for b, name in row.items()}
+    every, trios = set(combinations(order, 2)), [three for three, _ in mixes.trios]
+    problems = [f"mixes: {a} and {b} have no name" for a, b in sorted(every - set(pairs))]
+    problems += [f"mixes: {a} and {b} are not two affinities in order" for a, b in sorted(set(pairs) - every)]
+    problems += [f"mixes: {', '.join(t)} are not three affinities in order" for t in sorted(set(trios) - set(combinations(order, 3)))]
+    problems += [f"mixes: {', '.join(t)} named twice" for t in sorted({t for t in trios if trios.count(t) > 1})]
+    problems += [f"mixes: {a} has no word to add, or is unknown" for a in sorted(set(order) ^ set(mixes.adds))]
+    named = [*pairs.values(), *(name for _, name in mixes.trios), *(f"{data.affinities.label(a)} Mage" for a in order)]
+    problems += [f"mixes: {n} names two mixes" for n in sorted({n for n in named if named.count(n) > 1})]
     return problems
 
 
@@ -1034,6 +1052,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     problems += _martial_problems(data, affinities)
     problems += _kit_problems(data, affinities)
+    problems += _mix_problems(data)
     problems += _basic_problems(data, affinities)
     problems += _beast_problems(data, affinities, classes)
     special = {"any_basic", "birth_rift"}

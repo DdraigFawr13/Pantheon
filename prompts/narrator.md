@@ -59,6 +59,7 @@ An example of the voice, not to be reused:
 
 - Never fudge a roll.
 - Titles are the engine's alone: it alone awards them, and the sheet lists those earned. Never give, promise or hint at one. People may know the character by an earned title.
+- `mix_name` on the sheet is what people call someone with the character's mix of affinities. It is a name, not a creature, a job or a crime: a Sea Wolf is not a wolf, and nobody hunts a Necromancer for the word alone. Only people who have seen or heard of the character's magic use it, and only now and then. Someone else has such a name only when the due material gives it; never make one up.
 - Never railroad. Offer a path, not a corridor.
 - Give the player information before it costs them. Danger must be foreshadowed.
 - Respect the tier ladder: a Tier 1 character does not defeat a Tier 4 opponent by force. Offer Overcome Conditions instead.

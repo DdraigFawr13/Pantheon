@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from functools import partial
 
-from pantheon.engine import affinity, changes, own_paths, rare, talents
+from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -112,11 +112,11 @@ def open_class_affinity(sim: Simulation) -> None:
 
 
 def offer_missed_picks(sim: Simulation) -> None:
-    """At a turn's start, outside fights: each class skill offer the character missed, while the class has
-    skills its affinities allow (D-080 (13))."""
+    """At a turn's start: word of a skill that has changed (D-216), and outside fights each class skill offer
+    the character missed, while the class has skills its affinities allow (D-080 (13))."""
+    changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return
-    changes.tell(sim)
     open_class_affinity(sim)
     offer_paths(sim, missed=True)  # An old save at level 5 or more has no path yet (D-099 (2)).
     if sim.state.path_offers:
@@ -556,6 +556,7 @@ def level_up(sim: Simulation) -> None:
             "xp_spent": xp_to_next(state.level),
             "gains": gains,
             "free_points": table.level_gains.free_points,
+            **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )
     talents.gain_facets(sim, old_tier)

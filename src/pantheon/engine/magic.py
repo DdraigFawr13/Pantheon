@@ -23,6 +23,7 @@ from pantheon.world.schemas import Condition, GameData, Skill
 CLEAN = frozenset({Outcome.TRIUMPH, Outcome.SUCCESS})
 _STEPPED = ("ward_bonus", "move_bonus", "mend_percent", "sense_bonus")
 _CAPS = {"mend_percent": 50, "move_bonus": 30, "sense_bonus": 30}
+MEND_CAP = _CAPS["mend_percent"]
 _CAST_FORMS = ("sense", "mend", "bind")
 HELD = "held"
 INSIGHT_CAST = 5  # Check bonus per insight level for a skill with no fight effect (S5).

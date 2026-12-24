@@ -61,6 +61,7 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .foe .intent .cmod { color: var(--blood); font-weight: 400; }
 .foe .conds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .foe .cond { font: .78rem/1.35 var(--mono); color: var(--ink); border: 1px solid color-mix(in srgb, var(--blood) 45%, transparent); background: var(--page); border-radius: 6px; padding: 2px 8px; }
+.foe .cond .kw { font-weight: 600; }
 .foe .cond b { color: var(--blood); font-weight: 600; text-transform: capitalize; }
 .ledger { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font: .8rem/1.4 var(--mono); color: var(--muted); }
 .ledger li::before { content: "▸ "; color: var(--brass); }
@@ -89,6 +90,8 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .due.rolled > button { align-self: flex-start; min-height: 44px; }
 .due.locked .rolls { position: static; }
 .due.rolled h3 { font: 700 1.05rem var(--display); letter-spacing: .03em; margin: 8px 0 0; }
+.rmix, .mixname { font: 700 1.3rem/1.25 var(--display); color: var(--brass); overflow-wrap: anywhere; }
+.mixname { font-size: 1.1rem; }
 .rrow { border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 3px; }
 .rtop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
 .rname { font: 700 1.05rem var(--display); }
@@ -106,6 +109,7 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .about { display: grid; gap: 8px; margin-top: 4px; font: 1rem/1.5 var(--prose); text-align: left; }
 .about .lead { font-weight: 600; }
 .about ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; }
+.list .about li { border: 0; padding: 0; list-style: disc; }
 .about .arolls, .about .afacts { display: grid; grid-template-columns: 7.2em 1fr; gap: 5px 10px; }
 .about .arolls { border-left: 2px solid var(--line); padding-left: 10px; }
 .about .arolls > :nth-child(odd) { font-weight: 600; }
@@ -119,6 +123,10 @@ div.pick { cursor: pointer; gap: 6px; }
 .choose { border-color: var(--brass); color: var(--brass); }
 .pick.on .choose { background: var(--brass); color: var(--page); }
 .cardrow > summary { min-height: 44px; cursor: pointer; align-content: center; list-style: none; }
+.skillrow { display: grid; gap: 2px; }
+.skillrow > :first-child::after { content: " ▾"; color: var(--muted); }
+.cardrow[open] > .skillrow > :first-child::after { content: " ▴"; }
+.choice > .about { grid-column: 1 / -1; margin: 0; padding: 2px 12px 12px; font-size: .92rem; line-height: 1.45; }
 .cardrow > summary::-webkit-details-marker { display: none; }
 .cardrow > .about { padding: 2px 0 10px; }
 .stat.more { grid-template-columns: 6.5em 1fr 2.5em 1em; }
@@ -225,6 +233,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .subtabs button[aria-selected="true"] { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .codexlist { display: grid; gap: 14px; }
 .gear { display: grid; gap: 4px; }
+.list .about li { border: 0; padding: 0; list-style: disc; } /* A card inside a list row: its bullets are not rows. */
+.gearhead { display: grid; grid-template-columns: 1fr 1.2em; }
+.gearhead > * { grid-column: 1; }
+.gearhead::after { content: "▾"; color: var(--brass); grid-column: 2; grid-row: 1; text-align: right; }
+.cardrow[open] > .gearhead::after { content: "▴"; }
 .gearbtn { justify-self: start; font: 600 .75rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--brass); border-radius: 999px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
 .pill { display: inline-block; font: 600 .7rem var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--muted); margin-left: 4px; }
 .clock { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font: .84rem var(--mono); }
@@ -263,14 +276,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .lvl dt { color: var(--muted); } .lvl dd { margin: 0; }
 .lvl dd.off { color: var(--muted); opacity: .75; }
 .oathrow { display: grid; gap: 6px; }
-.oathrow .gifts { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.oathrow .gifts li { border: 0; padding: 0 0 0 1em; text-indent: -1em; }
-.oathrow .gifts li::before { content: "✦ "; color: var(--brass); }
-.oathrow.breached .gifts li { color: var(--muted); }
-.oathrow.breached .gifts li::before { color: var(--muted); }
 .pill.lvlpill { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .pill.warn { color: var(--blood); border-color: var(--blood); }
-.oathrow .next { font: .76rem/1.45 var(--mono); color: var(--muted); }
 .oathrow .atone { font: .8rem/1.45 var(--mono); color: var(--blood); border-left: 3px solid var(--blood); padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .choice { transition: none; } .choice:hover { transform: none; } }
 /* Phone page (M2.5): earlier turns folded above the scene, the roll moment, the sheet moment. */
@@ -372,7 +379,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .dock form.own input, .dock form.own button { min-height: 44px; }
 .tag { font: 600 .74rem var(--prose); letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 0 8px; }
 .choice .rule, .choice .terms, .choice .odds { font-family: var(--prose); font-size: .86rem; }
-.card .sub, .offer .sub, .sent .swait, .state, .list, .kv, .create .hint, .runs .hint, .moment .msub, .lvl, .oathrow .next { font-family: var(--prose); }
+.card .sub, .offer .sub, .sent .swait, .state, .list, .kv, .create .hint, .runs .hint, .moment .msub, .lvl { font-family: var(--prose); }
 .card .sub, .offer .sub { font-size: .88rem; }
 .list { font-size: .95rem; }
 .list .sub { font-size: .85rem; }
@@ -465,9 +472,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .both b { font-weight: 600; color: var(--ink); }
 .pathbox { gap: 10px; }
 .paths .now { font: .95rem/1.45 var(--prose); }
-.lessons summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.lessons summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
-.lessons [open] summary::after { content: "Hide"; }
+.lessons > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.lessons > details > summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
+.lessons > details[open] > summary::after { content: "Hide"; }
 /* Past characters (MF.S11, D-179). */
 .retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
@@ -837,7 +844,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (a.learns) row.append(el("div", "rsub", a.learns));
       if (a.came.length) {
         const ul = el("ul", "rcame");
-        a.came.forEach((k) => { const li = el("li"); li.append(el("b", null, k.name), document.createTextNode(k.does ? `: ${k.does}` : "")); ul.append(li); });
+        a.came.forEach((k) => { const li = el("li"); li.append(k.about ? skillRow(`came:${k.name}`, el("b", null, k.name), k.about) : el("b", null, k.name), document.createTextNode(k.fx ? `: ${k.fx}` : "")); ul.append(li); });
         row.append(el("div", "rsub", "You already have:"), ul);
       }
       return row;
@@ -849,6 +856,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       return cardRow(`roll:${x.name}`, row, x.about, false);
     });
     return [
+      ...(r.mix ? [el("div", "rmix", r.mix), el("div", "rsub", "The name for your mix of affinities. It is only a name: it changes no rule.")] : []),
       ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
       ...(r.grows ? [el("div", "rtext rgrows", r.grows)] : []),
       el("h3", null, "Stats"), el("div", "rsub", r.stats_note), ...stats,
@@ -908,6 +916,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.addEventListener("toggle", () => { if (box.open) cardsOpen.add(key); else cardsOpen.delete(key); });
     box.append(sum, about(a, lead));
     return box;
+  }
+  // D-211 S2: a skill's name and its first line; a tap opens the card.
+  function skillRow(key, head, a) {
+    const row = el("div", "skillrow"); row.append(head, el("div", "sub", a.lead));
+    return cardRow(key, row, a, false);
   }
   const wordBox = $("word"); let wordFrom = null, wordTrail = [];
   function drawWord() {
@@ -977,6 +990,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       info.addEventListener("click", () => { detail.hidden = !detail.hidden; });
       row.append(info, detail);
     } else go.style.gridColumn = "1 / -1";
+    if (o.about) row.append(about(o.about)); // Below the button: its words are buttons of their own.
     return row;
   }
 
@@ -1065,7 +1079,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function pathsCard(s) {
     const p = s.paths;
     if (!p) return null;
-    const c = card("Paths", "", "A path is something only one affinity can do. Learn any number; two work at a time.");
+    const c = card("Paths", "", "A path is a special way of fighting that one affinity gives you. You can learn as many as you like, but only two work at a time.");
     c.classList.add("paths");
     c.append(list(p.list.map((x) => {
       const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name), el("span", "pill", x.affinity));
@@ -1097,7 +1111,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         const b = el("button", x.can_pay ? "gearbtn go" : "gearbtn", x.can_pay ? `Learn · ${x.price}` : `${x.price} · not enough coin`); b.type = "button";
         b.disabled = !x.can_pay || busy() || pathsHeld(s) || sendState !== "available";
         b.addEventListener("click", () => send(`Pantheon learn: ${x.id}`, b, `Learn ${x.name} for ${x.price}`));
-        li.append(head, el("div", "sub", x.blurb), b); return li;
+        if (x.about) li.append(skillRow(`learn.${x.id}`, head, x.about), b); else li.append(head, el("div", "sub", x.blurb), b);
+        return li;
       }), ""));
       c.append(d);
     });
@@ -1107,7 +1122,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // MF4: the Epic and Legendary abilities found in play. Every string is the engine's.
   function rareCard(s) {
     if (!(s.rare || []).length) return null;
-    const c = card("Rarer abilities", "", "Found in play. Say in your own words when you use one. Which are ready changes after a full rest.");
+    const c = card("Rarer abilities", "", "You find these as you play. To use one, say so in your own words. After a full rest you can change which ones you have ready.");
     c.classList.add("paths");
     c.append(list(s.rare.map((x) => {
       const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name), el("span", "pill", x.rarity));
@@ -1132,7 +1147,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (!c || blocked) { clashPick = null; return; }
     if (!c.choices.some((o) => o.id === clashPick)) clashPick = null;
     box.append(el("h2", null, "Your Oaths clash"), el("div", "gl", c.situation || ""),
-      el("div", "sub", "You can't keep both. Choose the Oath you honour; the other is breached. There is no third way."));
+      el("div", "sub", "You can't keep both Oaths here. Choose the one you keep. You break the other one."));
     const rows = el("div", "choices");
     c.choices.forEach((o) => {
       const row = choiceRow({ ...o, n: null, oath: true }, `Pantheon choose: clash ${o.id}`);
@@ -1160,10 +1175,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: vow ${c.id}`)));
       box.append(rows); return;
     }
-    box.append(el("h2", null, `${o.god} offers the ${o.oath}`), el("div", "sub", `Answer by ${o.lapses}, or the offer lapses. Play on meanwhile.`));
-    o.gives.forEach((g) => { const d = el("div", "gl"); d.append(el("b", null, "Sworn gives "), document.createTextNode(g)); box.append(d); });
-    const b = el("div", "gl"); b.append(el("b", null, "Burden "), document.createTextNode(o.burden)); box.append(b);
-    box.append(el("div", "sub", o.main ? "As your main Oath it can rise to Favoured and Chosen; their gifts show when you reach them." : "A second Oath stays Sworn."));
+    box.append(el("h2", null, `${o.god} offers the ${o.oath}`), el("div", "sub", `Answer by ${o.lapses}. After that the offer is gone. You can play on until then.`));
+    box.append(about(o.about), el("div", "sub", o.later));
     const rows = el("div", "choices");
     o.choices.forEach((c) => rows.append(choiceRow({ ...c, n: null, oath: true }, `Pantheon choose: offer ${c.id}`)));
     box.append(rows);
@@ -1331,10 +1344,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function momentCard(s) {
     const level = (s.ledger || []).find((l) => /^Level \d+!/.test(l));
     const oath = (s.oath_list || [])[(s.oath_list || []).length - 1];
-    const cls = (s.class_catalogue || []).find((c) => c.current);
     const [title, sub] = {
       level: [`Level ${s.level}`, level ? `${level.replace(/^Level \d+!\s*/, "")}. The bars show where you stand now.` : "The bars show where you stand now."],
-      class: [`You are a ${s.class}`, cls ? cls.trait : ""],
+      class: [`You are ${/^[AEIO]/.test(s.class) ? "an" : "a"} ${s.class}`, s.class_card ? s.class_card.about.lead : ""],
       oath: [oath ? `Sworn to ${oath.god}` : "Oath sworn", oath ? `${oath.name}. Its gifts are on the Journal tab.` : ""],
     }[s.moment];
     const c = el("section", "moment");
@@ -1594,8 +1606,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     // The fight as the engine left it: every foe's intent is shown before the player moves (D-014).
     const box = $("fight"); box.replaceChildren(); box.hidden = !f;
     if (!f) return;
-    const head = el("h2", null, `Exchange ${f.exchange}`);
-    const extra = [f.momentum ? `Momentum +${f.momentum}` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
+    const head = el("h2", null, `Turn ${f.exchange}`);
+    const extra = [f.momentum ? `Your next attack: ${f.momentum} more chances in 100` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
     if (extra) head.append(el("span", null, extra));
     box.append(head);
     // Skills rework S3: signatures up on the character (Slip, Bulwark...), one chip each, with what is left.
@@ -1622,7 +1634,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if ((foe.condition_list || []).length) {
         // Magic S3: each condition beside the intent, with what it does and how long it lasts.
         const c = el("span", "conds");
-        foe.condition_list.forEach((k) => { const chip = el("span", "cond"); chip.append(el("b", null, k.name), document.createTextNode(` · ${k.left} more exchange${k.left === 1 ? "" : "s"}${k.does ? " · " + k.does : ""}`)); c.append(chip); });
+        foe.condition_list.forEach((k) => c.append(rich("span", "cond", k.line))); // D-211: its name opens its meaning.
         row.append(c);
       }
       box.append(row);
@@ -1633,9 +1645,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function renderCharacter(s) {
     const box = $("tab-character"); box.replaceChildren();
     const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}${s.fated ? " · Fated" : ""}`);
+    if (s.mix) who.querySelector("h3").after(el("div", "mixname", s.mix));
     who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
-      ...(s.trait ? [["Trait", s.trait + (s.attunement ? ` (${s.attunement})` : "")]] : []),
+      ...(s.attunement ? [["Your affinity", s.attunement]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
+    const mine = s.class_card ? card(s.class, "Your class") : null;
+    if (mine) mine.append(about(s.class_card.about));
     const stats = card("Stats");
     const top = Math.max(40, ...Object.values(s.stats || {}));
     words(s.stats).forEach(([k, v]) => {
@@ -1646,13 +1661,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (a) r.classList.add("more");
       stats.append(a ? cardRow(`stat:${k}`, r, a.about) : r);
     });
-    if ((s.injuries || []).length) stats.append(el("div", "sub", "Injuries: " + s.injuries.join(", ")));
-    const skills = card("Skills and spells", "", "Ranks from the Ledger. Spells are skills tied to an affinity.");
+    if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
+    const skills = card("Skills and spells", "", "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
-      if (k.rarity) li.append(el("span", "pill", k.rarity));
-      if (k.affinity) li.append(el("span", "pill", k.affinity));
-      if (k.fx) li.append(el("div", "sub", k.fx));
+      const li = el("li"), head = el("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
+      if (k.rarity) head.append(el("span", "pill", k.rarity));
+      if (k.affinity) head.append(el("span", "pill", k.affinity));
+      if (k.fx) head.append(el("div", "sub", k.fx));
+      li.append(k.about ? skillRow(`skill:${k.name}`, head, k.about) : head);
       return li;
     }), "No skills yet."));
     (s.speciality_list || []).forEach((g) => {
@@ -1672,12 +1688,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (weavable[a]) li.append(el("div", "sub", `Weave up to ${r} at once: ${weavable[a].join(", ")}`));
       return li;
     }), "None yet."));
-    const weaves = s.ruleset === "affinity" && (s.known_weaves || []).length ? card("Weaves you have cast", "", "Newest first, up to 12. In a fight each is one tap.") : null;
+    const weaves = s.ruleset === "affinity" && (s.known_weaves || []).length ? card("Weaves you have cast", "", "Spells you changed in your own words. The newest is first, and the page keeps 12. In a fight, tap one to use it again.") : null;
     if (weaves) weaves.append(list((s.known_weaves || []).map((w) => {
       const li = el("li", null, w.label); li.append(el("div", "sub", w.price)); return li;
     }), "None yet. In a fight, type how a spell should change, such as \"make the fire spread\"."));
     const titles = (s.titles || []).length ? card("Titles") : null;
-    if (titles) titles.append(list(s.titles, ""));
+    if (titles) titles.append(list(s.titles.map((t) => { const li = el("li"); li.append(el("strong", null, t.name)); if (t.about) li.append(about(t.about)); return li; }), ""));
     const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
     if (talent) talent.classList.add("talent");
     if (talent) {
@@ -1687,11 +1703,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     }
     const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
     // Spells cast outside a fight that still wait or still hold (MP.S3).
-    const lasting = (s.lasting || []).length ? card("Spells still with you", "", "They end at a full rest or on a new day.") : null;
+    const lasting = (s.lasting || []).length ? card("Spells still with you", "", "These spells still work. They stop when you take a full rest or a new day starts.") : null;
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
-    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
+    box.append(...[big, who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),
@@ -1703,14 +1719,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
     if (s.left_off && s.left_off.waiting.length) {
-      const left = card("Where you left off", "", "Who is waiting on you and why. Up to three: what has come due, then deadlines, then the newest.");
+      const left = card("Where you left off", "", "Up to three things that wait for you. Things that can't wait come first, then things with a date, then the newest.");
       left.classList.add("leftoff");
       fillLeftOff(left, s.left_off);
       if (s.left_off.more) left.append(el("div", "wafter", `${threads(s.left_off.more)} below, under Threads.`));
       box.append(left);
     }
     const story = s.story || { entries: [], waiting: "" };
-    const tale = card("Story so far", "", "What has happened, a scene at a time, from the narrator's summaries.");
+    const tale = card("Story so far", "", "A short version of what has happened so far, scene by scene.");
     const scenes = el("ol", "tale");
     if (!story.entries.length && !story.waiting) scenes.append(el("li", "empty", "No scene has ended yet. One ends when you arrive somewhere new, a fight ends, you rest, four hours pass, or 8 turns go by."));
     story.entries.forEach((e) => {
@@ -1726,21 +1742,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       tale.append(link);
     });
     box.append(tale);
-    const oaths = card("Oaths", "", "What you swore, what it gives, and what it costs you.");
+    const oaths = card("Oaths", "", "An Oath is a promise to a god. Each one shows what the god gives you and the rule you must follow.");
     oaths.append(list((s.oath_list || []).map((o) => {
       const li = el("li", "oathrow" + (o.suspended ? " breached" : ""));
       const head = el("div");
       head.append(el("strong", null, `${o.name} · ${o.god}`), el("span", "pill lvlpill", o.level));
       if (o.main) head.append(el("span", "pill", "main Oath"));
       if (o.suspended) head.append(el("span", "pill warn", "suspended"));
-      const gifts = el("ul", "gifts");
-      o.gifts.forEach((g) => gifts.append(el("li", null, g)));
-      li.append(head, gifts, el("div", null, `Burden: ${o.burden}`));
+      li.append(head);
       if (o.atone) li.append(el("div", "atone", o.atone));
-      if (o.next) li.append(el("div", "next", o.next));
+      li.append(about(o.about));
       return li;
     }), s.oath_empty || "No Oath sworn."));
-    const vows = card("Your vows", "", "Goals you set yourself. No god gave them, and the Ledger counts them. To give one up, type it.");
+    const vows = card("Your vows", "", "Goals you set for yourself. The game counts how far you are. To give one up, type that you do.");
     vows.append(list((s.vows || []).map((v) => {
       const li = el("li", "vow"), pips = el("div", "pips");
       li.append(el("div", "words", v.words), el("div", "sub", `Kept when: ${v.needs}`));
@@ -1751,9 +1765,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (v.end) li.append(el("div", "sub", v.end));
       return li;
     }), ""));
-    const hooks = card("Threads", "", "Debts, promises and people who may come back.");
+    const hooks = card("Threads", "", "Things that are not finished, such as debts, promises and people who may come back.");
     hooks.append(list(s.hooks || [], "Nothing owed yet."));
-    const people = card("People", "", "Everyone the story has introduced, how they see you, and why.");
+    const people = card("People", "", "Everyone you have met, what they think of you, and why.");
     people.append(list((s.cast || []).map((n) => {
       const li = el("li", "person"), head = el("div"), deeds = n.why || [];
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
@@ -1790,7 +1804,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       }
       return li;
     }), "No one met yet."));
-    const places = card("Places", "", "Places the story has named.");
+    const places = card("Places", "", "Places you have been to or heard of.");
     places.append(list((s.places || []).map((p) => {
       const li = el("li");
       li.append(el("strong", null, `${p.name} · ${p.region}`), el("div", "sub", p.description));
@@ -1861,19 +1875,24 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return c;
   }
 
+  // An item's row: its name and what it does in one line; a tap opens the rest of its card (D-211).
+  function itemHead(head, a) {
+    const row = el("div", "gearhead"); row.append(head, el("div", "sub", a.lead));
+    return row;
+  }
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
-    const purse = card("Purse", "", "Each coin is ten of the one below: copper, large copper, silver, large silver, gold, large gold.");
+    const purse = card("Purse", "", "There are six coins, from smallest to largest: copper, large copper, silver, large silver, gold, large gold. Each is worth 10 of the one before it.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const home = homeCard(s);
-    const items = card("Carried", "", "Equip a weapon, armour or a charm between fights; a tonic heals at once, or as your move in a fight.");
+    const items = card("Carried", "", "Tap an item to read what it does. You can put on a weapon, armour or a charm only outside fights. In a fight, using a potion or food is your move for the turn.");
     items.append(list((s.gear || []).map((g) => {
       const li = el("li", "gear");
       const head = el("div");
       head.append(el("strong", null, g.name + (g.count > 1 ? ` ×${g.count}` : "")));
       if (g.in_use) head.append(el("span", "pill", "in use"));
       if (g.bound) head.append(el("span", "pill lvlpill", "bound to your Oath"));
-      li.append(head, el("div", "sub", g.detail));
+      li.append(g.about ? cardRow(`item:${g.id}`, itemHead(head, g.about), g.about, false) : head);
       const verb = g.kind === "consumable" ? "use" : ["weapon", "armour", "charm"].includes(g.kind) ? (g.in_use ? "unequip" : "equip") : null;
       if (verb && !(screen && screen.fight)) {
         const b = el("button", "gearbtn", verb === "use" ? "Use" : verb === "equip" ? "Equip" : "Take off"); b.type = "button";
@@ -1883,9 +1902,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       }
       return li;
     }), "Nothing carried yet. Loot comes from won fights, caches and bounties."));
-    const shards = (s.shards || []).length ? card("Shards", "", "Absorb a shard to grow a skill or affinity. Three fragments fuse into one.") : null;
+    const shards = (s.shards || []).length ? card("Shards", "", "Use a shard to make a skill or an affinity stronger. Three pieces of the same kind make one whole shard.") : null;
     if (shards) shards.append(list(s.shards, ""));
-    const empty = [...charEmpty, ...(shards ? [] : [["Shards", "absorb one to grow a skill or affinity"]])];
+    const empty = [...charEmpty, ...(shards ? [] : [["Shards", "use one to make a skill or an affinity stronger"]])];
     box.append(...[purse, home, items, shards, notYet(empty), s.settings ? settingsCard(s) : null].filter(Boolean));
   }
 
@@ -1900,10 +1919,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return {
       bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}` + (b.settled ? ` · settled ${b.settled}` : "")],
         b.learned && ["sub", b.learned], b.line && ["pblurb", b.line], b.habits && ["sub", `Habits: ${b.habits}`], b.element && ["sub", `Element: ${b.element}`], b.edge && ["ptrait", `Your edge: ${b.edge}`]])),
-      classes: (c.classes || s.class_catalogue || []).map((k) => entry(k.name, [k.stats], [["pblurb", k.blurb], ["ptrait", k.trait]], k.current && "Yours")),
+      classes: (c.classes || []).map((k) => ({ ...entry(k.name, [k.stats], [], k.current && "Yours"), cards: [["", k.about]] })),
       peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),
-      gods: (c.gods || []).map((g) => entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Favours: ${g.favours}`],
-        ...(g.oaths || []).flatMap((o) => [["ptrait", o.name], ...o.ladder.map(([k, v]) => ["sub", `${k}: ${v}`]), ["sub", `Burden: ${o.burden}`]])], g.sworn && g.sworn)),
+      gods: (c.gods || []).map((g) => ({ ...entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Likes these classes: ${g.favours}`]], g.sworn), cards: (g.oaths || []).map((o) => [`Oath: ${o.name}`, o.about]) })),
     };
   }
 
@@ -1927,17 +1945,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     fillCodex();
   }
 
+  // All the words of a card and its title, for the search.
+  const cardText = ([title, a]) => [title, a.lead, ...a.does, ...(a.facts || []).flat()].join(" ").replace(LINK, "$2");
   function fillCodex() {
     if (!screen) return;
     const box = $("tab-codex"), listBox = box.querySelector(".codexlist");
     const all = codexEntries(screen);
-    const matches = (e) => !codexQuery || [e.name, ...e.pills, ...e.lines.map((l) => l[1])].join(" ").toLowerCase().includes(codexQuery);
+    const matches = (e) => !codexQuery || [e.name, ...e.pills, ...e.lines.map((l) => l[1]), ...(e.cards || []).map(cardText)].join(" ").toLowerCase().includes(codexQuery);
     box.querySelectorAll("#codexTabs button").forEach((b) => {
       const n = codexQuery ? all[b.dataset.sub].filter(matches).length : null;
       b.textContent = CODEX_TABS.find(([id]) => id === b.dataset.sub)[1] + (n !== null ? ` (${n})` : "");
       b.setAttribute("aria-selected", String(b.dataset.sub === codexTab));
     });
-    const hints = { bestiary: "Foes you have faced. More fills in as you fight and study them.", classes: "How each base class plays.", peoples: "What each people is born with.", gods: "The seven gods, what they favour, and the Oaths they offer." };
+    const hints = { bestiary: "Foes you have met. You learn more about them when you fight and study them.", classes: "Tap a class to read what it does.", peoples: "What a character of each people starts with.", gods: "The seven gods. Tap an Oath to read what the god gives you and the rule you must follow." };
     const items = all[codexTab].filter(matches);
     const cl = el("div", "classlist");
     items.forEach((e) => {
@@ -1946,6 +1966,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       e.pills.forEach((p) => h.append(el("span", "pill", p)));
       if (e.current) h.append(el("span", "pill", e.current));
       row.append(h, ...e.lines.map(([cls, text]) => el("span", cls, text)));
+      (e.cards || []).forEach(([title, a]) => { // Folded: the lead shows, and a tap opens the card.
+        const top = el("div", "gearhead"); if (title) top.append(el("strong", null, title));
+        top.append(el("div", "sub", a.lead));
+        row.append(cardRow(`codex:${e.name}:${title}`, top, a, false));
+      });
       cl.append(row);
     });
     const empty = codexQuery ? `Nothing here matches “${codexQuery}”.` : codexTab === "bestiary" ? "No foes met yet." : "Nothing recorded yet.";

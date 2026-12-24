@@ -206,7 +206,6 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
         assert tid is not None
         state = db.load_state(tid)
         assert state.fight is not None
-        intents = {f.id: f.intent for f in state.fight.foes}
         db.commit_events(
             tid,
             db.last_turn(tid) + 1,
@@ -226,8 +225,11 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
     assert game("screen", str(page))[0] == 0
     salamander, hound = json.loads(page.read_text(encoding="utf-8"))["fight"]["foes"]
     assert salamander["element"] == {"name": "Flame", "weak_to": ["frost", "water"], "resists": ["flame"]}
-    assert salamander["condition_list"] == [{"name": "held", "left": 2, "does": ""}]
-    guard = ", and its guard takes no hit off" if intents["f1"] == "guard" else ""
-    assert salamander["intent_note"] == f"held: no blow{guard}"
+    held = salamander["condition_list"][0]
+    assert (held["name"], held["left"]) == ("held", 2) and held["line"].startswith(
+        "[[held|Held]] (2 turns): "
+    )
+    assert salamander["intent_note"] == "Held: it can't do this"
     assert "element" not in hound and "intent_note" not in hound
-    assert hound["condition_list"] == [{"name": "burning", "left": 1, "does": "loses 1 hit at the end"}]
+    burning = "[[burning|Burning]] (this turn): loses 1 hit when a turn ends"
+    assert hound["condition_list"] == [{"name": "burning", "left": 1, "line": burning}]

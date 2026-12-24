@@ -72,7 +72,7 @@ _LEADS = {
     "tamer": "Handle animals, follow tracks and get by in the wild.",
     "merchant": "Win people over better, and sell shards for more.",
 }
-_CHECKS = {
+CHECK_WHEN = {
     "medicine": "When you treat a wound, a poison or a sickness",
     "perception": "When you search for something or try to notice it",
     "survival": "When you track, find food or deal with animals or weather in the wild",
@@ -82,6 +82,7 @@ _CHECKS = {
     "ritual": "When you do a ritual, or deal with a shrine, a magic barrier or the dead",
     "lore": "When you try to know something about history, gods or law",
     "persuasion": "When you bargain, lie, or try to get someone to agree",
+    "streetwise": "When you find your way in a city, deal with thieves or listen for rumours",
 }
 
 
@@ -109,7 +110,7 @@ def profession_card(state: GameState, data: GameData, name: str) -> Card:
     gathering = data.crafts.gathering_of(name)
     recipes = sorted((r for r in data.crafts.recipes if r.profession == name), key=lambda r: r.level)
     perk = data.crafts.perks[name]
-    does = [f"{_CHECKS[perk.check]}, you get {chances(perk.bonus)}."]
+    does = [f"{CHECK_WHEN[perk.check]}, you get {chances(perk.bonus)}."]
     if perk.shard_sale_percent:
         usual = data.rewards.shard_sale.buy_percent
         does.append(
@@ -232,5 +233,5 @@ def _does(state: GameState, item: Item | None, it: str) -> str:
     if item.attack_bonus:
         return f"give{s} your attacks {chances(item.attack_bonus)} while you use {them} as your weapon"
     assert item.check is not None
-    when = _CHECKS[item.check].replace("W", "w")
+    when = CHECK_WHEN[item.check].replace("W", "w")
     return f"give{s} you {chances(item.check_bonus)} {when}, while you wear {them}"
