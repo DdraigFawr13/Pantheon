@@ -90,6 +90,16 @@ def test_d216_a_mark_knows_the_skill_that_left_it(force: Any) -> None:
     assert not by(sim) and not the(sim).foes[0].conditions
 
 
+def test_d216_a_mark_that_an_order_brings_is_its_skills(force: Any) -> None:
+    """Autumn comes ahead of the turn's own move, whose skill has no part in it."""
+    sim = facing("four_seasons", "shear_the_rivets")
+    force(HIT)
+    move(armed(sim), move="guard", skill="four_seasons", choice="summer")
+    done = move(armed(sim), move="attack", target="f1", skill="shear_the_rivets", choice="autumn")
+    first = of(done["events"], "condition_applied")[0]
+    assert (first["condition"], first["by"]) == ("sundered", "four_seasons")
+
+
 def test_d216_the_last_skill_to_leave_a_mark_has_it(force: Any) -> None:
     sim = facing("shear_the_rivets", "slagged_plate")
     force(HIT)

@@ -87,18 +87,18 @@ class Again(Joined):
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         if self.due(sim.state, row) and act.target is not None:
-            _aim(sim, row, act.target)
+            aim(sim, row, act.target)
         return []
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         if not self.due(sim.state, row):
             return
-        foe = _aimed(sim.state, row)
+        foe = aimed(sim.state, row)
         if foe is None:  # With every foe out of reach it waits.
             note(sim, row.id, fight_of(sim.state).exchange + 1)
             return
         note(sim, row.id, None)
-        note(sim, _aim_key(row), None)
+        note(sim, aim_key(row), None)
         lose(sim, foe, row.params["hits"], row.name)
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
@@ -107,19 +107,25 @@ class Again(Joined):
         return [f"{row.name}: 1 hit at the end of this turn, on the foe you choose with any move"]
 
 
-def _aim_key(row: OwnThing) -> str:
+def aim_key(row: OwnThing) -> str:
     return f"{row.id}_at"
 
 
-def _aim(sim: Simulation, row: OwnThing, target: str) -> None:
-    note(sim, _aim_key(row), target)
+def aim(sim: Simulation, row: OwnThing, target: str) -> None:
+    note(sim, aim_key(row), target)
 
 
-def _aimed(state: GameState, row: OwnThing) -> Foe | None:
+def aimed(state: GameState, row: OwnThing) -> Foe | None:
     """The foe last named for this skill; without one within reach, the first."""
     foes = fight_of(state).reachable
-    named = fight_of(state).own_words.get(_aim_key(row))
+    named = fight_of(state).own_words.get(aim_key(row))
     return next((f for f in foes if f.id == named), next(iter(foes), None))
+
+
+def beside(state: GameState) -> str:
+    """Who fights beside the character for a skill that calls a wolf when nobody does."""
+    ally = fight_of(state).ally
+    return ally.name if ally is not None and ally.hits_left else "a wolf"
 
 
 def _less(percent: int, part: int) -> int:
@@ -386,29 +392,25 @@ class SunLion(Lasting):
 
 
 class PackFromEverywhere(Lasting):
-    def _by(self, state: GameState) -> str:
-        ally = fight_of(state).ally
-        return ally.name if ally is not None and ally.hits_left else "a wolf"
-
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
         turns = row.params["turns"]
         self.lasts_to(sim, row, turns)
         for foe in fight_of(sim.state).reachable:
             put(sim, foe, SUNDERED, turns, f"{row.name}: {SUNDERED} ({turns})")
-        by = self._by(sim.state)
+        by = beside(sim.state)
         return [f"{by[0].upper()}{by[1:]} comes at the foes from behind: none can guard."]
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         if self.left(sim.state, row) and act.target is not None:
-            _aim(sim, row, act.target)
+            aim(sim, row, act.target)
         return []
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         """It comes from the turn after the one it was called in."""
         waits = self.left(sim.state, row) == row.params["turns"]
-        foe = _aimed(sim.state, row) if self.left(sim.state, row) and not waits else None
+        foe = aimed(sim.state, row) if self.left(sim.state, row) and not waits else None
         if foe is not None:
-            lose(sim, foe, row.params["hits"], f"{self._by(sim.state)} from behind")
+            lose(sim, foe, row.params["hits"], f"{beside(sim.state)} from behind")
 
 
 class SirenSong(Joined):

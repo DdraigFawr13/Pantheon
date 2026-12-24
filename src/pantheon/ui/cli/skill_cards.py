@@ -41,11 +41,11 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s7 as s7
     from pantheon.ui.cli import adapted_cards_s8 as s8
     from pantheon.ui.cli import adapted_cards_s11 as s11
+    from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import promise_cards
 
-    named = (s2, s3, s4, s6, s7, s8, s11, promise_cards)
-    parts = [module.WRITTEN for module in named]
-    return {skill: write for part in parts for skill, write in part.items()}
+    mine = (s2, s3, s4, s6, s7, s8, s11, s12, promise_cards)
+    return {skill: write for part in mine for skill, write in part.WRITTEN.items()}
 
 
 def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:

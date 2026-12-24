@@ -223,6 +223,7 @@ _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198
     "lifted": "is up in the air and cannot strike",
     "enchanted": "walks towards the song and does not strike",
     "forgetful": "has forgotten what it was about to do",
+    "buried": "is buried in sand and cannot strike",
 }
 
 

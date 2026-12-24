@@ -9,6 +9,7 @@ from own_kits import (
     adapted_s6,
     adapted_s7,
     adapted_s11,
+    adapted_s12,
     beast,
     binding,
     blood,
@@ -48,4 +49,5 @@ KITS = (
     *adapted_s7.KITS,
     *adapted_s11.KITS,
     *promises.KITS,
+    *adapted_s12.KITS,
 )  # fmt: skip

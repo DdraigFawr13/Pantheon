@@ -1092,7 +1092,7 @@ def resolve_exchange(
     sim.by = skill.id if skill is not None and affinity_on(state) else None  # Until the blows (MF7).
     rare_foes.begin(sim, move)  # Lead the Dance (D-208).
     acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
-    words: list[str] = []
+    words = own.ordered(sim, choice)  # MF7.
     hits, left, block = 0, 0, 0
     ended = None
     dropped, struck, walled = 0, False, False
@@ -1100,9 +1100,10 @@ def resolve_exchange(
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         target = own.led_astray(sim, target)  # MF7.
-        words, hits, left, dropped, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
+        said, hits, left, dropped, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
+        words += said
     elif move == "cast" and outcome is not None and skill is not None:
-        words = _cast(sim, target, outcome, skill)
+        words += _cast(sim, target, outcome, skill)
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
         foe = foe_of(state.fight, target)
         words.append(bestiary.study(sim, state.creatures[foe.creature or ""].name, foe.tier, outcome))

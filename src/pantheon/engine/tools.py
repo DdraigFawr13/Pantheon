@@ -928,7 +928,8 @@ class FightMove(_Args):
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
         default=None,
-        description="Only for a skill that asks the player to choose; a refusal lists the choices.",
+        description="Only for a skill that asks the player to choose, or with any move while a skill at "
+        "work takes orders (Wake the Trees, Four Seasons). A refusal lists the choices.",
     )
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")
@@ -2870,7 +2871,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
 def _check_long(state: GameState, skill: Skill | None, args: FightMove, long: str) -> None:
     """A long version goes alone: nothing else changes how it is cast, or what pays for it (D-210)."""
     casting.check(state, skill, long)
-    extras = ("trait", "talent", "weave", "choice", "pay_with_hp", "pay_with_coin")
+    extras = ("trait", "talent", "weave", "pay_with_hp", "pay_with_coin")
     if any(getattr(args, name) for name in extras):
         raise Rejected("a spell cast over two turns takes no trait, Talent, weave or other price")
 
@@ -3249,12 +3250,14 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
             raise Rejected("a rarer ability takes no weave")
         rare_field.check_move(sim.state, sim.rules.data, args.move, None)
         talent_moves.check(sim.state, sim.rules.data, plain, None)
+        own.check_choice(sim.state, sim.rules.data, args.choice)
         if args.order is not None:
             companion.check_order(sim, args.order)
         if args.ally_trait is not None:
             ally_parts.check_trait(sim, args.ally_trait, args.order)
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None) if whole else ""
+    lost = " ".join([lost, *own.ordered(sim, args.choice)]).strip() if whole else lost
     done = rare_use.use(sim, used)
     after = done.pop("after", None)
     if sim.state.fight is None:  # It ended the fight by itself (False Death), so no move is left to make.
@@ -3374,7 +3377,9 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
     asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
     if asks and used is not None and args.target is not None and own.asks(state, sim.rules.data, used):
+        begun = own.ordered(sim, args.choice)
         resolved = answers.ask(sim, used, args.target, outcome, act, opened)  # MF7.
+        resolved["summary"] = " ".join([*begun, resolved["summary"]])
     else:
         resolved = resolve_exchange(
             sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
@@ -3412,6 +3417,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         ally_parts.use_trait(sim, args.ally_trait)
     backlash = _spend_skill(sim, args, price) if long == "begin" else None
     legend_fights.note_used(sim, args)
+    lost = " ".join([lost, *own.ordered(sim, args.choice)]).strip()  # Before the spell lands.
     if lands:
         if mix_talents.third(state, data, skill):  # MF7.S11: it counts in the turn it is finished.
             mix_talents.lands(sim)
@@ -3684,6 +3690,7 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if state.downed:
         raise Rejected("the Downed cannot act")
     talent_moves.check(state, sim.rules.data, args, None)
+    own.check_choice(state, sim.rules.data, args.choice)
     item = _held_consumable(state, sim.rules.data, args.item)
     if args.order is not None:
         companion.check_order(sim, args.order)
@@ -3696,7 +3703,7 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
-    resolved = resolve_exchange(sim, "item", None, None)
+    resolved = resolve_exchange(sim, "item", None, None, choice=args.choice)
     resolved["summary"] = f"{lost} {resolved['summary']}".strip()
     return {"item": item.id, **resolved}
 
@@ -3712,6 +3719,7 @@ def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
         raise Rejected("a Talent that is the whole move takes no skill")
     rare_field.check_move(state, sim.rules.data, args.move, None)
     talent_moves.check(state, sim.rules.data, args, None)
+    own.check_choice(state, sim.rules.data, args.choice)
     if args.order is not None:
         companion.check_order(sim, args.order)
     if args.ally_trait is not None:
@@ -3723,7 +3731,7 @@ def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     done = {"summary": f"{lost} {adapted_talents.medic(sim, args)}".strip()}
-    return resolve_exchange(sim, args.move, None, None, opened=opened, done=done)
+    return resolve_exchange(sim, args.move, None, None, choice=args.choice, opened=opened, done=done)
 
 
 def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> Item:
