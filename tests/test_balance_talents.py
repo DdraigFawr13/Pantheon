@@ -30,7 +30,9 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
     kinds = {"once", "jump", "shade", "second_wind", "foresight", "wild", "held_spell", "two_rivers"}
     kinds |= {t.kind for t in rules.data.talents.talents if t.kind.startswith(("own_", "join_"))}  # MP3.S13.
     listed = {t.id: t for t in rules.data.talents.talents if t.kind in kinds}
-    assert set(listed) - set(judged) == {"open_hand", "quiet_exit"} and set(judged) <= set(listed)
+    legends = {r.talent for r in found.LEGENDS}
+    assert set(listed) - set(judged) == {"open_hand", "quiet_exit"}
+    assert set(judged) - set(listed) == legends
 
     used: set[str] = set()
     play = found.bench.fight_once
@@ -43,7 +45,9 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
     monkeypatch.setattr(found.bench, "fight_once", watched)
     monkeypatch.setattr(found, "FIGHTS", found.FIGHTS[1:2])
     called = {
-        i: r for i, r in judged.items() if listed[i].kind in ("once", "held_spell", "own_heal", "join_again")
+        i: r
+        for i, r in judged.items()
+        if i in listed and listed[i].kind in ("once", "held_spell", "own_heal", "join_again")
     }
     for row in called.values():
         found.measure(rules, row, 5)
@@ -52,3 +56,36 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
 
 def test_d197_a_talent_that_wins_too_much_is_named(found: Any) -> None:
     assert found.verdict(0.13, 0.07) == "wins too much" and found.verdict(0.11, 0.07) == "ok"
+
+
+def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> None:
+    rules = found.bench.load_rules()
+    for row in found.LEGENDS:
+        ways = [r for r in found.ROWS if (r.talent, r.kit, r.pick) == (row.talent, row.kit, row.pick)]
+        assert [r.bold for r in ways] == [False, True]
+        assert {r.bold for r in found.ROWS if r.talent is None and r.kit == row.kit} == {False, True}
+    rows = found.chosen("legendary")
+    assert {r.talent for r in rows if r.talent and not r.older} == {r.talent for r in found.LEGENDS}
+    assert not any(r.own for r in rows) and any(r.older for r in rows)
+
+    gift = next(r for r in found.LEGENDS if r.pick == "attack")
+    guards = {False: 0, True: 0}
+    for bold in guards:
+        row = found.replace(gift, bold=bold)
+        policy = found.policy_of(row)
+
+        def watched(*args: Any, bold: bool = bold, policy: Any = policy) -> Any:
+            moves = policy(*args)
+            guards[bold] += any(m["move"] == "guard" for m in moves)
+            return moves
+
+        kit = found.kits.Kit("Mind", "mind", found.SKILLS["Mind"], watched, "")
+        for seed in range(1, 6):
+            sim = found.kits.build(rules, kit, seed)
+            sim.emit("talent_offered", {"options": ["morning_gift"]})
+            found.talents.choose_talent(sim, "morning_gift")
+            found._a_night(sim, "attack")
+            (lent,) = sim.state.guest_skills
+            found.bench.fight_once(sim, found.FIGHTS[1], kit.stat, kit.policy)
+            assert lent in {p["skill"] for t, p in sim.events if t == "skill_spent"}
+    assert guards[False] and not guards[True]
