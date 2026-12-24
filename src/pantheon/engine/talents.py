@@ -515,6 +515,30 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "Each full rest lends you one skill you never learned, from any affinity, awake or not. "
                 "It is gone at the next full rest."
             )
+        case "deal":
+            return (
+                f"{talent_limits.often(p)}, make a deal nobody can break. The other person does exactly "
+                "what was said, no more. If you break your side, it counts as a betrayal and this Talent is "
+                f"silent for {p['silent_days']} days."
+            )
+        case "truth":
+            return (
+                f"{talent_limits.often(p)}, ask someone a question. They answer truthfully or say "
+                "they will not, but cannot lie. Then they may ask you one, on the same terms."
+            )
+        case "befriend":
+            n, share = int(p["blows"]), int(p["percent"])
+            part = "half" if share == 50 else f"{share} %"
+            count = {1: "blow", 2: "two blows"}.get(n, f"{n} blows")
+            return (
+                "A foe you talk down, calm or scare off and let live stands with you in your next fight. It "
+                f"takes {part} of each of the first {count} that hurt you, then goes its way."
+            )
+        case "beast_bond":
+            return (
+                "A beast bonds with you from the start, whatever your affinities. It guards you. It takes "
+                "the companion's place."
+            )
     return ""
 
 
@@ -705,6 +729,8 @@ def _now(state: GameState, data: GameData) -> str:
         return f" Visiting now: {data.affinities.label(state.guest)}{spells}."
     if state.guest_skills and kind(state, data) == "morning_gift":
         return f" Lent now: {_and([s.name for s in data.skills if s.id in state.guest_skills])}."
+    if kind(state, data) == "befriend":
+        return _friend_now(state)
     kept = next((t.name for t in data.own_things if t.id == state.own_kept), None)
     if kept is not None and kind(state, data) == "own_carry":
         return f" Kept for the next fight: {kept}."
@@ -712,6 +738,14 @@ def _now(state: GameState, data: GameData) -> str:
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
     held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
     return f" Held now: {held}." if held else talent_limits.now(state, params(state, data))
+
+
+def _friend_now(state: GameState) -> str:
+    """Foes Become Friends (D-207): who stands with the character now, or will in the next fight."""
+    fight = state.fight
+    if fight is not None and fight.friend is not None and fight.friend_blows:
+        return f" With you now: {fight.friend}."
+    return f" In your next fight: {state.friend}." if state.friend else ""
 
 
 def summary(state: GameState, data: GameData) -> dict[str, Any] | None:

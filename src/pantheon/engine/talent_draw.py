@@ -37,6 +37,10 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
         )
     if chosen.kind == "equal_strength":
         return affinity.evens_out(state)
+    if chosen.kind == "beast_bond":
+        from pantheon.engine import legend_people  # Here: it reads rules that read the Talents.
+
+        return legend_people.beast_fits(state, data)
     named = set(data.affinities.all_named())
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
     needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
@@ -160,7 +164,7 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
     duplicates (`excludes_trait`), the one already held and one not `offered` are left out, and so is every
     Legendary: those come by a chance of their own (D-206 (2), D-207)."""
     assert data.talents is not None
-    from pantheon.engine import own_talents  # It reads the paths' rules, which read the Talents.
+    from pantheon.engine import own_talents  # They read rules that read the Talents.
 
     base, skills = base_class(state, data), in_reach(state, data)
     return [

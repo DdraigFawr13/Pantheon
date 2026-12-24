@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine import affinity, trust
+from pantheon.engine import affinity, legend_people, trust
 from pantheon.engine.companion import fit_beast, shape, style_of, tricks_of
 from pantheon.engine.oaths import gifts_of
 from pantheon.engine.state import Beast, GameState
@@ -36,14 +36,16 @@ def _tricks(data: GameData) -> dict[str, Trick]:
 
 
 def entitled(state: GameState, data: GameData) -> bool:
-    """A Wildkin or a class that evolved from it, an Oath's `companion` gift, or on the affinity rules a high
-    enough Beast value."""
+    """A Wildkin or a class that evolved from it, an Oath's `companion` gift, a `beast_bond` Talent (D-207),
+    or on the affinity rules a high enough Beast value."""
     if data.companions is None or data.companions.beast is None:
         return False
     rules, cls = data.companions.beast, data.class_of(state.class_id)
     if cls is not None and (cls.from_class if isinstance(cls, Evolution) else cls.id) in rules.classes:
         return True
     if any(gift.kind == "companion" for _, gift in gifts_of(state, data)):
+        return True
+    if legend_people.beast_way(state, data) is not None:
         return True
     return affinity.on(state) and state.affinity_values.get(rules.affinity, 0) >= rules.affinity_value
 
@@ -70,7 +72,7 @@ def _check_quiet(state: GameState) -> None:
 def offer(sim: Simulation, kind: str, way: str) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     if not entitled(state, data):
-        raise Rejected("nothing in this character's class, Oaths or affinities bonds them to a beast")
+        raise Rejected("nothing in this character's class, Oaths, Talent or affinities bonds them to a beast")
     if state.beast is not None:
         raise Rejected(f"{state.beast.called} is already bonded to the character; one beast at a time")
     _check_quiet(state)
@@ -82,6 +84,7 @@ def offer(sim: Simulation, kind: str, way: str) -> dict[str, Any]:
     kind = _ARTICLE.sub("", " ".join(kind.split()))
     if not 2 <= len(kind) <= 40 or not _NAME.match(kind):
         raise Rejected("kind is the animal in 2 to 40 letters, such as marsh wolf")
+    way = legend_people.beast_way(state, data) or way  # The Talent's beast guards, whatever was asked.
     sim.emit("beast_offered", {"kind": kind.lower(), "way": way, "turn": sim.turn})
     return {"kind": kind.lower(), "note": "The game asks the player; never answer or name it for them."}
 
@@ -253,6 +256,11 @@ def lines(state: GameState, data: GameData) -> list[str]:
     if beast is None:
         if state.fight is not None or state.downed or not owed(state, data):
             return []
+        if (way := legend_people.beast_way(state, data)) is not None:
+            return [
+                "A beast may bond with the character, chosen by it whatever they are: bring one that fits "
+                f"this place to them as soon as a quiet moment allows, offer_beast with its kind, way {way}."
+            ]
         return [
             "A beast may bond with the character: when an animal that fits this very place crosses their "
             "path and stays, offer_beast with its kind and how it would fight. Never force it into a scene."

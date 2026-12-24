@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from pantheon.engine import bestiary, rival, trust
+from pantheon.engine import bestiary, legend_people, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.loot import pay_settled
@@ -210,6 +210,7 @@ def _talked_round(sim: Simulation, grudge: Grudge) -> None:
     _end(sim, grudge, "peace", **({"settled_person": True} if grudge.person else {}))
     if not again:
         pay_settled(sim, grudge.name, grudge.threat, grudge.tier)
+    legend_people.talked_round(sim, grudge.name)
     if grudge.creature is not None:
         bestiary.learn_settled(sim, grudge.creature)
 

@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from pantheon.engine import beasts, companion, home, past, talents, titles, vows, wayback
+from pantheon.engine import beasts, companion, home, legend_people, past, talents, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -174,6 +174,8 @@ SCRIBE_TOOLS = (
     "adjust_currency",
     "start_fight",
     "end_fight",
+    "make_deal",
+    "ask_truth",
     "suggest_actions",
 )
 SUGGEST_PROMPT = (
@@ -503,6 +505,9 @@ def turn_tools(
         state
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
         names = tuple(n for n in names if n != "meet_past_character")
+    names = tuple(
+        n for n in names if n not in legend_people.shut_tools(state)
+    )  # Each a Talent's own (D-207).
     return (*names, owed.tool) if owed is not None else names
 
 
@@ -608,6 +613,7 @@ def take_turn(
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
+    legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).

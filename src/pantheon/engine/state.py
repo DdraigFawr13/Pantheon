@@ -77,6 +77,7 @@ class Hook(BaseModel):
     town: str = ""  # The town that word names.
     past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
     known: str | None = None  # The narrator's hook in the player's words; None: `description` (D-183).
+    deal: int | None = None  # One side of an unbreakable deal, by the id of the other person's side (D-207).
 
     @property
     def shown(self) -> str:
@@ -178,6 +179,23 @@ class Npc(BaseModel):
         if isinstance(data, dict) and "trust" not in data and data.get("disposition") in TRUST_STARTS:
             return {**data, "trust": TRUST_STARTS[data["disposition"]]}
         return data
+
+
+class Truth(BaseModel):
+    """What someone told the character by A Truth for a Truth (D-207, `engine/legend_people.py`)."""
+
+    npc: str
+    name: str
+    question: str
+    answer: str
+
+
+class TruthOwed(BaseModel):
+    """The question they asked back; it is open for the player's next turn."""
+
+    name: str
+    question: str
+    turn: int
 
 
 class CompanionOffer(BaseModel):
@@ -586,6 +604,8 @@ class Fight(BaseModel):
     winded: bool = False  # A `second_wind` Talent has fired this fight.
     free_move: bool = False  # Its move is still to come: the next one goes before the foes' blows.
     second_mark: bool = False  # Two Rivers has left its other affinity's mark, once a fight (D-197).
+    friend: str | None = None  # A foe spared earlier who stands with the character (D-207).
+    friend_blows: int = 0  # Blows it will still take its share of.
     first_act: str = ""  # What the first of two moves was, for an affinity's own thing (MP3, `own.act_of`).
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
 
@@ -906,6 +926,9 @@ class GameState(BaseModel):
     spells_held: int = 0  # How many it has held since the last full rest.
     talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
     talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
+    truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
+    truth_owed: TruthOwed | None = None  # The question one of them asked back.
+    friend: str | None = None  # The spared foe who joins the next fight (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
     settled_people: list[str] = Field(default_factory=list)  # Their names: settling pays once (D-189).
@@ -1180,6 +1203,28 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "spell_held":
             state.held_spell = payload["skill"]
             state.spells_held += 1
+        case "deal_struck":
+            pass  # A heading for the Ledger; its two threads are events of their own (D-207).
+        case "truth_told":
+            if payload["answer"]:
+                state.truths.append(Truth(**{k: payload[k] for k in ("npc", "name", "question", "answer")}))
+            if payload["asks"]:
+                state.truth_owed = TruthOwed(
+                    name=payload["name"], question=payload["asks"], turn=payload["turn"]
+                )
+        case "truth_closed":
+            state.truth_owed = None
+        case "friend_made":
+            state.friend = payload["name"]
+        case "friend_lost":
+            state.friend = None
+        case "friend_joined":
+            assert state.fight is not None
+            state.fight.friend, state.fight.friend_blows = payload["name"], payload["blows"]
+            state.friend = None
+        case "friend_took":
+            assert state.fight is not None
+            state.fight.friend_blows -= 1
         case "hold_ready":
             state.spells_held = 0
         case "effect_applied":
