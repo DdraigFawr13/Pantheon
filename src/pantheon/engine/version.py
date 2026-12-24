@@ -1,6 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = (
-    "2026.12.128"  # D-216: five skills repaired, 35 repeats no longer offered on the affinity rules
-)
+RULES_VERSION = "2026.12.129"  # D-216: ten new plays, Flame to Beast, on the affinity rules (MF7.S2)
 SCHEMA_VERSION = 4
