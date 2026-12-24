@@ -11,8 +11,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **MF4 rarer abilities, design only** (D-208 Proposed, spec `docs/specs/rare-abilities.md`): 30 Epic and Legendary skills on round `review-rare-abilities-1`. Waits for the owner; then a fresh session builds MF4.S1.
 - 2026-12-24 **MF3.S2.6 all 19 Legendary Talents on** (D-207 "S2.6 as built", RULES_VERSION 2026.12.119, PR 247, merged): 1 first offer in 20, 1 in 4 for a fated start; a fated character made before gets one offer with a sure Legendary. None over the balance line (`docs/playtests/talents-2026-12-24.md`). The Table page file and the play skill did not change here; play threads update to `main` and reread the play skill for the calls S2.2 to S2.5 added.
-- 2026-12-24 **MF3.S2.5 Take It Back** (D-207 "S2.5 as built", RULES_VERSION 2026.12.118, PR 248, merged): undoes the last turn, switched off (`engine/legend_back.py`, `storage/undo.py`). `Database.events` now leaves undone turns out unless asked with `every=True`. Play skill and play guard changed (`session take-back`); the Table page file did not.
 
 ## Next
 
