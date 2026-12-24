@@ -27,15 +27,15 @@ def _groups(world: World, state: Any) -> list[dict[str, Any]]:
     return Session.choice_groups(SimpleNamespace(world=world), state)  # type: ignore[arg-type]
 
 
-def test_d080_each_fight_move_shows_one_rule_line(game: Game, tmp_path: Path) -> None:
+def test_d211_each_fight_move_shows_what_it_does_now(game: Game, tmp_path: Path) -> None:
     _start_a_fight(game, tmp_path)
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     attack, guard, shout = json.loads(page.read_text(encoding="utf-8"))["options"]
-    assert attack["rule"].startswith(("A success takes 1 hit and stops its blow", "It is guarding"))
-    assert "Triumph takes" in attack["rule"]
-    assert guard["rule"] == "Blocks every blow on a success, 50 % at a cost."
-    assert shout["rule"] == ""  # Not a fight move: no rule line.
+    rows = dict(attack["about"]["rolls"]["rows"])
+    assert "Ash Hound loses " in rows["Triumph"] and rows["Failure"].startswith("No foe loses a hit.")
+    assert guard["about"]["rolls"]["rows"][0] == ["Triumph or Success", "You take no damage"]
+    assert "rule" not in attack and "about" not in shout and shout["rule"] == ""  # Not a fight move.
 
 
 def test_d080_free_points_ask_for_every_point_with_what_each_stat_does(world: World, game: Game) -> None:
@@ -53,11 +53,17 @@ def test_d080_skill_picks_describe_each_spell(world: World, game: Game) -> None:
     state, _ = game.state()
     state.skill_offers = [["spark_bolt", "mending_tide"]]
     skill = next(g for g in _groups(world, state) if g["kind"] == "skill")
-    bolt, mend = (o["blurb"] for o in skill["options"])
+    bolt, mend = skill["options"]
+    assert bolt["detail"] == "Common · Bolt · Storm" and mend["detail"] == "Common · Mend · Water"
     # D-102: Static Dart has the Shock signature, which replaces Storm's old "held" hit rule.
-    assert bolt.startswith("Bolt · Storm · 5 mana. In a fight, an attack; signature: Shock (1) on its target")
-    assert mend.startswith("Mend · Water · 5 mana · rests 2 exchanges after use. Heals you 10 % of max HP")
-    assert mend.endswith("Outside fights: mend.")
+    assert bolt["about"]["does"][1] == "The foe is [[held|Held]] this turn."
+    facts = dict(mend["about"]["facts"])
+    assert facts["Cost"] == "5 [[mana|mana]]" and facts["Wait"].startswith("2 turns.")
+    assert facts["Also"].startswith("Outside a fight, once a day.")
+    state.skill_offers = [["turn_the_tide"]]  # Its text waits for S3, so its old line stays.
+    (option,) = next(g for g in _groups(world, state) if g["kind"] == "skill")["options"]
+    assert option["blurb"] == skill_words(state, world.data, "turn_the_tide")  # type: ignore[arg-type]
+    assert "about" not in option
     assert skill_words(state, world.data, "no_such_skill") == ""  # type: ignore[arg-type]
 
 
@@ -558,7 +564,7 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
 
 def test_d214_the_lessons_card_draws_what_the_engine_fills_in() -> None:
     drawn = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "lessonsCard")
-    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb"):
+    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb", "x.about"):
         assert field in drawn
     assert "send(`Pantheon learn: ${x.id}`" in drawn
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
@@ -609,7 +615,7 @@ def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_p
             a["strength"]
             == f"{value} of 100, {'strong' if value >= 25 else 'steady' if value >= 18 else 'faint'}"
         )
-        assert a["about"] and all(k["does"] for k in a["came"])
+        assert a["about"] and all(k.get("about") or k["fx"] for k in a["came"])
         opens = (
             "Common and Uncommon skills. Rare ones open at 50."
             if value >= 25
