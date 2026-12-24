@@ -43,7 +43,7 @@ A pick today is 185 characters at the median and 523 at most, in one paragraph. 
 
 ## Slices
 
-They start after MF4's builds merge, since those add skills in the same files.
+They start after MF4's builds merge, since those add skills in the same files. MF5's two-turn versions (D-210) use the same card, with a bullet for each turn.
 
 - **S1** the card as data (lead, bullets, rows, how) from one builder in `ui/cli/words.py` or a module beside it, read by the picks, the skill list and the fight choices; patterns for every effect kind, condition and Talent kind; the page. A skill not yet rewritten keeps its old text inside the new shape.
 - **S2** the hand-written ones: 36 paths, 104 own and story skills, 223 with no effect row, and MF4's 30. Then `fx` is no longer shown.
