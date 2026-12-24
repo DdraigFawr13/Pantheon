@@ -70,7 +70,8 @@ def in_fights(data: GameData, skill: Skill) -> bool:
     return rule is not None and rule.move != "none"
 
 
-def _leaves_condition(data: GameData, skill: Skill) -> bool:
+def leaves_condition(data: GameData, skill: Skill) -> bool:
+    """Whether a clean use of the skill puts any condition on a foe."""
     if skill.form == "bind":
         return True
     if skill.form not in _HITS:
@@ -129,7 +130,7 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             purpose = data.purpose_of(str(p["purpose"]))
             return purpose is not None and any(purpose.serves(s) for s in skills)
         case "lingering":
-            return any(_leaves_condition(data, s) for s in skills)
+            return any(leaves_condition(data, s) for s in skills)
         case "turncoat":
             return any(s.form in (*_HITS, "bind") for s in costed)
         case "first_cast_free":
@@ -180,7 +181,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     """Every Talent that is on and would do something for this character now, in id order. A Talent its class
     trait duplicates (`excludes_trait`), the one already held and one not `offered` are left out."""
     assert data.talents is not None
-    from pantheon.engine import own_talents  # They read rules that read the Talents.
+    from pantheon.engine import mix_talents, own_talents  # They read rules that read the Talents.
 
     base, skills = base_class(state, data), in_reach(state, data)
     closed = data.adapted.closed_talents if affinity.on(state) else {}  # Replaced by another (MF7, D-216).
@@ -194,6 +195,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
         and fits(state, data, t)
         and (skills is None or works(data, t, skills))
         and own_talents.fits(state, data, t, skills or [])
+        and mix_talents.fits(state, data, t, skills or [])
         and not (
             t.kind == "choose_find" and state.profession and not data.crafts.gathering_of(state.profession)
         )

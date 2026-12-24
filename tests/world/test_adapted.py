@@ -125,7 +125,7 @@ def test_canon_swaps_and_changes() -> None:
         for e in s.effects
         if (row := DATA.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
-    slices = [*(getattr(own, f"adapted_s{n}").RULES for n in range(1, 10)), promises.RULES]
+    slices = [*(getattr(own, f"adapted_s{n}").RULES for n in (*range(1, 10), 11, 12)), promises.RULES]
     coded = [i for rules in slices for i in rules]
     assert len(coded) == len(set(coded)) and set(coded) == ruled <= set(joined.RULES)
     for skill in DATA.adapted.changed:

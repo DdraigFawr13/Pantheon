@@ -55,7 +55,8 @@ def use(sim: Simulation, args: RareUse) -> dict[str, Any]:
     everything if this raises (`Simulation.mark`)."""
     found = check(sim.state, sim.rules.data, args)
     carries_on = _goes_on(sim.state, args)
-    done = HANDLERS[found.id].use(sim, args)
+    with sim.done_by(found.id):  # On the affinity rules only, as every rarer ability is.
+        done = HANDLERS[found.id].use(sim, args)
     if not carries_on:
         sim.emit("rare_used", {"skill": found.id, "name": found.name})
     return done

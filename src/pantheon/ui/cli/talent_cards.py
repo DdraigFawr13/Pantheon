@@ -109,11 +109,12 @@ def more_turns(n: int) -> str:
 
 
 def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
+    from pantheon.ui.cli.adapted_cards_s11 import TALENTS
     from pantheon.ui.cli.talent_cards_more import MORE
     from pantheon.ui.cli.talent_cards_s5 import S5
 
     held = Held(state, data, talent)
-    return {**KINDS, **MORE, **S5}[talent.kind](held)
+    return {**KINDS, **MORE, **S5, **TALENTS}[talent.kind](held)
 
 
 def talent_view(state: GameState, data: GameData) -> dict[str, Any] | None:

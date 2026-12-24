@@ -694,6 +694,16 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "A small animal goes with you. It carries one message or looks at one place a day, and it "
                 "holds one of your Common skills: it can use that skill once a fight on top of your move."
             )
+        case "moving_spark":
+            return (
+                f"{_often(p)}, use a skill you would have to wait for, if it is of the affinity the spark "
+                "sits in. Then the spark goes to another of your affinities, and you choose which."
+            )
+        case "three_in_row":
+            return (
+                f"{_often(p)}, when you use a skill of a different affinity on each of three turns in a row, "
+                "the third one gets its best result, with no roll."
+            )
     return ""
 
 
@@ -866,6 +876,7 @@ CALLED = {
     "push_luck": "push",
     "make_weakness": "weaken",
     "small_companion": "pet",
+    "moving_spark": "spark",  # `engine/mix_talents.py`.
 }
 
 
@@ -907,9 +918,9 @@ def _now(state: GameState, data: GameData) -> str:
         return f" Kept for the next fight: {kept}."
     if state.own_early and kind(state, data) == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
-    from pantheon.engine import adapted_talents, legend_fights  # They import this module.
+    from pantheon.engine import adapted_talents, legend_fights, mix_talents  # They import this module.
 
-    if noted := adapted_talents.now(state, data):
+    if noted := adapted_talents.now(state, data) or mix_talents.now(state, data):
         return noted
 
     if said := legend_fights.now(state, data):

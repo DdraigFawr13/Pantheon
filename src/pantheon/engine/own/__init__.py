@@ -13,6 +13,7 @@ in `Fight.own`, `Fight.own_words` and `Foe.own`, moved by `own_changed`.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 
 from pantheon.engine import effects, own_paths
 from pantheon.engine.affinity import on as affinity_on
@@ -138,6 +139,16 @@ def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
     found: list[tuple[Path, OwnThing]] = list(joined.rules(state, data))
     found += [(RULES[p], row) for p, row in running(state, data).items() if p in RULES]
     yield from sorted(found, key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
+
+
+def _acting(
+    sim: Simulation, found: Sequence[tuple[Path, OwnThing]] | None = None
+) -> Iterator[tuple[Path, OwnThing]]:
+    """The same, where they may change the fight: what a skill's own rule does is that skill's doing, and
+    what a path's does is that of the skill in use, if one is (`Simulation.by`)."""
+    for p, row in _paths(sim.state, sim.rules.data) if found is None else found:
+        with sim.done_by(row.id if isinstance(p, joined.Joined) else sim.by):
+            yield p, row
 
 
 def _place(path_id: str) -> int:
@@ -290,6 +301,23 @@ def forbidden(state: GameState, data: GameData, skill: Skill) -> str | None:
     return next((why for p, row in _paths(state, data) if (why := p.bars_skill(state, row, skill))), None)
 
 
+def check_choice(state: GameState, data: GameData, choice: str | None) -> None:
+    """Refuse a choice, with a move that has none of its own, that no rule at work lets it carry."""
+    if choice is not None and choice not in (ordered := orders(state, data)):
+        raise Rejected(_not_ordered(ordered))
+
+
+def ordered(sim: Simulation, choice: str | None) -> list[str]:
+    """Each rule at work that takes orders hears this turn's, or that none was given, before the move is
+    played."""
+    found = [
+        (p, row, some) for p, row in _paths(sim.state, sim.rules.data) if (some := p.orders(sim.state, row))
+    ]
+    given = {row.id: choice if choice in some else None for _, row, some in found}
+    up = [(p, row) for p, row, _ in found]
+    return [w for p, row in _acting(sim, up) for w in p.ordered(sim, row, given[row.id])]
+
+
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     """The path skills that wait with this one: those that slip share one wait (the spec, "Terms"), also one
     that slips the next exchange's blows."""
@@ -335,7 +363,7 @@ def luck(state: GameState, data: GameData, check: Check, kind: str) -> tuple[Pat
 
 
 def rolled(sim: Simulation, check: Check) -> None:
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         p.rolled(sim, row, check)
 
 
@@ -350,7 +378,7 @@ def sure(state: GameState, data: GameData, move: str, skill: str | None, target:
 
 def hands_over(sim: Simulation) -> str | None:
     """An item has been used in a fight: the words if it leaves the turn's move, which this uses up (MF7)."""
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         if (said := p.hands_over(sim, row)) is not None:
             return said
     return None
@@ -424,19 +452,14 @@ def after_hit(sim: Simulation, blow: Blow) -> list[str]:
         name, turns = str(a.params["condition"]), int(a.params["exchanges"])
         said = f"{a.effect.name}: {name} ({turns})"
         words += [apply_condition(sim, f, name, turns, tag=said) or "" for f in fight_of(state).reachable]
-    for p, row in _paths(state, sim.rules.data):
+    for p, row in _acting(sim):
         words += p.after_hit(sim, row, blow)
     return words
 
 
 def brought_down(sim: Simulation, skill: Skill, foe: Foe) -> list[str]:
     """An attack with this skill, clean or not, took the foe's last hit."""
-    return [
-        w
-        for p, row in _paths(sim.state, sim.rules.data)
-        if row.id == skill.id
-        for w in p.brought_down(sim, row, foe)
-    ]
+    return [w for p, row in _acting(sim) if row.id == skill.id for w in p.brought_down(sim, row, foe)]
 
 
 # Any other skill --------------------------------------------------------------------------------------------
@@ -451,14 +474,12 @@ def after_cast(
     choice: str | None = None,
 ) -> list[str]:
     return [
-        w
-        for p, row in _paths(sim.state, sim.rules.data)
-        for w in p.after_cast(sim, row, skill, outcome, acts, target, choice)
+        w for p, row in _acting(sim) for w in p.after_cast(sim, row, skill, outcome, acts, target, choice)
     ]
 
 
 def healed(sim: Simulation, skill: Skill | None, asked: int, given: int) -> None:
-    for p, row in _paths(sim.state, sim.rules.data) if asked > 0 else ():
+    for p, row in _acting(sim) if asked > 0 else ():
         p.healed(sim, row, skill, asked, given)
 
 
@@ -475,7 +496,7 @@ def acted(
     if fight is None or not fight.standing:
         return []
     act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice)
-    return [w for p, row in _paths(sim.state, sim.rules.data) for w in p.acted(sim, row, act)]
+    return [w for p, row in _acting(sim) for w in p.acted(sim, row, act)]
 
 
 # The blows --------------------------------------------------------------------------------------------------
@@ -499,7 +520,7 @@ def blow(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
 def block(sim: Simulation, percent: int, act: str = "") -> tuple[int, list[str]]:
     """The exchange's block with what the paths add, 100 at most, and why. `act` is what the move was."""
     acts = _acts(sim.state, act)
-    found = [p.block(sim, row, acts) for p, row in _paths(sim.state, sim.rules.data)]
+    found = [p.block(sim, row, acts) for p, row in _acting(sim)]
     return min(100, percent + sum(n for n, _ in found)), [w for n, w in found if n]
 
 
@@ -522,7 +543,7 @@ def _gone(
 ) -> tuple[list[Foe], list[str]]:
     gone, words = [], []
     for foe in coming:
-        for p, row in _paths(sim.state, sim.rules.data):
+        for p, row in _acting(sim):
             if (said := asked(p, row, foe)) is not None:
                 gone.append(foe)
                 words.append(said)
@@ -583,15 +604,15 @@ def scan(sim: Simulation, begun: int) -> Found:
 
 
 def started(sim: Simulation) -> None:
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         p.started(sim, row)
 
 
 def between(sim: Simulation, begun: int) -> None:
     """The first of two moves is done: what it saw is told now, as the second one's scan starts later."""
-    if up := list(_paths(sim.state, sim.rules.data)):
+    if list(_paths(sim.state, sim.rules.data)):
         found = scan(sim, begun)
-        for p, row in up:
+        for p, row in _acting(sim):
             p.between(sim, row, found)
 
 
@@ -603,7 +624,7 @@ def end(sim: Simulation, act: str, damage: int, hitters: Sequence[Foe] = (), beg
     if fight is None or not (up := list(_paths(state, sim.rules.data))):
         return 0
     acts, up_first = _acts(state, act), len(fight.standing)
-    for p, row in up:
+    for p, row in _acting(sim, up):
         if state.downed or not fight.standing:
             break
         p.end(sim, row, Turn(acts, damage, tuple(hitters), scan(sim, begun)))
@@ -625,7 +646,7 @@ def after_tick(sim: Simulation, begun: int) -> list[Later]:
         return []
     up = list(_paths(state, sim.rules.data))
     found = scan(sim, begun) if up else Found()
-    return [later for p, row in up for later in p.after_tick(sim, row, found)]
+    return [replace(x, by=sim.by) for p, row in _acting(sim, up) for x in p.after_tick(sim, row, found)]
 
 
 def land(sim: Simulation, later: Sequence[Later]) -> None:
@@ -633,13 +654,14 @@ def land(sim: Simulation, later: Sequence[Later]) -> None:
     sees what they show next."""
     for x in later:
         if x.foe.hits_left:
-            put(sim, x.foe, x.condition, x.exchanges, x.tag)
-    for p, row in _paths(sim.state, sim.rules.data):
+            with sim.done_by(x.by):
+                put(sim, x.foe, x.condition, x.exchanges, x.tag)
+    for p, row in _acting(sim):
         p.drawn(sim, row)
 
 
 def won(sim: Simulation) -> None:
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         p.won(sim, row)
 
 
@@ -688,10 +710,10 @@ def short_rest(state: GameState, data: GameData) -> dict[str, int]:
 
 
 def short_rested(sim: Simulation) -> None:
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         p.short_rested(sim, row)
 
 
 def rested(sim: Simulation) -> None:
-    for p, row in _paths(sim.state, sim.rules.data):
+    for p, row in _acting(sim):
         p.rested(sim, row)

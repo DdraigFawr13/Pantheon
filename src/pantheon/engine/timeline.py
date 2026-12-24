@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field
 from typing import Any
@@ -16,6 +17,9 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STANDING_MAX, STANDING_MIN, EventRecord, GameState, apply_event, own_copy
 from pantheon.world.gates import Node
 from pantheon.world.schemas import GameData
+
+# What a skill may leave in a fight, each noted with the skill that left it (MF7, D-216).
+_LEFT = ("condition_applied", "own_changed", "self_effect_applied", "shell_changed", "ground_changed")
 
 
 class Rejected(ValueError):
@@ -64,6 +68,7 @@ class Simulation:
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
         self.last_roll: str | None = None  # The check it rolled, whatever the call was: a fight move, a cast.
+        self.by: str | None = None  # The skill whose doing this is, on the affinity rules (MF7).
         self.put_away: set[str] = set()  # Good rolls the player put away for later (Saved Luck, D-207).
         self.rerolled = False  # One reroll a turn (D-059 Fair Wager).
         self.flagged_check = False  # One search or wilds check a turn (D-060 A10).
@@ -120,9 +125,20 @@ class Simulation:
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         if type_ == "skill_gained" and self._learned_changed(payload["skill"]):
             payload = {**payload, "changed": True}
+        if self.by is not None and type_ in _LEFT:
+            payload = {"by": self.by, **payload}
         apply_event(self.state, type_, payload)
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
+
+    @contextmanager
+    def done_by(self, skill: str | None) -> Iterator[None]:
+        """What happens in here is this skill's doing; with None, no skill's."""
+        was, self.by = self.by, skill
+        try:
+            yield
+        finally:
+            self.by = was
 
     def _learned_changed(self, skill: str) -> bool:
         """Whether this skill is new to the character and has other rules on the affinity rules (MF7)."""

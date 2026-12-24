@@ -110,6 +110,7 @@ class Later:
     condition: str
     exchanges: int
     tag: str
+    by: str | None = None  # The skill whose rule it is; `own.after_tick` says so.
 
 
 class Path:
@@ -187,6 +188,11 @@ class Path:
     def leads_astray(self, sim: Simulation, row: OwnThing, target: str | None) -> str | None:
         """The foe an attack goes at in place of the one it was aimed at, by id (MF7)."""
         return None
+
+    def ordered(self, sim: Simulation, row: OwnThing, choice: str | None) -> list[str]:
+        """Which of its `orders` came with this turn's first move, which has not been played yet; `None` when
+        it came with none (MF7)."""
+        return []
 
     def aims(self, skill: Skill) -> bool:
         """Whether a ward, guard or move of its own needs a `target`."""

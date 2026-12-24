@@ -554,6 +554,8 @@ def test_joined_skills(force: Any, skill: str) -> None:
     before, start = sim.state.model_copy(deep=True), len(sim.events)
     how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
     aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))
-    move(sim, move=how, skill=skill, **({"target": "f1"} if aims else {}))
+    choices = joined.rule_of(row).choices(row) if own_paths.has_rule(DATA, row) else ()
+    more = {"target": "f1"} if aims else {}
+    move(sim, move=how, skill=skill, **more, **({"choice": choices[0]} if choices else {}))
     assert sim.state.cooldowns[skill] > 0
     assert replay(sim.events[start:], before) == sim.state

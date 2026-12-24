@@ -210,12 +210,12 @@ def _style_offers(sim: Simulation) -> None:
 
 
 def offer_joined(sim: Simulation) -> None:
-    """At the end of a full rest, up to 3 of the joined skills open to the character (`own_paths.joinable`),
-    unless an earlier offer of them still waits (MP3.S11, D-199)."""
+    """At the end of a full rest, up to 3 of the joined skills and plays for a mix that are open to the
+    character (`own_paths.joinable`), unless an earlier offer of them still waits (MP3.S11, D-199)."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
-    known = {s.id for s in own_paths.joined_skills(data)}
+    known = {s.id for s in own_paths.rest_skills(data)}
     pool = tuple(sorted(s.id for s in own_paths.joinable(state, data)))
     if not pool or any(set(offer) <= known for offer in state.skill_offers):
         return

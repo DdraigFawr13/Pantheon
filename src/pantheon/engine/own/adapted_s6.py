@@ -99,12 +99,12 @@ class SharedLife(Joined):
         return [f"{blow.foe.name}'s life is tied to the character's: healing costs it."]
 
     def between(self, sim: Simulation, row: OwnThing, found: Found) -> None:
-        if _healed(sim):
+        if healed_now(sim):
             mark(sim, HEALED)
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
         tied = [f for f in fight_of(sim.state).standing if turns_left(sim.state, f.own.get(SHARED))]
-        for foe in tied if marked(sim.state, HEALED) or _healed(sim) else ():
+        for foe in tied if marked(sim.state, HEALED) or healed_now(sim) else ():
             lose(sim, foe, row.params["hits"], row.name)
         return []
 
@@ -113,7 +113,7 @@ class SharedLife(Joined):
         return {"shared life": left} if left else {}
 
 
-def _healed(sim: Simulation) -> bool:
+def healed_now(sim: Simulation) -> bool:
     """Whether the character has healed since the last exchange ended, or the fight began."""
     for type_, p in reversed(sim.events):
         if type_ in ("exchange_ended", "fight_started"):
