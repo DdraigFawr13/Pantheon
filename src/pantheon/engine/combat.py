@@ -23,6 +23,7 @@ from pantheon.engine import (
     legend_rolls,
     own,
     own_talents,
+    rare,
     rare_story,
     settle,
     talent_moves,
@@ -442,7 +443,21 @@ def _end_exchange(
         talent_moves.jump(sim, leaps)
         see_ahead(sim)
     if result:
-        _fight_done(sim, result)
+        effects.pay_debts(sim)
+        if result in WON:
+            own.won(sim)
+            legend_rolls.teach(sim)
+            victory_loot(sim)
+            rare.beaten(sim)
+        companion.fight_over(sim, result)
+        fight = state.fight
+        own_talents.fight_ending(sim)
+        legend_people.fight_ending(sim, result)
+        vows.fight_ending(sim, result)
+        sim.emit("fight_ended", {"result": result})
+        grudges.fight_over(sim, fight, result)
+        rare_story.fight_ending(sim)
+        settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
     return regrown
 
 
@@ -901,10 +916,12 @@ def resolve_exchange(
     turned_skill: Skill | None = None,
     choice: str | None = None,
     opened: int | None = None,
+    done: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
-    is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3)."""
+    is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3).
+    `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208)."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
@@ -933,6 +950,9 @@ def resolve_exchange(
         words.append(settle.settle(sim, foe_of(state.fight, target), outcome))
         if outcome not in _LANDED:
             acting = [f for f in acting if f.id != target]
+    elif done is not None:
+        block, ended = int(done.get("block", 0)), done.get("ended")
+        words.append(done["summary"])
     elif move == "item" or outcome is None:
         words.append("The character spends the exchange on it while the foes strike.")
     else:
@@ -1372,47 +1392,6 @@ def leave_fight(sim: Simulation, reason: str) -> None:
     sim.emit("fight_ended", {"result": "story", "reason": reason})
     rare_story.fight_ending(sim)
     settle_levels(sim)
-
-
-def struck_from_above(sim: Simulation, foe: Foe, hits: int, by: str) -> str:
-    """A god strikes one foe, past any guard (Call a Miracle, D-208). Says what came of it."""
-    fight = sim.state.fight
-    assert fight is not None
-    took = min(hits, foe.hits_left)
-    sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": took, "source": "miracle", "tag": by})
-    wake(sim, foe)
-    said = _taken(foe.name, took, foe.hits_left)
-    if not fight.standing:
-        fight_won(sim)
-    return said
-
-
-def fight_won(sim: Simulation) -> None:
-    """The last foe fell outside an exchange: it is paid for, looted and over, as any fight won."""
-    assert sim.state.fight is not None
-    pay_kills(sim)
-    jobs.fallen(sim)
-    bestiary.learn_fallen(sim)
-    _fight_done(sim, settle.won_as(sim.state.fight))
-
-
-def _fight_done(sim: Simulation, result: str) -> None:
-    """What the end of a fight owes, in order, once its last foe has been paid for."""
-    fight = sim.state.fight
-    assert fight is not None
-    effects.pay_debts(sim)
-    if result in WON:
-        own.won(sim)
-        legend_rolls.teach(sim)
-        victory_loot(sim)
-    companion.fight_over(sim, result)
-    own_talents.fight_ending(sim)
-    legend_people.fight_ending(sim, result)
-    vows.fight_ending(sim, result)
-    sim.emit("fight_ended", {"result": result})
-    grudges.fight_over(sim, fight, result)
-    rare_story.fight_ending(sim)
-    settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
 
 
 def downed_exchange(sim: Simulation) -> dict[str, Any]:

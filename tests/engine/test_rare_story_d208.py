@@ -1,6 +1,7 @@
 """D-208, MF4.S4 (docs/specs/rare-abilities.md): the rare skills about people and the world."""
 
-from typing import Any, NamedTuple
+import math
+from typing import Any
 
 import pytest
 
@@ -8,6 +9,7 @@ from pantheon.engine import combat, companion, grudges, rare_story, trust
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.due import mark_due
+from pantheon.engine.rare import RareUse
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import check_terms
@@ -24,23 +26,22 @@ from tests.engine.test_settle import MARA, WOLF, calm, fight
 from tests.engine.test_trust import deed, meet, next_day, who
 
 
-class Args(NamedTuple):
-    target: str = ""
-    other: str = ""
-    choice: str = ""
-    words: str = ""
-
-
 def use(sim: Simulation, skill: str, **args: str) -> str:
-    return str(rare_story.HANDLERS[skill](sim, Args(**args))["summary"])
+    return str(rare_story.HANDLERS[skill].use(sim, RareUse(skill=skill, **args))["summary"])
 
 
 def wont(sim: Simulation, skill: str, **args: str) -> str:
     before = len(sim.events)
     with pytest.raises(Rejected) as why:
-        rare_story.HANDLERS[skill](sim, Args(**args))
+        rare_story.HANDLERS[skill].use(sim, RareUse(skill=skill, **args))
     assert len(sim.events) == before  # A refusal changes nothing (ENG-02).
     return str(why.value)
+
+
+def able(sim: Simulation, skill: str, *, ready: bool = True) -> Simulation:
+    """Someone who has found it."""
+    sim.state.rare_known, sim.state.rare_ready = [skill], [skill] if ready else []
+    return sim
 
 
 def told(sim: Simulation) -> str:
@@ -52,7 +53,8 @@ def won(foe: dict[str, Any] = WOLF, sim: Simulation | None = None) -> Simulation
     sim = fight(foe, sim=sim)
     assert sim.state.fight is not None
     up = sim.state.fight.foes[0]
-    combat.struck_from_above(sim, up, up.hits_left, "x")
+    sim.emit("foe_hit", {"foe": up.id, "name": up.name, "hits": up.hits_left, "source": "x", "tag": "x"})
+    resolve_exchange(sim, "rare", None, None, done={"summary": ""})
     assert sim.state.fight is None
     return turn(sim)
 
@@ -61,8 +63,54 @@ def test_d208_a_save_from_before_reads_and_nothing_held_means_no_lines() -> None
     old = GameState().model_dump()
     del old["wonders"]
     state = GameState.model_validate(old)
-    assert rare_story.lines(state, DATA) == [] and rare_story.rows(state, DATA) == []
+    assert rare_story.lines(state, DATA) == [] and rare_story.rows(state, DATA) == {}
     assert rare_story.light_shut(state) and "come_to_light" not in turn_tools(state, "x", narrated=True)
+
+
+# The shared call --------------------------------------------------------------------------------------------
+
+
+def test_d208_all_eleven_are_in_play() -> None:
+    assert DATA.rare_skills is not None
+    live = {s.id for s in DATA.rare_skills.skills if s.live}
+    assert len(rare_story.HANDLERS) == 11 and set(rare_story.HANDLERS) <= live
+    assert set(rare_story.ASKS) == set(rare_story.HANDLERS)
+    assert "Ride the Wind takes target" in told(able(make(), "ride_the_wind"))
+
+
+def test_d208_the_call_counts_the_use_and_a_second_waits() -> None:
+    sim = able(meet("friendly"), "take_a_memory")
+    call(sim, "use_rare_skill", skill="take_a_memory", target="Tam", words="my face")
+    assert "again in 7 days" in refused(
+        sim, "use_rare_skill", skill="take_a_memory", target="Tam", words="my name"
+    )
+    assert who(sim).taken == ["my face"]
+
+
+def test_d208_thawing_costs_no_use_and_works_though_the_skill_is_not_ready() -> None:
+    sim = able(make(), "frozen_sleep")
+    call(sim, "use_rare_skill", skill="frozen_sleep", target="the cup")
+    able(sim, "frozen_sleep", ready=False)
+    assert "not ready" in refused(sim, "use_rare_skill", skill="frozen_sleep", target="a rose")
+    call(sim, "use_rare_skill", skill="frozen_sleep", target="The cup")
+    assert sim.state.wonders.ice is None and len(of(sim.events, "rare_used")) == 1
+
+
+def test_d208_the_bottle_breaks_on_top_of_a_move() -> None:
+    sim = able(won(sim=make()), "bottle_a_foe")
+    call(sim, "use_rare_skill", skill="bottle_a_foe", target="Split-Ear")
+    sim = able(fight({**WOLF, "name": "Grey Muzzle"}, sim=turn(sim)), "bottle_a_foe", ready=False)
+    call(sim, "fight_move", move="guard", stat="vigor", rare={"skill": "bottle_a_foe"})
+    assert of(sim.events, "check_resolved") and sim.state.wonders.bottle is None
+    assert not of(sim.events, "rare_used")
+
+
+def test_d208_false_death_ends_the_fight_and_the_move_it_rode_is_never_made() -> None:
+    sim = able(fight(WOLF), "false_death")
+    call(sim, "fight_move", move="attack", stat="vigor", target="f1", rare={"skill": "false_death"})
+    assert sim.state.fight is None and rare_story.thought_dead(sim.state)
+    assert not of(sim.events, "check_resolved") and of(sim.events, "rare_used")
+    assert "in 7 days" in refused(sim, "use_rare_skill", skill="false_death")
 
 
 # Frozen Sleep -----------------------------------------------------------------------------------------------
@@ -93,8 +141,7 @@ def test_d208_frozen_sleep_holds_one_thing_and_nothing_that_resists() -> None:
     assert "themselves" in wont(sim, "frozen_sleep", target="me")
     use(sim, "frozen_sleep", target="the poisoned cup")
     assert "thaw that first" in wont(sim, "frozen_sleep", target="a rose")
-    assert rare_story.goes_on(sim.state, "frozen_sleep", "") is rare_story.thaw
-    assert "the poisoned cup is in the ice" in rare_story.rows(sim.state, DATA)[0]["does"]
+    assert "the poisoned cup is in the ice" in rare_story.rows(sim.state, DATA)["frozen_sleep"]
     assert_replays(sim)
 
 
@@ -422,10 +469,8 @@ def test_d208_a_beaten_foe_fights_one_fight_and_then_holds_a_grudge() -> None:
     sim = won(sim=make())
     use(sim, "bottle_a_foe", target="Split-Ear", other="glass bead")
     assert "one at a time" in wont(sim, "bottle_a_foe", target="Split-Ear")
-    assert rare_story.goes_on(sim.state, "bottle_a_foe", "") is None  # Only in a fight.
     sim = fight({**WOLF, "name": "Grey Muzzle"}, sim=turn(sim))
-    assert rare_story.goes_on(sim.state, "bottle_a_foe", "") is rare_story.break_bottle
-    rare_story.break_bottle(sim)
+    use(sim, "bottle_a_foe")
     assert now(sim).body is not None and now(sim).body.name == "Split-Ear"  # type: ignore[union-attr]
     calm(sim)
     resolve_exchange(sim, "guard", None, Outcome.SUCCESS)
@@ -477,7 +522,7 @@ def test_d208_a_miracle_mends_and_the_price_paid_costs_nothing_more() -> None:
     sim = sworn(WOLF)
     low(sim, 1)
     use(sim, "call_a_miracle", choice="mend", **ASK)
-    assert sim.state.wounds == 0 and sim.state.fight is not None
+    assert sim.state.hp == 1 + math.ceil(sim.state.max_hp * rare_story.MIRACLE_MEND / 100)
     price = sim.state.hooks[-1]
     assert price.miracle == "kept_light" and "carry a lamp" in price.shown
     call(sim, "end_fight", reason="x")
@@ -504,9 +549,14 @@ def test_d208_a_miracles_price_refused_or_left_undone_is_a_breach(late: bool) ->
 
 def test_d208_a_miracle_strikes_a_foe_down_or_ends_the_fight() -> None:
     sim = sworn(WOLF)
-    use(sim, "call_a_miracle", choice="strike", **ASK)
+    assert "only in need" in wont(sim, "call_a_miracle", choice="strike", **ASK)
+    low(sim, 3)
+    now(sim).foes[0].hits_left = 1
+    able(sim, "call_a_miracle")
+    called = {"skill": "call_a_miracle", "choice": "strike", **ASK}
+    call(sim, "fight_move", move="attack", stat="vigor", target="f1", rare=called)
     assert sim.state.fight is None and of(sim.events, "fight_ended")[-1]["result"] == "victory"
-    assert of(sim.events, "xp_gained")
+    assert of(sim.events, "xp_gained") and not of(sim.events, "check_resolved")
     sim = sworn(WOLF)
     use(sim, "call_a_miracle", choice="shelter", **ASK)
     assert sim.state.fight is None and not sim.state.grudges and not of(sim.events, "xp_gained")

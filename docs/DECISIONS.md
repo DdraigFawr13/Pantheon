@@ -1543,3 +1543,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** 30 skills with a rule of their own, limited by time and not by numbers: 19 Epic, one for each affinity, and 11 Legendary. An Epic needs an affinity of 25 and a Legendary 40, so both can come at Tier 1. Epics come from closed rifts, beaten elites and deeds that suit them; each Legendary has its own hunt. One Epic and one Legendary are ready at once, one more Epic at each new tier, changed at a full rest. No second Epic for each affinity before the owner has played with these.
 - **Why:** Uncommon is the rarest skill a Tier 1 character can learn, nothing above Rare exists, and all 259 Rares use the same seven kinds (D-128).
 - **Assumed:** the ask means skills found in play, beyond the Legendary Talents; ideas come from Pathfinder's spells, names and wording are ours; nothing favours a fated character (D-206).
+- **S4 as built** (MF4.S4, 2026-12-24, `engine/rare_story.py`, `engine/rare_story_state.py`): the eleven about people and the world are live. Tuned down to stay under the balance line of +11.8 points (`docs/playtests/rare-story-2026-12-24.md`): a bottled foe takes one blow, an elite too; a god's miracle in a fight mends a third of the most HP, or strikes for 1 hit once the character is below half HP. Assumed:
+  - "The next dawn" is the next change of day at least half a day off. Ride the Wind stays inside the region, takes one hour, and no fight starts that turn. The shadow is back after six hours, with no roll, and never tells a secret.
+  - Frozen Sleep also holds the person's promises and any thread named with it. The hostile resist.
+  - Move a Wound goes into someone friendly or closer, or a foe beaten that day; a person carries it 3 days; taken onto oneself it is an Injury.
+  - False Death leaves no grudge and stops every hunt; a companion and a Blood Kin always knew. Take a Memory also takes back the trust the deed moved, ends a promise or grudge over it, and never works on a god's Vessel.
+  - Blood Kin halves only a blow that would down someone and only if half is survived; the kin is then hurt for 3 days.
+  - The people named as hearing Everyone Believes count it as harm at dawn, and a thread opens in the place.
+  - A foe out of its bottle always comes away with a grudge, even past the usual two. The rival is never bottled.
+  - A miracle's price is a petition with the time a god's request has; refused or left undone it is a Breach. One price is open at a time.

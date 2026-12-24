@@ -2055,7 +2055,7 @@ class Session:
                 "and a deed for it that someone witnessed."
             ),
             "oath_offer": self.oath_offer(state, offers),
-            "lasting": lasting.rows(state, data) + rare_story.rows(state, data),
+            "lasting": lasting.rows(state, data),
             "vow_offer": vows.card(state, data),
             "vows": vows.rows(state, data),
             "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],

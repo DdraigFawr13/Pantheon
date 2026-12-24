@@ -82,6 +82,10 @@ NARRATE_OUTCOME = (
     f"Put {CHECK_MARKER} on its own line at the exact moment the result happens; the game prints the dice "
     "there. Write the prose now.]"
 )
+NARRATE_DONE = (
+    "[The engine has decided, with no dice: {outcomes} Narrate exactly that, and do not soften it. Write the "
+    "prose now.]"
+)
 OUTCOME_MEANINGS = {
     "triumph": "a triumph, better than hoped",
     "success": "a clean success",
@@ -146,7 +150,8 @@ VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
     "call propose_vow with their exact words. If it would only come with time, call nothing for it.]"
 )
-REFEREE_TOOLS = ("request_check", "cast", "craft", "gather")  # Before the prose, outside a fight (D-121).
+# Before the prose, outside a fight (D-121).
+REFEREE_TOOLS = ("request_check", "cast", "craft", "gather", "use_rare_skill")
 SCRIBE_TOOLS = (
     "grant_xp",
     "apply_effect",
@@ -192,6 +197,7 @@ SCRIBE_TOOLS = (
     "come_to_light",
     "make_deal",
     "ask_truth",
+    "use_rare_skill",
     "suggest_actions",
 )
 SUGGEST_PROMPT = (
@@ -305,6 +311,8 @@ class _Turn:
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
+                    elif call.name in ("use_rare_skill", "fight_move") and "summary" in result.data:
+                        self.details.append(result.data["summary"])  # Nothing rolled, but it is settled.
                 elif call.name not in offered:  # Not this step's tool: refused, not counted (D-053).
                     self.log.append(f"rejected {call.name}: {result.reason}")
                 else:
@@ -427,18 +435,20 @@ class _Turn:
                 if gated is None:
                     return  # A Hard check waits for the player before anything rolls (NAR-08).
                 reply = gated
-            results = self.run_tools(reply, {"fight_move"} if in_fight else set(REFEREE_TOOLS))
+            offered = set(turn_tools(self.sim.state, ""))
+            results = self.run_tools(reply, offered)
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
-            if self.outcomes:
+            if self.outcomes or self.details:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
-                note = " ".join([note, *self.details])
+                note = " ".join(w for w in [note, *self.details] if w)
+                told = NARRATE_OUTCOME if self.outcomes else NARRATE_DONE
                 messages += [
                     {"role": "assistant", "content": reply.blocks()},
                     {
                         "role": "user",
                         "content": [
                             *results,
-                            {"type": "text", "text": NARRATE_OUTCOME.format(outcomes=note)},
+                            {"type": "text", "text": told.format(outcomes=note)},
                         ],
                     },
                 ]
@@ -547,8 +557,12 @@ def turn_tools(
         talk = player_input.startswith("[")
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
-        return ("fight_move",) if state.fight is not None else REFEREE_TOOLS
+        if state.fight is not None:
+            return ("fight_move",)
+        return tuple(n for n in REFEREE_TOOLS if n != "use_rare_skill" or state.rare_known)
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
+    if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
+        names = tuple(n for n in names if n != "use_rare_skill")
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
         names = tuple(n for n in names if n != "propose_vow")

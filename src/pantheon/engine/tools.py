@@ -36,12 +36,14 @@ from pantheon.engine import (
     past,
     professions,
     rare_story,
+    rare_use,
     rifts,
     rival,
     settle,
     talent_days,
     talent_moves,
     talents,
+    travel,
     trust,
     vows,
     written,
@@ -105,6 +107,7 @@ from pantheon.engine.progression import (
     rested,
     settle_levels,
 )
+from pantheon.engine.rare import RareUse
 from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
@@ -149,6 +152,7 @@ _FLAG_KEY = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
 _DIGIT = re.compile(r"\d")
 _OATH_CHOICE = re.compile(r"\b(swear|accept|refuse)\b", re.I)
 MAX_ACTION_WORDS = 12
+_NO_ROLL_MOVES = ("item", "rare")
 
 
 @dataclass(frozen=True)
@@ -824,6 +828,11 @@ class EndFight(_Args):
     )
 
 
+class UseRareSkill(RareUse, _Args):
+    """Use one of the character's rarer abilities outside a fight, only when the player calls on it. The
+    engine does what the ability does; narrate its summary."""
+
+
 class FightMove(_Args):
     """The player's move in this exchange of a fight. The engine sets the difficulty and rolls.
 
@@ -832,7 +841,7 @@ class FightMove(_Args):
     ways, and the foes strike meanwhile. Settle talks one foe down, calms, tricks or scares it off, with the
     stat that fits how and no skill. The engine sizes every effect."""
 
-    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle"]
+    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
         default=None,
@@ -865,6 +874,11 @@ class FightMove(_Args):
         description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target.",
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
+    rare: RareUse | None = Field(
+        default=None,
+        description="Only when the player calls on a rarer ability: which, and what it needs. It goes on top "
+        "of the move, or with move rare when it is the whole move; the character's list says which.",
+    )
     order: Literal["strike", "cover", "tend", "back"] | None = Field(
         default=None,
         description="Only when the player tells their companion what to do; it lasts until changed.",
@@ -1989,43 +2003,16 @@ def _introduce_location(sim: Simulation, args: IntroduceLocation) -> dict[str, A
 
 def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     """Arrive at a known place (G-40): the region, and so the Tier cap, follow the character."""
-    if sim.state.fight is not None:
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
         raise Rejected("a fight must end before anyone travels")
-    return arrive(sim, known_place(sim.state, sim.rules.data, args.place), args.reason)
-
-
-def known_place(state: GameState, data: GameData, name: str) -> tuple[str, str, str]:
-    """The id, name and region of a place the character can go to now."""
     rifts.no_rest(state, "travel")
-    wanted = name.strip().lower()
-    words = name_words(name)
-    known = [(p.id, p.name, p.region) for p in data.regions.places]
-    known += [(loc.id, loc.name, loc.region) for loc in state.locations]
-    match = next((k for k in known if k[0] == wanted), None) or next(
-        (k for k in known if words and name_words(k[1]) == words), None
-    )
-    if match is None:
-        raise Rejected(f"there is no known place {name}; introduce_location it first")
-    if match[0] == state.place:
-        raise Rejected(f"the character is already at {match[1]}")
-    return match
-
-
-def arrive(sim: Simulation, where: tuple[str, str, str], reason: str) -> dict[str, Any]:
-    data = sim.rules.data
-    place, name, region_id = where
-    region = data.regions.region_of(region_id)
+    place = travel.known_place(state, data, args.place)
+    if place.id == state.place:
+        raise Rejected(f"the character is already at {place.name}")
     _count(sim, "travel_to", 1, "at most 1 arrival a turn")
-    payload = {
-        "place": place,
-        "name": name,
-        "region": region_id,
-        "region_name": region.name if region else region_id,
-        "reason": reason,
-    }
-    sim.emit("arrived", payload)
-    jobs.arrived(sim, place)
-    return {"place": place, "region": region_id}
+    travel.arrive(sim, place, args.reason)
+    return {"place": place.id, "region": place.region}
 
 
 def _teacher_fee(
@@ -2609,8 +2596,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("there is no fight")
     if state.downed:
         raise Rejected("the Downed cannot act")
-    if args.move == "item":
-        raise Rejected("using an item does not roll")
+    if args.move in _NO_ROLL_MOVES:
+        raise Rejected("using an item or a rarer ability does not roll")
     if args.weave:
         _weave_skill(state, data, args.skill, args.weave)
     if args.move == "settle":
@@ -2987,8 +2974,77 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
     return rows
 
 
+def _undone_if_refused(sim: Simulation, act: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """Run something that may be refused halfway; then nothing of it has happened."""
+    mark = sim.mark()
+    try:
+        return act()
+    except Rejected:
+        sim.rewind(mark)
+        raise
+
+
+def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, Any]:
+    """A rarer ability in a fight (D-208): the whole move, or on top of one that then goes on as usual."""
+    if sim.state.fight is None:
+        raise Rejected("there is no fight")
+    row = rare_use.check(sim.state, sim.rules.data, used)
+    plain = args.model_copy(update={"rare": None})
+    whole = args.move == "rare"
+    if whole != (row.takes == "move"):
+        how = "is the whole move: use move rare" if row.takes == "move" else "goes on top of a move: name one"
+        raise Rejected(f"{row.name} {how}")
+    if whole:
+        if args.weave:
+            raise Rejected("a rarer ability takes no weave")
+        talent_moves.check(sim.state, sim.rules.data, plain, None)
+        if args.order is not None:
+            companion.check_order(sim, args.order)
+        if args.ally_trait is not None:
+            ally_parts.check_trait(sim, args.ally_trait, args.order)
+    opened = len(sim.events)
+    done = rare_use.use(sim, used)
+    after = done.pop("after", None)
+    if sim.state.fight is None:  # It ended the fight by itself (False Death), so no move is left to make.
+        return {"rare": row.id, **done}
+    if whole or not sim.state.fight.standing:  # With no foe left, the move it rode is not needed.
+        if whole and args.order is not None:
+            companion.order(sim, args.order)
+        if whole and args.ally_trait is not None:
+            ally_parts.use_trait(sim, args.ally_trait)
+        result = resolve_exchange(sim, "rare", None, None, opened=opened, done=done)
+    else:
+        try:
+            result = _fight_move(sim, plain)
+        except Rejected as exc:
+            raise Rejected(f"with {row.name} used first: {exc}") from exc
+        result["summary"] = f"{done['summary']} {result['summary']}"
+    if after is not None:
+        after(sim)
+    return {"rare": row.id, **result}
+
+
+def _use_rare_skill(sim: Simulation, args: UseRareSkill) -> dict[str, Any]:
+    if sim.state.fight is not None:
+        raise Rejected("in a fight, a rarer ability goes in fight_move's rare")
+
+    def act() -> dict[str, Any]:
+        done = rare_use.use(sim, args)
+        after = done.pop("after", None)
+        if after is not None:
+            after(sim)
+        return {"skill": args.skill, **done}
+
+    return _undone_if_refused(sim, act)
+
+
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
+    if args.rare is not None and not (args.weave and not args.confirmed):  # A weave's price comes first.
+        ability = args.rare
+        return _undone_if_refused(sim, lambda: _fight_rare(sim, args, ability))
+    if args.move == "rare":
+        raise Rejected("move rare needs rare: which ability, and what it needs")
     if args.move == "item":
         if args.weave:
             raise Rejected("an item takes no weave")
@@ -3393,6 +3449,8 @@ def _adjust_currency(sim: Simulation, args: AdjustCurrency) -> dict[str, Any]:
 def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
     """What a suggested move stores: the check it will roll, for the odds, plus the move itself (D-036)."""
     request = _fight_terms(sim.state, sim.rules.data, args)
+    if args.rare is not None:
+        rare_use.check(sim.state, sim.rules.data, args.rare)
     return {**args.model_dump(mode="json"), **request.model_dump(mode="json")}
 
 
@@ -3481,7 +3539,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     settled = []
     for suggested in actions:
         # The Downed cannot move, so what they would try stays words; the exchange runs regardless.
-        moves = suggested.fight is not None and not sim.state.downed and suggested.fight.move != "item"
+        rolls = suggested.fight is not None and suggested.fight.move not in _NO_ROLL_MOVES
+        moves = rolls and not sim.state.downed
         fight_check = _fight_check_dict(sim, suggested.fight) if moves and suggested.fight else None
         base = suggested.model_copy(update={"fight": None})
         settled.append(_settled_action(base, sim.state, tags, fight_check))
@@ -3686,6 +3745,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_move),
     "cast": (Cast, _cast),
+    "use_rare_skill": (UseRareSkill, _use_rare_skill),
     "grant_loot": (GrantLoot, _grant_loot),
     "enter_rift": (EnterRift, lambda sim, a: rifts.enter(sim, a.rift, a.reason)),
     "descend": (Descend, lambda sim, a: rifts.descend(sim, a.reason)),

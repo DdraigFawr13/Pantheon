@@ -19,6 +19,7 @@ STREAMS: tuple[str, ...] = (
     "legend",
     "loot",
     "opening",
+    "rare",
     "rival",
     "world",
 )

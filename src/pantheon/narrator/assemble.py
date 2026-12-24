@@ -29,7 +29,7 @@ from pantheon.engine import (
     own_paths,
     own_talents,
     past,
-    rare_story,
+    rare_use,
     rifts,
     rival,
     small_rifts,
@@ -490,8 +490,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)
-    lines += rare_story.lines(state, world.data)
     lines += legend_back.lines(state, world.data, turn)
+    lines += rare_use.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
     lines += vows.lines(state, world.data)
