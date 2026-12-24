@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import combat, companion, grudges, rare_story, trust
+from pantheon.engine import combat, companion, grudges, rare, rare_field, rare_story, trust
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.due import mark_due
@@ -111,6 +111,14 @@ def test_d208_false_death_ends_the_fight_and_the_move_it_rode_is_never_made() ->
     assert sim.state.fight is None and rare_story.thought_dead(sim.state)
     assert not of(sim.events, "check_resolved") and of(sim.events, "rare_used")
     assert "in 7 days" in refused(sim, "use_rare_skill", skill="false_death")
+
+
+def test_d208_a_giant_still_wanders_off_when_false_death_ends_the_fight() -> None:
+    sim = fight(WOLF, sim=make())
+    rare.mark(sim, {rare_field.GIANT: 1})
+    before = len(sim.state.hooks)
+    use(sim, "false_death")
+    assert sim.state.fight is None and len(sim.state.hooks) == before + 1
 
 
 # Frozen Sleep -----------------------------------------------------------------------------------------------
