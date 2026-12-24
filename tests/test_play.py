@@ -733,9 +733,7 @@ def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any, seco
     assert state.ruleset == "affinity" and state.class_id is None and state.level == 1
     assert len(state.affinities) == 2 and not state.skill_offers and state.profession is not None
     assert ("spirit" in state.affinities) == bool(second)
-    # The Origin skill, each awake affinity's 2-skill kit (MA.S3b) and one pick for each awake affinity.
-    assert len(state.skills) == 7
-    assert all(s in state.skills for a in state.affinities for s in WORLD.data.affinity_kits[a])  # type: ignore[union-attr]
+    assert len(state.skills) == 3  # The Origin skill and one pick for each awake affinity (D-214).
     out = capsys.readouterr().out
-    assert "The Ledger reads:" in out and "Your affinities offer a skill" in out
+    assert "The Ledger reads:" in out and out.count("Pick your one starting skill for ") == 2
     assert PROSE[:20] in out

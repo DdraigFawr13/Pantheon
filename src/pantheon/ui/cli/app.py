@@ -30,6 +30,7 @@ from pantheon.engine import (
     lasting,
     legend_back,
     legend_rolls,
+    lessons,
     own,
     past,
     rare,
@@ -328,9 +329,13 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             console.print(line)
 
 
-def skill_offer_title(state: GameState) -> str:
+def skill_offer_title(state: GameState, data: GameData) -> str:
     """Who offers a skill: the class, or on the affinity rules the awake affinities (MA.S1)."""
-    return "Your affinities offer a skill" if affinity.on(state) else "Your class offers a skill"
+    if not affinity.on(state):
+        return "Your class offers a skill"
+    if (name := lessons.first_pick(state, data)) is not None:
+        return f"Pick your one starting skill for {data.affinities.label(name)}"
+    return "Your affinities offer a skill"
 
 
 def trial_name(state: GameState) -> str:
@@ -998,6 +1003,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 found = ", your own discovery" if p.get("from_discovery") else ""
                 if p.get("kit") and data:  # MA.S3b: a core kit skill came with its waking affinity.
                     found = f", comes with {data.affinities.label(p['kit'])}"
+                if p.get("town"):
+                    found = f", a lesson in {p['town']}"
                 if p.get("from_past"):
                     found = f", one lesson from {p['from_past']}"
                 lines.append(
@@ -1355,6 +1362,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(escape(p["tag"]))
             case "rare_swap_opened" | "rare_noted" | "rare_marked":
                 pass
+            case "start_trimmed":
+                if p["skills"]:
+                    lines.append(
+                        "[bold]Start:[/bold] one skill for each affinity. Learn these in towns instead: "
+                        + ", ".join(map(skill, p["skills"]))
+                    )
             case "own_swap_opened":
                 lines.append("You may choose which 2 paths to carry, until the next fight or the next day")
             case "own_carried":
@@ -1595,7 +1608,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     names = known_skills(sim.state, data)
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
-        pick_skill(sim, _pick(ask, console, skill_offer_title(sim.state), options))
+        pick_skill(sim, _pick(ask, console, skill_offer_title(sim.state, data), options))
     if sim.state.discovery_offer is not None:
         found = names[sim.state.discovery_offer]
         options = [(found.id, f"{found.name} ({found.rarity}, {found.form})"), (DECLINE, "Decline")]

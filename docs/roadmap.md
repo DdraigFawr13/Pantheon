@@ -158,7 +158,7 @@ Approved 2026-12-24 (D-206; spec `docs/specs/fated-start.md`):
 
 Approved 2026-12-24 (D-208; spec `docs/specs/rare-abilities.md`): 19 Epic and 11 Legendary skills found in play.
 
-- S1 groundwork and the first two. S2 foes in a fight, S3 time and ground, S4 people and the world, side by side. S5 deeds, hunts and the balance report.
+- S1 groundwork and the first two. S2 foes in a fight, S3 time and ground, S4 people and the world, side by side. S5 deeds, hunts and the balance report. All five are built (2026-12-24).
 
 **Acceptance:** each slice's checks pass; no rare skill wins too much at its real limit; nothing favours a fated character.
 
@@ -169,6 +169,22 @@ Approved 2026-12-24 (D-210; spec `docs/specs/casting-times.md`): one Uncommon sk
 - S1 the rule and 6 skills (built 2026-12-24). S2 the other 13. Later, once the owner has played: foes that cast, quick moves, hours outside fights, times for the rarer abilities.
 
 **Acceptance:** each slice's checks pass; a character with a long version wins within 5 points of the same one without it, except from an ambush.
+
+## MF6: Names for affinity mixes
+
+Approved 2026-12-24 (D-215; spec `docs/specs/mix-names.md`): a name for each pair of affinities, 24 trios, and a rule for the rest.
+
+- S1 the names, where they show, and names for saved characters.
+
+**Acceptance:** every mix has a name, saved characters included; no rule or roll changes.
+
+## MF7: Pathfinder's ideas
+
+Approved 2026-12-24 (D-216; spec `docs/specs/pathfinder.md`): 111 abilities adapted from Pathfinder's spells, classes and feats, and 75 repeated ones retired on the affinity rules.
+
+- S1 groundwork, repairs and plain retirements, alone. Then side by side: S2 and S3 new plays for each affinity, S4 weapon moves, S5 Talents, S6 and S7 joined skills for 31 more pairs. Then S8 and S9 Rares. S10 the balance report.
+
+**Acceptance:** each slice's checks pass; saves from before load and play; no kit passes the balance line, or the report says so; each swap can be put back alone.
 
 ## Deferred (not scheduled)
 

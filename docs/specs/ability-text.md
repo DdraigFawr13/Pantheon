@@ -1,0 +1,79 @@
+# Clearer rules text
+
+- **Status:** Accepted (D-211, owner, 2026-12-24: "Make the keywords highlighted text I can select and read a s apopup and we are good to go on that"). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`, version 2 with the popup). Nothing is built.
+- **Asked** (owner, 2026-12-24): "Be clear. Use bullet points and just like make it easier to read and understand for all abilities". On version 1: "Better but still not perfectly clear [...] very strangely worded [...] Bring more clarity". Then: "do the same treatment of making things clearer to skills and everything as well" and "the party tricks talent wasn't clear on what it did. Do the clarity pass for everything similarly explained".
+- **Reading (Assumed):** "everything" is all rules text the player sees: setup choices, Talents, skills, spells, professions, stats, affinities and paths, conditions, items, titles, classes, Oaths. Story prose stays as it is.
+
+## The card
+
+1. **Lead:** what it is for, one short line.
+2. **Bullets:** one fact each, in the order it happens.
+3. **Your roll decides:** a table of the four results, when the thing rolls. Equal results share a row.
+4. **Rows:** Cost, When, Can't use, Wait, Limit, Also (outside fights), what a higher Tier gives as totals. A row with nothing to say is left out.
+5. **Keywords:** game words are highlighted in the text and open a popup (owner, 2026-12-24). No list of meanings on the card and no box above the choices.
+
+### Keywords
+
+- A keyword is a game word with a meaning: those of one card (Water, Chilled, Exhausted) and those nearly every card uses (Roll, Turn, Hits, Full HP, Full rest, Tier).
+- The first use of each keyword in a card's bullets, table or rows is a button in the accent colour with a broken underline. A card marks it in its text as `[[id|words shown]]`, so plurals and other forms match. The bold lead is left plain. Later uses are plain text.
+- A tap opens a popup (a modal sheet at the bottom of the screen) with the word and its meaning, one fact per bullet when there are several. Close, a tap outside, Escape or Android's Back shuts it, and focus returns to the word. Keywords inside a popup open their own meaning in the same popup.
+- A tap on a keyword never picks the card or sends a move. So a card is no longer one big button, because a button can't hold buttons: it gets its own Choose button, and a tap anywhere else on the card still picks it.
+- The tap area of a keyword reaches past its letters, as far as the line spacing allows; Close is at least 44 px high.
+- Each meaning is written once, in `src/pantheon/ui/cli/glossary.py`, and sent with the cards that use it; numbers in it are the character's own.
+- The mock-up shows the idea, not the exact build: its popup is centred, the card's name is the button, and it finds keywords by matching text (`explain` and `keywords` in `mockups/ability-text-table.html`).
+
+| Where | Shows |
+|---|---|
+| Skill, discovery, lesson and Talent picks | The whole card |
+| Professions (15) and other long lists | Name and lead; a tap opens the card |
+| Skill list and stats on the Character tab | Lead (stats: the bar), cost, kind of move; a tap opens the card |
+| A choice in a fight | Only what the move does now: the result table with hits worked out for these foes, and what it spends |
+
+## Writing standard
+
+- State the rule literally: who does what, when, and by how much. No story language, no figure of speech, no flavour line.
+- **The check:** someone who has never played can say exactly what happens from the card alone. Each slice gives its new sentence patterns and hand-written cards to a fresh agent that has only the card text, with questions whose answers come from the engine. A wrong or "not settled" answer is a wording bug.
+- One word for one thing: "attack" (never blow or strike), "block" (never guard or ward), "turn" (never exchange), "foe", "hits", "move". "Can't attack", not "held".
+- Name the actor: "the foe you choose", not "it", when two things could be meant.
+- Give the character's own numbers ("you heal 5 HP"), rounded as the engine rounds, and the percent only where the HP is approximate.
+- A bonus to a roll is "5 more chances in 100 to succeed", never "+5 on its checks". The odds of a move stay in words (D-080 (18)).
+- Say every result, a failure included, and what stays in force on a failure.
+- Name a wait by turns: "If you use it on turn 1, you can use it again on turn 4."
+- Growth is given as totals ("10 from Tier 5"), with what it applies to.
+- Rules that hold for every attack stay off the card; the fight choice shows them when they matter.
+- Name an affinity as the player knows it: Water, not tide.
+
+Tested on the mock-up's cards: five fresh readers in turn, 10 to 13 questions each. The first found that "all the water comes back" and "1 comes back" contradict each other on one card. The last answered every rules question right but one it called not settled (whether Party Tricks uses the turn's move), since reworded.
+
+## Where the words come from
+
+Measured on `world/data` at b791dc5, skills not cut:
+
+| | Count | Source |
+|---|---|---|
+| Skills whose effects are all rule kinds, or plain martial ones | 793 of 1,120 | Written from the rule data, one sentence pattern per effect kind |
+| Skills with an `own` or `story` effect | 104 | By hand, numbers filled in from `params` |
+| Skills with no effect row (122 are Shape, 87 Sense) | 223 | By hand from `fx`, cost and use from data |
+| Affinity paths | 36 | By hand, numbers from `params` |
+| Talents | 104, from 55 kinds | One pattern per kind (and per `once` act) in `talents.rule`, growth as totals from the growth table |
+| Professions | 15 | One pattern from `crafts.yaml` (finds, hours, perk, recipes) and the yields in `rewards` |
+| Stats | 5 | By hand, numbers from the state |
+| Conditions, items | 19, 82 | Patterns from their fields |
+| Titles, classes, evolutions, Oaths | 25, 25, 76, 7 | By hand from their rule text; hidden titles stay hidden (D-163) |
+
+Today a skill pick is 185 characters at the median and 523 at most, in one paragraph; a profession pick says only "Gathering" or "Crafting". `fx`, shown on the skill list, is written by hand and has drifted: Mending Water says it ends "one condition", the engine ends a backlash cost.
+
+## Slices
+
+Most-seen text first. Each slice is live when it merges. A thing not yet rewritten keeps its old text.
+
+- **S1 the card and the first choices:** the card as data (lead, bullets, rolls, rows, keywords) from one module beside `ui/cli/words.py`; the page draws it; highlighted keywords and their popup; all Talents, professions and stats. It adds no skill text, so it need not wait for MF4. It shares the setup screen with the slice that shows the character's rolls before the choices, so the second of the two to start takes the first's merge.
+- **S2 skills from the rules:** a pattern for every effect kind and condition; skill picks, the skill list and fight choices. After MF4's builds merge, since those add skills and effect kinds. MF5's two-turn versions (D-210) use the same card, with a bullet for each turn.
+- **S3 skills by hand:** affinities and the 36 paths, the 104 own and story skills, the 223 with no effect row, MF4's 30. Then `fx` is no longer shown.
+- **S4 the rest:** conditions, items, titles, classes, evolutions, Oaths and the page's help text.
+
+**Tests:** every row of a finished kind gives a card; no banned word in any; every number on a card comes from the engine's own values; each effect kind's sentence is checked against one fight played through the engine; a card with rolls names all four results; every keyword a card lists appears in its text; in the browser, a tap on a keyword opens its popup and picks nothing. The narrator's brief keeps its short `fx` line until S3 shows the new lead does as well.
+
+## Found on the way
+
+A foe held or frightened for 1 turn by an attack gains the player nothing: the success already stops its attack, and the hold ends with that turn. Of the 12 attack skills listed here at first, all played through the engine on 2026-12-24, five do nothing more than a plain attack: Static Dart, Seed Pod, Snarl, Death Rattle and Thunderclap Kick. MF7.S1 repairs them (D-216). The other seven stop the foe's next attack, because Uncommon and Rare skills hold a turn longer: Thunderjar, Heaven's Brand, Ball Lightning, Blood Lightning, Bloodroot, Bolas and Freeze Solid.

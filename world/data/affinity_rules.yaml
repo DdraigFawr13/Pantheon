@@ -73,3 +73,5 @@ second_offer:                         # and 3 of this row once, at a full rest a
 weave: {cost_percent_per_change: 50, risk_percent_per_change: 5, max_bonus_kind: 1, cast_bonus_per_change: 5}
 teacher: {fee_silver_per_day: {common: 2, uncommon: 6, rare: 20}, basic_fee_silver_per_day: 1, max_skills: 3,
           max_rarity_by_npc_tier: [common, uncommon, rare]}   # index = NPC tier - 1; Tier 3 and above: rare
+lessons: {price_cp: 1000, everyday_cp: 300}   # a town's price for a Common skill of an awake affinity, and for
+                                      # everyday magic (affinity_kits and affinity_basics); D-214

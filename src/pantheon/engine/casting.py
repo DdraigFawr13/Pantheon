@@ -318,7 +318,8 @@ def rule_words(state: GameState, skill: Skill, long: str) -> str:
     if long == "finish" or unseen(state):
         early = "They have not seen you, so it lands this turn. " if long == "begin" else ""
         return f"{early}On a success: {lands} {_AT_A_COST} {_ON_A_MISS[long]}"
-    return f"This turn: {skill.long.casting.says} Next turn at the earliest: {lands} A foe rushes you."
+    rush = "A foe rushes you: its next blow is heavy."
+    return f"This turn: {skill.long.casting.says} Next turn at the earliest: {lands} {rush}"
 
 
 def move_words(state: GameState, move: str, skill: str | None) -> str:
@@ -334,9 +335,9 @@ def move_words(state: GameState, move: str, skill: str | None) -> str:
     return f"Gives up {spell.name}: it is lost{back}."
 
 
-_AT_A_COST = "At a cost each hit and each length is 1 less, never under 1."
+_AT_A_COST = "At a cost, each number of hits and of turns is 1 smaller, never under 1."
 _ON_A_MISS = {
-    "begin": "On a failure it is spent.",
+    "begin": "On a failure nothing lands, and it is spent for this fight.",
     "finish": "On a failure you may try again next turn, if you can still hold it.",
 }
 

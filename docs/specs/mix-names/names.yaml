@@ -1,0 +1,48 @@
+# Names for affinity mixes (D-215). The build moves this to world/data/mixes.yaml.
+# Pairs: each affinity with those after it in affinities.yaml order. Trios fit in any order of strength.
+pairs:
+  flame: {frost: Frostfire Mage, tide: Steam Mage, storm: Firestorm Mage, wind: Ember Rider, stone: Magma Mage, iron: Furnace Knight, growth: Ash Gardener, beast: Flame Lion, light: Sun Mage, shadow: Smoke Thief, life: Phoenix, death: Cinder Priest, mind: Fever Mage, song: Hearth Singer, binding: Flame Jailer, space: Comet Mage, blood: Fireblood, spirit: Wisp Keeper}
+  frost: {tide: Ice Sailor, storm: Hailstorm Mage, wind: Snow Dancer, stone: Alpine Mage, iron: Winter Knight, growth: Evergreen Mage, beast: Snow Leopard, light: Aurora Mage, shadow: Black Ice Mage, life: Snowmelt Mage, death: Frostbite Mage, mind: Winter Sage, song: Caroler, binding: Frostlock Mage, space: Polar Explorer, blood: Coldblood, spirit: Snow Ghost}
+  tide: {storm: Monsoon Mage, wind: Wave Rider, stone: Canyon Mage, iron: Rust Mage, growth: Mangrove Mage, beast: Sea Wolf, light: Pearl Mage, shadow: Deep Sea Mage, life: Oasis Mage, death: Shipwreck Mage, mind: Fog Mage, song: Siren, binding: Net Caster, space: Moontide Mage, blood: Red Tide Mage, spirit: River Shaman}
+  storm: {wind: Hurricane Mage, stone: Thunderstone Mage, iron: Lightning Knight, growth: Rainforest Mage, beast: Thunderbird, light: Sunshower Mage, shadow: Thundercloud Mage, life: Rainbringer, death: Storm Mourner, mind: Spark Sage, song: Thunder Drummer, binding: Storm Catcher, space: Storm Chaser, blood: Thunderheart, spirit: Storm Shaman}
+  wind: {stone: Sandstorm Mage, iron: Razorwind Mage, growth: Dandelion Mage, beast: Falconer, light: Clear Sky Mage, shadow: Night Wind Mage, life: Breathgiver, death: Plague Wind Mage, mind: Daydreamer, song: Piper, binding: Kite Master, space: Horizon Mage, blood: Red Wind Mage, spirit: Drifting Ghost}
+  stone: {iron: Fortress Mage, growth: Moss Mage, beast: Cave Bear, light: Crystal Mage, shadow: Cavern Mage, life: Golem Maker, death: Tomb Keeper, mind: Mountain Hermit, song: Echo Mage, binding: Keystone Mage, space: Meteor Mage, blood: Ruby Mage, spirit: Gargoyle}
+  iron: {growth: Oak Knight, beast: Warhound, light: Shining Knight, shadow: Black Knight, life: White Knight, death: Executioner, mind: Clockwork Mage, song: Bell Ringer, binding: Locksmith, space: Compass Mage, blood: Red Knight, spirit: Ghost Knight}
+  growth: {beast: Jungle Mage, light: Sunflower Mage, shadow: Nightshade Mage, life: Verdant Mage, death: Autumn Mage, mind: Grove Sage, song: Harvest Singer, binding: Ivy Mage, space: Hidden Garden Mage, blood: Rose Mage, spirit: Dryad}
+  beast: {light: White Stag, shadow: Panther, life: Shepherd, death: Vulture, mind: Owl Sage, song: Songbird, binding: Houndmaster, space: Wandering Wolf, blood: Bloodhound, spirit: Totem Mage}
+  light: {shadow: Eclipse Mage, life: Sunrise Mage, death: Sunset Mage, mind: Enlightened Monk, song: Hymn Singer, binding: Halo Mage, space: Starlight Mage, blood: Red Sun Mage, spirit: Shining Ghost}
+  shadow: {life: Night Nurse, death: Crypt Mage, mind: Nightmare Mage, song: Nightingale, binding: Puppeteer, space: Void Mage, blood: Blood Moon Mage, spirit: Spectre}
+  life: {death: Necromancer, mind: Healing Sage, song: Heartsong Mage, binding: Lifeline Mage, space: Travelling Doctor, blood: Lifeblood Mage, spirit: Soul Mender}
+  death: {mind: Grave Scholar, song: Funeral Singer, binding: Undertaker, space: Ferryman, blood: Butcher, spirit: Haunted Mage}
+  mind: {song: Hypnotist, binding: Spellbinder, space: Astronomer, blood: Anatomist, spirit: Spirit Medium}
+  song: {binding: Charmer, space: Wandering Minstrel, blood: Murder Balladeer, spirit: Banshee}
+  binding: {space: Gatekeeper, blood: Blood Oath Mage, spirit: Soul Keeper}
+  space: {blood: Crimson Star Mage, spirit: Astral Mage}
+  blood: {spirit: Ancestor Mage}
+trios:
+  - [[tide, beast, light], White Whale]
+  - [[storm, growth, death], Autumn Storm Mage]
+  - [[flame, tide, stone], Hot Spring Mage]
+  - [[flame, stone, iron], Deep Forge Mage]
+  - [[flame, wind, beast], Dragon Mage]
+  - [[flame, light, life], Midsummer Mage]
+  - [[frost, shadow, death], Midwinter Mage]
+  - [[frost, storm, wind], Whiteout Mage]
+  - [[tide, storm, wind], Typhoon Mage]
+  - [[tide, stone, growth], Valley Mage]
+  - [[tide, growth, light], Water Lily Mage]
+  - [[tide, death, spirit], Ghost Ship Mage]
+  - [[storm, wind, beast], Storm Eagle]
+  - [[iron, light, life], Paladin]
+  - [[iron, shadow, death], Doom Knight]
+  - [[iron, beast, blood], Gladiator]
+  - [[growth, beast, life], Springtime Mage]
+  - [[beast, shadow, blood], Night Prowler]
+  - [[light, shadow, space], Night Sky Mage]
+  - [[light, mind, song], Muse]
+  - [[shadow, mind, song], Lullaby Mage]
+  - [[shadow, death, spirit], Underworld Mage]
+  - [[life, death, spirit], Rebirth Mage]
+  - [[death, binding, spirit], Soul Collector]
+# What a further affinity adds to a name: "Fog Mage of Embers", "Fog Mage of Embers and Dawn".
+adds: {flame: Embers, frost: Frost, tide: Rivers, storm: Thunder, wind: Wind, stone: Stone, iron: Iron, growth: Thorns, beast: Fangs, light: Dawn, shadow: Night, life: Mercy, death: Bones, mind: Dreams, song: Song, binding: Chains, space: Stars, blood: Blood, spirit: Ghosts}

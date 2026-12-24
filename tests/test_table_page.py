@@ -545,6 +545,15 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
     assert "sessionStorage.getItem(UNSENT_KEY)" in html
 
 
+def test_d214_the_lessons_card_draws_what_the_engine_fills_in() -> None:
+    drawn = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "lessonsCard")
+    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb"):
+        assert field in drawn
+    assert "send(`Pantheon learn: ${x.id}`" in drawn
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "`Pantheon learn: <id>` (→ `session learn <id>`" in skill
+
+
 def test_d212_refresh_draws_only_what_changed_and_never_reloads_the_page() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
     refresh = html[html.index("async function refresh()") : html.index('$("freshBtn").addEventListener')]

@@ -27,7 +27,7 @@ def feat(id_: str, on: str, when: str, **more: Any) -> Title:
 
 
 def with_feats(*feats: Title) -> GameData:
-    return DATA.model_copy(update={"titles": (*PUBLIC, *feats)})
+    return DATA.model_copy(update={"titles": (*PUBLIC, *feats), "rare_deeds": ()})
 
 
 LUCKY = feat("lucky", "check_resolved", "event.odds <= 10 and event.passed", stat="vigor", stat_bonus=2)

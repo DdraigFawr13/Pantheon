@@ -420,6 +420,19 @@ def test_d210_success_and_its_edges(force: Any) -> None:
         assert hits(sim) == left
 
 
+def test_d210_a_long_version_that_ends_the_fight_counts_for_a_deed(force: Any) -> None:
+    sim = _casting(fight(held("rolling_thunder"), "guard", "guard"))
+    assert sim.state.fight is not None and sim.deeds.fight is not None
+    tally = sim.deeds.fight.cast
+    assert not tally  # Not when it begins.
+    for foe in sim.state.fight.foes:
+        foe.hits_left = 1
+    shows(sim, "strike", "strike")
+    force(S)
+    finish(sim, "rolling_thunder")
+    assert sim.state.fight is None and tally == {"storm": 1}
+
+
 def test_d210_what_a_long_version_refuses() -> None:
     sim = fight(held("cold_wave", "deep_chill"), "strike", "strike")
     assert "long version" in refused(sim, move="attack", skill="deep_chill", long="begin")

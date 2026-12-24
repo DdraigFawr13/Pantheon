@@ -37,7 +37,7 @@ class _File(BaseModel):
     people: tuple[WrittenPerson, ...] = ()
 
 
-def _where(error: ErrorDetails) -> str:
+def place_of(error: ErrorDetails) -> str:
     """The place of an error. An unknown key may be a stray piece of the text, so it is left out."""
     loc = error["loc"]
     if error["type"] == "extra_forbidden" or loc[-1:] == ("[key]",):
@@ -53,7 +53,7 @@ def load_companions(folder: Path) -> tuple[tuple[CompanionStory, ...], tuple[Wri
         try:
             file = _File.model_validate(read_yaml(path.read_text(encoding="utf-8")))
         except ValidationError as exc:  # Only where and what kind: the words are kept from the owner.
-            found = "; ".join(f"{_where(e)}: {e['type']}" for e in exc.errors())
+            found = "; ".join(f"{place_of(e)}: {e['type']}" for e in exc.errors())
             raise StoryError(f"{path}: {found}") from None
         except (OSError, yaml.YAMLError) as exc:
             mark = getattr(exc, "problem_mark", None)

@@ -16,12 +16,14 @@ from functools import partial
 from typing import Any
 
 from pantheon.engine import (
+    affinity,
     beasts,
     companion,
     home,
     legend_back,
     legend_people,
     past,
+    rare_finds,
     rare_story,
     talents,
     titles,
@@ -180,6 +182,7 @@ SCRIBE_TOOLS = (
     "travel_to",
     "train",
     "name_teacher",
+    "learn_in_town",
     "cure_injury",
     "sell_shard",
     "buy_shard",
@@ -563,6 +566,8 @@ def turn_tools(
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
         names = tuple(n for n in names if n != "use_rare_skill")
+    if not affinity.on(state) or state.fight is not None:  # A town's teachers (D-214).
+        names = tuple(n for n in names if n != "learn_in_town")
     names = names if checked else tuple(n for n in names if n != "grant_xp")
     if not vows.typed(player_input):  # Only a turn in which the player swore something can weigh a vow.
         names = tuple(n for n in names if n != "propose_vow")
@@ -703,6 +708,7 @@ def take_turn(
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     past.settle(sim)  # Word of a past character (MF.S11).
+    rare_finds.settle(sim)  # A deed or a hunt that earns a rarer ability (MF4.S5, D-208).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

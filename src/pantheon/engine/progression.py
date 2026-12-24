@@ -13,7 +13,7 @@ from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
-from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.state import GameState, first_offer_key, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
@@ -153,10 +153,10 @@ def _offer_class_skills(sim: Simulation) -> None:
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
-    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit,
-    and the cheap basics (MA.S3b)."""
+    once for each awake affinity (MA.S1), leaving out skills already held and
+    the everyday magic, which towns teach for less (D-142, D-214)."""
     held = sim.state.skills if on_affinity_rules(sim.state) else {}
-    basics = sim.rules.data.basic_ids()  # Cheap basics are taught later, never offered (D-142).
+    everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -166,7 +166,7 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and not s.cut
         and s.path is None
         and s.id not in held
-        and s.id not in basics
+        and s.id not in everyday
         and closed_to(sim.state, sim.rules.data, s) is None
     ]
     if pool:
@@ -177,10 +177,26 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
 def offer_styles(sim: Simulation) -> None:
     """At the end of a full rest on the affinity rules, each awake affinity with new play types offers 3 of
     their Common skills, once ever (MP.S3, D-180), and once more of those that came later (MP2.S12, D-198);
-    then its paths offer theirs (`_path_offers`). With none left to learn it makes no offer."""
+    then its paths offer theirs (`_path_offers`). With none left to learn it makes no offer. A character
+    who began with one skill for each affinity gets the paths' offers alone (D-214)."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
+    if state.one_start:  # One pick for each affinity, also one that woke later; towns teach the rest (D-214).
+        for name in sorted(a for a in state.affinities if first_offer_key(a) not in state.style_offered):
+            offer_taught_skill(sim, name)
+            sim.emit("style_offered", {"affinity": first_offer_key(name)})
+    else:
+        _style_offers(sim)
+    for key, row in _path_offers(state, data):
+        on_offer = {s for offer in state.skill_offers for s in offer}
+        if not on_offer & set(_left(state, data, row)):  # Else ask at the next rest, once that is answered.
+            _offer_row(sim, key, row)
+
+
+def _style_offers(sim: Simulation) -> None:
+    """The two offers of play type skills, for a character from before D-214."""
+    state, data = sim.state, sim.rules.data
     styles = data.affinity_rules.style_offer
     for name in sorted(styles):
         if name in state.affinities and name not in state.style_offered:
@@ -190,10 +206,6 @@ def offer_styles(sim: Simulation) -> None:
         waiting = {s for offer in state.skill_offers for s in offer}
         if second_offer_key(name) not in state.style_offered and not waiting & set(styles.get(name, ())):
             _offer_row(sim, second_offer_key(name), more[name])
-    for key, row in _path_offers(state, data):
-        on_offer = {s for offer in state.skill_offers for s in offer}
-        if not on_offer & set(_left(state, data, row)):  # Else ask at the next rest, once that is answered.
-            _offer_row(sim, key, row)
 
 
 def offer_joined(sim: Simulation) -> None:
