@@ -43,6 +43,13 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MF4 rarer abilities** (D-208): do Sweep Away and Kneel make a fight against an elite with two minions too easy? They lift simulated wins from 27 % to 61 % and 77 %. Do rarer abilities turn up often enough, and is a Legendary's hunt too slow or too quick (from turn 10, three parts at least 8 turns apart, then 60 turns to the next)?
 - **One starting skill** (D-214): does one skill for each affinity feel like a good start, or too thin before the first town? Are 10 sp a skill and 3 sp for everyday magic right? Is a list of about 30 lessons for one affinity too long to choose from?
 - **Senses that leave your move** (D-218): ten Senses now cost only mana, and you still make your move that turn. Do they get used, and should every other Sense work the same way?
+- **MF7 Pathfinder's ideas** (D-216, `docs/playtests/adapted-s10-2026-12-24.md`):
+  - Do plays that give up a turn (Slow Down, Tornado, Step into Stone) feel worth it against a crowd? In simulated fights some only pay against one tough foe (Unseen by One, Fire Dance, Same Thought).
+  - Did Boil the Blood, Frozen Blood or Grow from the Dead ever help? They add nothing in simulated fights.
+  - Is Whiteout too strong against a crowd? It takes wins against three standard foes from 31 to 91 %.
+  - Do two or three affinities feel like one character, with Set Them Off, Moving Spark and Three in a Row to tie them together?
+  - Is it clear when a skill asks you something after its roll?
+  - Does Final Mercy missing an elite feel fair?
 
 ## Check in the saves, not with the owner
 
