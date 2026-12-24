@@ -46,6 +46,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - One play-session thread owns a run at a time; no other thread plays that run (owner, 2026-12-02). Several runs may play at once, each with its own save and page (`scripts/saves.sh --run`, owner, 2026-12-15, D-149).
 - The owner's other coordination rules (merge approved PRs on green CI, start the next slice unasked, resolve finished threads, draft PR first, chat update when a form is answered, coordinator owns the progress page) are in the shared rules: GIT-07, GIT-08, WS-02, CI-07, DEL-01, CTX-03 and the `ledger` skill.
 - The project instructions pasted on claude.ai live in `docs/CLAUDE-PROJECT.md` (D-104 in the master); edit there first, then paste again.
+- Every way a turn hands control back to the player (done, preview, pick, refusal, dropped turn) changes the screen's `version`, or the page stays locked on "Sent"; test each (LESSONS ui ×2).
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
 - After each milestone, report requirements satisfied, deferred and known defects, and save a playtest transcript to `docs/playtests/` if it touched the narrator loop.
 

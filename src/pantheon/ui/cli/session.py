@@ -401,6 +401,11 @@ class Session:
         return self.db_path.with_name(self.db_path.stem + ".previews.json")
 
     @property
+    def dropped_path(self) -> Path:
+        """Turns dropped since the last saved one; the page unlocks after each (D-082 (9))."""
+        return self.db_path.with_name(self.db_path.stem + ".dropped.json")
+
+    @property
     def backfill_path(self) -> Path:
         """Refusals of the backfill summary in progress, so three of them store the template (D-086)."""
         return self.db_path.with_name(self.db_path.stem + ".backfill.json")
@@ -1245,6 +1250,9 @@ class Session:
         kept = self.rolled_turn()
         if kept is None:
             self.pending_path.unlink(missing_ok=True)
+            if tid := self.db.latest_timeline():
+                last = self.db.last_turn(tid)
+                self._write_side(self.dropped_path, tid, last, {"count": self.dropped(tid) + 1})
             self.console.print("The turn in progress is dropped; nothing was saved from it.")
             return
         self.save_pending(kept)
@@ -1252,6 +1260,10 @@ class Session:
             f"The roll stands: turn {kept.turn} is back at its result, with nothing written after it."
         )
         self.next_step(kept, self.replay(kept))
+
+    def dropped(self, tid: str) -> int:
+        """How many turns were dropped since the last saved one."""
+        return int(self._side(self.dropped_path, tid, self.db.last_turn(tid)).get("count", 0))
 
     def rolled_turn(self) -> Pending | None:
         """The turn in progress as it stood right after its rolls, or None when no dice have rolled (or the
@@ -1343,12 +1355,13 @@ class Session:
         """Changes whenever the player's screen does, so the page knows its move was taken (D-082 (9)).
 
         Saved events alone are not enough: a preview, a go and a back-off save nothing, and the page then
-        kept its buttons locked as "Sent" for 10 minutes.
+        kept its buttons locked as "Sent" for 10 minutes. A turn dropped with no preview (a fight's, or a
+        refused move) leaves nothing else behind, so dropped turns are counted.
         """
         try:
             turn = hashlib.sha256(self.pending_path.read_bytes()).hexdigest()[:12]
         except OSError:
-            turn = "-"
+            turn = f"-{self.dropped(tid) or ''}"
         return f"{tid[:8]}:{events}:{turn}"
 
     def screen_preview(self) -> dict[str, Any] | None:
