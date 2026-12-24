@@ -150,7 +150,7 @@ Approved 2026-12-23 (D-199; spec `docs/specs/affinity-own.md`). Closed 2026-12-2
 
 Approved 2026-12-24 (D-206; spec `docs/specs/fated-start.md`):
 
-- S1 the choice at creation, better odds with a floor, and the sign in the story. S2 about six Legendary Talents, after the owner has seen them on a form.
+- S1 the choice at creation, better odds with a floor, and the sign in the story (built 2026-12-24). S2 about six Legendary Talents, after the owner has seen them on a form.
 
 **Acceptance:** each slice's checks pass; an ordinary start's dice are unchanged; no Legendary Talent wins too much.
 

@@ -760,6 +760,39 @@ class AffinityRite(_Strict):
     extra: ExtraAffinities
 
 
+class FatedFloor(_Strict):
+    """What a fated start is worth at least: a row of points for each thing counted (D-206)."""
+
+    least: int = Field(ge=0)
+    tries: int = Field(ge=1)
+    first: dict[int, int]  # By the first affinity's value.
+    awake: dict[int, int]  # By how many wake.
+    rare_extras: dict[int, int]  # By how many of the extra ones are rare; a chosen second does not count.
+    rare_talents: dict[int, int]  # By how many Talents on offer are Rare.
+
+
+class FatedRules(_Strict):
+    """A fated start's odds, in place of the rite's own (MF3.S1, D-206)."""
+
+    innate: tuple[int, int]
+    extra: ExtraAffinities
+    floor: FatedFloor
+
+    @model_validator(mode="after")
+    def _every_start_has_points(self) -> FatedRules:
+        low, high = self.innate
+        floor = self.floor
+        rows = (
+            (floor.first, range(low, high + 1)),
+            (floor.awake, range(2, 5)),
+            (floor.rare_extras, range(3)),
+            (floor.rare_talents, range(4)),
+        )
+        if any(not set(wanted) <= set(row) for row, wanted in rows):
+            raise ValueError("the fated floor needs points for everything a fated start can roll")
+        return self
+
+
 class AwakeCap(_Strict):
     base: int = Field(ge=0)
     per_tier: int = Field(ge=1)
@@ -800,6 +833,7 @@ class AffinityRules(_Strict):
     awake_cap: AwakeCap
     value_cap_by_tier: tuple[int, ...]
     rite: AffinityRite
+    fated: FatedRules
     aptitude_percent_per_start_point: int = Field(ge=0)
     growth: AffinityGrowth
     shard_points: int = Field(ge=0)

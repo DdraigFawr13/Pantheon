@@ -5,7 +5,7 @@
 - **Not in it:** class characters, extra stats, coin, items or skills, a prophecy arc, any change to a character already made.
 - **Rejected:** picking one gift (the rest can still roll badly); plain dice rolled again (1 in 10 has a rare affinity); a rare affinity 2 times in 5 or always (half of those starts beat 96 % and 99 % of ordinary ones).
 
-## S1: the choice, the odds and the sign
+## S1: the choice, the odds and the sign (built 2026-12-24)
 
 1. **Choice.** `CharacterChoices.fate`: `ordinary` (default) or `fated`; `session create --fate fated`; the page sends `fate=fated`; the terminal form asks too. Refused off the affinity ruleset. It is fixed once the character is made, and the sheet shows "Fated" as in the mock-up.
 2. **Odds,** in `affinity_rules.yaml`: the first affinity rolls 24 to 30; on the usual rite more than two wake 1 time in 2; each extra is rare 1 time in 4. The split of three and four, the second's 10 to 17 and the choices of a first and second affinity stay. The usual rite's line on both forms says the fated odds when Fated is picked.

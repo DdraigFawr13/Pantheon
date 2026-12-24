@@ -174,10 +174,16 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
     ]
 
 
+def rare_count(data: GameData, options: list[str]) -> int:
+    """How many of the Talents on an offer are Rare."""
+    return sum(1 for o in options if (t := data.talent_of(o)) is not None and t.rarity == "rare")
+
+
 def draw(state: GameState, data: GameData, rng: RngStreams, swap: bool) -> list[str]:
     """Up to three distinct Talents on the `world` stream, each as likely as any other of its slot (D-150
     (5)), and the three are different kinds of rule while any are left. A slot whose sort has none left takes
-    any. A swap offer draws from the featured kinds (D-079)."""
+    any. A swap offer draws from the featured kinds (D-079). A fated character's first offer holds a Rare one:
+    if none was drawn, the third is drawn again from the Rare ones that fit (D-206)."""
     assert data.talents is not None
     pool = eligible(state, data)
     if swap:
@@ -193,4 +199,11 @@ def draw(state: GameState, data: GameData, rng: RngStreams, swap: bool) -> list[
         picks.append(pick.id)
         pool.remove(pick)
         kinds.add(pick.kind)
+    if state.fated and not swap and not rare_count(data, picks):
+        kept = picks[: OFFER_SIZE - 1]
+        held = {t.kind for o in kept if (t := data.talent_of(o)) is not None}
+        rares = [t for t in pool if t.rarity == "rare"]
+        rares = [t for t in rares if t.kind not in held] or rares
+        if rares:
+            picks = [*kept, rares[rng.roll("world", len(rares)) - 1].id]
     return picks
