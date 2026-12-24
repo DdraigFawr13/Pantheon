@@ -1,0 +1,139 @@
+# The hunt that leads to each Legendary ability (MF4.S5, D-208). KEPT FROM THE OWNER like companion stories
+# (AGENTS.md): in chat, commits, PRs and docs say only how many there are, never a step, a person or a place.
+# Each has three steps. `hook` is what the narrator brings into play, `way` how it ends well, `proof` what the
+# engine must have seen first: `check`, a hard one passed that turn, or `elite`, an elite beaten since it began.
+# A hunt may start in any region and a lost step comes again, so no text names a place, a god or a known person,
+# and each step reads true whatever came before it. No gifts are promised and no numbers are written.
+hunts:
+  - skill: stop_time
+    steps:
+      - hook: "A clockmaker's shop has every clock stopped at the same moment. The clockmaker winds them each night, and each morning they have all stopped again, a little earlier."
+        way: "The character works out that something is taking the lost time, and finds out where it goes with it."
+        proof: check
+      - hook: "On a road at dusk a drop of rain hangs in the air at eye height. Beyond it stand a rider and a horse in mid-stride, breathing about once an hour, and whatever stopped them is coming back for what they carry."
+        way: "The character faces the thing that feeds there and beats it, and the rider rides on without knowing."
+        proof: elite
+      - hook: "In a dry well there is a room where nothing moves, not even dust. Someone sat down in it long ago to finish one last piece of work and never got up."
+        way: "The character walks in, keeps breathing and moving while everything else there is stopped, and walks out again by choice."
+        proof: check
+
+  - skill: one_more_day
+    steps:
+      - hook: "A widow lays two places at table and talks to the empty one. Last year, a month after he was buried, he answered her, and stayed until the sun came up. She is waiting for him to do it again."
+        way: "The character sits with her until morning, learns who called him back for that one day, and helps her see that it happens once."
+        proof: check
+      - hook: "A man buried in the spring is walking home in his good coat. Somebody called him back until dawn, he knows it, and he has one errand. People who think he is something worse are on the road behind him with a hired killer of such things."
+        way: "The character stands between him and the hired killer until the errand is done."
+        proof: elite
+      - hook: "At a ferry nobody uses, an old woman with a lantern asks for the name of someone the character has lost, and what they would say to them if they had only until dawn."
+        way: "The character gets the true answer out, hard as it is to say, and accepts that the day would end."
+        proof: check
+
+  - skill: small_wish
+    steps:
+      - hook: "A child has a coin that has been wished on so often that the face is worn off. It has granted something, badly, and the child wants somebody to take it."
+        way: "The character sets right what the bad wish did, without making another."
+        proof: check
+      - hook: "People who pay well for wishes have heard about the coin. They do not mean to buy it, and the best of them has come in person."
+        way: "The character beats the one they send."
+        proof: elite
+      - hook: "A pedlar with an empty tray says every wish is some skill that somebody else had to learn. He offers a game: name what you would ask for, and he will say who paid for it."
+        way: "The character sees through the game, and names a wish knowing what it cost somebody."
+        proof: check
+
+  - skill: falling_star
+    steps:
+      - hook: "A shepherd has a stone that is still warm after a whole winter. She found it in a hole the size of a barn, and she says another one fell in the same place the year after."
+        way: "The character reads the ground and works out that somebody called them."
+        proof: check
+      - hook: "A beast has made its den in the newest crater and grown strange on the heat of it. Nobody can get near the stone while it lives there."
+        way: "The character beats the beast and stands where the star came down."
+        proof: elite
+      - hook: "On a bare hill, on a clear night, one light in the sky is a little too large. It has been getting larger for as long as the character has been looking at it."
+        way: "The character keeps their nerve, gets everyone else off the hill, and finds out that it will not land until somebody says when."
+        proof: check
+
+  - skill: kneel
+    steps:
+      - hook: "A village reeve has been dead for a generation, and grown farmers still take their hats off to her empty bench outside the alehouse. Nobody can say what she ever did to them."
+        way: "The character finds somebody who was there, and learns what the reeve said on the one day she raised her voice."
+        proof: check
+      - hook: "A captain nobody has ever made bow is squeezing a village for its winter food, and laughs at everyone who comes to ask for it back."
+        way: "The character beats the captain in front of the people who were robbed."
+        proof: elite
+      - hook: "A crowd is about to do something it will be ashamed of. It has stopped listening to words, and someone will be dead before the watch arrives."
+        way: "The character makes the crowd stop by standing in front of it, and nobody is hurt."
+        proof: check
+
+  - skill: everyone_believes
+    steps:
+      - hook: "A whole street remembers a festival that never happened. They argue about the music. One woman remembers nothing of the kind and is starting to think she is ill."
+        way: "The character finds the one false thing somebody said, and shows the woman she is well."
+        proof: check
+      - hook: "The one who told the lie has slipped away, and left a guard on the road who believes every word of it, and believes most of all that the character has come to do murder."
+        way: "The character gets past the guard, who will not be told, by beating them in a fight or talking them down in the middle of one."
+        proof: elite
+      - hook: "The liar is old and tired, and nobody has believed one true word from them in years. They ask the character to tell somebody dear to them one thing, and to be believed."
+        way: "The character carries the true thing and gets it believed, against everything that person has been told before."
+        proof: check
+
+  - skill: choose_the_weather
+    steps:
+      - hook: "Three farms side by side have had three different years. One is drowned, one is burnt and one is perfect, and the neighbours of the perfect one are sharpening tools."
+        way: "The character finds what is holding the good weather in place, before the neighbours settle it themselves."
+        proof: check
+      - hook: "A storm has stayed over one valley for a month, and something walks about inside it. When it is hurt, the sky is hurt too."
+        way: "The character goes into the storm and beats what walks there, and the valley sees the sun."
+        proof: elite
+      - hook: "A weather vane on a ruined tower points at whoever is looking at it. Under it somebody has scratched, over many years, the weather they asked for and who went hungry because of it."
+        way: "The character asks for one hour of weather that somebody else needs, and gets it."
+        proof: check
+
+  - skill: bottle_a_foe
+    steps:
+      - hook: "In a house being cleared after a death there is a shelf of stoppered jars. Every one is empty except the last, and that one knocks."
+        way: "The character learns what the jars were for, and what must never be done with the last one, without opening it."
+        proof: check
+      - hook: "Somebody has dropped a jar. What was in it has been shut up for a very long time and is not particular about whom it blames."
+        way: "The character beats it before it reaches people who had nothing to do with it."
+        proof: elite
+      - hook: "The jar-maker's last apprentice still works, making jam pots. She will show how a jar is closed, but only to somebody who can say when they would open one."
+        way: "The character gives an answer she can live with, and closes a jar with their own hands."
+        proof: check
+
+  - skill: wake_the_giant
+    steps:
+      - hook: "A hill has moved. The road that went round it now goes into it, and the old people of the place are quietly packing."
+        way: "The character works out that the hill is asleep, and which end of it is the head."
+        proof: check
+      - hook: "Someone has been cutting into the sleeper for years and selling what comes out. They have hired the most dangerous guard that money can buy, and they will not stop."
+        way: "The character beats the guard, and the cutting stops."
+        proof: elite
+      - hook: "It is dreaming badly. Trees lean toward it, animals have lain down in a ring round it, and it is close to waking on top of everyone who lives nearby."
+        way: "The character climbs up to where it can hear them and settles it, so that it knows their voice."
+        proof: check
+
+  - skill: call_a_miracle
+    needs_oath: true
+    steps:
+      - hook: "In a wayside shrine someone has left a list of everything they ever asked their god for, with a mark beside each one that a sworn servant of the god came and answered. There are very few marks, and beside each stands what was asked back."
+        way: "The character learns to read what the marks have in common."
+        proof: check
+      - hook: "A person who prayed for help was answered, through someone sworn to the god, and now a hard man who says he speaks for the god has come to collect on it, and to collect more than was asked. He speaks for nobody."
+        way: "The character stands up for the one who prayed and beats the man who came."
+        proof: elite
+      - hook: "Someone is dying of a thing nobody can mend, and those beside the bed have heard that the character is sworn to a god, and turn to them. There is nothing to offer but the asking."
+        way: "The character keeps a frightened room calm, asks out loud in front of everyone without promising it will be answered, and stays to the end."
+        proof: check
+
+  - skill: longest_night
+    steps:
+      - hook: "A lamplighter says one lamp on the round will not stay lit. He has changed the oil, the wick and the glass. It is the place that is dark, he says, and it is a step wider every night."
+        way: "The character finds the edge of the dark and learns that it takes hold of whatever keeps still."
+        proof: check
+      - hook: "In the cold hours something comes out of the dark place and stands behind people who have stopped to rest. The ones it stands behind do not get up."
+        way: "The character keeps moving, draws it out and beats it."
+        proof: elite
+      - hook: "The dark has reached a house with people in it. They are sitting very still, as they were told to, and that is what is killing them."
+        way: "The character goes in without a light, gets them all on their feet, and brings them out by voice alone."
+        proof: check
