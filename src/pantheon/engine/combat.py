@@ -830,6 +830,8 @@ def _attack(
         dropped += up - len(state.fight.standing)
         said, felled = ground.after_hit(sim, foe, skill, hits, acts, seen)  # MP2.S12.
         words, dropped = [*words, *said], dropped + felled
+    if hits and not foe.hits_left and skill is not None:  # On any result (MF7).
+        words += own.brought_down(sim, skill, foe)
     if outcome in CLEAN and knot is not None:
         aside = (effects.BODY, own.SOURCE, ground.SOURCE)
         taking = [p["foe"] for t, p in sim.events[begun:] if t == "foe_hit" and p.get("source") not in aside]

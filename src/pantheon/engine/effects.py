@@ -89,6 +89,7 @@ STANCE = "stance"  # The `source` of the HP a stance costs.
 LATER = "later"  # The `source` of the hits, healing and price of an effect that waited.
 HARM = "held_harm"  # The `source` of held harm as it comes off.
 BODY = "body"  # The `source` of the hits a body strikes, or costs the others as it is given up.
+AIMED = "aimed"  # On a foe: the exchange in which the character's helpers strike at it (Side by Side).
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
 SELF_KINDS = (
@@ -1280,12 +1281,27 @@ def body_takes(sim: Simulation, foe: Foe) -> str:
     return _set_body(sim, left, f"{took} and can take {_more(left)}")
 
 
+def helpers(fight: Fight) -> bool:
+    """Whether anyone fights beside the character: a companion, a body, a summons or a ghost pack."""
+    called = any(e.kind == "summon" and e.left > 0 for e in fight.self_effects)
+    ally = fight.ally is not None and fight.ally.hits_left > 0
+    return ally or called or fight.body is not None or bool(fight.own.get("pack"))
+
+
+def helped_at(fight: Fight, last: bool = False) -> Foe | None:
+    """The foe a body, or what a skill called, strikes: the one the character bade them to this exchange
+    (`AIMED`, Side by Side), else the first within reach, or the `last`."""
+    within = fight.reachable
+    aimed = next((f for f in within if f.own.get(AIMED) == fight.exchange), None)
+    return aimed or next(iter(reversed(within) if last else within), None)
+
+
 def body_strikes(sim: Simulation) -> int:
     """At the exchange's end a body whose turn it is costs the first foe within reach 1 hit, past any guard.
     Returns how many foes it brought down."""
     fight = sim.state.fight
     assert fight is not None
-    up, foe = fight.body, next(iter(fight.reachable), None)
+    up, foe = fight.body, helped_at(fight)
     if up is None or foe is None or not up.every or (fight.exchange - up.since + 1) % up.every:
         return 0
     return _body_hits(sim, [foe], 1, f"your {up.name}")
@@ -1966,7 +1982,7 @@ def summoned(sim: Simulation) -> int:
     assert fight is not None
     dropped = 0
     for e in [e for e in fight.self_effects if e.kind == "summon" and e.left > 0]:
-        foe = next(iter(fight.reachable), None)
+        foe = helped_at(fight)
         if foe is None:
             break
         sim.emit(

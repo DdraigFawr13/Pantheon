@@ -388,6 +388,16 @@ def after_hit(sim: Simulation, blow: Blow) -> list[str]:
     return words
 
 
+def brought_down(sim: Simulation, skill: Skill, foe: Foe) -> list[str]:
+    """An attack with this skill, clean or not, took the foe's last hit."""
+    return [
+        w
+        for p, row in _paths(sim.state, sim.rules.data)
+        if row.id == skill.id
+        for w in p.brought_down(sim, row, foe)
+    ]
+
+
 # Any other skill --------------------------------------------------------------------------------------------
 
 
@@ -588,6 +598,13 @@ def won(sim: Simulation) -> None:
 
 
 # Uses with no roll (MF7) -----------------------------------------------------------------------------------
+
+
+def check_hazard(state: GameState, data: GameData, hazard: str) -> None:
+    """A skill's own rule may keep one kind of hazard from ever doing damage (Rolling Fall)."""
+    for p, row in _paths(state, data):
+        if p.keeps_off(row, hazard):
+            raise Rejected(f"{row.name} keeps {hazard.strip()} from hurting the character")
 
 
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:

@@ -62,6 +62,7 @@ MARKS = {
 }
 # For a card written whole, whose hits the results count already.
 ALL_OF_IT = "everything below here happens. The results already count these hits."
+COUNTED = "The results already count these hits:"  # One whose results differ only in hits.
 THE_REST = "everything below here happens too."
 
 
@@ -184,7 +185,7 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
 
 def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Card:
     data = rules.data
-    if skill is not None and written(state, skill.id) is not None:
+    if skill is not None and written(state, skill) is not None:
         whole = rule_card(state, data, skill)
         if "rolls" not in whole:  # It never rolls, so there are no results to tell apart.
             return _bare(whole, _ally(state, data, skill))
@@ -193,8 +194,10 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
     rest: list[str] = []
     if skill is not None:
         use = in_use(state, data, skill)
-        if written(state, skill.id) is not None:
-            rest = [CLEAN + ALL_OF_IT, *rule_card(state, data, skill)["does"]]
+        if written(state, skill) is not None:
+            made = rule_card(state, data, skill)
+            all_of_it = any(text.startswith("All of it") for _, text in made["rolls"]["rows"])
+            rest = [CLEAN + ALL_OF_IT if all_of_it else COUNTED, *made["does"]]
         else:
             rest = [line for a in use.acts if a.kind == "own" for line in LINES["own"](use, a)]
             shut = guarding(data, foe) and skill.form != "strike" and not use.has("ignore_guard")
@@ -343,7 +346,7 @@ def _run(state: GameState, data: GameData, skill: Skill | None) -> Card | None:
         return None
     if skill is not None and effects.is_step(data, skill):
         use, made = in_use(state, data, skill), rule_card(state, data, skill)
-        if written(state, skill.id) is not None:  # Its own words say which foes still attack.
+        if written(state, skill) is not None:  # Its own words say which foes still attack.
             when = [t.removeprefix("In a fight.").strip() for name, t in made["facts"] if name == "When"]
             return _bare(made, [t for t in when if t])
         safe = use.has("slip") or use.has("extra_move")

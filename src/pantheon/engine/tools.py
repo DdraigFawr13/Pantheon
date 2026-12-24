@@ -869,8 +869,8 @@ class FightMove(_Args):
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn after "
-        "Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
+        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn "
+        "after Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -1525,6 +1525,7 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             sim.damaged_by.add(args.source)
         elif args.source.startswith("hazard:"):
             lasting.check_hazard(state, sim.rules.data, args.source)
+            own.check_hazard(state, sim.rules.data, args.source.removeprefix(lasting.HAZARD))
             percent = table.damage_percent["hazard"]
         else:
             raise Rejected("source must be a check_id from this turn or hazard:<name>")
