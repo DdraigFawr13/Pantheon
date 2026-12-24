@@ -1337,6 +1337,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **On their ground**, against an elite: Frozen Lightning on ice 81 %, Electrify Water on wet ground 80 %, Storm on wet ground 80 % (73 % against three minions; the likely cause is the turn spent on the ground).
   - **Old kits:** with the 12 skills taken out of the data, all 285 score the same as the build before (10 seeds). **The Talents** (200 seeds) and **Seer** (25 seeds, before and after): every row is the same.
   - **Saves** (copies): all four runs load and replay the same, and match the build before; a scripted fight of up to eight turns on each gives the same events in both builds. After full rests, `ashes` (Frost, Storm), `fresh` (Growth, Wind) and `newtest` (Shadow, Wind) are each offered their ground skills; `pantheon`, on the class rules, is not. In a `pantheon session` fight on a scratch copy, Tangled Ground healed on the guard, held both foes at the end of its third turn, and showed its countdown.
+- **MP2 closed** (owner, 2026-12-23, round `milestone-close-mp2-1`): not tedious; audit at phase end; no notes. The round listed the two numbers S9 changed, Delayed Blast (3 hits in 2 turns) and Borrow Strength (4 turns), and said that a blank notes box means both stand, so they stand (Accepted).
 
 ## D-199 Affinities of their own, and joined skills (milestone MP3)
 
@@ -1462,6 +1463,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Saves** (MP3.S13, copies): all four runs load with the same state and the same brief as on `main` and replay the same from their first event. No live run was played or saved.
 - **Saves** (MP3.S11, copies): all four runs load with the same state and sheet as on the build before and replay the same from their first event. After a full rest Sarina's run is offered Frozen Lightning and the run `fresh` Scatter Seeds; Garin first needs a skill from each side. Run `main` is on the class rules and gets none. No live run was played or saved.
 - **Why:** the owner, 2026-12-23: resource skills "unique to the affinities", "combination style abilities", and, like The Path of Ascension, "everyone has some sort of uniqueness". The counts all filled to 3 and were thrown for a hit each, so they played alike. Fights are too short for automatic reactions (measured in the spec).
+- **MP3 closed** (owner, 2026-12-23, round `milestone-close-mp3-1`): not tedious; audit at phase end; no notes. The round listed 19 changes and choices and said that a blank notes box means they all stand, so these are Accepted:
+  - **Turned down:** a stored meal gives 7 attack (approved 10); On the Edge 5 (10); the knot −5 a step (−10) and an oath +4 a turn (+5); the Aunt blocks 20 % (40), the Midwife heals 5 % (8) and Grant Every Wish waits 4 (2); Step Through waits 3 (2), Open a Portal waits 3 (none), Push Far lasts one turn less and waits 5 (3); hidden gives 8 defence (15) and Unseen Strike waits 2; water held gives 2 defence (5) and water out 3 attack (5); Hold Firm lets 15 % through (12); War Howl frightens for 1 turn (2); Swear in Blood costs 10 % HP (8).
+  - **Turned up:** Harvest Growth heals 3 % for each (2); forging gives 8 for each metal (6); Life Harvest does +1 hit on a bleeding or withered foe.
+  - **Limits and offers:** the first five under "Assumed in the rewrite" (3 own-path extra hits, no second stop within 3 exchanges, waits on slips, 3 turns on ice, a meal after a win), and (1) of "Assumed in MP3.S13", when a Talent can be offered.
+  - **Not asked:** the other "Assumed" notes of the slices stay Assumed. The round said that some kits still win nearly every simulated elite fight; whether that is too strong waits in `docs/playtests/ask-after-play.md`.
 
 ## D-200 Simpler skill names, and a standard for new ones
 

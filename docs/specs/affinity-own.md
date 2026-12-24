@@ -1,7 +1,7 @@
 # MP3 Affinities of their own, and joined skills
 
 - **Status:** Approved (owner, 2026-12-23). First round `questions-affinity-own-1`; then, after "Height for wind is dumb ... maybe wind could be like momentum" and "the more paths and combos the better as long as they meet these same standards", the owner chose "Yes, go with all of it" on a decision card that took rounds `review-affinity-own-2` and `audit-veto-affinity-paths-1` as suggested, no vetoes and no notes. **Decisions:** D-199. This text replaces the first version whole.
-- **Read with it:** the owner's page https://claude.ai/artifact/Cp7ihNmkquGkFtvVpz7zFJ; research `docs/research/2026-12-23-affinity-own-things-and-combos.md`; `docs/specs/play-types.md` (its Terms hold here) and `docs/specs/play-types-2.md`.
+- **Read with it:** research `docs/research/2026-12-23-affinity-own-things-and-combos.md`; `docs/specs/play-types.md` (its Terms hold here) and `docs/specs/play-types-2.md`.
 - The owner approved the ideas and what each skill does. Numbers are first guesses: a slice tunes the ones named as its knobs, inside the band in "Strength". A rule that has to change goes back to the owner.
 
 ## Problem

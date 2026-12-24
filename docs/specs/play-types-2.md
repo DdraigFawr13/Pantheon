@@ -1,6 +1,6 @@
 # MP2 Play types: the other 16 affinities
 
-- **Status:** Approved (owner, 2026-12-23, round `spec-approval-play-types-2`: every recommended answer, no default vetoed). Part A is new skills on rules approved in `docs/specs/play-types.md` (D-180); "Ok just do all the rest please" (owner, 2026-12-23) lifts that spec's wait. Part B adds eight new rules. Built: S1 to S12, all merged by 2026-12-23. The names below are the ones approved here; `docs/names.md` lists the new ones (D-200).
+- **Status:** Approved (owner, 2026-12-23, round `spec-approval-play-types-2`: every recommended answer, no default vetoed). Part A is new skills on rules approved in `docs/specs/play-types.md` (D-180); "Ok just do all the rest please" (owner, 2026-12-23) lifts that spec's wait. Part B adds eight new rules. Built: S1 to S12, all merged by 2026-12-23; closed the same day. The names below are the ones approved here; `docs/names.md` lists the new ones (D-200).
 - **Planned in:** `docs/research/2026-12-22-affinity-play-types.md` (the 114 drafts). **Decisions:** D-198. **Builds on:** `docs/specs/play-types.md`; its Terms (play type, kit, count, stance, lasting spell, clean hit, exchange, hit) hold here.
 - Every number is a first guess that the slice's own report may change.
 
