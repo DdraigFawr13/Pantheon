@@ -216,16 +216,24 @@ def test_d194_wild_rite_on_the_create_form(game: Game, tmp_path: Path) -> None:
     path = tmp_path / "screen.json"
     assert game("screen", str(path))[0] == 0
     setup = json.loads(path.read_text(encoding="utf-8"))["setup"]
-    assert [row[0] for row in setup["rites"]["rows"]] == ["usual", "wild"]
-    assert WORLD.data is not None and WORLD.data.affinity_rules.rite.extra.more_one_in == 4
-    assert (
-        "About 1 time in 4 more than two wake" in setup["rites"]["rows"][0][2]
-    )  # The table's odds, in words.
+    assert [row[0] for row in setup["rites"]["rows"]] == ["usual", "wild", "twin"]
+    assert WORLD.data is not None
+    rite = WORLD.data.affinity_rules.rite  # The table's odds and values, in words.
+    usual, wild, twin = (row[2] for row in setup["rites"]["rows"])
+    assert f"1 time in {rite.extra.more_one_in} a third one wakes" in usual
+    for text in (usual, wild):
+        assert f"1 time in {rite.strong_one_in} it is strong" in text
+        assert "at {} to {}".format(*rite.innate) in text and "at {} to {}".format(*rite.second) in text
+    assert all("at {} to {}".format(*rite.strong) in text for text in (usual, wild, twin))
+    assert f"at {rite.strong[0]} or more is strong" in setup["rites"]["hint"]
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint)' in page
-    assert '`affinity=${wild() ? "random" : affinity.value}`' in page and '["rite=wild"]' in page
+    assert (
+        '`affinity=${wild() ? "random" : affinity.value}`' in page
+        and "[`rite=${rite.dataset.value}`]" in page
+    )
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
-    assert "`rite=wild` as `--rite wild`" in skill
+    assert "`rite=wild` as `--rite wild`" in skill and "`rite=twin` as `--rite twin`" in skill
 
 
 def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None:
@@ -234,7 +242,10 @@ def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None
     assert game("screen", str(path))[0] == 0
     fates = json.loads(path.read_text(encoding="utf-8"))["setup"]["fates"]
     assert [row[0] for row in fates["rows"]] == ["ordinary", "fated"]
-    assert "about 3 times in 4 more than two wake" in fates["usual"]
+    assert "About 2 times in 3 a third one wakes" in fates["rites"]["usual"]
+    assert WORLD.data is not None
+    first = "Your first starts at {} to {}".format(*WORLD.data.affinity_rules.fated.innate)
+    assert all(first in text for text in fates["rites"].values())
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint)' in page
     assert 'fate.dataset.value === "fated" ? ["fate=fated"] : []' in page
@@ -594,7 +605,10 @@ def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_p
     values = [screen["affinity_values"][a["name"]] for a in rolled["affinities"]]
     assert values == sorted(values, reverse=True)
     for a, value in zip(rolled["affinities"], values, strict=True):
-        assert a["strength"] == f"{value} of 100, {'strong' if value >= 18 else 'faint'}"
+        assert (
+            a["strength"]
+            == f"{value} of 100, {'strong' if value >= 25 else 'steady' if value >= 18 else 'faint'}"
+        )
         assert a["about"] and all(k["does"] for k in a["came"])
         opens = (
             "Common and Uncommon skills. Rare ones open at 50."

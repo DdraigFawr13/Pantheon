@@ -165,10 +165,11 @@ from pantheon.storage.undo import take_back
 from pantheon.ui.cli import glossary, past_games, phone, rolls
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
-    FATED_USUAL,
+    FATED_RITES,
     FATES,
     OPENING_INPUT,
     RITES,
+    RITES_HINT,
     UNWRITTEN_WARNING,
     create_timeline,
     element_id,
@@ -2530,11 +2531,11 @@ class Session:
             ],
             "rites": {
                 "rows": [list(row) for row in RITES],
-                "hint": "You pick one skill for each affinity that wakes.",
+                "hint": RITES_HINT,
             },
             "fates": {
                 "rows": [list(row) for row in FATES],
-                "usual": FATED_USUAL,
+                "rites": FATED_RITES,
                 "hint": "You can't change this once the character is made.",
             },
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
@@ -2573,9 +2574,10 @@ class Session:
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
         chosen = "|".join(data.affinity_rules.choosable_second)
         out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
-        out("  --rite wild: with those rules, three or four affinities wake and the dice pick them all;")
-        out("  leave out --affinity and --second. The usual rite wakes two, and now and then more.")
-        out(f"  --fate fated: with those rules, either rite. {FATES[1][2]}")
+        out("  --rite wild: with those rules, three affinities wake and the dice pick them all;")
+        out("  leave out --affinity and --second. The usual rite wakes two, and now and then three.")
+        out("  --rite twin: with those rules, two affinities wake, both strong, and never a third.")
+        out(f"  --fate fated: with those rules, any rite. {FATES[1][2]}")
         came = past_games.form(self.past_found(), data)
         if came is not None:
             out(f"  --past <id>: someone who came before, or nobody. {came['hint']}", highlight=False)
@@ -2779,9 +2781,9 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument(
         "--rite",
-        choices=("usual", "wild"),
+        choices=("usual", "wild", "twin"),
         default="usual",
-        help="affinity rules: a wild rite wakes three or four, all rolled (D-194)",
+        help="affinity rules: wild wakes three, all rolled (D-194); twin two, both strong (D-217)",
     )
     create.add_argument(
         "--fate",

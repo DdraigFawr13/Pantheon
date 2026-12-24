@@ -62,7 +62,14 @@ def _affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dic
     value = affinity.awake(state).get(name) if affinity.on(state) else None
     if value is None:
         return {**row, "short": row["name"], "strength": f"Rank {rank}", "learns": ""}
-    word = "strong" if value >= data.affinity_rules.rite.innate[0] else "faint"
+    rules = data.affinity_rules
+    word = (
+        "strong"
+        if affinity.is_strong(rules, value)
+        else "steady"
+        if value >= rules.rite.innate[0]
+        else "faint"
+    )
     return {
         **row,
         "short": f"{row['name']} {value}",
