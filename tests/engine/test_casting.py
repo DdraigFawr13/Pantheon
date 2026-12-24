@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import casting, talents
+from pantheon.engine import casting, combat, rare, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_profession
 from pantheon.engine.state import GameState, replay
@@ -183,7 +183,7 @@ def _casting(sim: Simulation, skill: str = "rolling_thunder") -> Simulation:
     return sim
 
 
-@pytest.mark.parametrize("how", ["cut", "attack", "flee", "item", "story", "falls", "downed"])
+@pytest.mark.parametrize("how", ["cut", "attack", "flee", "item", "rare", "story", "left", "falls", "downed"])
 def test_d210_ways_a_casting_ends(force: Any, how: str) -> None:
     sim = _casting(fight(held("rolling_thunder"), "guard", "guard"))
     force(S)
@@ -202,8 +202,13 @@ def test_d210_ways_a_casting_ends(force: Any, how: str) -> None:
         item = next(i.id for i in DATA.items if i.mana_percent and i.kind == "consumable")
         sim.emit("item_changed", {"item": item, "quantity": 1, "reason": "test"})
         move(sim, move="item", item=item)
+    elif how == "rare":  # A rarer ability that is the whole move (D-208).
+        rare.learn(sim, "pocket_embers")
+        move(sim, move="rare", stat="vigor", rare={"skill": "pocket_embers"})
     elif how == "story":
         assert apply_tool(sim, "end_fight", {"reason": "they part"}).accepted
+    elif how == "left":  # As a god's shelter or a False Death ends it (D-208).
+        combat.leave_fight(sim, "it stops")
     elif how == "falls":  # Something other than the character's own move fells the last foe.
         for foe in fight_.foes:
             foe.hits_left, foe.conditions = 1, {"burning": 2}
@@ -215,7 +220,7 @@ def test_d210_ways_a_casting_ends(force: Any, how: str) -> None:
         finish(sim, "rolling_thunder")
         assert sim.state.downed
     ended = of(sim.events[mark:], "casting_ended")
-    whys = {"cut": "cut", "story": "over", "falls": "over", "downed": "downed"}
+    whys = {"cut": "cut", "story": "over", "left": "over", "falls": "over", "downed": "downed"}
     assert [(p["why"], p["refund"]) for p in ended] == [(whys.get(how, "dropped"), 0 if how == "cut" else 4)]
     if sim.state.fight is not None:
         assert sim.state.fight.casting is None and "rolling_thunder" in sim.state.fight.long_used

@@ -217,10 +217,10 @@ def turn_aside(sim: Simulation, aimed: Sequence[Foe]) -> Foe | None:
     return aimed[0]
 
 
-def struck(sim: Simulation, hitters: Sequence[Foe], damage: int) -> str:
+def struck(sim: Simulation, hitters: Sequence[Foe]) -> str:
     """The blows have landed: a heavy one that cost HP breaks the spell, unless the character guarded."""
     spell = building(sim.state)
-    if spell is None or not damage or spell.guarded == _exchange(sim):
+    if spell is None or spell.guarded == _exchange(sim):
         return ""
     return over(sim, "broken") if any(f.intent == HEAVY for f in hitters) else ""
 

@@ -1092,7 +1092,7 @@
 - {id: call_thunder, name: Call Thunder, affinity: storm, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Guard, and thunder rolls this turn", effects: [own_call_thunder]}
 - {id: rolling_thunder, name: Rolling Thunder, affinity: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and thunder follows for the next 3 turns", effects: [own_rolling_thunder],
    long: {casting: {says: "Every foe is dismayed: each blow costs you less HP, by 10 % of your max HP.", condition: dismayed, turns: 1},
-          lands: {says: "Every foe loses 1 hit, and the foe you aim at loses 1 more. Every foe is dismayed again, this turn and the next.", hits: 1, aimed: 1, condition: dismayed, turns: 2}}}
+          lands: {says: "Every foe loses 1 hit, and the foe you aim at loses 1 more. Every foe is dismayed again.", hits: 1, aimed: 1, condition: dismayed, turns: 1}}}
 - {id: deep_chill, name: Deep Chill, affinity: frost, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit, and 2 cold on the foe instead of 1", effects: [own_deep_chill]}
 - {id: cold_wave, name: Cold Wave, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit, and every other foe gains 1 cold", effects: [own_cold_wave],
    long: {casting: {says: "The ground turns to ice: a blow at you misses 1 time in 4.", ground: icy},

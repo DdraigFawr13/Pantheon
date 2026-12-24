@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.123"  # D-208: the eleven rare abilities about people and the world (MF4.S4)
+RULES_VERSION = "2026.12.124"  # D-210: spells cast over two turns, the first six (MF5.S1)
 SCHEMA_VERSION = 4

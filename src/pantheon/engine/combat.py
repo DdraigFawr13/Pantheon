@@ -1211,7 +1211,7 @@ def resolve_exchange(
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
         if not state.downed:
             hit_by = [f for f in acting if f not in drawn and reaches[f.id] > 0]
-            words.append(casting.struck(sim, hit_by, damage))
+            words.append(casting.struck(sim, hit_by))
     elif soaked or held:
         words.append("None of it reaches the character.")
     elif not (warded or forgot or late):
@@ -1492,6 +1492,7 @@ def leave_fight(sim: Simulation, reason: str) -> None:
     effects.pay_debts(sim)
     own_talents.fight_ending(sim)
     legend_people.fight_ending(sim)
+    casting.over(sim, "over")
     vows.fight_ending(sim, "story")
     sim.emit("fight_ended", {"result": "story", "reason": reason})
     rare_story.fight_ending(sim)
