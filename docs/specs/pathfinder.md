@@ -86,7 +86,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 |---|---|
 | `effects` | Rows as in `effects.yaml`. The id begins with `own_mf7_`. |
 | `skills` | Rows as in `skills.yaml`. New ones are `affinity_only: true`. |
-| `talents` | Rows as in `talents.yaml`. A new kind also needs its card's writer (`ui/cli/talent_cards.py`). |
+| `talents` | Rows as in `talents.yaml`. A new kind also needs its card's writer (`ui/cli/talent_cards.py`), its text in `talents.rule`, its params in `schemas.TALENT_PARAMS` and, if it needs a sort of skill, a line in `talent_draw.works`. S5's are in `engine/adapted_talents.py`. |
 | `conditions`, `counts`, `grounds` | Rows as in the tables of the same name. |
 | `martial_affinities` | A weapon skill's id and the affinities it suits. |
 | `purposes` | A purpose's id and the skills that serve it outside a fight (`uses.yaml`). |

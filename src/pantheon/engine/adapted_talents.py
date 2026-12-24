@@ -288,7 +288,7 @@ def worth(roll: int) -> str:
 
 def next_roll(state: GameState) -> int | None:
     """The roll that was looked at and not yet used."""
-    return (state.fight.talent_marks.get(_NEXT) or None) if state.fight is not None else None
+    return state.fight.talent_marks.get(_NEXT) if state.fight is not None else None
 
 
 def roll_used(sim: Simulation) -> None:
@@ -503,8 +503,7 @@ _FLAWS = {
     "is (ice, mud, a trapdoor, a snare): no roll and no harm from it.",
     "pale": "the character has pale eyes. They can't read anything in daylight. In the dark nothing hides "
     "from them: they see all of it with no roll.",
-    "loud": "the character has loud blood. They can never sneak, hide or strike unseen, and people feel "
-    "uneasy near them.",
+    "loud": "the character has loud blood. They can never sneak, hide or strike unseen.",
 }
 
 

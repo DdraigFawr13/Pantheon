@@ -295,7 +295,7 @@ def test_d216_battle_medic_heals_the_companion() -> None:
 @pytest.mark.parametrize("outcome", ALL)
 def test_d216_cutting_words_makes_a_foe_attack_next_turn(force: Any, outcome: Outcome) -> None:
     for seed in range(1, 9):
-        sim = fight(held("cutting_words", seed=seed), "guard", "guard")
+        sim = fight(held("cutting_words", seed=seed), "strike", "strike")  # Free to guard next.
         force(outcome)
         assert "talent_target" in refused(sim, move="guard", talent=True)
         done = move(sim, move="guard", talent=True, talent_target="f2")
@@ -364,7 +364,7 @@ def test_d216_a_burnt_skill_works_again_after_a_full_rest() -> None:
     limits.burn(sim, row, "x")
     sim = after(sim)
     assert limits.burnt(sim.state) == ["drag_of_the_tide"]
-    call(sim, "advance_time", span="rest", reason="sleep")  # Though HP and mana are full.
+    call(sim, "apply_effect", kind="heal", source="rest", reason="sleep")  # Though HP and mana are full.
     assert not limits.burnt(sim.state)
     assert_replays(sim)
 

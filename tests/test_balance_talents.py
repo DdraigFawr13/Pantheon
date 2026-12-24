@@ -32,7 +32,7 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
     listed = {t.id: t for t in rules.data.talents.talents if t.kind in kinds}
     legends = {r.talent for r in found.LEGENDS}
     assert set(listed) - set(judged) == {"open_hand", "quiet_exit"}
-    assert set(judged) - set(listed) == legends
+    assert set(judged) - set(listed) == legends | {r.talent for r in found.ADAPTED}
 
     used: set[str] = set()
     play = found.bench.fight_once
@@ -56,6 +56,24 @@ def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any,
 
 def test_d197_a_talent_that_wins_too_much_is_named(found: Any) -> None:
     assert found.verdict(0.13, 0.07) == "wins too much" and found.verdict(0.11, 0.07) == "ok"
+
+
+def test_d216_the_report_plays_each_adapted_talent_and_calls_on_it(found: Any, monkeypatch: Any) -> None:
+    rules, used = found.bench.load_rules(), set()
+    play = found.bench.fight_once
+
+    def watched(sim: Any, *args: Any) -> Any:
+        got = play(sim, *args)
+        used.update(e[1]["talent"] for e in sim.events if e[0] == "talent_used")
+        return got
+
+    monkeypatch.setattr(found.bench, "fight_once", watched)
+    monkeypatch.setattr(found, "FIGHTS", found.FIGHTS[2:3])
+    rows = {r.talent: r for r in found.ADAPTED}
+    for row in rows.values():
+        found.measure(rules, row, 5)
+    assert set(rows) - used == {"distrust_magic", "a_useful_curse"}  # These run by themselves.
+    assert {r.talent for r in found.chosen("s5") if r.talent and not r.older} == set(rows)
 
 
 def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> None:
