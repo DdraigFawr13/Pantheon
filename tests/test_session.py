@@ -1274,8 +1274,9 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     screen = json.loads(out_file.read_text(encoding="utf-8"))
     group = next(g for g in screen["choice_groups"] if g["kind"] == "talent")
     assert len(group["options"]) == 3 and all(
-        o["blurb"] and o["trait"].startswith("Grows") for o in group["options"]
-    )
+        o["about"]["lead"] and re.search(r"from (\[\[tier\|)?Tier", json.dumps(o["about"]))
+        for o in group["options"]
+    )  # Each card says how it grows (D-211).
     state, _ = game.state()
     assert game("choose", "talent", state.talent_offers[0])[0] == 0
     game("screen", str(out_file))
@@ -1289,6 +1290,7 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     screen = json.loads(out_file.read_text(encoding="utf-8"))
     assert screen["talent_naming"] is None
     assert screen["talent"]["name"] == "Salt Luck" and screen["talent"]["next"].startswith("At Tier 2:")
+    assert screen["talent"]["about"]["lead"]  # The Character tab shows its card (D-211).
     code, out = game("sheet")
     assert "Talent: Salt Luck" in out
 
@@ -1339,8 +1341,9 @@ def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
     assert game("choose", "profession", "hunter")[0] == 0
     assert game("begin")[0] == 1
     group = next(g for g in _screen(game, tmp_path)["choice_groups"] if g["kind"] == "talent")
-    assert [bool(o["trait"]) for o in group["options"]] == [False, False, True]  # No growth to show yet.
-    assert all(o["blurb"] for o in group["options"])
+    grows = [bool(re.search(r"from (\[\[tier\|)?Tier", json.dumps(o["about"]))) for o in group["options"]]
+    assert grows == [False, False, True]  # No growth to show yet.
+    assert all(o["about"]["lead"] for o in group["options"])
     assert game("choose", "talent", "morning_gift")[0] == 0
     game.opening(create=False)
     assert game("begin", "I sleep until morning.")[0] == 0

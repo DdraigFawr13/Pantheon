@@ -178,16 +178,26 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
 def offer_styles(sim: Simulation) -> None:
     """At the end of a full rest on the affinity rules, each awake affinity with new play types offers 3 of
     their Common skills, once ever (MP.S3, D-180), and once more of those that came later (MP2.S12, D-198);
-    then its paths offer theirs (`_path_offers`). With none left to learn it makes no offer."""
+    then its paths offer theirs (`_path_offers`). With none left to learn it makes no offer. A character
+    who began with one skill for each affinity gets the paths' offers alone (D-214)."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
-    if state.one_start:  # Lessons in towns took the place of rest offers (D-214).
-        # An affinity that woke later still brings its one pick.
+    if state.one_start:  # One pick for each affinity, also one that woke later; towns teach the rest (D-214).
         for name in sorted(a for a in state.affinities if first_offer_key(a) not in state.style_offered):
             offer_taught_skill(sim, name)
             sim.emit("style_offered", {"affinity": first_offer_key(name)})
-        return
+    else:
+        _style_offers(sim)
+    for key, row in _path_offers(state, data):
+        on_offer = {s for offer in state.skill_offers for s in offer}
+        if not on_offer & set(_left(state, data, row)):  # Else ask at the next rest, once that is answered.
+            _offer_row(sim, key, row)
+
+
+def _style_offers(sim: Simulation) -> None:
+    """The two offers of play type skills, for a character from before D-214."""
+    state, data = sim.state, sim.rules.data
     styles = data.affinity_rules.style_offer
     for name in sorted(styles):
         if name in state.affinities and name not in state.style_offered:
@@ -197,10 +207,6 @@ def offer_styles(sim: Simulation) -> None:
         waiting = {s for offer in state.skill_offers for s in offer}
         if second_offer_key(name) not in state.style_offered and not waiting & set(styles.get(name, ())):
             _offer_row(sim, second_offer_key(name), more[name])
-    for key, row in _path_offers(state, data):
-        on_offer = {s for offer in state.skill_offers for s in offer}
-        if not on_offer & set(_left(state, data, row)):  # Else ask at the next rest, once that is answered.
-            _offer_row(sim, key, row)
 
 
 def offer_joined(sim: Simulation) -> None:

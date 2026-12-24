@@ -82,7 +82,7 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .classlist .cls:first-child { border-top: 0; padding-top: 0; }
 .classlist .cls.current { border: 1px solid var(--brass); border-radius: 8px; padding: 8px 10px; background: var(--brass-soft); }
 .classlist .cname { font: 700 1rem var(--display); letter-spacing: .03em; }
-.pick[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
+.pick[aria-pressed="true"], .pick.on { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
 .due .confirm { padding: 10px 16px; justify-self: start; }
 /* D-213: a flex column, not a grid, so the folded rolls stay in view under the header while the picks scroll. */
 .due.rolled { display: flex; flex-direction: column; }
@@ -101,6 +101,37 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .rolls summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
 .rolls[open] summary::after { content: "Hide"; }
 .rolls .rbody { display: grid; gap: 8px; padding: 0 12px 12px; max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; }
+
+/* D-211: a card of rules text (`about`). A game word in it is a button that opens its meaning in `#word`. */
+.about { display: grid; gap: 8px; margin-top: 4px; font: 1rem/1.5 var(--prose); text-align: left; }
+.about .lead { font-weight: 600; }
+.about ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; }
+.about .arolls, .about .afacts { display: grid; grid-template-columns: 7.2em 1fr; gap: 5px 10px; }
+.about .arolls { border-left: 2px solid var(--line); padding-left: 10px; }
+.about .arolls > :nth-child(odd) { font-weight: 600; }
+.about .afacts { border-top: 1px solid var(--line); padding-top: 8px; }
+.about .afacts > :nth-child(odd) { color: var(--muted); }
+.kw { position: relative; font: inherit; color: var(--brass); background: none; border: 0; border-bottom: 1px dashed var(--brass); border-radius: 0; padding: 0 1px; margin: 0; cursor: pointer; }
+.kw::after { content: ""; position: absolute; inset: -8px -5px; } /* A bigger target than the letters. */
+div.pick { cursor: pointer; gap: 6px; }
+.pick .pfoot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.choose, .unfold { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font: 600 .95rem var(--prose); cursor: pointer; }
+.choose { border-color: var(--brass); color: var(--brass); }
+.pick.on .choose { background: var(--brass); color: var(--page); }
+.cardrow > summary { min-height: 44px; cursor: pointer; align-content: center; list-style: none; }
+.cardrow > summary::-webkit-details-marker { display: none; }
+.cardrow > .about { padding: 2px 0 10px; }
+.stat.more { grid-template-columns: 6.5em 1fr 2.5em 1em; }
+.stat.more::after { content: "▾"; color: var(--brass); text-align: right; }
+.cardrow[open] > .stat.more::after, .cardrow[open] > .rrow .rtop::after { content: "▴"; }
+.rrow.more .rtop::after { content: "▾"; color: var(--brass); }
+.rrow.more .rname { flex: 1; }
+#word { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(680px, 100%); max-width: none; max-height: 75vh; overflow-y: auto; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)); font: 1.05rem/1.5 var(--prose); }
+#word h3 { margin: 0 0 8px; font: 700 1.2rem var(--display); }
+#word p { margin: 0 0 16px; }
+#word ul { margin: 0 0 16px; padding-left: 1.15em; display: grid; gap: 6px; }
+#word .wfoot { display: flex; gap: 8px; }
+#word .wfoot button { min-height: 44px; flex: 1; }
 
 .choices { display: grid; gap: 8px; }
 .choice { display: grid; grid-template-columns: 1fr auto; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--page); overflow: hidden; }
@@ -125,11 +156,11 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .sent .swait { font: .78rem/1.45 var(--mono); color: var(--muted); }
 .choice.chosen { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
 .choice.chosen .label::before { content: "✓ "; color: var(--brass); font-weight: 700; }
-.locked .choice:not(.chosen), .due.locked .pick:not([aria-pressed="true"]), .due.locked .left, .due.locked .reset { display: none; }
+.locked .choice:not(.chosen), .due.locked .pick:not(.on), .due.locked .unfold, .due.locked .left, .due.locked .reset { display: none; }
 .due.locked .pick { cursor: default; }
 .preview.locked button:not(.chosen) { display: none; }
 .preview button.chosen:disabled { opacity: 1; }
-.choice.chosen button:disabled, .due.locked .pick:disabled, .due.locked .confirm:disabled { opacity: 1; }
+.choice.chosen button:disabled, .due.locked .pick:disabled, .due.locked .choose:disabled, .due.locked .confirm:disabled { opacity: 1; }
 .choice.oath { border-color: var(--brass); }
 .detail { grid-column: 1 / -1; font: .78rem/1.45 var(--mono); color: var(--muted); border-top: 1px dashed var(--line); padding: 8px 12px; white-space: pre-line; }
 .preview { border: 1px solid var(--brass); background: var(--brass-soft); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
@@ -498,6 +529,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   </div>
 </main>
+<dialog id="word" aria-labelledby="wordTitle"></dialog>
 
 <script>
 (() => {
@@ -675,21 +707,43 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (many && picks[g.kind].length > g.count) picks[g.kind] = [];
       const chosen = many ? picks[g.kind] : null;
       due.append(el("h2", null, g.title));
-      const box = el("div", "picks" + (g.options.some((o) => o.blurb) ? " wide" : ""));
+      const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
+      // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
+      const long = !many && g.options.length > 5;
       g.options.forEach((o) => {
-        const b = el("button", "pick"); b.type = "button";
-        const n = many ? chosen.filter((id) => id === o.id).length : 0;
-        b.setAttribute("aria-pressed", String(many ? n > 0 : picks[g.kind] === o.id));
+        const n = many ? chosen.filter((id) => id === o.id).length : 0, on = many ? n > 0 : picks[g.kind] === o.id;
+        const key = `${g.kind}:${o.id}`, folded = o.about && (many ? !cardsOpen.has(key) : long && !on);
+        // A card holds buttons of its own, so its box can't be one: it gets a Choose button instead.
+        const boxed = !!o.about && (many || !folded);
+        const b = el(boxed ? "div" : "button", "pick" + (on ? " on" : ""));
+        const pick = boxed ? el("button", "choose", many ? "Add a point" : on ? "Chosen ✓" : "Choose") : b;
+        pick.type = "button"; pick.dataset.pick = key; pick.setAttribute("aria-pressed", String(on));
+        if (boxed) pick.setAttribute("aria-label", many ? `Add a point to ${o.name}` : `Choose ${o.name}`);
         const name = el("span", "pname", o.name);
         if (n) name.append(el("span", "pcount", `  +${n}`));
         b.append(name);
         if (o.detail) b.append(el("span", "pdetail", o.detail));
-        if (o.blurb) b.append(el("span", "pblurb", o.blurb));
-        if (o.trait) b.append(el("span", "ptrait", o.trait));
-        b.addEventListener("click", () => {
+        if (o.about) b.append(folded ? el("span", "pblurb", o.about.lead) : about(o.about));
+        else {
+          if (o.blurb) b.append(el("span", "pblurb", o.blurb));
+          if (o.trait) b.append(el("span", "ptrait", o.trait));
+        }
+        if (boxed) {
+          const foot = el("div", "pfoot"); foot.append(pick);
+          if (many) {
+            const more = el("button", "unfold", folded ? "What it does" : "Show less"); more.type = "button"; more.setAttribute("aria-expanded", String(!folded));
+            more.setAttribute("aria-label", `${folded ? "What it does" : "Show less"}: ${o.name}`); more.dataset.pick = key + ":more";
+            more.addEventListener("click", (e) => { e.stopPropagation(); if (folded) cardsOpen.add(key); else cardsOpen.delete(key); redrawAt(more); });
+            foot.append(more);
+          }
+          b.append(foot);
+          b.addEventListener("click", (e) => { if (e.target !== pick && !String(getSelection())) pick.click(); });
+        }
+        pick.addEventListener("click", (e) => {
+          e.stopPropagation();
           if (!many) picks[g.kind] = o.id;
           else if (chosen.length < g.count) chosen.push(o.id);
-          render();
+          redrawAt(pick);
         });
         box.append(b);
       });
@@ -789,10 +843,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       return row;
     });
     const stats = r.stats.map((x) => {
-      const row = el("div", "rrow"), top = el("div", "rtop");
+      const row = el("div", "rrow more"), top = el("div", "rtop");
       top.append(el("span", "rname", x.name), el("span", "rnum", String(x.value)));
-      row.append(top, el("div", "rsub", x.does));
-      return row;
+      row.append(top, el("div", "rsub", x.about.lead));
+      return cardRow(`roll:${x.name}`, row, x.about, false);
     });
     return [
       ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
@@ -822,6 +876,80 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   // The engine's tag (CINDER_SHOT, RESOLVE, WOVEN) in plain words; display only (GAME-02).
   function tagWords(tag) { return tag.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "); }
+
+  // D-211: the card of rules text. The engine writes it (`ui/cli/cards.py`); a word marked [[id|words]] is a
+  // button that opens its meaning from `screen.words`. The page adds no rule and no number (GAME-02).
+  const LINK = /\[\[([a-z0-9_]+)\|([^\[\]|]+)\]\]/g;
+  function rich(tag, cls, text) {
+    const box = el(tag, cls); let at = 0;
+    for (const m of text.matchAll(LINK)) {
+      box.append(text.slice(at, m.index)); at = m.index + m[0].length;
+      const b = el("button", "kw", m[2]); b.type = "button"; b.dataset.word = m[1]; b.setAttribute("aria-haspopup", "dialog");
+      b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openWord(m[1], b); });
+      box.append(b);
+    }
+    box.append(text.slice(at));
+    return box;
+  }
+  function about(a, lead = true) {
+    const box = el("div", "about");
+    if (lead && a.lead) box.append(el("div", "lead", a.lead));
+    if (a.does.length) { const ul = el("ul"); a.does.forEach((t) => ul.append(rich("li", null, t))); box.append(ul); }
+    const rows = (cls, list) => { const d = el("div", cls); list.forEach(([k, v]) => d.append(el("div", null, k), rich("div", null, v))); return d; };
+    if (a.rolls) box.append(rich("div", null, a.rolls.say), rows("arolls", a.rolls.rows));
+    if (a.facts) box.append(rows("afacts", a.facts));
+    return box;
+  }
+  // A row that opens its card on a tap, as the stats do. `kept` remembers which are open between redraws.
+  const cardsOpen = new Set();
+  function cardRow(key, row, a, lead = true) {
+    const box = el("details", "cardrow"), sum = el("summary", row.className); sum.append(...row.childNodes);
+    box.open = cardsOpen.has(key);
+    box.addEventListener("toggle", () => { if (box.open) cardsOpen.add(key); else cardsOpen.delete(key); });
+    box.append(sum, about(a, lead));
+    return box;
+  }
+  const wordBox = $("word"); let wordFrom = null, wordTrail = [];
+  function drawWord() {
+    const w = ((screen && screen.words) || {})[wordTrail.at(-1)];
+    if (!w) { wordBox.close(); return; }
+    const foot = el("div", "wfoot"), shut = el("button", "primary", "Close"), title = el("h3", null, w.title);
+    shut.type = "button"; shut.addEventListener("click", () => wordBox.close());
+    if (wordTrail.length > 1) {
+      const back = el("button", "unfold", "Back"); back.type = "button";
+      back.addEventListener("click", () => { wordTrail.pop(); drawWord(); });
+      foot.append(back);
+    }
+    foot.append(shut); title.id = "wordTitle";
+    let body;
+    if (w.lines.length === 1) body = rich("p", null, w.lines[0]);
+    else { body = el("ul"); w.lines.forEach((t) => body.append(rich("li", null, t))); }
+    wordBox.replaceChildren(title, body, foot);
+    shut.focus();
+  }
+  function openWord(id, from) {
+    if (!((screen && screen.words) || {})[id]) return;
+    if (wordBox.open) { if (wordTrail.at(-1) !== id) wordTrail.push(id); }
+    else { wordFrom = from; wordTrail = [id]; wordBox.showModal(); }
+    drawWord();
+  }
+  wordBox.addEventListener("click", (e) => { if (e.target === wordBox) { const r = wordBox.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) wordBox.close(); } });
+  // A redraw may have replaced the word it was opened from: focus its new button then.
+  wordBox.addEventListener("close", () => {
+    const back = wordFrom && (wordFrom.isConnected ? wordFrom : document.querySelector(`.kw[data-word="${wordFrom.dataset.word}"]`));
+    if (back) back.focus({ preventScroll: true });
+    wordFrom = null;
+  });
+
+  // Draw again after a tap on a pick: what was tapped keeps its place on the screen and the focus.
+  function redrawAt(tapped) {
+    const key = tapped.dataset.pick, top = tapped.closest(".pick").getBoundingClientRect().top;
+    render();
+    const now = [...document.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === key);
+    if (!now) return;
+    now.focus({ preventScroll: true });
+    window.scrollBy(0, now.closest(".pick").getBoundingClientRect().top - top);
+  }
 
   function choiceRow(o, message) {
     const row = el("div", "choice" + (o.oath ? " oath" : ""));
@@ -1063,7 +1191,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
     const sub = t.beast ? `It goes by “${t.kind}” until you name it; play on meanwhile.` : t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
     box.append(el("h2", null, t.beast ? "Name your beast" : t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
-    if (t.rule) box.append(el("div", "talentrule", t.rule));
+    if (t.rule && !t.about) box.append(el("div", "talentrule", t.rule)); // Its card is right above.
     const row = el("form", "namerow"); row.autocomplete = "off";
     const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : "Your Talent's name");
     const go = el("button", "primary", t.optional ? "Rename" : "Name it"); go.type = "submit"; go.classList.add("go");
@@ -1262,7 +1390,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     ["choices", "offer", "clash"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
     const choosing = on && sentMsg.startsWith("Pantheon choose:") && !$("due").hidden;
     $("due").classList.toggle("locked", choosing);
-    $("due").querySelectorAll("button").forEach((b) => { if (choosing) b.disabled = true; });
+    $("due").querySelectorAll("button:not(.kw)").forEach((b) => { if (choosing) b.disabled = true; });
     const confirm = $("due").querySelector(".confirm");
     if (confirm && choosing) confirm.textContent = "Sent ✓";
     // A pressed Go or Back off shows "Sent ✓" and the other button goes (D-082 (9)).
@@ -1513,7 +1641,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     words(s.stats).forEach(([k, v]) => {
       const r = el("div", "stat"); const t = el("div", "track"), f = el("div", "fill");
       f.style.width = (100 * v) / top + "%"; t.append(f);
-      r.append(el("span", null, k[0].toUpperCase() + k.slice(1)), t, el("span", null, String(v))); stats.append(r);
+      r.append(el("span", null, k[0].toUpperCase() + k.slice(1)), t, el("span", null, String(v)));
+      const a = (s.stat_cards || {})[k];
+      if (a) r.classList.add("more");
+      stats.append(a ? cardRow(`stat:${k}`, r, a.about) : r);
     });
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Injuries: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", "Ranks from the Ledger. Spells are skills tied to an affinity.");
@@ -1550,14 +1681,17 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
     if (talent) talent.classList.add("talent");
     if (talent) {
-      talent.append(el("div", "talentrule", s.talent.rule));
-      if (s.talent.next) talent.append(el("div", "sub", s.talent.next));
+      if (s.talent.about) talent.append(about(s.talent.about)); else talent.append(el("div", "talentrule", s.talent.rule));
+      if (s.talent.now) talent.append(el("div", "sub", s.talent.now));
+      if (s.talent.next && !s.talent.about) talent.append(el("div", "sub", s.talent.next));
     }
     const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
     // Spells cast outside a fight that still wait or still hold (MP.S3).
     const lasting = (s.lasting || []).length ? card("Spells still with you", "", "They end at a full rest or on a new day.") : null;
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
-    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), aff, weaves, titles].filter(Boolean));
+    const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
+    if (job) job.append(about(s.profession_card.about));
+    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),

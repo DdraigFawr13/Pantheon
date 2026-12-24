@@ -3,7 +3,7 @@
 - **Status:** Accepted, all of it (owner, 2026-12-24: "Go with all you come up with as recommended and work on building it all through the next 8 hours"; D-216). The owner may still take out any swap on the page; each can be put back on its own.
 - **Asked** (owner, 2026-12-24): "Like each spell could be roughly mapped to rarity and one of our attributes or a required combination of attributes", "make sure to adapt everything to be our own", then "skills and talents and all that jazz [...] Try not to have too much overlap either so replace or update current ones when you come across one with heavy overlap". And: "I really just want to play with interesting characters and maybe even have multiple strong affinities".
 - **Reading (Assumed):** "attributes" are our affinities first, then a stat where no affinity fits; "ai classes" is "all classes".
-- **Sources and rights:** `docs/research/2026-12-24-pathfinder-map.md`.
+- **Page to browse and veto:** https://claude.ai/artifact/48pgXBMTXMyYWDjJJYfBUK. **Sources and rights:** `docs/research/2026-12-24-pathfinder-map.md`.
 
 ## Problem
 
@@ -84,7 +84,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 |---|---|
 | `effects` | Rows as in `effects.yaml`. The id begins with `own_mf7_`. |
 | `skills` | Rows as in `skills.yaml`. New ones are `affinity_only: true`. |
-| `talents` | Rows as in `talents.yaml`. |
+| `talents` | Rows as in `talents.yaml`. A new kind also needs its card's writer (`ui/cli/talent_cards.py`). |
 | `conditions`, `counts`, `grounds` | Rows as in the tables of the same name. |
 | `martial_affinities` | A weapon skill's id and the affinities it suits. |
 | `purposes` | A purpose's id and the skills that serve it outside a fight (`uses.yaml`). |
