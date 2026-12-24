@@ -279,6 +279,7 @@ def test_d056_ward_wall_mend_sense_bind_sense_gives_a_lasting_bonus_on_that_foe(
         "skill": "quiet_word",
         "size": "common",
         "foe": "f1",
+        "name": sim.state.fight.foes[0].name,
         "sense_bonus": 5,
     }
     after = (

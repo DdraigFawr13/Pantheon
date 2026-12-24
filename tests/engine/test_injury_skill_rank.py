@@ -90,7 +90,7 @@ def test_d009_skill_rank_injury_shows_on_the_sheet_and_ledger(
     monkeypatch: pytest.MonkeyPatch, force: Any
 ) -> None:
     sim, _ = _overspent_bolt(monkeypatch, force, 2)
-    assert injury_text(sim.state.injuries[0]) == "spark_bolt -1 rank"
+    assert injury_text(sim.state.injuries[0], {}) == "spark_bolt -1 rank"
     assert any("Injury:" in line and "spark_bolt -1 rank" in line for line in ledger_lines(sim.events))
 
 

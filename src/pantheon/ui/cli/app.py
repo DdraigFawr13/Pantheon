@@ -332,11 +332,17 @@ def status_line(state: GameState) -> str:
     return f"[dim]{format_date(date_of(state.day))} · {state.name} · {progress} · {health}[/dim]"
 
 
-def injury_text(injury: Injury | dict[str, Any]) -> str:
-    """An Injury or an `injury_gained` payload as the sheet shows it: "agility -10" or "bolt -1 rank"."""
+def skill_names(state: GameState, data: GameData) -> dict[str, str]:
+    """Every skill's name by its id, the ones invented in play too."""
+    return {s.id: s.name for s in (*state.invented.values(), *data.skills)}
+
+
+def injury_text(injury: Injury | dict[str, Any], skills: dict[str, str]) -> str:
+    """An Injury or an `injury_gained` payload as the sheet shows it: "agility -10" or "Bolt -1 rank".
+    `skills` maps ids to names."""
     got = injury if isinstance(injury, dict) else injury.model_dump()
     if got.get("skill"):
-        return f"{got['skill']} -{got['amount']} rank"
+        return f"{skills.get(got['skill'], got['skill'])} -{got['amount']} rank"
     return f"{got['stat']} -{got['amount']}"
 
 
@@ -440,7 +446,10 @@ def sheet(state: GameState, world: World) -> Panel:
     if state.titles:
         lines.append("Titles: " + escape("; ".join(titles.label(world.data, t) for t in state.titles)))
     if state.injuries:
-        lines.append("Injuries: " + escape(", ".join(injury_text(i) for i in state.injuries)))
+        lines.append(
+            "Injuries: "
+            + escape(", ".join(injury_text(i, skill_names(state, world.data)) for i in state.injuries))
+        )
     if state.strains or state.exhausted:
         strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
         strain += ["exhausted"] if state.exhausted else []
@@ -675,7 +684,8 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
 
 def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
     """A skill's form at work (magic S1), when no other Ledger line already shows it."""
-    name = skills.get(p["skill"], p["skill"].replace("_", " "))
+    skill = p.get("skill", "")  # A Talent's added form (D-079) has none.
+    name = "Your Talent" if p.get("rider") else skills.get(skill, skill.replace("_", " "))
     extra = len(p.get("extra", []))
     match p["form"]:
         case "bolt" if extra:
@@ -684,7 +694,8 @@ def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
             stands = f"; it stands {p['standing']}% next exchange" if p.get("standing") else ""
             return f"{name} blocks {p['block_percent']}%{stands}"
         case "sense":
-            return f"{name}: +{p['sense_bonus']} against {p['foe']} this fight"
+            foe = p.get("name", "the foe")  # Events before 2026.12.112 hold only its id.
+            return f"{name}: +{p['sense_bonus']} against {foe} this fight"
     return None  # Mend, Bind and Strike show as their heal, condition and hit lines.
 
 
@@ -805,7 +816,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
             case "effect_applied":
                 sign = "-" if p["kind"] == "damage" else "+"
-                lines.append(f"{sign}{p['amount']} HP ({p['reason']})")
+                for_skill = p.get("source") in ("blood_price", "surge", "overdrive")  # The reason is its id.
+                lines.append(f"{sign}{p['amount']} HP ({skill(p['reason']) if for_skill else p['reason']})")
             case "downed":
                 lines.append("[red bold]Downed[/red bold]")
             case "standing_changed":
@@ -1024,7 +1036,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "title_earned":
                 lines.append(f"[bold]Title:[/bold] {escape(titles.label(data, payload['title']))}")
             case "injury_gained":
-                lines.append(f"[red bold]Injury:[/red bold] {injury_text(p)} ({p['reason']})")
+                reason = p["reason"]
+                if reason.startswith("overspending "):  # The rest is a skill's id.
+                    reason = f"overspending {skill(reason.removeprefix('overspending '))}"
+                lines.append(f"[red bold]Injury:[/red bold] {injury_text(p, skills)} ({reason})")
             case "xp_lost":
                 lines.append(f"-{p['amount']} XP ({p['reason']})")
             case "trial_resolved":
@@ -1565,13 +1580,14 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
     else:
         check = action.check
         stat = str(check["stat"])
-        skill = f" + {check['skill']}" if check.get("skill") else ""
+        assert world.data is not None
+        names = skill_names(state, world.data)
+        skill = f" + {names.get(check['skill'], check['skill'])}" if check.get("skill") else ""
         odds = odds_text(state, world, action).strip()
         lines.append(
             f"{stat.capitalize()} {state.stats[stat]}{skill} · {check['difficulty']} · "
             f"challenge Tier {check['challenge_tier']} · {odds}"
         )
-        assert world.data is not None
         lines += [escape(line) for line in reason_lines(state, world.data, check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")

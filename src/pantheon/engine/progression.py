@@ -228,8 +228,10 @@ def _offer_row(sim: Simulation, key: str, row: Sequence[str]) -> None:
 def _path_offers(state: GameState, data: GameData) -> list[tuple[str, list[str]]]:
     """The offers that the paths owe now, by the key that marks each (MP3, D-199). An affinity makes two, each
     once ever: first the Common skills of every open path, then, once its other path has opened and is not
-    started, that one's."""
+    started, that one's. A skill that needs another first could be in neither, so it has one of its own once
+    that other is known (D-202)."""
     begun, found = {t.id for t in own_paths.started(state, data)}, []
+    needs = {s.id: s.needs for s in data.skills if s.needs is not None}
     for name in sorted({t.affinity for t in data.own_things} & set(state.affinities)):
         pair = sorted((t for t in data.own_things if t.affinity == name), key=lambda t: t.order)
         up = [t for t in pair if own_paths.is_open(state, data, t)]
@@ -244,6 +246,8 @@ def _path_offers(state: GameState, data: GameData) -> list[tuple[str, list[str]]
             and own_offer_key(pair[1]) not in state.style_offered
         ):
             found.append((own_offer_key(pair[1]), list(fresh[0].offer)))
+        late = [s for t in up for s in t.offer if needs.get(s) in state.skills and s not in state.skills]
+        found += [(f"own:{s}", [s]) for s in late if f"own:{s}" not in state.style_offered]
     return found
 
 

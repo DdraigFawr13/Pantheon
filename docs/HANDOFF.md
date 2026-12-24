@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-23. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-24. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 M1.7 (D-041) and the 25-class roster (D-042) merged as PR #18. M1a to M1c are merged. PR #20 (master v4.11.0, D-043, two audits) and PR #21 (every audit finding fixed or recorded; the play guard denies by default, D-044) are merged. Still open from the audit: canon gaps G-28 to G-32 (the owner answers them); MEM-01 to MEM-04 have no tests until M3.
@@ -11,9 +11,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **Bug hunt on the new skills merged** (D-202, rules 2026.12.112, `docs/playtests/2026-12-24-new-skills-bug-hunt.md`): four Talents broke the page, Watchful Step did nothing, five path skills were never offered at a rest, and some lines showed ids. All fixed. Left: the play threads update to `main`; the Table page file, the narrator prompt and the play skill did not change.
 - 2026-12-23 **MP2 and MP3 closed** (rounds `milestone-close-mp2-1` and `milestone-close-mp3-1`): neither was tedious; both audits at phase end; no notes. So the changed numbers and limits listed in the rounds stand (D-198 and D-199, "closed"). Strength waits for the owner's play (`docs/playtests/ask-after-play.md`).
 - 2026-12-23 **MP3.S13 nine Talents that bend the rules merged** (D-199 "Built, MP3.S13"): Head Start, Free Combination, Learn from Misses, Empty Reserves, Repeat Combination, Shared Power, Heal Instead, Spend Early, Carry Over. None wins too much; Free Combination and Heal Instead add next to nothing in simulated fights, for the owner after play. A new character is offered one or more of them about 1 time in 5. Rules 2026.12.110. Left: the play threads update to `main` and reread the play skill (`session early`, Heal Instead, Repeat Combination); the Table page file and the narrator prompt did not change.
-- 2026-12-23 **MP2.S12 The changing ground merged; MP2 is complete** (D-198 "Built, MP2.S12", PR #232): the ground of a fight can be icy, wet, dark, overgrown or broken, with 12 skills for Frost, Water, Stone, Growth, Shadow and Wind, and a second offer of the Part B skills at a full rest for 18 affinities. Thin: Rain-caller (Water). Rules 2026.12.109. Left: the table and play threads update to `main`; the Table page file, the narrator prompt and the play skill did not change.
 
 ## Next
 

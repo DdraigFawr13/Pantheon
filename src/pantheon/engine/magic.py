@@ -393,8 +393,10 @@ def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) 
         return block
     sense = min(size["sense_bonus"] + step, _CAPS["sense_bonus"])
     foe = next((f for f in state.fight.standing if f.id == target), None)
+    if foe is None:  # A Move is aimed at nobody: the first in reach that is not read yet (D-202).
+        foe = next((f for f in state.fight.reachable if f.sense_bonus < sense), None)
     if foe is not None:
-        sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": sense})
+        sim.emit("form_applied", {**applied, "foe": foe.id, "name": foe.name, "sense_bonus": sense})
     return block
 
 
