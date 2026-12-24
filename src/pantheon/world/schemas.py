@@ -371,6 +371,15 @@ class GroundSkills(_Strict):
     bonus: int
 
 
+class WeatherRow(_Strict):
+    """A weather that Choose the Weather can set over a region (D-208)."""
+
+    name: str  # "Hard rain".
+    says: str  # What it does, for the player.
+    ground: str | None = None  # What a fight under the sky starts on; none: plain ground.
+    roads_closed: bool = False
+
+
 class GroundRow(_Strict):
     """What the ground does in a fight (MP2.S12, D-198). Everything but the words may be left out."""
 
@@ -714,6 +723,56 @@ class Talents(_Strict):
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
     featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
     legend_one_in: int = Field(default=20, ge=1)  # An ordinary first offer holds a Legendary (D-206 (2)).
+
+
+class RareSkill(_Strict):
+    """An Epic or Legendary ability found in play, with a rule of its own (MF4, D-208)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    rarity: Literal["epic", "legendary"]
+    affinities: tuple[str, ...] = ()  # One of them at the gate; none named means any awake one.
+    text: str
+    limit: str  # How often, as the player reads it.
+    per_fight: int | None = Field(default=None, ge=1)
+    per_rest: int | None = Field(default=None, ge=1)
+    every_days: int | None = Field(default=None, ge=1)
+    where: Literal["fight", "outside", "both"]
+    takes: Literal["free", "move"]  # In a fight: on top of a move, or the whole of it.
+    params: dict[str, int | str] = Field(default_factory=dict)
+    live: bool = False  # Off until it is built and measured.
+
+
+class RareGates(_Strict):
+    epic: int
+    legendary: int
+
+    def of(self, rarity: str) -> int:
+        return self.epic if rarity == "epic" else self.legendary
+
+
+class RareSlots(_Strict):
+    epic_per_tier: int = Field(ge=1)
+    legendary: int = Field(ge=1)
+
+
+class RareOdds(_Strict):
+    epic: int = Field(ge=0, le=100)
+    legendary: int = Field(ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _within_a_hundred(self) -> RareOdds:
+        if self.epic + self.legendary > 100:
+            raise ValueError("the odds of a find must not pass 100")
+        return self
+
+
+class RareSkills(_Strict):
+    gates: RareGates
+    slots: RareSlots
+    offer: int = Field(ge=1)
+    finds: dict[Literal["elite", "core", "small_core"], RareOdds]
+    skills: tuple[RareSkill, ...]
 
 
 class DiscoveryNeeds(_Strict):
@@ -1930,10 +1989,12 @@ class GameData(_Strict):
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
     own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
     grounds: dict[str, GroundRow] = Field(default_factory=dict)  # MP2.S12.
+    weathers: dict[str, WeatherRow] = Field(default_factory=dict)  # D-208.
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
     talents: Talents | None = None
+    rare_skills: RareSkills | None = None  # MF4; None in canon without them: none can be found.
     discoveries: tuple[Discovery, ...] = ()
     branches: tuple[Branch, ...] = ()
     items: tuple[Item, ...] = ()

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from functools import partial
 
-from pantheon.engine import affinity, own_paths, talents
+from pantheon.engine import affinity, own_paths, rare, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -257,6 +257,7 @@ def rested(sim: Simulation) -> dict[str, str]:
     character with more. Returns what its result tells the narrator."""
     offer_styles(sim)
     offer_joined(sim)
+    rare.rested(sim)
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state) or len(mine := own_paths.started(state, data)) <= own_paths.CARRIED:
         return {}

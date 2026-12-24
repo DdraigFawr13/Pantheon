@@ -31,6 +31,9 @@ from pantheon.engine import (
     legend_rolls,
     own,
     past,
+    rare,
+    rare_field,
+    rare_foes,
     talents,
     titles,
     vows,
@@ -137,6 +140,7 @@ _HELP = (
     "/retire (end this story while you live) · "
     "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
+    "/ready <ability> (after a full rest, a rarer ability to have ready) · "
     "/swear-off <thing or break> (a Swear It Off Talent) · "
     "/take-back (a Take It Back Talent, to undo the turn you just took) · "
     "/beast name <name>, trick <id>, wait or call · "
@@ -1193,6 +1197,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
             case "talent_marked" if p.get("tag"):
                 lines.append(escape(p["tag"]))
+            case "spell_tied" | "wish_made" | "world_marked" if p.get("tag"):
+                lines.append(f"[bold]{escape(p['tag'])}[/bold]")  # A rarer ability (D-208).
             case "skill_forgotten":
                 lines.append(
                     f"[bold]{escape(p['name'])}:[/bold] {escape(p['skill_name'])} is forgotten for good; "
@@ -1284,6 +1290,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
                 )
+            case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
+                lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "foe_settled" if p["left"]:
                 lines.append(f"{p['name']} wavers ({p['left']} to go)")
             case "foe_settled":
@@ -1320,6 +1328,28 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(escape(p["tag"]))
             case "own_changed" if not p.get("tag"):
                 pass  # A path's own note, with nothing for the player.
+            case "rare_offered":
+                lines.append("[bold]A rarer ability[/bold] is within reach: choose one, or none")
+            case "rare_declined":
+                lines.append("Rarer ability declined")
+            case "rare_learned":
+                ready = "ready" if p["ready"] else "known, not ready"
+                lines.append(
+                    f"[bold]{p['rarity'].capitalize()} ability:[/bold] {escape(p['name'])} ({ready})"
+                )
+            case "rare_swap_opened" if p["spare"]:
+                lines.append(
+                    "You may change which rarer abilities are ready, until the next fight or the next day"
+                )
+            case "rare_readied":
+                out = f", in place of {escape(p['out_name'])}" if "out_name" in p else ""
+                lines.append(f"[bold]Ready:[/bold] {escape(p['name'])}{out}")
+            case "rare_used":
+                lines.append(f"[bold]{escape(p['name'])}[/bold] used")
+            case "rare_noted" | "rare_marked" if p.get("tag"):
+                lines.append(escape(p["tag"]))
+            case "rare_swap_opened" | "rare_noted" | "rare_marked":
+                pass
             case "own_swap_opened":
                 lines.append("You may choose which 2 paths to carry, until the next fight or the next day")
             case "own_carried":
@@ -1566,6 +1596,13 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         legend_rolls.choose_lesson(
             sim, _pick(ask, console, legend_rolls.LESSON_TITLE, [*options, (DECLINE, "Learn none")])
         )
+    if sim.state.rare_offer:
+        options = [
+            (r.id, f"{r.name} ({r.rarity.capitalize()}): {r.text} Limit: {r.limit}.")
+            for i in sim.state.rare_offer
+            if (r := rare.row(data, i)) is not None
+        ]
+        rare.choose(sim, _pick(ask, console, rare.TITLE, [*options, (rare.DECLINE, "Learn none")]))
     if sim.state.branch_offers:
         branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
         picks = [(b.id, f"{b.name}: {branch_rule(b, data)}") for b in branch_list]
@@ -1600,7 +1637,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
-    if on_you := own.chips(state, world.data):
+    data = world.data
+    if on_you := own.chips(state, data) + rare_foes.chips(state) + rare_field.chips(state, data):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:
@@ -2252,6 +2290,8 @@ class Game:
                 self._foresee(rest.strip())
             case "/early":
                 self._early(spend_early)
+            case "/ready":
+                self._early(partial(rare.make_ready, wanted=rest))
             case "/luck":
                 self._early(legend_rolls.call_luck)
             case "/swear-off":

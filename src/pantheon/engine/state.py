@@ -162,6 +162,7 @@ class Npc(BaseModel):
     cannot_stand: str = ""
     story: OwnStory | None = None
     region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
+    dreamt_on: int | None = None  # The day the character walked as them, a dream to them (D-208).
     written: str = ""  # The id of the written person they are (MF.S6d).
 
     @property
@@ -322,6 +323,8 @@ class Injury(BaseModel):
 AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
+WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
+WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
 
 
 class Foe(BaseModel):
@@ -342,6 +345,7 @@ class Foe(BaseModel):
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
+    swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
 
     @property
@@ -353,6 +357,11 @@ class Foe(BaseModel):
     def far(self) -> bool:
         """Too far off to strike or be struck (MP3): a path of Space puts it there and brings it back."""
         return self.own.get(FAR, 0) > 0
+
+    @property
+    def walled(self) -> bool:
+        """Behind the wall that split the fight (D-208): it neither strikes nor can be reached."""
+        return self.own.get(WALLED, 0) > 0
 
     @property
     def foiled(self) -> bool:
@@ -610,6 +619,8 @@ class Fight(BaseModel):
     first_act: str = ""  # What the first of two moves was, for an affinity's own thing (MP3, `own.act_of`).
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
     talent_marks: dict[str, int] = Field(default_factory=dict)  # `engine/legend_fights.py` (D-207).
+    rare: dict[str, int] = Field(default_factory=dict)  # What rarer abilities keep in it (`engine/rare.py`).
+    rare_used: dict[str, int] = Field(default_factory=dict)  # Their uses in this fight.
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
@@ -630,9 +641,11 @@ class Fight(BaseModel):
 
     @property
     def reachable(self) -> list[Foe]:
-        """The standing foes something can be done to: not one that is out of the world (MP2.S9) or far
-        off (MP3)."""
-        return [f for f in self.standing if not f.away and not f.far]
+        """The standing foes something can be done to: not one that is out of the world (MP2.S9), far off
+        (MP3) or behind a wall, and none while up is down (D-208)."""
+        if self.rare.get("fall_upward"):
+            return []
+        return [f for f in self.standing if not f.away and not f.far and not f.walled]
 
 
 class FightDeeds(BaseModel):
@@ -745,6 +758,26 @@ class Lasting(BaseModel):
     skill: str
     target: str
     day: int
+
+
+class TiedSpell(BaseModel):
+    """A skill a Spell Trigger holds until its event comes (D-208, `engine/rare_field.py`)."""
+
+    skill: str
+    event: str  # hurt, last_hit or story.
+    words: str  # The event as the player reads it.
+
+
+class WorldMark(BaseModel):
+    """What a rarer ability left on the world (D-208, `engine/rare_field.py`)."""
+
+    kind: str  # weather, wreck or giant.
+    region: str
+    place: str = ""  # A wreck's place.
+    words: str
+    row: str = ""  # A weather's row in `weathers.yaml`.
+    day: int
+    until: int | None = None  # The day it is over; None for good.
 
 
 LASTING_PURPOSES = ("speak", "scout", "endure", "pass")  # The purposes that leave one.
@@ -891,6 +924,13 @@ class GameState(BaseModel):
     own_swap: bool = False  # A full rest has just ended and they may choose again.
     own_kept: str | None = None  # The path a Carry Over Talent keeps a step of, to the next fight (MP3.S13).
     own_early: str = ""  # A Spend Early Talent: `armed` for the next check, then `spent` until a fight.
+    rare_known: list[str] = Field(default_factory=list)  # Epic and Legendary abilities found (MF4, D-208).
+    rare_ready: list[str] = Field(default_factory=list)  # Those ready, the longest ready first.
+    rare_offer: list[str] = Field(default_factory=list)  # An open choice of one.
+    rare_swap: bool = False  # A full rest has just ended and the player may change which are ready.
+    rare_spent: dict[str, int] = Field(default_factory=dict)  # Id to the day it was last used.
+    rare_uses: dict[str, int] = Field(default_factory=dict)  # Id to its uses since the last full rest.
+    rare_notes: dict[str, dict[str, Any]] = Field(default_factory=dict)  # Id to what it keeps of its own.
     meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
@@ -936,6 +976,9 @@ class GameState(BaseModel):
     friend: str | None = None  # The spared foe who joins the next fight (D-207).
     kept_roll: int = 0  # The good roll a `saved_luck` Talent has put away; 0 for none (D-207).
     kept_called: bool = False  # The player has called for it: it decides the next check.
+    tied_spell: TiedSpell | None = None  # What a Spell Trigger holds (D-208).
+    wish: str | None = None  # The skill a Small Wish lends, until it is used once (D-208).
+    world_marks: list[WorldMark] = Field(default_factory=list)  # Chosen weather, wrecks and giants (D-208).
     lesson_offer: list[str] = Field(default_factory=list)  # A `hurt_lesson`'s skills, one to learn (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
@@ -949,9 +992,10 @@ class GameState(BaseModel):
 
     @property
     def usable_skills(self) -> dict[str, int]:
-        """Every skill the character can use now, with its rank: their own and a guest's (D-197). What they
-        own, train, trade or lose is `skills`."""
-        return {**self.skills, **{s: 1 for s in self.guest_skills if s not in self.skills}}
+        """Every skill the character can use now, with its rank: their own, a guest's (D-197) and a wished one
+        (D-208). What they own, train, trade or lose is `skills`."""
+        lent = [*self.guest_skills, *([self.wish] if self.wish else [])]
+        return {**self.skills, **{s: 1 for s in lent if s not in self.skills}}
 
     @property
     def purse_cp(self) -> int:
@@ -1218,6 +1262,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             marks = state.fight.talent_marks | payload["set"]
             state.fight.talent_marks = {k: n for k, n in marks.items() if n}
+        case "spell_tied":
+            state.tied_spell = TiedSpell(**payload["tied"]) if payload["tied"] else None
+        case "wish_made":
+            state.wish = payload["skill"]
+        case "world_marked":
+            mark = WorldMark(**payload["mark"])
+            old_marks = [m for m in state.world_marks if m.until is None or state.day < m.until]
+            if mark.kind == "weather":
+                old_marks = [m for m in old_marks if (m.kind, m.region) != ("weather", mark.region)]
+            state.world_marks = [*old_marks, mark]
         case "skill_forgotten":  # A Skill for a Life (D-207).
             assert state.fight is not None
             state.fight.talent_uses += 1
@@ -1361,7 +1415,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
-            state.own_swap = False
+            state.own_swap = state.rare_swap = False
         case "grudge_formed":
             state.grudges.append(Grudge(**payload["grudge"]))
             state.grudges_made += 1
@@ -1454,6 +1508,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             foe.settled = foe.hits_left <= 0
             if payload.get("again"):
                 foe.xp_paid = True  # A person settled with in an earlier fight pays nothing more.
+        case "foes_swept":  # Alive and out of it: no XP, no loot, and nothing learned (D-208).
+            assert state.fight is not None
+            for foe in [f for f in state.fight.foes if f.id in payload["foes"]]:
+                foe.hits_left, foe.settled, foe.swept = 0, True, True
+                foe.xp_paid = foe.learned = True
+        case "foes_turned":
+            assert state.fight is not None
+            for foe in state.fight.foes:
+                foe.intent = payload["intents"].get(foe.id, foe.intent)
+        case "body_walked":
+            next(n for n in state.npcs if n.id == payload["id"]).dreamt_on = state.day
         case "talent_offered":
             state.talent_offers = list(payload["options"])
             state.talent_draw = payload.get("draw", 0)
@@ -1642,7 +1707,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                         foe.conditions = dict(payload["conditions"].get(foe.id, {}))
         case "fight_ended":
             for foe in state.fight.foes if state.fight is not None else []:
-                if foe.settled and foe.creature is None:
+                if foe.settled and not foe.swept and foe.creature is None:
                     _settled_with(state, foe.name)
             state.fight = None
             state.cooldowns = {}
@@ -1798,9 +1863,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             before = state.day
             state.minutes += payload["minutes"]
             state.own_swap = state.own_swap and state.day == before
+            state.rare_swap = state.rare_swap and state.day == before
             if payload.get("span") == "rest":
                 state.short_rests = 0
                 state.meals = 0
+                state.rare_uses = {}
                 state.own_kept = None
         case "meal_eaten":
             state.meals = payload["to"]
@@ -2023,6 +2090,33 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _drop_uses(state)
         case "style_offered":
             state.style_offered.append(payload["affinity"])
+        case "rare_offered":
+            state.rare_offer = list(payload["skills"])
+        case "rare_declined":
+            state.rare_offer = []
+        case "rare_learned":
+            state.rare_known.append(payload["skill"])
+            state.rare_offer = []
+            if payload["ready"]:
+                state.rare_ready.append(payload["skill"])
+        case "rare_swap_opened":
+            state.rare_swap = True
+        case "rare_readied":
+            state.rare_ready = [i for i in state.rare_ready if i != payload.get("out")] + [payload["skill"]]
+        case "rare_used":
+            state.rare_spent[payload["skill"]] = state.day
+            state.rare_uses[payload["skill"]] = state.rare_uses.get(payload["skill"], 0) + 1
+            if state.fight is not None:
+                used = state.fight.rare_used
+                used[payload["skill"]] = used.get(payload["skill"], 0) + 1
+        case "rare_noted":
+            kept = state.rare_notes.get(payload["skill"], {}) | payload["set"]
+            state.rare_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}
+        case "rare_marked":
+            assert state.fight is not None
+            marks = state.fight.rare | payload["set"]
+            state.fight.rare = {k: n for k, n in marks.items() if n}
+            state.fight.held_block = payload.get("block", state.fight.held_block)
         case "own_swap_opened":
             state.own_swap = True
         case "own_kept":
