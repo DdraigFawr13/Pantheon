@@ -7,6 +7,7 @@ from own_kits import (
     adapted_s2,
     adapted_s3,
     adapted_s6,
+    adapted_s7,
     beast,
     binding,
     blood,
@@ -20,6 +21,7 @@ from own_kits import (
     life,
     light,
     mind,
+    promises,
     shadow,
     song,
     space,
@@ -42,4 +44,6 @@ KITS = (
     *adapted_s2.KITS,
     *adapted_s3.KITS,
     *adapted_s6.KITS,
+    *adapted_s7.KITS,
+    *promises.KITS,
 )  # fmt: skip

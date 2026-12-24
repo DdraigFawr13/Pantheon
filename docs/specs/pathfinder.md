@@ -116,6 +116,9 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `lets_strike: 1` in the effect's `params` | An attack that never stops its target's blow this turn, whatever the roll. |
 | `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
 | `bars` | Why a move can't be made this turn, with any skill or none (S6). |
+| `bars_skill` | Why a skill, whichever it is, can't be used now, in a fight or out of it: no strikes while the weapon is in the air (S7). |
+| `quick`, or `quick: 1` in the effect's `params` | The skill leaves the turn's move, whatever the roll (D-218). |
+| `short_rest`, `short_rested` | More back from the next short rest, and the end of one (D-218). |
 | `brought_down` | An attack with the skill, clean or not, took a foe's last hit (S4). |
 | `keeps_off` | A hazard outside fights that never hurts the holder (S4). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
@@ -266,27 +269,27 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Spread the Bleeding | Water + Blood | Uncommon bolt | 1 hit. If the foe was bleeding, every foe now bleeds for 2 turns, and you heal 3 % for each. |  | Control Blood |  |
-| Tie Its Shadow | Binding + Shadow | Uncommon bolt | For 3 turns, whenever that foe's attack hurts you, it loses 1 hit. |  | Shadow Anchor |  |
-| Iron Heart | Iron + Life | Uncommon ward | For 3 turns, whatever you would heal becomes armour instead, which takes damage before you do, up to 20 % of full HP. |  | Iron Body |  |
-| Ringing Steel | Iron + Song | Uncommon strike | 1 hit, and the blade rings. Hit again next turn and that hit does 1 more; again on the turn after, and it does 1 more too. A turn with no hit ends it. |  | Skald |  |
-| Returning Blade | Iron + Space | Uncommon strike | Throw your weapon: 1 hit now. At the end of the next turn it comes back through any foe you choose: 1 hit. Until then you can't use strikes. |  | Returning Weapon |  |
-| Heavy World | Stone + Space | Uncommon ward | For 3 turns everything weighs twice as much. No foe can make a heavy attack or run. You can't run or use a move either. |  | Increased Gravity |  |
-| Thunder Underground | Stone + Storm | Uncommon bolt | 1 hit now. At the end of the next turn the ground jumps: every foe that did not guard is on the ground for 2 turns. |  | Earthquake |  |
-| Grow from the Dead | Growth + Death | Uncommon ward | Flowers grow where a foe fell. Heal 8 % of full HP for each foe that has fallen in this fight. Each counts once. | needs a fallen foe | Plant Growth, Death Knell |  |
-| Blood Rose | Growth + Blood | Uncommon bolt | A flower roots in the foe for 3 turns. Each time that foe attacks, it loses 1 hit and you heal 4 %. |  | Bloodroot |  |
-| Dream Pollen | Growth + Mind | Uncommon bolt | Every foe forgets what it was about to do. None attacks this turn, and each chooses again. | once a fight | Memory Lapse |  |
-| Night Hunter | Beast + Shadow | Uncommon strike | 1 hit. If the foe falls, you are hidden at once, and your next attack does 1 more hit. |  | Slayer |  |
-| Sun Lion | Beast + Light | Uncommon ward | A lion of light stands in the middle of the fight for 2 turns. Every foe attacks it and not you. Each foe that does is blinded for a turn. |  | Summon Monster |  |
-| Pack from Everywhere | Beast + Space | Uncommon ward | For 3 turns your companion, or a wolf if you have none, attacks from behind: no foe can guard, and it does 1 hit a turn. |  | Hunter |  |
-| Siren Song | Water + Song | Uncommon bolt | Every foe you have not hurt this fight walks towards you for 2 turns and does nothing else. Hurting one wakes that one. |  | Siren's call |  |
-| Frozen Blood | Frost + Blood | Uncommon bolt | A bleeding foe's blood freezes. The bleeding stops, and for each turn it had left the foe can't attack for a turn, up to 3. | needs a bleeding foe | Boiling Blood, turned round |  |
-| Break the Cold Blade | Frost + Iron | Uncommon strike | 1 hit. If the foe is chilled, its weapon breaks: its attacks do a quarter less damage for the rest of the fight. |  | Shatter |  |
-| Strike Twice | Storm + Space | Uncommon bolt | 1 hit. The same bolt comes again at the end of the next turn, on a foe you choose then. |  | Lightning Bolt, Blink |  |
-| Family Ghost | Blood + Spirit | Uncommon ward | One of your own dead stands with you. It takes the next attack, and tells you what the foe that made it is weak to. If nothing is, your next attack on it does 1 more hit. |  | Bloodline, Phantom |  |
-| Haunt | Mind + Spirit | Uncommon bolt | The foe hears voices for 4 turns. On each turn it does not attack, it loses 1 hit. |  | Haunts |  |
-| Fire Dance | Flame + Song | Uncommon move | For 5 turns, dance. When you have attacked, guarded and moved, in any order and one a turn, every foe loses 2 hits and the dance ends. |  | Irresistible Dance |  |
-| Voices in the Wind | Wind + Spirit | Uncommon ward | Block, and the dead tell you what every foe will do for the next 2 turns: attacks on you are 10 in 100 weaker while you know. Outside a fight, hear what was said here in the last day, once a day. |  | Whispering Wind |  |
+| Spread the Bleeding | Water + Blood | Uncommon bolt | 1 hit. If the foe was already bleeding, every foe bleeds for 2 turns, this one included, and you heal 3 % of your full HP for each foe that bleeds. |  | Control Blood |  |
+| Tie Its Shadow | Binding + Shadow | Uncommon bolt | 1 hit. For the next 3 turns, each turn in which that foe attacks you and attacks cost you HP, it loses 1 hit. |  | Shadow Anchor |  |
+| Iron Heart | Iron + Life | Uncommon ward | Block. For 5 turns, this one included, each time you heal, you get as much armour too, 20 % of your full HP at most. A healing spell counts even with no wounds. Armour takes damage before you do. |  | Iron Body |  |
+| Ringing Steel | Iron + Song | Uncommon strike | 2 hits, and the blade rings. If you hit with any attack next turn, it does 1 more hit; if you hit again on the turn after, it does 1 more too. A turn with no hit ends it. |  | Skald |  |
+| Returning Blade | Iron + Space | Uncommon strike | 2 hits with your thrown weapon. At the end of the next turn it comes back through the foe you choose on that turn: 1 hit. Until then you can't use strikes. |  | Returning Weapon |  |
+| Heavy World | Stone + Space | Uncommon ward | Block. For 3 turns, this one included, everything weighs twice as much: no foe can make a heavy attack, and you can't run or use a move. |  | Increased Gravity |  |
+| Thunder Underground | Stone + Storm | Uncommon bolt | 1 hit now. At the end of the next turn the ground jumps: every foe that did not guard on that turn is on the ground for the 2 turns after it, and its attacks do half damage. |  | Earthquake |  |
+| Grow from the Dead | Growth + Death | Uncommon ward | Block. Heal 8 % of your full HP for each foe that has fallen in this fight. Each counts once. It needs a fallen foe. | needs a fallen foe | Plant Growth, Death Knell |  |
+| Blood Rose | Growth + Blood | Uncommon bolt | 1 hit. For the next 3 turns, each time that foe attacks you, it loses 1 hit and you heal 4 % of your full HP. |  | Bloodroot |  |
+| Dream Pollen | Growth + Mind | Uncommon bolt | 1 hit. Every foe forgets what it was about to do: none attacks or guards this turn, and none makes a heavy attack on the next. | once a fight | Memory Lapse |  |
+| Night Hunter | Beast + Shadow | Uncommon strike | 2 hits. If the foe falls, you are hidden at once: foes' attacks do less damage to you until your next hit, and that hit does 1 more. |  | Slayer |  |
+| Sun Lion | Beast + Light | Uncommon ward | A lion of light stands in the middle of the fight for 2 turns, this one included, or until it has taken 4 attacks. Every foe attacks it and not you, and each foe that does is blinded on the next turn. | once a fight | Summon Monster |  |
+| Pack from Everywhere | Beast + Space | Uncommon ward | Block. Your companion, or a wolf if you have none, comes at the foes from behind: no foe can guard this turn or the next, and at the end of the next turn the foe you choose loses 1 hit. |  | Hunter |  |
+| Siren Song | Water + Song | Uncommon bolt | No damage. Every foe that has lost no hit in this fight walks towards you for 2 turns, this one included, and does nothing else. Hurting one wakes that one. |  | Siren's call |  |
+| Frozen Blood | Frost + Blood | Uncommon bolt | No damage. It needs a bleeding foe. The bleeding stops, and the foe is held this turn and one more turn for each turn of bleeding it had left, 3 at most. | needs a bleeding foe | Boiling Blood, turned round |  |
+| Break the Cold Blade | Frost + Iron | Uncommon strike | 2 hits. If the foe was already chilled or held, its weapon breaks: its attacks do a quarter less damage for the rest of the fight. |  | Shatter |  |
+| Strike Twice | Storm + Space | Uncommon bolt | 1 hit. The same bolt comes again at the end of the next turn, for 1 hit on the foe you choose on that turn. |  | Lightning Bolt, Blink |  |
+| Family Ghost | Blood + Spirit | Uncommon ward | Block. One of your own dead stands with you and takes the next attack that gets past your block. It tells you what the foe that made it is weak to. If nothing is, your next hit on that foe does 1 more. |  | Bloodline, Phantom |  |
+| Haunt | Mind + Spirit | Uncommon bolt | No damage at once. For 4 turns, this one included, the foe hears voices: on each turn in which it does not attack you, it loses 1 hit. |  | Haunts |  |
+| Fire Dance | Flame + Song | Uncommon move | Dance for 5 turns, this one included. Once you have moved, attacked and guarded, in any order and one a turn, every foe loses 2 hits and the dance ends. This move counts as moving. You stay in the fight. While you dance, attacks on you do 20 % more damage. |  | Irresistible Dance |  |
+| Voices in the Wind | Wind + Spirit | Uncommon ward | Block, and the dead tell you what every foe will do on the next 2 turns: attacks on you do 30 % less damage on those turns. Outside a fight, once a day, hear what was said where you stand in the last day. |  | Whispering Wind |  |
 
 ### MF7.S8 Rares, first half
 

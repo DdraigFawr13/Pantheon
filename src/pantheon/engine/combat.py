@@ -1185,6 +1185,9 @@ def resolve_exchange(
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
         hitters = [f for f in hitters if not f.far]  # One just pushed far off strikes at nothing.
+        if not state.fight.extra_move and own.quick(state, sim.rules.data, skill):  # D-218.
+            sim.emit("extra_move_granted", {"tag": f"{skill.name}: you still make a move"} | first)
+            second = True
     if move == "item" and not state.fight.extra_move and (said_item := own.hands_over(sim)) is not None:
         sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
         return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
@@ -1514,11 +1517,22 @@ def _fill_ahead(sim: Simulation, ahead: int, event: str, **more: Any) -> None:
     """Draw each foe's moves up to `ahead` of its shown one; those already seen stay as they are."""
     fight = sim.state.fight
     for foe in fight.standing if fight is not None and ahead else []:
-        missing = ahead - len(foe.intent_queue)
-        if missing > 0:
-            last = foe.intent_queue[-1] if foe.intent_queue else foe.intent
-            drawn = [*foe.intent_queue, *_draw_ahead(sim, foe, missing, last)]
-            sim.emit(event, {"foe": foe.id, "name": foe.name, "intents": drawn, **more})
+        _fill(sim, foe, ahead, event, **more)
+
+
+def _fill(sim: Simulation, foe: Foe, ahead: int, event: str, **more: Any) -> None:
+    missing = ahead - len(foe.intent_queue)
+    if missing > 0:
+        last = foe.intent_queue[-1] if foe.intent_queue else foe.intent
+        drawn = [*foe.intent_queue, *_draw_ahead(sim, foe, missing, last)]
+        sim.emit(event, {"foe": foe.id, "name": foe.name, "intents": drawn, **more})
+
+
+def show_moves(sim: Simulation, foe: Foe, ahead: int, by: str) -> list[str]:
+    """One foe's next moves show, as in a scouted fight (D-218). Returns the words."""
+    _fill(sim, foe, ahead, "intents_scouted", by=by)
+    shown = ", then ".join(intent_label(sim.rules.data, i, foe.kind) for i in foe.intent_queue)
+    return [f"{foe.name} will show {shown}."]
 
 
 def _foresee_all(sim: Simulation, acts: list[effects.Active]) -> list[str]:

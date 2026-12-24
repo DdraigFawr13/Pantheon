@@ -49,7 +49,7 @@ def call(sim: Simulation, skill: str, **args: Any) -> None:
 
 
 def test_d211_every_hand_written_line_belongs_to_a_skill_of_the_game() -> None:
-    for table in (story_text.SAYS, story_text.HELPS, story_text.NOT_YET, own_lines.BY_SKILL):
+    for table in (story_text.SAYS, story_text.HELPS, own_lines.BY_SKILL):
         assert not set(table) - SKILLS, "a skill renamed or retired: move or remove its words"
     assert set(own_lines.OWN) >= set(own_lines.FOR) | set(own_lines.MORE_WHEN)
     assert not set(own_lines.OWN) - DOES

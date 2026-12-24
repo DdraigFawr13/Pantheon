@@ -23,7 +23,7 @@ from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.cards import MOVE_COST, OUTCOME_NAMES, Card, card, chances, count, listed, plain
 from pantheon.ui.cli.glossary import hp
-from pantheon.ui.cli.story_text import HELPS, NOT_YET, SAYS
+from pantheon.ui.cli.story_text import HELPS, SAYS
 from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
 from pantheon.world.schemas import PLAIN, GameData, Skill
 
@@ -38,14 +38,20 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s3 as s3
     from pantheon.ui.cli import adapted_cards_s4 as s4
     from pantheon.ui.cli import adapted_cards_s6 as s6
+    from pantheon.ui.cli import adapted_cards_s7 as s7
+    from pantheon.ui.cli import promise_cards
 
-    return {**s2.WRITTEN, **s3.WRITTEN, **s4.WRITTEN, **s6.WRITTEN}
+    parts = (s2.WRITTEN, s3.WRITTEN, s4.WRITTEN, s6.WRITTEN, s7.WRITTEN, promise_cards.WRITTEN)
+    return {skill: write for part in parts for skill, write in part.items()}
 
 
 def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:
     """The skill's own writer, if it has one. The class rules keep a changed skill as it was, card and all; so
     does a change that is switched off, as the skill then has no effects."""
-    return whole_cards().get(skill.id) if affinity.on(state) and skill.effects else None
+    from pantheon.ui.cli.promise_cards import RULED_ELSEWHERE
+
+    ruled = skill.effects or skill.id in RULED_ELSEWHERE
+    return whole_cards().get(skill.id) if affinity.on(state) and ruled else None
 
 
 def by_hand(state: GameState, data: GameData, skill: Skill) -> str:
@@ -619,7 +625,7 @@ LINES: dict[str, Callable[[Use, Active], list[str]]] = {
     "worst": _worst,
     "throw": _throw,
     "own": own_lines.own_lines,  # By what it `does`.
-    "story": _nothing,  # No rule runs it: `story_text.NOT_YET` says what is missing.
+    "story": _nothing,  # No rule runs it.
     "narrow": _narrow,
     "deflect": _deflect,
 }
@@ -767,13 +773,13 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     if skill.form in ("sense", "shape") and written(state, skill) is None:
         return _story_card(use)
     made = rule_card(state, data, skill)
-    return _with_story(use, made) if skill.id in SAYS or skill.id in NOT_YET else made
+    return _with_story(use, made) if skill.id in SAYS and written(state, skill) is None else made
 
 
 def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
     """What the rules alone say of a skill with a use in a fight."""
     use = in_use(state, data, skill)
-    build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
+    build = {"mend": _mend_card, "bind": bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
     made = (written(state, skill) or form)(use)
     return {**made, "does": [*made["does"], *long_lines(state, skill)]}
@@ -941,7 +947,7 @@ def _mend_card(use: Use) -> Card:
 _STILL = f"{MOVE_COST} The foes still attack you."
 
 
-def _bind_card(use: Use) -> Card:
+def bind_card(use: Use) -> Card:
     state, data, skill = use.state, use.data, use.skill
     n, more = size_of(state, data, skill.id)["condition_exchanges"], extra_count(state, data, skill)
     own = [a.params["exchanges"] for a in use.acts if a.params.get("condition") == "held"]
@@ -1029,6 +1035,28 @@ def _stays(use: Use) -> list[str]:
     ]
 
 
+def companion_facts(use: Use) -> list[tuple[str, str]]:
+    """What the skill also does for a companion in a fight (`ally_skills.yaml`, D-181)."""
+    rule = use.data.ally_skills.skills.get(use.skill.id)
+    if rule is None or rule.part is None:
+        return []
+    many = rule.blows != 1
+    attacks = f"each of the next {rule.blows} attacks" if many else "the next attack"
+    turns = span(rule.exchanges) if rule.exchanges else ""
+    said = {
+        "mend": f"gets {hits_word(rule.hits)} back",
+        "raise": f"gets up again with {hits_word(rule.hits)} if it is out of the fight, once in each fight",
+        "shield": f"loses 1 hit fewer to {attacks} on it",
+        "take": f"loses no hits to {attacks} on it. You take {rule.percent} % of the damage instead",
+        "steady": f"gets {chances(rule.amount)} on its attacks, {turns}",
+        "sharpen": f"makes foes lose 1 more hit with its attacks, {turns}",
+        "again": "makes one more move this turn",
+    }.get(rule.part)
+    if said is None:
+        return []
+    return [("With a companion", f"On a Triumph or a Success, your [[companion|companion]] {said}.")]
+
+
 def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
     skill, wait = use.skill, use.skill.cooldown
     named = {str(a.params.get("condition")) for a in use.acts if a.kind != "own"} | set(
@@ -1049,6 +1077,7 @@ def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
             ("Limit", "A foe can't be [[held|Held]] again on the turn right after it stops being Held.")
         )
     facts += own_lines.path_facts(use)
+    facts += companion_facts(use)
     if also := _outside(use):
         facts.append(("Also", " ".join(also)))
     return facts
@@ -1066,10 +1095,6 @@ def _story(use: Use) -> list[str]:
     return said
 
 
-def _missing(skill: Skill) -> list[tuple[str, str]]:
-    return [("Not in the game yet", NOT_YET[skill.id])] if skill.id in NOT_YET else []
-
-
 def _story_card(use: Use) -> Card:
     """A Sense or a Shape: what it does in the story, and for a Sense what it does in a fight."""
     lead, *does = _story(use)
@@ -1080,7 +1105,7 @@ def _story_card(use: Use) -> Card:
         "failure": "It doesn't work",
     }
     say = "Outside a fight, if it could go wrong and that would matter, your [[roll|roll]] decides:"
-    facts = [("Cost", f"{cost_words(use)}, each time you roll for it.")]
+    facts = [("Cost", f"{cost_words(use)}, each time you roll for it."), *companion_facts(use)]
     if use.skill.form == "sense":
         more = chances(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
         facts += [
@@ -1093,11 +1118,11 @@ def _story_card(use: Use) -> Card:
         facts.append(("When", "Outside fights only."))
     if also := _outside(use):
         facts.append(("Also", " ".join(also)))
-    return card(lead, does, (say, rolls), [*facts, *_missing(use.skill)])
+    return card(lead, does, (say, rolls), [*facts])
 
 
 def _with_story(use: Use, made: Card) -> Card:
-    """The rule's card with what the skill also does outside fights, and what canon promises beyond both."""
+    """The rule's card with what the skill also does outside fights."""
     facts, rolls = [(k, v) for k, v in made.get("facts", [])], None
     does = list(made["does"])
     if "rolls" in made:
@@ -1107,7 +1132,7 @@ def _with_story(use: Use, made: Card) -> Card:
         does = [*more, *(f"In a fight: {line[0].lower()}{line[1:]}" for line in does)]
         rolls = (f"In a fight: {rolls[0][0].lower()}{rolls[0][1:]}", rolls[1]) if rolls else None
         facts = [("In a fight", v.removeprefix("In a fight. ")) if k == "When" else (k, v) for k, v in facts]
-    return card(lead, does, rolls, [*facts, *_missing(use.skill)])
+    return card(lead, does, rolls, [*facts])
 
 
 def _unmerged(rows: Sequence[Sequence[str]]) -> dict[str, str]:

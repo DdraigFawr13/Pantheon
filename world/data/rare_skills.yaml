@@ -15,7 +15,7 @@ skills:
     name: Pocket Embers
     rarity: epic
     affinities: [flame]
-    text: "At a full rest you make 3 embers. Throw one as your move, once a fight: 1 hit on every foe. A companion can throw them too, and outside a fight one is a fuse, a signal or a trap."
+    text: "At a full rest you make 3 embers. Throw one as your move, once a fight: 1 hit on every foe. Outside a fight one is a fuse, a signal or a trap."
     limit: "3 a full rest, one a fight"
     per_rest: 3
     per_fight: 1
@@ -112,7 +112,7 @@ skills:
     name: One Law
     rarity: epic
     affinities: [light]
-    text: "Forbid one thing for 2 turns: striking, guarding or running. The first foe to do it each turn takes 1 hit, and if you do it, it costs you 30 % of your HP."
+    text: "Forbid one thing for 2 turns: striking, guarding or running. The first foe to do it each turn takes 1 hit, and if you do it, it costs you 30 % of your HP, unless you get away."
     limit: "once a fight"
     per_fight: 1
     where: fight

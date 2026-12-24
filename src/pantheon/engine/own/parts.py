@@ -161,6 +161,10 @@ class Path:
         """Why this move can't be made now, with any skill or none (MF7)."""
         return None
 
+    def bars_skill(self, state: GameState, row: OwnThing, skill: Skill) -> str | None:
+        """Why this skill, whichever it is, can't be used now (MF7)."""
+        return None
+
     def choices(self, skill: Skill) -> tuple[str, ...]:
         """What a skill asks the player to choose between (`FightMove.choice`)."""
         return ()
@@ -228,6 +232,10 @@ class Path:
     ) -> list[str]:
         """Any skill but an attack has been used, whatever its roll."""
         return []
+
+    def quick(self, row: OwnThing, skill: Skill) -> bool:
+        """Whether a skill that is no attack leaves the turn's move, whatever its roll (D-218)."""
+        return False
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         """A move is done, any move, hit or miss, with a foe standing; the foes have not struck yet."""
@@ -299,6 +307,13 @@ class Path:
         """Whether this hazard outside a fight never hurts who holds the skill (MF7)."""
         return False
 
+    def short_rest(self, state: GameState, row: OwnThing) -> dict[str, int]:
+        """Percent points more that a short rest now gives back, of `hp`, `mana` or `stamina` (D-218)."""
+        return {}
+
+    def short_rested(self, sim: Simulation, row: OwnThing) -> None:
+        """A short rest is over."""
+
     def rested(self, sim: Simulation, row: OwnThing) -> None:
         """A full rest is over."""
 
@@ -363,6 +378,15 @@ def doing(acts: list[Active], does: str) -> Active | None:
 def marked(state: GameState, key: str) -> bool:
     """Whether `mark` noted this key in the exchange now being played."""
     return state.fight is not None and state.fight.own.get(key) == state.fight.exchange
+
+
+def turns_left(state: GameState, last: int | None) -> int:
+    """The turns up to and with the exchange `last`, the one now played too; 0 once past, or for None."""
+    return max(0, last - fight_of(state).exchange + 1) if last is not None else 0
+
+
+def turns_word(n: int) -> str:
+    return f"{n} turn{'' if n == 1 else 's'}"
 
 
 # Changing ---------------------------------------------------------------------------------------------------

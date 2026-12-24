@@ -920,7 +920,8 @@ class FightMove(_Args):
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe, or while Call Lightning is up.",
+        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn "
+        "after Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -1767,17 +1768,25 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
     if args.span == "short_rest":
         pass_time(sim, SHORT_REST_MINUTES, args.span, args.reason)
+        more_of = own.short_rest(state, sim.rules.data)  # D-218.
+        hp, mana, stamina = (
+            math.ceil(full * (percent + more_of[pool]) / 100)
+            for pool, full, percent in (
+                ("hp", state.max_hp, short.hp_percent),
+                ("mana", state.max_mana, short.mana_percent),
+                ("stamina", state.max_stamina, short.stamina_percent),
+            )
+        )
         sim.emit(
             "short_rested",
             {
-                "hp": min(state.wounds, math.ceil(state.max_hp * short.hp_percent / 100)),
-                "mana": min(max(state.mana_spent, 0), math.ceil(state.max_mana * short.mana_percent / 100)),
-                "stamina": min(
-                    max(state.stamina_spent, 0), math.ceil(state.max_stamina * short.stamina_percent / 100)
-                ),
+                "hp": min(state.wounds, hp),
+                "mana": min(max(state.mana_spent, 0), mana),
+                "stamina": min(max(state.stamina_spent, 0), stamina),
                 "reason": args.reason,
             },
         )
+        own.short_rested(sim)
     elif args.span == "rest":
         full_rest(sim, args.reason)
         more = rested(sim)
@@ -3418,6 +3427,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if skill is None or not purpose.serves(skill):
         needs = purpose.needs if purpose.skills else f"a {purpose.needs} skill"
         raise Rejected(f"{args.skill} cannot serve {purpose.id}; that needs {needs}")
+    if why := own.forbidden(state, data, skill):  # D-218.
+        raise Rejected(why)
     if purpose.skills:
         lasting.check_unused(state, data, name)
     limits.check(state, skill, None)
@@ -3542,7 +3553,7 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
-    if why := own.no_use(state, data, skill, args.target):
+    if why := own.no_use(state, data, skill, args.target) or own.forbidden(state, data, skill):
         raise Rejected(why)
     limits.check(state, skill, None)
     if args.weave:

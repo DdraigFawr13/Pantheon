@@ -1865,6 +1865,7 @@ class BeastRules(_Strict):
     classes: tuple[str, ...]
     affinity: str
     affinity_value: int = Field(gt=0, le=100)
+    skill: str = ""  # On the affinity rules, holding this one is enough (D-218).
     trick_levels: tuple[int, ...] = Field(min_length=1)
     again_days: int = Field(gt=0)
     after_loss_days: int = Field(gt=0)
