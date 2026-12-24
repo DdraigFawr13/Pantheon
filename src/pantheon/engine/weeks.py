@@ -113,6 +113,7 @@ def _choice_open(state: GameState, data: GameData) -> bool:
         or state.free_points > 0
         or state.skill_offers
         or state.discovery_offer is not None
+        or state.lesson_offer
         or state.branch_offers
         or state.path_offers
         or state.needs_evolution

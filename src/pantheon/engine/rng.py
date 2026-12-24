@@ -58,6 +58,10 @@ class RngStreams:
             out[name] = [version, list(internal), gauss]
         return out
 
+    def restore(self, state: StreamState) -> None:
+        """Set these streams back to a saved state, in place."""
+        self._generators = RngStreams.from_state(state)._generators
+
     def roll(self, stream: str, sides: int) -> int:
         """Return an integer from 1 to `sides` inclusive from the named stream."""
         if sides < 1:

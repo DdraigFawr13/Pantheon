@@ -27,6 +27,7 @@ from pantheon.engine import (
     jobs,
     lasting,
     legend_people,
+    legend_rolls,
     magic,
     own,
     own_story,
@@ -633,11 +634,18 @@ class InventSkill(_Args):
     blurb: str = Field(default="", description="One line of flavour.")
 
 
+_MASTER = (
+    "Master for a Day Talent only, and only when the player calls on it: this one job is worked as if the "
+    "character's level were high enough for it."
+)
+
+
 class Craft(_Args):
     """The character works their crafting profession on one of its recipes. The engine checks the level and
     materials, rolls the check, takes the hours and pays the item and profession XP."""
 
     recipe: str = Field(description="A recipe id of the character's own profession.")
+    talent: bool = Field(default=False, description=_MASTER)
     reason: str
 
 
@@ -649,6 +657,7 @@ class GatherArgs(_Args):
         default_factory=list,
         description="Green Thumb Talent only: the find or finds the player chooses, by item id.",
     )
+    talent: bool = Field(default=False, description=_MASTER)
     reason: str
 
 
@@ -938,7 +947,8 @@ class Cast(_Args):
 
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
-        "roll, no cost, its own purpose only, and only where its words fit)."
+        "roll, no cost, its own purpose only, and only where its words fit), or way for the character's "
+        "Always Another Way Talent when a way is shut and nothing was rolled (purpose open or cross)."
     )
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
@@ -1177,6 +1187,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
         return _never_rolls(Outcome.SUCCESS, None, "your Odd Gift never fails")
+    if "purpose" in check and str(check.get("skill", "")).lower() == legend_rolls.WAY:
+        legend_rolls.way_terms(state, data, str(check["purpose"]))
+        return _never_rolls(Outcome.SUCCESS, None, "there is always another way")
     if "purpose" in check and str(check["purpose"]).lower() == talent_days.HOLD:
         talent_days.hold_terms(state, data, str(check.get("skill", "")))
         return _never_rolls(Outcome.SUCCESS, None, "holding a spell needs no roll")
@@ -1300,8 +1313,10 @@ def roll_check(
     category = _category(sim.rules.data, args)
     found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
     skill_rank = request.skill_rank
-    result = resolve_check(sim.rng, request)
+    kept = legend_rolls.roll_to_use(state)
+    result = resolve_check(sim.rng, request) if kept is None else resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
+    result, luck = legend_rolls.settle_roll(sim, check_id, result, kept)
     sim.checks[check_id] = result.outcome
     sim.check_requests[check_id] = request
     event = {
@@ -1321,6 +1336,7 @@ def roll_check(
         "complication": result.complication,
         "automatic": result.automatic,
         "overcome_applied": result.overcome_applied,
+        **luck,
     }
     if category:
         event["category"] = category
@@ -2230,7 +2246,7 @@ def record_shrine(sim: Simulation) -> None:
 
 
 def work_check(
-    sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str, work: str
+    sim: Simulation, trade: Trade, difficulty: str, tier: int, stakes: str, work: str, reach: int = 0
 ) -> tuple[Outcome, dict[str, Any]]:
     """The one check a profession's work rolls, with the profession level's bonus (D-121) and a
     `tradecraft` Talent's (D-156)."""
@@ -2241,14 +2257,14 @@ def work_check(
         category=trade.category,
         stakes=stakes,
     )
-    extra = [professions.level_bonus(sim.state, sim.rules.data)]
+    extra = [professions.level_bonus(sim.state, sim.rules.data, reach)]
     extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
     extra += home.work_bonus(sim.state, sim.rules.data)
     result = roll_check(sim, args, extra=tuple(extra))
     return Outcome(result["outcome"]), result
 
 
-def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str) -> dict[str, Any]:
+def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str, reach: int = 0) -> dict[str, Any]:
     """One try at a recipe: the check and what comes of it, with no time passed."""
     outcome, check = work_check(
         sim,
@@ -2257,33 +2273,45 @@ def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str) -> di
         professions.challenge_tier(sim, recipe.output),
         f"crafting {recipe.id}",
         "craft",
+        reach,
     )
-    paid = professions.finish_craft(sim, recipe, outcome, reason)
+    paid = professions.finish_craft(sim, recipe, outcome, reason, reach)
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
 def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
-    recipe, trade = professions.plan_craft(sim, args.recipe)
+    reach = legend_rolls.master_level(sim.state, sim.rules.data, args.recipe) if args.talent else 0
+    recipe, trade = professions.plan_craft(sim, args.recipe, reach)
     _count(sim, "craft", 1, "crafting happens once a turn")
-    result = craft_once(sim, recipe, trade, args.reason)
+    if args.talent:
+        legend_rolls.begin_mastery(sim)
+    result = craft_once(sim, recipe, trade, args.reason, reach)
     pass_time(sim, recipe.hours * 60, "crafting", args.reason)
     return result
 
 
 def gather_once(
-    sim: Simulation, gathering: Gathering, trade: Trade, reason: str, wanted: list[str] | None = None
+    sim: Simulation,
+    gathering: Gathering,
+    trade: Trade,
+    reason: str,
+    wanted: list[str] | None = None,
+    reach: int = 0,
 ) -> dict[str, Any]:
     """One gather: the check and what is found, with no time passed."""
-    outcome, check = work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather")
-    paid = professions.finish_gather(sim, gathering, outcome, reason, wanted)
+    outcome, check = work_check(sim, trade, "routine", max(1, sim.state.tier), "gathering", "gather", reach)
+    paid = professions.finish_gather(sim, gathering, outcome, reason, wanted, reach)
     return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
 
 
 def _gather(sim: Simulation, args: GatherArgs) -> dict[str, Any]:
     gathering, trade = professions.plan_gather(sim)
     professions.check_wanted(sim.state, sim.rules.data, gathering, args.want)
+    reach = legend_rolls.master_level(sim.state, sim.rules.data) if args.talent else 0
     _count(sim, "gather", 1, "gathering happens once a turn")
-    result = gather_once(sim, gathering, trade, args.reason, args.want)
+    if args.talent:
+        legend_rolls.begin_mastery(sim)
+    result = gather_once(sim, gathering, trade, args.reason, args.want, reach)
     pass_time(sim, gathering.hours * 60, "gathering", args.reason)
     return result
 
@@ -3119,6 +3147,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     """
     if args.skill.lower() == GIFT:
         return _gift(sim, args)
+    if args.skill.lower() == legend_rolls.WAY:
+        return legend_rolls.open_way(sim, args.purpose, args.target)
     if args.purpose.lower() == talent_days.HOLD:
         return talent_days.hold(sim, args.skill)
     state, data = sim.state, sim.rules.data
@@ -3674,6 +3704,7 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))
     sim.last_check = data["check_id"] if name == "request_check" else None  # A reroll follows its check.
+    sim.last_roll = data.get("check_id")
     return ToolResult(name, True, data)
 
 
