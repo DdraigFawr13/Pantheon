@@ -117,6 +117,8 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     bare = own_paths.no_hit(data, skill)
     if bare:
         text = "a success stops its blow and does no hit of its own."
+        if own_paths.lets_strike(data, skill):
+            text = "a success does no hit of its own and does not stop its blow."
     if skill is not None and form in ("bolt", "strike"):
         named = [data.condition_of(c) for c in hit_conditions(state, data, skill)]
         conds = [f"{c.name} for {_exchanges(hit_length(data, c.id))}" for c in named if c is not None]

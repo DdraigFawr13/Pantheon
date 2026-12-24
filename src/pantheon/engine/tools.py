@@ -1316,7 +1316,8 @@ def _roll(
         return result, {}
     other = resolve_check(sim.rng, request)
     rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
-    best = min(result, other, key=lambda r: r.roll or 0)
+    order = [*Outcome]  # Worst first.
+    best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
     return best, {"second": {"name": row.name, "kind": kind}}
 
 

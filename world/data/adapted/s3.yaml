@@ -1,0 +1,45 @@
+# MF7.S3 (D-216; docs/specs/pathfinder.md): new plays for light, shadow, life, death, mind, song, binding, space, blood and spirit.
+slice: s3
+
+effects:
+  - {id: own_mf7_mark_with_light, affinity: light, name: Mark with Light, kind: own, params: {does: rule, bonus: 10, turns: 3, says: "the foe glows for the next 3 turns: your attacks on it have 10 more chances in 100 to succeed"}, grows: {}}
+  - {id: own_mf7_unseen_by_one, affinity: shadow, name: Unseen by One, kind: own, params: {does: rule, turns: 3, hits: 1, says: "that foe can't attack you for 3 turns, this one included, or until you attack it, and that attack does 1 more hit"}, grows: {}}
+  - {id: own_mf7_do_no_harm, affinity: life, name: Do No Harm, kind: own, params: {does: rule, chance: 2, settle: 10, says: "until a foe loses a hit to you, each attack on you misses 1 time in 2, and talking a foe down has 10 more chances in 100"}, grows: {}}
+  - {id: own_mf7_final_mercy, affinity: death, name: Final Mercy, kind: own, params: {does: rule, no_hit: 1, left: 1, heals: 8, says: "a foe with 1 hit left falls, with no roll, and you heal 8 % of full HP"}, grows: {}}
+  - {id: own_mf7_move_by_thought, affinity: mind, name: Move by Thought, kind: own, params: {does: rule, turns: 1, says: "that foe's attack this turn does half damage"}, grows: {}}
+  - {id: own_mf7_marching_song, affinity: song, name: Marching Song, kind: own, params: {does: rule, says: "running away as your second move always works"}, grows: {}}
+  - {id: own_mf7_big_finish, affinity: song, name: Big Finish, kind: own, params: {does: rule, says: "the next roll of yours that fails while a song, a verse or a note of yours is running is rolled again, and that song ends"}, grows: {}}
+  - {id: own_mf7_lend_luck, affinity: binding, name: Lend Luck, kind: own, params: {does: rule, rolls: 2, says: "your next 2 rolls in this fight are rolled twice and the better one counts"}, grows: {}}
+  - {id: own_mf7_hidden_room, affinity: space, name: Hidden Room, kind: own, params: {does: rule, people: 4, says: "a hidden room that closes at dawn"}, grows: {}}
+  - {id: own_mf7_boil_the_blood, affinity: blood, name: Boil the Blood, kind: own, params: {does: rule, no_hit: 1, lets_strike: 1, turns: 3, more: 25, hits: 1, says: "for 3 turns, this one included, the foe's attacks do a quarter more damage, and each one costs it 1 hit"}, grows: {}}
+  - {id: own_mf7_spirit_helper, affinity: spirit, name: Spirit Helper, kind: own, params: {does: rule, hours: 24, says: "a small spirit helps you for a day"}, grows: {}}
+  - {id: own_mf7_host_a_teacher, affinity: spirit, name: Host a Teacher, kind: own, params: {does: rule, bonus: 15, away: 7, says: "a dead expert helps one kind of roll until your next full rest"}, grows: {}}
+
+skills:
+  - {id: mark_with_light, name: Mark with Light, affinity: light, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "1 hit. The foe glows for the next 3 turns: your attacks on it have 10 more chances in 100 to succeed, and it can't hide. No use outside a fight", effects: [own_mf7_mark_with_light]}
+  - {id: unseen_by_one, name: Unseen by One, affinity: shadow, form: move, rarity: uncommon, pool: stamina, cost: 8, limit: foe, classes: [], affinity_only: true, fx: "Choose one foe. For 3 turns, this one included, it can't see you and can't attack you. This ends when you attack that foe, and that attack does 1 more hit if it succeeds. No roll. Once on each foe in a fight. Outside a fight, a roll gets you past one person unseen", effects: [own_mf7_unseen_by_one]}
+  - {id: do_no_harm, name: Do No Harm, affinity: life, form: ward, rarity: uncommon, pool: mana, cost: 8, limit: fight, classes: [], affinity_only: true, fx: "Block. Then each attack on you misses 1 time in 2, and talking a foe down has 10 more chances in 100 to succeed. Both end for the rest of the fight as soon as a foe loses a hit to you. Once a fight. No use outside a fight", effects: [own_mf7_do_no_harm]}
+  - {id: final_mercy, name: Final Mercy, affinity: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Only on a foe with 1 hit left. It falls, with no roll, and you heal 8 % of your full HP. No use outside a fight", effects: [own_mf7_final_mercy]}
+  - {id: move_by_thought, name: Move by Thought, affinity: mind, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Block, and choose one foe: something loose is pulled from its hands or thrown at it, and its attack this turn does half damage, whatever your roll. Outside a fight, with no roll, move something you can see, up to the weight of a chair, without touching it", effects: [own_mf7_move_by_thought]}
+  - {id: big_finish, name: Big Finish, affinity: song, form: ward, rarity: uncommon, pool: mana, cost: 8, limit: fight, classes: [], affinity_only: true, fx: "Block, and get ready. The next time a roll of yours in this fight fails while a song, a verse or a held note of yours is running, you roll again, and that song, all your verses or that note ends. Once a fight. No use outside a fight", effects: [own_mf7_big_finish]}
+  - {id: lend_luck, name: Lend Luck, affinity: binding, form: ward, rarity: uncommon, pool: mana, cost: 8, limit: fight, classes: [], affinity_only: true, fx: "Block. Your next 2 rolls in this fight are each rolled twice, and the better roll counts. Once a fight. No use outside a fight", effects: [own_mf7_lend_luck]}
+  - {id: hidden_room, name: Hidden Room, affinity: space, form: shape, rarity: uncommon, pool: mana, cost: 8, limit: day, classes: [], affinity_only: true, fx: "Outside a fight, with no roll: open a small room that nobody else can see or find, for up to 4 people. A short or full rest inside can't be interrupted. It closes at dawn. Once a day, and not inside a rift. No use in a fight", effects: [own_mf7_hidden_room]}
+  - {id: boil_the_blood, name: Boil the Blood, affinity: blood, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Only on a bleeding foe. It does no hit of its own and does not stop the foe's attack this turn. For 3 turns, this one included, the foe's attacks do a quarter more damage, and each attack it makes costs it 1 hit. No use outside a fight", effects: [own_mf7_boil_the_blood]}
+  - {id: spirit_helper, name: Spirit Helper, affinity: spirit, form: shape, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Outside a fight, with no roll: a small spirit helps you for 24 hours. It fetches, carries, opens doors that are not locked and keeps watch, so nobody can surprise you in your sleep. Once in each fight it hands you an item, so using that item does not take your move. One spirit at a time", effects: [own_mf7_spirit_helper]}
+  - {id: host_a_teacher, name: Host a Teacher, affinity: spirit, form: shape, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Outside a fight, with no roll: a dead expert sits with you until your next full rest. Rolls of one kind have 15 more chances in 100 to succeed: a climber for Athletics, a healer for Medicine, a thief for Stealth, a scholar for Lore. It asks to see its work done: make at least one roll of that kind before you rest, or that expert won't come again for 7 days. One expert between two full rests", effects: [own_mf7_host_a_teacher]}
+
+purposes:
+  pass: [unseen_by_one]
+
+changes:
+  - {id: marching_song, to: {effects: [own_marching_song, own_mf7_marching_song], fx: "You stay in the fight and take a second move this turn, before the foes attack. If that second move is running away, it always works. Outside a fight, once a day, with no roll: for the rest of the day you and your companion walk twice as fast, and nobody gets tired from it"}}
+
+swaps:
+  - {old: y_dazzle, new: mark_with_light, why: "Light already blinds a foe with its other attacks"}  # Dazzle
+  - {old: t2_cutpurse_whisper, new: unseen_by_one, why: "one of many skills that only frighten a foe"}  # Whisper in the Dark
+  - {old: t2_votary_hush, new: do_no_harm, why: "one of many skills that only stop one foe"}  # Hush
+  - {old: t2_gravewalker_mortify, new: final_mercy, why: "a hit and a condition that other Death skills leave too"}  # Wither
+  - {old: y_daydream, new: move_by_thought, why: "one of many skills that only stop one foe"}  # Daydream
+  - {old: t2_cantor_descant, new: big_finish, why: "one of many skills that only make attacks miss"}  # Counter-Melody
+  - {old: t2_riftwalker_vertigo, new: hidden_room, why: "a hit and a condition that other skills leave too"}  # Vertigo
+  - {old: t2_reaver_hot_blood, new: boil_the_blood, why: "one of many skills that only heal each turn"}  # Hot Blood

@@ -958,6 +958,7 @@ def resolve_exchange(
         words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
         words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
         every = act == "open" or rare_foes.in_step(state)  # Take the Hit, Lead the Dance.
+        every = every or own_paths.lets_strike(sim.rules.data, skill)  # Boil the Blood (MF7).
         if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
             acting = [f for f in acting if f.id != target]
         words.append(talent_moves.raise_shade(sim, skill, dropped))
