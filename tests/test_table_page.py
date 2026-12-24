@@ -361,10 +361,10 @@ def test_lasting_card() -> None:
     card = html[at : html.index("charEmpty = [", at)]
     for part in (
         '"Spells still with you"',
-        '"They end at a full rest or on a new day."',
+        '"These spells still work. They stop when you take a full rest or a new day starts."',
         "x.name",
         "x.does",
-        "[big, who, lasting, talent,",
+        "[big, who, mine, lasting, talent,",
     ):
         assert part in card
 

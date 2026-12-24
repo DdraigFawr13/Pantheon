@@ -24,6 +24,11 @@ def hp(state: GameState, percent: int) -> int:
     return math.ceil(state.max_hp * percent / 100)
 
 
+def share(most: int, percent: int) -> int:
+    """A percent of a full pool, rounded up as the engine rounds what an item or an Oath gives back."""
+    return math.ceil(most * percent / 100)
+
+
 def _always(*lines: str) -> Says:
     return lambda state, data: list(lines)
 
@@ -262,7 +267,8 @@ WORDS: dict[str, tuple[str, Says]] = {
     "copper": (
         "Copper",
         lambda state, data: [
-            "The smallest coin. 10 copper make a large copper, and 100 make a silver.",
+            "The smallest coin. 10 copper make a large copper, and 10 large copper make a silver.",
+            "10 silver make a large silver, 10 large silver a gold, and 10 gold a large gold.",
         ],
     ),
     "job_level": (
@@ -298,6 +304,31 @@ WORDS: dict[str, tuple[str, Says]] = {
             "A special way of fighting that an [[affinity|affinity]] gives you. You start one when you learn "
             "one of its skills. Many paths build something up during a fight.",
         ),
+    ),
+    "level": (
+        "Level",
+        _always("You gain levels as you play. Each one makes your character stronger."),
+    ),
+    "standing": (
+        "Standing",
+        _always(
+            "A number for how much a god or a group likes you. It goes up when you do things they want and "
+            "someone sees it. It goes down when you act against them.",
+        ),
+    ),
+    "oath": (
+        "Oath",
+        _always(
+            "A promise you make to a god. The god gives you something for it, and you must follow one rule.",
+        ),
+    ),
+    "companion": (
+        "Companion",
+        _always("Someone who travels with you and fights beside you: a person or an animal."),
+    ),
+    "surprise": (
+        "Surprise attack",
+        _always("You attack before the foe knows you are there. The story decides when you can."),
     ),
 }
 
