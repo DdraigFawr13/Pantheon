@@ -32,7 +32,7 @@ STAT_WORDS = {
     "agility": "Speed and deft hands. Each point adds 2 max stamina.",
     "intellect": "Learning and spellcraft. Each point adds 2 max mana.",
     "resolve": "Will and nerve: holding firm against fear, pain and pressure.",
-    "presence": "Bearing and voice: how others heed, trust or fear you.",
+    "presence": "Dealing with people: getting them to trust, follow or fear you.",
 }
 
 

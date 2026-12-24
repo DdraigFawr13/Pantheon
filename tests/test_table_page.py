@@ -210,6 +210,27 @@ def test_table_page_sends_settings() -> None:
         assert words in skill
 
 
+def test_d220_the_create_form_orders_the_stats_in_one_list(game: Game, tmp_path: Path) -> None:
+    """D-220: the five stats are one list to reorder, so none is sent twice; each says what it does."""
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    setup = json.loads(path.read_text(encoding="utf-8"))["setup"]
+    assert setup["stat_words"] == STAT_WORDS and list(setup["stat_words"]) == setup["stats"]
+    words = json.loads(path.read_text(encoding="utf-8"))["words"]  # The names' pop-ups: before any character.
+    assert list(words) == setup["stats"]
+    assert "Each point gives you 2 full HP." in words["vigor"]["lines"]
+    presence = " ".join(words["presence"]["lines"])
+    assert "no HP, stamina or mana" in presence and "skills of Song and Growth" in presence
+    assert "gain 2 Presence if your strongest affinity is Song or Growth, and 1 if" in presence
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "`[[${stat}|${cap(stat)}]]`" in page
+    assert "statOrder(order, setup.stat_array, setup.stat_words || {})" in page  # An older feed has no words.
+    assert '`stats=${order.join(" ")}`' in page and "c-stat" + '" + i' not in page
+    draw = _page_function(page, "statOrder")
+    assert "[order[i], order[i + by]] = [order[i + by], order[i]]" in draw  # A swap: no stat twice or lost.
+    assert "`Move ${cap(stat)} ${way}`" in draw and 'el("select")' not in draw
+
+
 def test_second_affinity_field() -> None:
     """MP.S2 (D-180): the create form offers a second affinity on the affinity rules only, and sends a chosen
     one."""
