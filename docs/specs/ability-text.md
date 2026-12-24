@@ -1,6 +1,6 @@
 # Clearer rules text
 
-- **Status:** Proposed (D-211). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`, version 2), form round `mockup-approval-ability-text-1`. Nothing is built.
+- **Status:** Accepted (D-211, owner, 2026-12-24: "Make the keywords highlighted text I can select and read a s apopup and we are good to go on that"). Mock-up https://claude.ai/artifact/LMHdTTjqgxATgxxDSvogik (`mockups/ability-text.html`, version 2 with the popup). Nothing is built.
 - **Asked** (owner, 2026-12-24): "Be clear. Use bullet points and just like make it easier to read and understand for all abilities". On version 1: "Better but still not perfectly clear [...] very strangely worded [...] Bring more clarity". Then: "do the same treatment of making things clearer to skills and everything as well" and "the party tricks talent wasn't clear on what it did. Do the clarity pass for everything similarly explained".
 - **Reading (Assumed):** "everything" is all rules text the player sees: setup choices, Talents, skills, spells, professions, stats, affinities and paths, conditions, items, titles, classes, Oaths. Story prose stays as it is.
 
@@ -10,9 +10,17 @@
 2. **Bullets:** one fact each, in the order it happens.
 3. **Your roll decides:** a table of the four results, when the thing rolls. Equal results share a row.
 4. **Rows:** Cost, When, Can't use, Wait, Limit, Also (outside fights), what a higher Tier gives as totals. A row with nothing to say is left out.
-5. **What the words mean:** the game words that belong to this card (Water, Chilled, Exhausted).
+5. **Keywords:** game words are highlighted in the text and open a popup (owner, 2026-12-24). No list of meanings on the card and no box above the choices.
 
-Words nearly every card uses (Roll, Turn, Hits, Full HP, Full rest, Tier) are explained once, in a box above the choices, and in the Character tab's help.
+### Keywords
+
+- A keyword is a game word with a meaning: those of one card (Water, Chilled, Exhausted) and those nearly every card uses (Roll, Turn, Hits, Full HP, Full rest, Tier).
+- The first use of each keyword in a card's bullets, table or rows is a button in the accent colour with a broken underline. A card marks it in its text as `[[id|words shown]]`, so plurals and other forms match. The bold lead is left plain. Later uses are plain text.
+- A tap opens a popup (a modal sheet at the bottom of the screen) with the word and its meaning, one fact per bullet when there are several. Close, a tap outside, Escape or Android's Back shuts it, and focus returns to the word. Keywords inside a popup open their own meaning in the same popup.
+- A tap on a keyword never picks the card or sends a move. So a card is no longer one big button, because a button can't hold buttons: it gets its own Choose button, and a tap anywhere else on the card still picks it.
+- The tap area of a keyword reaches past its letters, as far as the line spacing allows; Close is at least 44 px high.
+- Each meaning is written once, in `src/pantheon/ui/cli/glossary.py`, and sent with the cards that use it; numbers in it are the character's own.
+- The mock-up shows the idea, not the exact build: its popup is centred, the card's name is the button, and it finds keywords by matching text (`explain` and `keywords` in `mockups/ability-text-table.html`).
 
 | Where | Shows |
 |---|---|
@@ -59,12 +67,12 @@ Today a skill pick is 185 characters at the median and 523 at most, in one parag
 
 Most-seen text first. Each slice is live when it merges. A thing not yet rewritten keeps its old text.
 
-- **S1 the card and the first choices:** the card as data (lead, bullets, rolls, rows, words) from one module beside `ui/cli/words.py`; the page draws it; the box of common words; all Talents, professions and stats. It adds no skill text, so it need not wait for MF4. It shares the setup screen with the slice that shows the character's rolls before the choices, so the second of the two to start takes the first's merge.
+- **S1 the card and the first choices:** the card as data (lead, bullets, rolls, rows, keywords) from one module beside `ui/cli/words.py`; the page draws it; highlighted keywords and their popup; all Talents, professions and stats. It adds no skill text, so it need not wait for MF4. It shares the setup screen with the slice that shows the character's rolls before the choices, so the second of the two to start takes the first's merge.
 - **S2 skills from the rules:** a pattern for every effect kind and condition; skill picks, the skill list and fight choices. After MF4's builds merge, since those add skills and effect kinds. MF5's two-turn versions (D-210) use the same card, with a bullet for each turn.
 - **S3 skills by hand:** affinities and the 36 paths, the 104 own and story skills, the 223 with no effect row, MF4's 30. Then `fx` is no longer shown.
 - **S4 the rest:** conditions, items, titles, classes, evolutions, Oaths and the page's help text.
 
-**Tests:** every row of a finished kind gives a card; no banned word in any; every number on a card comes from the engine's own values; each effect kind's sentence is checked against one fight played through the engine; a card with rolls names all four results. The narrator's brief keeps its short `fx` line until S3 shows the new lead does as well.
+**Tests:** every row of a finished kind gives a card; no banned word in any; every number on a card comes from the engine's own values; each effect kind's sentence is checked against one fight played through the engine; a card with rolls names all four results; every keyword a card lists appears in its text; in the browser, a tap on a keyword opens its popup and picks nothing. The narrator's brief keeps its short `fx` line until S3 shows the new lead does as well.
 
 ## Found on the way
 
