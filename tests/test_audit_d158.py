@@ -51,6 +51,19 @@ def test_d082_the_page_unlocks_after_a_preview_a_go_and_a_back_off(game: Game, t
     assert _screen(game, tmp_path)["version"] != waiting
 
 
+def test_d082_the_page_unlocks_when_a_turn_is_dropped_with_no_preview(game: Game, tmp_path: Path) -> None:  # noqa: F811
+    """A fight shows no preview, so a refused move was dropped at the version it was sent from: the page said
+    "Sent" for 10 minutes with the answer above it (blind playtest, 2026-12-24)."""
+    game.started()
+    seen = [_screen(game, tmp_path)["version"]]
+    for _ in range(2):  # The same move, refused twice, unlocks the page both times.
+        assert game("begin", "I call the ability that is spent")[0] == 0
+        assert game("abandon")[0] == 0
+        seen.append(_screen(game, tmp_path)["version"])
+    assert len(set(seen)) == 3
+    assert _screen(game, tmp_path)["version"] == seen[-1]  # Nothing moved: the same version.
+
+
 def test_ops03_a_refused_fresh_character_leaves_the_live_game_alone(game: Game) -> None:  # noqa: F811
     game.create()
     assert game(*NEW, "nowhere")[0] == 1
