@@ -215,6 +215,7 @@ _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198
     HELD: "is held and cannot strike",
     "frightened": "is too frightened to strike",
     "lulled": "sleeps and does not strike",
+    "fast_asleep": "is fast asleep and does not strike",
     "hare": "is a hare and cannot strike",
     "kneeling": "is on its knees and cannot strike",
     "turned": "is turned round and cannot strike",
@@ -296,11 +297,15 @@ def hits_after_modifiers(
 
 
 def wake(sim: Simulation, foe: Foe) -> None:
-    """A foe that took a hit wakes: each condition that `ends_on_hit` is over (D-102)."""
+    """A foe that took a hit wakes: each condition that `ends_on_hit` is over (D-102), or lightens to what it
+    `wakes_to` for the turns it had left (D-210)."""
     for name in sorted(foe.conditions):
         known = sim.rules.data.condition_of(name)
         if known is not None and known.ends_on_hit and foe.conditions[name] > 0:
+            left = foe.conditions[name]
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": name})
+            if known.wakes_to is not None and foe.hits_left:
+                apply_condition(sim, foe, known.wakes_to, left, exact=True)
 
 
 def pair_ends(data: GameData, pair: str | None) -> str | None:

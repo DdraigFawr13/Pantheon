@@ -1187,7 +1187,7 @@ def _fold_casting_end(state: GameState, payload: dict[str, Any]) -> None:
         state.fight.long_used.append(payload["skill"])
     if payload["refund"] and payload["pool"] == "mana":
         state.mana_spent -= payload["refund"]
-    elif payload["refund"]:
+    elif payload["refund"] and payload["pool"] == "stamina":  # HP comes back as an `effect_applied`.
         state.stamina_spent -= payload["refund"]
     for skill in payload.get("waits", []):
         state.cooldowns[skill] = max(state.cooldowns.get(skill, 0), payload["cooldown"])

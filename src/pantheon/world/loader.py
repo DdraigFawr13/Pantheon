@@ -511,6 +511,7 @@ def _rift_problems(data: GameData, items: set[str]) -> list[str]:
 MARTIAL = "martial"  # The affinity an own effect of a no-affinity skill names (D-112).
 _MARTIAL_FORMS = ("strike", "guard", "move")  # D-056 (1): skills with no affinity.
 _LONG_FORMS = ("bolt", "strike", "bind", "ward", "guard", "wall")
+_LONG_EFFECTS = ("retaliate", "summon", "sustain", "regrow", "bonus", "narrow", "deflect")
 
 
 def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:
@@ -700,18 +701,25 @@ def _long_problems(data: GameData) -> list[str]:
         assert skill.long is not None
         if skill.pool is None or skill.form not in _LONG_FORMS:
             problems.append(f"skill {skill.id}: a long version needs a cost and a form that attacks, holds or guards")
-        if skill.long.casting.hits or skill.long.casting.aimed or skill.long.lands.eases or skill.long.lands.aside:
+        now, then = skill.long.casting, skill.long.lands
+        late = now.hits or now.aimed or now.pierces or now.routs
+        if late or then.eases or then.aside or then.rusher:
             problems.append(f"skill {skill.id}: hits come as it lands, and what meets a blow while it is cast")
         for part in (skill.long.casting, skill.long.lands):
             if not part.model_dump(exclude={"says", "turns"}, exclude_defaults=True):
                 problems.append(f"skill {skill.id}: a turn of its long version does nothing")
             if part.ground is not None and part.ground not in data.grounds:
                 problems.append(f"skill {skill.id}: unknown ground {part.ground}")
-            if part.condition is not None and data.condition_of(part.condition) is None:
-                problems.append(f"skill {skill.id}: unknown condition {part.condition}")
-            found = effects.get(part.effect or "")
-            if part.effect is not None and (found is None or found.kind not in ("retaliate", "summon")):
-                problems.append(f"skill {skill.id}: {part.effect} is not a signature that stays on the character")
+            problems += [
+                f"skill {skill.id}: unknown condition {name}"
+                for name in (part.condition, part.rusher)
+                if name is not None and data.condition_of(name) is None
+            ]
+            problems += [
+                f"skill {skill.id}: {name} is not a signature that stays on the character"
+                for name in part.effects
+                if (found := effects.get(name)) is None or found.kind not in _LONG_EFFECTS
+            ]
     return problems
 
 

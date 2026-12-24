@@ -129,6 +129,8 @@ def _long(state: GameState, rules: Rules, skill: Skill, check: dict[str, Any]) -
         again = casting.holds_left(state) > 0
         rolls["failure"] += " You can try again next turn." if again else f" You lose {spell.name}."
         does = []
+    if skill.long.lands.effects:  # What stays shows on later turns, so the four results don't say it.
+        does.append(f"On a Triumph or a Success: {in_own_hp(state, skill.long.lands.says)}")
     return card("", does, (SAY, rolls))
 
 
@@ -141,7 +143,8 @@ def _while_casting(state: GameState, move: str, skill: Skill | None) -> list[str
         return [f"This is the short version of {spell.name}. You have paid for it already."]
     if move == "guard" and casting.holds_left(state):
         return [f"You keep casting {spell.name}. No attack can end it this turn."]
-    back = f" You get {spell.cost // 2} {spell.pool} back." if spell.cost // 2 else ""
+    given = casting.comes_back(spell)
+    back = f" You get {given} back." if given else ""
     return [f"You give up {spell.name}.{back}"]
 
 
@@ -149,7 +152,10 @@ def _while_casting(state: GameState, move: str, skill: Skill | None) -> list[str
 
 
 def _attackers(state: GameState, data: GameData) -> list[Foe]:
-    return [f for f in state.fight.standing if blow_percent(state, data, f) > 0] if state.fight else []
+    if state.fight is None:
+        return []
+    able = [f for f in state.fight.standing if blow_percent(state, data, f) > 0]
+    return effects.reaching(state.fight, able)
 
 
 def _still(foes: Sequence[Foe]) -> str:

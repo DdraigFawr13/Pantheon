@@ -838,6 +838,11 @@ def hook_lines(state: GameState) -> list[str]:
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
+
+    def kept(p: dict[str, Any]) -> str:
+        known = data.condition_of(p["condition"]) if data is not None else None
+        return known.name if known is not None else str(p["condition"])
+
     names: dict[str, dict[str, str]] = {"god": {}, "oath": {}, "gift": {}}
     if data is not None:
         names["god"] = {g.id: g.name for g in data.gods}
@@ -1366,7 +1371,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             ):  # A signature's words (D-102): "Burn (1) on the bandit".
                 lines.append(f"{p['tag']} on {p['name']}")
             case "condition_applied":
-                lines.append(f"{p['name']} is {p['condition']} ({_exchanges(p['exchanges'])})")
+                lines.append(f"{p['name']} is {kept(p)} ({_exchanges(p['exchanges'])})")
             case "self_effect_applied" | "extra_move_granted" | "effect_fired":
                 lines.append(f"[bold]{p['tag']}[/bold]")
             case "harm_changed" if not p.get("tag"):
@@ -1439,13 +1444,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "blow_strayed" if p.get("tag"):  # The ground made it miss (MP2.S12).
                 lines.append(p["tag"])
             case "blow_strayed":
-                lines.append(f"{p['name']} is {p['condition']}: its blow strays")
+                lines.append(f"{p['name']} is {kept(p)}: its blow strays")
             case "condition_ended":
-                lines.append(f"{p['name']} is no longer {p['condition']}")
+                lines.append(f"{p['name']} is no longer {kept(p)}")
             case "condition_resisted" if p.get("ground"):
-                lines.append(f"{p['ground']} keeps {p['name']} from {p['condition']}")
+                lines.append(f"{p['ground']} keeps {p['name']} from {kept(p)}")
             case "condition_resisted":
-                lines.append(f"{p['name']} shakes off being {p['condition']}")
+                lines.append(f"{p['name']} shakes off being {kept(p)}")
             case "fight_ended":
                 lines.append(f"[bold]The fight ends:[/bold] {_FIGHT_ENDS[p['result']]}")
             case "last_breath":

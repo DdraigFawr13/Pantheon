@@ -96,7 +96,13 @@ def _condition(row: Condition) -> Says:
             lines.append(
                 f"When this ends, the foe is [[{row.then}|{row.then}]] for {row.then_exchanges} turns."
             )
-        if row.ends_on_hit:
+        if row.strays_into:
+            lines.append(f"When it misses you, another foe loses {row.strays_into} [[hits|hit]] instead.")
+        if row.wakes_to is not None:
+            after = data.condition_of(row.wakes_to)
+            name = after.name if after is not None else row.wakes_to
+            lines.append(f"The first time it loses a hit, it becomes [[{row.wakes_to}|{name}]] instead.")
+        elif row.ends_on_hit:
             lines.append("This ends as soon as the foe loses a hit.")
         return lines
 

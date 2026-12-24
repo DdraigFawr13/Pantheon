@@ -82,6 +82,8 @@ BUILT = frozenset(
         "worst",
         "throw",
         "own",
+        "narrow",
+        "deflect",
     }
 )
 FIGHT = 99  # "exchanges: fight" counts down from here: no fight lasts so long.
@@ -269,7 +271,11 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
         case "slip":
             return f"{name}: {n['blows']} blow{'s' if n['blows'] != 1 else ''}"
         case "retaliate":
-            return f"{name}: {n['hits']} hit{'s' if n['hits'] != 1 else ''} back ({_span(n['exchanges'])})"
+            back = [
+                *([f"{n['hits']} hit{_s(n['hits'])} back"] if n["hits"] else []),
+                *([f"whoever strikes is {n['condition']} ({n['turns']})"] if n.get("condition") else []),
+            ]
+            return f"{name}: {', '.join(back)} ({_span(n['exchanges'])})"
         case "bonus":
             return f"{name}: +{n['amount']} {n['stat']} ({_span(n['exchanges'])})"
         case "spread":
@@ -281,7 +287,9 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
         case "drain":
             return f"{name}: heal {n['percent']} % per hit"
         case "regrow":
-            return f"{name}: {n['percent']} % back each exchange ({_span(n['exchanges'])})"
+            per = f" for each foe that is {n['per']}" if n.get("per") else ""
+            ally = f", and {n['ally']} hit{_s(n['ally'])} for your companion" if n.get("ally") else ""
+            return f"{name}: {n['percent']} % back each exchange{per}{ally} ({_span(n['exchanges'])})"
         case "sustain":
             return f"{name}: the next blow that would Down you leaves 1 HP"
         case "cleanse":
@@ -357,6 +365,11 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             return f"{name}: {_worst_words(n)}"
         case "throw":
             return f"{name}: thrown into the next foe, which loses {n['hits']} hit{_s(n['hits'])}"
+        case "narrow":
+            return f"{name}: one foe at a time can reach you ({_span(n['exchanges'])})"
+        case "deflect":
+            blows = "each blow" if n["blows"] >= FIGHT else f"the first {n['blows']} blow{_s(n['blows'])}"
+            return f"{name}: {blows} at you each turn lands on a foe instead ({_span(n['exchanges'])})"
     return f"{name}: story only"
 
 
@@ -1789,7 +1802,8 @@ def put_up(sim: Simulation, skill: Skill, effect_id: str, short: int = 0) -> lis
     effect = sim.rules.data.effect_of(effect_id)
     assert effect is not None
     a = Active(effect, sized(sim.state, sim.rules.data, skill, effect))
-    a.params["exchanges"] = max(1, int(a.params["exchanges"]) - short)
+    lasts = int(a.params.get("exchanges", FIGHT))  # A Sustain waits all fight for its one blow.
+    a.params["exchanges"] = lasts if lasts >= FIGHT else max(1, lasts - short)
     _self(sim, skill, a, a.params["exchanges"], dict(a.params))
     return [f"{a.tag}."]
 
@@ -1899,8 +1913,8 @@ def bonus_of(fight: Fight, stat: str) -> list[tuple[str, int]]:
 
 
 def retaliate(sim: Simulation, hitters: list[Foe]) -> int:
-    """At the exchange's end each foe whose blow was above 0 loses the hits of each `retaliate` up.
-    Returns how many foes it brought down."""
+    """At the exchange's end each foe whose blow was above 0 loses the hits of each `retaliate` up, and takes
+    its condition if it has one (D-210). Returns how many foes it brought down."""
     fight = sim.state.fight
     assert fight is not None
     dropped = 0
@@ -1919,6 +1933,8 @@ def retaliate(sim: Simulation, hitters: list[Foe]) -> int:
                     },
                 )
                 dropped += 0 if foe.hits_left else 1
+            if e.params.get("condition") and foe.hits_left:
+                apply_condition(sim, foe, str(e.params["condition"]), int(e.params["turns"]))
     return dropped
 
 
@@ -2048,6 +2064,8 @@ def regrow(sim: Simulation) -> int:
     assert fight is not None
     for e in [e for e in fight.self_effects if e.kind in ("regrow", "stance") and e.left > 0]:
         percent = int(e.params["percent"] if e.kind == "regrow" else e.params.get("heals", 0))
+        if per := e.params.get("per"):  # Bloodbind's long version heals as they bleed (D-210).
+            percent *= sum(1 for f in fight.standing if f.conditions.get(per, 0) > 0)
         healed = min(-(-state.max_hp * percent // 100), state.mendable)
         if healed > 0 and state.hp > 0:
             reason = tag_of(sim.rules.data, e) if e.kind == "regrow" else e.name
@@ -2128,13 +2146,62 @@ def chip(data: GameData, e: SelfEffect) -> str:
 
 def stray(sim: Simulation, foes: list[Foe]) -> list[Foe]:
     """Each foe with a `strays` condition loses its blow 1 time in 2, rolled on the `world` stream; the
-    returned foes' blows are lost this exchange."""
+    returned foes' blows are lost this exchange, or `strays_into` another foe (D-210)."""
     lost = []
-    for foe in foes:
+    for foe in [f for f in foes if f.hits_left]:
+        if not foe.hits_left:  # Felled a moment ago by another's stray blow.
+            continue
         for name, left in sorted(foe.conditions.items()):
             known = sim.rules.data.condition_of(name)
             if left > 0 and known is not None and known.effect == "strays" and sim.rng.roll("world", 2) == 1:
                 sim.emit("blow_strayed", {"foe": foe.id, "name": foe.name, "condition": name})
                 lost.append(foe)
+                if known.strays_into:
+                    _strikes_another(sim, foe, known.strays_into, "stray", f"{foe.name}'s blow")
                 break
     return lost
+
+
+# Blows that go elsewhere (MF5.S2, D-210) --------------------------------------------------------------------
+
+
+def _strikes_another(sim: Simulation, foe: Foe, hits: int, source: str, by: str, alone: bool = False) -> None:
+    """A foe's blow lands on the next foe in line, or on itself if it stands `alone`."""
+    fight = sim.state.fight
+    assert fight is not None
+    near = fight.reachable
+    after = [f for f in near if f.id > foe.id] + [f for f in near if f.id < foe.id]
+    struck = after[0] if after else foe if alone else None
+    if struck is None:
+        return
+    lost = min(hits, struck.hits_left)
+    sim.emit("foe_hit", {"foe": struck.id, "name": struck.name, "hits": lost, "source": source, "tag": by})
+    wake(sim, struck)
+
+
+def _up(fight: Fight, kind: str) -> SelfEffect | None:
+    return next((e for e in fight.self_effects if e.kind == kind and e.left > 0), None)
+
+
+def reaching(fight: Fight, foes: list[Foe]) -> list[Foe]:
+    """Those of these attackers whose blows get as far as the character: a `narrow` lets in the first alone,
+    and a `deflect` sends its blows elsewhere before that."""
+    doors, ring = _up(fight, "deflect"), _up(fight, "narrow")
+    left = foes[int(doors.params["blows"]) :] if doors is not None else foes
+    return left[:1] if ring is not None else left
+
+
+def deflect(sim: Simulation, hitters: list[Foe]) -> list[Foe]:
+    """Each blow a `deflect` meets lands on another foe, or on its own striker if there is no other. Returns
+    the foes whose blows it took; one that falls first strikes nobody."""
+    fight = sim.state.fight
+    assert fight is not None
+    doors = _up(fight, "deflect")
+    if doors is None:
+        return []
+    met = hitters[: int(doors.params["blows"])]
+    for foe in met:
+        if foe.hits_left:
+            by = f"{foe.name}'s blow, through a door"
+            _strikes_another(sim, foe, int(doors.params["hits"]), "deflect", by, alone=True)
+    return met
