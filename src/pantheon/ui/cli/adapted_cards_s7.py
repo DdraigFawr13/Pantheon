@@ -118,7 +118,7 @@ def _night_hunter(use: Use) -> Card:
         "If the foe you choose falls to this attack, you are hidden until an attack of yours next makes a "
         "foe lose a hit.",
         f"While you are hidden, each attack does about {use.hp(p['defence'])} HP less damage to you.",
-        f"That attack does {count(p['hits'], 'more hit')}, and you are no longer hidden.",
+        f"The attack that ends your hiding does {count(p['hits'], 'more hit')}.",
     ])  # fmt: skip
 
 
@@ -157,7 +157,8 @@ def _frozen_blood(use: Use) -> Card:
         f"You can use this only on a foe that is {condition_word(use.data, 'bleeding')}. It stops bleeding.",
         f"It is {condition_word(use.data, 'held')} this turn, and one more turn for each turn of bleeding it "
         f"had left, up to {p['most']} more. It can't attack or block.",
-        f"If it was stopped in the last {LOCK} turns, nothing happens, and it goes on bleeding.",
+        f"If it was Held, or another skill stopped it from attacking, in the last {LOCK} turns, nothing "
+        "happens, and it goes on bleeding.",
     ])  # fmt: skip
 
 
@@ -184,7 +185,7 @@ def _family_ghost(use: Use) -> Card:
     return block_card(use, "Block, and have a ghost take an attack for you.", [
         "The next attack that gets past your block, this turn or later in the fight, hits the ghost and not "
         "you. The ghost is then gone.",
-        "You learn which affinities that foe is weak to.",
+        "You learn which affinities the foe that hit the ghost is weak to.",
         f"If it is weak to none, the next attack of yours that makes it lose a hit does {more}.",
     ])  # fmt: skip
 
@@ -195,7 +196,7 @@ def _haunt(use: Use) -> Card:
         f"{_cap(span(p['turns']))}, on each turn in which the foe you choose doesn't attack you, it loses "
         f"{hits_word(p['hits'])} at the end of the turn.",
         "It doesn't matter why it doesn't attack: it blocked, something stopped it, or its attack missed. "
-        "A foe you attack doesn't attack that turn.",
+        "That includes this turn: this skill works as an attack, so the foe can't attack you this turn.",
     ])  # fmt: skip
 
 
@@ -205,7 +206,7 @@ def _fire_dance(use: Use) -> Card:
         f"You dance {span(p['turns'])}. Do three things in that time, in any order: move, attack and block. "
         "Using this skill counts as the move.",
         f"At the end of the turn in which you have done all three, every foe loses {hits_word(p['hits'])} "
-        "and the dance ends. Only one of them counts each turn.",
+        "and the dance ends. Each turn, only one of the three counts.",
         "The attack and the block count with any skill or none, on any roll.",
         f"While you dance, attacks do {p['open']} % more damage to you.",
         "It always works. You don't roll for it. You stay in the fight.",
