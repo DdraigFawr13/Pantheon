@@ -1,6 +1,6 @@
 # Rarer abilities (MF4)
 
-- **Status:** Approved, all 30 (owner, 2026-12-24, in chat: "Ok I approve all build as quickly as possible so I can maybe play tonight"). The round `review-rare-abilities-1` was closed with no answers in it, so every recommendation on it stands. Nothing is built yet. Decision: D-208.
+- **Status:** Approved, all 30 (owner, 2026-12-24, in chat: "Ok I approve all build as quickly as possible so I can maybe play tonight"). The round `review-rare-abilities-1` was closed with no answers in it, so every recommendation on it stands. Built slice by slice; what changed from this page is in D-208, "as built". Decision: D-208.
 - **Asked** (owner, 2026-12-24): "I want rarer abilities as well please. Again draw on pathfinder in particular and all it's wealth of spells for effects to copy".
 - **Reading (Assumed):** skills a character finds in play, on top of the Legendary Talents chosen at creation (D-207).
 - **Sources:** `docs/research/2026-12-24-rarer-abilities.md`. Ideas only: names (`docs/names.md`) and wording are ours.
@@ -23,7 +23,7 @@
 <!-- epic -->
 | Skill | Affinity | What it does | Limit | Pathfinder idea | Can build on |
 |---|---|---|---|---|---|
-| Pocket Embers | Flame | At a full rest you make 3 embers. Throw one on top of your move: 1 hit on every foe. A companion can throw them too, and outside a fight one is a fuse, a signal or a trap. | 3 a full rest | Fire Seeds | `spread`, an item count |
+| Pocket Embers | Flame | At a full rest you make 3 embers. Throw one as your move, once a fight: 1 hit on every foe (it was on top of a move; far too strong, D-208 S1). A companion can throw them too, and outside a fight one is a fuse, a signal or a trap. | 3 a full rest | Fire Seeds | `spread`, an item count |
 | Frozen Sleep | Frost | Put one living thing or object that does not resist into ice. Time stops for it: a dying friend, a poison, a piece of evidence. It keeps until you thaw it. | one thing at a time | Temporal Stasis | story clocks, people's fates |
 | Sweep Away | Water | A wave carries every minion out of the fight. They are alive, they pay no XP or loot, and they may turn up again. | once a day | Tsunami | `away`, without the return |
 | Gathering Storm | Storm | A storm grows over four turns: rain (wet ground), wind (blows at you miss 1 time in 4), thunder (no foe can guard), lightning (1 hit on every foe). It rewards a long fight. | once every two days | Storm of Vengeance | `later`, `ground` |

@@ -20,6 +20,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, RareSkill, RareSkills
 
 DECLINE = "decline"
+TITLE = "A rarer ability: one of these, or none"
 
 
 class RareUse(BaseModel):
