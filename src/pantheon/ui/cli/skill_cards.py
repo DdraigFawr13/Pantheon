@@ -3,53 +3,51 @@
 Each effect kind has one sentence pattern here (`LINES`), filled with the numbers `effects.active` sizes for
 this character, so a card can't drift from the rule. When an effect works follows `combat.resolve_exchange`:
 the move, the foes' attacks, then the turn's end, where every span counts down once. A skill whose words
-can't come from data alone has no card yet (`by_hand`) and keeps its old text until S3.
+can't come from data alone takes them from `story_text.py`; one with neither keeps its old text (`by_hand`).
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, own_paths, talents
+from pantheon.engine import affinity, effects, lessons, talents
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, listed, plain
+from pantheon.ui.cli import own_lines
+from pantheon.ui.cli.cards import MOVE_COST, OUTCOME_NAMES, Card, card, chances, count, listed, plain
 from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.story_text import HELPS, NOT_YET, SAYS
 from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
 from pantheon.world.schemas import PLAIN, GameData, Skill
 
 ATTACKS, BLOCKS = effects.HIT_FORMS, ("ward", "guard", "wall")
 LONG = 15  # A span no fight lasts reads as the rest of the fight.
 OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
-# Skills with no effect row whose old text promises something the rules don't do in a fight, or a use outside
-# one: they wait for S3's cards by hand.
-WAITS = frozenset(
-    {
-        "slip_the_knot", "x_cutpurse_back_way", "x_fistsworn_iron_body", "x_gearwright_flash_powder",
-        "x_hearthwright_quick_fix", "x_marshal_banner", "x_marshal_rally_cry", "x_riftwalker_doorway",
-        "x_sellsword_second_wind", "x_spellblade_spell_parry", "x_warden_taunt", "y_feather_fall",
-        "y_mind_blank", "y_soothe", "y_suggestion", "y_vigour", "y_warm_blood", "y_water_breathing",
-        "y_work_song",
-    }
-)  # fmt: skip
+
+
+def written(skill_id: str) -> Callable[[Use], Card] | None:
+    """What writes the whole card of a skill that has one of its own (MF7), if it does."""
+    from pantheon.ui.cli.adapted_cards_s6 import WRITTEN  # Those cards are built with what is here.
+
+    return WRITTEN.get(skill_id)
 
 
 def by_hand(state: GameState, data: GameData, skill: Skill) -> str:
-    """Why this skill has no card from data, in a word; empty when it has one."""
-    kinds = {e.kind for i in skill.effects if (e := data.effect_of(i)) is not None}
-    if skill.form in (None, "sense", "shape"):
-        return "no fight rule"  # A Sense has one, but it is learned for what it finds outside a fight.
-    if kinds & {"own", "story"}:
-        return "own or story effect"
-    if skill.joins is not None or own_paths.path_of(data, skill) is not None:
-        return "path"
-    if skill.id in WAITS or (not skill.effects and skill.id in state.invented):
+    """Why this skill has no card yet, in a word; empty when it has one."""
+    if written(skill.id) is not None:
+        return ""
+    if skill.form in (None, "sense", "shape") and skill.id not in SAYS:
+        return "no fight rule and no words"  # Its words are a row of `story_text.SAYS`.
+    if not own_lines.known(data, skill):
+        return "own effect"  # Its words are rows of `own_lines.OWN` and `path_cards.PATHS`.
+    if not skill.effects and skill.id in state.invented:
         return "text beyond the rules"
     return ""
 
@@ -324,7 +322,7 @@ def _release(use: Use, a: Active) -> list[str]:
             "takes to put the foe out of the fight."]  # fmt: skip
 
 
-def _side(use: Use, side: dict[str, Any]) -> list[str]:
+def _side(use: Use, side: dict[str, Any], first: str) -> list[str]:
     """What one side of a stance does each turn, as parts of a sentence."""
     data, gives = use.data, side.get("gives", {})
     said = []
@@ -348,6 +346,13 @@ def _side(use: Use, side: dict[str, Any]) -> list[str]:
         said.append(f"you heal {use.hp(side['heals'])} HP at the end of each turn")
     if side.get("no_heal"):
         said.append("nothing can heal you")
+    if stock := side.get("gain"):
+        word = f"[[count_{stock}|{data.counts[stock].one}]]"
+        said.append(f"you get 1 {word} at the end of each turn, up to {data.counts[stock].max}")
+    if stock := side.get("spend"):
+        word, hit = data.counts[stock].one, "a [[good_hit|good hit]]"
+        said.append(f"{hit} uses up 1 {word} to make the foe lose 1 more hit, if the foe has a hit left to "
+                    f"lose. When you have none left, you change back to {first}")  # fmt: skip
     if side.get("sure_flee"):
         said.append("you can [[get_away|run away]] without a roll")
     bars = {
@@ -358,7 +363,7 @@ def _side(use: Use, side: dict[str, Any]) -> list[str]:
 
 
 def _stance(use: Use, a: Active) -> list[str]:
-    sides = [(s["name"], _side(use, s)) for s in a.params["sides"]]
+    sides = [(s["name"], _side(use, s, str(a.params["sides"][0]["name"]))) for s in a.params["sides"]]
     ends = "use another skill that changes how you fight, or the fight ends."
     if len(sides) == 1:
         name, does = sides[0]
@@ -583,6 +588,8 @@ LINES: dict[str, Callable[[Use, Active], list[str]]] = {
     "ground": _lay,
     "worst": _worst,
     "throw": _throw,
+    "own": own_lines.own_lines,  # By what it `does`.
+    "story": _nothing,  # No rule runs it: `story_text.NOT_YET` says what is missing.
 }
 
 
@@ -648,6 +655,12 @@ def _purposes(use: Use) -> list[str]:
             found.append(_FOR["sustain" if p["on"] == "downed" else "retaliate"])
         elif a.kind == "spread":
             found.append("pass a condition on to other foes")
+        elif a.kind == "own" and p["does"] in ("every", "stop"):
+            known = data.condition_of(str(p["condition"]))
+            effect = _FOR_FOE[known.effect] if known is not None else ""
+            found.append(effect if p["does"] == "stop" else _of_all(effect))
+        elif a.kind == "own":
+            found.append(own_lines.FOR.get(p["does"], ""))
         else:
             found.append(_FOR.get(a.kind, ""))
         if a.kind in ("bonus", "field", "steal") and p.get("stat") in _BONUS_FOR:
@@ -672,6 +685,10 @@ def _more_when(use: Use, a: Active) -> str:
         )
     if a.kind == "detonate":
         return f"it is already {plain(condition_word(use.data, str(a.params['condition'])))}"
+    if a.kind == "own" and a.params["does"] == "spend_all":
+        return f"you have {_noun(use.data.counts[str(a.params['count'])], 2)}"
+    if a.kind == "own":
+        return own_lines.MORE_WHEN.get(str(a.params["does"]), "")
     if a.kind == "release":
         return f"you have {_noun(use.data.counts[str(a.params['count'])], 2)}"
     if a.kind == "spend_body" and not a.params.get("others"):
@@ -708,29 +725,41 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
 
 
 def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
-    """The card of a skill as this character would use it; None for one that waits for its own (S3)."""
-    from pantheon.ui.cli.adapted_cards_s6 import WRITTEN  # Those cards are built with what is here.
-
+    """The card of a skill as this character would use it; None for one that has no words yet."""
     skill = skill_data(state, data, skill_id)
-    if skill is None or (skill.id not in WRITTEN and by_hand(state, data, skill)):
+    if skill is None or by_hand(state, data, skill):
         return None
     use = in_use(state, data, skill)
+    if skill.form in ("sense", "shape"):
+        return _story_card(use)
+    made = rule_card(state, data, skill)
+    return _with_story(use, made) if skill.id in SAYS or skill.id in NOT_YET else made
+
+
+def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
+    """What the rules alone say of a skill with a use in a fight."""
+    use = in_use(state, data, skill)
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
-    plain_card = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
-    made = WRITTEN.get(skill.id, plain_card)(use)
-    return {**made, "does": [*made["does"], *long_lines(skill)]}
+    form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
+    made = (written(skill.id) or form)(use)
+    return {**made, "does": [*made["does"], *long_lines(state, skill)]}
 
 
-def long_lines(skill: Skill) -> list[str]:
+def in_own_hp(state: GameState, text: str) -> str:
+    """The text with each percent of the character's full HP as HP, as a card names it."""
+    return re.sub(r"(\d+) % of your max HP", lambda m: f"about {hp(state, int(m[1]))} HP", text)
+
+
+def long_lines(state: GameState, skill: Skill) -> list[str]:
     """A skill's long version (D-210): one line on what it is, and one for each of its turns."""
     if skill.long is None:
         return []
     return [
         "Once a fight you can cast the long version instead, for the same cost. It takes 2 turns.",
-        f"Long version, turn 1: you don't roll. {skill.long.casting.says} {RUSH}",
-        f"Long version, turn 2: you roll. On a Triumph or a Success: {skill.long.lands.says} "
-        "On a Success at a cost, each number of hits and turns is 1 smaller, but never 0. On a Failure you "
-        "can try again next turn.",
+        f"Long version, turn 1: you don't roll. {in_own_hp(state, skill.long.casting.says)} {RUSH}",
+        "Long version, turn 2: you roll. On a Triumph or a Success: "
+        f"{in_own_hp(state, skill.long.lands.says)} On a Success at a cost, each number of hits and turns "
+        "is 1 smaller, but never 0. On a Failure you can try again next turn.",
         "You can put off turn 2 by blocking, for up to 2 turns. A heavy attack that costs you HP on a turn "
         "you don't block ends it, and you get half its cost back.",
     ]
@@ -745,8 +774,9 @@ def in_use(state: GameState, data: GameData, skill: Skill) -> Use:
 
 
 def lines(use: Use) -> list[str]:
-    """What the skill's effects do, in the order they are written. An `own` effect's words are its card's."""
-    return [line for a in use.acts if a.kind != "own" for line in LINES[a.kind](use, a)]
+    """What the skill's effects do, in the order they are written."""
+    said = [line for a in use.acts for line in LINES[a.kind](use, a)]
+    return said + own_lines.BY_SKILL.get(use.skill.id, [])
 
 
 def _others(use: Use) -> int:
@@ -768,14 +798,14 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     others = _others(use)
     more = [
         *(
-            [f"{others} other foes lose 1 hit each." if others > 1 else "One other foe loses 1 hit."]
-            * bool(others)
-        ),
-        *(
             f"The foe is {condition_word(data, c)} {span(use.longer(hit_length(data, c)))}."
             for c in hit_conditions(state, data, skill)
         ),
         *lines(use),
+        *(
+            [f"{others} other foes lose 1 hit each." if others > 1 else "One other foe loses 1 hit."]
+            * bool(others)
+        ),
         *own,
     ]
     grows = len(always) > 0 or any(
@@ -783,6 +813,10 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     )
     if through:
         more.insert(0, "If the foe is [[blocking|blocking]], that doesn't protect it.")
+    elif any(own_lines.needs_a_hit(a) for a in use.acts):
+        more.append(
+            "If the foe is [[blocking|blocking]], it loses hits, and the rest happens, only on a Triumph."
+        )
     elif grows:  # A hit the block takes away brings none of the skill's extra ones either.
         more.append("If the foe is [[blocking|blocking]], it loses hits only on a Triumph.")
     does = [f"The foe you choose loses {hits_word(hits)}.", *more]
@@ -922,31 +956,45 @@ def cost_words(use: Use) -> str:
 
 
 _OUTSIDE = {  # What a use outside a fight is for (`purposes.yaml`).
-    "open": "to force open something shut, such as a door",
+    "open": "to force open a door or another thing that is shut",
     "find": "to find something hidden",
-    "cross": "to get past something in your way, such as a wide gap",
+    "cross": "to get past a gap or another thing in your way",
     "persuade": "to make a person like you better, once for each person",
-    "speak": "to ask a question. One later roll that uses the answer gets {bonus}",
-    "scout": "to look ahead. One later roll there gets {bonus}, or the next fight shows what foes will do",
-    "endure": "to keep one danger, such as the cold, from hurting you until you rest",
-    "pass": "to go by unseen or as someone else. One later roll to do it gets {bonus}",
+}
+_LASTING = {  # The same for a spell that stays until it is used or you rest (`engine/lasting.py`).
+    "speak": "ask a question with it. One later roll that uses the answer gets {bonus}",
+    "scout": "look ahead with it. One later roll there gets {bonus}, or the next fight shows what the foes "
+    "will do in the first {turns}",
+    "endure": "choose one danger, such as the cold. It then can't hurt you",
+    "pass": "use it to go by unseen, as someone else or with a thing hidden. One later roll to do it gets "
+    "{bonus}",
 }
 
 
 def _outside(use: Use) -> list[str]:
-    bonus = chances(use.data.affinity_rules.lasting.check_bonus)
-    found = [p.id for p in use.data.purposes if p.serves(use.skill)]
-    said = [f"{_OUTSIDE[p].format(bonus=bonus)}" for p in found if p in _OUTSIDE]
+    """What the skill does outside a fight by rule."""
+    found = [_OUTSIDE[p.id] for p in use.data.purposes if p.id in _OUTSIDE and p.serves(use.skill)]
     if use.skill.form == "mend":
         times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
         heals = use.hp(size_of(use.state, use.data, use.skill.id)["mend_percent"]) * times
-        said.append(f"once a day. Then it only heals, {heals} HP")
-    return [f"Outside a fight, {s}." for s in said]
+        return [f"Outside a fight, once a day. Then it only heals, {heals} HP."]
+    return [f"Outside a fight, {listed(found, 'or')}."] if found else []
+
+
+def _stays(use: Use) -> list[str]:
+    terms = use.data.affinity_rules.lasting
+    words = {"bonus": chances(terms.check_bonus), "turns": count(terms.intents, "turn")}
+    return [
+        f"Outside a fight, you can {_LASTING[p.id].format(**words)}. This lasts until you take a "
+        "[[full_rest|full rest]] or a new day starts, and you can't do it again before then."
+        for p in use.data.purposes
+        if p.id in _LASTING and p.serves(use.skill)
+    ]
 
 
 def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
     skill, wait = use.skill, use.skill.cooldown
-    named = {str(a.params.get("condition")) for a in use.acts} | set(
+    named = {str(a.params.get("condition")) for a in use.acts if a.kind != "own"} | set(
         hit_conditions(use.state, use.data, skill)
     )
     facts = [("Cost", cost_words(use)), ("When", when)]
@@ -963,9 +1011,75 @@ def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
         facts.append(
             ("Limit", "A foe can't be [[held|Held]] again on the turn right after it stops being Held.")
         )
+    facts += own_lines.path_facts(use)
     if also := _outside(use):
         facts.append(("Also", " ".join(also)))
     return facts
+
+
+# Skills for life outside fights -----------------------------------------------------------------------------
+
+
+def _story(use: Use) -> list[str]:
+    """What the skill does in the story: its own words, then the uses and the bonus the rules give it."""
+    skill, said = use.skill, [*SAYS.get(use.skill.id, ()), *_stays(use)]
+    if skill.id in HELPS:  # Any roll that names a held skill gets this for its rank.
+        more = chances(5 * use.state.usable_skills.get(skill.id, 1))
+        said.append(f"When you roll to {HELPS[skill.id]}, this skill can help. The roll then gets {more}.")
+    return said
+
+
+def _missing(skill: Skill) -> list[tuple[str, str]]:
+    return [("Not in the game yet", NOT_YET[skill.id])] if skill.id in NOT_YET else []
+
+
+def _story_card(use: Use) -> Card:
+    """A Sense or a Shape: what it does in the story, and for a Sense what it does in a fight."""
+    lead, *does = _story(use)
+    rolls = {
+        "triumph": "It works",
+        "success": "It works",
+        "success_at_cost": "It works, but it also causes you some trouble. The story shows what",
+        "failure": "It doesn't work",
+    }
+    say = "Outside a fight, if it could go wrong and that would matter, your [[roll|roll]] decides:"
+    facts = [("Cost", f"{cost_words(use)}, each time you roll for it.")]
+    if use.skill.form == "sense":
+        more = chances(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
+        facts += [
+            ("When", "In a fight or outside one."),
+            ("In a fight", "It uses your move for the [[turn|turn]], and the foes still attack you. You "
+             "always roll. On a Triumph or a Success, all your later rolls against the foe you choose get "
+             f"{more}, for the rest of the fight. On the other results, nothing happens."),
+        ]  # fmt: skip
+    else:
+        facts.append(("When", "Outside fights only."))
+    if also := _outside(use):
+        facts.append(("Also", " ".join(also)))
+    return card(lead, does, (say, rolls), [*facts, *_missing(use.skill)])
+
+
+def _with_story(use: Use, made: Card) -> Card:
+    """The rule's card with what the skill also does outside fights, and what canon promises beyond both."""
+    facts, rolls = [(k, v) for k, v in made.get("facts", [])], None
+    does = list(made["does"])
+    if "rolls" in made:
+        rolls = (made["rolls"]["say"], _unmerged(made["rolls"]["rows"]))
+    lead, *more = _story(use) or [made["lead"]]
+    if use.skill.id in SAYS:
+        does = [*more, *(f"In a fight: {line[0].lower()}{line[1:]}" for line in does)]
+        rolls = (f"In a fight: {rolls[0][0].lower()}{rolls[0][1:]}", rolls[1]) if rolls else None
+        facts = [("In a fight", v.removeprefix("In a fight. ")) if k == "When" else (k, v) for k, v in facts]
+    return card(lead, does, rolls, [*facts, *_missing(use.skill)])
+
+
+def _unmerged(rows: Sequence[Sequence[str]]) -> dict[str, str]:
+    """A card's results, one for each outcome again."""
+    return {o: text for names, text in rows for o, name in OUTCOME_NAMES.items() if name in _split(names)}
+
+
+def _split(names: str) -> list[str]:
+    return names.replace(" or ", ", ").split(", ")
 
 
 def kind_words(state: GameState, data: GameData, skill: Skill) -> str:
