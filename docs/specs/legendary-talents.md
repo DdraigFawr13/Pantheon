@@ -80,6 +80,21 @@ Script and output: the project files, `pantheon-plan/tools/legendary/` (`proto.p
 - **On top of MF3.S1** (merged, PR 242). Assumed: a Legendary counts as a Rare in `talent_draw.rare_count`, so it meets the sure Rare and adds the same points to the floor. The floor throws poor starts away, which would push the share holding a Legendary above 1 in 4: tune the draw so that it is 1 in 4 after the floor, and test that share over 2,000 fated starts. An ordinary draw must never hold one outside its 1 in 20.
 - The swap offer goes to a character with `state.fated` whose `state.talent_draw` is older than the raised `DRAW`.
 
+## Adding one (S2.1 as built)
+
+1. **Schema** (`world/schemas.py`): the kind in `TalentKind`, its params in `TALENT_PARAMS`. If it works outside fights and not in them, also `OUTSIDE_KINDS`.
+2. **Row** (`world/data/talents.yaml`): `rarity: legendary, offered: false`. No growth entry: a Legendary has none until the growth round, and the loader, the offer and the tier facets all accept that.
+3. **Words**: a case in `talents.rule`. What it is doing now goes in `talents._now`.
+4. **How often** (`engine/talent_limits.py`), for one used once in so many days or that can fall silent:
+   - Put `every_days` (1 a day, 7 a week) and `silent_days` in its params. `often(p)` opens the rule: "Once a day", "Once a week".
+   - Ask `talents.refusal(state, data, "<kind>")` first. It gives the reason, or None. Raise `Rejected` with it before anything is emitted.
+   - Then `talent_limits.spend(sim)`, or `talent_limits.silence(sim, name, days)` when its terms are broken.
+   - While it is silent `talents.kind` is None, so a rule that asks for its kind stops by itself. The sheet says "Ready.", "Used: ready again in 3 days." or "Silent for 12 days more.", and the narrator gets `can_use`. A swap clears both.
+   - A day is a calendar day, as for Pay the Toll. Once a fight is not here: use `fight.talent_uses`, as `once` does.
+5. **Who may be offered it**: a case in `talent_draw.fits` or `works`. `eligible` never returns a Legendary, on or off, so test `fits` with the row itself. S2.6 adds the chance that draws one.
+6. **Its rules** in a module of their own, with a line or two in the shared files. A new event needs a case in `state.apply_event` and one in `ledger_lines` (`ui/cli/app.py`).
+7. **In a test**, `held("<id>", *skills)` from `tests/engine/test_talent_moves_d197.py` gives it.
+
 ## Slices
 
 Each Talent goes in with `offered: false`, so nobody meets half a list, and the one swap offer is not spent on it. S2.6 turns all 19 on together.

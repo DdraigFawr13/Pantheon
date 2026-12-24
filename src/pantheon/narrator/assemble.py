@@ -23,6 +23,7 @@ from pantheon.engine import (
     home,
     jobs,
     lasting,
+    legend_people,
     own,
     own_paths,
     own_talents,
@@ -30,6 +31,7 @@ from pantheon.engine import (
     rifts,
     rival,
     small_rifts,
+    talent_limits,
     talents,
     titles,
     trust,
@@ -103,6 +105,8 @@ def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
         view["tolls_left_today"] = talents.tolls_left(state, data)
     if talents.kind(state, data) == "own_early":  # `session early`, before a check (MP3.S13).
         view["can_spend_early"] = own_talents.can_spend_early(state, data)
+    if talent_limits.EVERY in (held := talents.params(state, data)):  # Used once in so many days (D-207).
+        view["can_use"] = talent_limits.wait(state, held) == 0
     if talents.kind(state, data) == "held_spell":
         view["held_spell"] = state.held_spell
         view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))
@@ -438,7 +442,9 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
         )
     lines += weeks.lines(state, world.data, turn)
-    open_hooks = [h for h in state.hooks if not (h.resolved or h.past or h.written or h.deal)]  # Those have lines.
+    open_hooks = [
+        h for h in state.hooks if not (h.resolved or h.past or h.written or h.deal)
+    ]  # Those have lines.
     shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [

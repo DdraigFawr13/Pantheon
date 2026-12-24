@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from pantheon.engine import bestiary, rival, trust
+from pantheon.engine import bestiary, legend_people, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.loot import pay_settled

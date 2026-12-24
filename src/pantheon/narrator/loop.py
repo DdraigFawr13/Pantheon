@@ -505,7 +505,9 @@ def turn_tools(
         state
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
         names = tuple(n for n in names if n != "meet_past_character")
-    names = tuple(n for n in names if n not in legend_people.shut_tools(state))  # Each a Talent's own (D-207).
+    names = tuple(
+        n for n in names if n not in legend_people.shut_tools(state)
+    )  # Each a Talent's own (D-207).
     return (*names, owed.tool) if owed is not None else names
 
 

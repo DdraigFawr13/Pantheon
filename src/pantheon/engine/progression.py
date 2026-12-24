@@ -47,9 +47,10 @@ def rank_cap(state: GameState, data: GameData, skill: Skill | None) -> int:
     mapped = affinity.mapped_rank(state, data, skill) if skill is not None else None
     if mapped is not None:
         return min(skill_rank_cap(state, None), mapped)
-    if skill is not None and skill.joins is not None:  # The higher of the two (MP3.S11).
-        return max(skill_rank_cap(state, a) for a in skill.affinities)
-    return skill_rank_cap(state, skill.affinity if skill is not None else None)
+    if skill is None or not skill.affinities:
+        return skill_rank_cap(state, None)
+    ranks = (affinity.learning_rank(state, data, a) for a in skill.affinities)
+    return min(skill_rank_cap(state, None), max(ranks))  # A joined skill: the higher of its two (MP3.S11).
 
 
 def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:

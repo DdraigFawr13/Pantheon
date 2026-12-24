@@ -13,7 +13,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
-from pantheon.engine import affinity, companion, grudges, home, jobs, professions, rifts, tools, trust
+from pantheon.engine import (
+    affinity,
+    companion,
+    grudges,
+    home,
+    jobs,
+    legend_people,
+    professions,
+    rifts,
+    tools,
+    trust,
+)
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,

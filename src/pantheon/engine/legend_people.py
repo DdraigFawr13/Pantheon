@@ -11,12 +11,12 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import talents, trust
+from pantheon.engine import talent_limits, talents, trust
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.hooks import add_engine_hook
-from pantheon.engine.state import Fight, Foe, GameState, Hook, Npc
+from pantheon.engine.state import Foe, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.world.schemas import GameData, Talent
+from pantheon.world.schemas import GameData
 
 # The tools only a holder is offered, and the Talent each belongs to: `turn_tools` has no game data.
 TOOLS = {"make_deal": "unbreakable_deal", "ask_truth": "a_truth_for_a_truth"}
@@ -29,11 +29,9 @@ def shut_tools(state: GameState) -> frozenset[str]:
     return frozenset(tool for tool, talent in TOOLS.items() if state.talent != talent)
 
 
-def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
+def beast_fits(state: GameState, data: GameData) -> bool:
     """Chosen by a Beast is not for someone a beast bonds with anyway, nor for someone whose class, still to
     be picked, may bring one."""
-    if chosen.kind != "beast_bond":
-        return True
     from pantheon.engine import affinity, beasts  # Here: beasts imports us.
 
     if state.class_id is None and not affinity.on(state) and not state.unwritten:
@@ -55,26 +53,16 @@ def _quiet(state: GameState) -> None:
         raise Rejected("not in a fight or while the character is Downed")
 
 
-# Unbreakable Deal --------------------------------------------------------------------------------------------
-
-
-def deal_ready_on(state: GameState, data: GameData) -> int:
-    """The first day another deal can be struck: a week after the last, or once the silence ends."""
-    last = state.deal_day
-    again = last + int(talents.params(state, data)["days"]) if last is not None else 0
-    return max(again, state.deal_silent_until)
+# Unbreakable Deal -----------------------------------------------------------------------------------------
 
 
 def make_deal(sim: Simulation, npc: str, theirs: str, yours: str, days: int | None) -> dict[str, Any]:
     """Both sides become threads: theirs can only be closed as done, and breaking the character's own is a
     betrayal."""
     state, data = sim.state, sim.rules.data
-    if talents.kind(state, data) != "deal":
-        raise Rejected("no Talent of the character's makes a deal unbreakable")
+    if why := talents.refusal(state, data, "deal"):
+        raise Rejected(why)
     _quiet(state)
-    ready = deal_ready_on(state, data)
-    if state.day < ready:
-        raise Rejected(f"{talents.label(state, data)} is silent until {day_and_month(ready)}")
     person = trust.known(state, npc)
     if person.role.strip().lower().startswith("vessel"):
         raise Rejected(f"{person.name} speaks for a god, and a god's word is an Oath, not a deal")
@@ -103,7 +91,8 @@ def make_deal(sim: Simulation, npc: str, theirs: str, yours: str, days: int | No
         deal=deal,
         **({"deadline_day": state.day + days} if days else {}),
     )
-    sim.emit("deal_struck", {"npc": person.id, "name": person.name, "deal": deal, "day": state.day})
+    sim.emit("deal_struck", {"npc": person.id, "name": person.name, "deal": deal})
+    talent_limits.spend(sim)
     return {"npc": person.name, "their_side": deal, "character_side": mine}
 
 
@@ -123,9 +112,8 @@ def deal_broken(sim: Simulation, hook: Hook) -> None:
     state = sim.state
     chosen = talents.talent(state, sim.rules.data)
     if chosen is not None and chosen.kind == "deal":
-        until = state.day + int(talents.params(state, sim.rules.data)["silent"])
-        name = talents.label(state, sim.rules.data)
-        sim.emit("deal_silenced", {"until": until, "name": name})
+        days = int(talents.params(state, sim.rules.data)[talent_limits.SILENT])
+        talent_limits.silence(sim, talents.label(state, sim.rules.data), days)
     for other in [h for h in state.hooks if h.deal == hook.deal and their_side(h) and not h.resolved]:
         sim.emit("hook_closed", {"hook_id": other.id, "reason": "the character broke the deal"})
 
@@ -147,26 +135,16 @@ def _deal_lines(state: GameState, data: GameData) -> list[str]:
                 f"- Hook {hook.id}, unbreakable deal: {hook.description}{by}. resolve_hook with kept once it "
                 "is settled; broken, it is a betrayal."
             )
-    if talents.kind(state, data) == "deal" and state.fight is None:
-        ready, name = deal_ready_on(state, data), talents.label(state, data)
-        if state.day < ready:
-            lines.append(f"{name} is silent until {day_and_month(ready)}: a deal now is an ordinary one.")
-        else:
-            lines.append(
-                f"{name} is ready: when the player calls on it and a known person has agreed to a deal, "
-                "make_deal with both sides. It binds what was agreed and never makes anyone agree."
-            )
+    if state.fight is None and talents.refusal(state, data, "deal") is None:
+        lines.append(
+            f"{talents.label(state, data)} is ready: when the player calls on it and a known person has "
+            "agreed to a deal, make_deal with both sides. It binds what was agreed and never makes anyone "
+            "agree."
+        )
     return lines
 
 
-# A Truth for a Truth -----------------------------------------------------------------------------------------
-
-
-def truths_left(state: GameState, data: GameData) -> int:
-    if talents.kind(state, data) != "truth":
-        return 0
-    used = state.truths_asked if state.truth_day == state.day else 0
-    return max(0, int(talents.params(state, data)["uses"]) - used)
+# A Truth for a Truth --------------------------------------------------------------------------------------
 
 
 def ask_truth(
@@ -174,11 +152,9 @@ def ask_truth(
 ) -> dict[str, Any]:
     """Someone answered the character's question truly, or said they will not, and may ask one back."""
     state, data = sim.state, sim.rules.data
-    if talents.kind(state, data) != "truth":
-        raise Rejected("no Talent of the character's draws out a truth")
+    if why := talents.refusal(state, data, "truth"):
+        raise Rejected(why)
     _quiet(state)
-    if not truths_left(state, data):
-        raise Rejected(f"{talents.label(state, data)} has been used today")
     person = trust.known(state, npc)
     question = _plain(question, "what the character asked")
     if answered:
@@ -194,10 +170,10 @@ def ask_truth(
             "question": question,
             "answer": answer if answered else "",
             "asks": asks,
-            "day": state.day,
             "turn": sim.turn,
         },
     )
+    talent_limits.spend(sim)
     note = "The player answers their question; never write that answer." if asks else ""
     return {"npc": person.name, "answered": answered, **({"note": note} if note else {})}
 
@@ -213,7 +189,7 @@ def _truth_lines(state: GameState, data: GameData) -> list[str]:
             "and cannot lie: words the story shows to be false will not leave their mouth. Never answer for "
             "the player."
         )
-    if truths_left(state, data) and state.fight is None:
+    if state.fight is None and talents.refusal(state, data, "truth") is None:
         lines.append(
             f"{talents.label(state, data)} is ready: when the player calls on it to ask a known person a "
             "question, that person answers truly or says they will not, and cannot lie. If the true answer "
@@ -223,7 +199,7 @@ def _truth_lines(state: GameState, data: GameData) -> list[str]:
     return lines
 
 
-# Foes Become Friends -----------------------------------------------------------------------------------------
+# Foes Become Friends --------------------------------------------------------------------------------------
 
 
 def _befriend(sim: Simulation, name: str) -> None:
@@ -302,7 +278,7 @@ def _friend_lines(state: GameState) -> list[str]:
     ]
 
 
-# Chosen by a Beast -------------------------------------------------------------------------------------------
+# Chosen by a Beast ----------------------------------------------------------------------------------------
 
 
 def beast_way(state: GameState, data: GameData) -> str | None:
@@ -312,23 +288,7 @@ def beast_way(state: GameState, data: GameData) -> str | None:
     return str(talents.params(state, data)["way"])
 
 
-# What the sheet, the page and the narrator read --------------------------------------------------------------
-
-
-def now(state: GameState, data: GameData) -> str:
-    """What the Talent is doing at this moment, after its rule on the sheet."""
-    match talents.kind(state, data):
-        case "deal":
-            ready = deal_ready_on(state, data)
-            return " Ready." if state.day >= ready else f" Silent until {day_and_month(ready)}."
-        case "truth":
-            return " Ready." if truths_left(state, data) else " Used today."
-        case "befriend":
-            fight: Fight | None = state.fight
-            if fight is not None and fight.friend is not None and fight.friend_blows:
-                return f" With you now: {fight.friend}."
-            return f" In your next fight: {state.friend}." if state.friend else ""
-    return ""
+# What the narrator reads, and the end of a turn -----------------------------------------------------------
 
 
 def lines(state: GameState, data: GameData) -> list[str]:

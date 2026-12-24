@@ -924,12 +924,10 @@ class GameState(BaseModel):
     toll_used: int = 0  # Its uses that day.
     held_spell: str | None = None  # The spell a `held_spell` Talent has ready (D-197).
     spells_held: int = 0  # How many it has held since the last full rest.
-    deal_day: int | None = None  # The day an unbreakable deal was last struck (D-207).
-    deal_silent_until: int = 0  # The first day the Talent speaks again after a broken deal.
-    truth_day: int = 0  # The day a truth was last asked for (D-207).
-    truths_asked: int = 0  # How many that day.
-    truths: list[Truth] = Field(default_factory=list)  # Answers given, oldest first.
-    truth_owed: TruthOwed | None = None
+    talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
+    talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
+    truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
+    truth_owed: TruthOwed | None = None  # The question one of them asked back.
     friend: str | None = None  # The spared foe who joins the next fight (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
@@ -1196,16 +1194,18 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "guest_arrived":
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
+        case "skill_lent":  # Morning Gift (D-207): one skill, until the next full rest.
+            state.guest, state.guest_skills = None, [payload["skill"]]
+        case "talent_spent":
+            state.talent_spent_on = state.day
+        case "talent_silenced":
+            state.talent_silent_until = payload["until"]
         case "spell_held":
             state.held_spell = payload["skill"]
             state.spells_held += 1
         case "deal_struck":
-            state.deal_day = payload["day"]
-        case "deal_silenced":
-            state.deal_silent_until = payload["until"]
+            pass  # A heading for the Ledger; its two threads are events of their own (D-207).
         case "truth_told":
-            state.truths_asked = state.truths_asked + 1 if state.truth_day == payload["day"] else 1
-            state.truth_day = payload["day"]
             if payload["answer"]:
                 state.truths.append(Truth(**{k: payload[k] for k in ("npc", "name", "question", "answer")}))
             if payload["asks"]:
@@ -1421,6 +1421,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "talent_swapped":
             state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
             state.guest, state.guest_skills, state.held_spell = None, [], None
+            state.talent_spent_on, state.talent_silent_until = None, None
             state.talent_swap_done = True
         case "talent_swap_declined":
             state.talent_offers, state.talent_swap_done = [], True

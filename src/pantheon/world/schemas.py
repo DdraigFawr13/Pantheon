@@ -566,6 +566,8 @@ TalentKind = Literal[
     "own_heal",
     "own_early",
     "own_carry",
+    "equal_strength",
+    "morning_gift",
     "deal",
     "truth",
     "befriend",
@@ -621,9 +623,13 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "own_heal": frozenset({"percent"}),
     "own_early": frozenset({"bonus"}),
     "own_carry": frozenset({"steps"}),
-    # Legendary: people and beasts (docs/specs/legendary-talents.md, MF3.S2.4, D-207; `legend_people.py`).
-    "deal": frozenset({"days", "silent"}),
-    "truth": frozenset({"uses"}),
+    # Legendary Talents (docs/specs/legendary-talents.md, D-207). One used once in so many days takes
+    # `every_days`, and one that can fall silent `silent_days` (`engine/talent_limits.py`).
+    "equal_strength": frozenset(),
+    "morning_gift": frozenset(),
+    # People and beasts (MF3.S2.4, `engine/legend_people.py`).
+    "deal": frozenset({"every_days", "silent_days"}),
+    "truth": frozenset({"every_days"}),
     "befriend": frozenset({"blows", "percent"}),
     "beast_bond": frozenset({"way"}),
 }

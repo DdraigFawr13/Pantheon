@@ -13,6 +13,7 @@ from pantheon.world.schemas import HOLDABLE, OUTSIDE_KINDS, Evolution, GameData,
 
 OFFER_SIZE = 3
 DRAW = 1  # Raise it when the draw or the list changes enough that an offer nobody has picked from is redrawn.
+LEGENDARY = "legendary"
 _HITS = ("bolt", "strike")
 _GUARDS = ("ward", "guard", "wall")
 _BINDS_FOE = ("condition", "spread", "tether")  # Signature kinds that put a condition on a foe.
@@ -34,6 +35,12 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
             s.form in _HITS and set(pair) & set(s.affinities) and marks & {*pair} - {*s.affinities}
             for s in skills
         )
+    if chosen.kind == "equal_strength":
+        return affinity.evens_out(state)
+    if chosen.kind == "beast_bond":
+        from pantheon.engine import legend_people  # Here: it reads rules that read the Talents.
+
+        return legend_people.beast_fits(state, data)
     named = set(data.affinities.all_named())
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
     needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
@@ -153,22 +160,23 @@ def _strings(value: object) -> list[str]:
 
 
 def eligible(state: GameState, data: GameData) -> list[Talent]:
-    """Every Talent an offer may hold for this character now, in id order. A Talent its class trait
-    duplicates (`excludes_trait`), the one already held and one no longer `offered` are left out."""
+    """Every Talent an ordinary draw may hold for this character now, in id order. A Talent its class trait
+    duplicates (`excludes_trait`), the one already held and one not `offered` are left out, and so is every
+    Legendary: those come by a chance of their own (D-206 (2), D-207)."""
     assert data.talents is not None
-    from pantheon.engine import legend_people, own_talents  # They read rules that read the Talents.
+    from pantheon.engine import own_talents  # They read rules that read the Talents.
 
     base, skills = base_class(state, data), in_reach(state, data)
     return [
         t
         for t in sorted(data.talents.talents, key=lambda t: t.id)
         if t.offered
+        and t.rarity != LEGENDARY
         and t.id != state.talent
         and (t.excludes_trait is None or t.excludes_trait != base)
         and fits(state, data, t)
         and (skills is None or works(data, t, skills))
         and own_talents.fits(state, data, t, skills or [])
-        and legend_people.fits(state, data, t)
         and not (
             t.kind == "choose_find" and state.profession and not data.crafts.gathering_of(state.profession)
         )

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from pantheon.engine import own_paths
+from pantheon.engine import own_paths, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
@@ -126,6 +126,32 @@ def strongest(state: GameState) -> list[str]:
         return _top_two(state)
     held = [(a, rank) for a, rank in state.affinities.items() if rank >= 1]
     return [a for a, _ in sorted(held, key=lambda kv: (-kv[1], kv[0]))[:2]]
+
+
+def _equal(state: GameState, data: GameData) -> bool:
+    """Equal Strength (D-207), read below `talents`, which imports this module."""
+    held = talent_limits.acting(state, data)
+    return held is not None and held.kind == "equal_strength"
+
+
+def learning_value(state: GameState, data: GameData, name: str) -> int:
+    """The value an affinity counts as for what may be learned: 0 unless awake, its own, or with Equal
+    Strength the strongest awake one's."""
+    values = awake(state)
+    return max(values.values()) if name in values and _equal(state, data) else values.get(name, 0)
+
+
+def learning_rank(state: GameState, data: GameData, name: str) -> int:
+    """The same for its rank, on either ruleset: how high its skills may rise."""
+    rank = state.affinities.get(name, 0)
+    return max(state.affinities.values()) if rank and _equal(state, data) else rank
+
+
+def evens_out(state: GameState) -> bool:
+    """Whether Equal Strength would do something: an awake affinity is a rank below the strongest. On these
+    rules a rank starts where a rarity's gate does, so the strongest is then at 25 or more."""
+    ranks = [r for r in state.affinities.values() if r >= 1]
+    return bool(ranks) and min(ranks) < max(ranks)
 
 
 def primary_stat(state: GameState, data: GameData) -> Stat | None:
@@ -287,7 +313,7 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
     names = gating(data, skill)
     if not names:  # A skill with no affinity and no mapping: anyone, Common only.
         return None if rarity == "common" else f"{skill.name} is taught at Common only"
-    if any(a in state.affinities and state.affinity_values.get(a, 0) >= gate for a in names):
+    if any(learning_value(state, data, a) >= gate for a in names):
         return None
     return f"needs {' or '.join(data.affinities.label(a) for a in names)} {gate}"
 
@@ -329,7 +355,7 @@ def mapped_rank(state: GameState, data: GameData, skill: Skill) -> int | None:
     keeps rank cap 1 (Build rules); None for any other skill or ruleset."""
     if not on(state) or skill.affinity is not None or skill.id not in data.martial_affinities:
         return None
-    return max(1, max(state.affinities.get(a, 0) for a in data.martial_affinities[skill.id]))
+    return max(1, max(learning_rank(state, data, a) for a in data.martial_affinities[skill.id]))
 
 
 def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
