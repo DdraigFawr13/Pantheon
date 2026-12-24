@@ -11,8 +11,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import talent_limits, talents, trust
-from pantheon.engine.calendar import day_and_month
+from pantheon.engine import calendar, talent_limits, talents, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.state import Foe, GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation
@@ -130,7 +129,7 @@ def _deal_lines(state: GameState, data: GameData) -> list[str]:
                 "whatever they feel or anyone does to stop them. Once it is done, resolve_hook."
             )
         else:
-            by = f", by {day_and_month(hook.deadline_day)}" if hook.deadline_day else ""
+            by = f", by {calendar.day_and_month(hook.deadline_day)}" if hook.deadline_day else ""
             lines.append(
                 f"- Hook {hook.id}, unbreakable deal: {hook.description}{by}. resolve_hook with kept once it "
                 "is settled; broken, it is a betrayal."
