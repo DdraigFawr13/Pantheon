@@ -1249,7 +1249,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_spent" if p.get("free"):
                 lines.append(f"{skill(p['skill'])}: free (Talent)")
             case "talent_offered" if p.get("swap"):
-                lines.append("[bold]New Talent kinds.[/bold] Swap yours for one, once, or keep it")
+                lines.append(
+                    "[bold]The Ledger offers other Talents.[/bold] Swap yours for one, once, or keep it"
+                )
             case "talent_offered":
                 lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")
             case "talent_chosen" if data is not None:
@@ -1511,9 +1513,9 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
             for o in offered
             if o is not None
         ]
-        if talents.swap_open(sim.state):  # The one swap for a Talent chosen before the rule kinds (D-079).
+        if talents.swap_open(sim.state):  # The one swap for an older Talent (D-079, D-207).
             labels.append(("keep", "Keep the Talent you have"))
-            title = "Swap your Talent for a new kind, once"
+            title = "Swap your Talent for one of three, once"
         else:
             title = "The Ledger offers a Talent, yours for good"
         talents.choose_talent(sim, _pick(ask, console, title, labels))

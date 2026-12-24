@@ -16,6 +16,7 @@ STREAMS: tuple[str, ...] = (
     "grudge",
     "home",
     "jobs",
+    "legend",
     "loot",
     "opening",
     "rival",

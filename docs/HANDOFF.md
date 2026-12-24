@@ -11,6 +11,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **MF3.S2.6 all 19 Legendary Talents on** (D-207 "S2.6 as built"): 1 offer in 20, 1 in 4 for a fated start, and one offer with a sure Legendary for a fated character made before (Garin, `MainB`'s Ddraig), made by their next screen or turn. The Table page file and the play skill did not change; play threads update to `main` and reread the play skill for the calls S2.2 to S2.5 added.
 - 2026-12-24 **MF3.S2.2 the Legendary Talents for fights** (D-207, RULES_VERSION 2026.12.117, PR 246, merged): Late Wounds, Never Twice, A Skill for a Life, All or Nothing, No Wasted Blow, Who Is Next, Two at Once, Swear It Off, in `engine/legend_fights.py`, all switched off. The play skill changed (`session forget`, `session swear-off`); the Table page file did not. **To add a Legendary Talent**, follow "Adding one" in `docs/specs/legendary-talents.md`.
 - 2026-12-24 **MF3.S2.3 Legendary Talents for rolls and trades** (D-207, RULES_VERSION 2026.12.116, PR 245, merged): Saved Luck, Always Another Way, Master for a Day, Learn What Hurts You, all switched off. Play skill and play guard changed (`session luck`, `session way`), the Table page file did not. **To add a Legendary Talent** (S2.5), follow "Adding one" in `docs/specs/legendary-talents.md`.
 

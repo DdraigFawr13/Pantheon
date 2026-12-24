@@ -1,5 +1,5 @@
-"""D-207, MF3.S2.2 (docs/specs/legendary-talents.md): the Legendary Talents that act in a fight. All stay
-switched off, so a test gives one by its id."""
+"""D-207, MF3.S2.2 (docs/specs/legendary-talents.md): the Legendary Talents that act in a fight. A test
+gives one by its id."""
 
 import math
 from collections.abc import Callable

@@ -1271,6 +1271,39 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     assert "Talent: Salt Luck" in out
 
 
+def test_d207_a_fated_character_made_before_them_sees_the_swap_offer_on_the_screen(
+    game: Game, tmp_path: Path
+) -> None:
+    """MF3.S2.6: the next screen makes the offer and shows it, no turn needed; kept, it never comes back."""
+    affinity = ("--ruleset", "affinity", "--affinity", "mind", "--people-stat", "vigor", "--fate", "fated")
+    made = ("--name", "Wren", "--people", "humans", "--origin", "toll_ferry_orphan", "--seed", "42")
+    assert game("create", *made, *affinity)[0] == 0
+    with Database.open(game.db) as db:  # As if made and picked before there were Legendaries.
+        tid = db.latest_timeline()
+        assert tid is not None
+        events: list[EventRecord] = [
+            ("talent_offered", {"options": ["far_eye"], "draw": 1}),
+            ("talent_chosen", {"talent": "far_eye", "name": "Far Eye", "rarity": "common", "settled": True}),
+        ]
+        db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    out_file = tmp_path / "screen.json"
+
+    def talent_group() -> list[dict[str, Any]]:
+        code, out = game("screen", str(out_file))
+        assert code == 0, out
+        groups = json.loads(out_file.read_text(encoding="utf-8"))["choice_groups"]
+        return [g for g in groups if g["kind"] == "talent"]
+
+    (group,) = talent_group()
+    assert group["title"] == "Swap your Talent for one of three, once, or keep it"
+    assert [o["detail"] for o in group["options"]].count("Legendary") == 1 and len(group["options"]) == 4
+    assert talent_group() == [group]
+    code, out = game("begin", "I look around")
+    assert code == 1 and "keep (the Talent they have)" in out  # Whoever narrates knows the way to decline.
+    assert game("choose", "talent", "keep")[0] == 0
+    assert talent_group() == [] and game.state()[0].talent == "far_eye"
+
+
 def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
     game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -663,7 +663,7 @@ HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The f
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth", "another_way", "master_day"}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")
@@ -711,6 +711,7 @@ class Talents(_Strict):
     ways: tuple[str, ...] = ()  # Where an `another_way` comes out, after "it comes out" (D-207).
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
     featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
+    legend_one_in: int = Field(default=20, ge=1)  # An ordinary first offer holds a Legendary (D-206 (2)).
 
 
 class DiscoveryNeeds(_Strict):
@@ -817,6 +818,7 @@ class FatedRules(_Strict):
 
     innate: tuple[int, int]
     extra: ExtraAffinities
+    legend_one_in: int = Field(ge=1)  # The Talent offer holds a Legendary, counted after the floor (D-207).
     floor: FatedFloor
 
     @model_validator(mode="after")

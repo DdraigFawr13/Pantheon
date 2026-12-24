@@ -1,5 +1,5 @@
 """D-207, MF3.S2.1 (docs/specs/legendary-talents.md): the Legendary Talents' groundwork, Equal Strength and
-Morning Gift. All stay switched off, so a test gives one by its id."""
+Morning Gift. A test gives one by its id."""
 
 from dataclasses import replace
 from itertools import pairwise
@@ -41,17 +41,11 @@ def days(sim: Simulation, n: int) -> None:
 # The list and the draw --------------------------------------------------------------------------------------
 
 
-def test_d207_every_legendary_waits_switched_off() -> None:
-    assert {"equal_strength", "morning_gift"} <= set(LEGENDS)
-    assert not [t.id for t in LEGENDS.values() if t.offered]
-
-
-def test_d207_an_ordinary_draw_never_holds_one_even_switched_on() -> None:
-    on = with_talent(DATA, *(t.model_copy(update={"offered": True}) for t in LEGENDS.values()))
+def test_d207_one_is_never_drawn_as_an_ordinary_talent() -> None:
     for seed in range(1, 21):
         state = made(seed).state
-        assert talent_draw.fits(state, on, LEGENDS["morning_gift"])
-        assert not {t.id for t in talent_draw.eligible(state, on)} & set(LEGENDS)
+        assert talent_draw.fits(state, DATA, LEGENDS["morning_gift"])
+        assert not {t.id for t in talent_draw.eligible(state, DATA)} & set(LEGENDS)
 
 
 def test_d207_one_reads_on_the_sheet_and_does_not_grow_yet() -> None:

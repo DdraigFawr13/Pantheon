@@ -17,6 +17,9 @@ from tests.engine.test_affinity_rite import DATA, HUMAN, RULES, WILD, _choices, 
 FATED = DATA.affinity_rules.fated
 FLOOR = FATED.floor
 RARE = set(DATA.affinities.rare)
+STARTS = 2000
+assert DATA.talents is not None
+LEGENDS = {t.id for t in DATA.talents.talents if t.rarity == "legendary"}
 FLAME: dict[str, Any] = {**HUMAN, "innate_affinity": "flame"}
 
 
@@ -48,9 +51,9 @@ def test_d206_the_odds_table() -> None:
 
 @pytest.mark.usefixtures("uncounted")
 def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
-    """The spec's bands, on the usual rite. 1,000 starts keep the test near 2 s; 2,000 were run by hand."""
-    more = rare = 0
-    for seed in range(1, 1001):
+    """The spec's bands, on the usual rite, and a Legendary Talent in 1 offer of 4 after the floor (D-207)."""
+    more = rare = legends = 0
+    for seed in range(1, STARTS + 1):
         sim = fated(seed)
         found, state = extras(sim), sim.state
         assert fate.points(state, DATA, found) >= FLOOR.least, seed
@@ -58,8 +61,13 @@ def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
         assert FATED.innate[0] <= state.affinity_values["flame"] <= FATED.innate[1], seed
         more += bool(found)
         rare += bool(set(found) & RARE)
-    assert 0.70 <= more / 1000 <= 0.78
-    assert 0.18 <= rare / 1000 <= 0.26
+        mine = [o for o in state.talent_offers if o in LEGENDS]
+        assert len(mine) <= 1, seed
+        legends += len(mine)
+    print(more / STARTS, rare / STARTS, legends / STARTS)
+    assert 0.70 <= more / STARTS <= 0.78
+    assert 0.18 <= rare / STARTS <= 0.26
+    assert 0.22 <= legends / STARTS <= 0.28
 
 
 @pytest.mark.parametrize("changes", [FLAME, WILD, {**FLAME, "second_affinity": "space"}])

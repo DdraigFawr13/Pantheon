@@ -1,5 +1,5 @@
 """D-207, MF3.S2.3 (docs/specs/legendary-talents.md): Saved Luck, Always Another Way, Master for a Day and
-Learn What Hurts You. All stay switched off, so a test gives one by its id."""
+Learn What Hurts You. A test gives one by its id."""
 
 from dataclasses import replace
 from typing import Any
