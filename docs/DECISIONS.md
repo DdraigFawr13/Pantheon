@@ -1538,8 +1538,8 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-208 Rarer abilities: Epic and Legendary skills found in play
 
-- **Status:** Proposed (form round `review-rare-abilities-1`, 2026-12-24; form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Spec `docs/specs/rare-abilities.md`, sources `docs/research/2026-12-24-rarer-abilities.md`.
+- **Status:** Accepted (owner, 2026-12-24, in chat: "Ok I approve all build as quickly as possible so I can maybe play tonight"). The round `review-rare-abilities-1` (form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT) was closed with no answers in it, so all 30 and every recommendation stand. Not built yet. Spec `docs/specs/rare-abilities.md`, sources `docs/research/2026-12-24-rarer-abilities.md`.
 - **Asked** (owner, 2026-12-24): "I want rarer abilities as well please. Again draw on pathfinder in particular and all it's wealth of spells for effects to copy".
-- **Proposed:** 30 skills with a rule of their own, limited by time and not by numbers: 19 Epic, one for each affinity, and 11 Legendary. Asked on the form: which to keep, when they can come (an Epic at an affinity of 25, a Legendary at 40), how they are found, how many are ready at once, and whether to write a second Epic for each affinity now.
+- **Decision:** 30 skills with a rule of their own, limited by time and not by numbers: 19 Epic, one for each affinity, and 11 Legendary. An Epic needs an affinity of 25 and a Legendary 40, so both can come at Tier 1. Epics come from closed rifts, beaten elites and deeds that suit them; each Legendary has its own hunt. One Epic and one Legendary are ready at once, one more Epic at each new tier, changed at a full rest. No second Epic for each affinity before the owner has played with these.
 - **Why:** Uncommon is the rarest skill a Tier 1 character can learn, nothing above Rare exists, and all 259 Rares use the same seven kinds (D-128).
 - **Assumed:** the ask means skills found in play, beyond the Legendary Talents; ideas come from Pathfinder's spells, names and wording are ours; nothing favours a fated character (D-206).

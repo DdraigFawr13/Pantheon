@@ -1,6 +1,6 @@
 # Rarer abilities (MF4)
 
-- **Status:** Proposed. Waits for the owner's answers on round `review-rare-abilities-1` (form inbox https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). Nothing here is canon or built. Decision: D-208.
+- **Status:** Approved, all 30 (owner, 2026-12-24, in chat: "Ok I approve all build as quickly as possible so I can maybe play tonight"). The round `review-rare-abilities-1` was closed with no answers in it, so every recommendation on it stands. Nothing is built yet. Decision: D-208.
 - **Asked** (owner, 2026-12-24): "I want rarer abilities as well please. Again draw on pathfinder in particular and all it's wealth of spells for effects to copy".
 - **Reading (Assumed):** skills a character finds in play, on top of the Legendary Talents chosen at creation (D-207).
 - **Sources:** `docs/research/2026-12-24-rarer-abilities.md`. Ideas only: names (`docs/names.md`) and wording are ours.
@@ -64,7 +64,7 @@
 
 "Can build on" is from reading the effect kinds and engine modules, not from a prototype.
 
-## Asked on the form
+## Settled: the recommended answers
 
 1. **When:** an Epic at an affinity of 25 and a Legendary at 40, so both can come at Tier 1 (recommended); Legendaries from Tier 2; or all from Tier 2. Of 400 ordinary starts, 43 % had a strongest affinity of 25 or more (`docs/specs/legendary-talents.md`, Measured).
 2. **How found:** Epics from closed rifts, beaten elites and deeds that suit them, each Legendary with its own hunt (recommended); a hunt for every one; or luck.
@@ -92,17 +92,19 @@
 - **Learning:** `affinity.learn_refusal` refuses Epic and above. A gate row for each lifts that, but `shard_skills`, teachers and the Morning Gift draw must go on leaving these out.
 - **A Rare still needs 50** while an Epic would need 25. The reason to give the player: a Rare is taught, these are found.
 - **Deeds and hunts are hidden from the owner,** as titles and jobs are (D-163, D-166): written as canon, shown by count only, checked by a reviewer agent.
-- **Story ones:** Take a Memory and Everyone Believes use the deeds people remember (`engine/trust.py`), False Death also grudges (`engine/grudges.py`). Sealed canon is never revealed or undone by one. One More Day needs the owner's canon to allow it: a word in `world/power_tiers.md` or `world/pantheon.md` with the build.
+- **Story ones:** Take a Memory and Everyone Believes use the deeds people remember (`engine/trust.py`), False Death also grudges (`engine/grudges.py`). Sealed canon is never revealed or undone by one. One More Day is approved with the rest; its slice adds one line on it to `world/power_tiers.md`, Death.
 - **Miracles** ask through the Oath requests that exist, and a refusal is a Breach.
 
-## Slices (proposed)
+## Slices
 
-| Slice | What |
-|---|---|
-| MF4.S1 | Finding one, holding it ready, limits per skill, the page; Pocket Embers, One Law, Tree Road |
-| MF4.S2 | The other Epics for fights |
-| MF4.S3 | The Epics for travel, people and wounds |
-| MF4.S4 | The Legendaries for fights |
-| MF4.S5 | The Legendaries that change the world |
+| Slice | What | Its own module |
+|---|---|---|
+| MF4.S1 | Groundwork: rows and gates (Epic 25, Legendary 40), limits per skill, one of each ready and the swap at a full rest, one shared call to use a rare skill with a table of handlers, the choice of up to three, a chance from closed rift cores and beaten elites, the page. Pocket Embers, Tree Road | `engine/rare.py` |
+| MF4.S2 | Foes in a fight: Sweep Away, Split the Field, Turn into a Hare, Swing a Foe, Lead the Dance, One Law, Borrow a Body, Kneel | `engine/rare_foes.py` |
+| MF4.S3 | Time and ground: Gathering Storm, Fall Upward, Falling Star, Longest Night, Stop Time, Spell Trigger, Small Wish, Choose the Weather, Wake the Giant | `engine/rare_field.py` |
+| MF4.S4 | People and the world: Frozen Sleep, Ride the Wind, Send Your Shadow, Move a Wound, False Death, Take a Memory, Blood Kin, One More Day, Everyone Believes, Bottle a Foe, Call a Miracle | `engine/rare_story.py` |
+| MF4.S5 | A deed that suits each Epic and a hunt for each Legendary (hidden from the owner), then the whole balance report | canon |
 
-S1 alone first. Then S2 and S3 may run together, then S4 and S5.
+- S1 first, alone. S2, S3 and S4 side by side. S5 last.
+- **Shared by all:** `skills.yaml`, `schemas.py`, `state.py`, `tools.py`, `ledger_lines` in `ui/cli/app.py`, `version.py`, the play skill. S2 and S3 also share `combat.py`: keep calls there to a line or two. Whichever merges second brings in main and raises `RULES_VERSION` again.
+- A skill is live when its slice merges, so the owner can play before all are done. Until S5, Legendaries come from the same rift cores and elites, more rarely (Assumed).
