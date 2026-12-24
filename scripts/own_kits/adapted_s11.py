@@ -52,7 +52,8 @@ def _setting_off(base: Kit, name: str) -> Kit:
 
     return replace(
         base, name=name, skills=(*base.skills, "set_them_off"), policy=moves, aside=False, path=True,
-        against=base.name, says=f"Set Them Off once it does 2 hits or more in all; else as {base.name}",
+        against=base.name, without=base.name,
+        says=f"Set Them Off once it does 2 hits or more in all; else as {base.name}",
     )  # fmt: skip
 
 

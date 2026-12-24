@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.138"  # D-218: 27 skills keep what their text promised
+RULES_VERSION = "2026.12.140"  # D-216: MF7.S11, three plays for a mix of affinities
 SCHEMA_VERSION = 4

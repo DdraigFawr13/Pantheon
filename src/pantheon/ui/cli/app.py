@@ -24,6 +24,7 @@ from pantheon.engine import (
     adapted_talents,
     affinity,
     ally_parts,
+    answers,
     beasts,
     casting,
     companion,
@@ -1711,7 +1712,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         )
     data = world.data
     if (
-        on_you := casting.chips(state)
+        on_you := answers.chips(state, data)
+        + casting.chips(state)
         + own.chips(state, data)
         + rare_foes.chips(state)
         + rare_field.chips(state, data)
@@ -1784,10 +1786,14 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
         names = skill_names(state, world.data)
         skill = f" + {names.get(check['skill'], check['skill'])}" if check.get("skill") else ""
         odds = odds_text(state, world, action).strip()
-        lines.append(
-            f"{stat.capitalize()} {state.stats[stat]}{skill} · {check['difficulty']} · "
-            f"challenge Tier {check['challenge_tier']} · {odds}"
+        terms = (
+            f"{check['difficulty']} · challenge Tier {check['challenge_tier']} · "
+            if "difficulty" in check
+            else ""
         )
+        lines.append(
+            f"{stat.capitalize()} {state.stats[stat]}{skill} · {terms}{odds}"
+        )  # None once it has rolled.
         lines += [escape(line) for line in reason_lines(state, world.data, check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")

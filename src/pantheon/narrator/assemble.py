@@ -405,6 +405,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
             + ("; sensed" if f.sense_bonus else "")
             + ("; blown far off, out of reach" if f.blown else "")
+            + ("; under water, out of reach" if f.under else "")
             + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
             for f in state.fight.standing

@@ -102,6 +102,11 @@ def no_hit(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "no_hit")
 
 
+def one_foe(data: GameData, skill: Skill | None) -> bool:
+    """Whether its rarity gives it no second foe to hit, as its rule says who is hit (MF7: `one_foe: 1`)."""
+    return _says(data, skill, "one_foe")
+
+
 def lets_strike(data: GameData, skill: Skill | None) -> bool:
     """Whether a clean attack with it leaves its foe free to attack this turn (MF7: `lets_strike: 1`)."""
     return _says(data, skill, "lets_strike")

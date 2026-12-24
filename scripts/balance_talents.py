@@ -88,11 +88,12 @@ SKILLS = {
     "Waiting": ("link_all_minds", "y_mind_blank"),
     "Holding": ("dread_word", "y_mind_blank", "waking_dream"),
     # For MF7.S11: two affinities, each with an attack that leaves a mark and one that waits and uses it.
-    "Two holds": ("dread_word", "y_mind_blank", "waking_dream", "hoarfrost_grip"),
+    # And two whose attacks take every foe's own attacks away for a time.
+    "Whole room": ("lights_going_out", "bright_ward", "harsh_noon", "glare"),
     "Paying off": ("grave_chill", "ember_mantle", "years_at_once", "cinder_shot", "last_match"),
 }
 AWAKE = {  # The affinities a kit's character has, the first the strongest; else those it was made with.
-    "Two holds": ("mind", "frost"),
+    "Whole room": ("shadow", "light"),
     "Paying off": ("death", "flame"),
     "Three by turns": ("mind", "frost", "death"),
 }
@@ -206,7 +207,7 @@ ADAPTED = (
 )
 # The Talents of MF7.S11 for a mix of affinities.
 MIXED = (
-    Row("moving_spark", "Two holds", "called on to stop a foe that shows a heavy blow while the skill waits"),
+    Row("moving_spark", "Whole room", "called on to frighten or blind every foe again at once"),
     Row("moving_spark", "Paying off", "called on to use the attack that needs a mark again at once"),
     Row(
         "three_in_a_row", "Three by turns", "runs by itself; attacks and guards with a new affinity each turn"
@@ -276,6 +277,8 @@ def policy_of(row: Row) -> Policy:
         return _by_turns()
     if row.kit == "Paying off":
         return _paying_off
+    if row.kit == "Whole room":
+        return _whole_room
     skills = SKILLS[row.kit]
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -309,12 +312,6 @@ def policy_of(row: Row) -> Policy:
             return usual
         if row.kit == "Holding" and heavy:
             usual = [{"move": "cast", "stat": stat, "target": heavy, "skill": skills[2]}, *usual]
-        if row.kit == "Two holds" and heavy:
-            stops: list[Move] = [
-                {"move": "cast", "stat": stat, "target": heavy, "skill": s} for s in skills[2:]
-            ]
-            spark = row.talent == "moving_spark" and talents.uses_left(sim.state, data)
-            return [*stops, *(m | {"talent": True} for m in stops if spark), *usual]
         if row.talent == "know_the_outcome":
             return _knowing(sim, usual)
         act = talents.act_of(sim.state, data)
@@ -378,6 +375,28 @@ def _by_turns() -> Policy:
         return found
 
     return moves
+
+
+def _whole_room(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Fear, which stops every foe's attack, while no foe is afraid; then blindness, which halves them; then
+    a plain attack skill. With Moving Spark, one that waits is used again if the spark is in it."""
+    fight = sim.state.fight
+    assert fight is not None
+    waits, at = sim.state.cooldowns, mix_talents.sits(sim.state, sim.rules.data)
+    spark = at is not None and talents.uses_left(sim.state, sim.rules.data) > 0
+    blow: Move = {"move": "attack", "stat": stat, "target": fight.standing[0].id}
+    found: list[Move] = []
+    of = {"shadow": ("lights_going_out", "frightened"), "light": ("harsh_noon", "blinded")}
+    for name, (skill, mark) in of.items():
+        if any(f.conditions.get("frightened", 0) or f.conditions.get(mark, 0) for f in fight.standing):
+            continue
+        if not waits.get(skill):
+            found.append(blow | {"skill": skill})
+        elif spark and at == name:
+            found.append(blow | {"skill": skill, "talent": True})
+    heavy = any(f.intent == "heavy" and not f.conditions.get("frightened", 0) for f in fight.standing)
+    guards: list[Move] = [{"move": "guard", "stat": stat, "skill": "bright_ward"}] if heavy else []
+    return [*found, *guards, blow | {"skill": "glare"}, blow]
 
 
 def _paying_off(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -491,6 +510,13 @@ def _awake(sim: Simulation, skill: str) -> None:
     sim.state.affinities, sim.state.affinity_values = {mine: 1}, {mine: 25}
 
 
+def wake(sim: Simulation, kit: str) -> None:
+    """The affinities a kit of several needs, and no others."""
+    if names := AWAKE.get(kit):
+        sim.state.affinities = dict.fromkeys(names, 1)
+        sim.state.affinity_values = {a: 30 - n for n, a in enumerate(names)}
+
+
 def _gives_up(skills: tuple[str, ...]) -> Callable[[list[str]], str | None]:
     """The guard first, then the attack, and only then anything else."""
     return lambda held: next((s for s in (skills[1], skills[0], *held) if s in held), None)
@@ -527,10 +553,7 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.pair is not None:
                 sim.state.affinities = dict.fromkeys(row.pair, 1)
                 sim.state.affinity_values = dict.fromkeys(row.pair, 25)
-            if row.kit in AWAKE:
-                names = AWAKE[row.kit]
-                sim.state.affinities = dict.fromkeys(names, 1)
-                sim.state.affinity_values = {a: 30 - n for n, a in enumerate(names)}
+            wake(sim, row.kit)
             if row.talent == "carry_over":  # As if a step was held when the last fight ended.
                 path = own_paths.stepped(sim.state, rules.data, start=True)
                 sim.emit("own_kept", {"path": path.id if path is not None else None})
