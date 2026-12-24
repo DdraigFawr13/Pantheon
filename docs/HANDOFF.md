@@ -11,6 +11,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **MF5 casting times approved** (D-210, spec `docs/specs/casting-times.md`, PR 251): big spells over two turns, small version first. Next: MF5.S1 in a fresh session once MF4.S2 and S3 have merged, then S2; S3 to S6 after the owner has played, foes that cast first.
 - 2026-12-24 **Switching runs is quick** (D-209, merged with its PR): the page shows the other run's last screen at once and unlocks moves when the narrator has loaded it; it can be read with no session, and a move that did not send is kept with Send again. What drops the page's link to the narrator is still unknown (twice on 12-24: note the time and the error words if it happens again). The Table page file and the play skill both changed: the table thread updates to `main`, republishes `main`'s page and rereads the skill, then times the owner's next real switch.
 - 2026-12-24 **MF4 rarer abilities approved** (D-208, spec `docs/specs/rare-abilities.md`, PR 249, merged): 30 Epic and Legendary skills, nothing built yet. Next: MF4.S1 alone, then S2 to S4 side by side, then S5; the owner wants them fast.
 
@@ -36,7 +37,6 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 - First guesses in the MF features wait for the owner's play: `docs/playtests/ask-after-play.md` (ask after two sittings, not before). So do D-065's numbers (training cost, short rest, which profession heals).
 
 ## Pages
-
 - Progress page (`ledger` skill; the coordinator owns it): https://claude.ai/artifact/1yhCna2WLvDyZhvQvRSwej
 - Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03).
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
