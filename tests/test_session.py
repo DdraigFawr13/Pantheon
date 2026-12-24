@@ -1191,7 +1191,7 @@ def test_d207_a_lesson_is_a_choice_that_comes_first(game: Game) -> None:
     assert "lesson: iron_hail, decline" in game("start")[1]
     groups = json.loads((game.db.parent / "screen.json").read_text(encoding="utf-8"))["choice_groups"]
     (group,) = [g for g in groups if g["kind"] == "lesson"]
-    assert [o["id"] for o in group["options"]] == ["iron_hail", "decline"] and group["options"][0]["blurb"]
+    assert [o["id"] for o in group["options"]] == ["iron_hail", "decline"] and group["options"][0]["about"]
     code, out = game("choose", "lesson", "iron_hail")
     assert code == 0 and "Iron Hail" in out, out
     assert game.state()[0].skills["iron_hail"] == 1

@@ -27,6 +27,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    mixes,
     own,
     own_paths,
     own_talents,
@@ -207,6 +208,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
             if affinity.on(state)
             else "(none yet)"
         ),
+        **({"mix_name": mix} if data and (mix := mixes.of(state, data)) else {}),
         "profession": state.profession or "(none yet)",
         **({"profession_level": state.profession_level} if state.profession else {}),
         "stats": state.stats,

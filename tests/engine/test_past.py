@@ -130,8 +130,8 @@ def test_nar02_the_record_holds_only_listed_fields() -> None:
     state.clocks, state.retired = {"CLOCKWORD": 3}, True
     row = past.record(state, DATA).model_dump(mode="json")
     assert set(row) == {
-        "name", "people", "ended", "age", "flaw", "class_id", "path", "affinities", "unwritten", "level",
-        "renown", "tier", "titles", "vows_kept", "town", "skill",
+        "name", "people", "ended", "age", "flaw", "class_id", "path", "affinities", "mix", "unwritten",
+        "level", "renown", "tier", "titles", "vows_kept", "town", "skill",
     }  # fmt: skip
     text = json.dumps(row)
     assert not [w for w in ("SECRET", "RIFT", "RUMOUR", "CLOCK", "HOOK", "Nosuch", "debt") if w in text]

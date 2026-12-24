@@ -786,6 +786,7 @@ class PastRecord(BaseModel):
     class_id: str | None = None  # The evolved class, once evolved.
     path: str | None = None
     affinities: dict[str, int] = Field(default_factory=dict)
+    mix: dict[str, int] = Field(default_factory=dict)  # What names them on the affinity ruleset (D-215).
     unwritten: bool = False
     level: int = 0
     renown: int = 0
@@ -867,6 +868,7 @@ class GameState(BaseModel):
     affinity_tenths: dict[str, int] = Field(default_factory=dict)  # Growth below one point (MA.S2).
     affinity_grown: dict[str, int] = Field(default_factory=dict)  # Tenths grown today by use and rifts.
     affinity_day: int = 0  # The day `affinity_grown` counts.
+    mix: dict[str, int] = Field(default_factory=dict)  # The awake values the mix's name was set from (D-215).
     teachers: dict[str, list[str]] = Field(default_factory=dict)  # NPC id to the skill ids they teach.
     known_weaves: list[KnownWeave] = Field(default_factory=list)  # Weaves cast, oldest first (MA.S4).
     skills: dict[str, int] = Field(default_factory=dict)
@@ -1117,6 +1119,11 @@ class GameState(BaseModel):
         return self.awakened or bool(self.flags.get("opening.dual_offer_resolved"))
 
     @property
+    def awake_values(self) -> dict[str, int]:
+        """The awake affinities' values on the affinity ruleset; none on the class rules."""
+        return {a: self.affinity_values[a] for a in self.affinities if a in self.affinity_values}
+
+    @property
     def needs_class(self) -> bool:
         if self.ruleset == "affinity":  # No class on the affinity ruleset (MA.S1).
             return False
@@ -1221,6 +1228,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.affinity_start = dict(payload["start"])
         case "affinity_woke":
             state.affinities[payload["affinity"]] = payload["rank"]
+            state.mix = state.awake_values
         case "affinity_value_changed":  # MA.S2: the engine computed the rank (null while hidden).
             name = payload["affinity"]
             state.affinity_values[name] = payload["value"]
@@ -1921,8 +1929,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if "foe" in payload and state.fight is not None:  # XP for one foe, paid as it fell (D-080).
                 next(f for f in state.fight.foes if f.id == payload["foe"]).xp_paid = True
         case "level_up":
+            old_tier = state.tier
             state.xp -= payload["xp_spent"]
             state.level = payload["level"]
+            if state.tier > old_tier:
+                state.mix = state.awake_values
             state.free_points += payload["free_points"]
             for stat, gain in payload["gains"].items():
                 state.stats[stat] += gain

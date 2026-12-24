@@ -9,19 +9,16 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import (
-    affinity,
     ally_parts,
     casting,
     effects,
     grudges,
     lasting,
     legend_fights,
-    lessons,
     own,
     rare_foes,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
-from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
@@ -228,39 +225,6 @@ def _beside(state: GameState, data: GameData, skill: Skill | None) -> str:
     """What a clean use does for the companion in the fight (MF.S6c); empty with nobody there."""
     does = ally_parts.preview(state, data, skill)
     return f" On a clean result, {does}." if does else ""
-
-
-def lessons_card(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town."""
-    if not affinity.on(state):
-        return None
-    terms, why = data.affinity_rules.lessons, lessons.refusal(state, data)
-    says = (
-        f"Teachers here know every Common skill of your affinities. A lesson costs "
-        f"{format_cp(terms.price_cp)}, or {format_cp(terms.everyday_cp)} for everyday magic. No turn passes."
-    )
-    if why:
-        away = "Teachers in towns sell the other Common skills of your affinities, for little coin. "
-        return {"says": away + f"Towns: {', '.join(lessons.towns(data))}.", "groups": []}
-    return {
-        "says": says,
-        "groups": [
-            {
-                "affinity": data.affinities.label(name),
-                "skills": [
-                    {
-                        "id": s.id,
-                        "name": s.name,
-                        "price": format_cp(cost := lessons.price(data, s)),
-                        "can_pay": state.purse_cp >= cost,
-                        "blurb": skill_words(state, data, s.id),
-                    }
-                    for s in row
-                ],
-            }
-            for name, row in lessons.taught(state, data).items()
-        ],
-    }
 
 
 def skill_words(state: GameState, data: GameData, skill_id: str) -> str:

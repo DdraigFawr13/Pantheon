@@ -187,7 +187,7 @@
 - {id: pack_hold, name: Pack Hold, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [wildkin], fx: "Pack: your beast holds a foe, 2 turns", blurb: "The beast at your side pins the foe by the throat.", effects: [own_pack_hold]}
 - {id: circling_pack, name: Circling Pack, affinity: beast, form: wall, rarity: uncommon, pool: mana, cost: 8, classes: [wildkin], fx: "Beasts circle you: any foe that closes takes 1 hit", blurb: "Beasts answer the call and circle you, snarling, a living wall.", effects: [own_circling_pack],
    long: {casting: {says: "Every attack on you costs half as much HP.", eases: 50},
-          lands: {says: "It guards you this turn. The pack stays 3 turns, and each turn one foe loses 1 hit.", effect: long_circling_pack}}}
+          lands: {says: "You take no damage this turn. The pack stays 3 turns, and each turn one foe loses 1 hit.", effect: long_circling_pack}}}
 - {id: side_by_side, name: Side by Side, form: strike, rarity: common, pool: stamina, cost: 5, classes: [wildkin], fx: "Hit, ignores guard · out: open", blurb: "You and the beast strike together, from two sides."}
 - {id: jaws_that_hold, name: Lockjaw, affinity: beast, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [skinchanger], fx: "Bite and hold: foe held and Bleed 1", blurb: "Teeth close on a limb and do not let go.", effects: [beast_rend]}
 - {id: maul, name: Maul, form: strike, rarity: uncommon, pool: stamina, cost: 8, classes: [skinchanger], fx: "Hit, ignores guard · +1 hit · out: open", blurb: "Bear down on the foe with the whole weight of the body."}

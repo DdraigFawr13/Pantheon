@@ -174,7 +174,7 @@ Approved 2026-12-24 (D-210; spec `docs/specs/casting-times.md`): one Uncommon sk
 
 Approved 2026-12-24 (D-215; spec `docs/specs/mix-names.md`): a name for each pair of affinities, 24 trios, and a rule for the rest.
 
-- S1 the names, where they show, and names for saved characters.
+- S1 the names, where they show, and names for saved characters. Built 2026-12-24.
 
 **Acceptance:** every mix has a name, saved characters included; no rule or roll changes.
 
