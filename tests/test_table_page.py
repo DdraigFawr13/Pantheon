@@ -141,10 +141,21 @@ def test_d157_an_optional_talent_rename_waits_on_the_character_tab() -> None:
     naming = html.index("function renderNaming(t, blocked)")
     body = html[naming : html.index("\n  }\n", naming)]
     assert "if (show && t.optional) dot.append(" in body
-    assert '$("tab-character").querySelector(".card.talent")' in body and "tc.after(box)" in body
+    place = html[html.index("function placeNaming()") :].split("\n  }\n")[0]
+    assert "if (t.optional) placeNaming();" in body
+    assert 'tab.querySelector(".card.talent")' in place and "tc.after(namingBox)" in place
     assert 'else if ($("sent").nextSibling !== box) $("sent").after(box);' in body  # Required: Story tab.
     assert '$("tabs").querySelectorAll(".dot").forEach((d) => d.remove());' in body  # Keep clears the dot.
     assert "const box = namingBox;" in body  # Kept by handle while the Character tab is rebuilt.
+
+
+def test_d157_rebuilding_the_character_tab_keeps_the_rename_box_on_the_page() -> None:
+    """A level-up's card rebuilds the tab alone. The box was lost with it, the next send threw before the
+    comment left, and the page still said Sent (blind playtest, 2026-12-24)."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    body = html[html.index("function renderCharacter(s)") :].split("\n  }\n")[0]
+    held, wiped = body.index(".contains(namingBox)"), body.index("box.replaceChildren()")
+    assert held < wiped < body.index("box.append(...[big, who") < body.index("if (named) placeNaming();")
 
 
 def test_d157_the_theme_toggle_cycles_auto_light_dark_and_is_remembered() -> None:
