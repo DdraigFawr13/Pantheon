@@ -1,0 +1,36 @@
+# MF7.S2 (D-216; docs/specs/pathfinder.md): new plays for Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth and
+# Beast. `no_hit`: an attack that rolls and stops its foe's attack as any does, but does no hits itself.
+# Lift and Drop uses the condition `lifted` of s6.yaml.
+slice: s2
+
+effects:
+  - {id: own_mf7_smoke_burst, affinity: flame, name: Smoke Burst, kind: own, params: {does: rule, needs: burning, no_hit: 1, exchanges: 2, says: "that foe stops burning, and every foe is blinded, this turn and the next"}, grows: {}}
+  - {id: own_mf7_slow_down, affinity: frost, name: Slow Down, kind: own, params: {does: rule, no_hit: 1, turns: 4, elite: 2, says: "for 4 turns that foe can't attack on the first and the third; an elite shakes it off after 2"}, grows: {}}
+  - {id: own_mf7_snowball, affinity: frost, name: Snowball, kind: own, params: {does: rule, says: "that foe's attack this turn misses you"}, grows: {}}
+  - {id: own_mf7_water_ball, affinity: tide, name: Water Ball, kind: own, params: {does: rule, no_hit: 1, turns: 3, says: "on each of the next 3 turns one foe can't attack, never the same one twice in a row"}, grows: {}}
+  - {id: own_mf7_call_lightning, affinity: storm, name: Call Lightning, kind: own, params: {does: rule, turns: 4, every: 2, hits: 1, says: "for 4 turns; the second and the fourth end with 1 hit to the foe you choose, if you didn't attack that turn"}, grows: {}}
+  - {id: own_mf7_lift_and_drop, affinity: wind, name: Lift and Drop, kind: own, params: {does: rule, no_hit: 1, exchanges: 2, hits: 1, prone: 1, says: "that foe can't attack next turn, then falls: 1 hit, and its next attack does half damage"}, grows: {}}
+  - {id: own_mf7_step_into_stone, affinity: stone, name: Step into Stone, kind: own, params: {does: rule, turns: 2, hits: 1, says: "nothing can reach you this turn, and your next attack after you come out does 1 more hit"}, grows: {}}
+  - {id: own_mf7_razor_edge, affinity: iron, name: Razor Edge, kind: own, params: {does: rule, hits: 1, says: "for the rest of the fight your best result on an attack does 1 more hit"}, grows: {}}
+  - {id: own_mf7_healing_berries, affinity: growth, name: Healing Berries, kind: own, params: {does: rule, berries: 3, heal: 6, says: "3 berries at each full rest, each healing 6 % of full HP"}, grows: {}}
+  - {id: own_mf7_animal_gift, affinity: beast, name: Animal Gift, kind: own, params: {does: rule, bonus: 10, says: "10 more chances in 100 on one kind of roll"}, grows: {}}
+
+skills:
+  - {id: smoke_burst, name: Smoke Burst, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Only on a burning foe. No damage. It stops burning, and every foe is blinded: their attacks do half damage, this turn and the next", effects: [own_mf7_smoke_burst]}
+  - {id: slow_down, name: Slow Down, affinity: frost, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], affinity_only: true, fx: "No damage. The foe can't attack on the next turn, can on the one after, and so on for 4 turns; an elite shakes it off after 2", effects: [own_mf7_slow_down]}
+  - {id: water_ball, name: Water Ball, affinity: tide, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], affinity_only: true, fx: "No damage. On each of the next 3 turns the ball picks up the foe about to do the most damage, and that foe can't attack that turn. It never takes the same foe twice in a row", effects: [own_mf7_water_ball]}
+  - {id: call_lightning, name: Call Lightning, affinity: storm, form: move, rarity: uncommon, pool: mana, cost: 8, limit: fight, classes: [], affinity_only: true, fx: "Choose a foe, with no roll. A storm cloud stays for 4 turns, this one included, and this turn you don't block. The second and the fourth each end with lightning, 1 hit to that foe, if you didn't attack that turn. You can choose another foe with any move", effects: [own_mf7_call_lightning]}
+  - {id: lift_and_drop, name: Lift and Drop, affinity: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "The foe goes up into the air and can't attack on the next turn. Then it falls: 1 hit, and it is on the ground, so its attack on the turn after does half damage. A foe that something stopped from attacking in the last 3 turns falls at once", effects: [own_mf7_lift_and_drop]}
+  - {id: step_into_stone, name: Step into Stone, affinity: stone, form: move, rarity: uncommon, pool: stamina, cost: 8, classes: [], affinity_only: true, fx: "Step into rock or earth, with no roll: no attack can reach you this turn. Use it again on the next turn to stay in for that one too. Your first attack after you come out does 1 more hit. Once a fight. Outside a fight, hide in there for up to an hour", effects: [own_mf7_step_into_stone]}
+  - {id: razor_edge, name: Razor Edge, affinity: iron, form: ward, rarity: uncommon, pool: mana, cost: 8, limit: fight, classes: [], affinity_only: true, fx: "Block. For the rest of the fight, your best result on an attack does 1 more hit", effects: [own_mf7_razor_edge]}
+  - {id: healing_berries, name: Healing Berries, affinity: growth, form: shape, rarity: common, classes: [], affinity_only: true, fx: "At each full rest you grow 3 berries, and any left from before spoil. Eating one heals 6 % of your full HP. In a fight you can eat one a turn, on top of your move. Your companion gets back 1 hit from one", effects: [own_mf7_healing_berries]}
+  - {id: animal_gift, name: Animal Gift, affinity: beast, form: shape, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Choose an animal for its gift, 10 more chances in 100 on one kind of roll: cat for Stealth, hawk for Perception, goat for Athletics, dog for Survival. After each full rest you can choose again, once", effects: [own_mf7_animal_gift]}
+
+changes:
+  - {id: y_snowball, to: {form: move, limit: foe, effects: [own_mf7_snowball], fx: "Choose a foe. Its attack this turn misses you, with no roll and no damage. Thrown at someone outside a fight, it makes them laugh or makes them angry"}}
+
+swaps:
+  - {old: t2_spellblade_hot_steel, new: smoke_burst, why: "only burns a foe, as Cinder Shot does"}  # Kiss of the Forge
+  - {old: t2_gearwright_ratchet, new: call_lightning, why: "only a bigger number"}  # Ratchet
+  - {old: t2_warden_mire, new: step_into_stone, why: "only holds a foe, as others do"}  # Mire
+  - {old: t2_runesmith_inscribe, new: razor_edge, why: "the same rule as Ratchet"}  # Inscribe

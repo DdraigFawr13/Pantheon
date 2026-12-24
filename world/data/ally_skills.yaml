@@ -48,6 +48,7 @@ skills:
   x_hearthwright_hot_meal: {story: "used outside fights"}
   x_marshal_resupply: {story: "restores stamina and arrows, which a companion does not have"}
   y_work_song: {story: "used outside fights"}
+  healing_berries: {story: "its own rule feeds them a berry (MF7.S2)"}
   x_marshal_banner: {story: "guards against conditions, which a companion does not have"}
   take_their_pain: {story: "its own effect takes their blows (kind `hold`, MP2.S10)"}
   x_votary_purify: {story: "ends conditions, which a companion does not have"}

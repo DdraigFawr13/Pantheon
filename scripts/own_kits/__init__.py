@@ -4,6 +4,8 @@ Each affinity has a kit for each path alone and one with both. Where the two do 
 is played again `apart`, without it. A slice adds its file here."""
 
 from own_kits import (
+    adapted_s2,
+    adapted_s3,
     adapted_s6,
     adapted_s7,
     beast,
@@ -38,6 +40,8 @@ KITS = (
     *spirit.KITS, *space.KITS,
     *joined.KITS,
     *joined_second.KITS,
+    *adapted_s2.KITS,
+    *adapted_s3.KITS,
     *adapted_s6.KITS,
     *adapted_s7.KITS,
 )  # fmt: skip

@@ -824,7 +824,7 @@ def _attack(
         effects.story_line(sim, skill, acts)
     if outcome in CLEAN:  # What each affinity's own path makes of it, a plain attack too (MP3).
         up, before = len(state.fight.standing), len(sim.events)
-        blow = own.Blow(foe, skill, hits, acts, seen, spends)
+        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome is Outcome.TRIUMPH)
         words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)
@@ -988,6 +988,7 @@ def _attack_move(
     words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
     words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
     every = act == "open" or rare_foes.in_step(sim.state)  # Take the Hit, Lead the Dance.
+    every = every or own_paths.lets_strike(sim.rules.data, skill)  # Boil the Blood (MF7).
     if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
         acting = [f for f in acting if f.id != target]
     words.append(talent_moves.raise_shade(sim, skill, dropped))
@@ -1142,6 +1143,9 @@ def resolve_exchange(
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
         hitters = [f for f in hitters if not f.far]  # One just pushed far off strikes at nothing.
+    if move == "item" and not state.fight.extra_move and (said_item := own.hands_over(sim)) is not None:
+        sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
+        return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)

@@ -33,8 +33,7 @@ FORM_MOVES = {
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
 EVERY = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
-WRITTEN = skill_cards.whole_cards()  # Those are played in their slices' tests, test_adapted_s*.py.
-CARDS = {i: c for i, c in EVERY.items() if i not in WRITTEN}
+CARDS = {i: c for i, c in EVERY.items() if i not in skill_cards.whole_cards()}  # The ones made from data.
 OWN = {i for i in CARDS if any((e := DATA.effect_of(x)) and e.kind == "own" for x in ROWS[i].effects)}
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 
@@ -315,7 +314,7 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
         text = cards.as_text(card)
         assert not (found := BANNED.search(text)), (skill, found, text)
         glossary.meanings(sim.state, DATA, [card])
-        if move == "attack":
+        if move == "attack" and "rolls" in card:  # Final Mercy never rolls: its own test plays it.
             said = results(card)["Success"]
             use(sim, skill, Outcome.SUCCESS)
             at_once = (None, "chain", "carry", "tie")  # The turn's end is not the attack.
@@ -326,7 +325,9 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
 
 def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> None:
     """Every bullet of the skill's own card stands on its fight choice too."""
-    for skill in WRITTEN:
+    for skill in skill_cards.whole_cards():
+        if ROWS[skill].form == "shape":  # For life outside fights.
+            continue
         sim = facing(skill)
         there = skill_cards.skill_card(sim.state, DATA, skill)
         card = _choice(sim, FORM_MOVES[str(ROWS[skill].form)], skill)

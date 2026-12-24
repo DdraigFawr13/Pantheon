@@ -103,6 +103,17 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `blow` | One foe's blow, in percent, after everything else: a half, none, a quarter more. |
 | `no_use`, `use` | A use outside a fight with no roll: `cast` with the purpose `use`. `no_use` returns `None` when it can be done. |
 | `rested` | The end of a full rest. |
+| `not_on` | Why it can't be used on this foe, refused before anything is paid: "needs a burning foe". |
+| `on_top = True` | Its `use` also works in a fight, on top of the turn's move (`cast` with the purpose `use`, before `fight_move`). `no_use` says when not. |
+| `lasts` | What it keeps between fights, for the sheet and the narrator's brief. |
+| `blow.best` | In `hit` and `after_hit`: the roll was the best result. |
+| `luck`, `lucky` | A second roll for this check: `TWICE` rolls two and the better counts, `AGAIN` rolls again after a failure (not after a success at a cost). `lucky` is told when it was used. The odds shown count it, and the notice names the skill. |
+| `sure` | This move of a fight needs no roll: an attack is a Success, a flight a Triumph. |
+| `rolled` | Told of every roll made, in a fight or out of it. |
+| `hands_over` | An item used in a fight leaves the turn's move. |
+| `no_hit: 1` in the effect's `params` | An attack that does no hit of its own, only its rule. |
+| `needs: <what>` in the effect's `params` | It does nothing without what another skill leaves, such as a bleeding foe, so Morning Gift never lends it. |
+| `lets_strike: 1` in the effect's `params` | An attack that never stops its target's blow this turn, whatever the roll. |
 | `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
 | `bars` | Why a move can't be made this turn, with any skill or none (S6). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
@@ -112,11 +123,11 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **3. Turns.** A condition a hit puts on ticks at the end of the same turn, so "can't attack next turn" is 2 there. One that `after_tick` returns as `Later` starts after the tick, so 1 is the whole of the next turn. A foe that can't guard is `sundered`. An attack skill that does no hit, only its rule, has `no_hit: 1` in that effect's `params`; `hit` then runs on a clean roll with `blow.hits` 0. Put on a condition that stops a foe with `put`, which keeps one foe from being held for ever.
 
-**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes. The card at the picks and on the page is written from the row and its effects, the adapted ones too ("S2 as built" there says what a new kind, condition, count or ground needs). A skill with an `own` effect needs a row in `ui/cli/own_lines.py` or a whole card in the slice's `WRITTEN`; without one it shows its `fx`. `limit` shows by itself.
+**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes. The card at the picks and on the page is written from the row and its effects, the adapted ones too ("S2 as built" there says what a new kind, condition, count or ground needs). A skill with an `own` effect needs a row in `ui/cli/own_lines.py` or a whole card: a function from `Use` to `Card` in `ui/cli/adapted_cards_<slice>.py`, by the skill's id in `WRITTEN`, merged in `skill_cards.whole_cards()`. `attack_card` and `block_card` take the rule's own lines as `own`. A fight choice shows the same card. Every number comes from `params`, and the slice's tests play the words. Until it has them the skill shows its `fx`. `limit` shows by itself.
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
-**Not built by S1**, since only one slice needs each: rolling twice or again (S3), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
+**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
 
 ## Second batch (S11 and S12)
 
@@ -173,7 +184,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Slow Down | Frost | Uncommon bolt | For 4 turns the foe can attack only on every second turn, starting with no attack on the next turn. An elite shakes it off after 2 turns. | wait 4 turns | Slow |  |
 | Snowball | Frost | Common bolt | No damage. The foe gets it in the face: its attack this turn misses you, whatever your roll. Thrown at someone outside a fight, it makes them laugh or makes them angry. | once for each foe in a fight | Snowball | changes the skill of this name |
 | Water Ball | Water | Uncommon bolt | A ball of water rolls through the fight for 3 turns. Each turn it picks up one foe, which can't attack that turn. It never takes the same foe twice in a row. | wait 4 turns | Aqueous Orb |  |
-| Call Lightning | Storm | Uncommon ward | A storm cloud stays for 4 turns. On each of those turns in which you do not attack, lightning does 1 hit to a foe you choose. | wait 5 turns | Call Lightning | Ratchet |
+| Call Lightning | Storm | Uncommon move | A storm cloud stays for 4 turns. The second and the fourth each end with lightning, 1 hit to a foe you choose, if you did not attack that turn. No block on the turn it is called (turned down as built). | once a fight | Call Lightning | Ratchet |
 | Lift and Drop | Wind | Uncommon bolt | The foe goes up into the air. It can't attack on the next turn. Then it falls: 1 hit, and it is on the ground. | wait 3 turns | Levitate |  |
 | Step into Stone | Stone | Uncommon move | Step into rock or earth. Nothing can reach you while you are inside, for 1 or 2 turns, and you do nothing else. When you come out, your next attack does 1 more hit. Outside a fight you can hide there for an hour. | once a fight | Meld into Stone | Mire |
 | Razor Edge | Iron | Uncommon ward | For the rest of the fight, your best result on an attack does 1 more hit. | once a fight | Keen Edge | Inscribe |
@@ -184,18 +195,18 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Mark with Light | Light | Common bolt | 1 hit. The foe glows for 3 turns: your attacks on it have 10 more chances in 100 to succeed, and it can't hide or slip away. |  | Faerie Fire | Dazzle |
+| Mark with Light | Light | Common bolt | 1 hit. The foe glows for the next 3 turns: your attacks on it have 10 more chances in 100 to succeed, and it can't hide. |  | Faerie Fire | Dazzle |
 | Unseen by One | Shadow | Uncommon move | Choose one foe. For 3 turns it can't see you and doesn't attack you. It ends when you attack that foe. Your first attack on it does 1 more hit. | once for each foe in a fight | Invisibility | Whisper in the Dark |
 | Do No Harm | Life | Uncommon ward | From now on each attack on you fails 1 time in 2. It ends for the fight when you hurt anyone. While it lasts, talking a foe down has 10 more chances in 100. | once a fight | Sanctuary | Hush |
 | Final Mercy | Death | Uncommon bolt | Choose a foe with 1 hit left. It falls, with no roll. You heal 8 % of full HP. | wait 3 turns | Death Knell | Wither |
-| Move by Thought | Mind | Common shape | Move something you can see, up to the weight of a chair, without touching it. In a fight, take one loose thing from a foe or throw one at it: its attack this turn does half damage. | in a fight, wait 2 turns | Mage Hand | Daydream |
-| Marching Song | Song | Common move | You and your companion move twice as far. Outside a fight, a day's walk takes half the time and nobody arrives tired. In a fight, running away always works on the turn you sing. | once a day outside a fight | Triple Time | changes the skill of this name |
+| Move by Thought | Mind | Common ward | Move something you can see, up to the weight of a chair, without touching it. In a fight, block, and take one loose thing from a foe or throw one at it: its attack this turn does half damage, whatever the roll. | in a fight, wait 2 turns | Mage Hand | Daydream |
+| Marching Song | Song | Common move | In a fight, a second move this turn, as before. Outside a fight, a day's walk takes half the time and nobody arrives tired. In a fight, running away as that second move always works. | once a day outside a fight | Triple Time | changes the skill of this name |
 | Big Finish | Song | Uncommon ward | Block, and get ready. The next time one of your rolls fails while a song, a verse or a note of yours is running, the song ends and you roll again. | once a fight | Saving Finale | Counter-Melody |
 | Lend Luck | Binding | Uncommon ward | Block. For your next 2 rolls you roll twice and keep the better one. | once a fight | Fortune hex |  |
 | Hidden Room | Space | Uncommon shape | Open a small room nobody else can see or find, for up to four people. A short or full rest in it can't be interrupted. It closes at dawn. | once a day | Rope Trick | Vertigo |
-| Boil the Blood | Blood | Uncommon bolt | A bleeding foe goes wild for 3 turns: its attacks do a quarter more damage, and each attack it makes costs it 1 hit. | needs a bleeding foe | Boiling Blood | Hot Blood |
+| Boil the Blood | Blood | Uncommon bolt | A bleeding foe goes wild for 3 turns: its attacks do a quarter more damage, and each attack it makes costs it 1 hit. The skill does no hit of its own and does not stop the foe's attack this turn. | needs a bleeding foe | Boiling Blood | Hot Blood |
 | Spirit Helper | Spirit | Common shape | A small spirit helps you for a day. It fetches, carries, opens doors and keeps watch, and you can't be surprised in your sleep. In a fight it can hand you one thing on top of your move. | one at a time | Unseen Servant |  |
-| Host a Teacher | Spirit | Uncommon shape | At a full rest, let a dead expert sit with you: a climber, a healer, a thief, a scholar. Until your next one you have 15 more chances in 100 on that kind of roll. It asks one small thing of you. If you don't do it, it won't come again for a week. | one at a time | Medium |  |
+| Host a Teacher | Spirit | Uncommon shape | Let a dead expert sit with you: a climber, a healer, a thief, a scholar. Until your next full rest you have 15 more chances in 100 on that kind of roll. It asks to see one such roll made before then. If it sees none, it won't come again for a week. | one at a time | Medium |  |
 
 ### MF7.S4 Weapon moves that differ
 

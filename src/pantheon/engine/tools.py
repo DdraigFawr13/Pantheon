@@ -70,6 +70,7 @@ from pantheon.engine.checks import (
     Approach,
     CheckOdds,
     CheckRequest,
+    CheckResult,
     Difficulty,
     Outcome,
     OvercomeClaim,
@@ -78,6 +79,7 @@ from pantheon.engine.checks import (
     odds_band,
     resolve_check,
     risk_band,
+    second_roll,
 )
 from pantheon.engine.combat import (
     foe_of,
@@ -106,6 +108,7 @@ from pantheon.engine.oaths import (
     raise_clash,
     raise_level,
 )
+from pantheon.engine.own.parts import Path
 from pantheon.engine.progression import (
     cross,
     evolution_options,
@@ -133,6 +136,7 @@ from pantheon.world.schemas import (
     GameData,
     Gathering,
     Item,
+    OwnThing,
     Purpose,
     Rarity,
     Recipe,
@@ -865,7 +869,8 @@ class FightMove(_Args):
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe.",
+        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn after "
+        "Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -1004,7 +1009,8 @@ class Cast(_Args):
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
         "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
-        "or use, with no roll, for a skill whose own text says what it does outside a fight."
+        "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
+        "top of a move (then call it before fight_move)."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, who is asked and "
@@ -1233,6 +1239,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
                 return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
             if rare_field.still(state):
                 return _never_rolls(Outcome.TRIUMPH, args, "nobody moves to stop you")
+        if by := own.sure(state, data, move.move, move.skill, move.target):  # MF7.
+            return _never_rolls(SURE.get(move.move, Outcome.SUCCESS), args, f"{by} always works")
         act = talents.act_of(state, data) if move.talent else None
         if act in talent_moves.NO_ROLL:
             why = (
@@ -1265,6 +1273,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     return _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
 
 
+SURE = {"flee": Outcome.TRIUMPH}  # What a move that needs no roll comes to; anything else is a Success (MF7).
+
+
 def _never_rolls(outcome: Outcome, args: RequestCheck | None, why: str) -> CheckTerms:
     return CheckTerms(CheckOdds(outcome, 0, False, None), args, sure=why)
 
@@ -1281,7 +1292,43 @@ def _rolled_terms(
 ) -> CheckTerms:
     request = _check_request(state, data, args, move, target, activating, extra)
     found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
-    return CheckTerms(check_odds(request), args, request, found, person)
+    odds = check_odds(request)
+    lucky = _luck(state, data, args, move, target)
+    if lucky is not None and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
+        more = second_roll(odds.chance, twice=lucky[0] == own.TWICE)
+        odds, found = replace(odds, more=more), (*found, (lucky[2].name, more))
+    return CheckTerms(odds, args, request, found, person)
+
+
+def _luck(
+    state: GameState, data: GameData, args: RequestCheck, move: str | None, target: str | None
+) -> tuple[str, Path, OwnThing] | None:
+    """What rolls this check twice, or again if it fails, with twice first (MF7)."""
+    check = own.Check(move, args.skill, target, _category(data, args))
+    for kind in (own.TWICE, own.AGAIN):
+        if found := own.luck(state, data, check, kind):
+            return kind, *found
+    return None
+
+
+def _roll(
+    sim: Simulation, request: CheckRequest, args: RequestCheck, move: str | None, target: str | None
+) -> tuple[CheckResult, dict[str, Any]]:
+    """The roll, with a second one where a skill gives it: twice and the better counts, or again after a
+    failure (MF7). One kept roll or a check the tier gap decides takes no second. The words for
+    `check_resolved` name the skill."""
+    result = resolve_check(sim.rng, request)
+    lucky = _luck(sim.state, sim.rules.data, args, move, target)
+    if lucky is None or result.automatic:
+        return result, {}
+    kind, rule, row = lucky
+    if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
+        return result, {}
+    other = resolve_check(sim.rng, request)
+    rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
+    order = [*Outcome]  # Worst first.
+    best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
+    return best, {"second": {"name": row.name, "kind": kind}}
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
@@ -1378,7 +1425,11 @@ def roll_check(
     found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
     skill_rank = request.skill_rank
     kept = legend_rolls.roll_to_use(state)
-    result = resolve_check(sim.rng, request) if kept is None else resolve_check(sim.rng, request, kept)
+    second: dict[str, Any] = {}
+    if kept is None:
+        result, second = _roll(sim, request, args, move, target)
+    else:
+        result = resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
     result, luck = legend_rolls.settle_roll(sim, check_id, result, kept)
     sim.checks[check_id] = result.outcome
@@ -1401,6 +1452,7 @@ def roll_check(
         "automatic": result.automatic,
         "overcome_applied": result.overcome_applied,
         **luck,
+        **second,
     }
     if category:
         event["category"] = category
@@ -1409,6 +1461,7 @@ def roll_check(
     if found:
         event["bonuses"] = [[name, amount] for name, amount in found]  # Shown on the Ledger line (D-045).
     sim.emit("check_resolved", event)
+    own.rolled(sim, own.Check(move, args.skill, target, category))
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,
@@ -3184,6 +3237,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
     elif args.move == "flee" and rare_field.still(state):
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # Nobody moves to stop it (D-208).
+    elif own.sure(state, sim.rules.data, args.move, args.skill, args.target):  # MF7.
+        checked = {"check_id": None, "outcome": SURE.get(args.move, Outcome.SUCCESS).value}
     elif act in talent_moves.NO_ROLL:
         checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
     else:
@@ -3385,8 +3440,8 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
 
 def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str | None, int]:
     """The skill of a `use` and what it is paid with, or Rejected if it can't be used now (GAME-02)."""
-    if state.fight is not None:
-        raise Rejected("in a fight, a skill rides fight_move")
+    if state.downed:
+        raise Rejected("the Downed cannot act")
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
@@ -3402,7 +3457,8 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
 
 
 def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
-    """A skill whose own rule works outside fights with no roll (MF7): pay, then the rule does it."""
+    """A skill whose own rule works with no roll, outside a fight or on top of a move (MF7): pay, then the
+    rule does it."""
     skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
     if pool in PRICES:
         _pay_price(sim, skill, pool, cost)
