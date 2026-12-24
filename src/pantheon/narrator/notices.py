@@ -32,6 +32,9 @@ def check_notice(payload: dict[str, Any]) -> str:
         band = "certain" if payload["outcome"] != "failure" else "no chance"
         return f"***{stat} check: {band}, {outcome}, decided by the tier gap***"
     band = odds_band(shown_chance(int(payload["chance"])))  # The band and outcome, not the roll (D-080).
+    if payload.get("put_away") or payload.get("kept_used"):  # Saved Luck (D-207).
+        kept = "the roll put away" if payload.get("put_away") else "the roll you kept"
+        outcome += f", {kept} with {payload.get('put_away') or payload['kept_used']}"
     named = [(name, amount) for name, amount in payload.get("bonuses", [])]
     sides = (("for you", reason_words(named, helps=True)), ("against you", reason_words(named, helps=False)))
     why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).
@@ -40,11 +43,12 @@ def check_notice(payload: dict[str, Any]) -> str:
 
 def reroll_notice(payload: dict[str, Any]) -> str:
     """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080).
-    A `toll` Talent's bought success says the Talent's name instead (D-197)."""
+    A `toll` Talent's bought success says the Talent's name instead (D-197), as does another way's (D-207)."""
     outcome = str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
-    return f"***{payload.get('toll') or 'Rerolled'}: {outcome}***"
+    out = f"; it comes out {payload['comes_out']}" if payload.get("comes_out") else ""
+    return f"***{payload.get('toll') or payload.get('way') or 'Rerolled'}: {outcome}{out}***"
 
 
 def place_notices(text: str, events: list[EventRecord]) -> str:

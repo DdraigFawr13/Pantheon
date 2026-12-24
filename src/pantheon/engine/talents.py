@@ -505,6 +505,26 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "own_carry":
             rule_ = "One step of what you still hold when a fight ends carries into the next."
             return rule_ + _plus(p, "on attacks")
+        case "saved_luck":
+            return (
+                "After a good roll you may put it away: this time you fail, and later you use that roll in "
+                "place of one you choose before the dice fall. One at a time, kept until used."
+            )
+        case "another_way":
+            return (
+                f"{talent_limits.often(p)}, when a way is shut to you or a check to get past fails, there is "
+                "another way in. It always works, but it comes out somewhere you did not expect."
+            )
+        case "master_day":
+            return (
+                f"{talent_limits.often(p)}, work one job in your own trade as if your level were high enough "
+                "for anything in it. A clean result is the fine version, if there is one."
+            )
+        case "hurt_lesson":
+            return (
+                f"{talent_limits.often(p)}, when a foe with an affinity has hurt you and you win, you may "
+                "learn one of three Common skills of that affinity for good, awake or not."
+            )
         case "equal_strength":
             return (
                 "Every affinity you have awake counts as strong as your strongest, for what you may learn "
@@ -711,6 +731,10 @@ def _now(state: GameState, data: GameData) -> str:
     if state.own_early and kind(state, data) == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
     held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
+    from pantheon.engine import legend_rolls  # It reads the skills' rules, which read this module.
+
+    if kept_luck := legend_rolls.now(state, data):
+        return kept_luck
     return f" Held now: {held}." if held else talent_limits.now(state, params(state, data))
 
 

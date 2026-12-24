@@ -17,6 +17,7 @@ from typing import Any
 from pantheon.engine import beasts, companion, home, past, talents, titles, vows, wayback
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
+from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
 from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, stamp_odds
 from pantheon.engine.reveal import release
@@ -251,6 +252,7 @@ class _Turn:
         self.recent: list[str] = []
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
+        self.undo: tuple[dict[str, Any], str, dict[str, Any]] | None = None  # Before the last call (D-207).
         # The template renders tools before the history, so a changing list empties the model's cache (D-031).
         self.tools = tool_definitions(sim.rules.data)
 
@@ -276,7 +278,7 @@ class _Turn:
                 }
             else:
                 if call.name in offered:
-                    result = apply_tool(self.sim, call.name, call.args)
+                    result = self.apply(call.name, call.args)
                 else:
                     result = ToolResult(call.name, False, reason=f"{call.name} is not available right now")
                 payload = result.payload()
@@ -300,7 +302,7 @@ class _Turn:
 
     def roll_chosen(self, messages: list[dict[str, Any]], check: dict[str, Any]) -> bool:
         """Roll the check the player saw on the option they picked (D-036). False if it no longer applies."""
-        result = apply_tool(self.sim, check_tool(check), check)
+        result = self.apply(check_tool(check), check)
         if not result.accepted:
             self.log.append(f"rejected chosen check: {result.reason}")
             return False
@@ -347,6 +349,42 @@ class _Turn:
             return
         self.replace_result(messages, toll(self.sim, check_id), "paid with HP to turn the check")
         self.log.append(f"toll paid for {check_id}")
+
+    def apply(self, name: str, args: dict[str, Any]) -> ToolResult:
+        """Apply a call. With Saved Luck, remember the turn as it stood before it (D-207)."""
+        keeps = talents.kind(self.sim.state, self.sim.rules.data) == "saved_luck"
+        mark = self.sim.mark() if keeps else None
+        result = apply_tool(self.sim, name, args)
+        if mark is not None and result.accepted:
+            self.undo = (mark, name, args)
+        return result
+
+    def offer_luck(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
+        """Saved Luck (D-207): a good roll may be put away before any prose. The call is made again from
+        where it stood, so all that follows from the check follows from its failure."""
+        check_id = keepable(self.sim)
+        if check_id is None or self.undo is None:
+            return
+        name = talents.label(self.sim.state, self.sim.rules.data)
+        if not ask(f"A good roll. Put it away with {name}, so that this check fails?"):
+            return
+        mark, tool, args = self.undo
+        self.sim.rewind(mark)
+        self.sim.put_away = {check_id}
+        self.replace_result(messages, apply_tool(self.sim, tool, args).data, f"put the roll away with {name}")
+        self.log.append(f"put away {check_id}")
+
+    def offer_way(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
+        """Always Another Way (D-207): a failed check to get past something is got past after all."""
+        check_id = passable(self.sim)
+        if check_id is None:
+            return
+        name = talents.label(self.sim.state, self.sim.rules.data)
+        if not ask(f"The check failed. If it was to get past something, find another way with {name}?"):
+            return
+        data = take_way(self.sim, check_id)
+        self.replace_result(messages, {**data, "summary": data["way"]}, "found another way")
+        self.log.append(f"another way for {check_id}")
 
     def downed(self, messages: list[dict[str, Any]]) -> None:
         """A hostile exchange runs whatever the player typed, since the Downed cannot act (D-039)."""
@@ -581,6 +619,8 @@ def take_turn(
         if reroll_ask is not None:
             run.offer_reroll(messages, reroll_ask)
             run.offer_toll(messages, reroll_ask)
+            run.offer_way(messages, reroll_ask)
+            run.offer_luck(messages, reroll_ask)
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)

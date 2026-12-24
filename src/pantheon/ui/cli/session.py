@@ -16,6 +16,7 @@ import re
 import shutil
 import sqlite3
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -58,6 +59,15 @@ from pantheon.engine.commands import (
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.leftoff import left_off
+from pantheon.engine.legend_rolls import (
+    LESSON_TITLE,
+    call_luck,
+    check_keep,
+    choose_lesson,
+    keepable,
+    passable,
+    take_way,
+)
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
@@ -198,6 +208,8 @@ SCREEN_STEPS = frozenset(
         "go",
         "reroll",
         "toll",
+        "way",
+        "luck",
         "early",
         "finish",
         "commit",
@@ -311,6 +323,8 @@ class Pending:
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
     rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
     tolled: list[str] = field(default_factory=list)  # Check ids a Pay the Toll bought (D-197).
+    ways: list[str] = field(default_factory=list)  # Check ids an Always Another Way got past (D-207).
+    put_away: list[str] = field(default_factory=list)  # Check ids whose good roll Saved Luck kept (D-207).
     breaks: str | None = None  # The Oath the picked action breaks; the Breach is recorded on `go` (Oath S5).
     break_go: bool = False  # The player saw the price and went ahead.
 
@@ -531,6 +545,7 @@ class Session:
             state, RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid)), self.rules, pending.turn
         )
         sim.said = pending.player_input
+        sim.put_away = set(pending.put_away)
         allowed = numbers_in(
             state_view(state, self.world.data)
         )  # Prose may quote the engine's own sheet (D-033).
@@ -573,18 +588,21 @@ class Session:
     def _replay_reroll(
         pending: Pending, sim: Simulation, outcomes: list[str], summaries: list[str]
     ) -> set[int]:
-        """Run a recorded reroll, then a recorded toll (D-197), right after the check it names; its result
-        replaces that check's."""
+        """Run a recorded reroll, then a recorded toll (D-197) or another way (D-207), right after the check
+        it names; its result replaces that check's."""
         allowed: set[int] = set()
-        for recorded, again in ((pending.rerolled, reroll), (pending.tolled, toll)):
-            if sim.last_check is None or sim.last_check not in recorded:
+        steps = ((pending.rerolled, reroll), (pending.tolled, toll), (pending.ways, take_way))
+        for recorded, again in steps:
+            if sim.last_roll is None or sim.last_roll not in recorded:
                 continue
             try:
-                data = again(sim, sim.last_check)
+                data = again(sim, sim.last_roll)
             except Rejected:
                 continue  # The turn no longer allows it; the first outcome stands.
             outcomes[-1] = data["outcome"]
-            if "summary" in data:
+            if "way" in data:  # It says where it comes out, beside anything the check said.
+                summaries.append(data["way"])
+            elif "summary" in data:
                 summaries[-1] = data["summary"]
             allowed |= numbers_in(data)
         return allowed
@@ -784,6 +802,21 @@ class Session:
             if tollable(run.sim) is not None:
                 price = toll_price(run.sim.state, run.sim.rules.data)
                 out(f"The check failed: ask if the player pays {price} HP to pass; `session toll` pays it.")
+            name = talents.label(run.sim.state, run.sim.rules.data)
+            if passable(run.sim) is not None:
+                out(
+                    escape(
+                        f"The check failed: if it was to get past something, ask if the player uses {name}; "
+                        "`session way` takes another way."
+                    )
+                )
+            if keepable(run.sim) is not None:
+                out(
+                    escape(
+                        f"A good roll: ask if the player puts it away with {name}, which makes this check "
+                        "fail; `session luck keep` does it."
+                    )
+                )
             for summary in run.summaries:
                 out(f"Engine fight: {escape(summary)}")
             if run.sim.state.cooldowns:
@@ -1175,6 +1208,8 @@ class Session:
                 calls=[c for c in pending.calls if c["name"] in ("fight_move", *REFEREE_TOOLS)],
                 rerolled=pending.rerolled,
                 tolled=pending.tolled,
+                ways=pending.ways,
+                put_away=pending.put_away,
                 breaks=pending.breaks if pending.break_go else None,
                 break_go=pending.break_go,
             )
@@ -1307,15 +1342,47 @@ class Session:
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
 
-    def early(self) -> None:
-        """Spend Early: the next check gets a bonus, called for before anything rolls (MP3.S13). It takes no
-        turn, and may come while a preview waits for its `go`."""
+    def way(self) -> None:
+        """Always Another Way: get past what the failed check was for, before any prose (D-207)."""
+        self._after_roll("ways", passable, take_way, "No other way")
+
+    def keep_luck(self) -> None:
+        """Saved Luck: put the good roll away before any prose. The turn runs again, and the check fails."""
+        self._after_roll("put_away", keepable, lambda sim, _: check_keep(sim), "Not now")
+
+    def _after_roll(
+        self,
+        record: str,
+        found: Callable[[Simulation], str | None],
+        refuse: Callable[[Simulation, str], object],
+        no: str,
+    ) -> None:
+        """Record what the player does about the check just rolled; the replay then does it. `refuse` says
+        why when there is no such check."""
+        pending = self.need_pending()
+        if pending.narration is not None:
+            raise SessionError(f"{no}: the prose is written, and it comes right after the check.")
+        run = self.replay(pending)
+        check_id = found(run.sim)
+        if check_id is None:
+            try:
+                refuse(run.sim, run.sim.last_roll or "")
+            except Rejected as exc:
+                raise SessionError(f"{no}: {exc}.") from exc
+        assert check_id is not None
+        getattr(pending, record).append(check_id)
+        self.save_pending(pending)
+        self.next_step(pending, self.replay(pending))
+
+    def early(self, call: Callable[[Simulation], None] = spend_early) -> None:
+        """Spend Early: the next check gets a bonus, called for before anything rolls (MP3.S13), or Saved
+        Luck's roll decides it (D-207). It takes no turn, and may come while a preview waits for its `go`."""
         pending = self.load_pending()
         if pending is not None and (pending.narration is not None or self.replay(pending).sim.checks):
             raise SessionError("The dice have rolled; it is called for before the roll.")
         sim = self.command_sim()
         try:
-            spend_early(sim)
+            call(sim)
         except Rejected as exc:
             raise SessionError(f"Not now: {exc}.") from exc
         self.commit_commands(sim)
@@ -1364,6 +1431,8 @@ class Session:
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
         if state.discovery_offer is not None:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
+        if state.lesson_offer:
+            due.append("lesson: " + ", ".join([*state.lesson_offer, DECLINE]))
         if state.branch_offers:
             due.append("branch: " + ", ".join(state.branch_offers))
         if state.path_offers:
@@ -1443,6 +1512,12 @@ class Session:
                 ],
             )
             groups[-1]["options"][0]["blurb"] = skill_words(state, data, found.id)
+        if state.lesson_offer:
+            names = known_skills(state, data)
+            taught = [(o, names[o].name, names[o].rarity.capitalize()) for o in state.lesson_offer]
+            group("lesson", LESSON_TITLE, [*taught, (DECLINE, "Learn none", "The Talent stays ready")])
+            for option in groups[-1]["options"][:-1]:
+                option["blurb"] = skill_words(state, data, option["id"])
         if state.branch_offers:
             branch_list = [b for b in (branch_of(data, o) for o in state.branch_offers) if b is not None]
             group(
@@ -1585,6 +1660,7 @@ class Session:
             "point": allocate_point,
             "skill": pick_skill,
             "discovery": choose_discovery,
+            "lesson": choose_lesson,
             "branch": choose_branch,
             "path": choose_path,
             "evolution": choose_evolution,
@@ -2612,6 +2688,9 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
     steps.add_parser("toll", help="Pay the Toll: buy the failed check with HP before the prose (D-197)")
+    steps.add_parser("way", help="Always Another Way: get past what the failed check was for (D-207)")
+    luck = steps.add_parser("luck", help="Saved Luck: put the good roll away, or use the kept one (D-207)")
+    luck.add_argument("what", choices=("keep", "use"))
     steps.add_parser("early", help="Spend Early: a bonus on the next check, before it rolls (D-199)")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
@@ -2773,6 +2852,10 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.toll()
         case "early":
             session.early()
+        case "way":
+            session.way()
+        case "luck":
+            session.keep_luck() if args.what == "keep" else session.early(call_luck)
         case "choose":
             session.choose(args.kind, args.choice)
         case "swear":

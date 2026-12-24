@@ -35,6 +35,8 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
             s.form in _HITS and set(pair) & set(s.affinities) and marks & {*pair} - {*s.affinities}
             for s in skills
         )
+    if chosen.kind == "master_day":  # A service trade has nothing to make or find.
+        return state.profession is None or state.profession in data.crafts.trades
     if chosen.kind == "equal_strength":
         return affinity.evens_out(state)
     named = set(data.affinities.all_named())

@@ -650,6 +650,50 @@ def test_d197_play_asks_for_the_toll_before_the_prose() -> None:
         assert ("Pay the Toll" in outcome.narration) is answer
 
 
+LUCKY = next(n for n in range(50) if 5 < RngStreams.from_seed(n).roll("checks", 100) < 30)
+
+
+def test_d207_play_puts_a_good_roll_away_before_the_prose() -> None:
+    """`pantheon play`: the call is made again from where it stood, so the turn holds one check, failed."""
+    easy = tools(
+        call("request_check", stat="presence", difficulty="routine", challenge_tier=0, stakes="the purse")
+    )
+    for answer in (True, False):
+        state, _ = sworn_state()
+        rng = RngStreams.from_seed(LUCKY).state()
+        state.oaths, state.talent = [], "saved_luck"
+        client = MockClient([easy, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST])
+        asked: list[str] = []
+        outcome = take_turn(
+            client, WORLD, RULES, state, rng, [], "I climb.", 1,
+            reroll_ask=lambda text, answer=answer, asked=asked: asked.append(text) or answer,
+        )  # fmt: skip
+        assert asked == ["A good roll. Put it away with Saved Luck, so that this check fails?"]
+        (rolled,) = [p for t, p in outcome.events if t == "check_resolved"]
+        assert (rolled["outcome"] == "failure") is answer and bool(outcome.state.kept_roll) is answer
+        assert ("put the roll away" in str(client.calls[1])) is answer
+
+
+def test_d207_play_asks_for_another_way_before_the_prose() -> None:
+    long_shot = tools(
+        call("request_check", stat="presence", difficulty="heroic", challenge_tier=1, stakes="the wall")
+    )
+    for answer in (True, False):
+        state, rng = sworn_state()
+        state.oaths, state.talent = [], "always_another_way"
+        client = MockClient(
+            [long_shot, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST]
+        )
+        outcome = take_turn(
+            client, WORLD, RULES, state, rng, [], "I climb.", 1,
+            reroll_ask=lambda _, answer=answer: answer,
+        )  # fmt: skip
+        turned = [p for t, p in outcome.events if t == "check_rerolled"]
+        assert [p["outcome"] for p in turned] == (["success"] if answer else [])
+        assert ("The player found another way" in str(client.calls[1])) is answer
+        assert ("Always Another Way" in outcome.narration) is answer
+
+
 def _caster() -> tuple[GameState, dict[str, Any]]:
     """A sworn character holding canon Quiet Word, who knows a wary Tam (magic S5)."""
     state, rng = sworn_state()
