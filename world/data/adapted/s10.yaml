@@ -1,0 +1,15 @@
+# MF7's close-out, number 18 (D-216): the five Common guards that hit back. They made plain Flame, Growth and Binding win
+# 98 % of elite fights: a block that also takes a hit from every foe, each turn, asked for nothing. Now each works on the
+# turn it is used and waits 3 turns. Measured in docs/playtests/adapted-s10-2026-12-24.md.
+slice: s10
+
+effects:
+  - {id: own_mf7_brief_thorns, affinity: growth, name: Thorns, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
+  - {id: own_mf7_brief_debt, affinity: binding, name: Debt, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {hits: 1}}
+
+changes:
+  - {id: ember_mantle, to: {cooldown: 3, fx: "Block. Each foe that attacks you this turn is Burning and loses 1 hit"}}
+  - {id: barkskin, to: {cooldown: 3, effects: [own_mf7_brief_thorns], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
+  - {id: thornbark_guard, to: {cooldown: 3, effects: [own_mf7_brief_thorns], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
+  - {id: debt_ward, to: {cooldown: 3, effects: [own_mf7_brief_debt], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
+  - {id: chainbound_parry, to: {cooldown: 3, effects: [own_mf7_brief_debt], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
