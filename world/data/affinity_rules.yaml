@@ -10,17 +10,18 @@ rite: {innate: [18, 30], second: [10, 17], strong: [25, 30], hidden_basic: [0, 9
        extra: {more_one_in: 4, rare_one_in: 10}}   # one time in N a third wakes, the most there is at a
                                       # start (D-217), and it is a rare one (D-194)
 fated:                                # a fated start's own odds (MF3.S1, D-206); the rest of `rite` stands
-  innate: [24, 30]
-  strong_one_in: 3
-  extra: {more_one_in: 2, rare_one_in: 4}
+  innate: [25, 30]                    # the first two are strong ones, on every rite (D-221)
+  weaker: {usual: [0, 2], wild: [1, 2]}   # how many weaker ones wake beside them, each count as likely; a twin
+                                      # rite has none
+  rare_one_in: 4                      # a weaker one is a rare one
   legend_one_in: 4                    # the Talent offer holds a Legendary, counted after the floor (D-207)
   floor:                              # points, one row each; under `least` the affinities and Talents roll again
-    least: 288                        # 25 % of ordinary starts reach it
+    least: 288                        # 25 % of ordinary starts reach it, and since D-221 every fated first try
     tries: 20                         # at most; then the best of them stands
     first: {18: 3, 19: 9, 20: 14, 21: 20, 22: 26, 23: 32, 24: 38, 25: 45, 26: 54, 27: 63, 28: 72, 29: 83, 30: 94}   # the strongest
-    awake: {2: 37, 3: 87}
+    awake: {2: 37, 3: 87, 4: 100}
     strong: {0: 44, 1: 94, 2: 100}      # how many more start at 25 or above (D-217)
-    rare_extras: {0: 49, 1: 99}
+    rare_extras: {0: 49, 1: 99, 2: 100}
     rare_talents: {0: 20, 1: 64, 2: 94, 3: 100}
 aptitude_percent_per_start_point: 2   # growth x (1 + start x 2 %): start 30 gives x1.6, start 5 x1.1
 growth: {tenths_per_clean_use: 10, daily_cap_tenths: 30}
