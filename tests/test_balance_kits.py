@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
 SEEDS = 20  # The full report uses 200 (docs/playtests/kits-*.md).
 
 

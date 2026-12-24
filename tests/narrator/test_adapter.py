@@ -3,15 +3,22 @@
 from types import SimpleNamespace
 from typing import Any
 
-import anthropic
 import pytest
 
-from pantheon.llm.anthropic_adapter import SDK_RETRIES, TIMEOUT_SECONDS, AnthropicClient
 from pantheon.llm.client import LLMReply, LLMUnavailable, ToolCall
 from pantheon.llm.mock import MockClient
 
 SYSTEM = [{"type": "text", "text": "x" * 4000}]
 MESSAGES = [{"role": "user", "content": "go"}]
+
+
+@pytest.fixture(autouse=True)
+def _sdk() -> None:
+    """The SDK takes most of a second to import, so only the process that runs these tests does it (D-204)."""
+    global anthropic, SDK_RETRIES, TIMEOUT_SECONDS, AnthropicClient
+    import anthropic
+
+    from pantheon.llm.anthropic_adapter import SDK_RETRIES, TIMEOUT_SECONDS, AnthropicClient
 
 
 class FakeMessages:
@@ -37,7 +44,7 @@ def sdk_reply(tokens_in: int = 1000, cached: int | None = 0) -> SimpleNamespace:
     )
 
 
-def client(reply: Any, base_url: str = "", think: bool = True) -> tuple[AnthropicClient, FakeMessages]:
+def client(reply: Any, base_url: str = "", think: bool = True) -> tuple[Any, FakeMessages]:
     fake = FakeMessages(reply)
     return AnthropicClient("a-model", base_url, think, client=SimpleNamespace(messages=fake)), fake
 

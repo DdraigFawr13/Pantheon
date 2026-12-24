@@ -1,14 +1,16 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
 import pickle
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from functools import cache
 from pathlib import Path
 from typing import Any
 
+import coverage
 import pytest
 from hypothesis import settings
 
+from pantheon.evals import calibration, scenario
 from pantheon.world import arcs, companions, feats, jobs, loader, yamlio
 from pantheon.world.loader import World
 
@@ -24,13 +26,14 @@ def _parsed(text: str) -> bytes:
 
 
 def _read_yaml(text: str) -> Any:
-    """`read_yaml`, parsing each text once: a test that spoils one canon file reloads all the others.
+    """`read_yaml`, parsing each text once: a test that spoils one canon file reloads all the others,
+    and many load every test scene.
 
     Every call builds new objects, so no test can change what the next one reads."""
     return pickle.loads(_parsed(text))
 
 
-for _module in (arcs, companions, feats, jobs, loader):
+for _module in (arcs, calibration, companions, feats, jobs, loader, scenario):
     _module.read_yaml = _read_yaml
 
 WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test session
@@ -40,6 +43,21 @@ WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test sessi
 def world() -> World:
     """The canon world, shared by every test."""
     return WORLD
+
+
+@pytest.fixture
+def uncounted() -> Iterator[None]:
+    """Run the test in full without counting the lines it runs, for simulated fights (D-204).
+
+    Counting made each fight about three times slower on Python 3.13. pytest-cov's own `no_cover` stops one
+    recorder, and a process of `-n auto` has two, one on top of the other: the lower one then goes on."""
+    stopped = []
+    while (recorder := coverage.Coverage.current()) is not None:
+        recorder.stop()
+        stopped.append(recorder)
+    yield
+    for recorder in reversed(stopped):
+        recorder.start()
 
 
 @pytest.fixture(autouse=True)

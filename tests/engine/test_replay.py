@@ -10,7 +10,7 @@ from hypothesis import strategies as st
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STANDING_MAX, STANDING_MIN, GameState, replay
+from pantheon.engine.state import STANDING_MAX, STANDING_MIN, GameState, own_copy, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.storage.db import Database, TurnRecord
@@ -229,3 +229,15 @@ def test_d009_old_overspend_events_still_fold() -> None:
     state = replay(sim.events)
     assert state == sim.state
     assert state.strains == {} and not state.exhausted
+
+
+def test_eng06_a_turns_copy_of_the_state_is_equal_and_shares_nothing() -> None:
+    sim = Simulation(GameState(), RngStreams.from_seed(4), RULES, 1)
+    create_character(sim, CHOICES)
+    before = sim.state.model_copy(deep=True)
+    copied = own_copy(sim.state)
+    assert copied == before and copied.model_fields_set == before.model_fields_set
+    copied.skills["made_up"] = 1
+    copied.standing.clear()
+    copied.deeds.waiting.append("made_up")
+    assert sim.state == before

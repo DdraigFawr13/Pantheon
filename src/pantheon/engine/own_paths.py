@@ -11,17 +11,27 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine.state import GameState
+from pantheon.world.lookup import once
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
 CARRIED = 2  # Paths whose rules run, at most.
 OPENS = 2  # Skills of one path that open the affinity's other one.
 
 
+@once
+def _paths_of(rows: tuple[OwnThing, ...]) -> dict[str, list[OwnThing]]:
+    """The paths each skill belongs to, in the order of the data."""
+    found: dict[str, list[OwnThing]] = {}
+    for path in rows:
+        for skill in dict.fromkeys(path.skills):
+            found.setdefault(skill, []).append(path)
+    return found
+
+
 def started(state: GameState, data: GameData) -> list[OwnThing]:
     """The paths with a skill learned, in the order each one's first was. One a guest lends starts none."""
-    learned = {s: n for n, s in enumerate(state.skills)}
-    firsts = [(min((learned[s] for s in t.skills if s in learned), default=None), t) for t in data.own_things]
-    return [t for _, t in sorted(((n, t) for n, t in firsts if n is not None), key=lambda f: f[0])]
+    paths = _paths_of(data.own_things)
+    return list({t.id: t for s in state.skills if s in paths for t in paths[s]}.values())
 
 
 def carried(state: GameState, data: GameData) -> list[OwnThing]:
@@ -55,20 +65,27 @@ def stops_foes(state: GameState, data: GameData) -> bool:
     return bool(carried(state, data) or joined(state, data))
 
 
-_JOINED: list[tuple[Skill, ...]] = [(), ()]  # The skills last looked through, and the joined ones among them.
+@once
+def _joined_among(rows: tuple[Skill, ...]) -> tuple[Skill, ...]:
+    return tuple(s for s in rows if s.joins is not None)
+
+
+@once
+def _joined_ids(rows: tuple[Skill, ...]) -> frozenset[str]:
+    return frozenset(s.id for s in _joined_among(rows))
 
 
 def joined_skills(data: GameData) -> tuple[Skill, ...]:
-    """Every joined skill in the data. A fight asks many times a turn, so the last answer is kept for as long
-    as the very same skills are asked about."""
-    if _JOINED[0] is not data.skills:
-        _JOINED[:] = [data.skills, tuple(s for s in data.skills if s.joins is not None)]
-    return _JOINED[1]
+    """Every joined skill in the data."""
+    return _joined_among(data.skills)
 
 
 def joined(state: GameState, data: GameData) -> list[Skill]:
     """The joined skills the character can use now: learned, or lent by a guest."""
-    return [s for s in joined_skills(data) if s.id in state.usable_skills]
+    ids = _joined_ids(data.skills)
+    if ids.isdisjoint(state.skills) and ids.isdisjoint(state.guest_skills):
+        return []  # Nearly everyone, and a fight asks many times a turn.
+    return [s for s in joined_skills(data) if s.id in state.skills or s.id in state.guest_skills]
 
 
 def joinable(state: GameState, data: GameData) -> list[Skill]:
@@ -90,7 +107,7 @@ def joinable(state: GameState, data: GameData) -> list[Skill]:
 
 def path_of(data: GameData, skill: Skill) -> OwnThing | None:
     """The path a skill belongs to, if it has one."""
-    return next((t for t in data.own_things if skill.id in t.skills), None)
+    return next(iter(_paths_of(data.own_things).get(skill.id, ())), None)
 
 
 def screen(state: GameState, data: GameData) -> dict[str, Any] | None:

@@ -9,6 +9,7 @@ Run: `uv run python scripts/balance_sim.py --kits --runs 200 --date 2026-12-22 -
 
 from __future__ import annotations
 
+import pickle
 import statistics
 import sys
 from collections.abc import Callable, Iterator
@@ -1081,6 +1082,20 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     return sim
 
 
+def _fresh(built: Simulation) -> Callable[[], Simulation]:
+    """Gives the character `build` made as often as asked, each one unplayed and its own to change. The rules
+    never change, so all share them."""
+    rules, built.rules = built.rules, None  # type: ignore[assignment]
+    saved = pickle.dumps(built)
+
+    def one() -> Simulation:
+        sim: Simulation = pickle.loads(saved)
+        sim.rules = rules
+        return sim
+
+    return one
+
+
 @contextmanager
 def _apart(kit: Kit) -> Iterator[None]:
     """Play a kit marked `apart` with its affinity's two paths side by side, as if they never met."""
@@ -1117,13 +1132,14 @@ def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
     for seed in range(1, runs + 1):
+        fresh = _fresh(build(rules, kit, seed))
         for scenario in fights:
-            got = bench.fight_once(build(rules, kit, seed), scenario, kit.stat, policy)
+            got = bench.fight_once(fresh(), scenario, kit.stat, policy)
             wins[scenario.id].append(got["win"])
             if scenario is not CROWD:  # Control stays the three fights' own.
                 cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
-        offense.append(bench.offense_fight(build(rules, kit, seed), kit.stat, policy))
-        defended = bench.defense_fight(build(rules, kit, seed), kit.stat, policy)
+        offense.append(bench.offense_fight(fresh(), kit.stat, policy))
+        defended = bench.defense_fight(fresh(), kit.stat, policy)
         survived.append(defended["survived"])
         healed.append(defended["healed"])
         left.append(defended["left"])

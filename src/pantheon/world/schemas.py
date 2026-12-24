@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from pantheon.world.lookup import row_of
+
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
 RARITIES: tuple[Rarity, ...] = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "divine")
@@ -1906,37 +1908,35 @@ class GameData(_Strict):
         return tuple(s.id for s in self.everyday_skills)
 
     def speciality_of(self, speciality: str) -> Speciality | None:
-        return next((s for s in self.specialities if s.id == speciality), None)
+        return row_of(self.specialities, speciality)
 
     def form_rule(self, form: str | None) -> FormRule | None:
-        return next((f for f in self.forms if f.id == form), None)
+        return row_of(self.forms, form)
 
     def talent_of(self, talent_id: str | None) -> Talent | None:
-        found = self.talents.talents if self.talents else ()
-        return next((t for t in found if t.id == talent_id), None)
+        return row_of(self.talents.talents, talent_id) if self.talents else None
 
     def purpose_of(self, purpose_id: str) -> Purpose | None:
-        return next((p for p in self.purposes if p.id == purpose_id), None)
+        return row_of(self.purposes, purpose_id)
 
     def condition_of(self, condition_id: str) -> Condition | None:
-        return next((c for c in self.conditions if c.id == condition_id), None)
+        return row_of(self.conditions, condition_id)
 
     def effect_of(self, effect_id: str) -> Effect | None:
-        return next((e for e in self.effects if e.id == effect_id), None)
+        return row_of(self.effects, effect_id)
 
     def foe_of(self, foe_id: str | None) -> FoeKind | None:
-        return next((f for f in self.foes if f.id == foe_id), None)
+        return row_of(self.foes, foe_id)
 
     def petition_of(self, template_id: str | None) -> PetitionTemplate | None:
-        return next((p for p in self.petitions if p.id == template_id), None)
+        return row_of(self.petitions, template_id)
 
     def rift_of(self, rift_id: str | None) -> Rift | None:
-        return next((r for r in self.rifts if r.id == rift_id), None)
+        return row_of(self.rifts, rift_id)
 
     def item_of(self, item_id: str) -> Item | None:
-        return next((i for i in self.items if i.id == item_id), None)
+        return row_of(self.items, item_id)
 
     def class_of(self, class_id: str | None) -> BaseClass | Evolution | None:
         """A base class or an evolved one, by id. The engine treats both the same after evolving."""
-        known: tuple[BaseClass | Evolution, ...] = (*self.classes, *self.evolutions)
-        return next((c for c in known if c.id == class_id), None)
+        return row_of(self.classes, class_id) or row_of(self.evolutions, class_id)
