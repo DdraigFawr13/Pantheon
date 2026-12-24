@@ -11,6 +11,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from pantheon.engine import (
+    adapted_talents,
     ally_parts,
     bestiary,
     casting,
@@ -63,6 +64,7 @@ from pantheon.engine.magic import (
     spend_lent,
     tick_conditions,
     wake,
+    weak_to,
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
@@ -189,6 +191,7 @@ def start_fight(
     effects.ready_counts(sim)
     own.started(sim)
     own_talents.started(sim)
+    adapted_talents.started(sim)
     legend_people.started(sim)
     see_ahead(sim)
     bestiary.meet(
@@ -277,7 +280,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     percent = max(0, percent - blow_cut(data, foe))
     if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
-    return own.blow(state, data, foe, percent)
+    return adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, percent))
 
 
 def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:
@@ -362,9 +365,25 @@ def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
         used.append(foe.id)
     if foe.own.get(RUSHES):  # It saw a long spell begin (D-210).
         return casting.HEAVY
+    if adapted_talents.goads(sim.state, foe):  # Cutting Words (D-216).
+        return _angry_intent(sim, foe)
     if foe.intent_queue:
         return foe.intent_queue[0]
     return _then(sim.rules.data, foe.intent) or _draw_intent(sim, foe.kind)
+
+
+def _angry_intent(sim: Simulation, foe: Foe) -> str:
+    """The attack a foe already had in mind, or one by the shared weights: never a guard."""
+    blows = [i for i in sim.rules.data.combat.intents if i.damage_percent and not i.guards]
+    planned = foe.intent_queue[0] if foe.intent_queue else _then(sim.rules.data, foe.intent)
+    if planned in {i.id for i in blows}:
+        return str(planned)
+    roll = sim.rng.roll("combat", sum(i.weight for i in blows))
+    for intent in blows:
+        roll -= intent.weight
+        if roll <= 0:
+            return intent.id
+    raise AssertionError("some intent is a blow")
 
 
 def _end_exchange(
@@ -512,6 +531,16 @@ def _taken(name: str, hits: int, left: int, how: str = "") -> str:
     return f"{name} {taken} and has {left} left."
 
 
+def guards(data: GameData, foe: Foe) -> bool:
+    return _guarded(data, foe)
+
+
+def plain_hit(sim: Simulation, foe: Foe, name: str) -> str:
+    """1 hit that a Talent does by itself. Returns the words."""
+    hits, _, _ = _land(sim, foe, 1, None, {"source": "talent", "tag": name})
+    return _taken(foe.name, hits, foe.hits_left, f" from {name}")
+
+
 def _guarded(data: GameData, foe: Foe) -> bool:
     """A foe's guard intent takes a hit off attacks, unless it is held or shaken."""
     return guarding(data, foe)
@@ -519,9 +548,8 @@ def _guarded(data: GameData, foe: Foe) -> bool:
 
 def _element_named(data: GameData, foe: Foe, mine: list[str], element: str | None) -> str | None:
     """Which of the skill's elements the foe was weak to, or resisted, for the summary and `foe_hit`."""
-    row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
-    if row is not None and element == "weak":
-        return next(a for a in mine if a in row.weak_to)
+    if element == "weak":
+        return next(a for a in mine if a in weak_to(data, foe))
     return mine[0] if mine else None
 
 
@@ -989,7 +1017,10 @@ def _attack_move(
 ) -> tuple[list[str], int, int, int, bool, list[Foe]]:
     """The whole of an attack, and which of the `acting` foes it leaves their own move."""
     words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
-    words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
+    if outcome is Outcome.FAILURE:
+        words += own_talents.missed(sim, target)
+        said, felled = adapted_talents.second_target(sim, target, skill)  # D-216.
+        words, dropped = [*words, *said], dropped + felled
     every = act == "open" or rare_foes.in_step(sim.state)  # Take the Hit, Lead the Dance.
     every = every or own_paths.lets_strike(sim.rules.data, skill)  # Boil the Blood (MF7).
     if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
@@ -1165,7 +1196,9 @@ def resolve_exchange(
     two = act == legend_fights.TWO and bool(state.fight.reachable)
     if two and outcome is not None:
         legend_fights.first_of_two(sim, outcome, target, skill)
-    if two or (act == "release" and ended is None and state.fight.standing):  # Spell in Hand (D-197).
+    if two or (
+        act in talent_moves.ON_TOP and ended is None and state.fight.standing
+    ):  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)

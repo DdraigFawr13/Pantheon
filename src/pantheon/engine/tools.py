@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal, cast
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     answers,
@@ -165,7 +166,7 @@ _FLAG_KEY = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
 _DIGIT = re.compile(r"\d")
 _OATH_CHOICE = re.compile(r"\b(swear|accept|refuse)\b", re.I)
 MAX_ACTION_WORDS = 12
-_NO_ROLL_MOVES = ("item", "rare")
+_NO_ROLL_MOVES = ("item", "rare", adapted_talents.MOVE)
 
 
 @dataclass(frozen=True)
@@ -432,6 +433,55 @@ class AskTruth(_Args):
         description="The one question they ask back, if they do, such as "
         '"why you came back alone". Never the player\'s answer.',
     )
+
+
+class RecordHalfTruth(_Args):
+    """The two things the character was told after a failed roll to find something out, one true and one
+    false, in the order the roll's result gave."""
+
+    first: str = Field(max_length=160, description="The first thing told, in one plain line with no digits.")
+    second: str = Field(max_length=160, description="The second thing told, in the same way.")
+
+
+class WinTheRoom(_Args):
+    """The player called on their Talent as a check persuaded someone this turn: the known people who were in
+    the room and listening take it the same way. Never when the player did not call on it."""
+
+    listeners: list[str] = Field(
+        min_length=1,
+        max_length=8,
+        description="The names of the known people who were listening, without the one who was persuaded.",
+    )
+
+
+class CallContact(_Args):
+    """The player called on their Talent to know someone in the town the character is in. The player says who
+    it is and how they met. That person does one thing, with no roll. A new person is introduced by this."""
+
+    name: Short
+    role: Short = Field(default="", description="For someone new: what they do, such as ferryman.")
+    tier: int = Field(default=1, ge=0, le=8, description="For someone new: their Tier.")
+    met: str = Field(
+        default="",
+        max_length=140,
+        description="For someone new: how they met, told to the player as one deed, such as "
+        '"You pulled Tam out of the river".',
+    )
+    gives: Literal["meeting", "news", "hiding"]
+    what: str = Field(
+        max_length=140,
+        description="What they do, with no digits, such as "
+        '"gets the character in to see the harbour master at dusk". News is true.',
+    )
+
+
+class SendAnimal(_Args):
+    """The player sent their small animal on its one errand of the day: with a message, or to look at a place.
+    It is not seen, needs no roll and comes back safe."""
+
+    errand: Literal["message", "look"]
+    where: str = Field(max_length=80, description="Who it goes to, or the place it looks at. No digits.")
+    what: str = Field(max_length=200, description="The message, or what it saw, which is true. No digits.")
 
 
 class OfferHousemate(_Args):
@@ -863,14 +913,16 @@ class FightMove(_Args):
     A skill rides its form's move: Bolt and Strike attack; Ward, Guard and Wall guard; Move flees; Sense, Mend
     and Bind cast (a cast spends the exchange while the foes strike). Study watches one creature to learn its
     ways, and the foes strike meanwhile. Settle talks one foe down, calms, tricks or scares it off, with the
-    stat that fits how and no skill. The engine sizes every effect."""
+    stat that fits how and no skill. Talent, with talent true, is for a Talent that is the whole move. The
+    engine sizes every effect."""
 
-    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare"]
+    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare", "talent"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
-        "guard or a move takes one only if its skill needs a foe, or while Call Lightning is up.",
+        "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn "
+        "after Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -895,7 +947,12 @@ class FightMove(_Args):
     )
     talent_target: str | None = Field(
         default=None,
-        description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target.",
+        description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target. For "
+        "one that heals: self or companion.",
+    )
+    talent_affinity: str | None = Field(
+        default=None,
+        description="With talent, for one that makes a foe weak: which of the character's affinities to.",
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
     rare: RareUse | None = Field(
@@ -1121,6 +1178,7 @@ def _named_bonuses(
         *_lead_bonus(state, data, args),
         *beasts.check_bonus(state, data, category),
         *lasting.check_bonus(state, data, args.uses, args.trial_hook is not None),
+        *adapted_talents.flee_bonus(state, data, move),
         *extra,
     ]
 
@@ -1135,6 +1193,7 @@ def _check_request(
     extra: tuple[tuple[str, int], ...] = (),
 ) -> CheckRequest:
     legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
+    adapted_talents.check_sneak(state, data, _category(data, args))
     overcome = None
     if args.overcome == "oath":
         if not set(state.oaths) - set(state.breached):
@@ -1315,12 +1374,17 @@ def _luck(
 
 
 def _roll(
-    sim: Simulation, request: CheckRequest, args: RequestCheck, move: str | None, target: str | None
+    sim: Simulation,
+    request: CheckRequest,
+    args: RequestCheck,
+    move: str | None,
+    target: str | None,
+    seen: int | None = None,
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The roll, with a second one where a skill gives it: twice and the better counts, or again after a
-    failure (MF7). One kept roll or a check the tier gap decides takes no second. The words for
-    `check_resolved` name the skill."""
-    result = resolve_check(sim.rng, request)
+    failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
+    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
+    result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
     lucky = _luck(sim.state, sim.rules.data, args, move, target)
     if lucky is None or result.automatic:
         return result, {}
@@ -1428,9 +1492,10 @@ def roll_check(
     found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
     skill_rank = request.skill_rank
     kept = legend_rolls.roll_to_use(state)
+    seen = adapted_talents.next_roll(state) if kept is None else None  # Know the Outcome (D-216).
     second: dict[str, Any] = {}
     if kept is None:
-        result, second = _roll(sim, request, args, move, target)
+        result, second = _roll(sim, request, args, move, target, seen)
     else:
         result = resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
@@ -1464,12 +1529,17 @@ def roll_check(
     if found:
         event["bonuses"] = [[name, amount] for name, amount in found]  # Shown on the Ledger line (D-045).
     sim.emit("check_resolved", event)
+    if seen is not None and not result.automatic:
+        adapted_talents.roll_used(sim)
     own.rolled(sim, own.Check(move, args.skill, target, category))
+    finds = args.search or args.wilds or args.study is not None
+    learns = adapted_talents.half_right(sim, result.outcome, category, move, finds)
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,
         "complication": result.complication,
         "automatic": result.automatic,
+        **({"learns": learns} if learns else {}),
     }
 
 
@@ -1482,6 +1552,7 @@ def _rest_helps(state: GameState) -> bool:
         or state.cooldowns
         or state.strains
         or state.exhausted
+        or limits.burnt(state)
     )
 
 
@@ -1980,6 +2051,23 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
         "segments": clock.segments,
         "filled": new_value == clock.segments,
     }
+
+
+def _call_contact(sim: Simulation, args: CallContact) -> dict[str, Any]:
+    """Knows Someone (D-216): someone new is a friend from now on; someone known is asked as they are."""
+    adapted_talents.contact_name(sim)
+
+    def act() -> dict[str, Any]:
+        if trust.find(sim.state, args.name) is None:
+            if not args.role.strip() or not args.met.strip():
+                raise Rejected("say what the new person does (role) and how they met (met)")
+            new = IntroduceNpc(
+                name=args.name, role=args.role, tier=args.tier, disposition="friendly", why=args.met
+            )
+            _introduce_npc(sim, new)
+        return adapted_talents.call_contact(sim, args.name, args.gives, args.what)
+
+    return _undone_if_refused(sim, act)
 
 
 def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
@@ -2626,6 +2714,8 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
 
 def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
+    if args.ambush:
+        adapted_talents.check_sneak(sim.state, data)
     if args.grudge is not None:
         rare_story.check_fight(sim, [])
         back = grudges.rematch(sim, args.grudge, len(args.foes))
@@ -2706,7 +2796,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if state.downed:
         raise Rejected("the Downed cannot act")
     if args.move in _NO_ROLL_MOVES:
-        raise Rejected("using an item or a rarer ability does not roll")
+        raise Rejected("an item, a rarer ability or a Talent that is the whole move does not roll")
     if args.weave:
         _weave_skill(state, data, args.skill, args.weave)
     if args.move == "settle":
@@ -2778,8 +2868,12 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     The pool is "hp" when Surge pays a mana cost in HP (D-045). An `overdrive` skill also costs HP (D-128),
     and HP must stay above all it costs.
     """
-    if args.talent and talents.act_of(state, data) == "release":
-        return None, 0, 0  # Paid for when it was cast; `talent_moves.check` settled the rest.
+    if args.talent and talents.act_of(state, data) in talent_moves.ON_TOP:
+        return (
+            None,
+            0,
+            0,
+        )  # Paid for when it was cast, or the animal's; `talent_moves.check` settled the rest.
     skill = _moving_skill(state, data, args)
     paid = _pool_cost(state, data, args, skill)
     extra = effects.overdrive_cost(state, data, skill)
@@ -2808,7 +2902,7 @@ def _pool_cost(
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if skill is not None:
         limits.check(state, skill, args.target)
-    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) == "again"):
+    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) in ("again", "push")):
         raise Rejected(f"{args.skill} is cooling down")  # But for Repeat Combination (MP3.S13).
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
@@ -3199,6 +3293,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         if args.weave:
             raise Rejected("an item takes no weave")
         return _fight_item(sim, args)
+    if args.move == adapted_talents.MOVE:
+        return _fight_talent(sim, args)
     if args.long is not None:
         return _fight_long(sim, args, args.long)
     opened = len(sim.events)
@@ -3228,7 +3324,9 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
     act = talents.act_of(state, sim.rules.data) if args.talent else None
-    spends = args.skill is not None and act != "release"  # A held spell was paid for when it was cast.
+    spends = (
+        args.skill is not None and act not in talent_moves.ON_TOP
+    )  # A held spell was paid for when it was cast.
     backlash = _spend_skill(sim, args, price, paid) if spends else None
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
@@ -3253,7 +3351,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     legend_fights.note_used(sim, args)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
-    deeds.note_cast(sim, plain if act == "release" else used, outcome in magic.CLEAN)
+    deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
     asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
     if asks and used is not None and args.target is not None and own.asks(state, sim.rules.data, used):
         resolved = answers.ask(sim, used, args.target, outcome, act, opened)  # MF7.
@@ -3262,7 +3360,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
         )
     resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
-    magic.count_use(sim, plain if act == "release" else used, args.move, outcome)
+    magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
     rare_field.wish_over(sim, args.skill)
     return {
         "check_id": checked["check_id"],
@@ -3525,7 +3623,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome)
     rare_field.wish_over(sim, skill.id)
-    result = {"check_id": checked["check_id"], "outcome": outcome.value}
+    result = {k: v for k, v in checked.items() if k in ("check_id", "outcome", "learns")}
     if refunded := _refund(sim, skill, pool, cost, outcome):
         result["refund"] = refunded
     if purpose.id == "mend":
@@ -3572,6 +3670,31 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     resolved = resolve_exchange(sim, "item", None, None)
     resolved["summary"] = f"{lost} {resolved['summary']}".strip()
     return {"item": item.id, **resolved}
+
+
+def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
+    """A Talent that is the whole move (D-216): no roll and no cost, and the foes' blows land."""
+    state = sim.state
+    if state.fight is None:
+        raise Rejected("there is no fight")
+    if state.downed:
+        raise Rejected("the Downed cannot act")
+    if args.skill is not None or args.weave:
+        raise Rejected("a Talent that is the whole move takes no skill")
+    rare_field.check_move(state, sim.rules.data, args.move, None)
+    talent_moves.check(state, sim.rules.data, args, None)
+    if args.order is not None:
+        companion.check_order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.check_trait(sim, args.ally_trait, args.order)
+    opened = len(sim.events)
+    lost = casting.on_move(sim, args.move, None)  # D-210.
+    if args.order is not None:
+        companion.order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.use_trait(sim, args.ally_trait)
+    done = {"summary": f"{lost} {adapted_talents.medic(sim, args)}".strip()}
+    return resolve_exchange(sim, args.move, None, None, opened=opened, done=done)
 
 
 def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> Item:
@@ -4012,6 +4135,13 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
         AskTruth,
         lambda sim, a: legend_people.ask_truth(sim, a.npc, a.question, a.answered, a.answer, a.asks),
     ),
+    "record_half_truth": (
+        RecordHalfTruth,
+        lambda sim, a: adapted_talents.record_half_truth(sim, a.first, a.second),
+    ),
+    "win_the_room": (WinTheRoom, lambda sim, a: adapted_talents.win_the_room(sim, a.listeners)),
+    "call_contact": (CallContact, _call_contact),
+    "send_animal": (SendAnimal, lambda sim, a: adapted_talents.send_animal(sim, a.errand, a.where, a.what)),
     "meet_past_character": (MeetPastCharacter, lambda sim, a: past.meet(sim, a.reason)),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),

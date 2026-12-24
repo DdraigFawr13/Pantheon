@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from pantheon.engine import own_paths
+from pantheon.engine import own_paths, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Facts, Spend, starting_counts
@@ -161,6 +161,10 @@ class Path:
 
     def bars(self, state: GameState, row: OwnThing, move: str) -> str | None:
         """Why this move can't be made now, with any skill or none (MF7)."""
+        return None
+
+    def bars_skill(self, state: GameState, row: OwnThing, skill: Skill) -> str | None:
+        """Why this skill, whichever it is, can't be used now (MF7)."""
         return None
 
     def choices(self, skill: Skill) -> tuple[str, ...]:
@@ -389,6 +393,15 @@ def marked(state: GameState, key: str) -> bool:
     return state.fight is not None and state.fight.own.get(key) == state.fight.exchange
 
 
+def turns_left(state: GameState, last: int | None) -> int:
+    """The turns up to and with the exchange `last`, the one now played too; 0 once past, or for None."""
+    return max(0, last - fight_of(state).exchange + 1) if last is not None else 0
+
+
+def turns_word(n: int) -> str:
+    return f"{n} turn{'' if n == 1 else 's'}"
+
+
 # Changing ---------------------------------------------------------------------------------------------------
 
 
@@ -443,6 +456,7 @@ def mend(sim: Simulation, amount: int, name: str, skill: bool = False) -> int:
     """The same for an amount of HP."""
     state = sim.state
     asked = amount if state.hp > 0 else 0
+    asked = talents.part_less(state, sim.rules.data, asked) if skill else asked
     healed = min(asked, state.mendable)
     if healed > 0:
         sim.emit("effect_applied", {"kind": "heal", "amount": healed, "source": SOURCE, "reason": name})

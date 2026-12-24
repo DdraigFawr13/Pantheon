@@ -208,6 +208,13 @@ class Truth(BaseModel):
     answer: str
 
 
+class HalfTruth(BaseModel):
+    """What a Half Right Talent told the character: they don't know which is which (D-216)."""
+
+    true: str
+    false: str
+
+
 class TruthOwed(BaseModel):
     """The question they asked back; it is open for the player's next turn."""
 
@@ -1043,6 +1050,8 @@ class GameState(BaseModel):
     forgotten: list[str] = Field(default_factory=list)  # Skills given up for good (A Skill for a Life).
     truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
     truth_owed: TruthOwed | None = None  # The question one of them asked back.
+    half_due: bool | None = None  # Half Right owes two answers; whether the first is the true one (D-216).
+    half_truths: list[HalfTruth] = Field(default_factory=list)  # Those it gave, oldest first.
     friend: str | None = None  # The spared foe who joins the next fight (D-207).
     kept_roll: int = 0  # The good roll a `saved_luck` Talent has put away; 0 for none (D-207).
     kept_called: bool = False  # The player has called for it: it decides the next check.
@@ -1343,6 +1352,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.own_early == "armed" and state.fight is None:
                 state.own_early = "spent"
         case "check_rerolled":
+            if payload["outcome"] != "failure":
+                state.half_due = None
             if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
                 state.toll_used = state.toll_used + 1 if state.toll_day == state.day else 1
                 state.toll_day = state.day
@@ -1406,6 +1417,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.truth_owed = TruthOwed(
                     name=payload["name"], question=payload["asks"], turn=payload["turn"]
                 )
+        case "half_right_due":
+            state.half_due = payload["true_first"]
+        case "half_truth_told":
+            pair = (payload["first"], payload["second"])
+            true, false = pair if payload["true_first"] else pair[::-1]
+            state.half_truths.append(HalfTruth(true=true, false=false))
+            state.half_due = None
+        case "room_won" | "contact_called" | "animal_sent":
+            pass  # Ledger lines; what came of them has events of its own (D-216).
         case "truth_closed":
             state.truth_owed = None
         case "friend_made":

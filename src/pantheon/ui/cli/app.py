@@ -21,6 +21,7 @@ from rich.panel import Panel
 from pantheon import memory
 from pantheon.config import Config, ConfigError, load_config
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     answers,
@@ -145,6 +146,7 @@ _HELP = (
     "/early (a Spend Early Talent, before a roll outside a fight) · "
     "/ready <ability> (after a full rest, a rarer ability to have ready) · "
     "/swear-off <thing or break> (a Swear It Off Talent) · "
+    "/talent <look, a flaw or a skill> (a Talent that asks you) · "
     "/take-back (a Take It Back Talent, to undo the turn you just took) · "
     "/beast name <name>, trick <id>, wait or call · "
     "help (this) · quit (saves first). The Oath choices are numbers on the list."
@@ -1246,6 +1248,21 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{p['name']}[/bold], asked {p['question']}, {told}")
                 if p["asks"]:
                     lines.append(f"[bold]{p['name']}[/bold] asks in return: {p['asks']}")
+            case "half_right_due":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] you learn two things, and one is false")
+            case "half_truth_told":
+                lines.append(f"One is true and one is false: {escape(p['first'])}. {escape(p['second'])}.")
+            case "room_won":
+                lines.append(
+                    f"[bold]{escape(p['name'])}:[/bold] {', '.join(p['people'])} took it the same way"
+                )
+            case "contact_called":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] {p['npc']}. {escape(p['what'])}")
+            case "animal_sent":
+                how = "carries your message to" if p["errand"] == "message" else "looks at"
+                lines.append(
+                    f"[bold]{escape(p['name'])}[/bold] {how} {escape(p['where'])}: {escape(p['what'])}"
+                )
             case "friend_made":
                 lines.append(
                     f"[bold]{p['talent']}:[/bold] {p['name']} will stand with you in your next fight"
@@ -1279,6 +1296,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
+            case "talent_used" if p["act"] in ("push", "look"):
+                pass  # What it did has a line of its own (D-216).
             case "talent_used" if p["act"] == "heal":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the extra hits heal instead")
             case "talent_used":
@@ -2356,6 +2375,8 @@ class Game:
                 self._early(partial(rare.make_ready, wanted=rest))
             case "/luck":
                 self._early(legend_rolls.call_luck)
+            case "/talent":
+                self._early(partial(adapted_talents.command, what=rest))
             case "/swear-off":
                 self._early(partial(swear_off, wanted=rest))
             case "/take-back":

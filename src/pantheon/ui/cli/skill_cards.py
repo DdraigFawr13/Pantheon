@@ -38,9 +38,10 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s3 as s3
     from pantheon.ui.cli import adapted_cards_s4 as s4
     from pantheon.ui.cli import adapted_cards_s6 as s6
+    from pantheon.ui.cli import adapted_cards_s7 as s7
     from pantheon.ui.cli import adapted_cards_s8 as s8
 
-    return {**s2.WRITTEN, **s3.WRITTEN, **s4.WRITTEN, **s6.WRITTEN, **s8.WRITTEN}
+    return {**s2.WRITTEN, **s3.WRITTEN, **s4.WRITTEN, **s6.WRITTEN, **s7.WRITTEN, **s8.WRITTEN}
 
 
 def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:

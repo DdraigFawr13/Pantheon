@@ -7,6 +7,7 @@ import pytest
 
 from pantheon.engine import own, own_paths
 from pantheon.engine.checks import Outcome
+from pantheon.engine.magic import apply_condition
 from pantheon.engine.own import joined, joined_second
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
@@ -548,6 +549,8 @@ def test_joined_skills(force: Any, skill: str) -> None:
     force(HIT)
     row = ROWS[skill]
     sim = armed(fallen(skill))
+    if skill == "frozen_blood":
+        apply_condition(sim, the(sim).foes[0], "bleeding", 2)
     before, start = sim.state.model_copy(deep=True), len(sim.events)
     how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
     aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))

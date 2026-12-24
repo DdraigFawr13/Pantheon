@@ -28,6 +28,7 @@ from rich.text import Text
 from pantheon import memory
 from pantheon.config import Config, load_config
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     answers,
@@ -40,6 +41,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    limits,
     mixes,
     own,
     past,
@@ -80,7 +82,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery
+from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -235,6 +237,7 @@ SCREEN_STEPS = frozenset(
         "early",
         "forget",
         "swear-off",
+        "talent",
         "finish",
         "commit",
         "abandon",
@@ -873,6 +876,8 @@ class Session:
             if run.sim.state.cooldowns:
                 rest = ", ".join(f"{k} ({n})" for k, n in run.sim.state.cooldowns.items())
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
+            if gone := limits.burnt(run.sim.state):  # Push Your Luck (D-216).
+                out(f"Burnt out until a full rest: {escape(', '.join(gone))}. Suggest none of them.")
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
             elif run.outcomes:
@@ -1416,6 +1421,11 @@ class Session:
     def swear_off(self, what: str) -> None:
         """Swear It Off: give one thing up, or `break` it (D-207). It takes no turn; not once dice rolled."""
         self.early(lambda sim: swear_off(sim, what))
+
+    def talent(self, what: str) -> None:
+        """A Talent that asks the player: look at the next roll, choose a flaw, or give an animal a skill
+        (D-216). It takes no turn; not once dice rolled."""
+        self.early(lambda sim: adapted_talents.command(sim, what))
 
     def way(self) -> None:
         """Always Another Way: get past what the failed check was for, before any prose (D-207)."""
@@ -2481,7 +2491,7 @@ class Session:
         if foe.affinity:
             shown["element"] = {
                 "name": data.affinities.label(foe.affinity),
-                "weak_to": [data.affinities.label(a).lower() for a in row.weak_to] if row else [],
+                "weak_to": [data.affinities.label(a).lower() for a in weak_to(data, foe)],
                 "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
             }
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
@@ -2501,6 +2511,7 @@ class Session:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
         notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
+        notes += adapted_talents.foe_notes(state, data, foe)
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
         if notes:
@@ -2848,6 +2859,8 @@ def add_parser(sub: Any) -> None:
     forget.add_argument("skill")
     off = steps.add_parser("swear-off", help="Swear It Off: guard, mend, flee, an affinity, or break (D-207)")
     off.add_argument("what")
+    own = steps.add_parser("talent", help="look (Know the Outcome), limp|pale|loud, or a skill (D-216)")
+    own.add_argument("what")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
@@ -3014,6 +3027,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.early()
         case "forget":
             session.forget(args.skill)
+        case "talent":
+            session.talent(args.what)
         case "swear-off":
             session.swear_off(args.what)
         case "way":

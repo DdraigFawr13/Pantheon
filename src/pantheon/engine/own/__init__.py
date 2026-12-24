@@ -218,9 +218,12 @@ def check(
 ) -> None:
     """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
     now, and one whose target or choice is missing. A skill older than the paths needs none, and a skill with
-    a rule of its own needs no path carried. A rule may also bar the move itself (`Path.bars`)."""
+    a rule of its own needs no path carried. A rule may also bar the move itself (`Path.bars`),
+    or a kind of skill (`Path.bars_skill`)."""
     barred = next((why for p, row in _paths(state, data) if (why := p.bars(state, row, move))), None)
     ordered = orders(state, data)
+    if barred is None and skill is not None:
+        barred = next((w for p, row in _paths(state, data) if (w := p.bars_skill(state, row, skill))), None)
     if barred is not None:
         raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
