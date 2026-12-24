@@ -123,6 +123,7 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "scripts/saves.sh push",
         "scripts/saves.sh pull --run tier2",  # Named runs (D-149).
         "scripts/saves.sh push --run tier2",
+        "scripts/saves.sh pull --run Tier-Two",  # D-205.
         "scripts/saves.sh delete --run tier2",  # D-192: only when the owner asks (the play skill).
         "scripts/saves.sh restore --run tier2",
         "scripts/saves.sh list",

@@ -160,7 +160,7 @@ def test_d149_push_refuses_a_run_other_than_the_one_loaded(setup) -> None:  # ty
     assert remote_file("runs/other.sql") is None
 
 
-@pytest.mark.parametrize("name", ["../x", "Main", "a b", "a/b", "", "x" * 33])
+@pytest.mark.parametrize("name", ["../x", "-A", "a b", "a/b", "", "x" * 33])
 def test_d149_bad_run_names_are_refused(setup, name: str) -> None:  # type: ignore[no-untyped-def]
     clone, _ = setup
     a = clone("a")
@@ -213,7 +213,7 @@ def test_m5_s1_the_first_pull_with_no_saves_branch_lists_one_run(setup) -> None:
     }
 
 
-@pytest.mark.parametrize("name", ["runs", "screen"])
+@pytest.mark.parametrize("name", ["runs", "screen", "Runs", "SCREEN"])
 def test_m5_s1_the_table_pages_doc_names_are_not_run_names(setup, name: str) -> None:  # type: ignore[no-untyped-def]
     clone, remote_file = setup
     a = clone("a")
@@ -398,3 +398,56 @@ def test_d192_a_deleted_name_stays_taken_and_its_characters_leave_with_it(setup)
     assert a.local() == "sarina"  # Nothing here moved.
     assert a.run("pull", "--run", "new").returncode == 0
     assert (a.path / "data" / "past.json").read_text().split() == ["ashes.sql=sarina"]  # D-179.
+
+
+def test_d205_a_run_keeps_its_capitals_wherever_its_name_is_used(setup) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    clone, remote_file = setup
+    a = two_runs(clone, "Ashen-Crown")
+    runs = a.path / "data" / "runs.json"
+    assert remote_file("runs/Ashen-Crown.sql") == "ddraig"
+    assert json.loads(runs.read_text())["runs"] == ["Ashen-Crown", "ashes"]
+    assert "Ashen-Crown  last saved" in a.run("list").stdout
+    assert a.run("delete", "--run", "Ashen-Crown").returncode == 0
+    assert json.loads(runs.read_text())["deleted"] == ["Ashen-Crown"]
+    assert "Ashen-Crown  deleted" in a.run("list").stdout
+    assert a.run("restore", "--run", "Ashen-Crown").returncode == 0
+    assert a.run("pull", "--run", "Ashen-Crown").returncode == 0 and a.local() == "ddraig"
+    assert json.loads(runs.read_text())["current"] == "Ashen-Crown"
+
+
+def test_d205_names_that_differ_only_in_capitals_are_one_run(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a = two_runs(clone)  # `ashes` is loaded and `main` is not.
+    assert a.run("push", "--run", "ASHES").returncode == 0
+    refused = a.run("delete", "--run", "Ashes")
+    assert refused.returncode == 1 and "loaded here" in refused.stderr
+    assert a.run("pull", "--run", "Main").returncode == 0 and a.local() == "ddraig"
+    assert a.run("delete", "--run", "Ashes").returncode == 0
+    assert remote_file("deleted/ashes.sql") == "sarina"
+    refused = a.run("pull", "--run", "Ashes")
+    assert refused.returncode == 1 and "Run ashes was deleted" in refused.stderr
+    assert a.run("restore", "--run", "ASHES").returncode == 0
+    assert a.run("pull", "--run", "Ashes").returncode == 0 and a.local() == "sarina"
+    assert (a.path / "data" / ".run").read_text() == "ashes\n"
+    for spelling in ("Ashes", "ASHES"):
+        assert remote_file(f"runs/{spelling}.sql") is None and remote_file(f"deleted/{spelling}.sql") is None
+
+
+def test_d205_two_new_games_named_alike_at_once_keep_the_first(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    for one, name in ((a, "Ember"), (b, "ember")):
+        assert one.run("pull", "--run", name).returncode == 0  # Neither name is on the branch yet.
+        one.save(name)
+    assert a.run("push").returncode == 0
+    refused = b.run("push")
+    assert refused.returncode == 1 and "Another thread has played it" in refused.stderr
+    assert remote_file("runs/Ember.sql") == "Ember" and remote_file("runs/ember.sql") is None
+    assert b.local() == "ember"
+
+
+def test_d205_the_page_the_script_and_the_guard_take_the_same_names() -> None:
+    for path in ("docs/play/pantheon-table.html", "scripts/saves.sh", ".claude/hooks/play-guard.mjs"):
+        assert "^[A-Za-z0-9][A-Za-z0-9-]{0,31}$" in (ROOT / path).read_text(encoding="utf-8"), path

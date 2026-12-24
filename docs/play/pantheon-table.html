@@ -481,7 +481,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   let picks = {};
   let screen = null, comments = null, sendState = "off", sentAt = null, threadId = null;
   // M5.S1: the run list (`game/runs`), the screen doc being shown, and a switch waiting for the narrator.
-  const RUN_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
+  const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
+  // Names that differ only in capitals are the same run (D-205): the list's own spelling, or undefined.
+  const sameRun = (names, name) => names.find((n) => n.toLowerCase() === name.toLowerCase());
   let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false, doomed = null, goneOpen = false;
   const runInfo = {};
   // The narrator reads a whole comment thread for each move, so a long one slows every turn: after this many
@@ -1849,7 +1851,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // Deleting a run and bringing it back (D-192). A tap sends a comment; the narrator moves the save and updates
   // `game/runs`, whose `deleted` lists the runs put away. A delete or a bring back on its way to the narrator, read from the sent message so a reload keeps it.
   function moving() {
-    const m = sentAt !== null && /^Pantheon (delete|bring back) run: ([a-z0-9-]+)$/.exec(sentMsg || "");
+    const m = sentAt !== null && /^Pantheon (delete|bring back) run: ([A-Za-z0-9-]+)$/.exec(sentMsg || "");
     return m ? { name: m[2], back: m[1] !== "delete" } : null;
   }
 
@@ -1938,17 +1940,17 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       row.append(b, del); box.append(row);
     });
     const form = el("form"); form.autocomplete = "off";
-    const input = el("input"); input.maxLength = 32; input.placeholder = "new-run-name"; input.setAttribute("aria-label", "New run name");
+    const input = el("input"); input.maxLength = 32; input.placeholder = "New-run-name"; input.setAttribute("aria-label", "New run name");
     const go = el("button", "primary", "New run"); go.type = "submit"; go.disabled = locked;
     input.value = kept;
     form.append(input, go);
-    const hint = el("p", "hint", "A new run starts a new character from the opening. Lowercase letters, digits and hyphens.");
+    const hint = el("p", "hint", "A new run starts a new character from the opening. Letters, digits and hyphens.");
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const name = input.value.trim();
-      const why = !RUN_NAME.test(name) || RESERVED.includes(name) ? "Use lowercase letters, digits and hyphens, up to 32, starting with a letter or digit."
-        : runNames().includes(name) ? `There is already a run called ${name}; pick it above.`
-        : goneNames().includes(name) ? `A deleted save is called ${name}. Pick another name, or bring it back below.` : "";
+      const why = !RUN_NAME.test(name) || sameRun(RESERVED, name) ? "Use letters, digits and hyphens, up to 32, starting with a letter or digit."
+        : sameRun(runNames(), name) ? `There is already a run called ${sameRun(runNames(), name)}; pick it above.`
+        : sameRun(goneNames(), name) ? `A deleted save is called ${sameRun(goneNames(), name)}. Pick another name, or bring it back below.` : "";
       if (why) { hint.textContent = why; hint.classList.add("err"); return; }
       switchTo(name, `Pantheon new run: ${name}`);
     });

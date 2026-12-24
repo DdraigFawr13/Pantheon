@@ -15,6 +15,10 @@
 # "deleted": [every deleted run]}, which the table thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
 # own doc names, so no run may take them.
 #
+# A run keeps its name as typed, capitals and all (D-205). Two names that differ only in capitals are the same
+# run, because Windows and Mac see their files as one: every step finds the run by either spelling, and a new
+# game cannot take a name that is already there in other capitals, deleted runs included.
+#
 # `pull` of a new run also writes data/past.json: the characters of the other runs who died for good or were
 # retired, which the new-character form offers (D-179). It reads text copies of their saves and changes none.
 # Every `pull` drops the old list first, so a stale one is never offered.
@@ -76,7 +80,7 @@ main_first() {
 # Every run's name, and the run named here even before its first push. Run names never need JSON escaping.
 run_names() {
   {
-    git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^(pantheon|runs/[a-z0-9-]+)\.sql$' |
+    git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' |
       sed -e 's#^runs/##' -e 's#\.sql$##' -e 's#^pantheon$#main#' || true
     echo "$1"
   } | main_first
@@ -84,7 +88,7 @@ run_names() {
 
 # Every deleted run's name.
 deleted_names() {
-  { git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^deleted/[a-z0-9-]+\.sql$' |
+  { git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^deleted/[A-Za-z0-9-]+\.sql$' |
     sed -e 's#^deleted/##' -e 's#\.sql$##' || true; } | main_first
 }
 
@@ -100,6 +104,13 @@ write_runs() {
 
 on_branch() {
   git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null
+}
+
+# The name as it is spelled on the branch, whatever capitals $1 has; a name not there yet comes back as given.
+spelled() {
+  local there
+  there=$({ run_names main; deleted_names; } | grep -ixF -- "$1" | sed -n 1p) || true
+  echo "${there:-$1}"
 }
 
 # True when the run was deleted and is not in play.
@@ -130,6 +141,7 @@ move_run() {
     status=0
     fetch || status=$?
     [ "$status" != 3 ] || { echo "Could not reach the saves branch. Nothing was changed; try again." >&2; return 1; }
+    set -- "$(spelled "$1")" "$2"
     parent=$(git rev-parse -q --verify refs/remotes/origin/saves || true)
     from=$(path_of "$1" sql); to="deleted/$1.sql"
     [ "$2" = delete ] || { from="deleted/$1.sql"; to=$(path_of "$1" sql); }
@@ -219,11 +231,12 @@ if [ "$step" = pull ] || [ "$step" = push ] || [ "$step" = delete ] || [ "$step"
     [ $# = 2 ] && [ "$1" = --run ] || usage
     run="$2"
   fi
-  [ $# = 0 ] || [[ "$run" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || usage
-  [ "$run" != runs ] && [ "$run" != screen ] || usage
+  [ $# = 0 ] || [[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,31}$ ]] || usage
+  ! grep -qixE 'runs|screen' <<< "$run" || usage
   loaded=""
   [ -f "$RUN_FILE" ] && loaded="$(cat "$RUN_FILE")"
-  [ -n "$run" ] || run="${loaded:-main}"
+  # The run loaded here keeps its own spelling, so "ashes" is never taken for another run than "Ashes".
+  if [ -z "$run" ] || grep -qixF -- "$run" <<< "$loaded"; then run="${loaded:-main}"; fi
 elif [ "$step" != list ] || [ $# != 0 ]; then
   usage
 fi
@@ -240,6 +253,7 @@ case "$step" in
       echo "Could not reach the saves branch (network or login). Not starting a new game; try again." >&2
       exit 1
     fi
+    run=$(spelled "$run")
     if is_deleted "$run"; then
       echo "Run $run was deleted. \`scripts/saves.sh restore --run $run\` brings it back; a new game needs another name." >&2
       exit 1
@@ -284,6 +298,7 @@ case "$step" in
     # another run's push is rebuilt on top of it instead of replacing it.
     for wait in 2 4 8 16 0; do
       fetch || true
+      run=$(spelled "$run") # Another thread may have saved a new game under this name in other capitals.
       if is_deleted "$run"; then
         echo "Not pushed: run $run was deleted. The save here is untouched. \`scripts/saves.sh restore --run $run\` brings the run back, and then a push goes through." >&2
         exit 1
@@ -328,7 +343,7 @@ case "$step" in
     fetch || status=$?
     [ "$status" = 3 ] && { echo "Could not reach the saves branch." >&2; exit 1; }
     [ "$status" = 1 ] && { echo "No saves yet."; exit 0; }
-    git ls-tree -r --name-only refs/remotes/origin/saves | grep -E '^(pantheon|runs/[a-z0-9-]+)\.sql$' | while read -r file; do
+    git ls-tree -r --name-only refs/remotes/origin/saves | grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' | while read -r file; do
       name="${file%.sql}"
       name="${name#runs/}"
       [ "$name" = pantheon ] && name=main
