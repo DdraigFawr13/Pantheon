@@ -11,6 +11,7 @@ rite: {innate: [18, 30], second: [10, 17], hidden_basic: [0, 9], hidden_rare: [0
 fated:                                # a fated start's own odds (MF3.S1, D-206); the rest of `rite` stands
   innate: [24, 30]
   extra: {more_one_in: 2, four_one_in: 4, rare_one_in: 4}
+  legend_one_in: 4                    # the Talent offer holds a Legendary, counted after the floor (D-207)
   floor:                              # points, one row each; under `least` the affinities and Talents roll again
     least: 232                        # 24 % of ordinary starts reach it
     tries: 20                         # at most; then the best of them stands

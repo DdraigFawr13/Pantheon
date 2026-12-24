@@ -11,12 +11,12 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **MF3.S2.6 all 19 Legendary Talents on** (D-207 "S2.6 as built", RULES_VERSION 2026.12.119, PR 247, merged): 1 first offer in 20, 1 in 4 for a fated start; a fated character made before gets one offer with a sure Legendary. None over the balance line (`docs/playtests/talents-2026-12-24.md`). The Table page file and the play skill did not change here; play threads update to `main` and reread the play skill for the calls S2.2 to S2.5 added.
 - 2026-12-24 **MF3.S2.5 Take It Back** (D-207 "S2.5 as built", RULES_VERSION 2026.12.118, PR 248, merged): undoes the last turn, switched off (`engine/legend_back.py`, `storage/undo.py`). `Database.events` now leaves undone turns out unless asked with `every=True`. Play skill and play guard changed (`session take-back`); the Table page file did not.
-- 2026-12-24 **MF3.S2.2 the Legendary Talents for fights** (D-207, RULES_VERSION 2026.12.117, PR 246, merged): Late Wounds, Never Twice, A Skill for a Life, All or Nothing, No Wasted Blow, Who Is Next, Two at Once, Swear It Off, in `engine/legend_fights.py`, all switched off. The play skill changed (`session forget`, `session swear-off`); the Table page file did not. **To add a Legendary Talent**, follow "Adding one" in `docs/specs/legendary-talents.md`.
 
 ## Next
 
-0. **MF3 a fated start** (D-206): S1 is built. The table thread makes Garin and Ddraig (runs `newtest`, `MainB`) again as fated; their openings wait for it. S2 (19 Legendary Talents, D-207, spec `docs/specs/legendary-talents.md`) is approved: S2.1 to S2.5 are built; S2.6 is left, which turns them all on.
+0. **MF3 a fated start** (D-206, D-207): S1 and S2 are built, all 19 Legendary Talents are on. The owner starts Garin and Ddraig (runs `newtest`, `MainB`) again from scratch and plays. Left: the milestone's close-out round; growth for Legendaries waits for the Talents' growth round.
 0. **MT Talents** (D-197, approved 2026-12-23): all three slices are built. Left: growth gets its own form round before a character nears Tier 2.
 0. **MF new features closed 2026-12-23** (D-161, S1 to S11 merged; close-out `milestone-close-mf-1`: not tedious; audit at phase end; nothing added). Its mock-ups stay until the phase closes. **Round 2** (2026-12-22, `docs/research/2026-12-22-features-from-blind-playtests.md`): the owner kept all ten (D-185, milestone MF2 in `docs/roadmap.md`). S1 (reasons beside the odds, D-188), S2 (peaceful wins pay, D-189) and S3 (finish a vow early, D-190) are merged. S4 to S10 wait until the owner has played two sittings.
 0. **MP2 play types for the other 16 affinities closed 2026-12-23** (D-198, spec `docs/specs/play-types-2.md`, S1 to S12 merged). Nothing left to build.

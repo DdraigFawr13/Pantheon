@@ -48,10 +48,12 @@
 # comes out at one of `ways`), master_day {every_days} (one craft or gathering above the trade's level), hurt_lesson
 # {every_days} (after a won fight, a Common skill of an affinity that hurt). `engine/legend_rolls.py`.
 # take_back {every_days} (the last turn undone; the dice fall anew). `engine/legend_back.py`.
-# An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
+# An offer holds one by a chance of its own (`legend_one_in`), never as one of the ordinary Talents, and they have
+# no growth yet.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
 featured_kinds: [second_element, rider, innate, turncoat, last_stand, pool_swap]
+legend_one_in: 20                       # an ordinary first offer holds a Legendary; a fated one: affinity_rules.yaml
 talents:
   - {id: ember_thrift, name: Ember Thrift, rarity: common, kind: jump, params: {condition: burning}, tags: [flame]}
   - {id: tide_thrift, name: Water Thrift, rarity: common, kind: refund, params: {target: tide}, tags: [tide]}
@@ -138,25 +140,25 @@ talents:
   - {id: heal_instead, name: Heal Instead, rarity: uncommon, kind: own_heal, params: {percent: 8}}
   - {id: spend_early, name: Spend Early, rarity: uncommon, kind: own_early, params: {bonus: 10}}
   - {id: carry_over, name: Carry Over, rarity: uncommon, kind: own_carry, params: {steps: 1}}
-  - {id: equal_strength, name: Equal Strength, rarity: legendary, kind: equal_strength, params: {}, offered: false}
-  - {id: morning_gift, name: Morning Gift, rarity: legendary, kind: morning_gift, params: {}, offered: false}
-  - {id: late_wounds, name: Late Wounds, rarity: legendary, offered: false, kind: late_wounds, params: {}}
-  - {id: never_twice, name: Never Twice, rarity: legendary, offered: false, kind: never_twice, params: {new: 10, used: -5}}
-  - {id: a_skill_for_a_life, name: A Skill for a Life, rarity: legendary, offered: false, kind: skill_for_life, params: {uses: 1, hp_percent: 15}}
-  - {id: all_or_nothing, name: All or Nothing, rarity: legendary, offered: false, kind: all_or_nothing, params: {times: 2, worse: 50}}
-  - {id: no_wasted_blow, name: No Wasted Blow, rarity: legendary, offered: false, kind: no_wasted_blow, params: {most: 2}}
-  - {id: who_is_next, name: Who Is Next, rarity: legendary, offered: false, kind: who_is_next, params: {}}
-  - {id: two_at_once, name: Two at Once, rarity: legendary, offered: false, kind: two_at_once, params: {uses: 1, second: -10}}
-  - {id: swear_it_off, name: Swear It Off, rarity: legendary, offered: false, kind: swear_off, params: {bonus: 5, silent_days: 30}}
-  - {id: unbreakable_deal, name: Unbreakable Deal, rarity: legendary, kind: deal, params: {every_days: 7, silent_days: 30}, offered: false}
-  - {id: a_truth_for_a_truth, name: A Truth for a Truth, rarity: legendary, kind: truth, params: {every_days: 1}, offered: false}
-  - {id: foes_become_friends, name: Foes Become Friends, rarity: legendary, kind: befriend, params: {blows: 2, percent: 50}, offered: false}
-  - {id: chosen_by_a_beast, name: Chosen by a Beast, rarity: legendary, kind: beast_bond, params: {way: hide}, offered: false}
-  - {id: saved_luck, name: Saved Luck, rarity: legendary, kind: saved_luck, params: {}, offered: false}
-  - {id: always_another_way, name: Always Another Way, rarity: legendary, kind: another_way, params: {every_days: 1}, offered: false}
-  - {id: master_for_a_day, name: Master for a Day, rarity: legendary, kind: master_day, params: {every_days: 7}, offered: false}
-  - {id: learn_what_hurts_you, name: Learn What Hurts You, rarity: legendary, kind: hurt_lesson, params: {every_days: 7}, offered: false}
-  - {id: take_it_back, name: Take It Back, rarity: legendary, kind: take_back, params: {every_days: 1}, offered: false}
+  - {id: equal_strength, name: Equal Strength, rarity: legendary, kind: equal_strength, params: {}}
+  - {id: morning_gift, name: Morning Gift, rarity: legendary, kind: morning_gift, params: {}}
+  - {id: late_wounds, name: Late Wounds, rarity: legendary, kind: late_wounds, params: {}}
+  - {id: never_twice, name: Never Twice, rarity: legendary, kind: never_twice, params: {new: 10, used: -5}}
+  - {id: a_skill_for_a_life, name: A Skill for a Life, rarity: legendary, kind: skill_for_life, params: {uses: 1, hp_percent: 15}}
+  - {id: all_or_nothing, name: All or Nothing, rarity: legendary, kind: all_or_nothing, params: {times: 2, worse: 50}}
+  - {id: no_wasted_blow, name: No Wasted Blow, rarity: legendary, kind: no_wasted_blow, params: {most: 2}}
+  - {id: who_is_next, name: Who Is Next, rarity: legendary, kind: who_is_next, params: {}}
+  - {id: two_at_once, name: Two at Once, rarity: legendary, kind: two_at_once, params: {uses: 1, second: -10}}
+  - {id: swear_it_off, name: Swear It Off, rarity: legendary, kind: swear_off, params: {bonus: 5, silent_days: 30}}
+  - {id: unbreakable_deal, name: Unbreakable Deal, rarity: legendary, kind: deal, params: {every_days: 7, silent_days: 30}}
+  - {id: a_truth_for_a_truth, name: A Truth for a Truth, rarity: legendary, kind: truth, params: {every_days: 1}}
+  - {id: foes_become_friends, name: Foes Become Friends, rarity: legendary, kind: befriend, params: {blows: 2, percent: 50}}
+  - {id: chosen_by_a_beast, name: Chosen by a Beast, rarity: legendary, kind: beast_bond, params: {way: hide}}
+  - {id: saved_luck, name: Saved Luck, rarity: legendary, kind: saved_luck, params: {}}
+  - {id: always_another_way, name: Always Another Way, rarity: legendary, kind: another_way, params: {every_days: 1}}
+  - {id: master_for_a_day, name: Master for a Day, rarity: legendary, kind: master_day, params: {every_days: 7}}
+  - {id: learn_what_hurts_you, name: Learn What Hurts You, rarity: legendary, kind: hurt_lesson, params: {every_days: 7}}
+  - {id: take_it_back, name: Take It Back, rarity: legendary, kind: take_back, params: {every_days: 1}}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}

@@ -692,12 +692,14 @@ class Session:
         return state
 
     def refresh_offer(self) -> None:
-        """Draw an open Talent offer again when an older draw made it, before a screen shows it (D-197)."""
+        """Before a screen shows it, draw an open Talent offer again when an older draw made it (D-197), and
+        make the one swap offer a fated character is owed (D-207)."""
         tid = self.db.latest_timeline()
         if tid is None or self.pending_path.exists():
             return
         state = self.db.load_state(tid)
-        if talents.stale(state) and state.created and not state.retired and not state.dead:
+        due = talents.stale(state) or talents.legend_swap_due(state)
+        if due and state.created and not state.retired and not state.dead:
             self.make_offers(state)
 
     def begin(
@@ -1505,7 +1507,10 @@ class Session:
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
         if state.talent_offers:
-            due.append("talent: " + ", ".join(_talent_option(data, o) for o in state.talent_offers))
+            keep = ["keep (the Talent they have)"] if talents.swap_open(state) else []
+            due.append(
+                "talent: " + ", ".join([*(_talent_option(data, o) for o in state.talent_offers), *keep])
+            )
         if state.clash is not None:  # No third way: the next turn waits for the clash (M4.S5).
             due.append("clash: " + ", ".join(state.clash))
         return due  # A Talent's name is optional and never due (D-080 (11)).
@@ -1601,7 +1606,7 @@ class Session:
             held = data.talent_of(state.talent) if swap else None
             group(
                 "talent",
-                "Swap your Talent for a new kind, once, or keep it"
+                "Swap your Talent for one of three, once, or keep it"
                 if swap
                 else "Your Talent: one of three, yours for good",
                 [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))]

@@ -1,5 +1,5 @@
-"""D-207, MF3.S2.4 (docs/specs/legendary-talents.md): the Legendary Talents about people and beasts. All stay
-switched off, so a test gives one by its id."""
+"""D-207, MF3.S2.4 (docs/specs/legendary-talents.md): the Legendary Talents about people and beasts. A test
+gives one by its id."""
 
 from typing import Any
 

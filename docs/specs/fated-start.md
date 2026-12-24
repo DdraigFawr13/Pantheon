@@ -25,7 +25,7 @@
 
 **Checks** (each fails today): the same seed gives the same fated start; an ordinary start's events are unchanged for a set of seeds; over 2,000 fated starts on the usual rite every one reaches 232 and holds a Rare Talent, 70 to 78 % wake more than two and 18 to 26 % have a rare extra; a wild rite takes it; the class ruleset refuses it; the page at 412 px matches the mock-up; saves replay the same.
 
-## S2: Legendary Talents
+## S2: Legendary Talents (built 2026-12-24, D-207)
 
 About six, strange rather than strong: none may win more than D-197's line (5 points over the best older fight Talent). A fated offer holds one 1 time in 4, an ordinary one 1 time in 20. **The owner sees their names and rules on a form before any is built**, so S2 starts as a design session. A fated character made before S2 gets one swap offer. Assumed: that offer holds one Legendary for sure, or the swap would mean little.
 

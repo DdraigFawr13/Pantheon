@@ -182,14 +182,18 @@ def refusal(state: GameState, data: GameData, wanted: str) -> str | None:
     return talent_limits.refusal(state, params(state, data), label(state, data))
 
 
-def offer_talents(sim: Simulation, swap: bool = False) -> None:
-    """Offer three Talents that work for the character (`talent_draw`, D-197)."""
+def offer_talents(sim: Simulation, swap: bool = False, legend: bool | None = None) -> None:
+    """Offer three Talents that work for the character (`talent_draw`, D-197). `legend` settles beforehand
+    whether one is Legendary (`fate.start`)."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
-    picks = talent_draw.draw(state, data, sim.rng, swap)
+    owed = talent_draw.from_before(state)
+    picks = talent_draw.draw(state, data, sim.rng, swap, legend)
     if picks:
-        extra = {"swap": True} if swap else {"draw": talent_draw.DRAW}
+        extra: dict[str, Any] = {"swap": True} if swap else {}
+        if owed or not swap:
+            extra["draw"] = talent_draw.DRAW
         sim.emit("talent_offered", {"options": picks, **extra})
 
 
@@ -198,8 +202,18 @@ def stale(state: GameState) -> bool:
     return state.talent is None and bool(state.talent_offers) and state.talent_draw < talent_draw.DRAW
 
 
+def legend_swap_due(state: GameState) -> bool:
+    """The one swap offer of a fated character who chose a Talent before the Legendaries (D-207 (4)). It waits
+    for a fight to end."""
+    chose = state.talent is not None and not state.talent_offers
+    return chose and state.fight is None and talent_draw.from_before(state)
+
+
 def swap_due(state: GameState, data: GameData) -> bool:
-    """One swap offer for a Talent chosen before the rule kinds (D-079): named, unsettled, no open offer."""
+    """One swap offer: for a fated character who chose before the Legendaries, or for a Talent chosen before
+    the rule kinds (D-079): named, unsettled, no open offer."""
+    if legend_swap_due(state):
+        return data.talents is not None
     if data.talents is None or not data.talents.featured_kinds or state.talent_swap_done:
         return False
     return state.talent is not None and state.talent_name is not None and not state.talent_offers
@@ -221,8 +235,8 @@ def unnamed(state: GameState) -> bool:
 
 
 def ensure_talent_offer(sim: Simulation) -> None:
-    """Runs at the start of each `session turn` and `pantheon play` turn; old saves get their offer here,
-    and a Talent chosen before D-079 gets its one swap offer."""
+    """Runs at the start of each `session turn` and `pantheon play` turn; old saves get their offer here, and
+    whoever is owed the one swap offer gets it."""
     if due(sim.state):
         offer_talents(sim)
     elif swap_due(sim.state, sim.rules.data):

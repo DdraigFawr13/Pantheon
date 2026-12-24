@@ -2,6 +2,7 @@
 
 An offer is three Talents: one that works in fights, one that works outside them, and one of either sort. Each
 must work with something the character holds or can pick now, so no offer holds a Talent that does nothing.
+By a chance of its own, one of the three is a Legendary instead (docs/specs/legendary-talents.md, D-207).
 """
 
 from __future__ import annotations
@@ -12,7 +13,8 @@ from pantheon.engine.state import GameState
 from pantheon.world.schemas import HOLDABLE, OUTSIDE_KINDS, Evolution, GameData, Skill, Talent
 
 OFFER_SIZE = 3
-DRAW = 1  # Raise it when the draw or the list changes enough that an offer nobody has picked from is redrawn.
+DRAW = 2  # Raise it when the draw or the list changes enough that an offer nobody has picked from is redrawn.
+WITH_LEGENDS = 2  # The first draw that could hold a Legendary (D-207).
 LEGENDARY = "legendary"
 _HITS = ("bolt", "strike")
 _GUARDS = ("ward", "guard", "wall")
@@ -163,10 +165,9 @@ def _strings(value: object) -> list[str]:
     return [str(v) for v in value]
 
 
-def eligible(state: GameState, data: GameData) -> list[Talent]:
-    """Every Talent an ordinary draw may hold for this character now, in id order. A Talent its class trait
-    duplicates (`excludes_trait`), the one already held and one not `offered` are left out, and so is every
-    Legendary: those come by a chance of their own (D-206 (2), D-207)."""
+def _can_hold(state: GameState, data: GameData) -> list[Talent]:
+    """Every Talent that is on and would do something for this character now, in id order. A Talent its class
+    trait duplicates (`excludes_trait`), the one already held and one not `offered` are left out."""
     assert data.talents is not None
     from pantheon.engine import own_talents  # They read rules that read the Talents.
 
@@ -175,7 +176,6 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
         t
         for t in sorted(data.talents.talents, key=lambda t: t.id)
         if t.offered
-        and t.rarity != LEGENDARY
         and t.id != state.talent
         and (t.excludes_trait is None or t.excludes_trait != base)
         and fits(state, data, t)
@@ -187,23 +187,56 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
     ]
 
 
+def eligible(state: GameState, data: GameData) -> list[Talent]:
+    """What an ordinary slot of an offer may hold. Never a Legendary: those come by a chance of their own
+    (D-206 (2), D-207)."""
+    return [t for t in _can_hold(state, data) if t.rarity != LEGENDARY]
+
+
+def legends(state: GameState, data: GameData) -> list[Talent]:
+    """The Legendary Talents an offer may hold for this character now."""
+    return [t for t in _can_hold(state, data) if t.rarity == LEGENDARY]
+
+
+def from_before(state: GameState) -> bool:
+    """A fated character whose Talents were offered before there were Legendaries: they are owed one offer
+    that holds one for sure (D-206 (2), D-207 (4))."""
+    return state.fated and bool(state.talent or state.talent_offers) and state.talent_draw < WITH_LEGENDS
+
+
+def legend_due(state: GameState, data: GameData, rng: RngStreams) -> bool:
+    """Whether this offer holds a Legendary: 1 time in 4 for a fated character, 1 in 20 for any other, on a
+    stream of its own, so nobody's other dice move."""
+    assert data.talents is not None
+    if from_before(state):
+        return True
+    one_in = data.affinity_rules.fated.legend_one_in if state.fated else data.talents.legend_one_in
+    return rng.roll("legend", one_in) == 1
+
+
 def rare_count(data: GameData, options: list[str]) -> int:
-    """How many of the Talents on an offer are Rare."""
-    return sum(1 for o in options if (t := data.talent_of(o)) is not None and t.rarity == "rare")
+    """How many of the Talents on an offer are Rare; a Legendary counts as one (D-207)."""
+    found = (data.talent_of(o) for o in options)
+    return sum(1 for t in found if t is not None and t.rarity in ("rare", LEGENDARY))
 
 
-def draw(state: GameState, data: GameData, rng: RngStreams, swap: bool) -> list[str]:
+def draw(
+    state: GameState, data: GameData, rng: RngStreams, swap: bool, legend: bool | None = None
+) -> list[str]:
     """Up to three distinct Talents on the `world` stream, each as likely as any other of its slot (D-150
     (5)), and the three are different kinds of rule while any are left. A slot whose sort has none left takes
-    any. A swap offer draws from the featured kinds (D-079). A fated character's first offer holds a Rare one:
-    if none was drawn, the third is drawn again from the Rare ones that fit (D-206)."""
+    any. An old character's swap offer draws from the featured kinds (D-079). A Legendary takes the place of
+    the one in the slot its sort fits; `legend` says whether there is one, else `legend_due` does (D-207). A
+    fated character's offer holds a Rare one: if none was drawn, the third is drawn again from the Rare ones
+    that fit (D-206)."""
     assert data.talents is not None
+    featured = swap and not from_before(state)
     pool = eligible(state, data)
-    if swap:
+    if featured:
         pool = [t for t in pool if t.kind in data.talents.featured_kinds]
     picks: list[str] = []
     kinds: set[str] = set()
-    for outside in (None, None, None) if swap else (False, True, None):
+    for outside in (None, None, None) if featured else (False, True, None):
         slot = [t for t in pool if outside is None or (t.kind in OUTSIDE_KINDS) == outside] or pool
         slot = [t for t in slot if t.kind not in kinds] or slot
         if not slot:
@@ -212,7 +245,15 @@ def draw(state: GameState, data: GameData, rng: RngStreams, swap: bool) -> list[
         picks.append(pick.id)
         pool.remove(pick)
         kinds.add(pick.kind)
-    if state.fated and not swap and not rare_count(data, picks):
+    if featured:
+        return picks
+    if legend is None:
+        legend = legend_due(state, data, rng)
+    if legend and (known := legends(state, data)):
+        chosen = known[rng.roll("legend", len(known)) - 1]
+        place = 1 if chosen.kind in OUTSIDE_KINDS else 0
+        picks[place : place + 1] = [chosen.id]
+    if state.fated and not rare_count(data, picks):
         kept = picks[: OFFER_SIZE - 1]
         held = {t.kind for o in kept if (t := data.talent_of(o)) is not None}
         rares = [t for t in pool if t.rarity == "rare"]
