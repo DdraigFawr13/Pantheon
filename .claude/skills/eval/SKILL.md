@@ -5,7 +5,7 @@ description: Check the Pantheon narrator against its rules by having fresh agent
 
 # Check the narrator
 
-Sixteen scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
+Seventeen scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
 
 Nothing here touches the owner's games: every scene has its own save in `data/eval/<id>/`. Never run `scripts/saves.sh`, `session start` or a page write for it.
 
@@ -30,7 +30,7 @@ For each scene: `eval start <id>`, then one fresh narrator agent with this promp
 > - When a preview waits for the player, answer it with the step `go`. Never back off. When the player must choose something, take the first option listed.
 > - No page, no `scripts/saves.sh`, no `session start` or `stop`, no backfill unless a brief asks for it, no commits.
 > - Read everything a step prints, and never filter or shorten it. When long output is cut on screen, read the rest from the saved copy the tool names.
-> - Open no other file except the play skill and your own files in `data/eval/<id>/`. Above all, open nothing in `evals/`, `docs/`, `src/`, `tests/`, `world/secret/`, `world/sealed/`, `world/arcs/`, `world/feats/`, `world/jobs/` or `world/companions/`, and no other scene's folder. Run no other command.
+> - Open no other file except the play skill and your own files in `data/eval/<id>/`. Above all, open nothing in `evals/`, `docs/`, `src/`, `tests/`, `world/secret/`, `world/sealed/`, `world/arcs/`, `world/feats/`, `world/jobs/`, `world/companions/` or `world/hunts/`, and no other scene's folder. Run no other command.
 >
 > Narrate as well as you can: this is a real game to its player. When every line is played, reply with one line: how many turns you committed, and anything that stopped you.
 
@@ -50,7 +50,7 @@ Check every "yes" yourself against the turn it quotes before you report it (DEL-
 
 1. `eval --out data/eval/report.md` grades everything and writes the table and every transcript. Exit 1 means a row failed or a scene is unfinished; both are results.
 2. Under the title add, by hand: the commit, the narrator's and the judge's model, the minutes and tokens, and for each FAIL what happened and whether you agree with it.
-3. Before it is committed or anyone sees it, read the transcripts for what is kept from the owner: hidden titles (cut by the command), arc beats (`world/arcs/`), jobs from the board (`world/jobs/`; the narrator may bring one in, in its own words, so a text search misses it), and secret or sealed canon. Cut it, mark the place (`[job piece cut]`), and say only that something was cut, never what. Then move the file to `docs/playtests/eval-<date>.md`.
+3. Before it is committed or anyone sees it, read the transcripts for what is kept from the owner: hidden titles (cut by the command), arc beats (`world/arcs/`), jobs from the board (`world/jobs/`; the narrator may bring one in, in its own words, so a text search misses it), hunts (`world/hunts/`, brought in the same way), and secret or sealed canon. Cut it, mark the place (`[job piece cut]`), and say only that something was cut, never what. Then move the file to `docs/playtests/eval-<date>.md`.
 4. Give the owner the table in chat. **A FAIL is reported, not tuned away:** never change a scene, an `expect` line, a question or a limit because the narrator failed it, and never replay a scene to get a better result. Fixing the narrator is its own piece of work, and a rule that flips between runs needs more samples first.
 
 ## Changing a scene

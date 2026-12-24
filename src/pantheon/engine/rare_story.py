@@ -122,7 +122,16 @@ def frozen_sleep(sim: Simulation, args: RareUse) -> dict[str, Any]:
 
 def _can_wait(hook: Hook) -> bool:
     """A thread of the story's own. One the engine or a god closes goes on, ice or not."""
-    held = (hook.petition_god, hook.bounty, hook.job, hook.grudge, hook.tests_vow, hook.written, hook.deal)
+    held = (
+        hook.petition_god,
+        hook.bounty,
+        hook.job,
+        hook.grudge,
+        hook.tests_vow,
+        hook.written,
+        hook.deal,
+        hook.hunt,
+    )
     return not any(held) and not hook.past
 
 

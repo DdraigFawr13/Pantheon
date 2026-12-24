@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import arcs, lasting, rare_story, rival, trust
+from pantheon.engine import arcs, lasting, rival, trust
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -150,6 +150,8 @@ def _lapse_bounties(sim: Simulation) -> None:
 
 def _lapse_petitions(sim: Simulation) -> None:
     """A petition past its deadline counts as ignored (world/pantheon.md, Petitions)."""
+    from pantheon.engine import rare_story  # Here: it imports us, through travel and small rifts.
+
     state = sim.state
     for hook in state.hooks:
         if hook.petition_god and not hook.resolved and state.day > hook.deadline_day:
@@ -171,6 +173,8 @@ def _lapse_petitions(sim: Simulation) -> None:
 
 def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     """Move the calendar, then everything time drives: seasons, deadlines, Oath offers and Burden tests."""
+    from pantheon.engine import rare_story  # Here: see above.
+
     before, day = counted_days(sim.state.day), sim.state.day
     sim.emit("time_advanced", {"minutes": minutes, "span": span, "reason": reason})
     if sim.state.day > day and span != "rest":  # A full rest ends them itself.
