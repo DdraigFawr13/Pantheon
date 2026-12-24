@@ -689,6 +689,8 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
                 "lost": "they were never found",
                 "goes": "their road leads away from yours, for good",
                 "dies": "they are dead",
+                "ice": "they sleep in the ice",
+                "dawn": "their one day is over",
             }[p["reason"]]
             return [f"[bold]{name} is gone from your side:[/bold] {why}"]
     return []  # An order shows on the fight screen.
@@ -879,6 +881,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(_grudge_end(p))
             case "npc_introduced":
                 lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
+            case str() if type_.startswith("wonder_"):  # D-208.
+                lines += [f"[bold]{escape(p['tag'])}[/bold]"] if p["tag"] else []
             case str() if type_.startswith("vow_"):
                 lines += _vow_lines(type_, p)
             case str() if type_.startswith("housemate_"):
@@ -1484,6 +1488,8 @@ def _grudge_end(p: dict[str, Any]) -> str:
     """How a foe with a grudge was settled (MF.S7)."""
     name = foe_name(p["name"])
     match p["how"]:
+        case "forgotten":
+            return f"{name} no longer knows what they held against you."
         case "sated":
             return f"{name} has had enough of you, and lets you be."
         case "rift":

@@ -154,7 +154,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     after = turn_tools(state, "I look around", narrated=True, checked=True)
     assert names <= set(after)
     # Only with one to meet (MF.S11), a vow open (MF2.S3), or the Talent it belongs to (D-207).
-    rare = ("meet_past_character", "offer_vow_end", "make_deal", "ask_truth")
+    rare = ("meet_past_character", "offer_vow_end", "make_deal", "ask_truth", "come_to_light")
     everyday = tuple(n for n in SCRIBE_TOOLS if n not in rare)
     assert after == tuple(n for n in everyday if n != "propose_vow")  # Only when they swear (MF.S9).
     assert turn_tools(state, "I vow to come back", narrated=True, checked=True) == everyday
@@ -345,6 +345,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "offer_vow_end",  # Offered only while a vow is open (MF2.S3; tests/engine/test_vow_early.py).
         "make_deal",  # Each offered only to who holds its Talent (D-207; test_legend_people_d207.py).
         "ask_truth",
+        "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).
     }
     assert {d["name"] for d in tool_definitions()} <= offered
     assert {"craft", "gather"} <= set(turn_tools(state, "I work the seam"))  # They roll, so before the prose.

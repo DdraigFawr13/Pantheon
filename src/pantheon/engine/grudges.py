@@ -14,6 +14,7 @@ from pantheon.engine import bestiary, legend_people, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.loot import pay_settled
+from pantheon.engine.rare_story_state import Beaten
 from pantheon.engine.state import WON, Fight, Foe, GameState, Grudge, settled_before
 from pantheon.engine.timeline import Rejected, Simulation
 
@@ -26,10 +27,12 @@ TRAIL_DAYS = 10  # A foe nobody meets for this long after it arrives loses the t
 _STEPS = (("minion", 0), ("standard", 0), ("elite", 0), ("elite", 1))  # Threat and extra hits.
 _CAUSES = {"reckoning": "beat", "fled": "fled", "got_away": "got_away"}
 _AFTER = {"beat": "{it} beat you", "fled": "you ran from {them}", "got_away": "{it} got away from you"}
+_AFTER["bottled"] = "you kept {them} in a bottle and made {them} fight"
 _DEEDS = {
     "beat": "You fell to them in a fight.",
     "fled": "You fought them and ran.",
     "got_away": "You fought them, and they got away.",
+    "bottled": "You kept them in a bottle and made them fight.",
 }
 _HARD_ENOUGH = (Difficulty.HARD, Difficulty.SEVERE, Difficulty.HEROIC)
 
@@ -188,6 +191,46 @@ def _end(sim: Simulation, grudge: Grudge, how: str, **more: bool) -> None:
     sim.emit("grudge_ended", {"grudge": grudge.id, "name": grudge.name, "how": how, **more})
 
 
+def lose_trail(sim: Simulation) -> None:
+    """Every foe on its way stops: they think the character dead, or a god stands between (D-208)."""
+    for grudge in [g for g in sim.state.grudges if g.hook_id is not None and g.rift is None]:
+        _close_hook(sim, grudge, "it lost the trail")
+        day = sim.state.day
+        sim.emit(
+            "grudge_deferred",
+            {
+                "grudge": grudge.id,
+                "name": grudge.name,
+                "cause": "lost",
+                "day": day,
+                "returns_on": day + away_days(sim),
+            },
+        )
+
+
+def forgotten(sim: Simulation, name: str, deed: str) -> None:
+    """Someone has forgotten a deed (Take a Memory): a grudge held over that fight goes with it."""
+    grudge = held_by(sim.state, name)
+    if grudge is not None and grudge.person and _DEEDS.get(grudge.cause, "").rstrip(".") == deed:
+        _end(sim, grudge, "forgotten")
+
+
+def hold(sim: Simulation, foe: Beaten, cause: str) -> None:
+    """A foe the character used is free again and holds it against them, however many others do (D-208)."""
+    state = sim.state
+    if held_by(state, foe.name) is not None:
+        return
+    grudge = Grudge(
+        id=state.grudges_made + 1,
+        **foe.model_dump(),
+        cause=cause,
+        day=state.day,
+        returns_on=state.day + away_days(sim),
+    )
+    sim.emit("grudge_formed", {"grudge": grudge.model_dump(mode="json")})
+    _remembered(sim, grudge)
+
+
 # After every commit: checks counted, trails lost, and the next foe heard of.
 
 
@@ -223,8 +266,8 @@ def talked_round(sim: Simulation) -> bool:
 def refresh(sim: Simulation) -> None:
     state = sim.state
     settle(sim)
-    if state.dead or state.fight is not None or state.downed:
-        return
+    if state.dead or state.fight is not None or state.downed or state.wonders.dead_since is not None:
+        return  # While the world thinks the character dead, nobody hunts them (False Death, D-208).
     for grudge in list(state.grudges):
         if grudge.rift in state.closed_rifts:
             _end(sim, grudge, "rift")

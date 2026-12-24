@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from pantheon.engine import affinity, bestiary, own_paths, talents
+from pantheon.engine import affinity, bestiary, own_paths, rare_story, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -74,7 +74,10 @@ def bonuses(
     found: list[tuple[str, int]] = []
     if stat is not None and state.strains.get(stat):
         found.append(("Strain", state.strains[stat]))
-    found += _talent_bonuses(state, data, skill_data(state, data, skill), move)
+    used = skill_data(state, data, skill)
+    found += _talent_bonuses(state, data, used, move)
+    if used is not None:  # A shadow sent on an errand (D-208).
+        found += rare_story.check_bonus(state, skill_affinities(state, data, used))
     fight = state.fight
     if fight is None:
         return found + _insight_cast(state, data, skill, move)
@@ -95,7 +98,6 @@ def bonuses(
     found += [  # A `check` bonus (Ancestor) helps every check the character makes in the fight (D-103).
         (e.name, n) for e in fight.self_effects if (n := e.gives("check"))
     ]
-    used = skill_data(state, data, skill)
     found += _ground_bonuses(state, data, used, move)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.usable_skills:
         found.append((used.name, size_of(state, data, used.id)["move_bonus"]))

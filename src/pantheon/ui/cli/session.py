@@ -39,6 +39,7 @@ from pantheon.engine import (
     own,
     own_paths,
     past,
+    rare_story,
     talents,
     titles,
     vows,
@@ -1113,6 +1114,7 @@ class Session:
         stored = self.summaries_to_store(pending, run)
         beasts.settle(run.sim)
         legend_people.settle(run.sim)
+        rare_story.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
         home.settle(run.sim)
@@ -2053,7 +2055,7 @@ class Session:
                 "and a deed for it that someone witnessed."
             ),
             "oath_offer": self.oath_offer(state, offers),
-            "lasting": lasting.rows(state, data),
+            "lasting": lasting.rows(state, data) + rare_story.rows(state, data),
             "vow_offer": vows.card(state, data),
             "vows": vows.rows(state, data),
             "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],

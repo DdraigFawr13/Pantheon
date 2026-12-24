@@ -1,0 +1,808 @@
+"""The rare skills about people and the world (docs/specs/rare-abilities.md, MF4.S4, D-208).
+
+Each handler checks everything first and then records what it did as one `wonder_` event with the line the
+player reads (`tag`); `engine/rare_story_state.py` holds what stays in the save. Those that change what people
+know, who is alive or who hunts the character are state here, so the narrator only tells them. `lines` is what
+the narrator reads, `rows` what the player sees, and `settle` ends what time or people have ended.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable, Sequence
+from typing import Any, Protocol
+
+from pantheon.engine import grudges, trust
+from pantheon.engine.hooks import add_engine_hook
+from pantheon.engine.rare_story_state import PREFIX, Beaten, Errand, Ice, Lie, in_ice
+from pantheon.engine.state import Body, GameState, Hook, Npc, disposition_of
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.traits import skill_data
+from pantheon.world.schemas import GameData
+
+
+class UseRare(Protocol):
+    """What the shared call hands on."""
+
+    target: str
+    other: str
+    choice: str
+    words: str
+
+
+DAY = 1440
+HALF_DAY = DAY // 2
+ERRAND_MINUTES = 360
+RIDE_MINUTES = 60
+NO_SHADOW = -10
+KIN_HURT_DAYS = 3
+WOUND_DAYS = 3
+MIRACLE_HITS = 1  # What a god's blow does to one foe.
+MIRACLE_MEND = 33  # Percent of the most HP a god gives back in a fight; outside one, all of it.
+# What a foe let out of its bottle is worth: the blows it takes, and how many exchanges lie between its own.
+BOTTLED = {"minion": (1, 3), "standard": (1, 2), "elite": (1, 2)}
+BOTTLE = "bottle"  # The `effect` of the body it stands as.
+TASKS = {"follow": "following", "listen": "listening to", "fetch": "bringing back"}
+MIRACLES = ("mend", "cure", "shelter", "strike", "sign")
+ME = ("me", "myself", "self", "you", "yourself", "the character")
+_DIGIT = re.compile(r"\d")
+_DEATH_KINDS = ("dies",)
+
+
+def _tell(sim: Simulation, event: str, tag: str, /, **more: Any) -> None:
+    sim.emit(PREFIX + event, {**more, "tag": tag})
+
+
+def _quiet(state: GameState) -> None:
+    if state.fight is not None or state.downed:
+        raise Rejected("not in a fight or while the character is Downed")
+
+
+def _words(text: str, what: str) -> str:
+    told = " ".join(text.split()).rstrip(".")
+    if not told:
+        raise Rejected(f"say {what}")
+    if _DIGIT.search(told):
+        raise Rejected(f"no digits in {what}; write them in words")
+    return told
+
+
+def _by_id(state: GameState, npc: str | None) -> Npc | None:
+    return next((n for n in state.npcs if n.id == npc), None)
+
+
+def _is_me(state: GameState, name: str) -> bool:
+    return name.strip().casefold() in (*ME, state.name.casefold())
+
+
+def dawn(state: GameState) -> int:
+    """The minute of the next dawn, never less than half a day off, so nothing that lasts until then is
+    wasted by the hour it was used."""
+    at = (state.minutes // DAY + 1) * DAY
+    return at if at - state.minutes >= HALF_DAY else at + DAY
+
+
+# Frozen Sleep ---------------------------------------------------------------------------------------------
+
+
+def frozen_sleep(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state = sim.state
+    _quiet(state)
+    what = _words(args.target, "who or what goes into the ice")
+    if state.wonders.ice is not None:
+        raise Rejected(f"{state.wonders.ice.what} is still in the ice; thaw that first")
+    if _is_me(state, what):
+        raise Rejected("the character cannot put themselves into the ice")
+    person = trust.find(state, what)
+    if person is not None:
+        trust.known(state, person.name)
+        if state.wonders.risen is not None and state.wonders.risen.npc == person.id:
+            raise Rejected(f"{person.name} has until dawn, and ice does not stretch the day")
+        if person.disposition == "hostile":
+            raise Rejected(f"{person.name} would resist, and it works only on what does not")
+    threads = [h for h in state.hooks if not h.resolved and _can_wait(h) and _about(h, person, args.other)]
+    if person is not None:
+        _leave_side(sim, person, "ice")
+    name = person.name if person is not None else what
+    ice = Ice(
+        what=name,
+        npc=person.id if person is not None else None,
+        hooks=[h.id for h in threads if not h.resolved],
+        day=state.day,
+    )
+    _tell(sim, "iced", f"Frozen Sleep: time has stopped for {name}", ice=ice.model_dump())
+    return {"summary": f"{name} is in the ice. Time stands still for it until the character thaws it."}
+
+
+def _can_wait(hook: Hook) -> bool:
+    """A thread of the story's own. One the engine or a god closes goes on, ice or not."""
+    held = (hook.petition_god, hook.bounty, hook.job, hook.grudge, hook.tests_vow, hook.written, hook.deal)
+    return not any(held) and not hook.past
+
+
+def _about(hook: Hook, person: Npc | None, named: str) -> bool:
+    if named.strip().removeprefix("hook").strip() == str(hook.id):
+        return True
+    return person is not None and hook.who.casefold() == person.name.casefold()
+
+
+def _leave_side(sim: Simulation, person: Npc, why: str) -> None:
+    from pantheon.engine import companion  # Here: it reads rules that read this module.
+
+    if companion.with_you(sim.state) is person:
+        companion.leave(sim, why)
+
+
+def thaw(sim: Simulation) -> dict[str, Any]:
+    ice = sim.state.wonders.ice
+    if ice is None:
+        raise Rejected("nothing is in the ice")
+    _quiet(sim.state)
+    days = sim.state.day - ice.day
+    _tell(sim, "thawed", f"Frozen Sleep: {ice.what} thaws, as it was", days=days)
+    return {"summary": f"{ice.what} thaws exactly as it went in; for it no time has passed."}
+
+
+# Ride the Wind --------------------------------------------------------------------------------------------
+
+
+def ride_the_wind(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    from pantheon.engine import tools
+    from pantheon.engine.calendar import pass_time
+
+    state, data = sim.state, sim.rules.data
+    _quiet(state)
+    place = tools.known_place(state, data, args.target)
+    if place[2] != state.region:
+        raise Rejected(f"{place[1]} is more than a day's road away; the wind carries them one day's road")
+    tools.arrive(sim, place, "Ride the Wind")
+    pass_time(sim, RIDE_MINUTES, "hours", "Ride the Wind")
+    _tell(sim, "rode", f"Ride the Wind: {place[1]}, in an hour and unseen", place=place[0])
+    return {
+        "summary": f"The character and whoever held on are at {place[1]} an hour later. Nobody saw them pass "
+        "and nothing on the road happened to them."
+    }
+
+
+def check_fight(sim: Simulation, people: Sequence[str]) -> None:
+    """No fight finds a character who has just come by the wind, nor anyone in the ice."""
+    if any(t == PREFIX + "rode" for t, _ in sim.events):
+        raise Rejected("they came as cloud this turn: nothing on the road happened to them")
+    ice = sim.state.wonders.ice
+    if ice is not None and ice.what.casefold() in {p.strip().casefold() for p in people}:
+        raise Rejected(f"{ice.what} is in the ice until the player thaws it")
+
+
+# Send Your Shadow -----------------------------------------------------------------------------------------
+
+
+def send_your_shadow(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state = sim.state
+    _quiet(state)
+    if args.choice not in TASKS:
+        raise Rejected(f"choice is the errand: one of {list(TASKS)}")
+    about = _words(args.target, "whom or what the errand is about")
+    if state.wonders.errand is not None:
+        raise Rejected("the shadow is still away, or has only just come back")
+    errand = Errand(task=args.choice, about=about, back_at=state.minutes + ERRAND_MINUTES)
+    _tell(sim, "shadow_sent", f"Your shadow leaves, {TASKS[args.choice]} {about}", errand=errand.model_dump())
+    return {"summary": "The shadow is gone for about six hours. The character casts none until it is back."}
+
+
+def _shadow_away(state: GameState) -> bool:
+    errand = state.wonders.errand
+    return errand is not None and errand.back_turn is None
+
+
+def check_bonus(state: GameState, affinities: list[str]) -> list[tuple[str, int]]:
+    """A Shadow skill is weaker while the character's shadow is away."""
+    return [("No shadow", NO_SHADOW)] if _shadow_away(state) and "shadow" in affinities else []
+
+
+# Move a Wound ---------------------------------------------------------------------------------------------
+
+
+def _beaten(state: GameState, name: str) -> Beaten | None:
+    """A foe of the last fight won, if that was today."""
+    if state.wonders.beaten_day != state.day:
+        return None
+    wanted = name.strip().casefold()
+    return next((b for b in state.wonders.beaten if b.name.casefold() == wanted), None)
+
+
+def _injury_named(state: GameState, words: str) -> int | None:
+    """Which Injury the words mean: the one they name, else the first."""
+    said = words.casefold()
+    named = (n for n, i in enumerate(state.injuries) if (i.stat or i.skill).replace("_", " ") in said)
+    return next(named, 0 if state.injuries else None)
+
+
+def move_a_wound(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    """`target` is who carries it now and `other` who will. It never vanishes."""
+    from pantheon.engine import combat, tools
+
+    state, data = sim.state, sim.rules.data
+    _quiet(state)
+    giver, taker = _words(args.target, "who carries it now"), _words(args.other, "who it goes into")
+    mine, to_me = _is_me(state, giver), _is_me(state, taker)
+    if (mine and to_me) or giver.casefold() == taker.casefold():
+        raise Rejected("it must go from one living thing into another")
+    foe = None if to_me else _beaten(state, taker)
+    willing = None
+    if not to_me and foe is None:
+        willing = trust.known(state, taker)
+        if willing.disposition not in ("friendly", "trusted"):
+            raise Rejected(f"{willing.name} is not willing to carry it, and was not beaten in a fight today")
+    index = _injury_named(state, args.words) if mine else None
+    beast = (
+        state.beast if state.beast is not None and giver.casefold() == state.beast.called.casefold() else None
+    )
+    person = None if mine or beast is not None else trust.known(state, giver)
+    if index is not None:
+        hurt = state.injuries[index]
+        what = f"{hurt.stat or _skill_name(state, data, hurt.skill)} Injury"
+    else:
+        what = _words(args.words, "what is moved, such as a fever or a broken arm")
+    if index is not None:
+        tools.lift_injury(sim, index, f"moved into {taker}", {"skill": "move_a_wound"})
+    until = state.day + WOUND_DAYS
+    _tell(
+        sim,
+        "wound_moved",
+        f"Move a Wound: {what}, from {'you' if mine else giver} into {'you' if to_me else taker}",
+        what=what,
+        until=until,
+        **({"from_npc": person.id} if person is not None else {}),
+        **({"from_beast": True} if beast is not None else {}),
+        **({"to_npc": willing.id} if willing is not None else {}),
+    )
+    if to_me:
+        combat.injure(sim, f"{what}, taken from {giver}")
+    if person is not None:
+        _thanks(sim, person, f"You took the {_no_digits(what)} out of them.")
+    note = f" {willing.name} carries it now and is laid low for days." if willing is not None else ""
+    return {"summary": f"The {what} has left {giver} and is in {taker}.{note} It did not vanish."}
+
+
+def _skill_name(state: GameState, data: GameData, skill: str) -> str:
+    found = skill_data(state, data, skill)
+    return found.name if found is not None else skill
+
+
+def _no_digits(text: str) -> str:
+    return " ".join(_DIGIT.sub("", text).split())
+
+
+def _thanks(sim: Simulation, person: Npc, text: str) -> None:
+    if not any(d.text == text for d in person.deeds):
+        trust.remember(sim, person, "help", text)
+
+
+# False Death ----------------------------------------------------------------------------------------------
+
+
+def thought_dead(state: GameState) -> bool:
+    return state.wonders.dead_since is not None
+
+
+def false_death(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    from pantheon.engine import combat
+
+    state = sim.state
+    if state.downed:
+        raise Rejected("the character is Downed already; it must come before that")
+    if thought_dead(state):
+        raise Rejected("the world already thinks the character dead")
+    fought = state.fight is not None
+    _tell(sim, "played_dead", "False Death: you drop dead, and everyone believes it", day=state.day)
+    if fought:
+        combat.leave_fight(sim, "the character dropped dead")
+    grudges.lose_trail(sim)
+    over = " The fight is over and nothing was taken." if fought else ""
+    return {
+        "summary": f"The character lies dead, as far as anyone can tell.{over} Whoever hunts them stops. "
+        "It holds until someone who knows them sees them alive."
+    }
+
+
+def seen(sim: Simulation, person: Npc) -> None:
+    """Someone who knows the character has met them: a companion and a Blood Kin always knew."""
+    from pantheon.engine import companion
+
+    state = sim.state
+    if not thought_dead(state) or companion.with_you(state) is person or state.wonders.kin == person.id:
+        return
+    _tell(sim, "seen_alive", f"{person.name} has seen you alive: False Death is over", npc=person.id)
+
+
+# Take a Memory --------------------------------------------------------------------------------------------
+
+
+def _same(text: str, words: str) -> bool:
+    a, b = text.casefold().rstrip("."), words.casefold().rstrip(".")
+    return a in b or b in a
+
+
+def take_a_memory(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state = sim.state
+    _quiet(state)
+    person = trust.known(state, args.target)
+    if person.role.strip().lower().startswith("vessel"):
+        raise Rejected(f"{person.name} speaks for a god, and the god would remember")
+    what = _words(args.words, "the one thing they forget")
+    if any(_same(t, what) for t in person.taken):
+        raise Rejected(f"{person.name} has already forgotten that")
+    at = next((n for n, d in enumerate(person.deeds) if _same(d.text, what)), None)
+    owed = next(
+        (
+            h
+            for h in state.hooks
+            if h.promise and not h.resolved and h.deal is None and h.who == person.name
+            if _same(h.promise, what)
+        ),
+        None,
+    )
+    more: dict[str, Any] = {}
+    if at is not None:
+        deed, left = person.deeds[at], [d for n, d in enumerate(person.deeds) if n != at]
+        betrayed = person.betrayed and (deed.kind != "betrayal" or any(d.kind == "betrayal" for d in left))
+        level = max(-100, min(100, person.trust - deed.moved))
+        if betrayed:
+            level = min(level, trust.BETRAYED_CAP)
+        more = {"deed": at, "trust": level, "to": disposition_of(level), "betrayed": betrayed}
+        what = deed.text.rstrip(".")
+    _tell(
+        sim, "memory_taken", f"Take a Memory: {person.name} forgets: {what}", npc=person.id, what=what, **more
+    )
+    if owed is not None:
+        sim.emit("hook_closed", {"hook_id": owed.id, "reason": f"{person.name} no longer remembers it"})
+    if at is not None:
+        grudges.forgotten(sim, person.name, what)
+    return {
+        "summary": f"{person.name} has forgotten it: {what}. The character remembers it for them. "
+        f"They see the character as {person.disposition}."
+    }
+
+
+def _found_out(sim: Simulation, person: Npc) -> None:
+    what = person.taken[-1]
+    _tell(sim, "memory_known", f"{person.name} knows you took a memory from them", npc=person.id)
+    trust.remember(sim, person, "betrayal", f"You took a memory from them: {_as_part(what)}.")
+
+
+def _as_part(what: str) -> str:
+    return what[:1].lower() + what[1:]
+
+
+# Blood Kin ------------------------------------------------------------------------------------------------
+
+
+def blood_kin(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state = sim.state
+    _quiet(state)
+    person = trust.known(state, args.target)
+    if state.wonders.kin == person.id:
+        raise Rejected(f"{person.name} is already Blood Kin")
+    if person.disposition not in ("friendly", "trusted"):
+        raise Rejected(f"{person.name} is {person.disposition}; only someone friendly or closer is willing")
+    old = kin(state)
+    if old is not None:
+        _tell(sim, "kin_ended", f"Blood Kin: {old.name} is your kin no longer")
+    _tell(sim, "kin_made", f"Blood Kin: {person.name} is your kin", npc=person.id)
+    return {"summary": f"{person.name} and the character are kin. Each knows where the other is."}
+
+
+def kin(state: GameState) -> Npc | None:
+    return _by_id(state, state.wonders.kin)
+
+
+def _kin_can(state: GameState) -> Npc | None:
+    """The kin, if they can take a share now: alive, whole, and not in the ice."""
+    person = kin(state)
+    if person is None or person.gone or in_ice(state, person.id):
+        return None
+    return None if person.hurt_until is not None and state.day < person.hurt_until else person
+
+
+def share_harm(sim: Simulation, amount: int) -> int:
+    """HP about to be lost. If it would bring the character down, their kin takes half, and is laid low."""
+    state = sim.state
+    person = _kin_can(state) if amount >= state.hp > 0 else None
+    left = amount - amount // 2
+    if person is None or left >= state.hp:
+        return amount
+    until = state.day + KIN_HURT_DAYS
+    _tell(
+        sim,
+        "kin_took",
+        f"Blood Kin: {person.name} takes half the harm, and you stay up",
+        npc=person.id,
+        until=until,
+    )
+    return left
+
+
+def takes_for_kin(state: GameState, npc: str | None, percent: int) -> bool:
+    """Whether the character takes half of a blow that would bring their kin down beside them. `percent` is
+    the blow's; never one whose half would bring the character down."""
+    return (
+        npc is not None
+        and state.wonders.kin == npc
+        and not state.downed
+        and state.max_hp * percent / 200 < state.hp
+    )
+
+
+# One More Day ---------------------------------------------------------------------------------------------
+
+
+def one_more_day(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state = sim.state
+    _quiet(state)
+    person = trust.find(state, args.target)
+    if person is None:
+        raise Rejected(f"{args.target} is not in the known people; introduce_npc them as they were, then ask")
+    if person.id in state.wonders.raised:
+        raise Rejected(f"{person.name} has had their one day; nobody has a second")
+    if state.wonders.risen is not None:
+        raise Rejected("someone is already living their one day")
+    if person.gone and person.fate not in _DEATH_KINDS:
+        raise Rejected(f"{trust.out_of_reach(person)}, not dead")
+    _tell(
+        sim,
+        "risen",
+        f"One More Day: {person.name} lives until the next dawn",
+        npc=person.id,
+        until=dawn(state),
+    )
+    return {
+        "summary": f"{person.name} lives again, as themselves, and knows it is one day. Then they are gone."
+    }
+
+
+# Everyone Believes ----------------------------------------------------------------------------------------
+
+
+def everyone_believes(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    state, data = sim.state, sim.rules.data
+    _quiet(state)
+    lie = _words(args.words, "the one false thing")
+    if len(lie.split()) > trust.MAX_WORDS - 5:
+        raise Rejected(f"one false thing is at most {trust.MAX_WORDS - 5} words")
+    if state.wonders.lie is not None:
+        raise Rejected("a lie is already believed; it ends at dawn")
+    here = data.regions.place_of(state.place or "")
+    mine = next((p.name for p in state.locations if p.id == state.place), None)
+    place = args.target.strip() or (here.name if here is not None else mine) or "this place"
+    heard = [trust.known(state, n) for n in args.other.split(",") if n.strip()]
+    told = Lie(words=lie, place=place, until=dawn(state), heard=[n.id for n in heard])
+    _tell(
+        sim,
+        "lie_told",
+        f"Everyone Believes: in {place} it is true that {_as_part(lie)}",
+        lie=told.model_dump(),
+    )
+    return {
+        "summary": f"Everyone in {place} believes it until the next dawn: {lie}. Then they know it was a lie "
+        "and who told it."
+    }
+
+
+def _lie_ends(sim: Simulation, lie: Lie) -> None:
+    state = sim.state
+    _tell(sim, "lie_known", f"Dawn: {lie.place} knows it was a lie, and that you told it")
+    for person in [n for n in state.npcs if n.id in lie.heard and not n.gone]:
+        trust.remember(sim, person, "harm", f"You made them believe a lie: {_as_part(lie.words)}.")
+    add_engine_hook(
+        sim,
+        f"{lie.place} knows the character lied to everyone there: {lie.words}",
+        "when the character is next there, or meets someone from there",
+        "Everyone Believes",
+        known=f"{lie.place} knows you lied to everyone there",
+    )
+
+
+# Bottle a Foe ---------------------------------------------------------------------------------------------
+
+
+def bottle_a_foe(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    from pantheon.engine import rival
+
+    state = sim.state
+    _quiet(state)
+    if state.wonders.bottle is not None:
+        raise Rejected(f"{state.wonders.bottle.name} is still in the bottle; one at a time")
+    foe = _beaten(state, args.target)
+    if foe is None:
+        names = [b.name for b in state.wonders.beaten] if state.wonders.beaten_day == state.day else []
+        raise Rejected(f"only a foe beaten in the last fight, today: {names or 'nobody'}")
+    if rival.named(sim.rules.data, foe.name):
+        raise Rejected(f"{foe.name} slips it: the rival is never the character's to keep")
+    held = args.other.strip() or "bottle"
+    _tell(sim, "bottled", f"Bottle a Foe: {foe.name} is sealed into your {held}", foe=foe.model_dump())
+    return {
+        "summary": f"{foe.name} is sealed into the {held}. Broken, it fights one fight for the character."
+    }
+
+
+def break_bottle(sim: Simulation) -> dict[str, Any]:
+    state, foe = sim.state, sim.state.wonders.bottle
+    if foe is None:
+        raise Rejected("no foe is in a bottle")
+    if state.fight is None or state.downed:
+        raise Rejected("break it in a fight, while the character still stands")
+    blows, every = BOTTLED[foe.threat]
+    _tell(sim, "bottle_broken", f"The bottle breaks: {foe.name} fights for you")
+    old = state.fight.body
+    body = Body(effect=BOTTLE, name=foe.name, blows=blows, max=blows, every=every, since=state.fight.exchange)
+    said = (
+        f"Your {old.name} is gone; {foe.name} stands in its place" if old else f"{foe.name} stands with you"
+    )
+    sim.emit("body_changed", {"body": body.model_dump(), "tag": said})
+    return {
+        "summary": f"{foe.name} is out and fights for the character until this fight ends. Then it is free."
+    }
+
+
+def fight_ending(sim: Simulation) -> None:
+    """The foe from the bottle has fought its one fight. It is free, and it remembers."""
+    foe = sim.state.wonders.freed
+    if foe is None:
+        return
+    _tell(sim, "bottled_foe_left", f"{foe.name} is free, and goes")
+    grudges.hold(sim, foe, "bottled")
+
+
+# Call a Miracle -------------------------------------------------------------------------------------------
+
+
+def _oath_asked(state: GameState, data: GameData, god: str) -> tuple[str, str, str]:
+    """The Oath the miracle is asked on, its god's id and name: the god named, else the main Oath's."""
+    kept = [o for o in data.oaths if o.id in state.oaths and o.id not in state.breached]
+    wanted = god.strip().casefold()
+    names = {g.id: g.name for g in data.gods}
+    for oath in sorted(kept, key=lambda o: o.id != state.main_oath):
+        if not wanted or wanted in (oath.god.casefold(), names[oath.god].casefold()):
+            return oath.id, oath.god, names[oath.god]
+    raise Rejected("only a god whose Oath the character has sworn and kept can be asked")
+
+
+def call_a_miracle(sim: Simulation, args: UseRare) -> dict[str, Any]:
+    """`words` is what the player asked, `choice` how the god answers, `other` what it wants back."""
+    from pantheon.engine import combat, tools
+
+    state, data = sim.state, sim.rules.data
+    if state.downed:
+        raise Rejected("the character is Downed and cannot ask")
+    oath, god_id, god = _oath_asked(state, data, args.target)
+    asked = _words(args.words, "what the character asked, in the player's own words")
+    price = _words(args.other, "what the god asks back")
+    if args.choice not in MIRACLES:
+        raise Rejected(f"choice is how the god answers: one of {list(MIRACLES)}")
+    if any(h.miracle and not h.resolved for h in state.hooks):
+        raise Rejected("a god still waits for what it asked back for the last miracle")
+    fight = state.fight
+    if args.choice in ("shelter", "strike") and fight is None:
+        raise Rejected(f"{args.choice} answers only in a fight")
+    if args.choice == "cure" and (fight is not None or not state.injuries):
+        raise Rejected("cure lifts an Injury, outside a fight")
+    if args.choice == "mend" and not state.mendable:
+        raise Rejected("the character has no wounds a god could mend now")
+    if args.choice == "strike" and fight is not None and not fight.reachable:
+        raise Rejected("no foe is within reach")
+    if args.choice == "strike" and state.hp * 2 >= state.max_hp:
+        raise Rejected("a god strikes only in need: once the character is below half HP")
+    said = {
+        "mend": "wounds close" if fight is not None else "every wound closes",
+        "cure": "an Injury is gone",
+        "shelter": "the fight ends, and nobody follows",
+        "strike": "a foe is struck down from above",
+        "sign": "the answer comes in its own way",
+    }[args.choice]
+    _tell(sim, "miracle", f"{god} answers: {said}", answer=args.choice, god=god_id, asked=asked)
+    if args.choice == "mend":
+        why = f"{god}'s miracle"
+        most = math.ceil(state.max_hp * MIRACLE_MEND / 100) if fight is not None else state.mendable
+        healed = {"kind": "heal", "amount": min(most, state.mendable), "source": "miracle", "reason": why}
+        sim.emit("effect_applied", healed)
+    elif args.choice == "cure":
+        tools.lift_injury(sim, 0, f"{god}'s miracle", {"skill": "call_a_miracle"})
+    elif args.choice == "strike":
+        assert fight is not None
+        said = combat.struck_from_above(
+            sim, max(fight.reachable, key=lambda f: f.hits_left), MIRACLE_HITS, god
+        )
+    elif args.choice == "shelter":
+        combat.leave_fight(sim, f"{god} ended it")
+        grudges.lose_trail(sim)
+    add_engine_hook(
+        sim,
+        f"{god} asks, for the miracle: {price}",
+        "before the deadline",
+        "Call a Miracle",
+        petition_god=god_id,
+        miracle=oath,
+        deadline_day=state.day + data.rewards.oath.request_days,
+        known=f"{god} asks, for the miracle: {price}",
+    )
+    return {
+        "summary": f"{god} answers: {said}. In return {god} asks: {price}. Refused or left undone, it is a "
+        "Breach of the Oath."
+    }
+
+
+def price_unpaid(sim: Simulation, hook: Hook) -> None:
+    """What a god asked back for a miracle was refused or left undone."""
+    from pantheon.engine import oaths
+
+    if (
+        hook.miracle is not None
+        and hook.miracle in sim.state.oaths
+        and hook.miracle not in sim.state.breached
+    ):
+        oaths.breach(sim, hook.miracle, "refusal", "a miracle left unpaid")
+
+
+# What comes out later -------------------------------------------------------------------------------------
+
+
+def light_shut(state: GameState) -> bool:
+    """Whether nothing is hidden that could come out."""
+    return not thought_dead(state) and not any(n.taken and not n.gone for n in state.npcs)
+
+
+def come_to_light(sim: Simulation, what: str, npc: str) -> dict[str, Any]:
+    person = trust.known(sim.state, npc)
+    if what == "false_death":
+        if not thought_dead(sim.state):
+            raise Rejected("nobody thinks the character dead")
+        seen(sim, person)
+        if thought_dead(sim.state):
+            raise Rejected(f"{person.name} always knew")
+    else:
+        if not person.taken:
+            raise Rejected(f"no memory was taken from {person.name}")
+        _found_out(sim, person)
+    return {"npc": person.name, "disposition": person.disposition}
+
+
+# Time, and the end of a turn ------------------------------------------------------------------------------
+
+
+def time_passed(sim: Simulation) -> None:
+    """What ends at a dawn, or when the shadow is due back."""
+    state = sim.state
+    held = state.wonders
+    if held.lie is not None and state.minutes >= held.lie.until:
+        _lie_ends(sim, held.lie)
+    if held.risen is not None and state.minutes >= held.risen.until:
+        person = _by_id(state, held.risen.npc)
+        assert person is not None
+        _leave_side(sim, person, "dawn")
+        _tell(sim, "laid_to_rest", f"Dawn: {person.name}'s one day is over", npc=person.id)
+    if held.errand is not None and held.errand.back_turn is None and state.minutes >= held.errand.back_at:
+        _tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
+
+
+def settle(sim: Simulation) -> None:
+    """Before a commit: what the shadow brought has been told, and a kin who turned away is kin no longer."""
+    state = sim.state
+    errand = state.wonders.errand
+    if errand is not None and errand.back_turn is not None and errand.back_turn < sim.turn:
+        _tell(sim, "shadow_told", "")
+    person = kin(state)
+    if person is not None and (person.gone or person.disposition in ("wary", "hostile")):
+        _tell(sim, "kin_ended", f"Blood Kin: {person.name} is your kin no longer")
+
+
+# What the narrator reads and the player sees --------------------------------------------------------------
+
+
+def _where(state: GameState, data: GameData, person: Npc) -> str:
+    region = data.regions.region_of(person.region or state.region)
+    where = f"in {region.name}" if region is not None else "somewhere"
+    hurt = person.hurt_until is not None and state.day < person.hurt_until
+    return f"{where}, {'in the ice' if in_ice(state, person.id) else 'hurt' if hurt else 'well'}"
+
+
+def lines(state: GameState, data: GameData) -> list[str]:
+    """The narrator's due material."""
+    held, found = state.wonders, []
+    if held.ice is not None:
+        found.append(
+            f"Frozen Sleep: {held.ice.what} is in ice. Time does not pass for it: it neither speaks, worsens "
+            "nor mends, and nothing reaches it until the player thaws it."
+        )
+    if (errand := held.errand) is not None and errand.back_turn is None:
+        found.append(
+            f"The character's shadow is away, {TASKS[errand.task]} {errand.about}. They cast no shadow, and "
+            "people may notice. Tell nothing of what it finds until it is back."
+        )
+    elif errand is not None:
+        brings = (
+            "the one small thing it was sent for, light enough for one hand, or word of why it could not"
+            if errand.task == "fetch"
+            else "what it saw or heard, from the facts in your brief alone; it never hints at a secret"
+        )
+        found.append(f"The shadow is back from {TASKS[errand.task]} {errand.about}. Tell now: {brings}.")
+    if thought_dead(state):
+        found.append(
+            "False Death: the world thinks the character is dead. Nobody hunts, visits or waits for them. "
+            "The moment someone who knows them sees them alive, come_to_light with false_death."
+        )
+    found += [
+        f"{n.name} has forgotten, and never brings it up: {'; '.join(n.taken)}. If the story has them learn "
+        "it was taken, come_to_light with memory."
+        for n in state.npcs
+        if n.taken and not n.gone
+    ]
+    found += [
+        f"{n.name} carries what was moved into them: {'; '.join(n.ailments)}."
+        for n in state.npcs
+        if n.ailments
+    ]
+    if (person := kin(state)) is not None:
+        found.append(
+            f"Blood Kin: {person.name} is {_where(state, data, person)}. The character always knows where "
+            "they are and how they fare; tell it true."
+        )
+    if held.risen is not None and (person := _by_id(state, held.risen.npc)) is not None:
+        found.append(
+            f"One More Day: {person.name} was dead and lives until the next dawn, as themselves. They know "
+            "it is one day. They know no secret your brief does not tell."
+        )
+    if held.lie is not None:
+        found.append(
+            f"Everyone Believes: until the next dawn everyone in {held.lie.place} takes this as true: "
+            f"{held.lie.words}. They act on it and no check is needed to be believed. It is still false."
+        )
+    if held.bottle is not None:
+        found.append(f"{held.bottle.name} is sealed in an object the character carries, and cannot act.")
+    return found
+
+
+def rows(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """For the Character tab and the terminal sheet: what still holds."""
+    held, found = state.wonders, []
+    if held.ice is not None:
+        found.append(("Frozen Sleep", f"{held.ice.what} is in the ice until you thaw it."))
+    if (errand := held.errand) is not None:
+        away = f"Your shadow is away, {TASKS[errand.task]} {errand.about}. Shadow skills roll at {NO_SHADOW}."
+        found.append(("Send Your Shadow", away if errand.back_turn is None else "Your shadow is back."))
+    if thought_dead(state):
+        found.append(("False Death", "The world thinks you are dead, until someone who knows you sees you."))
+    found += [("Take a Memory", f"{n.name} forgot: {'; '.join(n.taken)}.") for n in state.npcs if n.taken]
+    if (person := kin(state)) is not None:
+        found.append(("Blood Kin", f"{person.name} is {_where(state, data, person)}."))
+    if held.risen is not None and (person := _by_id(state, held.risen.npc)) is not None:
+        found.append(("One More Day", f"{person.name} lives until the next dawn."))
+    if held.lie is not None:
+        found.append(("Everyone Believes", f"Until dawn, {held.lie.place} believes: {held.lie.words}."))
+    if held.bottle is not None:
+        found.append(("Bottle a Foe", f"{held.bottle.name} is in the bottle. Break it in a fight."))
+    return [{"name": name, "does": does} for name, does in found]
+
+
+HANDLERS: dict[str, Callable[[Simulation, UseRare], dict[str, Any]]] = {
+    "frozen_sleep": frozen_sleep,
+    "ride_the_wind": ride_the_wind,
+    "send_your_shadow": send_your_shadow,
+    "move_a_wound": move_a_wound,
+    "false_death": false_death,
+    "take_a_memory": take_a_memory,
+    "blood_kin": blood_kin,
+    "one_more_day": one_more_day,
+    "everyone_believes": everyone_believes,
+    "bottle_a_foe": bottle_a_foe,
+    "call_a_miracle": call_a_miracle,
+}
+
+
+def goes_on(state: GameState, skill: str, target: str) -> Callable[[Simulation], dict[str, Any]] | None:
+    """The second half of a use, which costs none: thawing the ice, or breaking the bottle."""
+    if skill == "frozen_sleep" and (ice := state.wonders.ice) is not None:
+        return thaw if not target.strip() or target.strip().casefold() == ice.what.casefold() else None
+    if skill == "bottle_a_foe" and state.wonders.bottle is not None and state.fight is not None:
+        return break_bottle
+    return None

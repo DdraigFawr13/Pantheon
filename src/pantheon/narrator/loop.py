@@ -22,6 +22,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     past,
+    rare_story,
     talents,
     titles,
     vows,
@@ -188,6 +189,7 @@ SCRIBE_TOOLS = (
     "adjust_currency",
     "start_fight",
     "end_fight",
+    "come_to_light",
     "make_deal",
     "ask_truth",
     "suggest_actions",
@@ -557,7 +559,10 @@ def turn_tools(
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
         names = tuple(n for n in names if n != "meet_past_character")
     names = tuple(
-        n for n in names if n not in legend_people.shut_tools(state)
+        n
+        for n in names
+        if n not in legend_people.shut_tools(state)
+        and not (n == "come_to_light" and rare_story.light_shut(state))
     )  # Each a Talent's own (D-207).
     return (*names, owed.tool) if owed is not None else names
 
@@ -678,6 +683,7 @@ def take_turn(
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
+    rare_story.settle(sim)  # A shadow back from its errand, a kin who turned away (D-208).
     legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
