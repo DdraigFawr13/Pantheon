@@ -870,6 +870,26 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return c;
   }
 
+  // MF4: the Epic and Legendary abilities found in play. Every string is the engine's.
+  function rareCard(s) {
+    if (!(s.rare || []).length) return null;
+    const c = card("Rarer abilities", "", "Found in play. Say in your own words when you use one. Which are ready changes after a full rest.");
+    c.classList.add("paths");
+    c.append(list(s.rare.map((x) => {
+      const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name), el("span", "pill", x.rarity));
+      if (x.ready) head.append(el("span", "pill lvlpill", "ready"));
+      li.append(head, el("div", "sub", x.text), el("div", "sub", `Limit: ${x.limit}. ${x.status}.`));
+      if (x.note) li.append(el("div", "sub", x.note));
+      if (x.can_ready && !pathsHeld(s)) {
+        const b = el("button", "gearbtn go", "Make ready"); b.type = "button"; b.disabled = busy();
+        b.addEventListener("click", () => send(`Pantheon ready: ${x.id}`, b, `Make ${x.name} ready`));
+        li.append(b);
+      }
+      return li;
+    }), ""));
+    return c;
+  }
+
   // M4.S5: an Oath clash (spec D6, canon power_tiers.md "Oath conflict", mock-up approved 2026-12-14).
   // Keep one Oath, the other is breached; the text box stays hidden, since there is no third way.
   let clashPick = null;
@@ -1387,7 +1407,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     // Spells cast outside a fight that still wait or still hold (MP.S3).
     const lasting = (s.lasting || []).length ? card("Spells still with you", "", "They end at a full rest or on a new day.") : null;
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
-    box.append(...[big, who, lasting, talent, stats, pathsCard(s), skills, aff, weaves, titles].filter(Boolean));
+    box.append(...[big, who, lasting, talent, stats, pathsCard(s), rareCard(s), skills, aff, weaves, titles].filter(Boolean));
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),
