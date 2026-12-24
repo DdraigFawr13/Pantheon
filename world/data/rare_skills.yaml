@@ -1,0 +1,312 @@
+# Rarer abilities: skills found in play, each with a rule of its own (MF4, D-208; docs/specs/rare-abilities.md).
+# They are not in skills.yaml, so no teacher, shard, draw or Talent can hand one out. Only `engine/rare.py`
+# reads this file. A row with `live: false` is not built yet and stays out of play.
+#   where: fight, outside or both. takes: free (used on top of a move) or move (it is the whole move).
+#   Limits: per_fight and per_rest count uses; every_days is the days from one use to the next. None of the
+#   three: the skill keeps its own rule, such as one at a time. params: the numbers its code reads.
+gates: {epic: 25, legendary: 40}    # the affinity value one needs
+slots: {epic_per_tier: 1, legendary: 1}   # how many are ready at once
+offer: 3                            # an earned one is a choice of up to this many that fit
+finds:                              # percent, for a character something fits; first guesses (Assumed)
+  elite: {epic: 15, legendary: 2}   # each beaten elite
+  core: {epic: 50, legendary: 10}   # a closed rift
+  small_core: {epic: 25, legendary: 5}   # a closed small rift
+skills:
+  - id: pocket_embers
+    name: Pocket Embers
+    rarity: epic
+    affinities: [flame]
+    text: "At a full rest you make 3 embers. Throw one as your move, once a fight: 1 hit on every foe. A companion can throw them too, and outside a fight one is a fuse, a signal or a trap."
+    limit: "3 a full rest, one a fight"
+    per_rest: 3
+    per_fight: 1
+    where: both
+    takes: move   # on top of a move it won 16 to 42 more fights in 100 (balance report 2026-12-24)
+    params: {hits: 1}
+    live: true
+  - id: frozen_sleep
+    name: Frozen Sleep
+    rarity: epic
+    affinities: [frost]
+    text: "Put one living thing or object that does not resist into ice. Time stops for it: a dying friend, a poison, a piece of evidence. It keeps until you thaw it."
+    limit: "one thing at a time"
+    where: outside
+    takes: free
+    live: false
+  - id: sweep_away
+    name: Sweep Away
+    rarity: epic
+    affinities: [tide]
+    text: "A wave carries every minion out of the fight. They are alive, they pay no XP or loot, and they may turn up again."
+    limit: "once a day"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: gathering_storm
+    name: Gathering Storm
+    rarity: epic
+    affinities: [storm]
+    text: "A storm grows over four turns: rain (wet ground), wind (blows at you miss 1 time in 4), thunder (no foe can guard), lightning (2 hits on every foe). It rewards a long fight."
+    limit: "once a day"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: ride_the_wind
+    name: Ride the Wind
+    rarity: epic
+    affinities: [wind]
+    text: "You and whoever holds on become cloud. You cross a day's road in an hour, unseen, and nothing on the road happens to you."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    live: false
+  - id: split_the_field
+    name: Split the Field
+    rarity: epic
+    affinities: [stone]
+    text: "A wall cuts the fight in two. You choose which foes are on your side; the rest reach you three turns later."
+    limit: "once a day"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: swing_a_foe
+    name: Swing a Foe
+    rarity: epic
+    affinities: [iron]
+    text: "Seize one foe by its metal and swing it at another. Both take 2 hits, and the blow it was about to land hits its friend."
+    limit: "once a fight; needs two foes"
+    per_fight: 1
+    where: fight
+    takes: free
+    live: false
+  - id: tree_road
+    name: Tree Road
+    rarity: epic
+    affinities: [growth]
+    text: "Step into a tree and out of another one you have marked before. You can keep three trees marked, and you can leave a fight this way if a tree is near."
+    limit: "once a day"
+    every_days: 1
+    where: both
+    takes: move
+    params: {trees: 3}
+    live: true
+  - id: turn_into_a_hare
+    name: Turn into a Hare
+    rarity: epic
+    affinities: [beast]
+    text: "One foe becomes a small, harmless animal for 3 turns. It cannot strike, and any hit turns it back. If it is the last one standing, you have won, and it is yours to question or let go."
+    limit: "once a day; an elite may resist"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: one_law
+    name: One Law
+    rarity: epic
+    affinities: [light]
+    text: "Forbid one thing for 3 turns: striking, guarding or running. Whoever does it takes 2 hits, and that includes you."
+    limit: "once a fight"
+    per_fight: 1
+    where: fight
+    takes: free
+    live: false
+  - id: send_your_shadow
+    name: Send Your Shadow
+    rarity: epic
+    affinities: [shadow]
+    text: "Your shadow goes on an errand alone: follow someone, listen, or bring back one small thing. Until it returns you have no shadow, people may notice, and your Shadow skills roll at -10."
+    limit: "one errand a day"
+    every_days: 1
+    where: outside
+    takes: free
+    live: false
+  - id: move_a_wound
+    name: Move a Wound
+    rarity: epic
+    affinities: [life]
+    text: "Take an Injury, a sickness or a poison out of one living thing and put it into another: yourself, someone willing, or a beaten foe. It never just vanishes."
+    limit: "once a day"
+    every_days: 1
+    where: outside
+    takes: free
+    live: false
+  - id: false_death
+    name: False Death
+    rarity: epic
+    affinities: [death]
+    text: "You drop dead, and everyone believes it. The fight ends, nothing is taken from you, and whoever hunts you stops. It lasts until someone who knows you sees you alive."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: take_a_memory
+    name: Take a Memory
+    rarity: epic
+    affinities: [mind]
+    text: "One person forgets one thing: a face, a debt, what you did last night. You remember it for them. If they ever learn of it, it counts as a betrayal."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    live: false
+  - id: lead_the_dance
+    name: Lead the Dance
+    rarity: epic
+    affinities: [song]
+    text: "For 3 turns every foe must do what you do. You guard, and none of them strikes. You attack, and they all strike with their guard down."
+    limit: "once a day"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: spell_trigger
+    name: Spell Trigger
+    rarity: epic
+    affinities: [binding]
+    text: "At a full rest, tie one of your skills to an event you name: the first blow that hurts you, a foe at its last hit, someone opening your door. When it happens, the skill casts itself for free."
+    limit: "one tied at a time"
+    where: outside
+    takes: free
+    live: false
+  - id: fall_upward
+    name: Fall Upward
+    rarity: epic
+    affinities: [space]
+    text: "Up and down change places for 2 turns, and nobody can reach anybody. Then everyone falls: 1 hit each and knocked down. You are spared if you guarded."
+    limit: "once a day"
+    every_days: 1
+    where: fight
+    takes: free
+    live: false
+  - id: blood_kin
+    name: Blood Kin
+    rarity: epic
+    affinities: [blood]
+    text: "Make one willing person your kin. You always know where they are and how they fare. When either of you would go Downed, the other may take half the harm, from any distance."
+    limit: "one person at a time"
+    where: outside
+    takes: free
+    live: false
+  - id: borrow_a_body
+    name: Borrow a Body
+    rarity: epic
+    affinities: [spirit]
+    text: "Step into someone else. In a fight you play one foe's turn for 2 turns while your own body stands open. Outside one, you walk as them for an hour, and they recall it as a dream."
+    limit: "once a day; an elite may resist"
+    every_days: 1
+    where: both
+    takes: free
+    live: false
+  - id: stop_time
+    name: Stop Time
+    rarity: legendary
+    affinities: [space]
+    text: "Take three moves while everything else stands still. None of them can hurt anyone, so guard, heal, set things up, or walk away with the thing on the table."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: one_more_day
+    name: One More Day
+    rarity: legendary
+    affinities: [death, life, blood]
+    text: "Someone dead lives again until the next dawn, as themselves. They know it is one day."
+    limit: "once ever for each person"
+    where: outside
+    takes: free
+    live: false
+  - id: small_wish
+    name: Small Wish
+    rarity: legendary
+    affinities: []
+    text: "Cast any Common or Uncommon skill in the game once, whether or not you know it."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: falling_star
+    name: Falling Star
+    rarity: legendary
+    affinities: [flame, stone]
+    text: "Call it, and it comes in 3 turns: 5 hits on every foe, and the place is wrecked. You cannot call it back. If you are still there and not guarding, it hits you too."
+    limit: "once a week"
+    every_days: 7
+    where: fight
+    takes: free
+    live: false
+  - id: kneel
+    name: Kneel
+    rarity: legendary
+    affinities: [light, song]
+    text: "Everyone who can hear you kneels. Minions stay down and the fight goes on without them; stronger foes lose a turn. A crowd kneels too, and does not forget it, for good or ill."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: everyone_believes
+    name: Everyone Believes
+    rarity: legendary
+    affinities: [mind, shadow]
+    text: "Say one false thing. Everyone in the place believes it until the next dawn. Then they know it was a lie, and who told it."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    live: false
+  - id: choose_the_weather
+    name: Choose the Weather
+    rarity: legendary
+    affinities: [storm, wind, tide]
+    text: "Set the weather for a whole region for a day. Every fight outdoors starts on the ground it makes, roads close or open, and farmers and fleets notice."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: bottle_a_foe
+    name: Bottle a Foe
+    rarity: legendary
+    affinities: [binding, iron, spirit]
+    text: "Seal a foe you have beaten into an object. Break it later and the foe fights one fight for you. After that it is free, and it remembers."
+    limit: "one at a time"
+    where: both
+    takes: free
+    live: false
+  - id: wake_the_giant
+    name: Wake the Giant
+    rarity: legendary
+    affinities: [beast, growth]
+    text: "Something huge gets up. For 3 turns it does 3 hits a turn to whoever is nearest, and on a bad roll that is you. Then it wanders off, and the region has a giant."
+    limit: "once a week"
+    every_days: 7
+    where: both
+    takes: free
+    live: false
+  - id: call_a_miracle
+    name: Call a Miracle
+    rarity: legendary
+    affinities: []
+    text: "Ask your god for one thing, in your own words. They answer in their own way, and then they ask for something back. You cannot refuse and keep the Oath."
+    limit: "once a month"
+    every_days: 30
+    where: both
+    takes: free
+    live: false
+  - id: longest_night
+    name: Longest Night
+    rarity: legendary
+    affinities: [frost, shadow]
+    text: "The light and the heat go out for 4 turns. Anyone who did the same thing as last turn freezes for the next one, foes and you alike. Learn to keep moving."
+    limit: "once a week"
+    every_days: 7
+    where: fight
+    takes: free
+    live: false

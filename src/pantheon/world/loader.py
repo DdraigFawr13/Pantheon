@@ -257,7 +257,7 @@ _TABLES = (
 _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map and kits (MA.S3, S3b); optional.
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
-    "ally_skills", "weeks", "counts", "own_things", "grounds",
+    "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills",
 )
 
 
@@ -539,6 +539,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
     return (
         problems
         + _talent_problems(data, affinities, classes)
+        + _rare_problems(data, affinities)
         + _discovery_problems(data, affinities)
         + _branch_problems(data, affinities)
     )
@@ -814,6 +815,20 @@ def _ground_kind_problems(data: GameData, effect: Effect) -> list[str]:
 
 def _at_least(value: object, least: int) -> bool:
     return isinstance(value, int) and value >= least
+
+
+def _rare_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Rarer abilities have ids of their own, shared with no other skill, and name real affinities (D-208)."""
+    if data.rare_skills is None:
+        return []
+    rows = data.rare_skills.skills
+    problems = ["rare skill ids must be unique"] if len({s.id for s in rows}) != len(rows) else []
+    others = {s.id for s in data.skills}
+    problems += [f"rare skill {s.id}: another skill has this id" for s in rows if s.id in others]
+    problems += [
+        f"rare skill {s.id}: unknown affinity {a}" for s in rows for a in s.affinities if a not in affinities
+    ]
+    return problems
 
 
 def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) -> list[str]:

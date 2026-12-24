@@ -26,7 +26,7 @@ def found(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def test_d197_the_report_covers_every_fight_talent_and_calls_on_each(found: Any, monkeypatch: Any) -> None:
     rules = found.bench.load_rules()
-    judged = {r.talent: r for r in found.ROWS if r.talent and not r.older}
+    judged = {r.talent: r for r in found.ROWS if r.talent and not r.older and not r.rare}
     kinds = {"once", "jump", "shade", "second_wind", "foresight", "wild", "held_spell", "two_rivers"}
     kinds |= {t.kind for t in rules.data.talents.talents if t.kind.startswith(("own_", "join_"))}  # MP3.S13.
     listed = {t.id: t for t in rules.data.talents.talents if t.kind in kinds}
