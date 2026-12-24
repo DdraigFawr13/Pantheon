@@ -211,7 +211,7 @@ from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.rare_cards import screen as rare_screen
-from pantheon.ui.cli.sheet_cards import profession_card, stat_card
+from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
 from pantheon.ui.cli.words import STAT_WORDS, move_rule
@@ -2020,7 +2020,14 @@ class Session:
         tid = self.db.latest_timeline()
         state = self.db.load_state(tid) if tid is not None else None
         if tid is None or state is None or not state.created:
-            return {"created": False, "version": 0, "in_progress": False, "setup": self.setup_data()}
+            assert self.world.data is not None
+            return {
+                "created": False,
+                "version": 0,
+                "in_progress": False,
+                "setup": self.setup_data(),
+                "words": setup_meanings(self.world.data),
+            }
         last = self.db.last_turn(tid)
         rows = self.db.recent_turn_rows(tid, phone.EARLIER_SHOWN + 1)
         recent = [(said, prose) for _, said, prose in rows[-1:]]
@@ -2548,6 +2555,7 @@ class Session:
                 for o in data.origins.origins
             ],
             "stats": list(STATS),
+            "stat_words": dict(STAT_WORDS),
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
             "second_affinities": [

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pantheon.engine import affinity
 from pantheon.engine.state import HP_PER_VIGOR, STATS, GameState
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, card, chances, listed
@@ -46,6 +48,32 @@ def stat_card(state: GameState, data: GameData, stat: str) -> Card:
         f"Every {STEP} points of {title} give you {chances(1).replace('chances', 'chance')} on those rolls."
     )
     return card(lead, does)
+
+
+def setup_meanings(data: GameData) -> dict[str, dict[str, Any]]:
+    """What each stat does, for the pop-ups on the new-character form (D-220): no character exists yet, so
+    these give the rule for a point, not a total. Same shape as `glossary.meanings`, with no marked words."""
+    pools = {"vigor": (HP_PER_VIGOR, "full HP"), "agility": (2, "stamina"), "intellect": (2, "mana")}
+    gains, found = data.rewards.level_gains, {}
+    for stat, (_, use) in _FOR.items():
+        title = stat.capitalize()
+        lines = [f"The game uses {title} when you roll for {use}."]
+        if stat == "presence":
+            lines.append("In a fight, the game uses it when you talk a foe down or scare one off.")
+        if stat in pools:
+            lines.append("Each point gives you {} {}.".format(*pools[stat]))
+        else:
+            lines.append("It gives you no HP, stamina or mana.")
+        mine = [data.affinities.label(a_) for a_, by in data.affinity_rules.stat_of.items() if by == stat]
+        lines += [
+            f"Every {STEP} points give you {chances(1).replace('chances', 'chance')} on rolls that use "
+            f"{title}.",
+            f"With the affinity rules, the game also uses {title} for skills of {listed(mine)}.",
+            f"When you level up with those rules, you gain {gains.primary} {title} if your strongest "
+            f"affinity is {listed(mine, 'or')}, and {gains.secondary} if your second strongest is.",
+        ]
+        found[stat] = {"title": title, "lines": lines}
+    return found
 
 
 def stat_cards(state: GameState, data: GameData) -> dict[str, Card]:

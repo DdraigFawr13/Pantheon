@@ -247,7 +247,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .create { display: grid; gap: 12px; }
 .create label { display: grid; gap: 4px; font: .8rem var(--mono); color: var(--muted); }
 .create input, .create select { font: 1rem var(--prose); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; width: 100%; }
-.create .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.statorder { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.statorder li { display: grid; grid-template-columns: 2em 1fr 44px 44px; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--page); padding: 6px 6px 6px 10px; }
+.statorder .points { font: 700 1.1rem var(--display); color: var(--brass); font-variant-numeric: tabular-nums; }
+.statorder .pblurb { display: block; font: .88rem/1.35 var(--prose); color: var(--muted); }
+.statorder li > button { width: 44px; height: 44px; font-size: 1rem; color: var(--brass); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 0; cursor: pointer; }
 .create .hint { font: .78rem/1.45 var(--mono); color: var(--muted); margin: 0; }
 .create .err { color: var(--blood); font: .82rem var(--mono); margin: 0; }
 .who h1::before { content: "◆"; color: var(--brass); font-size: .7em; margin-right: 8px; vertical-align: .15em; }
@@ -1995,6 +1999,30 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     f.append(el("p", "hint", hint));
     return f;
   }
+  // D-220: the five stats as one list, strongest first. Moving one swaps it with its neighbour in `order`, so
+  // each stat is always there once; the points stay with the place.
+  function statOrder(order, points, words) {
+    const f = el("fieldset", "setpick"), list = el("ol", "statorder"); f.id = "c-stats";
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const draw = () => list.replaceChildren(...order.map((stat, i) => {
+      const row = el("li"), text = el("div");
+      text.append(rich("b", null, screen.words ? `[[${stat}|${cap(stat)}]]` : cap(stat)), el("span", "pblurb", words[stat] || ""));
+      row.append(el("span", "points", String(points[i])), text, ...[["up", "▲", -1], ["down", "▼", 1]].map(([way, mark, by]) => {
+        const b = el("button", null, mark); b.type = "button"; b.dataset.move = `${stat} ${way}`;
+        b.setAttribute("aria-label", `Move ${cap(stat)} ${way}`); b.disabled = !(i + by in order);
+        b.addEventListener("click", () => {
+          [order[i], order[i + by]] = [order[i + by], order[i]]; draw();
+          const same = list.querySelector(`[data-move="${stat} ${way}"]`); // The row was redrawn: keep the focus on it.
+          (same.disabled ? list.querySelector(`[data-move="${stat} ${way === "up" ? "down" : "up"}"]`) : same).focus({ preventScroll: true });
+        });
+        return b;
+      }));
+      return row;
+    }));
+    draw();
+    f.append(el("legend", null, "Stats, strongest first"), el("p", "hint", "Move your main stat to the top. The number is the points that place gives. Tap a name to read what the stat does."), list);
+    return f;
+  }
   function settingsCard(s) {
     const c = card("Settings"), now = s.settings;
     const death = DEATHS.find(([v]) => v === (now.permadeath ? "on" : "off")), level = LEVELS.find(([v]) => v === now.violence);
@@ -2059,12 +2087,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const affField = field("Innate affinity", affinity);
     const origin = select("c-origin", setup.origins.map((o) => [o.id, o.name]));
     const originText = el("p", "hint");
-    const statsBox = el("div", "stats");
-    const order = setup.stat_array.map((v, i) => {
-      const sel = select("c-stat" + i, setup.stats.map((x) => [x, cap(x)])); sel.value = setup.stats[i];
-      statsBox.append(field(`${i === 0 ? "Strongest" : i === setup.stat_array.length - 1 ? "Weakest" : "Next"} (${v})`, sel));
-      return sel;
-    });
+    const order = [...setup.stats], statsBox = statOrder(order, setup.stat_array, setup.stat_words || {});
     const flaw = select("c-flaw", [...setup.flaws.map((f) => [f, f]), ["", "My own…"]]);
     const ownFlaw = el("input"); ownFlaw.id = "c-ownflaw"; ownFlaw.placeholder = "Your own flaw"; ownFlaw.hidden = true;
     const debt = el("input"); debt.id = "c-debt"; debt.placeholder = "A sum, a favour or a name owed, and to whom";
@@ -2112,15 +2135,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     flaw.addEventListener("change", () => { ownFlaw.hidden = flaw.value !== ""; });
     sync();
     go.addEventListener("click", () => {
-      const picked = order.map((o) => o.value);
       if (!name.value.trim()) { err.textContent = "Give your character a name."; return; }
-      if (new Set(picked).size !== picked.length) { err.textContent = "Use each stat once."; return; }
       err.textContent = "";
       const p = setup.peoples.find((x) => x.id === people.value);
       const parts = [`name=${name.value.trim()}`, `age=${age.value}`, `people=${people.value}`,
         ...(p.stat === "any" ? [`people_stat=${peopleStat.value}`] : []),
         ...(p.affinities.length > 1 ? [`affinity=${wild() ? "random" : affinity.value}`] : []),
-        `origin=${origin.value}`, `stats=${picked.join(" ")}`,
+        `origin=${origin.value}`, `stats=${order.join(" ")}`,
         `flaw=${(flaw.value || ownFlaw.value).trim()}`, `debt=${debt.value.trim()}`,
         ...(rules.value === "affinity" ? ["ruleset=affinity", ...(fate && fate.dataset.value === "fated" ? ["fate=fated"] : []), ...(rite && rite.dataset.value !== "usual" ? [`rite=${rite.dataset.value}`] : []), ...(second.value && !wild() ? [`second=${second.value}`] : [])] : []),
         `permadeath=${death.dataset.value}`, `violence=${violence.dataset.value}`,
@@ -2128,7 +2149,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       send("Pantheon create: " + parts.join(" | "), go);
     });
     box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
-      field("Origin", origin), originText, el("p", "hint", "Stats, strongest first:"), statsBox,
+      field("Origin", origin), originText, statsBox,
       field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, death, violence, past, err, go);
   }
 
