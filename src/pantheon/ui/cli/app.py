@@ -1295,8 +1295,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
-            case "talent_used" if p["act"] in ("push", "look"):
+            case "talent_used" if p["act"] in ("push", "look", "spark"):
                 pass  # What it did has a line of its own (D-216).
+            case "talent_used" if p["act"] == "row":  # MF7.S11.
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] the third gets its best result")
             case "talent_used" if p["act"] == "heal":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the extra hits heal instead")
             case "talent_used":

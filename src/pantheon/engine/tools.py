@@ -35,6 +35,7 @@ from pantheon.engine import (
     lessons,
     limits,
     magic,
+    mix_talents,
     own,
     own_story,
     own_talents,
@@ -951,7 +952,8 @@ class FightMove(_Args):
     )
     talent_affinity: str | None = Field(
         default=None,
-        description="With talent, for one that makes a foe weak: which of the character's affinities to.",
+        description="With talent, one of the character's affinities: what a foe is made weak to, or for "
+        "Moving Spark where the spark goes next.",
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
     rare: RareUse | None = Field(
@@ -1307,6 +1309,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
                 else "your Talent sees to it"
             )
             return _never_rolls(talent_moves.NO_ROLL[act], args, why)
+        if move.long != "begin" and mix_talents.third(state, data, skill_data(state, data, move.skill)):
+            said = f"{talents.label(state, data)}: the third affinity in three turns"
+            return _never_rolls(Outcome.TRIUMPH, args, said)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         return replace(_rolled_terms(state, data, args, move.move, move.target, activating), in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
@@ -2894,6 +2899,9 @@ def _moving_skill(state: GameState, data: GameData, args: FightMove) -> Skill | 
     return skill.model_copy(update={"effects": (*affinity.own_signatures(data, skill), *args.weave)})
 
 
+WAIT_SKIPPED = ("again", "push", "spark")  # Acts of a Talent that use a skill which still waits (MP3.S13).
+
+
 def _pool_cost(
     state: GameState, data: GameData, args: FightMove, skill: Skill | None
 ) -> tuple[str | None, int, int]:
@@ -2906,8 +2914,8 @@ def _pool_cost(
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if skill is not None:
         limits.check(state, skill, args.target)
-    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) in ("again", "push")):
-        raise Rejected(f"{args.skill} is cooling down")  # But for Repeat Combination (MP3.S13).
+    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) in WAIT_SKIPPED):
+        raise Rejected(f"{args.skill} is cooling down")
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
@@ -3347,10 +3355,14 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": SURE.get(args.move, Outcome.SUCCESS).value}
     elif act in talent_moves.NO_ROLL:
         checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
+    elif mix_talents.third(state, sim.rules.data, plain):  # MF7.S11.
+        mix_talents.lands(sim)
+        checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
         checked = roll_check(sim, request, args.move, args.target)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
+    mix_talents.noted(sim, plain)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
@@ -3391,16 +3403,23 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     backlash = _spend_skill(sim, args, price) if long == "begin" else None
     legend_fights.note_used(sim, args)
     if lands:
-        checked = roll_check(sim, request, args.move, args.target)
-        outcome = Outcome(checked["outcome"])
+        if mix_talents.third(state, data, skill):  # MF7.S11: it counts in the turn it is finished.
+            mix_talents.lands(sim)
+            checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+        else:
+            checked = roll_check(sim, request, args.move, args.target)
+        outcome = Outcome(str(checked["outcome"]))
+        mix_talents.noted(sim, skill)
         wait = _wait(skill) if long == "finish" else 0
         shared = own.shared_wait(state, data, skill) if wait else []
         waits = {"waits": [skill.id, *shared], "cooldown": wait} if wait else {}
         deeds.note_cast(sim, skill, outcome in magic.CLEAN)  # Before it lands, as that may end the fight.
-        done = land_long(sim, skill, args.target, outcome, waits)
+        with sim.done_by(skill.id if affinity.on(state) else None):
+            done = land_long(sim, skill, args.target, outcome, waits)
     else:
         checked, outcome = {"check_id": None}, None
-        done = casting.begin(sim, skill, price[0], price[1])
+        with sim.done_by(skill.id if affinity.on(state) else None):
+            done = casting.begin(sim, skill, price[0], price[1])
     done["summary"] = f"{lost} {done['summary']}".strip()
     resolved = resolve_exchange(sim, "long", args.target, None, opened=opened, done=done)
     if outcome is not None:

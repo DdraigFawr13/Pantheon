@@ -741,6 +741,11 @@ def _shell_preview(state: GameState, a: Active, where: str) -> list[tuple[str, s
     return [(a.tag, where), *lost]
 
 
+def _left_by(sim: Simulation, effect: str) -> str | None:
+    """The skill that put this effect or shell on the character, if one did (MF7)."""
+    return sim.state.fight.left_by.get(effect) if sim.state.fight is not None else None
+
+
 def _set_shell(sim: Simulation, shell: Shell | None, said: str) -> str:
     sim.emit("shell_changed", {"shell": shell.model_dump() if shell is not None else None, "tag": said})
     return f"{said}."
@@ -811,7 +816,8 @@ def burst(sim: Simulation, shell: Shell, hitters: list[Foe]) -> list[str]:
         return []
     name, turns = str(put["condition"]), int(put["exchanges"])
     said = f"{shell.name}: {name} ({turns})"
-    return [apply_condition(sim, foe, name, turns, tag=said) or "" for foe in hitters]
+    with sim.done_by(_left_by(sim, shell.effect)):
+        return [apply_condition(sim, foe, name, turns, tag=said) or "" for foe in hitters]
 
 
 def tend_shell(sim: Simulation) -> None:
@@ -964,7 +970,8 @@ def share(sim: Simulation, since: int) -> list[str]:
         said = f"{fight.tie.name}: {known.name if known else name} ({_span(left)})"
         for other in foes.values():
             if other.id != p["foe"] and not other.away and other.conditions.get(name, 0) < left:
-                words.append(apply_condition(sim, other, name, left, tag=said, tied=True) or "")
+                with sim.done_by(p.get("by")):
+                    words.append(apply_condition(sim, other, name, left, tag=said, tied=True) or "")
     return words
 
 
@@ -1562,8 +1569,9 @@ def stance_strikers(sim: Simulation, hitters: list[Foe]) -> None:
     if now is None or not said:
         return
     put = now.params["strikers"]
-    for foe in hitters:
-        apply_condition(sim, foe, put["condition"], int(put["exchanges"]), tag=said)
+    with sim.done_by(_left_by(sim, now.effect)):
+        for foe in hitters:
+            apply_condition(sim, foe, put["condition"], int(put["exchanges"]), tag=said)
 
 
 def stance_price(sim: Simulation) -> None:
@@ -1941,7 +1949,8 @@ def triggered(sim: Simulation, hitters: list[Foe]) -> int:
             )
             dropped += 0 if foe.hits_left else 1
         if e.params.get("condition") and foe.hits_left:
-            apply_condition(sim, foe, str(e.params["condition"]), int(e.params["exchanges"]), tag=said)
+            with sim.done_by(_left_by(sim, e.effect)):
+                apply_condition(sim, foe, str(e.params["condition"]), int(e.params["exchanges"]), tag=said)
         ended(sim, e)
     return dropped
 
@@ -2012,7 +2021,8 @@ def field_foes(sim: Simulation, up: list[SelfEffect]) -> None:
     for e in up:
         for foe in fight.reachable:
             if foe.conditions.get(str(e.params["condition"]), 0) <= 0:
-                apply_condition(sim, foe, str(e.params["condition"]), 1, tag=tag_of(sim.rules.data, e))
+                with sim.done_by(_left_by(sim, e.effect)):
+                    apply_condition(sim, foe, str(e.params["condition"]), 1, tag=tag_of(sim.rules.data, e))
 
 
 def tethered(sim: Simulation, hurt: int) -> int:

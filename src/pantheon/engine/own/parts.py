@@ -108,6 +108,7 @@ class Later:
     condition: str
     exchanges: int
     tag: str
+    by: str | None = None  # The skill whose rule it is; `own.after_tick` says so.
 
 
 class Path:

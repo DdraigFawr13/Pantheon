@@ -1088,6 +1088,7 @@ def resolve_exchange(
     assert state.fight is not None
     begun = len(sim.events)
     opened = begun if opened is None else opened
+    sim.by = skill.id if skill is not None and affinity_on(state) else None  # Until the blows (MF7).
     rare_foes.begin(sim, move)  # Lead the Dance (D-208).
     acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
     words: list[str] = []
@@ -1137,7 +1138,8 @@ def resolve_exchange(
         if block != before:
             words.append(f"The spell's edge wards {block} percent of what comes.")
     if skill is not None and outcome is not None and ended is None:
-        felled, said_wild = talent_moves.wild(sim, skill, outcome, target)
+        with sim.done_by(None):
+            felled, said_wild = talent_moves.wild(sim, skill, outcome, target)
         dropped += felled
         words.append(said_wild)
     if skill is not None and outcome in CLEAN and ended is None:
@@ -1186,7 +1188,8 @@ def resolve_exchange(
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
     if turned_skill is not None and outcome is not None and ended is None:
-        words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
+        with sim.done_by(turned_skill.id if affinity_on(state) else None):
+            words += talent_moves.own_effect(sim, turned_skill, outcome, hitters)
         if outcome in CLEAN:
             mine = effects.active(state, sim.rules.data, turned_skill)
             words += _foresee_all(sim, mine) if turned_skill.form in talent_moves.GUARDS else []
@@ -1223,6 +1226,7 @@ def resolve_exchange(
     if ended is None and (said := own.acted(sim, move, skill, target)):  # MP3.
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
+    sim.by = None
     missed = ground.missed(sim, hitters) if ended is None else []  # MP2.S12.
     words += [ground.missed_words(sim.rules.data, state.fight, f) for f in missed]
     blown = rare_field.missed(sim, [f for f in hitters if f not in missed]) if ended is None else []  # D-208.
@@ -1425,6 +1429,7 @@ def _by_later(events: Sequence[tuple[str, dict[str, Any]]]) -> int:
 def _first_of_two(sim: Simulation, words: list[str], hits: int, left: int, opened: int) -> dict[str, Any]:
     """A Surge's first move is done: the exchange's blows wait for the second move (D-102)."""
     state = sim.state
+    sim.by = None
     own.between(sim, opened)
     words.append(rare_field.next_move(sim) or "The character takes a second move before the foes strike.")
     return {

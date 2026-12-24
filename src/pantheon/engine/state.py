@@ -353,6 +353,10 @@ RUSHES = "rushes"  # The next blow it shows is heavy: it saw a long spell begin.
 WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
 
 
+GROUND = "ground"  # In `Fight.left_by`: the skill that changed the ground.
+OWN = "own:"  # Before a key of `Foe.own` in `Foe.left_by`, where a condition's id has nothing before it.
+
+
 class Foe(BaseModel):
     id: str
     name: str
@@ -373,6 +377,7 @@ class Foe(BaseModel):
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
     swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
+    left_by: dict[str, str] = Field(default_factory=dict)  # Condition or `OWN` + key to its skill (MF7).
 
     @property
     def away(self) -> bool:
@@ -681,6 +686,10 @@ class Fight(BaseModel):
     ally: Ally | None = None  # The companion, while they are in it (MF.S6).
     own: dict[str, int] = Field(default_factory=dict)  # What the affinities' paths keep (MP3.S2, D-199):
     own_words: dict[str, str] = Field(default_factory=dict)  # numbers, and words. `own_changed` moves them.
+    # What may still leave a mark, to its skill (MF7): an effect or a shell, by the effect, or GROUND.
+    left_by: dict[str, str] = Field(default_factory=dict)
+    # The affinities of the skills used, by the exchange, for Three in a Row (MF7.S11).
+    used_affinities: dict[int, list[str]] = Field(default_factory=dict)
 
     @property
     def standing(self) -> list[Foe]:
@@ -1166,11 +1175,21 @@ class GameState(BaseModel):
         return self.level > 0 and self.level % 10 == 0 and self.xp >= xp_to_next(self.level)
 
 
+def _fold_left_by(foe: Foe, mark: str, by: str | None, was: int, now: int) -> None:
+    """Whose mark it is now: the last skill's to put it on or add to it. One of no skill has no entry."""
+    if by is not None and now > was:
+        foe.left_by[mark] = by
+    elif was <= 0 or now <= 0:
+        foe.left_by.pop(mark, None)
+
+
 def _fold_own(fight: Fight, payload: dict[str, Any]) -> None:
     """A path's own number or word, on the fight or on a foe; `to` None takes it off (MP3.S2)."""
     key, to = payload["key"], payload["to"]
     if "foe" in payload:
-        held: dict[str, Any] = next(f for f in fight.foes if f.id == payload["foe"]).own
+        foe = next(f for f in fight.foes if f.id == payload["foe"])
+        held: dict[str, Any] = foe.own
+        _fold_left_by(foe, OWN + key, payload.get("by"), held.get(key, 0), to or 0)
     else:
         held = fight.own_words if isinstance(to, str) or key in fight.own_words else fight.own
     if to is None:
@@ -1697,19 +1716,23 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])
             condition = payload["condition"]
+            was = foe.conditions.get(condition, 0)
+            _fold_left_by(foe, condition, payload.get("by"), 0 if "by" in payload else was, 1)
             foe.conditions[condition] = max(foe.conditions.get(condition, 0), payload["exchanges"])
             state.fight.second_mark = state.fight.second_mark or bool(payload.get("second_mark"))
         case "condition_ended":
             assert state.fight is not None
-            next(f for f in state.fight.foes if f.id == payload["foe"]).conditions.pop(
-                payload["condition"], None
-            )
+            foe = next(f for f in state.fight.foes if f.id == payload["foe"])
+            foe.conditions.pop(payload["condition"], None)
+            foe.left_by.pop(payload["condition"], None)
         case "self_effect_applied":
             assert state.fight is not None
             fresh = SelfEffect(**{k: payload[k] for k in ("effect", "name", "kind", "left", "params")})
             state.fight.self_effects = [e for e in state.fight.self_effects if e.effect != fresh.effect] + [
                 fresh
             ]
+            if "by" in payload:
+                state.fight.left_by[fresh.effect] = payload["by"]
         case "count_changed":
             assert state.fight is not None
             state.fight.counts[payload["count"]] = payload["to"]
@@ -1733,6 +1756,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "shell_changed":
             assert state.fight is not None
             state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
+            if state.fight.shell is not None and "by" in payload:
+                state.fight.left_by[state.fight.shell.effect] = payload["by"]
         case "tie_changed":
             assert state.fight is not None
             state.fight.tie = Tie(**payload["tie"]) if payload["tie"] else None
@@ -1742,6 +1767,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "ground_changed":
             assert state.fight is not None
             state.fight.ground = Ground(**payload["ground"]) if payload["ground"] else None
+            state.fight.left_by.pop(GROUND, None)
+            if state.fight.ground is not None and "by" in payload:
+                state.fight.left_by[GROUND] = payload["by"]
         case "harm_changed":
             assert state.fight is not None
             state.fight.harm = list(payload["parts"])
@@ -1765,6 +1793,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.held_spell = None
             if "intent" in payload:
                 next(f for f in state.fight.foes if f.id == payload["foe"]).intent = payload["intent"]
+        case "affinities_used":
+            assert state.fight is not None
+            state.fight.used_affinities.setdefault(payload["exchange"], []).extend(payload["affinities"])
         case "shade_raised" | "shade_struck":
             assert state.fight is not None
             state.fight.shades += 1 if type_ == "shade_raised" else -1
@@ -1827,6 +1858,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     foe.intent = payload["intents"].get(foe.id, foe.intent)
                     if "conditions" in payload:  # Exchanges before magic S1 carry no conditions.
                         foe.conditions = dict(payload["conditions"].get(foe.id, {}))
+                        for m in [m for m in foe.left_by if m not in foe.conditions]:
+                            if not m.startswith(OWN):
+                                del foe.left_by[m]
         case "fight_ended":
             for foe in state.fight.foes if state.fight is not None else []:
                 if foe.settled and not foe.swept and foe.creature is None:

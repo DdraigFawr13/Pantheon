@@ -14,7 +14,7 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import affinity, jobs, limits, talent_draw, talent_limits, talents, trust
+from pantheon.engine import affinity, jobs, limits, mix_talents, talent_draw, talent_limits, talents, trust
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, WEAK, apply_condition
 from pantheon.engine.state import Foe, GameState, Npc
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from pantheon.engine.tools import FightMove
 
 INSULT, PUSH, WEAKEN, PET, MEDIC = "insult", "push", "weaken", "pet", "medic"  # `talents.CALLED`.
-CALLS = (INSULT, PUSH, WEAKEN, PET)
+CALLS = (INSULT, PUSH, WEAKEN, PET, mix_talents.SPARK)
 MOVE = "talent"  # The `fight_move` that is a Talent and nothing else.
 # The tools only a holder is offered, and the Talent each belongs to (`legend_people.shut_tools`).
 TOOLS = {
@@ -315,12 +315,14 @@ def weakens(state: GameState, data: GameData, args: FightMove) -> str:
 def check_call(state: GameState, data: GameData, args: FightMove, act: str, skill: Skill | None) -> None:
     """Refuse a call on one of these that cannot be, from state alone (GAME-02)."""
     name = talents.label(state, data)
-    if args.talent_affinity is not None and act != WEAKEN:
-        raise Rejected("talent_affinity is for a Talent that makes a weakness")
+    if args.talent_affinity is not None and act not in (WEAKEN, mix_talents.SPARK):
+        raise Rejected("talent_affinity is for a Talent that names an affinity")
     if act == PUSH and (skill is None or not state.cooldowns.get(skill.id)):
         raise Rejected(f"{name} is for a skill that is still waiting")
     if act == WEAKEN:
         weakens(state, data, args)
+    if act == mix_talents.SPARK:
+        mix_talents.check_spark(state, data, args, skill)
     if act == PET:
         held = animal_skill(state, data)
         if held is None:
@@ -348,6 +350,8 @@ def called(sim: Simulation, act: str, args: FightMove, foe: Foe | None, name: st
         label = data.affinities.label(weak)
         _on_foe(sim, foe, WEAK + weak, 1, f"{name}: {foe.name} is weak to {label}")
         return f"{name}: {foe.name} is weak to {label} for this fight."
+    if act == mix_talents.SPARK:
+        return mix_talents.move_spark(sim, args, name)
     if act == PUSH:
         skill = known_skills(state, data)[str(args.skill).lower()]
         if sim.rng.roll("combat", int(talents.params(state, data)["one_in"])) > 1:

@@ -1,0 +1,12 @@
+# MF7.S11 (D-216; docs/specs/pathfinder.md): three plays for any mix of 2 or 3 affinities. How a file here works: that spec, "Adding one". Their rules: `engine/own/adapted_s11.py` and `engine/mix_talents.py`.
+slice: s11
+
+effects:
+  - {id: own_mf7_set_them_off, affinity: martial, name: Set Them Off, kind: own, params: {does: rule, needs: marks, most: 3, says: "after its hit, every mark your skills left on every foe goes off and is gone; each foe loses 1 hit for each different affinity among its marks, 3 at most"}}
+
+skills:  # `mix`: the affinities that must be awake. It is of none itself, and a full rest offers it.
+  - {id: set_them_off, name: Set Them Off, mix: 2, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, classes: [], affinity_only: true, fx: "1 hit, then every mark your skills have left on every foe goes off and is gone: each foe loses 1 hit for each different affinity among its marks, up to 3", effects: [own_mf7_set_them_off]}
+
+talents:
+  - {id: moving_spark, name: Moving Spark, rarity: uncommon, kind: moving_spark, params: {uses: 3, mix: 2}}
+  - {id: three_in_a_row, name: Three in a Row, rarity: rare, kind: three_in_row, params: {uses: 1, mix: 3}}

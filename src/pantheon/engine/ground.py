@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from pantheon.engine import effects
 from pantheon.engine.effects import Active, Facts, Spend
 from pantheon.engine.magic import apply_condition, skill_affinities, wake
-from pantheon.engine.state import Fight, Foe, GameState
+from pantheon.engine.state import GROUND, Fight, Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import PLAIN, GameData, GroundMark, GroundRow, Skill
 
@@ -31,7 +31,9 @@ def _said(row: GroundRow, mark: GroundMark) -> str:
 
 
 def _put(sim: Simulation, foe: Foe, row: GroundRow, mark: GroundMark) -> str:
-    return apply_condition(sim, foe, mark.condition, mark.exchanges, tag=_said(row, mark)) or ""
+    assert sim.state.fight is not None
+    with sim.done_by(sim.state.fight.left_by.get(GROUND)):  # The skill that laid it (MF7).
+        return apply_condition(sim, foe, mark.condition, mark.exchanges, tag=_said(row, mark)) or ""
 
 
 # A clean hit ------------------------------------------------------------------------------------------------
