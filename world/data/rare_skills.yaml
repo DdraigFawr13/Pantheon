@@ -48,12 +48,13 @@ skills:
     name: Gathering Storm
     rarity: epic
     affinities: [storm]
-    text: "A storm grows over four turns: rain (wet ground), wind (blows at you miss 1 time in 4), thunder (no foe can guard), lightning (2 hits on every foe). It rewards a long fight."
-    limit: "once a day"
-    every_days: 1
+    text: "A storm grows over four turns: rain (wet ground), wind (blows at you miss 1 time in 4), thunder (no foe can guard), lightning (1 hit on every foe). It rewards a long fight."
+    limit: "once every two days"
+    every_days: 2
     where: fight
     takes: free
-    live: false
+    params: {turns: 4, hits: 1, miss_one_in: 4}
+    live: true
   - id: ride_the_wind
     name: Ride the Wind
     rarity: epic
@@ -176,19 +177,20 @@ skills:
     affinities: [binding]
     text: "At a full rest, tie one of your skills to an event you name: the first blow that hurts you, a foe at its last hit, someone opening your door. When it happens, the skill casts itself for free."
     limit: "one tied at a time"
-    where: outside
+    where: both
     takes: free
-    live: false
+    live: true
   - id: fall_upward
     name: Fall Upward
     rarity: epic
     affinities: [space]
     text: "Up and down change places for 2 turns, and nobody can reach anybody. Then everyone falls: 1 hit each and knocked down. You are spared if you guarded."
-    limit: "once a day"
-    every_days: 1
+    limit: "once every two days"
+    every_days: 2
     where: fight
     takes: free
-    live: false
+    params: {turns: 2, hits: 1, self_percent: 15}
+    live: true
   - id: blood_kin
     name: Blood Kin
     rarity: epic
@@ -218,7 +220,8 @@ skills:
     every_days: 7
     where: both
     takes: free
-    live: false
+    params: {moves: 3}
+    live: true
   - id: one_more_day
     name: One More Day
     rarity: legendary
@@ -237,7 +240,7 @@ skills:
     every_days: 7
     where: both
     takes: free
-    live: false
+    live: true
   - id: falling_star
     name: Falling Star
     rarity: legendary
@@ -247,7 +250,8 @@ skills:
     every_days: 7
     where: fight
     takes: free
-    live: false
+    params: {turns: 3, hits: 5, self_percent: 30}
+    live: true
   - id: kneel
     name: Kneel
     rarity: legendary
@@ -276,9 +280,10 @@ skills:
     text: "Set the weather for a whole region for a day. Every fight outdoors starts on the ground it makes, roads close or open, and farmers and fleets notice."
     limit: "once a week"
     every_days: 7
-    where: both
+    where: outside
     takes: free
-    live: false
+    params: {days: 1}
+    live: true
   - id: bottle_a_foe
     name: Bottle a Foe
     rarity: legendary
@@ -297,7 +302,8 @@ skills:
     every_days: 7
     where: both
     takes: free
-    live: false
+    params: {turns: 3, hits: 3, self_one_in: 4, self_percent: 30}
+    live: true
   - id: call_a_miracle
     name: Call a Miracle
     rarity: legendary
@@ -317,4 +323,5 @@ skills:
     every_days: 7
     where: fight
     takes: free
-    live: false
+    params: {turns: 4}
+    live: true
