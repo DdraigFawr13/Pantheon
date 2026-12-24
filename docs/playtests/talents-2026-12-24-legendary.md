@@ -1,6 +1,6 @@
 # Fight Talents, 2026-12-24
 
-Written by `scripts/balance_talents.py` (MT.S2, D-197), rules 2026.12.117: 200 seeds a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent adds +6.8% wins; a new one wins too much past +11.8%. A win that leaves the character Downed is not counted. A kit that wins nearly every fight cannot show a gain, so most rows use the weakest kit.
+Written by `scripts/balance_talents.py` (MT.S2, D-197), rules 2026.12.118: 200 seeds a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent adds +6.8% wins; a new one wins too much past +11.8%. A win that leaves the character Downed is not counted. A kit that wins nearly every fight cannot show a gain, so most rows use the weakest kit.
 
 | Talent | Kit | 3 minions | 1 elite | 2 standard foes | 3 standard foes | All | Wins added | HP left | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
@@ -48,6 +48,10 @@ Written by `scripts/balance_talents.py` (MT.S2, D-197), rules 2026.12.117: 200 s
 | Two at Once | Death, never guards | 99% | 82% | 96% | 54% | 82.6% | +8.5% | 56% | ok |
 | Two at Once | Wide | 86% | 80% | 80% | 32% | 69.5% | +11.1% | 46% | ok |
 | Two at Once | Wide, never guards | 98% | 83% | 94% | 58% | 83.4% | +10.4% | 58% | ok |
+| Take It Back | Mind | 88% | 84% | 77% | 22% | 67.6% | +9.3% | 42% | ok |
+| Take It Back | Mind, never guards | 99% | 88% | 88% | 38% | 78.2% | +5.2% | 49% | ok |
+| Take It Back | Death | 98% | 92% | 92% | 42% | 81.4% | +3.5% | 53% | ok |
+| Take It Back | Death, never guards | 99% | 90% | 88% | 40% | 78.9% | +4.8% | 50% | ok |
 | Swear It Off | Mind | 87% | 80% | 75% | 26% | 67.1% | +8.8% | 40% | ok |
 | Swear It Off | Mind, never guards | 100% | 85% | 91% | 38% | 78.4% | +5.4% | 48% | ok |
 | Swear It Off | Death | 100% | 90% | 93% | 50% | 83.2% | +5.4% | 52% | ok |
@@ -77,6 +81,7 @@ Open Hand and Quiet Exit are not here: one settles a foe instead of beating it, 
 - No Wasted Blow: runs by itself.
 - Who Is Next: runs by itself.
 - Two at Once: called on with the first attack.
+- Take It Back: undoes the first turn that costs a fifth of its HP, once a fight.
 - Swear It Off: running away is given up; the way that never guards gives up guarding.
 - Never Twice: uses what is new to the fight first, and else plays as the kit does.
 - Foes Become Friends: runs by itself, as if a foe gave in just before every fight.

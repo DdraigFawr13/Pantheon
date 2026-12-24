@@ -15,7 +15,18 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Any
 
-from pantheon.engine import beasts, companion, home, legend_people, past, talents, titles, vows, wayback
+from pantheon.engine import (
+    beasts,
+    companion,
+    home,
+    legend_back,
+    legend_people,
+    past,
+    talents,
+    titles,
+    vows,
+    wayback,
+)
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.legend_rolls import keepable, passable, take_way
@@ -599,6 +610,7 @@ def take_turn(
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
     sim.said = player_input
+    legend_back.begin(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
     fitted = budget.fit(

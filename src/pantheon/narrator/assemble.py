@@ -23,6 +23,7 @@ from pantheon.engine import (
     home,
     jobs,
     lasting,
+    legend_back,
     legend_people,
     own,
     own_paths,
@@ -488,6 +489,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)
+    lines += legend_back.lines(state, world.data, turn)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
     lines += vows.lines(state, world.data)

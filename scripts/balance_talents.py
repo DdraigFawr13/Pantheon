@@ -19,6 +19,7 @@ import statistics
 from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
+from typing import Any
 
 import balance_kits as kits
 import balance_sim as bench
@@ -27,6 +28,7 @@ from own_kits import KITS as OWN_KITS
 
 from pantheon.engine import (
     beasts,
+    legend_back,
     legend_fights,
     legend_people,
     legend_rolls,
@@ -139,6 +141,7 @@ LEGENDS = (
             ("no_wasted_blow", "runs by itself"),
             ("who_is_next", "runs by itself"),
             ("two_at_once", "called on with the first attack"),
+            ("take_it_back", "undoes the first turn that costs a fifth of its HP, once a fight"),
             ("swear_it_off", "running away is given up; the way that never guards gives up guarding"),
         )
         for kit in ("Mind", "Death", *(["Wide"] if talent == "two_at_once" else []))
@@ -258,6 +261,28 @@ def own_policy(kit: kits.Kit, other: str) -> Policy:
     return moves
 
 
+def _taking_back(policy: Policy) -> Policy:
+    """Take It Back: before the next move, undo the turn just taken if it cost a fifth of the HP. In play the
+    save does this; here the turn is wound back and the dice go on. Once only, since a fight fits in a day."""
+    mark: dict[str, Any] | None = None
+    spent = False
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        nonlocal mark, spent
+        if spent or (sim.state.fight is not None and sim.state.fight.extra_move):
+            return policy(sim, stat, mode)
+        if mark is not None and (sim.state.wounds - mark["state"].wounds) * 5 >= sim.state.max_hp:
+            dice = sim.rng.state()
+            sim.rewind(mark)
+            sim.rng.restore(dice)
+            legend_back.take_back(sim, sim.turn, 0, sim.state.day)
+            spent = True
+        mark = sim.mark()
+        return policy(sim, stat, mode)
+
+    return moves
+
+
 def _own_kit(row: Row) -> kits.Kit:
     kit = next(k for k in OWN_KITS if k.name == row.kit)
     more = (row.other,) if row.other else ()
@@ -324,7 +349,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim.state.kept_roll = int(row.pick)
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
-            got = bench.fight_once(sim, scenario, kit.stat, kit.policy)
+            policy = _taking_back(kit.policy) if row.talent == "take_it_back" else kit.policy
+            got = bench.fight_once(sim, scenario, kit.stat, policy)
             wins += got["win"] and not sim.state.downed  # Take the Hit can win and go down in one blow.
             left.append(got["hp"] / sim.state.max_hp)
         found[scenario.id] = wins / runs

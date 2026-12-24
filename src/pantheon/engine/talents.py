@@ -515,6 +515,11 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 f"{talent_limits.often(p)}, when a way is shut to you or a check to get past fails, there is "
                 "another way in. It always works, but it comes out somewhere you did not expect."
             )
+        case "take_back":
+            return (
+                f"{talent_limits.often(p)}, undo the turn you just took. You remember it; the dice fall "
+                "anew. Not once you are Downed."
+            )
         case "master_day":
             return (
                 f"{talent_limits.often(p)}, work one job in your own trade as if your level were high enough "

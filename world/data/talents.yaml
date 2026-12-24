@@ -47,6 +47,7 @@
 # saved_luck {} (a good roll put away for later), another_way {every_days} (a shut way or a failed check passed; it
 # comes out at one of `ways`), master_day {every_days} (one craft or gathering above the trade's level), hurt_lesson
 # {every_days} (after a won fight, a Common skill of an affinity that hurt). `engine/legend_rolls.py`.
+# take_back {every_days} (the last turn undone; the dice fall anew). `engine/legend_back.py`.
 # An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
@@ -155,6 +156,7 @@ talents:
   - {id: always_another_way, name: Always Another Way, rarity: legendary, kind: another_way, params: {every_days: 1}, offered: false}
   - {id: master_for_a_day, name: Master for a Day, rarity: legendary, kind: master_day, params: {every_days: 7}, offered: false}
   - {id: learn_what_hurts_you, name: Learn What Hurts You, rarity: legendary, kind: hurt_lesson, params: {every_days: 7}, offered: false}
+  - {id: take_it_back, name: Take It Back, rarity: legendary, kind: take_back, params: {every_days: 1}, offered: false}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:
   - {id: stray_spark, text: a stray spark jumps loose, does: hit, amount: 1}

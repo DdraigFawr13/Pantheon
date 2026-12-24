@@ -37,6 +37,7 @@ class Entry:
     narration: str
     ledger: list[str] = field(default_factory=list)
     is_fallback: bool = False
+    taken_back: bool = False  # Undone by the player's Talent (D-207).
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,7 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
             plain(line) for line in ledger_lines([(event["type"], event["payload"])], world.data)
         )
     entries = [
-        Entry(t.turn, t.player_input, t.narration, by_turn.get(t.turn, []), t.is_fallback)
+        Entry(t.turn, t.player_input, t.narration, by_turn.get(t.turn, []), t.is_fallback, t.taken_back)
         for t in db.turns(timeline_id)
     ]
     return Chronicle(
@@ -160,7 +161,8 @@ def render_markdown(chronicle: Chronicle) -> str:
         out += ["## Before the first turn", ""] + [f"- {line}" for line in chronicle.prologue] + [""]
     out += ["## Turns", ""]
     for entry in chronicle.entries:
-        out += [f"### Turn {entry.turn}" + (" (fallback)" if entry.is_fallback else ""), ""]
+        marks = (" (fallback)" if entry.is_fallback else "") + (" (taken back)" if entry.taken_back else "")
+        out += [f"### Turn {entry.turn}{marks}", ""]
         out += [f"**Player:** {entry.player_input}", "", entry.narration.strip(), ""]
         if entry.ledger:
             out += [f"- `▸ {line}`" for line in entry.ledger] + [""]
