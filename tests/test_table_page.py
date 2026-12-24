@@ -648,3 +648,10 @@ def test_d213_the_page_shows_the_rolls_alone_first_and_folded_over_the_picks() -
         assert f"r.{field}" in page
     for field in ("name", "strength", "about", "learns", "came", "short"):
         assert f"a.{field}" in page
+
+
+def test_d215_the_page_shows_the_mix_name_in_both_places(game: Game, tmp_path: Path) -> None:
+    screen = _create(game, tmp_path, "--ruleset", "affinity", "--second", "space")
+    assert screen["mix"] and screen["rolled"]["mix"] == screen["mix"]
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "r.mix ?" in page and "if (s.mix)" in page

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from functools import partial
 
-from pantheon.engine import affinity, own_paths, rare, talents
+from pantheon.engine import affinity, mixes, own_paths, rare, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -555,6 +555,7 @@ def level_up(sim: Simulation) -> None:
             "xp_spent": xp_to_next(state.level),
             "gains": gains,
             "free_points": table.level_gains.free_points,
+            **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )
     talents.gain_facets(sim, old_tier)

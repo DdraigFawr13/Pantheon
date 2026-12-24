@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import jobs, trust
+from pantheon.engine import jobs, mixes, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.progression import rank_cap
 from pantheon.engine.state import START_REGION, START_SHRINE, GameState, Npc, PastCharacter, PastRecord
@@ -82,6 +82,7 @@ def record(state: GameState, data: GameData, ended: str = "") -> PastRecord:
             "class_id": state.class_id,
             "path": state.path,
             "affinities": dict(state.affinities) if state.ruleset == "affinity" else {},
+            "mix": dict(state.mix),
             "unwritten": state.unwritten,
             "level": state.level,
             "renown": state.renown,
@@ -139,7 +140,7 @@ def _standing(who: GameState | PastRecord) -> str:
 
 def _calling(who: PastRecord, data: GameData) -> str:
     known = data.class_of(who.class_id)
-    return known.name if known is not None else "adventurer"
+    return known.name if known is not None else mixes.name(data, who.mix) or "adventurer"
 
 
 def _leaves(who: PastRecord, data: GameData) -> str | None:

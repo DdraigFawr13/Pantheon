@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, mixes
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.traits import known_skills
 from pantheon.ui.cli.sheet_cards import stat_card
@@ -92,6 +92,7 @@ def card(state: GameState, data: GameData, begun: bool) -> dict[str, Any] | None
     values = affinity.awake(state) if affinity.on(state) else state.affinities
     order = sorted(state.affinities, key=lambda a: (-values.get(a, 0), a))
     return {
+        "mix": mixes.of(state, data),
         "affinities_note": (
             "The dice set how strong each one is, and woke any you did not choose yourself."
             if affinity.on(state)

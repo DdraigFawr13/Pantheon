@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal, cast
 
-from pantheon.engine import own_paths, talent_limits
+from pantheon.engine import mixes, own_paths, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
@@ -36,7 +36,7 @@ def band(rules: AffinityRules, value: int) -> int:
 
 def awake(state: GameState) -> dict[str, int]:
     """Awake affinities and their values; hidden ones never leave the engine (J2)."""
-    return {a: state.affinity_values[a] for a in state.affinities if a in state.affinity_values}
+    return state.awake_values
 
 
 def _draw(sim: Simulation, low: int, high: int) -> int:
@@ -257,8 +257,10 @@ def maybe_wake(sim: Simulation, reason: str) -> None:
         if len(state.affinities) >= awake_cap(state, rules):
             return
         value = state.affinity_values[name]
+        renamed = mixes.changed(state, sim.rules.data, {name: value})
         sim.emit(
-            "affinity_woke", {"affinity": name, "value": value, "rank": band(rules, value), "reason": reason}
+            "affinity_woke",
+            {"affinity": name, "value": value, "rank": band(rules, value), "reason": reason, **renamed},
         )
         grant_kit(sim, name)
 

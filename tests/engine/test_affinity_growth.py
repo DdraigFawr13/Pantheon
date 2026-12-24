@@ -1,6 +1,6 @@
 """MA.S5: growth by use and rift floors, and waking at a tier rise (spec affinity-magic.md J7, J8; D-136)."""
 
-from pantheon.engine import affinity, rifts
+from pantheon.engine import affinity, mixes, rifts
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import count_use
 from pantheon.engine.state import replay
@@ -183,7 +183,9 @@ def test_mas5_wake_waits_for_room() -> None:
     _to_level(sim, 11)
     assert state.tier == 2 and state.affinities[fourth] == 1
     woke = [p for t, p in sim.events[before:] if t == "affinity_woke"]
-    assert woke == [{"affinity": fourth, "value": 15, "rank": 1, "reason": "tier"}]
+    assert woke == [
+        {"affinity": fourth, "value": 15, "rank": 1, "reason": "tier", "mix": mixes.of(state, DATA)}
+    ]
     label = DATA.affinities.label(fourth)
     assert f"[bold]{label}[/bold] wakes in you: 15." in ledger_lines(sim.events[before:], DATA)
     _replays(sim)

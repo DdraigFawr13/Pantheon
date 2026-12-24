@@ -41,6 +41,14 @@ class Affinities(_Strict):
         return self.names.get(affinity, affinity.capitalize())
 
 
+class Mixes(_Strict):
+    """What a mix of awake affinities is called (D-215). `engine/mixes.py` builds a name from these."""
+
+    pairs: dict[str, dict[str, str]]  # Each affinity to those after it in `affinities.yaml` order.
+    trios: tuple[tuple[tuple[str, str, str], str], ...]
+    adds: dict[str, str]  # What a further affinity adds: "of Embers".
+
+
 GiftKind = Literal[
     "regen",
     "reroll",
@@ -1993,6 +2001,7 @@ class Crafts(_Strict):
 class GameData(_Strict):
     gods: tuple[God, ...]
     affinities: Affinities
+    mixes: Mixes | None = None  # MF6; None in canon without them: no mix has a name.
     oaths: tuple[Oath, ...]
     classes: tuple[BaseClass, ...]
     peoples: tuple[People, ...]
