@@ -10,8 +10,11 @@ from typing import Any
 
 import pytest
 
+from pantheon.world import adapted
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
+ADAPTED = [s for f in adapted.read(SCRIPTS.parent / "world" / "data" / "adapted") for s in f.skills]
 SEEDS = 20  # The full report uses 200 (docs/playtests/kits-*.md).
 
 
@@ -190,7 +193,8 @@ def test_a_kit_is_held_against_one_that_plays_no_path(kits: Any) -> None:
     named = {k.name: k for k in kits.KITS}
     path_skills = {s for t in kits.bench.load_rules().data.own_things for s in t.skills}
     joined = {s.id for s in kits.bench.load_rules().data.skills if s.joins is not None}
-    beside = [k for k in kits.KITS if k.against and not joined & set(k.skills)]
+    added = {str(s["id"]) for s in ADAPTED}
+    beside = [k for k in kits.KITS if k.against and not (joined | added) & set(k.skills)]
     assert [k.name for k in beside] == [
         "Charge with a rod", "Thunder with a rod",
         "Frenzy with a wolf", "Hunger with a wolf", "Hunger with a wolf, 3 meals",
@@ -213,3 +217,17 @@ def test_a_joined_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) 
             assert kit.path and (kit.stat, kit.affinity) == (base.stat, base.affinity)
             seen += mine
     assert sorted(seen) == sorted(joined)
+
+
+def test_an_adapted_skills_kit_is_held_against_the_same_kit_without_it(kits: Any) -> None:
+    """MF7 (D-216): what it is read against differs by that skill alone, and has the same stat."""
+    named, added = {k.name: k for k in kits.KITS}, {str(s["id"]) for s in ADAPTED}
+    held = [k for k in kits.KITS if added & set(k.skills)]
+    assert held
+    for kit in held:
+        base = named[kit.without or kit.against]
+        assert (
+            set(kit.skills) - set(base.skills) == added & set(kit.skills)
+            and len(added & set(kit.skills)) == 1
+        )
+        assert set(base.skills) < set(kit.skills) and (kit.stat, kit.affinity) == (base.stat, base.affinity)

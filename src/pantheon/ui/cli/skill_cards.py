@@ -3,7 +3,8 @@
 Each effect kind has one sentence pattern here (`LINES`), filled with the numbers `effects.active` sizes for
 this character, so a card can't drift from the rule. When an effect works follows `combat.resolve_exchange`:
 the move, the foes' attacks, then the turn's end, where every span counts down once. A skill whose words
-can't come from data alone has no card yet (`by_hand`) and keeps its old text until S3.
+can't come from data alone has no card yet (`by_hand`) and keeps its old text until S3, unless its rule's
+words are written in `own_cards/`.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, listed, plain
 from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.own_cards import HANDS, hand_of
 from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
 from pantheon.world.schemas import PLAIN, GameData, Skill
 
@@ -42,6 +44,8 @@ WAITS = frozenset(
 
 def by_hand(state: GameState, data: GameData, skill: Skill) -> str:
     """Why this skill has no card from data, in a word; empty when it has one."""
+    if hand_of(data, skill) is not None:
+        return ""
     kinds = {e.kind for i in skill.effects if (e := data.effect_of(i)) is not None}
     if skill.form in (None, "sense", "shape"):
         return "no fight rule"  # A Sense has one, but it is learned for what it finds outside a fight.
@@ -712,10 +716,22 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     skill = skill_data(state, data, skill_id)
     if skill is None or by_hand(state, data, skill):
         return None
-    use = in_use(state, data, skill)
+    use, hand = in_use(state, data, skill), hand_of(data, skill)
+    if hand is not None and hand.when:
+        return card(hand.lead, hand_lines(use), hand.rolls, _facts(use, hand.when))
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
     made = (_attack_card if skill.form in ATTACKS else build.get(str(skill.form), _block_card))(use)
-    return {**made, "does": [*made["does"], *long_lines(skill)]}
+    lead = {"lead": hand.lead} if hand is not None else {}
+    return {**made, **lead, "does": [*made["does"], *long_lines(skill)]}
+
+
+def hand_lines(use: Use) -> list[str]:
+    """What the skill's own rule does, in the words written for it."""
+    hand = hand_of(use.data, use.skill)
+    rows = [e for i in use.skill.effects if (e := use.data.effect_of(i)) is not None]
+    return (
+        [line for e in rows if HANDS.get(e.id) is hand for line in hand.does(use, e.params)] if hand else []
+    )
 
 
 def long_lines(skill: Skill) -> list[str]:
@@ -743,7 +759,8 @@ def in_use(state: GameState, data: GameData, skill: Skill) -> Use:
 
 def lines(use: Use) -> list[str]:
     """What the skill's effects do, in the order they are written."""
-    return [line for a in use.acts for line in LINES[a.kind](use, a)]
+    said = [line for a in use.acts if a.kind in LINES for line in LINES[a.kind](use, a)]
+    return [*said, *hand_lines(use)]
 
 
 def _others(use: Use) -> int:
@@ -825,7 +842,9 @@ def block_results(state: GameState, data: GameData, skill: Skill | None) -> dict
 
 def _block_card(use: Use) -> Card:
     does, stops = lines(use), use.has("slip")
-    if does:
+    if hand_lines(use):
+        does.append("You get this whatever you roll for the block.")
+    elif does:
         does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")
     if use.skill.form == "wall":
         less = use.hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])
@@ -930,12 +949,13 @@ _OUTSIDE = {  # What a use outside a fight is for (`purposes.yaml`).
 def _outside(use: Use) -> list[str]:
     bonus = chances(use.data.affinity_rules.lasting.check_bonus)
     found = [p.id for p in use.data.purposes if p.serves(use.skill)]
+    hand = hand_of(use.data, use.skill)
     said = [f"{_OUTSIDE[p].format(bonus=bonus)}" for p in found if p in _OUTSIDE]
     if use.skill.form == "mend":
         times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
         heals = use.hp(size_of(use.state, use.data, use.skill.id)["mend_percent"]) * times
         said.append(f"once a day. Then it only heals, {heals} HP")
-    return [f"Outside a fight, {s}." for s in said]
+    return [*([hand.also] if hand and hand.also else []), *(f"Outside a fight, {s}." for s in said)]
 
 
 def _facts(use: Use, when: str) -> list[tuple[str, str]]:
