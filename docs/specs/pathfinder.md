@@ -14,13 +14,13 @@
 
 ## What this does
 
-433 ideas are mapped in `docs/specs/pathfinder/map.yaml`: 237 we already have in some form, 86 feed the 111 abilities here, 94 are good ideas for later, and 16 do not fit. The 111 are 89 new and 22 that change a skill of the same name. 75 old ones stop being offered.
+792 ideas are mapped in `docs/specs/pathfinder/map.yaml`: 458 we already have in some form, 97 feed the first 111 abilities here, 10 feed the second batch of 9, 203 are good ideas for later, and 24 do not fit. The first 111 are 89 new and 22 that change a skill of the same name. 75 old ones stop being offered.
 
 What matters most is that a mix plays differently. With S6 and S7, 70 of 171 pairs have a joined skill. A character with two random affinities has one to find 41 % of the time instead of 23 %; with three, 82 % instead of 57 % (simulated, 200,000 draws, every affinity equally likely).
 
 ## The map
 
-Columns of `map.yaml`: `from` the source's name for it (never shown in the game), `kind`, `edition`, `level`, `affinities` (two: a required pair), `stat` (the affinity's own, or the one a weapon skill leans on), `rarity`, `verdict` (have, first batch, pairs, rares, later, skip), `ours` (our ids) and `idea`, in our words.
+Columns of `map.yaml`: `from` the source's name for it (never shown in the game), `kind`, `edition`, `level`, `affinities` (two: a required pair), `stat` (the affinity's own, or the one a weapon skill leans on), `rarity`, `verdict` (have, first batch, pairs, rares, second batch, later, skip), `ours` (our ids) and `idea`, in our words.
 
 A spell's level gives its rarity: 0 to 1 Common, 2 to 3 Uncommon, 4 to 6 Rare, 7 to 8 Epic, 9 Legendary. The rarity gates stand (Common 10, Uncommon 25, Rare 50, Epic 25 and Legendary 40 found in play). Where our game needed another rarity, `abilities.yaml` has the last word. Tier stays 1 for all, as a Rare's gate already keeps it for later.
 
@@ -60,7 +60,9 @@ The owner's saves on 2026-12-24 hold four that this touches: Speak with Plants a
 | MF7.S7 | Joined skills, the other 21 | 21 | 0 | after S1, any order |
 | MF7.S8 | Rares, first half | 14 | 13 | after S2 to S7 |
 | MF7.S9 | Rares, second half | 12 | 8 | after S2 to S7 |
-| MF7.S10 | One balance report over all of them, and over kits of two and three affinities | 0 | 0 | last |
+| MF7.S11 | Plays for a mix | 3 | 0 | after S5 and S7; needs marks to know their affinity |
+| MF7.S12 | Joined skills, six more pairs | 6 | 0 | after S7, beside S11 |
+| MF7.S10 | One balance report over all of them, and over kits of two and three affinities | 0 | 0 | last, after S11 and S12 |
 
 S2 to S7 run side by side. To keep them out of each other's files, **S1 builds:**
 
@@ -112,7 +114,18 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
-**Not built by S1**, since only one slice needs each: rolling twice or again (S3), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8).
+**Not built by S1**, since only one slice needs each: rolling twice or again (S3), new kinds of Talent (S5), an ability that asks for a choice after the roll (S8), and which skill left a mark on a foe (S11): a mark can come from a skill, a Talent, a path or the ground, through several functions, and only S11 reads it.
+
+## Second batch (S11 and S12)
+
+Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells and the newer edition's class feats were read: only what gives an affinity, a pair or a trio a play it still lacks after S2 to S9. Built under the owner's same words ("Go with all you come up with as recommended"); the owner may veto any on the page.
+
+- **Single affinities: none.** Every one has at least two paths and a new play from S2 or S3.
+- **Trios: nothing in the game asks for three affinities.** Three in a Row does. Set Them Off and Moving Spark work for any two or more, so they also serve the pairs with no joined skill. One rule for all mixes does more here than writing 969 trios.
+- **Pairs: 6 more, 76 of 171.** Only where the idea is one no other skill has. The chance of a joined skill goes to 44 % with two affinities and 86 % with three.
+- **Left out** for repeating a play we have: Flame + Storm (a fuse you light: Delayed Blast), Frost + Binding (a foe shut in ice: Exile), Water + Wind (a gale that grows while you wait: Waiting Strike).
+- **Needs from the engine:** S11 needs every mark to know which skill, and so which affinity, left it. S1 to S7 need not wait for it. A mark with no skill behind it counts for nothing.
+- **Likeliest to be too strong** (a guess): Three in a Row, Four Seasons, Half Light.
 
 ## Measured
 
@@ -131,6 +144,11 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | Second Target | Forked Path | works on a miss, not on a hit |
 | Call an Ancestor | Spirit Circle | you choose one, and it stays |
 | Fire Dance | the Life heartbeat | three different moves, then one burst |
+| Set Them Off | Thaw, Repeat Combination | ends every mark on every foe, and counts affinities, not marks |
+| Three in a Row | Never Twice (Legendary) | asks for three affinities in order, once, and pays once |
+| Four Seasons | Gathering Storm (Epic) | you choose the order |
+| Rust Rain | Break the Cold Blade | on every foe, and grows with each attack they make |
+| Same Thought | Bonded Beast, Hunt Together | the companion copies your move, a guard or a heal too |
 | Night Hunter | Shadow's Hidden path | hides you only when a foe falls; works with the path, not in place of it |
 
 ## The abilities
@@ -291,6 +309,25 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | Call an Ancestor | Spirit | Rare ward | One of your dead comes for the fight. Choose who: the soldier does 1 hit a turn, the healer heals you 4 % a turn, the liar makes 1 attack in 4 miss. | once a fight | Spiritual Ally |  |
 | Send It Home | Spirit | Rare bolt | A spirit, a summoned thing or one of the dead leaves at once; an elite loses half its hits. A living foe's spirit steps out: it can't act on the next turn. | once a fight | Dismissal |  |
 
+### MF7.S11 Plays for a mix
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Set Them Off | Any | Uncommon bolt | Every mark your skills have left on every foe goes off and is gone: each foe loses 1 hit for each different affinity among its marks, up to 3. | needs two affinities; wait 4 turns | Runesmith |  |
+| Moving Spark | Any | Uncommon talent | A spark sits in one of your affinities. While it is there, you can use one skill of that affinity that you would have to wait for. Then the spark moves to another of your affinities, and you choose which. | needs two affinities; three times a fight | Exemplar |  |
+| Three in a Row | Any | Rare talent | Use a skill of a different affinity on each of three turns in a row. The third one gets its best result, with no roll. | needs three affinities; once a fight | Kineticist |  |
+
+### MF7.S12 Joined skills, six more pairs
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Rust Rain | Iron + Water | Uncommon bolt | It rains rust for 3 turns. No foe can guard, and each time a foe attacks, its attacks do a tenth less damage for the rest of the fight. |  | Rain of Rust |  |
+| Buried in Sand | Wind + Stone | Uncommon ward | For 4 turns, whoever attacks you is covered in more sand. The third time, that foe is buried: it can't attack for 2 turns. |  | Desert Wind, Shifting Sand |  |
+| Same Thought | Beast + Mind | Uncommon ward | For 3 turns your companion, or a wolf if you have none, does what you do. If you attack, it does 1 hit. If you guard, it takes the attack for you. If you heal, you heal 4 % more. |  | Act Together |  |
+| Four Seasons | Growth + Spirit | Uncommon ward | For 4 turns, choose a season each turn, each one once. Spring: heal 6 % of full HP. Summer: every foe loses 1 hit. Autumn: no foe can guard. Winter: no foe attacks. | once a fight | Turn the Wheel of Seasons |  |
+| Circling Crows | Beast + Death | Uncommon bolt | Crows circle for 3 turns. At the end of each turn, the foe with the fewest hits left loses 1 hit. Each foe that falls keeps them there 1 turn longer. |  | Mosquito Swarm |  |
+| Half Light | Light + Shadow | Uncommon ward | For 4 turns it is light and dark by turns, light first. In a light turn your attack does 1 more hit. In a dark turn no attack reaches you, and yours don't reach them. | once a fight | Touch of the Moon |  |
+
 ## No longer offered on the affinity rules
 
 | Name | Why | Slice |
@@ -373,4 +410,4 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 ## Later
 
-The 94 ideas marked `later` in the map are the pool for the next batch, among them the Runesmith's runes, the Exemplar's one spark, the Commander's orders, the Summoner's shared life and the skill feats of the highest levels.
+The 203 ideas marked `later` in the map are the pool for the next batch, among them the Commander's orders, the Summoner's shared life and the skill feats of the highest levels.

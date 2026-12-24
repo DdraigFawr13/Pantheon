@@ -29,6 +29,8 @@ from pantheon.engine.own import (
     adapted_s7,
     adapted_s8,
     adapted_s9,
+    adapted_s11,
+    adapted_s12,
     beast,
     binding,
     blood,
@@ -120,6 +122,8 @@ joined.RULES.update(adapted_s6.RULES)
 joined.RULES.update(adapted_s7.RULES)
 joined.RULES.update(adapted_s8.RULES)
 joined.RULES.update(adapted_s9.RULES)
+joined.RULES.update(adapted_s11.RULES)
+joined.RULES.update(adapted_s12.RULES)
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
