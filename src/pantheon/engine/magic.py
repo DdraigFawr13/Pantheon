@@ -582,8 +582,8 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
     """
     if skill is None or skill.pool is None or skill.form is None:
         return
-    if skill.id in sim.state.guest_skills and skill.id not in sim.state.skills:
-        return  # A guest's spell teaches nothing: it leaves with the guest (D-197).
+    if skill.id in (*sim.state.guest_skills, sim.state.wish) and skill.id not in sim.state.skills:
+        return  # A guest's spell, or a wished one (D-208), teaches nothing: it does not stay (D-197).
     sim.emit(
         "skill_resolved",
         {

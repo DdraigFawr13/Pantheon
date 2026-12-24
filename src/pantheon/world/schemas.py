@@ -371,6 +371,15 @@ class GroundSkills(_Strict):
     bonus: int
 
 
+class WeatherRow(_Strict):
+    """A weather that Choose the Weather can set over a region (D-208)."""
+
+    name: str  # "Hard rain".
+    says: str  # What it does, for the player.
+    ground: str | None = None  # What a fight under the sky starts on; none: plain ground.
+    roads_closed: bool = False
+
+
 class GroundRow(_Strict):
     """What the ground does in a fight (MP2.S12, D-198). Everything but the words may be left out."""
 
@@ -1980,6 +1989,7 @@ class GameData(_Strict):
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
     own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
     grounds: dict[str, GroundRow] = Field(default_factory=dict)  # MP2.S12.
+    weathers: dict[str, WeatherRow] = Field(default_factory=dict)  # D-208.
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()

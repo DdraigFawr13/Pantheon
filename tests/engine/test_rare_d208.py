@@ -94,7 +94,7 @@ def test_d208_one_that_names_no_affinity_takes_any_at_the_gate() -> None:
 
 
 def test_d208_a_find_rolls_only_when_something_fits(monkeypatch: pytest.MonkeyPatch) -> None:
-    sim = able(stone=40)
+    sim = able(stone=10)
     before = sim.rng.state()
     rare.find(sim, "core")
     assert sim.rng.state() == before and not sim.events[len(sim.events) :]

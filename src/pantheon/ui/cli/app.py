@@ -31,6 +31,7 @@ from pantheon.engine import (
     legend_rolls,
     own,
     past,
+    rare_field,
     talents,
     titles,
     vows,
@@ -1193,6 +1194,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
             case "talent_marked" if p.get("tag"):
                 lines.append(escape(p["tag"]))
+            case "rare_marked" | "spell_tied" | "wish_made" | "world_marked" if p.get("tag"):
+                lines.append(f"[bold]{escape(p['tag'])}[/bold]")  # A rarer ability (D-208).
             case "skill_forgotten":
                 lines.append(
                     f"[bold]{escape(p['name'])}:[/bold] {escape(p['skill_name'])} is forgotten for good; "
@@ -1600,7 +1603,7 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
-    if on_you := own.chips(state, world.data):
+    if on_you := own.chips(state, world.data) + rare_field.chips(state, world.data):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:

@@ -1543,3 +1543,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** 30 skills with a rule of their own, limited by time and not by numbers: 19 Epic, one for each affinity, and 11 Legendary. An Epic needs an affinity of 25 and a Legendary 40, so both can come at Tier 1. Epics come from closed rifts, beaten elites and deeds that suit them; each Legendary has its own hunt. One Epic and one Legendary are ready at once, one more Epic at each new tier, changed at a full rest. No second Epic for each affinity before the owner has played with these.
 - **Why:** Uncommon is the rarest skill a Tier 1 character can learn, nothing above Rare exists, and all 259 Rares use the same seven kinds (D-128).
 - **Assumed:** the ask means skills found in play, beyond the Legendary Talents; ideas come from Pathfinder's spells, names and wording are ours; nothing favours a fated character (D-206).
+- **S3 as built** (`engine/rare_field.py`, `world/data/weathers.yaml`, RULES_VERSION 2026.12.121): the nine about time and ground are on. Strength in `docs/playtests/rare-field-2026-12-24.md`, held to the Talents' limit at one fight a day. **Tuned:** Gathering Storm's lightning 2 hits to 1, and Gathering Storm and Fall Upward from once a day to once every two days; at once a day both pass only if a day holds two fights, which nobody has measured. **Assumed:**
+  - In a fight each goes on top of the turn's first move.
+  - Gathering Storm: wind from its second turn, thunder's Shaken for two turns, lightning past any guard at the end of the fourth.
+  - Fall Upward costs an unguarded character 15 % of max HP; Falling Star and a bad roll of Wake the Giant (1 in 4 each turn) 30 %.
+  - Falling Star still falls if the fight ends first, and leaves a wreck on the place. The giant leaves a story thread in the region, and can also be woken outside a fight.
+  - Longest Night: "the same thing" is a foe's intent, or for the character attacking, guarding, stepping, running or none of these. A frozen character's lost turn is played at once.
+  - Stop Time: the three moves come before the turn's own, a guard raised in them holds, and a flight always works. Outside a fight they need no roll.
+  - Spell Trigger is tied right after a full rest to the first blow that hurts, a foe that had more hits and is at its last, or an event of the story, and casts as a clean success.
+  - Small Wish reaches the Common and Uncommon skills that work by themselves; the wished one waits for one free use and teaches nothing.
+  - Choose the Weather is clear, rain, frost or fog, used outside a fight. Rain closes the region's roads for the day. It does nothing indoors or in a rift.

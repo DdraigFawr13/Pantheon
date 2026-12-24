@@ -24,6 +24,7 @@ from pantheon.engine import (
     own,
     own_talents,
     rare,
+    rare_field,
     settle,
     talent_moves,
     talents,
@@ -233,6 +234,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
     stopped = foe.far or foe.foiled or has_effect(data, foe, "no_blow")  # Held, frightened, asleep.
+    stopped = stopped or rare_field.out_of_reach(state)  # D-208.
     if intent.damage_percent == 0 or stopped:
         return 0
     gap = foe.tier - state.tier
@@ -374,6 +376,8 @@ def _end_exchange(
     dropped += effects.tethered(sim, hurt) if not ended else 0
     dropped += effects.triggered(sim, [f for f in hitters if f.hits_left]) if not ended else 0
     dropped += effects.land_due(sim) if not ended else 0  # What waited for this turn (MP2.S9).
+    frozen = rare_field.seen(sim, act) if not ended else []
+    dropped += rare_field.end(sim, act, _lose) if not ended else 0  # D-208.
     if not ended and state.fight.standing:  # If the fight is won, `pay_debts` takes it, never the last HP.
         _lose(sim, effects.harm_due(sim), effects.HARM, "held harm")  # MP2.S10.
     effects.share(sim, begun)  # What the character's effects just put on a tied foe (MP2.S8).
@@ -441,7 +445,9 @@ def _end_exchange(
         own.land(sim, marks)
         talent_moves.jump(sim, leaps)
         see_ahead(sim)
+        rare_field.opening(sim, frozen)
     if result:
+        rare_field.fight_over(sim)
         effects.pay_debts(sim)
         if result in WON:
             own.won(sim)
@@ -952,7 +958,11 @@ def resolve_exchange(
         block, ended = int(done.get("block", 0)), done.get("ended")
         words.append(done["summary"])
     elif move == "item" or outcome is None:
-        words.append("The character spends the exchange on it while the foes strike.")
+        words.append(
+            "The character stands frozen while the foes strike."
+            if move == rare_field.FROZEN_MOVE
+            else "The character spends the exchange on it while the foes strike."
+        )
     else:
         block = table.block_percent[outcome.value]
         if move == "guard" and skill is not None and skill.form in ("ward", "guard", "wall"):
@@ -979,6 +989,10 @@ def resolve_exchange(
     if skill is not None and outcome in CLEAN and ended is None:
         words += ally_parts.apply(sim, skill)  # Before a Surge's early return: up at once (D-181).
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
+    if ended is None:
+        said, felled = rare_field.last_hits(sim)  # Spell Trigger (D-208).
+        words, dropped = [*words, *said], dropped + felled
+        acting = [f for f in acting if f.hits_left] if felled else acting
     words += effects.share(sim, begun)  # Before the blows: a held foe's tied one is held too (MP2.S8).
     begun = len(sim.events)
     if ended is None:
@@ -1028,9 +1042,15 @@ def resolve_exchange(
         sim.emit("extra_move_granted", done | first)
         words += own.acted(sim, move, skill, target, last=False)
         return _first_of_two(sim, words, hits, left, opened)
+    if (
+        rare_field.still(state) and ended is None
+    ):  # Stop Time: no blow comes until its moves are done (D-208).
+        rare_field.stood_still(sim, block)
+        words += own.acted(sim, move, skill, target, last=False)
+        return _first_of_two(sim, words, hits, left, opened)
     if state.fight.held_block and ended is None:
         block = min(100, block + state.fight.held_block)
-        words.append(f"The spell let go first stops {state.fight.held_block} percent of what comes.")
+        words.append(f"What was let go first stops {state.fight.held_block} percent of what comes.")
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
         name = talents.label(state, sim.rules.data)
         spent = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck}
@@ -1042,6 +1062,9 @@ def resolve_exchange(
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
     missed = ground.missed(sim, hitters) if ended is None else []  # MP2.S12.
     words += [ground.missed_words(sim.rules.data, state.fight, f) for f in missed]
+    blown = rare_field.missed(sim, [f for f in hitters if f not in missed]) if ended is None else []  # D-208.
+    words += [f"{f.name} is blown aside and misses." for f in blown]
+    missed = [*missed, *blown]
     acting = [f for f in acting if f not in missed]
     hitters = [f for f in hitters if f not in missed]
     turned = max(hitters, key=lambda f: _blow_percent(sim, f), default=None)
@@ -1090,6 +1113,8 @@ def resolve_exchange(
     blows = {f.id: reaches[f.id] * (shares.get(f.id, 0) if f in drawn else 100) for f in [*acting, *drawn]}
     percent, late = legend_fights.delay(sim, percent, blows, ended is not None)
     words += late
+    percent, warded = rare_field.ward(sim, percent, hitters)  # Spell Trigger (D-208).
+    words += warded
     stands, sustained = state.fight.stands_used, state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     shell, before = state.fight.shell, len(sim.events)
@@ -1114,11 +1139,13 @@ def resolve_exchange(
             words.append(_lend_element(sim, [f for f in acting if f not in drawn], damage) or "")
     elif soaked or held:
         words.append("None of it reaches the character.")
-    elif not (forgot or late):
+    elif not (warded or forgot or late):
         words.append("No blow lands on the character." if drawn or stopped or gone else "No blow lands.")
     if act == "turn" and outcome in CLEAN and turned is not None and turned.hits_left:
         words.append(talent_moves.turn_blow(sim, turned))
         dropped += 0 if turned.hits_left else 1
+    said, felled = rare_field.struck_back(sim, damage, hitters)
+    words, dropped = [*words, *said], dropped + felled
     momentum = next_momentum(
         state, sim.rules.data, move == "attack", outcome is not None and outcome not in _LANDED
     )
@@ -1168,6 +1195,7 @@ def resolve_exchange(
     helped = companion.told(sim.events[before:], hp)
     words += helped.words
     words += [f"{p['tag']}." for t, p in sim.events[before:] if t in GATHERED and p.get("tag")]
+    words += rare_field.told(sim.events[before:])
     hp += helped.healed
     words += [
         f"{p['name']} is {p['condition']}."
@@ -1222,7 +1250,7 @@ def _first_of_two(sim: Simulation, words: list[str], hits: int, left: int, opene
     """A Surge's first move is done: the exchange's blows wait for the second move (D-102)."""
     state = sim.state
     own.between(sim, opened)
-    words.append("The character takes a second move before the foes strike.")
+    words.append(rare_field.next_move(sim) or "The character takes a second move before the foes strike.")
     return {
         "hits": hits,
         "foe_hits_left": left,

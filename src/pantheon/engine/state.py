@@ -633,7 +633,9 @@ class Fight(BaseModel):
     @property
     def reachable(self) -> list[Foe]:
         """The standing foes something can be done to: not one that is out of the world (MP2.S9) or far
-        off (MP3)."""
+        off (MP3), and none while up is down (D-208)."""
+        if self.rare.get("fall_upward"):
+            return []
         return [f for f in self.standing if not f.away and not f.far]
 
 
@@ -747,6 +749,26 @@ class Lasting(BaseModel):
     skill: str
     target: str
     day: int
+
+
+class TiedSpell(BaseModel):
+    """A skill a Spell Trigger holds until its event comes (D-208, `engine/rare_field.py`)."""
+
+    skill: str
+    event: str  # hurt, last_hit or story.
+    words: str  # The event as the player reads it.
+
+
+class WorldMark(BaseModel):
+    """What a rarer ability left on the world (D-208, `engine/rare_field.py`)."""
+
+    kind: str  # weather, wreck or giant.
+    region: str
+    place: str = ""  # A wreck's place.
+    words: str
+    row: str = ""  # A weather's row in `weathers.yaml`.
+    day: int
+    until: int | None = None  # The day it is over; None for good.
 
 
 LASTING_PURPOSES = ("speak", "scout", "endure", "pass")  # The purposes that leave one.
@@ -945,6 +967,9 @@ class GameState(BaseModel):
     friend: str | None = None  # The spared foe who joins the next fight (D-207).
     kept_roll: int = 0  # The good roll a `saved_luck` Talent has put away; 0 for none (D-207).
     kept_called: bool = False  # The player has called for it: it decides the next check.
+    tied_spell: TiedSpell | None = None  # What a Spell Trigger holds (D-208).
+    wish: str | None = None  # The skill a Small Wish lends, until it is used once (D-208).
+    world_marks: list[WorldMark] = Field(default_factory=list)  # Chosen weather, wrecks and giants (D-208).
     lesson_offer: list[str] = Field(default_factory=list)  # A `hurt_lesson`'s skills, one to learn (D-207).
     grudges: list[Grudge] = Field(default_factory=list)  # Open ones, two at most (MF.S7).
     grudges_made: int = 0
@@ -958,9 +983,10 @@ class GameState(BaseModel):
 
     @property
     def usable_skills(self) -> dict[str, int]:
-        """Every skill the character can use now, with its rank: their own and a guest's (D-197). What they
-        own, train, trade or lose is `skills`."""
-        return {**self.skills, **{s: 1 for s in self.guest_skills if s not in self.skills}}
+        """Every skill the character can use now, with its rank: their own, a guest's (D-197) and a wished one
+        (D-208). What they own, train, trade or lose is `skills`."""
+        lent = [*self.guest_skills, *([self.wish] if self.wish else [])]
+        return {**self.skills, **{s: 1 for s in lent if s not in self.skills}}
 
     @property
     def purse_cp(self) -> int:
@@ -1227,6 +1253,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             marks = state.fight.talent_marks | payload["set"]
             state.fight.talent_marks = {k: n for k, n in marks.items() if n}
+        case "spell_tied":
+            state.tied_spell = TiedSpell(**payload["tied"]) if payload["tied"] else None
+        case "wish_made":
+            state.wish = payload["skill"]
+        case "world_marked":
+            mark = WorldMark(**payload["mark"])
+            old_marks = [m for m in state.world_marks if m.until is None or state.day < m.until]
+            if mark.kind == "weather":
+                old_marks = [m for m in old_marks if (m.kind, m.region) != ("weather", mark.region)]
+            state.world_marks = [*old_marks, mark]
         case "skill_forgotten":  # A Skill for a Life (D-207).
             assert state.fight is not None
             state.fight.talent_uses += 1
@@ -2060,6 +2096,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             marks = state.fight.rare | payload["set"]
             state.fight.rare = {k: n for k, n in marks.items() if n}
+            state.fight.held_block = payload.get("block", state.fight.held_block)
         case "own_swap_opened":
             state.own_swap = True
         case "own_kept":
