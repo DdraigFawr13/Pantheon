@@ -28,16 +28,22 @@ HELD = "held"
 INSIGHT_CAST = 5  # Check bonus per insight level for a skill with no fight effect (S5).
 
 
+def size_rarity(state: GameState, data: GameData, skill_id: str) -> str:
+    """The rarity whose row of `sizes.yaml` a skill reads."""
+    skill = skill_data(state, data, skill_id)
+    assert skill is not None
+    return sized_rarity(state, data, skill, state.skill_rarity.get(skill.id, skill.rarity))
+
+
 def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
     """A skill's size row: its rarity's row in `sizes.yaml` (one row up for a `size_up` branch's form, S7),
     plus `tier_step` per tier above 1, capped.
 
     `rarity` names the row used, for `form_applied`'s `size`.
     """
-    skill = skill_data(state, data, skill_id)
-    assert skill is not None and data.sizes is not None
-    rarity = sized_rarity(state, data, skill, state.skill_rarity.get(skill.id, skill.rarity))
-    row = data.sizes.rows[rarity].model_dump()  # type: ignore[index]
+    rarity = size_rarity(state, data, skill_id)
+    assert data.sizes is not None
+    row = dict(data.sizes.rows[rarity])  # type: ignore[index]
     step = data.sizes.tier_step * max(0, state.tier - 1)
     for key in _STEPPED:
         row[key] = min(row[key] + step, _CAPS.get(key, row[key] + step))

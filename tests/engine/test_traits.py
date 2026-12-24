@@ -1,7 +1,6 @@
 """Class traits that run in fights (D-045): each bonus shows in the odds and is the one the roll uses."""
 
 from dataclasses import replace
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,10 +19,9 @@ from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.engine.traits import needs_attunement, skill_cost, trait_of
-from pantheon.world.loader import load_world
 from pantheon.world.schemas import Evolution, Skill
+from tests.conftest import WORLD
 
-WORLD = load_world(Path(__file__).resolve().parents[2] / "world")
 assert WORLD.data is not None
 DATA = WORLD.data
 STORM_BOLT = Skill(

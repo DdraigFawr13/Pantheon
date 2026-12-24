@@ -400,7 +400,7 @@ def test_d192_a_deleted_name_stays_taken_and_its_characters_leave_with_it(setup)
     assert (a.path / "data" / "past.json").read_text().split() == ["ashes.sql=sarina"]  # D-179.
 
 
-def test_d204_a_run_keeps_its_capitals_wherever_its_name_is_used(setup) -> None:  # type: ignore[no-untyped-def]
+def test_d205_a_run_keeps_its_capitals_wherever_its_name_is_used(setup) -> None:  # type: ignore[no-untyped-def]
     import json
 
     clone, remote_file = setup
@@ -417,7 +417,7 @@ def test_d204_a_run_keeps_its_capitals_wherever_its_name_is_used(setup) -> None:
     assert json.loads(runs.read_text())["current"] == "Ashen-Crown"
 
 
-def test_d204_names_that_differ_only_in_capitals_are_one_run(setup) -> None:  # type: ignore[no-untyped-def]
+def test_d205_names_that_differ_only_in_capitals_are_one_run(setup) -> None:  # type: ignore[no-untyped-def]
     clone, remote_file = setup
     a = two_runs(clone)  # `ashes` is loaded and `main` is not.
     assert a.run("push", "--run", "ASHES").returncode == 0
@@ -435,7 +435,7 @@ def test_d204_names_that_differ_only_in_capitals_are_one_run(setup) -> None:  # 
         assert remote_file(f"runs/{spelling}.sql") is None and remote_file(f"deleted/{spelling}.sql") is None
 
 
-def test_d204_two_new_games_named_alike_at_once_keep_the_first(setup) -> None:  # type: ignore[no-untyped-def]
+def test_d205_two_new_games_named_alike_at_once_keep_the_first(setup) -> None:  # type: ignore[no-untyped-def]
     clone, remote_file = setup
     a, b = clone("a"), clone("b")
     for one, name in ((a, "Ember"), (b, "ember")):
@@ -448,6 +448,6 @@ def test_d204_two_new_games_named_alike_at_once_keep_the_first(setup) -> None:  
     assert b.local() == "ember"
 
 
-def test_d204_the_page_the_script_and_the_guard_take_the_same_names() -> None:
+def test_d205_the_page_the_script_and_the_guard_take_the_same_names() -> None:
     for path in ("docs/play/pantheon-table.html", "scripts/saves.sh", ".claude/hooks/play-guard.mjs"):
         assert "^[A-Za-z0-9][A-Za-z0-9-]{0,31}$" in (ROOT / path).read_text(encoding="utf-8"), path

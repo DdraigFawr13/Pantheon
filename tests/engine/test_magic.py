@@ -6,7 +6,6 @@ starter batch's numbers. Each check's outcome is forced, so the rule is tested, 
 
 import math
 from dataclasses import replace
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,10 +18,9 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
-from pantheon.world.loader import load_world
 from pantheon.world.schemas import Skill
+from tests.conftest import WORLD
 
-WORLD = load_world(Path(__file__).resolve().parents[2] / "world")
 assert WORLD.data is not None
 DATA = WORLD.data
 

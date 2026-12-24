@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import pickle
 from collections.abc import Iterable
 from string import capwords
 from typing import Any, Literal
@@ -19,6 +20,14 @@ HP_PER_VIGOR = 2
 CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silver, gold, large gold (D-150).
 
 type EventRecord = tuple[str, dict[str, Any]]
+
+
+def own_copy[M: BaseModel](model: M) -> M:
+    """A copy that shares nothing with `model`, as `model_copy(deep=True)` makes, in less than half the time:
+    every turn and every simulated fight starts from one (D-204)."""
+    copied: M = pickle.loads(pickle.dumps(model, pickle.HIGHEST_PROTOCOL))
+    return copied
+
 
 WON = ("victory", "settled")  # Fight results that count as won: a settled one had foes give in (D-189).
 
@@ -1993,7 +2002,7 @@ def _hold_values(state: GameState, payload: dict[str, Any]) -> None:
 
 
 def replay(events: Iterable[EventRecord], start: GameState | None = None) -> GameState:
-    state = start.model_copy(deep=True) if start else GameState()
+    state = own_copy(start) if start else GameState()
     for type_, payload in events:
         apply_event(state, type_, payload)
     return state

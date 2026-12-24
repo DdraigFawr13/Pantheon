@@ -15,10 +15,9 @@ from pantheon.storage.db import Database
 from pantheon.ui.cli import app as app_module
 from pantheon.ui.cli.app import _pick, inspect_option, main
 from pantheon.ui.cli.session import Pending, Session, SessionError, import_db
-from pantheon.world.loader import load_world
+from tests.conftest import WORLD
 from tests.test_session import Game
 
-WORLD = load_world(Path(__file__).resolve().parents[1] / "world")
 CREATE = ("create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan")
 
 

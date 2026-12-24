@@ -8,7 +8,10 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
 
 
 def _sim():  # type: ignore[no-untyped-def]

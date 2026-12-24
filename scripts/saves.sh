@@ -15,7 +15,7 @@
 # "deleted": [every deleted run]}, which the table thread sends to the one Table page as doc game/runs (M5.S1, D-151). `runs` and `screen` are that page's
 # own doc names, so no run may take them.
 #
-# A run keeps its name as typed, capitals and all (D-204). Two names that differ only in capitals are the same
+# A run keeps its name as typed, capitals and all (D-205). Two names that differ only in capitals are the same
 # run, because Windows and Mac see their files as one: every step finds the run by either spelling, and a new
 # game cannot take a name that is already there in other capitals, deleted runs included.
 #

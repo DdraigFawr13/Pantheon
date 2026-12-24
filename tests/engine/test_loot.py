@@ -13,10 +13,10 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Foe, GameState, replay, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, equip_item, resolve_offer, unequip_item, use_item
-from pantheon.world.loader import CanonError, load_data, load_world
+from pantheon.world.loader import CanonError, load_data
+from tests.conftest import WORLD
 
 WORLD_DIR = Path(__file__).resolve().parents[2] / "world"
-WORLD = load_world(WORLD_DIR)
 assert WORLD.data is not None
 DATA = WORLD.data
 RULES = Rules(DATA, {k: f.set_by for k, f in WORLD.flags.items()})
