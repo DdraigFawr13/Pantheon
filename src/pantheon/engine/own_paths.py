@@ -96,6 +96,13 @@ def has_rule(data: GameData, skill: Skill) -> bool:
     return skill.id in _ruled_among(data.skills_on(True), data.effects, data.own_things)
 
 
+def no_hit(data: GameData, skill: Skill | None) -> bool:
+    """Whether an attack skill does no hit of its own, on its foe or a second one, and all it does is its rule
+    (MF7: `no_hit: 1` on its `own` effect)."""
+    found = [data.effect_of(i) for i in skill.effects] if skill is not None else []
+    return any(e is not None and e.kind == "own" and e.params.get("no_hit") for e in found)
+
+
 def ruled(state: GameState, data: GameData) -> list[Skill]:
     """The skills with a rule of their own that the character can use now, in the order of the data."""
     rows = _ruled_among(data.skills_on(True), data.effects, data.own_things)

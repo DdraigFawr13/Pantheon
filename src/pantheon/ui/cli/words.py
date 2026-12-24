@@ -17,6 +17,7 @@ from pantheon.engine import (
     legend_fights,
     lessons,
     own,
+    own_paths,
     rare_foes,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
@@ -113,12 +114,15 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         f"{lead}a success takes {_hits(clean)} and stops its blow; "
         f"a Triumph takes {_hits(top)}, any spare carrying to the next foe."
     )
+    bare = own_paths.no_hit(data, skill)
+    if bare:
+        text = "a success stops its blow and does no hit of its own."
     if skill is not None and form in ("bolt", "strike"):
         named = [data.condition_of(c) for c in hit_conditions(state, data, skill)]
         conds = [f"{c.name} for {_exchanges(hit_length(data, c.id))}" for c in named if c is not None]
         if conds:
             text += f" A clean hit leaves it {' and '.join(conds)}."
-        if form == "bolt" and sized.get("extra_targets"):
+        if form == "bolt" and sized.get("extra_targets") and not bare:
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
     shed, given, spends = would_spend(state, data, foe, skill) if foe is not None else (None, None, [])
@@ -286,7 +290,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         conds = [c.name for c in named if c is not None]
         if conds:
             does += f"; a clean hit leaves the foe {' and '.join(conds)}"
-        if skill.form == "bolt" and size["extra_targets"]:
+        if skill.form == "bolt" and size["extra_targets"] and not own_paths.no_hit(data, skill):
             does += f" and reaches {size['extra_targets']} more foe"
     does += _signatures(state, data, skill).rstrip(".").replace(" Signature:", "; signature:")
     uses = [
