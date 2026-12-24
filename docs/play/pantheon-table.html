@@ -89,6 +89,8 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .due.rolled > button { align-self: flex-start; min-height: 44px; }
 .due.locked .rolls { position: static; }
 .due.rolled h3 { font: 700 1.05rem var(--display); letter-spacing: .03em; margin: 8px 0 0; }
+.rmix, .mixname { font: 700 1.3rem/1.25 var(--display); color: var(--brass); overflow-wrap: anywhere; }
+.mixname { font-size: 1.1rem; }
 .rrow { border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 3px; }
 .rtop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
 .rname { font: 700 1.05rem var(--display); }
@@ -795,6 +797,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       return row;
     });
     return [
+      ...(r.mix ? [el("div", "rmix", r.mix), el("div", "rsub", "The name for your mix of affinities. It is only a name: it changes no rule.")] : []),
       ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
       ...(r.grows ? [el("div", "rtext rgrows", r.grows)] : []),
       el("h3", null, "Stats"), el("div", "rsub", r.stats_note), ...stats,
@@ -1505,6 +1508,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function renderCharacter(s) {
     const box = $("tab-character"); box.replaceChildren();
     const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}${s.fated ? " · Fated" : ""}`);
+    if (s.mix) who.querySelector("h3").after(el("div", "mixname", s.mix));
     who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
       ...(s.trait ? [["Trait", s.trait + (s.attunement ? ` (${s.attunement})` : "")]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
