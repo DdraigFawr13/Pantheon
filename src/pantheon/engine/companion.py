@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import effects, grudges, own_story, past, trust, written
+from pantheon.engine import effects, grudges, own_story, past, talents, trust, written
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
@@ -339,7 +339,7 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     a `take` part, then a `shield` part. Before all of them, a `hold` that takes their harm (MP2.S10) lets no
     blow through to them. A blow that lands on the character whole is not in the list; a share
     of one is read from the events by `shared`."""
-    from pantheon.engine import combat, rare_story  # Here: they import us.
+    from pantheon.engine import adapted_talents, combat, rare_story  # Here: they import us.
 
     state = sim.state
     fight, drawn, words = state.fight, [], []
@@ -350,6 +350,8 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     chance = _act_of(sim.rules.data, ally.style, ally.act).draw
     guarded, held = ally.guarded, effects.holding(fight, companion=True) is not None
     for foe in hitters if chance else ():
+        if adapted_talents.goaded(state, foe):  # Cutting Words (D-216): it goes for the character alone.
+            continue
         if not ally.hits_left or sim.rng.roll("companion", 100) > chance:
             continue
         kin = ally.hits_left <= 1 and rare_story.takes_for_kin(
@@ -433,7 +435,8 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     ally = fight.ally
     rule = _act_of(sim.rules.data, ally.style, ally.act)
     if rule.heal and state.mendable and not state.downed:
-        amount = min(state.mendable, math.ceil(state.max_hp * rule.heal / 100))
+        size = talents.third_less(state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100))
+        amount = min(state.mendable, size)
         sim.emit(
             "effect_applied",
             {

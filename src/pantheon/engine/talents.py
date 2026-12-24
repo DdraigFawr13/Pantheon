@@ -161,6 +161,14 @@ def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] |
     return (label(state, data), int(p["bonus"])) if work in p["works"] else None
 
 
+def third_less(state: GameState, data: GameData, amount: int) -> int:
+    """`distrust_magic` (D-216): what a blow by magic or a healing skill comes to, a third off in favour of
+    the larger; anything else as it is."""
+    if kind(state, data) != "distrust_magic":
+        return amount
+    return amount - amount // int(params(state, data)["part"])
+
+
 def label(state: GameState, data: GameData) -> str:
     """The Talent as a bonus is labelled: the player's name for it, else its own."""
     chosen = talent(state, data)
@@ -621,7 +629,73 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "A beast bonds with you from the start, whatever your affinities. It guards you. It takes "
                 "the companion's place."
             )
+        case "half_right":
+            return (
+                "When you fail a roll to know or find out something, you still learn two things: one is true "
+                "and one is false. You are not told which."
+            )
+        case "win_room":
+            return (
+                f"{talent_limits.often(p)}, when you persuade one person, everyone else in the room who was "
+                "listening takes it the same way."
+            )
+        case "knows_someone":
+            return (
+                f"{talent_limits.often(p)}, in any town, you know someone. Say who they are and how you met: "
+                "they can get you one meeting, one piece of news or one hiding place."
+            )
+        case "battle_medic":
+            return (
+                f"{_often(p)}, heal yourself or your companion for {p['percent']} % of full HP as your move, "
+                "with no roll and no mana."
+            )
+        case "cutting_words":
+            return (
+                f"{_often(p)}, on top of your move, insult a foe that understands you. On the next turn it "
+                "can't guard, and it attacks you and nobody else."
+            )
+        case "second_target":
+            return (
+                f"{_often(p)}, when an attack skill fails on its foe, it does 1 hit to another foe instead."
+            )
+        case "push_luck":
+            return (
+                f"Use a skill you would have to wait for. 1 time in {p['one_in']} it burns out: you can't "
+                "use it again until a full rest."
+            )
+        case "know_outcome":
+            return (
+                f"{_often(p)}, before you choose your move, see what your next roll will be. Then choose "
+                "what to use it on."
+            )
+        case "make_weakness":
+            return (
+                f"{_often(p)}, on top of your move, name one of your affinities and a foe. For this fight "
+                "the foe is weak to it."
+            )
+        case "distrust_magic":
+            return (
+                "Attacks made with an affinity do a third less damage to you. Healing skills heal you a "
+                "third less, your own too."
+            )
+        case "useful_curse":
+            return (
+                "Choose one flaw for good, and get what comes with it. Limp: running away is harder by "
+                f"{p['flee']} in 100, and the ground can never knock you over or hold you. Pale eyes: you "
+                "can't read in daylight, and nothing hides from you in the dark. Loud blood: you can't "
+                "sneak, and every fight starts with your foes frightened for a turn."
+            )
+        case "small_companion":
+            return (
+                "A small animal goes with you. It carries one message or looks at one place a day, and it "
+                "holds one of your Common skills: it can use that skill once a fight on top of your move."
+            )
     return ""
+
+
+def _often(p: dict[str, Any]) -> str:
+    n = int(p["uses"])
+    return {1: "Once a fight", 2: "Twice a fight"}.get(n, f"{n} times a fight")
 
 
 def _or(p: dict[str, Any]) -> str:
@@ -778,7 +852,17 @@ def next_facet(state: GameState, data: GameData) -> str | None:
 
 
 # Kinds called on with a move, and their act (MP3.S13, D-207).
-CALLED = {"join_again": "again", "own_heal": "heal", "all_or_nothing": "all", "two_at_once": "two"}
+CALLED = {
+    "join_again": "again",
+    "own_heal": "heal",
+    "all_or_nothing": "all",
+    "two_at_once": "two",
+    "battle_medic": "medic",  # These five: `engine/adapted_talents.py` (D-216).
+    "cutting_words": "insult",
+    "push_luck": "push",
+    "make_weakness": "weaken",
+    "small_companion": "pet",
+}
 
 
 def act_of(state: GameState, data: GameData) -> str | None:
@@ -795,7 +879,7 @@ def uses_left(state: GameState, data: GameData) -> int:
         return 0
     if kind(state, data) == "held_spell":
         return int(state.held_spell is not None)
-    if kind(state, data) in ("own_heal", "all_or_nothing"):
+    if kind(state, data) in ("own_heal", "all_or_nothing", "push_luck"):
         return 1  # On any attack it can ride.
     return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
 
@@ -819,7 +903,10 @@ def _now(state: GameState, data: GameData) -> str:
         return f" Kept for the next fight: {kept}."
     if state.own_early and kind(state, data) == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
-    from pantheon.engine import legend_fights  # It imports this module.
+    from pantheon.engine import adapted_talents, legend_fights  # They import this module.
+
+    if noted := adapted_talents.now(state, data):
+        return noted
 
     if said := legend_fights.now(state, data):
         return said

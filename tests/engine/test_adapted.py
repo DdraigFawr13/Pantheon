@@ -101,7 +101,9 @@ def test_a_closed_skill_is_offered_nowhere_on_the_affinity_rules() -> None:
 def test_a_closed_talent_is_drawn_no_more_on_the_affinity_rules() -> None:
     sim, classed = awake(), character("spark_bolt")
     gone = talent_draw.eligible(sim.state, DATA)[0].id
-    data = DATA.model_copy(update={"adapted": Adapted(closed_talents={gone: "a copy"})})
+    data = DATA.model_copy(
+        update={"adapted": Adapted(closed_talents={**DATA.adapted.closed_talents, gone: "a copy"})}
+    )
     kept = {t.id for t in talent_draw.eligible(sim.state, data)}
     assert kept == {t.id for t in talent_draw.eligible(sim.state, DATA)} - {gone}
     assert talent_draw.eligible(classed.state, data) == talent_draw.eligible(classed.state, DATA)

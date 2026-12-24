@@ -1,0 +1,25 @@
+# MF7.S5 (D-216; docs/specs/pathfinder.md): the new Talents and the old ones they replace. How a file here works: that spec, "Adding one". Their rules: `engine/adapted_talents.py`.
+slice: s5
+
+talents:
+  - {id: half_right, name: Half Right, rarity: uncommon, kind: half_right, params: {}}
+  - {id: win_the_room, name: Win the Room, rarity: uncommon, kind: win_room, params: {every_days: 1}}
+  - {id: knows_someone, name: Knows Someone, rarity: rare, kind: knows_someone, params: {every_days: 7}}
+  - {id: battle_medic, name: Battle Medic, rarity: uncommon, kind: battle_medic, params: {uses: 1, percent: 12}}
+  - {id: cutting_words, name: Cutting Words, rarity: uncommon, kind: cutting_words, params: {uses: 1}}
+  - {id: second_target, name: Second Target, rarity: uncommon, kind: second_target, params: {uses: 1}}
+  - {id: push_your_luck, name: Push Your Luck, rarity: uncommon, kind: push_luck, params: {one_in: 4}}
+  - {id: know_the_outcome, name: Know the Outcome, rarity: rare, kind: know_outcome, params: {uses: 1}}
+  - {id: make_a_weakness, name: Make a Weakness, rarity: rare, kind: make_weakness, params: {uses: 1}}
+  - {id: distrust_magic, name: Distrust Magic, rarity: rare, kind: distrust_magic, params: {part: 3}}
+  - {id: a_useful_curse, name: A Useful Curse, rarity: rare, kind: useful_curse, params: {flee: 20, turns: 1}}
+  - {id: small_companion, name: Small Companion, rarity: uncommon, kind: small_companion, params: {uses: 1, every_days: 1}}
+
+swaps:  # Who holds an old one keeps it. Switched off, the old one is offered again and the new one is not.
+  - {old: hard_breath, new: know_the_outcome, why: "the same rule as Iron Breath"}
+  - {old: borrowed_skin, new: make_a_weakness, why: "the same rule as Thief of Weather"}
+  - {old: blood_price, new: distrust_magic, why: "the same rule as Thief of Weather"}
+  - {old: unbowed, new: a_useful_curse, why: "the same rule as Stubborn Heart"}
+  - {old: spite, new: small_companion, why: "the same rule as Stubborn Heart"}
+  - {old: ready_hands, why: "the same rule as Opening Spark"}  # Ready Hands
+  - {old: lasting_mark, why: "the same rule as Long Hold"}  # Lasting Mark

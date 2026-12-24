@@ -11,7 +11,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import effects, legend_fights, own, talents
+from pantheon.engine import adapted_talents, effects, legend_fights, own, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
 from pantheon.engine.state import Foe, GameState
@@ -39,8 +39,14 @@ RIDES: dict[str, tuple[str, ...]] = {
     "heal": ("attack",),
     "all": ("attack",),
     "two": ("attack",),
+    "insult": ("attack", "guard", "cast", "study"),  # The last five: `adapted_talents.py` (D-216).
+    "weaken": ("attack", "guard", "cast", "study"),
+    "push": ("attack", "guard", "cast", "flee"),
+    "pet": ("attack", "guard", "cast"),
+    "medic": (adapted_talents.MOVE,),
 }
-AIMED = ("change", "cow")  # These name a foe of their own in `talent_target`.
+ON_TOP = ("release", "pet")  # The skill goes off with no cost and no roll, and the turn's own move follows.
+AIMED = ("change", "cow", "insult", "weaken")  # These name a foe of their own in `talent_target`.
 NO_ROLL = {
     "clean": Outcome.SUCCESS,
     "open": Outcome.TRIUMPH,  # At a success's one hit it cost more wins than it gave (balance report).
@@ -48,6 +54,7 @@ NO_ROLL = {
     "settle": Outcome.SUCCESS,
     "flee": Outcome.TRIUMPH,
     "release": Outcome.SUCCESS,
+    "pet": Outcome.SUCCESS,
 }
 _BONUS_MOVES = {
     "foresight": ("guard",),
@@ -63,7 +70,7 @@ def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None
     act = talents.act_of(state, data)
     counts = (
         (
-            act not in (None, "release", "again")
+            act not in (None, "release", "again", *adapted_talents.CALLS)
             and act is not None
             and move in RIDES[act]
             and (act not in AIMED or move == "settle")
@@ -94,6 +101,8 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
     if not args.talent:
         if args.talent_target is not None:
             raise Rejected("talent_target goes with talent: true")
+        if args.move == adapted_talents.MOVE:
+            raise Rejected("move talent needs talent: true")
         return
     act = talents.act_of(state, data)
     if act is None or state.fight is None:
@@ -113,6 +122,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
         if args.weave:
             raise Rejected(f"{name} takes no weave")
         return
+    adapted_talents.check_call(state, data, args, act, skill)
     if act == "again":
         if skill is None or skill.joins is None:
             raise Rejected(f"{name} uses a joined skill")
@@ -168,7 +178,7 @@ def turned(state: GameState, data: GameData, args: FightMove, skill: Skill | Non
     everyday spell as a Bind. A held attack let go is a plain hit that leaves no mark (balance report, MT.S3).
     Its own signatures belong to its own form, so `own_effect` runs them apart."""
     act = talents.act_of(state, data)
-    if args.talent and act == "release" and skill is not None and skill.form in HITS:
+    if args.talent and act in ON_TOP and skill is not None and skill.form in HITS:
         return skill.model_copy(update={"effects": (), "affinity": None})
     if not args.talent or skill is None or act not in ("swap", "trick"):
         return skill
@@ -181,21 +191,23 @@ def call(sim: Simulation, args: FightMove) -> str:
     line."""
     state, data = sim.state, sim.rules.data
     act = talents.act_of(state, data)
-    if not args.talent or act is None or act == "turn" or state.fight is None:
+    if not args.talent or act is None or act in ("turn", "medic") or state.fight is None:
         return ""
     name = talents.label(state, data)
     found: dict[str, Any] = {"talent": state.talent, "name": name, "act": act}
     said = f"{name}."
+    foe: Foe | None = None
     if act in AIMED:
         foe = next(f for f in state.fight.standing if f.id == aimed_at(args))
         found |= {"foe": foe.id, "foe_name": foe.name}
+    if act in ("change", "cow") and foe is not None:
         found["intent"] = _other_intent(sim, foe) if act == "change" else _guard_intent(data)
         label = next(i.label for i in data.combat.intents if i.id == found["intent"])
         said = (
             f"{name}: {foe.name} {'changes its mind' if act == 'change' else 'thinks better of it'}: {label}."
         )
     sim.emit("talent_used", found)
-    return said
+    return adapted_talents.called(sim, act, args, foe, name) if act in adapted_talents.CALLS else said
 
 
 def _guard_intent(data: GameData) -> str:

@@ -28,6 +28,7 @@ from rich.text import Text
 from pantheon import memory
 from pantheon.config import Config, load_config
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     beasts,
@@ -234,6 +235,7 @@ SCREEN_STEPS = frozenset(
         "early",
         "forget",
         "swear-off",
+        "talent",
         "finish",
         "commit",
         "abandon",
@@ -1415,6 +1417,11 @@ class Session:
     def swear_off(self, what: str) -> None:
         """Swear It Off: give one thing up, or `break` it (D-207). It takes no turn; not once dice rolled."""
         self.early(lambda sim: swear_off(sim, what))
+
+    def talent(self, what: str) -> None:
+        """A Talent that asks the player: look at the next roll, choose a flaw, or give an animal a skill
+        (D-216). It takes no turn; not once dice rolled."""
+        self.early(lambda sim: adapted_talents.command(sim, what))
 
     def way(self) -> None:
         """Always Another Way: get past what the failed check was for, before any prose (D-207)."""
@@ -2843,6 +2850,8 @@ def add_parser(sub: Any) -> None:
     forget.add_argument("skill")
     off = steps.add_parser("swear-off", help="Swear It Off: guard, mend, flee, an affinity, or break (D-207)")
     off.add_argument("what")
+    own = steps.add_parser("talent", help="look (Know the Outcome), limp|pale|loud, or a skill (D-216)")
+    own.add_argument("what")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
     )
@@ -3009,6 +3018,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.early()
         case "forget":
             session.forget(args.skill)
+        case "talent":
+            session.talent(args.what)
         case "swear-off":
             session.swear_off(args.what)
         case "way":

@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import affinity, own_paths, talents
+from pantheon.engine import affinity, limits, own_paths, talents
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
@@ -26,6 +26,7 @@ def after_rest(sim: Simulation) -> None:
     """A full rest is over: another guest comes, and a spell can be held again."""
     state, data = sim.state, sim.rules.data
     kind = talents.kind(state, data)
+    limits.after_rest(sim)
     if kind == "held_spell" and state.spells_held:
         sim.emit("hold_ready", {})
     if kind == "morning_gift":

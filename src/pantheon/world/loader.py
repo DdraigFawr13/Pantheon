@@ -21,6 +21,7 @@ from pantheon.world.hunts import HuntError, load_hunts
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import (
+    UNGROWN,
     ACTS,
     ANY_PURPOSE,
     EFFECT_WHEN,
@@ -937,7 +938,8 @@ def _talent_problems(data: GameData, affinities: set[str], classes: set[str]) ->
             problems.append(f"talent {talent.id}: no wild rows")
         if talent.kind == "another_way" and not data.talents.ways:
             problems.append(f"talent {talent.id}: no ways")
-        if talent.kind not in data.talents.growth and talent.rarity != "legendary":  # Theirs waits (D-207).
+        waits = talent.rarity == "legendary" or talent.kind in UNGROWN  # Theirs comes later (D-207, D-216).
+        if talent.kind not in data.talents.growth and not waits:
             problems.append(f"talent {talent.id}: no growth for {talent.kind}")
     for row in data.talents.wild:
         if (row.does == "condition") != (row.condition is not None and data.condition_of(row.condition) is not None):

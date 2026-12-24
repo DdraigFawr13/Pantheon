@@ -148,6 +148,16 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             if p["act"] == "trick":
                 return some(("shape",))
             return p["act"] != "swap" or some((*_HITS, *_GUARDS))
+        case "second_target":
+            return any(s.form in _HITS for s in skills)
+        case "push_luck":  # Something it would have to wait for.
+            return any(s.cooldown and in_fights(data, s) for s in skills)
+        case "make_weakness":
+            return any(s.form in _HITS and s.affinity for s in skills)
+        case "small_companion":
+            from pantheon.engine import adapted_talents  # Here: it reads rules that read the Talents.
+
+            return bool(adapted_talents.animal_skills(data, skills))
         case "jump":
             return any(_leaves(data, s, str(p["condition"])) for s in skills)
         case "shade":

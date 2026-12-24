@@ -627,6 +627,18 @@ TalentKind = Literal[
     "master_day",
     "hurt_lesson",
     "take_back",
+    "half_right",
+    "win_room",
+    "knows_someone",
+    "battle_medic",
+    "cutting_words",
+    "second_target",
+    "push_luck",
+    "know_outcome",
+    "make_weakness",
+    "distrust_magic",
+    "useful_curse",
+    "small_companion",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -701,13 +713,30 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "master_day": frozenset({"every_days"}),
     "hurt_lesson": frozenset({"every_days"}),
     "take_back": frozenset({"every_days"}),
+    # MF7.S5 (docs/specs/pathfinder.md, D-216; `engine/adapted_talents.py`). They don't grow yet.
+    "half_right": frozenset(),
+    "win_room": frozenset({"every_days"}),
+    "knows_someone": frozenset({"every_days"}),
+    "battle_medic": frozenset({"uses", "percent"}),
+    "cutting_words": frozenset({"uses"}),
+    "second_target": frozenset({"uses"}),
+    "push_luck": frozenset({"one_in"}),
+    "know_outcome": frozenset({"uses"}),
+    "make_weakness": frozenset({"uses"}),
+    "distrust_magic": frozenset({"part"}),  # One part of so many comes off blows and healing.
+    "useful_curse": frozenset({"flee", "turns"}),
+    "small_companion": frozenset({"uses", "every_days"}),
 }
+# The kinds that may have no growth yet, besides every Legendary's (D-207, D-216).
+UNGROWN = frozenset(
+    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion"}
+)
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth", "another_way", "master_day"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth", "another_way", "master_day", "half_right", "win_room", "knows_someone"}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")

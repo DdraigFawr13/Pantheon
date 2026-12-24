@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pantheon.engine import (
+    adapted_talents,
     affinity,
     ally_parts,
     arcs,
@@ -498,6 +499,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)
+    lines += adapted_talents.lines(state, world.data)
     lines += legend_back.lines(state, world.data, turn)
     lines += rare_use.lines(state, world.data)
     lines += rare_finds.lines(state, world.data)

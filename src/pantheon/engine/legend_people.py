@@ -25,7 +25,10 @@ _DIGIT = re.compile(r"\d")
 
 def shut_tools(state: GameState) -> frozenset[str]:
     """The tools of a Talent this character does not hold."""
-    return frozenset(tool for tool, talent in TOOLS.items() if state.talent != talent)
+    from pantheon.engine import adapted_talents  # Here: it reads rules that import us.
+
+    owned = TOOLS | adapted_talents.TOOLS
+    return frozenset(tool for tool, talent in owned.items() if state.talent != talent)
 
 
 def beast_fits(state: GameState, data: GameData) -> bool:
