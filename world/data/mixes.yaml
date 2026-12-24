@@ -1,4 +1,4 @@
-# Names for affinity mixes (D-215). The build moves this to world/data/mixes.yaml.
+# Names for affinity mixes (D-215, docs/specs/mix-names.md). A name only: no rule reads one.
 # Pairs: each affinity with those after it in affinities.yaml order. Trios fit in any order of strength.
 pairs:
   flame: {frost: Frostfire Mage, tide: Steam Mage, storm: Firestorm Mage, wind: Ember Rider, stone: Magma Mage, iron: Furnace Knight, growth: Ash Gardener, beast: Flame Lion, light: Sun Mage, shadow: Smoke Thief, life: Phoenix, death: Cinder Priest, mind: Fever Mage, song: Hearth Singer, binding: Flame Jailer, space: Comet Mage, blood: Fireblood, spirit: Wisp Keeper}
