@@ -14,7 +14,9 @@ dot may start with a digit (`hook.3.resolved`, M4.S1).
 
 from __future__ import annotations
 
+import operator
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -130,42 +132,68 @@ def parse(text: str) -> Node:
     return node
 
 
-def _lookup(state: dict[str, Any], path: str) -> Any:
-    current: Any = state
-    for part in path.split("."):
-        if not isinstance(current, dict) or part not in current:
-            return None
-        current = current[part]
-    return current
+type _Read = Callable[[dict[str, Any]], Any]
 
 
-def _value(node: Node, state: dict[str, Any]) -> Any:
-    return _lookup(state, node.value) if node.kind == "path" else node.value
+def _reader(node: Node) -> _Read:
+    """Reads a path's value, or gives the literal."""
+    if node.kind != "path":
+        return lambda state: node.value
+    parts = tuple(node.value.split("."))
+
+    def read(state: dict[str, Any]) -> Any:
+        current: Any = state
+        for part in parts:
+            if not isinstance(current, dict) or part not in current:
+                return None
+            current = current[part]
+        return current
+
+    return read
 
 
 _COMPARE = {
-    ">=": lambda a, b: a >= b,
-    "<=": lambda a, b: a <= b,
-    ">": lambda a, b: a > b,
-    "<": lambda a, b: a < b,
-    "==": lambda a, b: a == b,
-    "!=": lambda a, b: a != b,
+    ">=": operator.ge,
+    "<=": operator.le,
+    ">": operator.gt,
+    "<": operator.lt,
+    "==": operator.eq,
+    "!=": operator.ne,
 }
 
 
-def evaluate(node: Node, state: dict[str, Any]) -> bool:
-    if node.kind == "or":
-        return any(evaluate(c, state) for c in node.children)
-    if node.kind == "and":
-        return all(evaluate(c, state) for c in node.children)
+def compiled(node: Node) -> Callable[[dict[str, Any]], bool]:
+    """The gate as one function of the state, for a gate that is asked many times: each event of a fight is
+    held against every hidden title it could earn."""
+    if node.kind in ("or", "and"):
+        tests, stops = tuple(compiled(c) for c in node.children), node.kind == "or"
+
+        def either(state: dict[str, Any]) -> bool:
+            for test in tests:
+                if test(state) is stops:  # A true one settles an "or", a false one an "and".
+                    return stops
+            return not stops
+
+        return either
     if node.kind == "not":
-        return not evaluate(node.children[0], state)
+        inner = compiled(node.children[0])
+        return lambda state: not inner(state)
     if node.kind == "cmp":
-        left, right = (_value(c, state) for c in node.children)
-        if left is None or right is None:
-            return False
-        try:
-            return bool(_COMPARE[node.value](left, right))
-        except TypeError:
-            return False
-    return bool(_value(node, state))
+        (left, right), compare = (_reader(c) for c in node.children), _COMPARE[node.value]
+
+        def holds(state: dict[str, Any]) -> bool:
+            a, b = left(state), right(state)
+            if a is None or b is None:
+                return False
+            try:
+                return bool(compare(a, b))
+            except TypeError:
+                return False
+
+        return holds
+    read = _reader(node)
+    return lambda state: bool(read(state))
+
+
+def evaluate(node: Node, state: dict[str, Any]) -> bool:
+    return compiled(node)(state)

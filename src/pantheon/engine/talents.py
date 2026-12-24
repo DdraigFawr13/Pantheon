@@ -881,11 +881,14 @@ CALLED = {
 
 
 def act_of(state: GameState, data: GameData) -> str | None:
-    if kind(state, data) == "held_spell":
+    now = kind(state, data)
+    if now is None:
+        return None
+    if now == "held_spell":
         return "release"  # Called on like a `once`, while a spell is held.
-    if kind(state, data) in CALLED:
-        return CALLED[str(kind(state, data))]
-    return str(params(state, data)["act"]) if kind(state, data) == "once" else None
+    if now in CALLED:
+        return CALLED[now]
+    return str(params(state, data)["act"]) if now == "once" else None
 
 
 def uses_left(state: GameState, data: GameData) -> int:

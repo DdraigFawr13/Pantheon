@@ -597,6 +597,13 @@ class Database:
             "UPDATE timeline SET rng_state = ? WHERE id = ?", (json.dumps(rng_state), timeline_id)
         )
 
+    def count_events(self, timeline_id: str) -> int:
+        """How many events were ever saved, those of a turn taken back too."""
+        (n,) = self.conn.execute(
+            "SELECT COUNT(*) FROM event WHERE timeline_id = ?", (timeline_id,)
+        ).fetchone()
+        return int(n)
+
     def events(self, timeline_id: str, *, every: bool = False) -> list[dict[str, Any]]:
         """The events that stand, in order; with `every`, also those of a turn taken back (D-207)."""
         rows = self.conn.execute(

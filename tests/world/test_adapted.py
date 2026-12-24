@@ -11,9 +11,11 @@ from pantheon.world import adapted
 from pantheon.world.adapted import AdaptedError, AdaptedFile, merge
 from pantheon.world.loader import CanonError, load_data
 from pantheon.world.schemas import GameData
+from tests.conftest import WORLD as CANON
 from tests.world.test_data import WORLD
 
-DATA = load_data(WORLD / "data")
+assert CANON.data is not None
+DATA = CANON.data
 FILES = adapted.read(WORLD / "data" / "adapted")
 NEW = {
     "id": "t_new", "name": "New", "affinity": "storm", "form": "bolt", "rarity": "common", "pool": "mana",

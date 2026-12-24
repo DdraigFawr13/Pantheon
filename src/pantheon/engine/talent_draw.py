@@ -10,6 +10,7 @@ from __future__ import annotations
 from pantheon.engine import affinity
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
+from pantheon.world.lookup import once, once_for
 from pantheon.world.schemas import HOLDABLE, OUTSIDE_KINDS, Evolution, GameData, Skill, Talent
 
 OFFER_SIZE = 3
@@ -18,12 +19,34 @@ WITH_LEGENDS = 2  # The first draw that could hold a Legendary (D-207).
 LEGENDARY = "legendary"
 _HITS = ("bolt", "strike")
 _GUARDS = ("ward", "guard", "wall")
+_NONE: frozenset[str] = frozenset()
 _BINDS_FOE = ("condition", "spread", "tether")  # Signature kinds that put a condition on a foe.
 
 
 def base_class(state: GameState, data: GameData) -> str | None:
     cls = data.class_of(state.class_id)
     return cls.from_class if isinstance(cls, Evolution) else state.class_id
+
+
+def _tied_to(chosen: Talent, named: frozenset[str]) -> tuple[frozenset[str], frozenset[str]]:
+    """The affinities a Talent is built on, and those it is tagged with."""
+    built = frozenset(str(chosen.params[k]) for k in ("from", "target") if k in chosen.params)
+    tied = chosen.params.get("affinities")
+    return built & named, (frozenset(chosen.tags) | frozenset(tied if isinstance(tied, list) else ())) & named
+
+
+@once_for
+def _ties(
+    rows: tuple[Talent, ...], basic: tuple[str, ...], rare: tuple[str, ...]
+) -> dict[str, tuple[Talent, frozenset[str], frozenset[str]]]:
+    """`_tied_to` for every Talent in the data, each with its row: an offer asks it of all of them."""
+    named = frozenset(basic + rare)
+    return {t.id: (t, *_tied_to(t, named)) for t in rows}
+
+
+@once
+def _by_id(rows: tuple[Talent, ...]) -> tuple[Talent, ...]:
+    return tuple(sorted(rows, key=lambda t: t.id))
 
 
 def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
@@ -45,14 +68,15 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
         from pantheon.engine import legend_people  # Here: it reads rules that read the Talents.
 
         return legend_people.beast_fits(state, data)
-    named = set(data.affinities.all_named())
+    known = data.affinities
+    rows = data.talents.talents if data.talents is not None else ()
+    row, needed, tagged = _ties(rows, known.basic, known.rare).get(chosen.id, (None, _NONE, _NONE))
+    if row is not chosen:  # A changed copy of one, as a test or a tool may hold.
+        needed, tagged = _tied_to(chosen, frozenset(known.all_named()))
+    if not needed and not tagged:
+        return True
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
-    needed = {str(chosen.params[k]) for k in ("from", "target") if k in chosen.params} & named
-    if needed:
-        return needed <= mine
-    tied = chosen.params.get("affinities")
-    tagged = (set(chosen.tags) | (set(tied) if isinstance(tied, list) else set())) & named
-    return not tagged or bool(tagged & mine)
+    return needed <= mine if needed else not tagged.isdisjoint(mine)
 
 
 def in_reach(state: GameState, data: GameData) -> list[Skill] | None:
@@ -187,7 +211,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     closed = data.adapted.closed_talents if affinity.on(state) else {}  # Replaced by another (MF7, D-216).
     return [
         t
-        for t in sorted(data.talents.talents, key=lambda t: t.id)
+        for t in _by_id(data.talents.talents)
         if t.offered
         and t.id != state.talent
         and t.id not in closed

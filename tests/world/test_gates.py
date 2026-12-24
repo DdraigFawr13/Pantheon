@@ -2,7 +2,7 @@
 
 import pytest
 
-from pantheon.world.gates import GateError, evaluate, parse
+from pantheon.world.gates import GateError, compiled, evaluate, parse
 
 STATE = {
     "tier": 3,
@@ -54,3 +54,13 @@ def test_gate_missing_close_paren_is_named() -> None:
 
 def test_gate_paths_lists_every_path() -> None:
     assert parse("flags.a and (tier >= 2 or not standing.x > 1)").paths() == {"flags.a", "tier", "standing.x"}
+
+
+def test_a_compiled_gate_reads_each_state_it_is_given() -> None:
+    """D-219: a gate is built once and asked of many states, so nothing of one may stay for the next."""
+    gate = compiled(parse("flags.met and (tier >= 5 or not flags.unwritten_path)"))
+    assert gate(STATE) is True
+    assert gate({**STATE, "flags": {"met": True, "unwritten_path": True}}) is False
+    assert gate({"tier": 5, "flags": {"met": 1, "unwritten_path": True}}) is True
+    assert gate({}) is False
+    assert gate(STATE) is True

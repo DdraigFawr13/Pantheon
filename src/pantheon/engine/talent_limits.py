@@ -20,12 +20,15 @@ EVERY, SILENT = "every_days", "silent_days"
 
 def silent_left(state: GameState) -> int:
     """Days until a silent Talent works again; 0 if it is not silent."""
-    return max(0, (state.talent_silent_until or 0) - state.day)
+    until = state.talent_silent_until
+    return max(0, until - state.day) if until else 0
 
 
 def acting(state: GameState, data: GameData) -> Talent | None:
     """The Talent held, unless it is silent."""
-    return None if silent_left(state) else data.talent_of(state.talent)
+    if state.talent is None or silent_left(state):
+        return None
+    return data.talent_of(state.talent)
 
 
 def wait(state: GameState, params: Mapping[str, Any]) -> int:

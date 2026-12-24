@@ -845,8 +845,9 @@ def _body_problems(data: GameData, effect: Effect) -> list[str]:
     when = n.get("when")
     named = [str(n.get("of"))] if effect.kind in ("mend_body", "spend_body") else []
     named += [str(when["body_stands"])] if isinstance(when, dict) and "body_stands" in when else []
-    bodies = {e.id for e in data.effects if e.kind == "body"}
-    problems += [f"effect {effect.id}: unknown body {b}" for b in named if b not in bodies]
+    if named:
+        bodies = {e.id for e in data.effects if e.kind == "body"}
+        problems += [f"effect {effect.id}: unknown body {b}" for b in named if b not in bodies]
     if effect.kind == "mend_body" and not _at_least(n.get("blows"), 1):
         problems.append(f"effect {effect.id}: a mend_body gives back 1 blow or more")
     if effect.kind == "spend_body" and not _at_least(n.get("hits"), 1):

@@ -47,6 +47,7 @@ from pantheon.engine.state import WON, GameState
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.world.loader import load_world
+from pantheon.world.lookup import row_of
 from pantheon.world.schemas import BaseClass, GameData, Skill
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -198,7 +199,9 @@ def _steps(sim: Simulation, kinds: tuple[str, ...]) -> list[str]:
 
 
 def _form(sim: Simulation, skill_id: str) -> Skill:
-    return next(s for s in sim.rules.data.skills if s.id == skill_id)
+    found = row_of(sim.rules.data.skills, skill_id)
+    assert found is not None
+    return found
 
 
 def _guards(sim: Simulation, policy: str) -> list[str]:

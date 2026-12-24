@@ -26,7 +26,7 @@ def named(ruleset: str) -> bool:
 
 def on(state: GameState) -> bool:
     """True for a character made on the affinity ruleset."""
-    return named(state.ruleset)
+    return state.ruleset == AFFINITY  # `named`, without the call: a fight asks this most of all.
 
 
 def band(rules: AffinityRules, value: int) -> int:

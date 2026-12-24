@@ -32,12 +32,19 @@ def _fresh(seed: int, name: str) -> random.Random:
 
 
 class RngStreams:
-    def __init__(self, generators: dict[str, random.Random]) -> None:
+    def __init__(self, generators: dict[str, random.Random], seed: int | None = None) -> None:
         self._generators = generators
+        self._seed = seed  # What a stream not in `generators` starts from, the first time it is read.
 
     @classmethod
     def from_seed(cls, seed: int) -> RngStreams:
-        return cls({name: _fresh(seed, name) for name in STREAMS})
+        return cls({}, seed)
+
+    def _stream(self, name: str) -> random.Random:
+        """The stream's generator, made when it is first needed: most turns roll on one or two of them."""
+        if name not in self._generators and self._seed is not None and name in STREAMS:
+            self._generators[name] = _fresh(self._seed, name)
+        return self._generators[name]
 
     @classmethod
     def from_state(cls, state: StreamState, seed: int | None = None) -> RngStreams:
@@ -55,8 +62,8 @@ class RngStreams:
 
     def state(self) -> StreamState:
         out: StreamState = {}
-        for name, gen in self._generators.items():
-            version, internal, gauss = gen.getstate()
+        for name in STREAMS:
+            version, internal, gauss = self._stream(name).getstate()
             out[name] = [version, list(internal), gauss]
         return out
 
@@ -68,7 +75,7 @@ class RngStreams:
         """Return an integer from 1 to `sides` inclusive from the named stream."""
         if sides < 1:
             raise ValueError("sides must be at least 1")
-        return self._generators[stream].randint(1, sides)
+        return self._stream(stream).randint(1, sides)
 
     def choose_distinct(self, stream: str, options: tuple[str, ...], count: int) -> tuple[str, ...]:
-        return tuple(self._generators[stream].sample(options, count))
+        return tuple(self._stream(stream).sample(options, count))

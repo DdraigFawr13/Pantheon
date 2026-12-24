@@ -2018,14 +2018,14 @@ class Session:
         """Everything the game page shows, as plain data (D-041). The page renders it; it decides nothing."""
         assert self.world.data is not None
         tid = self.db.latest_timeline()
-        if tid is None or not self.db.load_state(tid).created:
+        state = self.db.load_state(tid) if tid is not None else None
+        if tid is None or state is None or not state.created:
             return {"created": False, "version": 0, "in_progress": False, "setup": self.setup_data()}
-        state = self.db.load_state(tid)
         last = self.db.last_turn(tid)
         rows = self.db.recent_turn_rows(tid, phone.EARLIER_SHOWN + 1)
         recent = [(said, prose) for _, said, prose in rows[-1:]]
         logged = self.db.events(tid)
-        changes = len(self.db.events(tid, every=True))  # Only ever grows, also when a turn is taken back.
+        changes = self.db.count_events(tid)  # Only ever grows, also when a turn is taken back.
         events = [(e["type"], e["payload"]) for e in logged if e["turn"] >= last]
         prose = recent[0][1] if recent else ""
         plain = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]

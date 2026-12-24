@@ -7,12 +7,13 @@ in the reveal-gate language, read against `view`. Only events count: the narrato
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine.checks import shown_chance
 from pantheon.engine.state import FightDeeds
-from pantheon.world.gates import Node, evaluate, parse
+from pantheon.world.gates import compiled, parse
 from pantheon.world.lookup import once
 from pantheon.world.schemas import RareDeed, Skill, Title
 
@@ -23,8 +24,8 @@ _PASSED = ("success", "triumph")
 
 
 @lru_cache(maxsize=256)
-def _parsed(when: str) -> Node:
-    return parse(when)
+def _test(when: str) -> Callable[[dict[str, Any]], bool]:
+    return compiled(parse(when))
 
 
 @once
@@ -66,15 +67,16 @@ def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     asked = [] if unseen else hidden.get(type_, [])
     known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims} if asked else set()
     candidates = [t for t in asked if t.id not in known]
-    done = {*sim.state.rare_known, *sim.state.rare_deeds, *sim.rare_claims}
-    able = [] if unseen else [d for d in rare.get(type_, []) if d.skill not in done]
+    deeds = [] if unseen else rare.get(type_, [])
+    done = {*sim.state.rare_known, *sim.state.rare_deeds, *sim.rare_claims} if deeds else set()
+    able = [d for d in deeds if d.skill not in done]
     if candidates or able:
         facts = view(sim, type_, payload)
         for title in candidates:
-            if evaluate(_parsed(title.when or "false"), facts):
+            if _test(title.when or "false")(facts):
                 sim.claims[title.id] = payload.get("check_id")
         for deed in able:
-            if evaluate(_parsed(deed.when), facts):
+            if _test(deed.when)(facts):
                 sim.rare_claims[deed.skill] = payload.get("check_id")
     if type_ == "fight_ended":
         sim.deeds.fight = None

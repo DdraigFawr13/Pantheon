@@ -175,6 +175,18 @@ def test_d207_the_dice_fall_anew(db: Database) -> None:
     assert [e["payload"]["roll"] for e in db.events(run.tid) if e["type"] == "check_resolved"] == [second]
 
 
+def test_the_page_counts_the_events_of_a_turn_taken_back_too(db: Database) -> None:
+    """D-219: the page's version may only grow, or the page would take an older screen for the new one."""
+    run = Run(db)
+    run.turn(rest())
+    before = db.count_events(run.tid)
+    assert before == len(db.events(run.tid, every=True))
+    run.back()
+    assert db.count_events(run.tid) == len(db.events(run.tid, every=True)) >= before
+    assert len(db.events(run.tid)) < before
+    assert db.count_events("no such timeline") == 0
+
+
 def test_d207_it_works_once_a_day_and_a_night_slept_twice_does_not_give_it_back(db: Database) -> None:
     run = Run(db)
     run.turn()

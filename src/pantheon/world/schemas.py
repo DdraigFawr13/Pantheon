@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Any, Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pantheon.world.lookup import once_for, row_of
+from pantheon.world.lookup import once, once_for, row_of
 
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
@@ -2080,6 +2080,11 @@ class Adapted(_Strict):
     closed_talents: dict[str, str] = Field(default_factory=dict)
 
 
+@once
+def _ids(rows: tuple[Any, ...]) -> tuple[str, ...]:
+    return tuple(row.id for row in rows)
+
+
 @once_for
 def _with_changes(skills: tuple[Skill, ...], changed: tuple[Skill, ...]) -> tuple[Skill, ...]:
     rows = {s.id: s for s in changed}
@@ -2182,13 +2187,13 @@ class GameData(_Strict):
         return self.basic_ids() | {i for ids in self.affinity_kits.values() for i in ids}
 
     def god_ids(self) -> tuple[str, ...]:
-        return tuple(g.id for g in self.gods)
+        return _ids(self.gods)
 
     def faction_ids(self) -> tuple[str, ...]:
         return tuple(f.id for f in self.factions)
 
     def everyday_ids(self) -> tuple[str, ...]:
-        return tuple(s.id for s in self.everyday_skills)
+        return _ids(self.everyday_skills)
 
     def speciality_of(self, speciality: str) -> Speciality | None:
         return row_of(self.specialities, speciality)
