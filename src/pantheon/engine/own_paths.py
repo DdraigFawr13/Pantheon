@@ -8,6 +8,8 @@ Whether the character is on the affinity ruleset at all is the caller's question
 
 from __future__ import annotations
 
+from typing import Any
+
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import GameData, OwnThing, Skill
 
@@ -89,3 +91,40 @@ def joinable(state: GameState, data: GameData) -> list[Skill]:
 def path_of(data: GameData, skill: Skill) -> OwnThing | None:
     """The path a skill belongs to, if it has one."""
     return next((t for t in data.own_things if skill.id in t.skills), None)
+
+
+def screen(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """The page's Paths card, and the list to choose the two from while a full rest leaves it open (D-203)."""
+    mine = started(state, data)
+    if not mine:
+        return None
+    up, names, label = carried(state, data), {s.id: s.name for s in data.skills}, data.affinities.label
+    choice = len(mine) > CARRIED
+    if not choice:
+        when = "You carry every path you have. With a third, you choose two after a full rest."
+    elif state.own_swap:
+        when = "You can change them now, until your next fight or the next day."
+    else:
+        when = "You can change them after a full rest, until your next fight or the next day."
+    return {
+        "open": choice and state.own_swap,
+        "when": when,
+        "list": [
+            {
+                "id": t.id,
+                "name": t.name,
+                "affinity": label(t.affinity),
+                "does": t.short,
+                "rule": t.text,
+                "carried": t in up,
+                # Its skills that can't be used without it: those older than the paths still can.
+                "idle": [names[s] for s in t.skills if s in state.usable_skills and s not in t.older],
+            }
+            for t in mine
+        ],
+        "both": [
+            {"affinity": label(t.affinity), "ids": pair, "gives": t.meets}
+            for t in mine
+            if t.meets and len(pair := [o.id for o in mine if o.affinity == t.affinity]) == CARRIED
+        ],
+    }

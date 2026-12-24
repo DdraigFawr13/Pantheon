@@ -322,3 +322,36 @@ def test_the_loader_checks_what_an_own_effect_does() -> None:
 
 def test_every_path_has_a_rule_and_every_rule_a_path() -> None:
     assert set(PATHS) == set(own.RULES)
+
+
+def test_mp3_the_page_lists_each_path_and_opens_after_a_full_rest() -> None:
+    """D-203: what the page shows to choose from is the engine's, with what leaving one costs."""
+    assert own_paths.screen(made().state, DATA) is None
+    two = learn(made(), "stoop", "slip_away")
+    page = own_paths.screen(two.state, DATA)
+    assert page is not None and page["when"].startswith("You carry every path you have.")
+    two.emit("own_swap_opened", {"turn": 0})
+    page = own_paths.screen(two.state, DATA)
+    assert page is not None and not page["open"]  # Nothing to choose between.
+    sim = three()
+    page = own_paths.screen(sim.state, DATA)
+    assert page is not None and not page["open"] and "after a full rest" in page["when"]
+    sim.emit("own_swap_opened", {"turn": 0})
+    page = own_paths.screen(sim.state, DATA)
+    assert page is not None and page["open"] and "now" in page["when"]
+    rows = {r["id"]: r for r in page["list"]}
+    assert [i for i, r in rows.items() if r["carried"]] == carried(sim)
+    assert rows["carried_marks"]["idle"] == ["Wind Catch"]
+    assert "Dive Strike" not in rows["momentum"]["idle"]  # Older than the paths: it works without one.
+    assert rows["hidden"]["does"] == PATHS["hidden"].short and rows["hidden"]["rule"] == PATHS["hidden"].text
+    wind = [t.id for t in DATA.own_things if t.affinity == "wind" and t.id in rows]
+    assert [(b["affinity"], sorted(b["ids"])) for b in page["both"]] == [("Wind", sorted(wind))]
+
+
+def test_mp3_a_lent_skill_counts_as_one_you_lose_without_its_path() -> None:
+    sim = three()
+    sim.state.guest, sim.state.guest_skills = "shadow", ["unseen_strike"]
+    page = own_paths.screen(sim.state, DATA)
+    assert page is not None
+    idle = next(r["idle"] for r in page["list"] if r["id"] == "hidden")
+    assert idle == ["Slip Away", "Unseen Strike"]

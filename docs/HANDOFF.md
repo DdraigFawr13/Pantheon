@@ -11,9 +11,9 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **Tap to choose your two paths** (D-203; mock-up https://claude.ai/artifact/ESBB98HFUughYiXePHALCG, round `mockup-approval-paths-1`): a row on the Story tab after a full rest opens the list, and the Character tab has a Paths card. The typed command still works. `RULES_VERSION` unchanged. Left: the Table page file changed, so the table thread republishes it, updates to `main` and rereads the play skill.
 - 2026-12-24 **Bug hunt on the new skills merged** (D-202, rules 2026.12.112, `docs/playtests/2026-12-24-new-skills-bug-hunt.md`): four Talents broke the page, Watchful Step did nothing, five path skills were never offered at a rest, some lines showed ids, and a JSON file left from an earlier turn could be played again. All fixed. Left: the play threads update to `main`; the Table page file did not change.
 - 2026-12-24 **Narrator check on the new skills merged** (D-201, `docs/playtests/eval-2026-12-24.md`): the brief now names each skill and says what it does, and says what ground a fight stands on; three prompt rules; four new scenes. 1 judged fault in 25, disagreed with. Rules 2026.12.111. Left: the play threads update to `main` and reread `session prompt` and the play skill; ten older scenes were not played on the new prompt.
-- 2026-12-23 **MP2 and MP3 closed** (rounds `milestone-close-mp2-1` and `milestone-close-mp3-1`): neither was tedious; both audits at phase end; no notes. So the changed numbers and limits listed in the rounds stand (D-198 and D-199, "closed"). Strength waits for the owner's play (`docs/playtests/ask-after-play.md`).
 
 ## Next
 

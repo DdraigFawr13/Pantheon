@@ -560,6 +560,8 @@ def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"{where}: unknown affinity {thing.affinity}")
         if thing.stock is not None and thing.stock not in data.counts:
             problems.append(f"{where}: unknown count {thing.stock}")
+        if not thing.short or any(c.isdigit() for c in thing.short):
+            problems.append(f"{where}: short must be one line without numbers")
         problems += [
             f"{where}: {s} is not a {thing.affinity} skill"
             for s in thing.skills

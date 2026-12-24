@@ -2,8 +2,9 @@
 # row each; `order` says which is first. The rules are in engine/own/, by `id`; the numbers are here. `stock` is the count it
 # moves (counts.yaml), if it has one. Learning one of `skills` starts a path; those in `older` work without its rule. A rule
 # runs only on the affinity rules, for a character who carries the path. `offer` is the Common ones a full rest offers, `text`
-# the rule as the player reads it, `step` whether a Talent can move it one step (`later`: not as a fight starts), and `meets`, on one row of the two, what both do together. Each slice adds its rows under
-# its own comment.
+# the rule as the player reads it, `short` the same in one line without numbers, for choosing (D-203), `step` whether a
+# Talent can move it one step (`later`: not as a fight starts), and `meets`, on one row of the two, what both do together.
+# Each slice adds its rows under its own comment.
 # Wind (MP3.S1, MP3.S2)
 - id: momentum
   affinity: wind
@@ -15,6 +16,7 @@
   older: [leave_the_ground, stoop]
   offer: [leave_the_ground, stoop]
   params: {gain: 1, soften: 10, drop: 1}   # gain: a turn in motion. soften: percent off blows, each. drop: a blow that hurts.
+  short: "Keep attacking or moving, and blows hurt you less."
   text: "Each turn you attack or use a Move skill, hit or miss, you gain 1 momentum, up to 3. Each makes blows hurt you 10 % less. A turn spent guarding or standing still loses it all. A blow that hurts you costs 1."
 - id: carried_marks
   affinity: wind
@@ -22,6 +24,7 @@
   name: On the Wind
   skills: [wind_catch, wind_drop]
   offer: [wind_catch, wind_drop]
+  short: "Catch the marks that leave your foes, then set them on another."
   text: "When a mark comes off a foe, or a marked foe falls, the wind catches it. You carry it until you set it down on someone else."
   meets: "At 3 momentum, what you set down lands on every foe."
 # Shadow (MP3.S2)
@@ -33,6 +36,7 @@
   skills: [slip_away, unseen_strike]
   offer: [slip_away]
   params: {defence: 8, hits: 1}   # defence: while hidden. hits: more on the clean hit that gives you away.
+  short: "Hide with Shadow skills that aren't attacks, then hit harder from nowhere."
   text: "A Shadow skill that isn't an attack hides you, and blows find you less often. Your next clean hit comes from nowhere: 1 extra hit, and then you are seen. Bring the foe down with it and you stay hidden."
 - id: shadow_self
   affinity: shadow
@@ -41,6 +45,7 @@
   skills: [wake_your_shadow, shadow_swap]
   offer: [wake_your_shadow]
   params: {hits: 1, swapped: 2, block: 40}   # hits: what its strike costs a foe; swapped: after Shadow Swap. block: percent.
+  short: "Your shadow repeats what you did, one turn later."
   text: "Your shadow does what you did, one turn later. Attack, and next turn it strikes for 1. Guard, and next turn it blocks for you."
   meets: "Your shadow's strike doesn't give you away while you are hidden."
 # MP3.S3: Storm, Frost
@@ -54,6 +59,7 @@
   older: [static_coat, discharge_all]
   offer: [static_coat, discharge_all, spark_dodge]
   params: {gain: 1, drop: 1, hits: 1, others: 1}   # gain: a clean Storm hit. drop: a turn on guard. hits: more on an overload; others: what it costs every other foe.
+  short: "Build charge with clean Storm hits, then let it all go at once."
   text: "A clean Storm hit adds 1 charge, up to 3, and a turn spent guarding loses 1. With 3 held, your next Storm hit overloads: it spends them all for 1 extra hit, and every other foe loses 1."
 - id: thunder
   affinity: storm
@@ -63,6 +69,7 @@
   skills: [call_thunder, rolling_thunder]
   offer: [call_thunder]
   params: {hold: 2, clap: 1}   # hold: turns, this one's end counted. clap: what it costs each foe.
+  short: "A turn after a clean Storm hit, thunder stops the foe."
   text: "A turn after a clean Storm hit, thunder rolls: the foe is shaken and can't act for a turn. Hit with Storm again on that turn and it claps instead: every foe loses 1."
   meets: "The thunder after an overload always claps."
 - id: cold
@@ -73,6 +80,7 @@
   skills: [deep_chill, cold_wave]
   offer: [deep_chill]
   params: {gain: 1, most: 3, cut: 10, hold: 2, hits: 2}   # cut: points off its blow, each. hold: turns frozen, this one's end counted. hits: more on the hit that shatters it.
+  short: "Clean Frost hits chill a foe until it freezes, then a clean hit shatters it."
   text: "Each clean Frost hit puts 1 cold on that foe, and each makes its blows weaker. At 3 it freezes: it can't act, and the next clean hit shatters it for 2 extra hits."
 - id: on_ice
   affinity: frost
@@ -81,6 +89,7 @@
   skills: [keep_on_ice, thaw]
   offer: [keep_on_ice]
   params: {longer: 2, most: 6, hold: 3}   # longer: turns a clean Frost hit adds to a mark, to `most`. hold: turns a foe that freezes on ice stays so.
+  short: "Clean Frost hits make the marks already on a foe last longer."
   text: "Ice keeps things as they are. Each clean Frost hit makes every mark already on that foe last 2 turns longer, whoever put it there."
   meets: "A foe that freezes while you keep the foes on ice stays frozen until you hit it, for 3 turns at most."
 # MP3.S4: Growth, Water
@@ -92,6 +101,7 @@
   stock: seed
   skills: [plant_a_seed, harvest_growth]
   offer: [plant_a_seed, harvest_growth]
+  short: "Plant a seed that doubles each turn you use a Growth skill."
   text: "Plant one seed. Each turn you use a Growth skill, hit or miss, it doubles: 1, 2, 4, 8. Any other turn, it waits."
 - id: vine
   affinity: growth
@@ -100,6 +110,7 @@
   skills: [feeding_vine, strangle]
   offer: [feeding_vine]
   params: {heal: 3, most: 3, cut: 20}   # heal: percent, each turn. most: its strength. cut: percent off its foe's blows.
+  short: "A vine on a foe heals you and makes that foe hit softer."
   text: "A vine on a foe feeds you: each turn you heal 3 % and the vine gets 1 stronger, up to 3. That foe also hits softer. When it falls, the vine moves on."
   meets: "While the vine feeds, your seed doubles by itself."
 - id: tide
@@ -112,6 +123,7 @@
   older: [turn_the_tide, floodmark]
   offer: [turn_the_tide, recall_the_tide]
   params: {defence: 2, attack: 3}   # defence: each water around you. attack: each water around the foes.
+  short: "Water moves between guarding you and helping your attacks."
   text: "You always have 3 water. It is never used up, it only moves. Water around you softens blows. Water around your foes makes your attacks surer. A turn with a clean Water hit sends 1 out, and a turn spent guarding draws 1 back. Release the Flood sends out all of it."
 # MP3.S5: Flame, Iron
 - id: fire
@@ -124,6 +136,7 @@
   older: [bank_the_fire, vent]
   offer: [bank_the_fire, vent]
   params: {gain: 1, shrink: 1, hits: 1, burn: 6}   # hits: what each foe loses while it runs wild. burn: percent of your HP.
+  short: "Feed a fire with clean Flame hits until it burns everyone, you included."
   text: "Each turn with a clean Flame hit, the fire grows by 1. A turn without one, it shrinks by 1; Build Heat keeps it fed. At 3 it runs wild: every turn each foe loses 1 and you burn for 6 % HP. Release Heat and Heat Burst let all of it go."
 - id: embers
   affinity: flame
@@ -133,6 +146,7 @@
   skills: [scatter_embers, wake_the_embers]
   offer: [scatter_embers]
   params: {most: 3}   # most: embers in one foe.
+  short: "Clean Flame hits leave embers in a foe. They wait until you wake them."
   text: "Each clean Flame hit leaves an ember in the foe, up to 3. When a foe falls, its embers jump to the next. They do nothing until you wake them."
   meets: "When your fire runs wild, it wakes every ember too."
 - id: metal
@@ -144,6 +158,7 @@
   skills: [forge_blade, forge_armour]
   offer: [forge_blade, forge_armour]
   params: {gain: 1, pulled: 2, most: 24}   # gain: a turn. pulled: with both paths. most: of an edge, and of armour.
+  short: "Land clean hits or guard against blows to gather metal, then forge an edge or armour."
   text: "Each turn you land a clean hit, or guard against a blow, hammers the metal by 1, up to 3. Then you choose what to make of it: an edge or armour. What you forge lasts the whole fight, up to 24 of each."
 - id: magnet
   affinity: iron
@@ -153,6 +168,7 @@
   skills: [pull_in, push_away]
   offer: [pull_in, push_away]
   params: {crash: 1, prone: 2}   # crash: hits the other foe loses. prone: turns it is down.
+  short: "Clean Iron hits magnetise a foe, so you can pull it in or push it away."
   text: "Each clean Iron hit magnetises the foe for the fight. A magnetised foe can be pulled in or pushed away."
   meets: "Pulling a magnetised foe in hammers your metal twice."
 # MP3.S6: Stone, Beast, Life
@@ -163,6 +179,7 @@
   skills: [hold_firm, waiting_strike]
   offer: [hold_firm, waiting_strike]
   params: {most: 3}   # most: turns on guard that count.
+  short: "Guard for a few turns in a row, then strike harder."
   text: "You answer with patience. Stone rewards the turns in a row you spend guarding; any other turn starts the count again."
 - id: frenzy
   affinity: beast
@@ -173,6 +190,7 @@
   skills: [build_frenzy, release_frenzy]
   offer: [build_frenzy]
   params: {gain: 1, attack: 7}   # gain: a clean hit. attack: each held.
+  short: "Each clean hit makes your attacks surer. Stop attacking and you lose it."
   text: "Each clean hit adds 1 frenzy, up to 3, and each makes your attacks surer. One turn without attacking loses all of it."
 - id: hunger
   affinity: beast
@@ -181,6 +199,7 @@
   skills: [devour, savage_bite]
   offer: [devour]
   params: {attack: 7, most: 3}   # attack: each meal. most: meals.
+  short: "Eat the foes you bring down. Your attacks are surer until you next rest."
   text: "When you bring a foe down, you may spend a turn eating it. Each meal makes your attacks surer, up to 3, until you next rest. If you know Devour and win with a foe uneaten, you eat after the fight."
   meets: "Eating doesn't cost you your frenzy."
 - id: beat
@@ -192,6 +211,7 @@
   skills: [steady_heartbeat, surging_heartbeat]
   offer: [steady_heartbeat, surging_heartbeat]
   params: {heal: 3}   # heal: percent, each time the beat is kept.
+  short: "Do something different each turn, and you keep healing."
   text: "Do something different from last turn (strike, guard, or anything else) to keep the beat: heal 3 % and gain 1 heartbeat, up to 3. Do the same thing twice and you lose them all."
 - id: overflow
   affinity: life
@@ -202,6 +222,7 @@
   skills: [fill_to_the_brim, spill_over]
   offer: [fill_to_the_brim, spill_over]
   params: {defence: 5}   # defence: each held.
+  short: "Healing past full health is kept, and softens blows."
   text: "Healing past full health isn't lost. A turn in which your skill heals more than you need adds 1, up to 3, and each softens blows while you hold it."
   meets: "At full health, every heartbeat spills over."
 # MP3.S7: Light, Mind
@@ -213,6 +234,7 @@
   skills: [reveal_weakness, reveal_attack]
   offer: [reveal_attack]
   params: {hits: 1}   # hits: more on the clean hit that uses a weak spot.
+  short: "A clean Light hit shows a weak spot, and your next clean hit there does more."
   text: "What you do decides what you see. A clean Light hit shows the foe's weak spot: your next clean hit on it, of any kind, does 1 extra and uses it up. That hit shows no new one."
 - id: colours
   affinity: light
@@ -222,6 +244,7 @@
   offer: [white_light]
   second_affinity: true
   params: {hits: 1, heal: 3, most: 3}   # hits: more on a coloured hit. heal: percent, what Life's colour does. most: colours kept.
+  short: "A Light skill right after another affinity's hits harder and leaves its mark."
   text: "Light takes the colour of what it passes through. A Light skill right after a skill of another affinity does 1 extra hit and leaves that affinity's mark; after a Life skill it heals you 3 % instead."
   meets: "A hit on a weak spot leaves the last colour on every foe."
 - id: thought
@@ -232,6 +255,7 @@
   skills: [plant_thought, spread_thought]
   offer: [plant_thought, spread_thought]
   params: {turns: 3, hits: 1, hold: 2}   # turns: ends until it breaks the foe, this one's counted; hold the same way.
+  short: "Plant a thought in a foe. Two turns later, it breaks the foe."
   text: "You plant a thought in a foe and wait. Two turns later the foe breaks: it loses 1 hit and can't strike back next turn."
 - id: foretold
   affinity: mind
@@ -240,6 +264,7 @@
   skills: [predict_a_blow, predict_a_guard]
   offer: [predict_a_blow, predict_a_guard]
   params: {hits: 1}   # hits: more on the next clean hit after a right guess.
+  short: "Guess what a foe will do next. If you are right, it fails."
   text: "You say what a foe will do next. If you are right, it fails, and your next clean hit does 1 extra. If you are wrong, nothing happens."
   meets: "When you are right, a thought in that foe comes due that turn."
 # MP3.S8: Death, Blood
@@ -252,6 +277,7 @@
   skills: [dying_breath, inhale, exhale]
   offer: [dying_breath, inhale]
   params: {fell: 1, withered: 1, on_time: 3}   # fell: each foe that falls. withered: a turn one stands withered. on_time: one its hour fells, with both paths.
+  short: "Catch breaths as foes fall or wither, then spend them to heal or to hit."
   text: "You catch 1 breath when a foe falls, and 1 each turn a withered foe is still standing, up to 3."
 - id: hour
   affinity: death
@@ -261,6 +287,7 @@
   skills: [set_the_hour, hasten_the_hour]
   offer: [set_the_hour]
   params: {closer: 1, toll: 3}   # closer: turns a clean hit takes off. toll: hits the foe loses when it comes.
+  short: "Set a foe's hour. Clean hits bring it closer, and it hits hard when it comes."
   text: "You set a foe's hour, 4 turns away. Each clean hit on that foe brings it 1 closer. When it comes, the foe loses 3 hits at once."
   meets: "A foe that dies at its hour gives you 3 breaths, not 1."
 - id: debt
@@ -269,6 +296,7 @@
   name: A Debt
   skills: [blood_debt, collect_debt]
   offer: [blood_debt, collect_debt]
+  short: "Pay with your health to attack better, then win it back."
   text: "You borrow from your own health and must win it back. What you are owed is lost when the fight ends."
 - id: edge_of_death
   affinity: blood
@@ -277,6 +305,7 @@
   skills: [cut_deep, hold_the_edge]
   offer: [cut_deep]
   params: {under: 50, attack: 5, hits: 1}   # under: percent HP. hits: more on a clean hit with a Blood skill.
+  short: "Under half health, your attacks are surer and your Blood skills hit harder."
   text: "Under half health your blood is up: your attacks are surer, and your Blood skills do 1 extra hit. Heal back over half and it stops."
   meets: "On the edge, any foe pays your debt in full."
 # MP3.S9: Binding, Song
@@ -289,6 +318,7 @@
   skills: [tighten_the_knot, snap_the_knot]
   offer: [tighten_the_knot]
   params: {gain: 1, cut: 5}   # gain: a turn in which a tie costs a foe a hit. cut: percent off a tied foe's blow, for each.
+  short: "Your ties tighten as hits pass through them, and tied foes hit softer."
   text: "Your ties are knots. Each turn a hit passes through one, the knot tightens by 1, up to 3, and tied foes hit softer for each. When no tied foe stands, it is loose again."
 - id: oath
   affinity: binding
@@ -298,6 +328,7 @@
   skills: [swear_an_oath, call_in_the_oath]
   offer: [swear_an_oath]
   params: {attack: 4, defence: 4, broken: 8, knot: 1}   # attack, defence: for each turn kept, 3 at most. broken: percent HP it costs. knot: with both paths.
+  short: "Swear to keep a rule and grow stronger each turn. Break it and you pay."
   text: "You bind yourself to a rule for the fight. Each turn you keep it makes your attacks and defence surer, up to 3 turns. Break it and you lose all of that and 8% of your health."
   meets: "Each turn you keep your oath, your knot tightens by 1 while a foe is tied."
 - id: verse
@@ -310,6 +341,7 @@
   older: [pick_a_verse, bring_it_home]
   offer: [pick_a_verse, bring_it_home]
   params: {gain: 1}
+  short: "Use a different Song skill each time to build verses, then sing a chorus."
   text: "A turn with a Song skill different from your last one adds a verse, up to 3. Repeating yourself adds nothing, though Sing a Verse always adds one. The two choruses add none."
 - id: note
   affinity: song
@@ -319,6 +351,7 @@
   skills: [hold_the_note, let_it_ring]
   offer: [hold_the_note]
   params: {gain: 1, attack: 5, heal: 2}   # attack, and heal in percent, for each time it grew, 3 at most.
+  short: "Hold a note and use no skills: you heal, and your attacks are surer."
   text: "You hold a note. Each turn you use no skill it grows by 1, up to 3, and for each your attacks are surer and you heal 2% a turn. Any skill ends it."
   meets: "Each turn your note grows adds a verse."
 # MP3.S10: Spirit, Space
@@ -329,6 +362,7 @@
   skills: [spirit_circle, grant_every_wish]
   offer: [spirit_circle]
   params: {hits: 1, block: 20, heal: 5}   # hits: the Soldier's, on the first foe. block: percent more, the Aunt's. heal: percent HP, the Midwife's.
+  short: "Three spirits take turns asking for something, and each helps when you do it."
   text: "Three spirits stand with you, and one at a time asks for something. The Soldier wants you to attack, and hits beside you. The Aunt wants you to guard, and blocks part of the blow. The Midwife wants a turn with no skill, and heals you. Each waits until you do it."
 - id: out_of_body
   affinity: spirit
@@ -337,6 +371,7 @@
   skills: [leave_your_body, snap_back]
   offer: [leave_your_body, snap_back]
   params: {hits: 1}   # hits: more on a clean hit while out.
+  short: "Your spirit steps out and hits through any guard, but guarding calls it back."
   text: "Your spirit steps out. It goes through any guard and does 1 extra hit. But your body can't guard without calling you back."
   meets: "While you are out, your body can grant one wish as your spirit strikes."
 - id: portal
@@ -348,6 +383,7 @@
   skills: [open_a_portal, step_through]
   offer: [open_a_portal]
   params: {hits: 1}   # hits: what a blow costs its own foe as it comes out behind it.
+  short: "Open a portal, and the next blow that would hurt you hits the foe instead."
   text: "Open a portal and leave it there. The next blow that would hurt you goes in, and comes out behind the foe instead. You can hold 2."
 - id: far
   affinity: space
@@ -355,5 +391,6 @@
   name: Near and Far
   skills: [push_far, pull_near]
   offer: [push_far]
+  short: "Push a foe out of reach for a short while, or pull it near sooner."
   text: "You decide who is close. A foe you push far can't reach you this turn or the next, and you can't reach it. Only you can bring it near sooner."
   meets: "You can strike a far foe through a portal. It can't strike back."
