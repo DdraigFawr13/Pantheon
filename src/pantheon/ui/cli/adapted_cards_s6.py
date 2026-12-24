@@ -103,7 +103,7 @@ def _wake_the_stone(use: Use) -> Card:
 
 
 def _tornado(use: Use) -> Card:
-    return no_hit(use, "Stop every foe for a turn and weaken them for the next.", [
+    return attack_card(use, "Attack one foe, stop every foe for a turn and weaken them for the next.", [
         "Every foe is lifted into the air: none can attack this turn.",
         "Next turn every foe is on the ground: it can't block, and its attacks do half damage.",
         "Next turn you can't block either.",

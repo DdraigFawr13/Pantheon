@@ -76,7 +76,7 @@ def _rooting(base: Kit, skill: str, name: str) -> Kit:
     )  # fmt: skip
 
 
-def _instead(base: Kit, skill: str, name: str, says: str, when: When) -> Kit:
+def _instead(base: Kit, skill: str, name: str, says: str, when: When, point: tuple[str, ...] = ()) -> Kit:
     """An attack skill that stops every foe, in place of a ward: for a crowd, and in the defense fight."""
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -86,7 +86,7 @@ def _instead(base: Kit, skill: str, name: str, says: str, when: When) -> Kit:
 
     return replace(
         base, name=name, skills=(*base.skills, skill), policy=moves, says=f"{says}; else as {base.name}",
-        today=False, path=True, against=base.name,
+        today=False, path=True, against=base.name, point=point,
     )  # fmt: skip
 
 
@@ -115,7 +115,8 @@ def _dancing(base: Kit) -> Kit:
 KITS = (
     _with(_CUTS, "spread_the_bleeding", "Spread the Bleeding on a bleeding foe", _bleeds),
     _rooting(_HIDDEN, "tie_its_shadow", "Tie Its Shadow"),
-    _with(_LIFE, "iron_heart", "Iron Heart for a heavy blow or a crowd", _crowd, wards=True),
+    _with(_LIFE, "iron_heart", "Iron Heart for a heavy blow or a crowd", _crowd, wards=True,
+          point=("sustain",)),
     _with(_IRON, "ringing_steel", "Ringing Steel on several foes, or one that needs more than a hit",
           _crowd_or_tough),
     _with(_IRON, "returning_blade", "Returning Blade on several foes, or one that needs more than a hit",
@@ -131,7 +132,7 @@ KITS = (
     _with(_BEAST, "pack_from_everywhere", "Pack from Everywhere on several foes, or one that needs more than "
           "a hit", _crowd_or_tough, wards=True),
     _instead(_SONG, "siren_song", "Siren Song", "Siren Song for a crowd none of which is hurt",
-             _whole_crowd),
+             _whole_crowd, point=("control",)),
     _with(_CUTS, "frozen_blood", "Frozen Blood on a bleeding foe that needs more than a hit", _bleeds_on),
     _with(_FROST, "break_the_cold_blade", "Break the Cold Blade on a cold foe", _cold),
     _with(_STORM, "strike_twice", "Strike Twice on several foes, or one that needs more than a hit",

@@ -120,8 +120,8 @@ def test_each_plays_on_every_result(force: Any, skill: str, outcome: Outcome) ->
         assert "tornado" not in the(sim).own
 
 
-@pytest.mark.parametrize("skill", ["scalding_steam", "shared_life", "tornado", "black_fire"])
-def test_four_do_no_hit_of_their_own(force: Any, skill: str) -> None:
+@pytest.mark.parametrize("skill", ["scalding_steam", "shared_life", "black_fire"])
+def test_three_do_no_hit_of_their_own(force: Any, skill: str) -> None:
     sim = facing(skill, foes=THREE)
     force(Outcome.TRIUMPH)
     done = use(sim, skill)
@@ -181,7 +181,7 @@ def test_blizzard_makes_foes_miss_and_holds_them(force: Any, luck: Any) -> None:
 def test_blizzard_may_miss_nobody_and_ends_after_three_turns(force: Any, luck: Any) -> None:
     sim = facing("blizzard")
     force(MISS)
-    luck(4)
+    luck(2)  # A foe misses 1 time in 2.
     done = use(sim, "blizzard")
     assert hurt(done) > 0 and not marks(done)
     check = own.Check("attack", None, "f1", None)
@@ -368,6 +368,7 @@ def test_tornado_lifts_everyone(force: Any) -> None:
     sim = facing("tornado", foes=THREE)
     force(HIT)
     done = use(sim, "tornado")
+    assert [p["foe"] for p in of(done["events"], "foe_hit")] == ["f1", "f2"]  # An attack's usual hits.
     assert hurt(done) == 0 and said(done).count("is up in the air.") == 3
     assert "is up in the air and cannot strike" in said(done)
     armed(sim, "guard")

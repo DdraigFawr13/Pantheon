@@ -152,7 +152,7 @@ def test_slow_down_stops_every_other_attack(force: Any, outcome: Outcome) -> Non
     whole = blows(sim)[0]
     force(outcome)
     done = attack(sim, "slow_down")
-    assert not struck(done)
+    assert (struck(done) > 0) == (outcome is not MISS)  # An attack's usual hits.
     seen = []
     for _ in range(5):
         seen.append(blows(sim))
@@ -224,7 +224,7 @@ def test_water_ball_takes_turns_between_two_foes(force: Any, outcome: Outcome) -
     whole = blows(sim)[0]
     force(outcome)
     done = attack(sim, "water_ball")
-    assert not struck(done)
+    assert (struck(done) > 0) == (outcome is not MISS)
     seen = []
     for _ in range(4):
         seen.append([b == 0 for b in blows(sim)])
@@ -346,10 +346,9 @@ def test_only_the_foe_it_lifted_falls_hard(force: Any) -> None:
     """Tornado (MF7.S6) lifts foes too; they land without this skill's hit."""
     sim = tough("lift_and_drop", "tornado", foes=(TOUGH, TOUGH))
     force(HIT)
-    done = attack(sim, "tornado")["events"]
+    attack(sim, "tornado")
     sim.state.cooldowns.clear()
-    done += move(armed(sim), move="flee")["events"]
-    assert not of(done, "foe_hit")
+    assert not of(move(armed(sim), move="flee")["events"], "foe_hit")
 
 
 def test_a_foe_that_dies_in_the_fall_wins_the_fight(force: Any) -> None:

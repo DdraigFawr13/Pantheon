@@ -59,7 +59,7 @@ def _four_seasons(use: Use) -> Card:
         "with any move. You can have each season once. If you choose none on a later turn, you "
         "get the first season below that you haven't had.",
         f"Spring: you heal {use.hp(p['heal'])} HP at once.",
-        f"Summer: every foe loses {hits_word(p['hits'])} at the end of the turn.",
+        f"Summer: one foe loses {hits_word(p['hits'])} at the end of the turn.",
         "Autumn: no foe can block this turn.",
         "Winter: no foe's attack reaches you this turn.",
     ])  # fmt: skip

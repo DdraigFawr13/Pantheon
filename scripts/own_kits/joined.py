@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from kit_base import Kit, Move, first, heavy, hit, plain, step
+from kit_base import Kit, Move, first, heavy, hit, plain, step, title
 
 from pantheon.engine.timeline import Simulation
 
@@ -76,10 +76,9 @@ def _with(
         blow = mode == "fight" and heavy(sim)  # The kit's own ward comes first then.
         return [hit(sim, stat, skill), *rest] if mode != "defend" and not blow and when(sim) else rest
 
-    name = " ".join(w if w in ("in", "of", "the") else w.capitalize() for w in skill.split("_"))
     return replace(
-        base, name=name, skills=(*base.skills, skill), policy=moves, says=f"{says}; else as {base.name}",
-        today=False, path=True, against=base.name, point=point,
+        base, name=title(skill), skills=(*base.skills, skill), policy=moves,
+        says=f"{says}; else as {base.name}", today=False, path=True, against=base.name, point=point,
     )  # fmt: skip
 
 

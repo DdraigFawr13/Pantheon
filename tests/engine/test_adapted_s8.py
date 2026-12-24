@@ -388,8 +388,9 @@ def test_turn_to_stone_ends_in_a_statue(force: Any) -> None:
     sim = tough("turn_to_stone", foes=PAIR)
     whole = blows(sim)[0]
     force(HIT)
-    attack(sim, "turn_to_stone")
+    done = attack(sim, "turn_to_stone")
     foe = the(sim).foes[0]
+    assert struck(done) == 1  # An attack's usual hit.
     assert "sundered" in foe.conditions and blows(sim)[0] == whole
     guard(sim)
     assert blows(sim)[0] < whole
@@ -404,7 +405,7 @@ def test_an_elite_never_becomes_a_statue(force: Any) -> None:
     attack(sim, "turn_to_stone")
     for _ in range(5):
         guard(sim)
-    assert left(sim) == [9] and blows(sim)[0] <= whole // 2
+    assert left(sim) == [8] and blows(sim)[0] <= whole // 2
 
 
 # Arm the Room -----------------------------------------------------------------------------------------------
@@ -520,13 +521,13 @@ def test_cage_of_thorns_makes_a_foe_wait_or_bleed_for_it(force: Any, monkeypatch
     s8.RULES["cage_of_thorns"].drawn(armed(sim), rule)
     assert "waits this turn" in str(own.foe_marks(sim.state, DATA, foe)) and blows(sim) == [0]
     force(MISS)
-    assert not damage(guard(sim)["events"]) and left(sim) == [9]
+    assert not damage(guard(sim)["events"]) and left(sim) == [8]  # An attack's usual hit.
     foe.own.pop(s8.WAITS, None)
     guard(sim)
-    assert left(sim) == [7]
+    assert left(sim) == [6]
     foe.own.pop(s8.WAITS, None)
     guard(sim)
-    assert left(sim) == [5] and not own.foe_marks(sim.state, DATA, foe)
+    assert left(sim) == [4] and not own.foe_marks(sim.state, DATA, foe)
 
 
 # Trample ----------------------------------------------------------------------------------------------------

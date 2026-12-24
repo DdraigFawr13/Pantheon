@@ -123,6 +123,8 @@ def test_do_no_harm_as_its_card_says(force: Any) -> None:
 def test_final_mercy_as_its_card_says() -> None:
     sim = facing("final_mercy", hits=2)
     words = says(sim, "final_mercy")
+    assert "elite" in words and "Triumph or a Success" in words
+    the(sim).foes[0].threat = "standard"
     aim = {"move": "attack", "target": "f1", "skill": "final_mercy", "stat": "resolve"}
     assert "1 hit left" in words and "1 hit left" in no(sim, "fight_move", **aim)
     the(sim).foes[0].hits_left, sim.state.wounds = 1, 30

@@ -35,6 +35,11 @@ class Kit:
     drawn: tuple[str, ...] = ()  # The skills it used before the fight, with no roll, such as a rune (D-218).
 
 
+def title(skill: str) -> str:
+    """A skill's name from its id, close enough for a row's."""
+    return " ".join(w if w in ("in", "of", "the") else w.capitalize() for w in skill.split("_"))
+
+
 def first(sim: Simulation) -> Foe:
     """The first foe within reach; with every foe out of the world (MP2.S9), the first still standing."""
     assert sim.state.fight is not None

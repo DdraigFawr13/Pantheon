@@ -150,6 +150,8 @@ class DoNoHarm(Joined):
 
 
 class FinalMercy(Joined):
+    """An elite takes a roll, as any attack does (MF7.S10)."""
+
     def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
         ok = foe.hits_left <= row.params["left"]
         return None if ok else f"{row.name} works only on a foe with 1 hit left"
@@ -163,7 +165,9 @@ class FinalMercy(Joined):
         skill: str | None,
         target: str | None,
     ) -> bool:
-        return move == "attack" and skill is not None and skill.lower() == row.id
+        foe = _foe(state, target)
+        elite = foe is not None and foe.threat == "elite"
+        return move == "attack" and skill is not None and skill.lower() == row.id and not elite
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         lose(sim, blow.foe, blow.foe.hits_left, row.name)

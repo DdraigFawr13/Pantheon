@@ -475,12 +475,13 @@ def test_siren_song_stops_whoever_is_unhurt_until_hurt(force: Any) -> None:
     move(armed(sim, "guard"), move="attack", target="f3", skill=None)
     the(sim).foes[2].hits_left = 1
     done = use(sim, "siren_song")
-    assert marks(done) == [("f1", "enchanted", 2), ("f2", "enchanted", 2)]
+    assert marks(done) == [("f1", "enchanted", 3), ("f2", "enchanted", 3)]
     force(HIT)
     armed(sim)
     done = move(sim, move="attack", target="f1")
     assert the(sim).foes[0].conditions == {}
-    assert all("enchanted" not in f.conditions for f in the(sim).foes)
+    assert the(sim).foes[1].conditions == {"enchanted": 1}  # Its third turn is to come.
+    assert "enchanted" not in the(sim).foes[2].conditions
     sim.state.cooldowns.clear()
     for foe in the(sim).foes:
         foe.hits_left = 1
