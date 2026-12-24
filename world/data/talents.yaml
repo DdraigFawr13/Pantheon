@@ -35,6 +35,9 @@
 # own_early {bonus} (the next fight's first step spent on a check), own_carry {steps} (kept from one fight to the next).
 # Legendary Talents (docs/specs/legendary-talents.md, D-207): equal_strength {} (every awake affinity counts as the
 # strongest for what may be learned and how high a skill may rise), morning_gift {} (each full rest lends one skill).
+# People and beasts (MF3.S2.4): deal {every_days, silent_days} (a deal the other side cannot break), truth
+# {every_days} (one true answer or none), befriend {blows, percent} (a foe that gave in takes percent of each of the
+# next fight's first blows that hurt), beast_bond {way} (a beast that fights this way bonds, whatever the affinities).
 # saved_luck {} (a good roll put away for later), another_way {every_days} (a shut way or a failed check passed; it
 # comes out at one of `ways`), master_day {every_days} (one craft or gathering above the trade's level), hurt_lesson
 # {every_days} (after a won fight, a Common skill of an affinity that hurt). `engine/legend_rolls.py`.
@@ -130,6 +133,10 @@ talents:
   - {id: carry_over, name: Carry Over, rarity: uncommon, kind: own_carry, params: {steps: 1}}
   - {id: equal_strength, name: Equal Strength, rarity: legendary, kind: equal_strength, params: {}, offered: false}
   - {id: morning_gift, name: Morning Gift, rarity: legendary, kind: morning_gift, params: {}, offered: false}
+  - {id: unbreakable_deal, name: Unbreakable Deal, rarity: legendary, kind: deal, params: {every_days: 7, silent_days: 30}, offered: false}
+  - {id: a_truth_for_a_truth, name: A Truth for a Truth, rarity: legendary, kind: truth, params: {every_days: 1}, offered: false}
+  - {id: foes_become_friends, name: Foes Become Friends, rarity: legendary, kind: befriend, params: {blows: 2, percent: 50}, offered: false}
+  - {id: chosen_by_a_beast, name: Chosen by a Beast, rarity: legendary, kind: beast_bond, params: {way: hide}, offered: false}
   - {id: saved_luck, name: Saved Luck, rarity: legendary, kind: saved_luck, params: {}, offered: false}
   - {id: always_another_way, name: Always Another Way, rarity: legendary, kind: another_way, params: {every_days: 1}, offered: false}
   - {id: master_for_a_day, name: Master for a Day, rarity: legendary, kind: master_day, params: {every_days: 7}, offered: false}

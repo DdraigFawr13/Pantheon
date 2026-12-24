@@ -13,7 +13,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
-from pantheon.engine import affinity, companion, grudges, home, jobs, professions, rifts, tools, trust
+from pantheon.engine import (
+    affinity,
+    companion,
+    grudges,
+    home,
+    jobs,
+    legend_people,
+    professions,
+    rifts,
+    tools,
+    trust,
+)
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
     REST_MINUTES,
@@ -243,6 +254,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         and h.companion_step is None
         and not h.past
         and not h.written
+        and not legend_people.their_side(h)  # It comes by itself (D-207).
         and h.shown
     ]
 

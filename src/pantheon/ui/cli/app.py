@@ -1186,6 +1186,21 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "skill_lent":
                 lent = f"{skill(p['skill'])} ({_element(data, p['affinity'])})"
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {lent} is yours until the next full rest")
+            case "deal_struck":
+                lines.append(f"[bold]A deal nobody can break[/bold] with {p['name']}")
+            case "truth_told":
+                told = f"answers truly: {p['answer']}" if p["answer"] else "will not say, and cannot lie"
+                lines.append(f"[bold]{p['name']}[/bold], asked {p['question']}, {told}")
+                if p["asks"]:
+                    lines.append(f"[bold]{p['name']}[/bold] asks in return: {p['asks']}")
+            case "friend_made":
+                lines.append(
+                    f"[bold]{p['talent']}:[/bold] {p['name']} will stand with you in your next fight"
+                )
+            case "friend_joined":
+                lines.append(f"[bold]{p['name']}[/bold] stands with you")
+            case "friend_took":
+                lines.append(f"[bold]{p['name']}[/bold] takes part of {p['by']}'s blow")
             case "luck_called":
                 how = "decides your next check" if p["on"] else "stays put away"
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the roll you kept {how}")

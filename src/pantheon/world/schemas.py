@@ -568,6 +568,10 @@ TalentKind = Literal[
     "own_carry",
     "equal_strength",
     "morning_gift",
+    "deal",
+    "truth",
+    "befriend",
+    "beast_bond",
     "saved_luck",
     "another_way",
     "master_day",
@@ -627,6 +631,11 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     # `every_days`, and one that can fall silent `silent_days` (`engine/talent_limits.py`).
     "equal_strength": frozenset(),
     "morning_gift": frozenset(),
+    # People and beasts (MF3.S2.4, `engine/legend_people.py`).
+    "deal": frozenset({"every_days", "silent_days"}),
+    "truth": frozenset({"every_days"}),
+    "befriend": frozenset({"blows", "percent"}),
+    "beast_bond": frozenset({"way"}),
     "saved_luck": frozenset(),
     "another_way": frozenset({"every_days"}),
     "master_day": frozenset({"every_days"}),
@@ -637,7 +646,7 @@ HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The f
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth"}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")

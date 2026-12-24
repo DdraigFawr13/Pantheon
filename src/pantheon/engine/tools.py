@@ -26,6 +26,7 @@ from pantheon.engine import (
     home,
     jobs,
     lasting,
+    legend_people,
     legend_rolls,
     magic,
     own,
@@ -355,6 +356,54 @@ class OfferBeast(_Args):
     kind: str = Field(description="What animal it is, such as marsh wolf. No name: the player names it.")
     way: Literal["fang", "hide"] = Field(
         description="How it fights: fang strikes, hide takes blows meant for the character."
+    )
+
+
+class MakeDeal(_Args):
+    """The player called on their Talent that makes a deal nobody can break, and a known person has just
+    agreed to the terms in the scene. Write both sides as they were agreed; the other person will do exactly
+    that and no more. Never to make someone agree, and never when the player did not call on it."""
+
+    npc: str = Field(description="The known person's name.")
+    theirs: str = Field(
+        max_length=140,
+        description="What they will do, exactly as agreed, starting with a verb and with no digits, such as "
+        '"open the north gate at the next new moon".',
+    )
+    yours: str = Field(
+        max_length=100,
+        description="What the character will do in return, starting with a verb and with no digits, such as "
+        '"bring back the tally-books". Breaking it is a betrayal.',
+    )
+    days: int | None = Field(
+        default=None,
+        ge=1,
+        le=90,
+        description="The days the character has for their side, if a day was named.",
+    )
+
+
+class AskTruth(_Args):
+    """The player called on their Talent to ask a known person one question, and the scene gave the answer.
+    That person answered truly or said they will not; they cannot lie. If the true answer is a secret, or
+    not settled by what you were told about the gods, the Ledger or the making of the world, they do not
+    answer."""
+
+    npc: str = Field(description="The known person's name.")
+    question: str = Field(
+        max_length=140, description='What the character asked, such as "who paid for the fire". No digits.'
+    )
+    answered: bool = Field(description="True if they answered, false if they said they will not.")
+    answer: str = Field(
+        default="",
+        max_length=200,
+        description="With answered: the true answer in one plain line with no digits. It holds from now on.",
+    )
+    asks: str = Field(
+        default="",
+        max_length=140,
+        description="The one question they ask back, if they do, such as "
+        '"why you came back alone". Never the player\'s answer.',
     )
 
 
@@ -2415,6 +2464,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         raise Rejected("say how the story settled it")
     if hook.turn == sim.turn:
         raise Rejected(f"hook {hook.id} was registered this turn; it closes once it has come back")
+    if legend_people.their_side(hook) and args.kept is False:
+        raise Rejected(f"hook {hook.id} is a deal nobody can break: it is done exactly as it was said")
     if hook.promise and args.kept is None:
         raise Rejected(f"hook {hook.id} is a promise to {hook.who}; say with kept whether it was kept")
     if hook.companion_step:
@@ -2503,6 +2554,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     effects.pay_debts(sim)
     paid = landed_words(sim.events[before:], {})
     own_talents.fight_ending(sim)
+    legend_people.fight_ending(sim)
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     grudges.fight_over(sim, fight, result)
@@ -3562,6 +3614,11 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_companion": (OfferCompanion, _offer_companion),
     "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
+    "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
+    "ask_truth": (
+        AskTruth,
+        lambda sim, a: legend_people.ask_truth(sim, a.npc, a.question, a.answered, a.answer, a.asks),
+    ),
     "meet_past_character": (MeetPastCharacter, lambda sim, a: past.meet(sim, a.reason)),
     "introduce_location": (IntroduceLocation, _introduce_location),
     "advance_time": (AdvanceTime, _advance_time),
