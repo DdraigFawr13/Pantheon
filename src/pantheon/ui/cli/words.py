@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, lasting, legend_fights, own
+from pantheon.engine import ally_parts, effects, grudges, lasting, legend_fights, own, rare_foes
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
@@ -44,6 +44,13 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
     if not check or "move" not in check:
         return ""
     move, skill = str(check["move"]), skill_data(state, data, check.get("skill"))
+    said = _move_rule(state, data, check, move, skill)
+    return said + rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
+
+
+def _move_rule(
+    state: GameState, data: GameData, check: dict[str, Any], move: str, skill: Skill | None
+) -> str:
     table = data.combat
     if move == "attack":
         return _attack_rule(state, data, check, skill)
@@ -83,7 +90,8 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     sized = size_of(state, data, skill.id) if skill is not None else {}
     plus = 1 if form == "strike" and sized.get("rarity") != "common" else 0
     melts = effects.ignores_guard(effects.active(state, data, skill)) if form in effects.HIT_FORMS else False
-    guarded = foe is not None and form != "strike" and not melts and _guarding(data, foe)
+    danced = rare_foes.in_step(state)  # Its guard is down before the blow (D-208).
+    guarded = foe is not None and not danced and form != "strike" and not melts and _guarding(data, foe)
     minus = 1 if guarded else 0
     clean = max(0, table.attack_hits["success"] + plus - minus)
     top = max(0, table.attack_hits["triumph"] + plus - minus)

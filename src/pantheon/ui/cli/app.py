@@ -31,6 +31,7 @@ from pantheon.engine import (
     legend_rolls,
     own,
     past,
+    rare_foes,
     talents,
     titles,
     vows,
@@ -1284,6 +1285,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
                 )
+            case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
+                lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "foe_settled" if p["left"]:
                 lines.append(f"{p['name']} wavers ({p['left']} to go)")
             case "foe_settled":
@@ -1600,7 +1603,7 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         console.print(
             f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
         )
-    if on_you := own.chips(state, world.data):
+    if on_you := [*own.chips(state, world.data), *rare_foes.chips(state)]:
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:

@@ -373,7 +373,11 @@ def stops(data: GameData, condition: str) -> bool:
 def can_stop(sim: Simulation, foe: Foe) -> bool:
     """No lock: a path or a joined skill can't stop a foe that anything stopped in the last 3 exchanges, or
     that still is."""
-    if foe.far or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items()):
+    if (
+        foe.far
+        or foe.walled
+        or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items())
+    ):
         return False
     last = foe.own.get("stopped")
     return last is None or fight_of(sim.state).exchange > last + LOCK
