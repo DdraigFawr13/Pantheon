@@ -432,6 +432,7 @@ class OwnThing(_Strict):
     # at any time, or later than a fight's start, when there is nothing to move yet.
     second_affinity: bool = False  # Open only to a character with another affinity too.
     params: dict[str, int] = Field(default_factory=dict)
+    short: str = ""  # The same in one line without numbers, for choosing (D-203). A joined skill's row has none.
     text: str  # The rule as the player reads it.
     meets: str = ""  # What both paths of the affinity do together, on one row of the two.
 

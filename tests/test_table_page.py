@@ -407,7 +407,7 @@ def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
     clear = _page_function(html, "clearCharacter")
     boxes = ["name", "bars", "tabs", "tab-character", "tab-journal", "story", "choices", "ledger"]
-    boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week"]
+    boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox"]
     assert [b for b in boxes if f'"{b}"' not in clear] == []
     watch = _page_function(html, "watchScreen")  # Before the new run's screen is asked for.
     assert watch.index("clearCharacter(); clearCreate();") < watch.index("onSnapshot(")
@@ -448,3 +448,35 @@ def test_d192_the_new_list_ends_the_wait_even_after_a_reload() -> None:
     assert "sentAt = null;" in done and "sessionStorage.removeItem(SENT_KEY)" in done
     restore = html[html.index("function restoreSent(s)") : html.index("function render() {")]
     assert restore.index("sentAt = kept.version") < restore.index("moveDone();")
+
+
+def test_d203_the_paths_list_and_card_draw_what_the_engine_fills_in() -> None:
+    """D-203: two taps and a confirm send the two ids; the play skill runs them as `session carry`."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    for part in (
+        'id="pathbox"',
+        "renderPaths(s.paths, pathsHeld(s));",
+        '"Choose which two paths to carry"',
+        'send(`Pantheon paths: ${pathPicks.join(" ")}`',
+        "talent, stats, pathsCard(s), skills",
+    ):
+        assert part in html
+    drawn = _page_function(html, "renderPaths") + _page_function(html, "pathsCard")
+    for field in (
+        "p.open",
+        "p.when",
+        "p.both",
+        "x.name",
+        "x.affinity",
+        "x.does",
+        "x.rule",
+        "x.carried",
+        "x.idle",
+    ):
+        assert field in drawn
+    held = next(line for line in html.splitlines() if "const pathsHeld" in line)
+    for wait in ("s.choice_groups", "s.oath_clash", "s.preview", "s.fight", "s.dead", "s.retired"):
+        assert wait in held
+    assert "closePaths();" in _page_function(html, "clearCharacter")
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "Pantheon paths: <path> <path>` (→ `session carry <path> <path>`" in skill

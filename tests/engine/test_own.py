@@ -391,6 +391,8 @@ def test_the_rule_is_said_once_on_the_sheet_and_at_a_pick() -> None:
     [
         ({"affinity": "fog"}, "own thing momentum: unknown affinity fog"),
         ({"stock": "fog"}, "own thing momentum: unknown count fog"),
+        ({"short": ""}, "own thing momentum: short must be one line without numbers"),
+        ({"short": "Gain 1."}, "own thing momentum: short must be one line without numbers"),
         ({"skills": ("unseen",)}, "own thing momentum: unseen is not a wind skill"),
         ({"offer": ("winded",)}, "own thing momentum: offers winded, which is not a Common skill of its own"),
         ({"offer": ("crashing_winds",)}, "own thing momentum: offers crashing_winds, which is not a Common"),

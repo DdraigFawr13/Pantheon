@@ -34,6 +34,7 @@ from pantheon.engine import (
     home,
     lasting,
     own,
+    own_paths,
     past,
     talents,
     titles,
@@ -1981,6 +1982,7 @@ class Session:
             "codex": self.codex(state, logged),
             "purse": format_cp(state.purse_cp),
             "home": home.screen(state, data),
+            "paths": own_paths.screen(state, data) if affinity.on(state) else None,
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [
                 {
