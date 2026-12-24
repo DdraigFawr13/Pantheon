@@ -115,7 +115,7 @@ A card by hand for a slice's own rules (MF7.S6, first used there): a function fr
 
 ## S3 as built (2026-12-24)
 
-- All of the 349 have a card but 11, and those belong to Pathfinder's slices (D-216): 8 wait for them and 3 are retired. The affinity paths and the 30 rarer abilities have cards too.
+- All of the 349 have a card but 8, all of them retired on the affinity rules (D-216). Static Dart, Snarl and Death Rattle got theirs at MF7's close-out. The affinity paths and the 30 rarer abilities have cards too.
 - `ui/cli/story_text.py`: skills for outside a fight. `ui/cli/path_cards.py`: paths and joined skills, on the page's path picks. `ui/cli/own_lines.py`: one sentence for each `own` effect. `ui/cli/rare_cards.py`: the 30 rarer abilities, on offers and in the skill list. A new path or rarer ability needs its row there; `tests/test_hand_cards.py` fails without it and compares the numbers with the rules.
 - **A fight choice shows the clear card for every skill that has one**, a `WRITTEN` one too: its bullets, and what each result does to the foes now. Two exceptions keep the old line: Swear an Oath, which needs a second pick, and a move that a rare foe's own rule changes.
 - The cards say a percent of your full HP as HP. The card of Low Water and High Water now says when you gain and use up its water, which S2 left out.
