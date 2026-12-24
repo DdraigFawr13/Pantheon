@@ -38,7 +38,7 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 ## Pages
 
 - Progress page (`ledger` skill; the coordinator owns it): https://claude.ai/artifact/1yhCna2WLvDyZhvQvRSwej
-- Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03). Open: `review-legendary-1` (MF3.S2, 2026-12-24, draft `docs/specs/legendary-talents.md`); build after it is answered and MF3.S1 has merged.
+- Form inbox: https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT (title "Pantheon forms"; every new round goes here, WS-03). Open: `review-legendary-2` (MF3.S2, 2026-12-24; `review-legendary-1` agreed all nine, draft `docs/specs/legendary-talents.md`); build after it is answered and MF3.S1 has merged.
 - Plan (D-018): https://claude.ai/artifact/HkerL2UNT7oeQcFPW2dZmy, republish whenever the plan or roadmap changes.
 - Chronicle (D-054): https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W, republish with the `/chronicle` skill after play.
 
