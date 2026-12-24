@@ -92,7 +92,7 @@ def test_d211_every_effect_kind_has_a_sentence() -> None:
     assert set(skill_cards.LINES) == set(get_args(EffectKind)) - {"own", "story"}
 
 
-def test_d211_every_attack_card_counts_the_hits_the_engine_takes() -> None:
+def test_d211_every_attack_card_counts_the_hits_the_engine_takes(uncounted: None) -> None:
     """Each attack with each result, on a foe with nothing on it: hits on every foe, and conditions."""
     told = 0
     for skill in (i for i in CARDS if ROWS[i].form in effects.HIT_FORMS):
@@ -121,7 +121,7 @@ def test_d211_every_attack_card_counts_the_hits_the_engine_takes() -> None:
     assert told > 300
 
 
-def test_d211_every_block_card_says_how_much_it_stops() -> None:
+def test_d211_every_block_card_says_how_much_it_stops(uncounted: None) -> None:
     for skill in (i for i in CARDS if ROWS[i].form in ("ward", "guard", "wall") and "rolls" in CARDS[i]):
         for outcome, name in OUTCOMES.items():
             sim = facing(skill)
@@ -300,7 +300,7 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
     }  # Nothing is used by looking.
 
 
-def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit() -> None:
+def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncounted: None) -> None:
     """Every carded skill in a fight; an attack's words against the same attack made."""
     for skill in CARDS:
         move, sim = FORM_MOVES[str(ROWS[skill].form)], facing(skill)

@@ -144,8 +144,8 @@ def _after(state: GameState, rules: Rules, target: Foe, outcome: Outcome, skill:
     said = [*(said or ["No foe loses a hit."]), *_mine(state, after, data)]
     if not now.standing:
         return " ".join([*said, "No foe is left."])
-    if not any(attacking.values()) and could & set(attacking):
-        return " ".join(said)  # Whoever still attacks does no damage, as said above.
+    if not any(attacking.values()) and (could & set(attacking) or {f.id for f in now.standing} <= could):
+        return " ".join(said)  # Said above, foe by foe.
     return " ".join([*said, _still([f for f in now.standing if attacking.get(f.id)])])
 
 

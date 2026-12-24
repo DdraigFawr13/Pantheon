@@ -7,10 +7,9 @@
 gates: {epic: 25, legendary: 40}    # the affinity value one needs
 slots: {epic_per_tier: 1, legendary: 1}   # how many are ready at once
 offer: 3                            # an earned one is a choice of up to this many that fit
-finds:                              # percent, for a character something fits; first guesses (Assumed)
-  elite: {epic: 15, legendary: 2}   # each beaten elite
-  core: {epic: 50, legendary: 10}   # a closed rift
-  small_core: {epic: 25, legendary: 5}   # a closed small rift
+finds: {elite: 15, core: 50, small_core: 25}   # percent chance of an Epic for each beaten elite, closed rift
+                                    # and closed small rift, if one fits (Assumed). Deeds earn them too.
+hunts: {first_turn: 10, step_gap: 8, next_gap: 60}   # a Legendary comes only from its hunt (Assumed)
 skills:
   - id: pocket_embers
     name: Pocket Embers

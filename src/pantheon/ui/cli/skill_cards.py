@@ -12,8 +12,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import effects, own_paths, talents
+from pantheon.engine import affinity, effects, lessons, own_paths, talents
 from pantheon.engine.effects import Active
+from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
@@ -964,3 +965,36 @@ def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
     """What the list of the character's own skills says of one."""
     made = skill_card(state, data, skill.id)
     return {"fx": sheet_words(state, data, skill)} if made is None else {"about": made}
+
+
+def lessons_card(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town."""
+    if not affinity.on(state):
+        return None
+    terms, why = data.affinity_rules.lessons, lessons.refusal(state, data)
+    says = (
+        f"Teachers here know every Common skill of your affinities. A lesson costs "
+        f"{format_cp(terms.price_cp)}, or {format_cp(terms.everyday_cp)} for everyday magic. No turn passes."
+    )
+    if why:
+        away = "Teachers in towns sell the other Common skills of your affinities, for little coin. "
+        return {"says": away + f"Towns: {', '.join(lessons.towns(data))}.", "groups": []}
+    return {
+        "says": says,
+        "groups": [
+            {
+                "affinity": data.affinities.label(name),
+                "skills": [
+                    {
+                        "id": s.id,
+                        "name": s.name,
+                        "price": format_cp(cost := lessons.price(data, s)),
+                        "can_pay": state.purse_cp >= cost,
+                        **offer_text(state, data, s.id),
+                    }
+                    for s in row
+                ],
+            }
+            for name, row in lessons.taught(state, data).items()
+        ],
+    }

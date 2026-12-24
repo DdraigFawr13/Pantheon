@@ -40,6 +40,8 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MP3.S11 Joined skills** (D-199): do you use a joined skill whenever it is ready, or save it? Is Molten Floor or Ghost Pack too strong? Each wins 98 to 99 % of simulated elite fights in its strongest kit, a point or two over the plan's 97 % line. Does one offer a rest feel like enough? With two strong paths carried, does an elite still scare you? The ten strongest paths win every simulated elite fight in every pair, so tougher elites may be the better answer than weaker paths.
 - **MP3.S12 More joined skills** (D-199): does Rise from the Ashes make a fight too safe? It wins 99 % of simulated elite fights with a kit that wins 76 % without it, and rising with less health wins as many, so only a real change to the skill would weaken it. Is Burning Gale too strong for how plain it is? Everywhere at Once and Bright Spirits win 99.5 to 100 % of simulated elite fights, in kits that win 96.5 to 98.5 % without them: do portals and spirits make a fight too safe?
 - **MP3.S13 Talents for your own thing** (D-199): is Free Combination worth a pick? Mana does not run out in one fight, so it adds nothing to simulated wins; it may matter over a long day. Do you ever choose healing with Heal Instead? It adds about nothing either, and hitting usually ends the fight sooner. Is +10 on one roll a fair price for starting the next fight a step behind?
+- **MF4 rarer abilities** (D-208): do Sweep Away and Kneel make a fight against an elite with two minions too easy? They lift simulated wins from 27 % to 61 % and 77 %. Do rarer abilities turn up often enough, and is a Legendary's hunt too slow or too quick (from turn 10, three parts at least 8 turns apart, then 60 turns to the next)?
+- **One starting skill** (D-214): does one skill for each affinity feel like a good start, or too thin before the first town? Are 10 sp a skill and 3 sp for everyday magic right? Is a list of about 30 lessons for one affinity too long to choose from?
 
 ## Check in the saves, not with the owner
 
@@ -48,3 +50,5 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
 - Whether the narrator uses `settle` when the player talks in a fight, and not `end_fight`, which pays nothing (D-189).
 - How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).
+- How many fights a game day holds (D-208): the balance rule for rarer abilities counts one. With fewer, Gathering Storm and Fall Upward are too strong.
+- Whether the narrator closes a hunt's part when it is done, and gives its hard check when one is due (D-208).

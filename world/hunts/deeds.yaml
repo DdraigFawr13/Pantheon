@@ -1,0 +1,62 @@
+# The deed that earns each Epic ability (MF4.S5, D-208). KEPT FROM THE OWNER like hidden titles (AGENTS.md): in
+# chat, commits, PRs and docs say only how many there are, never a deed or a condition.
+# `event` is an engine event type, `when` a condition on it (`engine/deeds.py`, `view`). A deed counts only for a
+# character the ability fits, and once. None rewards cruelty, repetition or failing on purpose.
+deeds:
+  - skill: pocket_embers       # a crowd with a strong foe in it, beaten with fire, still on your feet
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.foes >= 3 and fight.cast.flame >= 2 and fight.downed == 0 and (fight.elites >= 1 or fight.above >= 1)
+  - skill: frozen_sleep        # a fight won with cold and without a scratch
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.cast.frost >= 2 and fight.damage == 0
+  - skill: sweep_away          # a crowd that never got close
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.foes >= 3 and fight.cast.tide >= 2 and fight.low >= 60
+  - skill: gathering_storm     # a long fight, won with storm to the end
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.turns >= 6 and fight.cast.storm >= 3
+  - skill: ride_the_wind       # away from a strong foe before it could do much harm
+    event: fight_ended
+    when: event.result == "fled" and fight.cast.wind >= 1 and fight.low >= 70 and (fight.elites >= 1 or fight.above >= 1)
+  - skill: split_the_field     # outnumbered and unmoved
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.foes >= 3 and fight.cast.stone >= 2 and fight.low >= 70
+  - skill: swing_a_foe         # two down in one turn of a fight with a strong foe, with iron at work
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.best_burst >= 2 and fight.cast.iron >= 1 and (fight.elites >= 1 or fight.above >= 1)
+  - skill: tree_road           # the wild lets you through where it lets few
+    event: check_resolved
+    when: event.category == "survival" and event.odds <= 45 and event.passed
+  - skill: turn_into_a_hare    # a fight that ends with a foe talked down, with beast skills at work
+    event: fight_ended
+    when: event.result == "settled" and fight.cast.beast >= 1
+  - skill: one_law             # knowing the law better than those who live by it
+    event: check_resolved
+    when: event.category == "lore" and event.odds <= 45 and event.passed
+  - skill: send_your_shadow    # unseen where you should have been seen
+    event: check_resolved
+    when: event.category == "stealth" and event.odds <= 45 and event.passed
+  - skill: move_a_wound        # a hurt that should have been past helping
+    event: check_resolved
+    when: event.category == "medicine" and event.odds <= 45 and event.passed
+  - skill: false_death         # a win from the very edge
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.low <= 10 and fight.downed == 0 and fight.cast.death >= 1
+  - skill: take_a_memory       # changing a mind that was made up
+    event: check_resolved
+    when: event.category == "persuasion" and event.odds <= 40 and event.passed
+  - skill: lead_the_dance      # a fight against more than one foe that ends in talk
+    event: fight_ended
+    when: event.result == "settled" and fight.foes >= 2 and fight.cast.song >= 1
+  - skill: spell_trigger       # a rite done right against the odds
+    event: check_resolved
+    when: event.category == "ritual" and event.odds <= 45 and event.passed
+  - skill: fall_upward         # a fight in which you were never where the blow fell
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.cast.space >= 2 and fight.low >= 80
+  - skill: blood_kin           # someone comes to trust you wholly
+    event: deed_remembered
+    when: event.to == "trusted" and not event.from == "trusted"
+  - skill: borrow_a_body       # seeing what somebody meant to hide
+    event: check_resolved
+    when: event.category == "perception" and event.odds <= 45 and event.passed

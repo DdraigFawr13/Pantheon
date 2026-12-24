@@ -259,16 +259,31 @@ WORDS: dict[str, tuple[str, Says]] = {
         ),
     ),
     "block_skill": (
-        "Skill you block with",
+        "Blocking skill",
         _always("A skill of the kind Ward, Guard or Wall. A skill's kind is shown with it."),
     ),
     "attack_skill": (
-        "Skill you attack with",
+        "Attack skill",
         _always("A skill of the kind Bolt or Strike. A skill's kind is shown with it."),
     ),
     "mend": (
         "Mend",
         _always("A kind of skill: it heals you. A skill's kind is shown with it."),
+    ),
+    "bind": (
+        "Bind",
+        _always(
+            "A kind of skill: it stops a foe from attacking or blocking for a [[turn|turn]] or more. A "
+            "skill's kind is shown with it.",
+        ),
+    ),
+    "kind": (
+        "Kind of skill",
+        _always(
+            "What a skill is for. Bolt and Strike are attacks, Ward, Guard and Wall protect you, Mend heals "
+            "you, Bind stops a foe, Sense studies a foe, Move moves you, and Shape is for life outside "
+            "fights. A skill's kind is shown with it.",
+        ),
     ),
     "move_skill": (
         "Move skill",
@@ -284,7 +299,8 @@ WORDS: dict[str, tuple[str, Says]] = {
     "weakness": (
         "Weak to",
         _always(
-            "A foe that belongs to an [[affinity|affinity]] loses 1 more [[hits|hit]] from some others. "
+            "A foe that belongs to an [[affinity|affinity]] loses 1 more [[hits|hit]] from skills of "
+            "certain other affinities. "
             "A fire creature is weak to Water, for example.",
         ),
     ),
@@ -311,8 +327,8 @@ WORDS: dict[str, tuple[str, Says]] = {
     "injury": (
         "Injury",
         lambda state, data: [
-            f"A lasting wound. It takes up to {INJURY_AMOUNT} from one of your stats, or 1 rank from one of "
-            "your skills, until it is cured. Rest doesn't cure it.",
+            f"A lasting wound. Until it is cured, one of your stats is up to {INJURY_AMOUNT} lower, or "
+            "one of your skills is 1 rank lower. Rest doesn't cure it.",
         ],
     ),
     "overspend": (
@@ -337,6 +353,10 @@ WORDS: dict[str, tuple[str, Says]] = {
             "Rolls with one of your stats get 5 to 15 fewer chances in 100 to succeed until you take a "
             "[[full_rest|full rest]]. This can happen when you spend more mana or stamina than you have.",
         ),
+    ),
+    "rift": (
+        "Rift",
+        _always("A dangerous place to explore, with foes and loot in it. The last foe waits at its end."),
     ),
     "loot": ("Loot", _always("Coins, items and pieces of shards you find after you win a fight.")),
     "copper": (

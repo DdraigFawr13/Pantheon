@@ -13,7 +13,7 @@ from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.paths import offer_paths
-from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.state import GameState, first_offer_key, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
@@ -153,10 +153,10 @@ def _offer_class_skills(sim: Simulation) -> None:
 def offer_taught_skill(sim: Simulation, affinity: str) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
-    once for each awake affinity (MA.S1), leaving out skills already held, such as its kit,
-    and the cheap basics (MA.S3b)."""
+    once for each awake affinity (MA.S1), leaving out skills already held and
+    the everyday magic, which towns teach for less (D-142, D-214)."""
     held = sim.state.skills if on_affinity_rules(sim.state) else {}
-    basics = sim.rules.data.basic_ids()  # Cheap basics are taught later, never offered (D-142).
+    everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
     pool = [
         s.id
         for s in sim.rules.data.skills
@@ -166,7 +166,7 @@ def offer_taught_skill(sim: Simulation, affinity: str) -> None:
         and not s.cut
         and s.path is None
         and s.id not in held
-        and s.id not in basics
+        and s.id not in everyday
         and closed_to(sim.state, sim.rules.data, s) is None
     ]
     if pool:
@@ -180,6 +180,12 @@ def offer_styles(sim: Simulation) -> None:
     then its paths offer theirs (`_path_offers`). With none left to learn it makes no offer."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
+        return
+    if state.one_start:  # Lessons in towns took the place of rest offers (D-214).
+        # An affinity that woke later still brings its one pick.
+        for name in sorted(a for a in state.affinities if first_offer_key(a) not in state.style_offered):
+            offer_taught_skill(sim, name)
+            sim.emit("style_offered", {"affinity": first_offer_key(name)})
         return
     styles = data.affinity_rules.style_offer
     for name in sorted(styles):

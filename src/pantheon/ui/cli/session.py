@@ -36,11 +36,13 @@ from pantheon.engine import (
     lasting,
     legend_back,
     legend_people,
+    lessons,
     own,
     own_paths,
     past,
     rare,
     rare_field,
+    rare_finds,
     rare_foes,
     rare_story,
     rare_use,
@@ -203,7 +205,8 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.fight_cards import fight_card
 from pantheon.ui.cli.sheet_cards import profession_card, stat_card
-from pantheon.ui.cli.skill_cards import list_text, offer_text
+from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
+from pantheon.ui.cli.talent_cards import talent_card, talent_view
 from pantheon.ui.cli.words import STAT_WORDS, move_rule
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
@@ -240,6 +243,7 @@ SCREEN_STEPS = frozenset(
         "companion",
         "beast",
         "carry",
+        "learn",
         "ready",
         "vow",
         "use",
@@ -701,13 +705,26 @@ class Session:
             return sim.state
         return state
 
+    def trim_start(self, tid: str, state: GameState) -> GameState:
+        """A character made before D-214 who has not begun starts by its rule: the free everyday skills go."""
+        if self.db.last_turn(tid) or not lessons.trim_due(state) or state.retired:
+            return state
+        sim = self.command_sim()
+        lessons.trim(sim)
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        return sim.state
+
     def refresh_offer(self) -> None:
         """Before a screen shows it, draw an open Talent offer again when an older draw made it (D-197), and
-        make the one swap offer a fated character is owed (D-207)."""
+        make the one swap offer a fated character is owed (D-207). A character made before D-214 who has not
+        begun starts by its rule."""
         tid = self.db.latest_timeline()
         if tid is None or self.pending_path.exists():
             return
         state = self.db.load_state(tid)
+        state = self.trim_start(tid, state)
         due = talents.stale(state) or talents.legend_swap_due(state)
         if due and state.created and not state.retired and not state.dead:
             self.make_offers(state)
@@ -724,7 +741,7 @@ class Session:
             raise SessionError("Create the character first with `session create`.")
         self.alive(state)
         data = self.world.data
-        state = self.make_offers(state)
+        state = self.make_offers(self.trim_start(tid, state))
         due = self.choices_due(state)
         if due:
             raise SessionError(
@@ -1128,6 +1145,7 @@ class Session:
         vows.settle(run.sim)
         home.settle(run.sim)
         past.settle(run.sim)
+        rare_finds.settle(run.sim)
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -1582,7 +1600,7 @@ class Session:
             names = known_skills(state, data)
             group(
                 "skill",
-                skill_offer_title(state),
+                skill_offer_title(state, data),
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
             for option in groups[-1]["options"]:
@@ -1643,8 +1661,7 @@ class Session:
                 if offered is None:
                     option["blurb"] = "Keep the Talent you have; this offer does not come again."
                     continue
-                option["blurb"] = talents.rule(offered.kind, dict(offered.params))
-                option["trait"] = talents.growth_words(offered.kind, data)
+                option["about"] = talent_card(state, data, offered)
         if state.needs_evolution:
             group(
                 "evolution",
@@ -1935,6 +1952,20 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def learn(self, skill: str) -> None:
+        """`session learn <skill>`: pay for a lesson in this town, between turns (D-214)."""
+        self.no_pending()
+        sim = self.command_sim()
+        if sim.turn == 1 or self.choices_due(sim.state):
+            raise SessionError("The starting picks and the opening come first.")
+        try:
+            lessons.learn(sim, skill)
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+
     def carry(self, paths: list[str]) -> None:
         """`session carry <path> <path>`: the two paths to carry, after a full rest (MP3.S2, D-199)."""
         self.no_pending()
@@ -2162,9 +2193,9 @@ class Session:
             "stamina": state.stamina,
             "trait": trait.name if trait else "",
             "attunement": (state.attunement or "").capitalize(),
-            "talent": talents.summary(state, data),
+            "talent": talent_view(state, data),
             "talent_naming": (  # An optional rename, never a gate (D-080 (11)).
-                {**(talents.summary(state, data) or {}), "optional": True} if talents.unnamed(state) else None
+                {**(talent_view(state, data) or {}), "optional": True} if talents.unnamed(state) else None
             ),
             "beast_naming": beasts.naming(state),
             "fight": self.fight_data(state),
@@ -2173,6 +2204,7 @@ class Session:
             "home": home.screen(state, data),
             "rare": rare_use.rows(state, data),
             "paths": own_paths.screen(state, data) if affinity.on(state) else None,
+            "lessons": lessons_card(state, data),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [
                 {
@@ -2844,6 +2876,8 @@ def add_parser(sub: Any) -> None:
     pet.add_argument("words", nargs="+")
     one = steps.add_parser("ready", help="after a full rest, a rarer ability to have ready (D-208)")
     one.add_argument("ability", help='by name or id, such as "Tree Road"')
+    town = steps.add_parser("learn", help="in a town, pay for a lesson in a Common skill (D-214)")
+    town.add_argument("skill", help='by name or id, such as "Clear Mind"')
     two = steps.add_parser("carry", help="after a full rest, the two paths to carry (D-199)")
     two.add_argument("paths", nargs=2, help='each by name or id, such as "On the Wind" hidden')
     for verb, about in (
@@ -3012,6 +3046,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.ready(args.ability)
         case "carry":
             session.carry(args.paths)
+        case "learn":
+            session.learn(args.skill)
         case "vow":
             session.vow_step(args.words)
         case "use" | "equip" | "unequip":

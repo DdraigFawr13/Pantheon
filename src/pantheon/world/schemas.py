@@ -756,23 +756,44 @@ class RareSlots(_Strict):
     legendary: int = Field(ge=1)
 
 
-class RareOdds(_Strict):
-    epic: int = Field(ge=0, le=100)
-    legendary: int = Field(ge=0, le=100)
+class HuntPace(_Strict):
+    """When hunts come, in turns of play: days pass too unevenly to count by (D-184)."""
 
-    @model_validator(mode="after")
-    def _within_a_hundred(self) -> RareOdds:
-        if self.epic + self.legendary > 100:
-            raise ValueError("the odds of a find must not pass 100")
-        return self
+    first_turn: int = Field(ge=1)  # No hunt opens before this turn of the game.
+    step_gap: int = Field(ge=1)  # From the end of one step to the next.
+    next_gap: int = Field(ge=1)  # From the end of one hunt to the next.
 
 
 class RareSkills(_Strict):
     gates: RareGates
     slots: RareSlots
     offer: int = Field(ge=1)
-    finds: dict[Literal["elite", "core", "small_core"], RareOdds]
+    finds: dict[Literal["elite", "core", "small_core"], int]  # Percent, for an Epic.
+    hunts: HuntPace
     skills: tuple[RareSkill, ...]
+
+
+class RareDeed(_Strict):
+    """What earns one Epic ability (`world/hunts/`), kept from the owner (D-208). Read as a hidden title's is:
+    `event` is an engine event type, `when` a condition on it (`engine/deeds.py`)."""
+
+    skill: str = Field(pattern=_ID)
+    event: str
+    when: str
+
+
+class HuntStep(_Strict):
+    hook: str  # What the narrator brings into play.
+    way: str  # How it ends well.
+    proof: Literal["check", "elite"]  # What the engine must have seen before the step may end well.
+
+
+class RareHunt(_Strict):
+    """The hunt that leads to one Legendary ability (`world/hunts/`), kept from the owner (D-208)."""
+
+    skill: str = Field(pattern=_ID)
+    needs_oath: bool = False  # Only for a character who has sworn an Oath and kept it.
+    steps: tuple[HuntStep, HuntStep, HuntStep]
 
 
 class DiscoveryNeeds(_Strict):
@@ -921,6 +942,13 @@ class TeacherTerms(_Strict):
     max_rarity_by_npc_tier: tuple[Rarity, ...]
 
 
+class LessonTerms(_Strict):
+    """What a town asks to teach a Common skill, in copper (D-214)."""
+
+    price_cp: int = Field(gt=0)
+    everyday_cp: int = Field(gt=0)  # The everyday magic: `GameData.everyday_magic`.
+
+
 class LastingTerms(_Strict):
     """What a spell cast outside a fight gives while it lasts (MP.S3, D-180; Assumed)."""
 
@@ -950,6 +978,7 @@ class AffinityRules(_Strict):
     second_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # And one more (MP2.S12).
     weave: WeaveTerms
     teacher: TeacherTerms
+    lessons: LessonTerms
 
 
 class Professions(_Strict):
@@ -2007,6 +2036,8 @@ class GameData(_Strict):
     rival: Rival | None = None
     companions: Companions | None = None  # MF.S6; None in canon without them: nobody can join.
     ally_skills: AllySkills = Field(default_factory=AllySkills)  # MF.S6c.
+    rare_deeds: tuple[RareDeed, ...] = ()  # These two from `world/hunts/*.yaml` (`world/hunts.py`).
+    rare_hunts: tuple[RareHunt, ...] = ()
     companion_stories: tuple[CompanionStory, ...] = ()  # From `world/companions/*.yaml` (`world/companions.py`).
     written_people: tuple[WrittenPerson, ...] = ()  # From the same folder (D-184).
     vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
@@ -2037,6 +2068,10 @@ class GameData(_Strict):
     def basic_ids(self) -> frozenset[str]:
         """Every cheap learnable basic (MA.S3b, D-142)."""
         return frozenset(i for ids in self.affinity_basics.values() for i in ids)
+
+    def everyday_magic(self) -> frozenset[str]:
+        """The small spells of every affinity that win no fights: the core kits and the cheap basics (D-214)."""
+        return self.basic_ids() | {i for ids in self.affinity_kits.values() for i in ids}
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)

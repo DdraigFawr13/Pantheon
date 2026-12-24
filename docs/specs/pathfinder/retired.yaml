@@ -1,0 +1,76 @@
+# No longer offered on the affinity rules once its replacement is live (D-216). Holders keep them; class rules keep them.
+- {"id": "t2_spellblade_hot_steel", "name": "Kiss of the Forge", "why": "replaced by Smoke Burst", "slice": "S2"}
+- {"id": "t2_gearwright_ratchet", "name": "Ratchet", "why": "replaced by Call Lightning", "slice": "S2"}
+- {"id": "t2_warden_mire", "name": "Mire", "why": "replaced by Step into Stone", "slice": "S2"}
+- {"id": "t2_runesmith_inscribe", "name": "Inscribe", "why": "replaced by Razor Edge", "slice": "S2"}
+- {"id": "y_dazzle", "name": "Dazzle", "why": "replaced by Mark with Light", "slice": "S3"}
+- {"id": "t2_cutpurse_whisper", "name": "Whisper in the Dark", "why": "replaced by Unseen by One", "slice": "S3"}
+- {"id": "t2_votary_hush", "name": "Hush", "why": "replaced by Do No Harm", "slice": "S3"}
+- {"id": "t2_gravewalker_mortify", "name": "Wither", "why": "replaced by Final Mercy", "slice": "S3"}
+- {"id": "y_daydream", "name": "Daydream", "why": "replaced by Move by Thought", "slice": "S3"}
+- {"id": "t2_cantor_descant", "name": "Counter-Melody", "why": "replaced by Big Finish", "slice": "S3"}
+- {"id": "t2_riftwalker_vertigo", "name": "Vertigo", "why": "replaced by Hidden Room", "slice": "S3"}
+- {"id": "t2_reaver_hot_blood", "name": "Hot Blood", "why": "replaced by Boil the Blood", "slice": "S3"}
+- {"id": "hard_breath", "name": "Hard Breath", "why": "replaced by Know the Outcome", "slice": "S5"}
+- {"id": "borrowed_skin", "name": "Borrowed Skin", "why": "replaced by Make a Weakness", "slice": "S5"}
+- {"id": "blood_price", "name": "Blood Price", "why": "replaced by Distrust Magic", "slice": "S5"}
+- {"id": "unbowed", "name": "Unbowed", "why": "replaced by A Useful Curse", "slice": "S5"}
+- {"id": "spite", "name": "Spite", "why": "replaced by Small Companion", "slice": "S5"}
+- {"id": "t2_hearthwright_tinder", "name": "Tinder", "why": "replaced by Breathe Fire", "slice": "S8"}
+- {"id": "t2_hearthwright_salamander", "name": "Salamander", "why": "replaced by Body of Fire", "slice": "S8"}
+- {"id": "t2_elementalist_white_wall", "name": "Rime Wall", "why": "replaced by Whiteout", "slice": "S8"}
+- {"id": "t2_wildblood_blood_lightning", "name": "Blood Lightning", "why": "replaced by Ride the Lightning", "slice": "S8"}
+- {"id": "t2_wildblood_thunderling", "name": "Spark Imp", "why": "replaced by Wandering Lightning", "slice": "S8"}
+- {"id": "t2_fistsworn_stolen_footing", "name": "Stolen Footing", "why": "replaced by Take the Air", "slice": "S8"}
+- {"id": "t2_warden_menhir", "name": "Menhir", "why": "replaced by Turn to Stone", "slice": "S8"}
+- {"id": "t2_marshal_levy", "name": "Levy", "why": "replaced by Arm the Room", "slice": "S8"}
+- {"id": "t2_runesmith_glyph", "name": "Glyph", "why": "replaced by Wall of Blades", "slice": "S8"}
+- {"id": "t2_greenwarden_briarling", "name": "Briarling", "why": "replaced by Wake the Trees", "slice": "S8"}
+- {"id": "t2_greenwarden_bloodroot", "name": "Bloodroot", "why": "replaced by Cage of Thorns", "slice": "S8"}
+- {"id": "t2_wildkin_gnaw", "name": "Gnaw", "why": "replaced by Trample", "slice": "S8"}
+- {"id": "t2_skinchanger_wear_its_face", "name": "Wear Its Face", "why": "replaced by Take Its Shape", "slice": "S8"}
+- {"id": "t2_inquisitor_witness", "name": "Witness", "why": "replaced by See All", "slice": "S9"}
+- {"id": "t2_inquisitor_inquest", "name": "Inquest", "why": "replaced by End All Curses", "slice": "S9"}
+- {"id": "t2_gravewalker_many_hands", "name": "Open Earth", "why": "replaced by Touch of the Grave", "slice": "S9"}
+- {"id": "t2_seer_thousand_futures", "name": "Thousand Futures", "why": "replaced by Take Control", "slice": "S9"}
+- {"id": "t2_cantor_echoing_choir", "name": "Second Voice", "why": "replaced by Turn Them on Each Other", "slice": "S9"}
+- {"id": "t2_hexer_witchs_ring", "name": "Witch's Ring", "why": "replaced by Set a Task", "slice": "S9"}
+- {"id": "t2_riftwalker_tear", "name": "Tear", "why": "replaced by Nothing Gets Through", "slice": "S9"}
+- {"id": "t2_reaver_crimson_spear", "name": "Crimson Spear", "why": "replaced by Pull the Strings", "slice": "S9"}
+- {"id": "x_greenwarden_speak_with_beasts_and_trees", "name": "Speak with Beasts", "why": "Ask an Animal does it, with a roll and rules", "slice": "S1"}
+- {"id": "x_wildkin_beast_speech", "name": "Beast Speech", "why": "Ask an Animal does it, with a roll and rules", "slice": "S1"}
+- {"id": "x_gravewalker_speak_with_the_dead", "name": "Speak with the Dead", "why": "Question the Dead does it, with a roll and rules", "slice": "S1"}
+- {"id": "y_last_words", "name": "Last Words", "why": "Question the Dead does it, with a roll and rules", "slice": "S1"}
+- {"id": "y_sense_sickness", "name": "Sense Sickness", "why": "Diagnose does it, with a roll and rules", "slice": "S1"}
+- {"id": "y_blood_trail", "name": "Blood Trail", "why": "Track by Blood does it, with a roll and rules", "slice": "S1"}
+- {"id": "t2_skinchanger_thick_pelt", "name": "Thick Pelt", "why": "the same rule as Hackles, in the same affinity", "slice": "S1"}
+- {"id": "t2_oathknight_vigil", "name": "Vigil", "why": "the same rule as Conviction, in the same affinity", "slice": "S1"}
+- {"id": "t2_hearthwright_lamp_oil", "name": "Lamp Oil", "why": "only burns a foe, as Cinder Shot does", "slice": "S1"}
+- {"id": "t2_spellblade_flashpoint", "name": "Flashpoint", "why": "the same rule as Wildfire", "slice": "S1"}
+- {"id": "t2_hearthwright_smoke_out", "name": "Smoke Out", "why": "Smoke Burst blinds everyone, and can be learned much earlier", "slice": "S1"}
+- {"id": "t2_elementalist_mantle_of_embers", "name": "Ember Cloak", "why": "Ember Mantle burns whoever strikes, already at Common", "slice": "S1"}
+- {"id": "t2_elementalist_crown_of_sparks", "name": "Crown of Sparks", "why": "Static Skin shocks whoever strikes, already at Common", "slice": "S1"}
+- {"id": "t2_gearwright_snap", "name": "Snap", "why": "the same rule as Discharge", "slice": "S1"}
+- {"id": "t2_gearwright_arc_flash", "name": "Arc Flash", "why": "the same rule as Skyfall", "slice": "S1"}
+- {"id": "t2_gearwright_ball_bearings", "name": "Ball Bearings", "why": "Groundswell does it, and throwing everyone down is Stone's", "slice": "S1"}
+- {"id": "t2_wayfinder_hawk_on_the_wind", "name": "Skyhunter", "why": "a helper that does 1 hit a turn, one of 13", "slice": "S1"}
+- {"id": "t2_fistsworn_wind_twin", "name": "Wind Twin", "why": "a helper that does 1 hit a turn, one of 13", "slice": "S1"}
+- {"id": "t2_warden_mountains_answer", "name": "Rockfall", "why": "Falls on the first to strike, as four others do", "slice": "S1"}
+- {"id": "t2_marshal_breach", "name": "Breach", "why": "the same rule as Split, on another condition", "slice": "S1"}
+- {"id": "t2_runesmith_circle_of_nails", "name": "Iron Ring", "why": "Volley fills Iron's place for a lasting field", "slice": "S1"}
+- {"id": "t2_runesmith_breaking_word", "name": "Breaking Word", "why": "only a longer Wrench, paid in HP", "slice": "S1"}
+- {"id": "t2_marshal_forlorn_hope", "name": "Forlorn Hope", "why": "only a bigger number, paid in HP", "slice": "S1"}
+- {"id": "t2_votary_halo", "name": "Halo", "why": "a bigger number, and Blinding Shield burns whoever strikes already at Common", "slice": "S1"}
+- {"id": "t2_inquisitor_verdict", "name": "Verdict", "why": "the same rule as Lance of Dawn", "slice": "S1"}
+- {"id": "t2_oathknight_penance", "name": "Penance", "why": "the same rule as Lance of Dawn, on another condition", "slice": "S1"}
+- {"id": "t2_oathknight_herald", "name": "Herald", "why": "a helper that does 1 hit a turn, one of 13", "slice": "S1"}
+- {"id": "t2_wildkin_kindred", "name": "Kindred", "why": "Call a Wolf does it better, already at Common", "slice": "S1"}
+- {"id": "t2_wildkin_dragged_down", "name": "Dragged Down", "why": "falls on the first to strike, as four others do", "slice": "S1"}
+- {"id": "t2_riftwalker_cave_in", "name": "Cave In", "why": "the same rule as Singularity", "slice": "S1"}
+- {"id": "t2_riftwalker_kaleidoscope", "name": "Kaleidoscope", "why": "the same rule as Labyrinth", "slice": "S1"}
+- {"id": "t2_reaver_bloodkin", "name": "Blood Echo", "why": "a helper that does 1 hit a turn, one of 13", "slice": "S1"}
+- {"id": "listen_to_the_leaves", "name": "Speak with Plants", "why": "Ask a Tree does it, with a roll and rules", "slice": "S1"}
+- {"id": "y_bird_s_eye", "name": "Bird's Eye", "why": "Scout Bird does it, with a roll and rules", "slice": "S1"}
+- {"id": "knotted_spite", "name": "Hex Bolt", "why": "the same curse as Hex", "slice": "S1"}
+- {"id": "ready_hands", "name": "Ready Hands", "why": "same rule as Opening Spark", "slice": "S5"}
+- {"id": "lasting_mark", "name": "Lasting Mark", "why": "same rule as Long Hold", "slice": "S5"}

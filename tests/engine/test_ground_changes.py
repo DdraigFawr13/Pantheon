@@ -29,7 +29,7 @@ from tests.engine.test_answers_and_ties import foes, left, lines
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
 from tests.engine.test_play_types import hit, stood, ward
 from tests.engine.test_play_types_2 import marks, pair, put, taken
-from tests.engine.test_play_types_outside import PATHS_MADE, ROWS, made, offers, older, rest
+from tests.engine.test_play_types_outside import PATHS_MADE, ROWS, from_before, made, offers, older, rest
 from tests.engine.test_stances_that_do_more import MENDING
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
@@ -772,8 +772,8 @@ def test_an_older_character_gets_the_second_offer_once_the_first_is_answered() -
     assert replay(sim.events).skills == sim.state.skills
 
 
-def test_a_new_character_owes_none_and_one_that_wakes_later_does() -> None:
-    new = made(innate_affinity="tide", second_affinity="blood")
+def test_one_from_before_owes_none_and_one_that_wakes_later_does() -> None:
+    new = from_before(made(innate_affinity="tide", second_affinity="blood"))
     woke = set(new.state.affinities)
     assert {f"{a}:2" for a in woke if a in SECOND} <= set(new.state.style_offered)
     new.state.skill_offers.clear()

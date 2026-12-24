@@ -7,6 +7,7 @@ many there are. The loader holds them to the bonus ceiling and checks that each 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Collection
 from pathlib import Path
 
 import yaml
@@ -23,7 +24,7 @@ RARE_STAT_BONUS, RARE_CHECK_BONUS = 4, 10
 FACTS = {  # What `engine/deeds.view` offers besides `event.<field>`.
     "fight": {
         "foes", "above", "elites", "above_elites", "injuries", "ambush", "attacks", "damage", "low", "downed",
-        "felled", "best_burst", "skills",
+        "felled", "best_burst", "skills", "turns",
     },
     "deeds": {"offers_refused", "reckoned"},
     "state": {"tier", "hp_percent", "mana_percent", "stamina_percent", "downed", "armed"},
@@ -77,14 +78,22 @@ def _title_problems(title: Title, kinds: set[str]) -> list[str]:
         problems.append("a rare title carries a bonus")
     if not title.event or not title.when:
         return [*problems, "needs both event and when"]
+    return [*problems, *when_problems(title.event, title.when)]
+
+
+def when_problems(event: str, when: str, affinities: Collection[str] = ()) -> list[str]:
+    """What is wrong with the condition of a hidden title or of a rarer ability's deed (D-208), which may also
+    read `fight.cast.<affinity>`."""
     try:
-        paths = parse(title.when).paths()
+        paths = parse(when).paths()
     except GateError as exc:
-        return [*problems, f"when does not parse: {exc}"]
+        return [f"when does not parse: {exc}"]
+    problems = []
     for path in sorted(paths):
         head, _, rest = path.partition(".")
-        if not (rest in FACTS.get(head, ()) or (head == "event" and rest)):
+        cast = path.startswith("fight.cast.") and rest.removeprefix("cast.") in affinities
+        if not (rest in FACTS.get(head, ()) or cast or (head == "event" and rest)):
             problems.append(f"when reads {path}, which no deed records")
-        elif head == "fight" and title.event != "fight_ended":
+        elif head == "fight" and event != "fight_ended":
             problems.append("only a title on fight_ended may read fight.<tally>")
     return problems

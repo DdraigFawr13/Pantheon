@@ -8,7 +8,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import ally_parts, effects, grudges, lasting, legend_fights, own, rare_foes
+from pantheon.engine import (
+    ally_parts,
+    effects,
+    grudges,
+    lasting,
+    legend_fights,
+    own,
+    rare_foes,
+)
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState

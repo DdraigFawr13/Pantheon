@@ -76,4 +76,13 @@ Most-seen text first. Each slice is live when it merges. A thing not yet rewritt
 
 ## Found on the way
 
-A foe held or frightened for 1 turn by an attack gains nothing from it: the success already stops its blow, and the hold ends with that turn (played through the engine with Static Dart). 12 attack skills have a 1-turn hold or fright at their base size: Static Dart, Thunderjar, Seed Pod, Snarl, Death Rattle, Heaven's Brand, Ball Lightning, Blood Lightning, Bloodroot, Bolas, Thunderclap Kick, Freeze Solid. Only Static Dart was played; some have a second effect. A rules fix of its own.
+A foe held or frightened for 1 turn by an attack gains the player nothing: the success already stops its attack, and the hold ends with that turn. Of the 12 attack skills listed here at first, all played through the engine on 2026-12-24, five do nothing more than a plain attack: Static Dart, Seed Pod, Snarl, Death Rattle and Thunderclap Kick. MF7.S1 repairs them (D-216). The other seven stop the foe's next attack, because Uncommon and Rare skills hold a turn longer: Thunderjar, Heaven's Brand, Ball Lightning, Blood Lightning, Bloodroot, Bolas and Freeze Solid.
+
+## S1 as built (2026-12-24)
+
+- A card is data (`ui/cli/cards.py`): a lead, bullets, the roll table and rows of facts. The feed keeps it under `about`; the page draws any `about` with `about()`. A word is marked `[[id|words shown]]` where the text is written, never searched for afterwards.
+- One meaning for each word (`ui/cli/glossary.py`), with the character's own numbers. The feed's `words` holds the meanings the shown cards need. A marked word with no meaning is an error, and a test fails on it.
+- Every Talent kind has its own writer (`talent_cards.py`, `talent_cards_more.py`). A card reads the Talent's numbers at the character's Tier, then says the totals of the Tiers to come.
+- `tests/test_rules_cards.py` holds the banned words and checks numbers against play. A new card goes through its `check_text`.
+- Two fresh readers answered 38 rules questions from the Talent cards alone. One answer was wrong (whether Ember Thrift works on a foe that gives in); that card now says it, and what they called unclear was reworded.
+- `talents.rule` keeps the old text for the narrator, the sheet and the Ledger.
