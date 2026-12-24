@@ -202,11 +202,13 @@ from pantheon.ui.cli.app import (
 )
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
+from pantheon.ui.cli.fight_cards import fight_card
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.sheet_cards import profession_card, stat_card
+from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
-from pantheon.ui.cli.words import STAT_WORDS, lessons_card, move_rule, sheet_words, skill_words
+from pantheon.ui.cli.words import STAT_WORDS, move_rule
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import GameData
 
@@ -1591,7 +1593,7 @@ class Session:
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
             for option in groups[-1]["options"]:
-                option["blurb"] = skill_words(state, data, option["id"])
+                option |= offer_text(state, data, option["id"])
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(
@@ -1602,13 +1604,13 @@ class Session:
                     (DECLINE, "Decline", "No other discovery this tier"),
                 ],
             )
-            groups[-1]["options"][0]["blurb"] = skill_words(state, data, found.id)
+            groups[-1]["options"][0] |= offer_text(state, data, found.id)
         if state.lesson_offer:
             names = known_skills(state, data)
             taught = [(o, names[o].name, names[o].rarity.capitalize()) for o in state.lesson_offer]
             group("lesson", LESSON_TITLE, [*taught, (DECLINE, "Learn none", "The Talent stays ready")])
             for option in groups[-1]["options"][:-1]:
-                option["blurb"] = skill_words(state, data, option["id"])
+                option |= offer_text(state, data, option["id"])
         if state.rare_offer:
             rares = [r for i in state.rare_offer if (r := rare.row(data, i)) is not None]
             found_ones = [(r.id, r.name, f"{r.rarity.capitalize()}, {r.limit}") for r in rares]
@@ -2012,9 +2014,10 @@ class Session:
         oaths = {o.id: o.name for o in self.world.data.oaths}
         current = self.world.data.class_of(state.class_id)
         terms = offer_terms(state, self.world)
-        options = []
+        options, rules = [], rules_for(self.world)
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
             odds = odds_text(state, self.world, action).strip()
+            now = fight_card(state, rules, action.check)
             options.append(
                 {
                     "n": number,
@@ -2025,7 +2028,7 @@ class Session:
                     if action.check is not None
                     else [],
                     "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
-                    "rule": move_rule(state, self.world.data, action.check),
+                    **({"about": now} if now else {"rule": move_rule(state, self.world.data, action.check)}),
                     "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
                 }
             )
@@ -2073,7 +2076,7 @@ class Session:
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
                     "insight": state.insight.get(k, 0),
                     "affinity": skills[k].affinity or "" if k in skills else "",
-                    "fx": sheet_words(state, data, skills[k]) if k in skills else "",
+                    **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
                 }
                 for k, rank in state.usable_skills.items()
             ],

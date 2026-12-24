@@ -109,6 +109,7 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .about { display: grid; gap: 8px; margin-top: 4px; font: 1rem/1.5 var(--prose); text-align: left; }
 .about .lead { font-weight: 600; }
 .about ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; }
+.list .about li { border: 0; padding: 0; list-style: disc; }
 .about .arolls, .about .afacts { display: grid; grid-template-columns: 7.2em 1fr; gap: 5px 10px; }
 .about .arolls { border-left: 2px solid var(--line); padding-left: 10px; }
 .about .arolls > :nth-child(odd) { font-weight: 600; }
@@ -122,6 +123,10 @@ div.pick { cursor: pointer; gap: 6px; }
 .choose { border-color: var(--brass); color: var(--brass); }
 .pick.on .choose { background: var(--brass); color: var(--page); }
 .cardrow > summary { min-height: 44px; cursor: pointer; align-content: center; list-style: none; }
+.skillrow { display: grid; gap: 2px; }
+.skillrow > :first-child::after { content: " ▾"; color: var(--muted); }
+.cardrow[open] > .skillrow > :first-child::after { content: " ▴"; }
+.choice > .about { grid-column: 1 / -1; margin: 0; padding: 2px 12px 12px; font-size: .92rem; line-height: 1.45; }
 .cardrow > summary::-webkit-details-marker { display: none; }
 .cardrow > .about { padding: 2px 0 10px; }
 .stat.more { grid-template-columns: 6.5em 1fr 2.5em 1em; }
@@ -467,9 +472,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .both b { font-weight: 600; color: var(--ink); }
 .pathbox { gap: 10px; }
 .paths .now { font: .95rem/1.45 var(--prose); }
-.lessons summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.lessons summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
-.lessons [open] summary::after { content: "Hide"; }
+.lessons > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.lessons > details > summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
+.lessons > details[open] > summary::after { content: "Hide"; }
 /* Past characters (MF.S11, D-179). */
 .retire .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .retire button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
@@ -839,7 +844,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (a.learns) row.append(el("div", "rsub", a.learns));
       if (a.came.length) {
         const ul = el("ul", "rcame");
-        a.came.forEach((k) => { const li = el("li"); li.append(el("b", null, k.name), document.createTextNode(k.does ? `: ${k.does}` : "")); ul.append(li); });
+        a.came.forEach((k) => { const li = el("li"); li.append(k.about ? skillRow(`came:${k.name}`, el("b", null, k.name), k.about) : el("b", null, k.name), document.createTextNode(k.fx ? `: ${k.fx}` : "")); ul.append(li); });
         row.append(el("div", "rsub", "You already have:"), ul);
       }
       return row;
@@ -912,6 +917,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(sum, about(a, lead));
     return box;
   }
+  // D-211 S2: a skill's name and its first line; a tap opens the card.
+  function skillRow(key, head, a) {
+    const row = el("div", "skillrow"); row.append(head, el("div", "sub", a.lead));
+    return cardRow(key, row, a, false);
+  }
   const wordBox = $("word"); let wordFrom = null, wordTrail = [];
   function drawWord() {
     const w = ((screen && screen.words) || {})[wordTrail.at(-1)];
@@ -980,6 +990,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       info.addEventListener("click", () => { detail.hidden = !detail.hidden; });
       row.append(info, detail);
     } else go.style.gridColumn = "1 / -1";
+    if (o.about) row.append(about(o.about)); // Below the button: its words are buttons of their own.
     return row;
   }
 
@@ -1100,7 +1111,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         const b = el("button", x.can_pay ? "gearbtn go" : "gearbtn", x.can_pay ? `Learn · ${x.price}` : `${x.price} · not enough coin`); b.type = "button";
         b.disabled = !x.can_pay || busy() || pathsHeld(s) || sendState !== "available";
         b.addEventListener("click", () => send(`Pantheon learn: ${x.id}`, b, `Learn ${x.name} for ${x.price}`));
-        li.append(head, el("div", "sub", x.blurb), b); return li;
+        if (x.about) li.append(skillRow(`learn.${x.id}`, head, x.about), b); else li.append(head, el("div", "sub", x.blurb), b);
+        return li;
       }), ""));
       c.append(d);
     });
@@ -1652,10 +1664,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
-      if (k.rarity) li.append(el("span", "pill", k.rarity));
-      if (k.affinity) li.append(el("span", "pill", k.affinity));
-      if (k.fx) li.append(el("div", "sub", k.fx));
+      const li = el("li"), head = el("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
+      if (k.rarity) head.append(el("span", "pill", k.rarity));
+      if (k.affinity) head.append(el("span", "pill", k.affinity));
+      if (k.fx) head.append(el("div", "sub", k.fx));
+      li.append(k.about ? skillRow(`skill:${k.name}`, head, k.about) : head);
       return li;
     }), "No skills yet."));
     (s.speciality_list || []).forEach((g) => {

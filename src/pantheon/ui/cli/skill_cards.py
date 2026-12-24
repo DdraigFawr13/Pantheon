@@ -1,0 +1,1000 @@
+"""The cards for skills and spells, written from the rule data (D-211 S2, docs/specs/ability-text.md).
+
+Each effect kind has one sentence pattern here (`LINES`), filled with the numbers `effects.active` sizes for
+this character, so a card can't drift from the rule. When an effect works follows `combat.resolve_exchange`:
+the move, the foes' attacks, then the turn's end, where every span counts down once. A skill whose words
+can't come from data alone has no card yet (`by_hand`) and keeps its old text until S3.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from pantheon.engine import affinity, effects, lessons, own_paths, talents
+from pantheon.engine.effects import Active
+from pantheon.engine.loot import format_cp
+from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
+from pantheon.engine.oaths import strongest
+from pantheon.engine.state import AWAY, GameState
+from pantheon.engine.traits import skill_cost, skill_data
+from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, listed, plain
+from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.words import sheet_words, skill_words
+from pantheon.world.schemas import PLAIN, GameData, Skill
+
+ATTACKS, BLOCKS = effects.HIT_FORMS, ("ward", "guard", "wall")
+LONG = 15  # A span no fight lasts reads as the rest of the fight.
+OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
+# Skills with no effect row whose old text promises something the rules don't do in a fight, or a use outside
+# one: they wait for S3's cards by hand.
+WAITS = frozenset(
+    {
+        "slip_the_knot", "x_cutpurse_back_way", "x_fistsworn_iron_body", "x_gearwright_flash_powder",
+        "x_hearthwright_quick_fix", "x_marshal_banner", "x_marshal_rally_cry", "x_riftwalker_doorway",
+        "x_sellsword_second_wind", "x_spellblade_spell_parry", "x_warden_taunt", "y_feather_fall",
+        "y_mind_blank", "y_soothe", "y_suggestion", "y_vigour", "y_warm_blood", "y_water_breathing",
+        "y_work_song",
+    }
+)  # fmt: skip
+
+
+def by_hand(state: GameState, data: GameData, skill: Skill) -> str:
+    """Why this skill has no card from data, in a word; empty when it has one."""
+    kinds = {e.kind for i in skill.effects if (e := data.effect_of(i)) is not None}
+    if skill.form in (None, "sense", "shape"):
+        return "no fight rule"  # A Sense has one, but it is learned for what it finds outside a fight.
+    if kinds & {"own", "story"}:
+        return "own or story effect"
+    if skill.joins is not None or own_paths.path_of(data, skill) is not None:
+        return "path"
+    if skill.id in WAITS or (not skill.effects and skill.id in state.invented):
+        return "text beyond the rules"
+    return ""
+
+
+# Times and amounts ------------------------------------------------------------------------------------------
+
+
+def _long(n: int) -> bool:
+    return n >= LONG
+
+
+def span(n: int) -> str:
+    """Turns that start with this one."""
+    if _long(n):
+        return "for the rest of the fight"
+    return {1: "this turn", 2: "this turn and next turn"}.get(n, f"this turn and the next {n - 1} turns")
+
+
+def _after(n: int) -> str:
+    """The turns after this one, of a span that counts this one too."""
+    if _long(n):
+        return "for the rest of the fight"
+    return "next turn" if n <= 2 else f"for the {n - 1} turns after this one"
+
+
+def _first(text: str) -> str:
+    return text[0].upper() + text[1:]
+
+
+def hits_word(n: int) -> str:
+    return count(n, "[[hits|hit]]", "[[hits|hits]]")
+
+
+def condition_word(data: GameData, name: str) -> str:
+    known = data.condition_of(name)
+    return f"[[{name}|{(known.name if known else name).capitalize()}]]"
+
+
+def _costs_hits(data: GameData, name: str) -> bool:
+    known = data.condition_of(name)
+    return known is not None and known.effect == "lose_hit"
+
+
+def _at_the_end(data: GameData, name: str, n: int) -> str:
+    """How long a condition put on at a turn's end works. That end already counts one turn off it, so one of
+    1 turn is over before it does anything; one that costs hits still takes its hit there. Empty: no use."""
+    if _costs_hits(data, name):
+        return span(n)
+    return _after(n) if n > 1 else ""
+
+
+# One pattern for each effect kind ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Use:
+    """A skill in this character's hands, for the patterns."""
+
+    state: GameState
+    data: GameData
+    skill: Skill
+    acts: list[Active]
+
+    def has(self, kind: str) -> bool:
+        return any(a.kind == kind for a in self.acts)
+
+    def longer(self, n: Any) -> int:
+        """The turns a condition lasts on a foe, with what a Talent adds (`magic.apply_condition`)."""
+        lingers = talents.kind(self.state, self.data) == "lingering"
+        return int(n) + (int(talents.params(self.state, self.data)["exchanges"]) if lingers else 0)
+
+    def hp(self, percent: Any) -> int:
+        return hp(self.state, int(percent))
+
+
+def _when(use: Use, a: Active) -> str:
+    """What must be true of the foe before the skill is used, as the start of a sentence."""
+    when = a.params.get("when") or {}
+    names = [use.data.affinities.label(e) for e in when.get("foe_element", [])]
+    said = [
+        *(
+            [f"the foe is already {condition_word(use.data, when['target_has'])}"]
+            if "target_has" in when
+            else []
+        ),
+        *(["the foe is [[blocking|blocking]]"] if when.get("target_guarding") else []),
+        *(["the foe is about to make a [[heavy|heavy attack]]"] if "foe_intent" in when else []),
+        *(["the foe is already tied to another foe"] if when.get("target_tied") else []),
+        *([f"your {a.params['noun']} is with you"] if "body_stands" in when else []),
+        *([f"the fight is on {_ground(use.data, str(when['ground']))}"] if "ground" in when else []),
+        *([f"the foe's [[affinity|affinity]] is {listed(names, 'or')}"] if names else []),
+    ]
+    return f"If {' and '.join(said)}, " if said else ""
+
+
+def _ground(data: GameData, name: str) -> str:
+    return f"[[ground_{name}|{data.grounds[name].name.lower()}]]" if name in data.grounds else "plain ground"
+
+
+def _put_on(use: Use, a: Active) -> list[str]:
+    n, name = use.longer(a.params["exchanges"]), condition_word(use.data, str(a.params["condition"]))
+    if use.skill.form == "bind" and a.params["condition"] == "held" and not _when(use, a):
+        return []  # The Bind's own line says it, with the longer of the two.
+    if use.skill.form in effects.SELF_FORMS:
+        return [f"Each foe that is about to attack you becomes {name} before it attacks, {_lasting(n)}."]
+    who = "every foe is" if a.params.get("all") else "the foe is"
+    if any(b.kind == "detonate" and b.params["condition"] == a.params["condition"] for b in use.acts):
+        who = "either way, the foe is then"
+    return [_first(f"{_when(use, a)}{who} {name} {span(n)}.")]
+
+
+def _lasting(n: int) -> str:
+    return "for the rest of the fight" if _long(n) else f"for {span(n)}"
+
+
+def _more_hits(use: Use, a: Active) -> list[str]:
+    when = _when(use, a)
+    return [f"{when}it loses {count(int(a.params['hits']), 'more hit')}."] if when else []
+
+
+def _bonus_line(use: Use, stat: str, amount: int, n: int) -> str:
+    if stat == "defence":
+        return _first(f"{span(n)}, each attack does about {use.hp(amount)} HP less damage to you.")
+    if stat == "mend":
+        return _first(f"{_after(n)}, skills that heal you heal {use.hp(amount)} HP more.")
+    time = span(max(n, 2)) if use.has("extra_move") else _after(n)
+    rolls = "your attacks get" if stat == "attack" else "all your [[roll|rolls]] get"
+    return _first(f"{time}, {rolls} {chances(amount)}.")
+
+
+def _bonus(use: Use, a: Active) -> list[str]:
+    stat, n = str(a.params["stat"]), int(a.params["exchanges"])
+    if stat not in effects.STATS or (stat == "mend" and use.skill.form == "mend" and n < 2):
+        return []  # A Mend's own bonus is already in what it heals.
+    return [_bonus_line(use, stat, int(a.params["amount"]), n)]
+
+
+def _steal(use: Use, a: Active) -> list[str]:
+    if use.skill.form == "bind" and a.params["condition"] == "held":
+        return _bonus(use, a)  # As in `_put_on`.
+    n = use.longer(a.params["exchanges"])
+    return [f"The foe is {condition_word(use.data, str(a.params['condition']))} {span(n)}.", *_bonus(use, a)]
+
+
+def _field(use: Use, a: Active) -> list[str]:
+    said, n = [], int(a.params["exchanges"])
+    if a.params.get("condition"):
+        name = condition_word(use.data, str(a.params["condition"]))
+        time = "from next turn until the fight ends" if _long(n) else _after(1 + n)
+        said.append(_first(f"{time}, every foe is {name}."))
+    return said + (_bonus(use, a) if a.params.get("stat") else [])
+
+
+def _trigger(use: Use, a: Active) -> list[str]:
+    p, time = a.params, span(int(a.params["window"]))
+    if p.get("on") == "downed":
+        left = max(1, use.hp(p["heal_percent"]))
+        when = time.replace(" and ", " or ")
+        return [f"If an attack would take you to [[zero_hp|0 HP]] {when}, you are left with {left} HP "
+                "instead, or with what you had if that was less. This works once."]  # fmt: skip
+    said = [f"loses {hits_word(int(p['hits']))}"] if p.get("hits") else []
+    n, name = use.longer(p.get("exchanges", 0)), condition_word(use.data, str(p.get("condition", "")))
+    if p.get("condition") and _costs_hits(use.data, str(p["condition"])):
+        said.append(f"is {name} for {count(n, 'turn')}, starting with the turn of its attack")
+    elif p.get("condition") and n > 1:  # Put on at the turn's end: one of 1 turn is over at once.
+        turns = f"{n - 1} turns" if n > 2 else "turn"
+        said.append(
+            f"is {name} for the rest of the fight"
+            if _long(n)
+            else f"is {name} for the {turns} after its attack"
+        )
+    first = f"The first foe that attacks you {time.replace(' and ', ' or ')} {' and '.join(said)}."
+    return [f"{first} This happens even if its attack does no damage. It works once."]
+
+
+def _slip(use: Use, a: Active) -> list[str]:
+    return [_first(f"{span(int(a.params['blows']))}, attacks do no damage to you.")]
+
+
+def _retaliate(use: Use, a: Active) -> list[str]:
+    time = span(int(a.params["exchanges"]))
+    return [_first(f"{time}, each foe that attacks you loses {hits_word(int(a.params['hits']))}, even if its "
+                   "attack does no damage.")]  # fmt: skip
+
+
+def _tether(use: Use, a: Active) -> list[str]:
+    return [f"For the rest of the fight, the foe loses {hits_word(int(a.params['hits']))} at the end of each "
+            "turn in which an attack takes HP from you."]  # fmt: skip
+
+
+def _regrow(use: Use, a: Active) -> list[str]:
+    n = int(a.params["exchanges"])
+    when = "each turn, for the rest of the fight" if _long(n) else span(n)
+    return [f"You heal {use.hp(a.params['percent'])} HP at the end of {when}."]
+
+
+def _sustain(use: Use, a: Active) -> list[str]:
+    return ["If an attack would take you to [[zero_hp|0 HP]] later in this fight, you are left with 1 HP "
+            "instead. This works once in each fight."]  # fmt: skip
+
+
+def _cleanse(use: Use, a: Active) -> list[str]:
+    if int(a.params["count"]) == 1:
+        return ["If you are [[exhausted|Exhausted]], you no longer are. If you are not, but are "
+                "[[strained|Strained]], one of your stats no longer is."]  # fmt: skip
+    return [f"If you are [[exhausted|Exhausted]] or [[strained|Strained]], this ends it. It ends up to "
+            f"{a.params['count']} of these at once; each Strained stat counts as one."]  # fmt: skip
+
+
+def _summon(use: Use, a: Active) -> list[str]:
+    n, foe = int(a.params["exchanges"]), "the first foe on the list that is still in the fight"
+    return [f"At the end of {span(n)}, {foe} loses {hits_word(int(a.params['hits']))}."
+            .replace("At the end of for the rest", "At the end of each turn, for the rest")]  # fmt: skip
+
+
+def _spread(use: Use, a: Active) -> list[str]:
+    n, name = int(a.params["foes"]), condition_word(use.data, str(a.params["condition"]))
+    others = "one other foe" if n == 1 else f"up to {n} other foes"
+    verb = "becomes" if n == 1 else "become"
+    return [f"If the foe is {name} after your attack, {others} {verb} {name} too, for as many turns."]
+
+
+def _chain(use: Use, a: Active) -> list[str]:
+    n = int(a.params["foes"])
+    who = "One other foe that has" if n == 1 else f"Up to {n} other foes that have"
+    same = "It" if n == 1 else "One of them"
+    both = f" {same} can be the other foe above, which then loses 2 hits." if _others(use) else ""
+    lose = "loses 1 hit" if n == 1 else "lose 1 hit each"
+    return [f"{who} a [[condition|condition]] {lose}.{both}"]
+
+
+def _drain(use: Use, a: Active) -> list[str]:
+    heal = f"you heal {use.hp(a.params['percent'])} HP for each hit that the foe you choose loses."
+    return [_first(f"{_when(use, a)}{heal}")]
+
+
+def _detonate(use: Use, a: Active) -> list[str]:
+    name, per = condition_word(use.data, str(a.params["condition"])), int(a.params["hits_per"])
+    return [f"If the foe is already {name}, it loses {count(per, 'more hit')} for each turn it would still "
+            f"have been {name}, counting this turn, up to {a.params['max']} more. It is then no longer "
+            f"{name}."]  # fmt: skip
+
+
+def _execute(use: Use, a: Active) -> list[str]:
+    most = int(a.params["at_most"])
+    left = "only 1 hit" if most == 1 else f"{most} hits or fewer"
+    return [f"If that leaves the foe with {left}, it is out of the fight."]
+
+
+def _things(use: Use, a: Active, n: int) -> str:
+    row = use.data.counts[str(a.params["count"])]
+    return f"{n} [[count_{a.params['count']}|{_noun(row, n)}]]"
+
+
+def _noun(row: Any, n: int) -> str:
+    return str(row.one if n == 1 else row.name.lower())
+
+
+def _charge(use: Use, a: Active) -> list[str]:
+    thing = _things(use, a, int(a.params["add"]))
+    if a.params.get("on") == "hurt":
+        return [
+            f"For the rest of the fight, each turn in which an attack takes HP from you gives you {thing}."
+        ]
+    return [f"You get {thing}. You can have {a.params['limit']} at most."]
+
+
+def _release(use: Use, a: Active) -> list[str]:
+    row = use.data.counts[str(a.params["count"])]
+    each = f"[[count_{a.params['count']}|{row.one}]]"
+    return [f"The foe loses 1 more hit for each {each} you have. This uses them up, but never more than it "
+            "takes to put the foe out of the fight."]  # fmt: skip
+
+
+def _side(use: Use, side: dict[str, Any]) -> list[str]:
+    """What one side of a stance does each turn, as parts of a sentence."""
+    data, gives = use.data, side.get("gives", {})
+    said = []
+    if n := gives.get("defence"):
+        said.append(f"each attack does about {use.hp(abs(n))} HP {'less' if n > 0 else 'more'} damage to you")
+    if n := gives.get("attack"):
+        said.append(f"your attacks get {chances(n)}")
+    if climb := side.get("climbs"):
+        by, to, attack = climb["by"], climb["to"], climb["stat"] == "attack"
+        said.append(
+            f"your attacks get {chances(by)}, and {by} more after each turn, up to {to}" if attack else
+            f"each attack does about {use.hp(by)} HP less damage to you, and this grows after each turn, up "
+            f"to {use.hp(to)} HP"
+        )  # fmt: skip
+    if put := side.get("strikers"):
+        time = _at_the_end(data, put["condition"], int(put["exchanges"]))
+        said.append(f"each foe that attacks you is {condition_word(data, put['condition'])} {time}")
+    if side.get("pays"):
+        said.append(f"you lose {use.hp(side['pays'])} HP at the end of each turn, but never your last HP")
+    if side.get("heals"):
+        said.append(f"you heal {use.hp(side['heals'])} HP at the end of each turn")
+    if side.get("no_heal"):
+        said.append("nothing can heal you")
+    if side.get("sure_flee"):
+        said.append("you can [[get_away|run away]] without a roll")
+    bars = {
+        "mana": "you can't use any other skill that costs mana",
+        "guard": "you can't block on later turns",
+    }
+    return said + [bars[b] for b in side.get("bars", [])]
+
+
+def _stance(use: Use, a: Active) -> list[str]:
+    sides = [(s["name"], _side(use, s)) for s in a.params["sides"]]
+    ends = "use another skill that changes how you fight, or the fight ends."
+    if len(sides) == 1:
+        name, does = sides[0]
+        return [
+            f"You change how you fight. This is called {name}.",
+            f"While it lasts: {'; '.join(does)}.",
+            f"It lasts until you use this skill again, {ends}",
+        ]
+    one, two = sides
+    return [
+        f"You change how you fight. Use the skill once for {one[0]}, and again for {two[0]}. Each use after "
+        "that switches between them.",
+        *(f"{name}: {'; '.join(does)}." for name, does in sides),
+        f"It lasts until you {ends}",
+    ]
+
+
+def _shell(use: Use, a: Active) -> list[str]:
+    p, shell = a.params, "[[shell|shell]]"
+    if p.get("overheal"):
+        return [f"If it heals more than you need, the rest becomes a {shell} of up to {use.hp(p['to'])} HP."]
+    said = [f"You get a {shell} of {use.hp(p['percent'])} HP."]
+    if int(p.get("to", 0)) > int(p["percent"]):
+        said.append(f"Use the skill again to add {use.hp(p['percent'])} HP to it, up to {use.hp(p['to'])}.")
+    if p.get("regrow"):
+        said.append(f"It gets {use.hp(p['regrow'])} HP back at the end of each turn, until it is used up.")
+    if p.get("fallen"):
+        said.append(f"Each time a foe falls, it gets {use.hp(p['fallen'])} HP more.")
+    if burst := p.get("burst"):
+        n = int(burst["exchanges"])
+        when = "that turn" + (f" and the next{f' {n - 1} turns' if n > 2 else ''}" if n > 1 else "")
+        said.append(f"When attacks use it up, each foe that attacked you that turn is "
+                    f"{condition_word(use.data, burst['condition'])} {when}.")  # fmt: skip
+    return said
+
+
+def _shed(use: Use, a: Active) -> list[str]:
+    more = count(int(a.params["hits"]), "more hit")
+    return [f"If you have a [[shell|shell]], you lose it and the foe loses {more}. If the foe is out of the "
+            "fight without those hits, you keep the shell."]  # fmt: skip
+
+
+def _answer(use: Use, a: Active) -> list[str]:
+    kind = "a [[heavy|heavy attack]]" if a.params["intent"] == "heavy" else "an attack"
+    return [f"The first foe that makes {kind} on you this turn does no damage with it and loses "
+            f"{hits_word(int(a.params['hits']))}."]  # fmt: skip
+
+
+def _foresee(use: Use, a: Active) -> list[str]:
+    return [f"You see the next {a.params['intents']} moves of every foe."]
+
+
+def _tie(use: Use, a: Active) -> list[str]:
+    n, shares = int(a.params["foes"]), a.params["shares"]
+    others = "one other foe" if n == 2 else f"up to {n - 1} other foes"
+    rest, get, are = ("the other", "the other gets", "the other is") if n == 2 else (
+        "each of the others", "the others get", "the others are"
+    )  # fmt: skip
+    passes = {
+        "hits": f"Once in each turn, when your attack makes one of them lose hits, {rest} loses 1 hit. This "
+                "attack counts too.",
+        "conditions": f"When you give one of them a [[condition|condition]], {get} it too, for as "
+                      "many turns.",
+        "bleeding": f"When you make one of them {condition_word(use.data, 'bleeding')}, {are} too, "
+                    "for as many turns.",
+    }[str(shares)]  # fmt: skip
+    return [f"The foe is tied to {others} for the rest of the fight. {passes}"]
+
+
+def _later(use: Use, a: Active) -> list[str]:
+    p, turns = a.params, int(a.params["turns"])
+    when = f"{turns} turns from now, at the end of the turn"
+    if p["does"] == "heal":
+        return [f"{when}, you heal {use.hp(p['amount'])} HP."]
+    if p["does"] == "pay":
+        return [f"{when}, or when the fight ends, you lose {use.hp(p['amount'])} HP, but never your last HP."]
+    who = "every foe" if p.get("all") else "the first foe on the list that is still in the fight"
+    said = [f"{when}, {who} loses {hits_word(int(p['amount']))}, even if it is blocking."]
+    if p.get("per_guard"):
+        said.append(f"Each turn you block until then makes it {p['per_guard']} more, up to {p['to']}.")
+    return [*said, "You can't use this skill again until that happens."]
+
+
+def _hasten(use: Use, a: Active) -> list[str]:
+    return ["Skills you used earlier that will make foes lose hits or heal you on a later turn do it now."]
+
+
+def _pass_debt(use: Use, a: Active) -> list[str]:
+    return ["If one of your skills will take HP from you on a later turn, it no longer does, and the foe "
+            f"loses {count(int(a.params['hits']), 'more hit')}."]  # fmt: skip
+
+
+def _away(use: Use, a: Active) -> list[str]:
+    back = use.data.condition_of(AWAY)
+    said = [f"The foe is {condition_word(use.data, AWAY)} {span(use.longer(a.params['exchanges']))}."]
+    if back is not None and back.then:
+        said.append(f"When it comes back, it is {condition_word(use.data, back.then)} for "
+                    f"{count(back.then_exchanges, 'turn')}.")  # fmt: skip
+    return said
+
+
+def _hold(use: Use, a: Active) -> list[str]:
+    turns = a.params["turns"]
+    said = [f"You lose no HP to this turn's attacks now. You lose that HP over the next {turns} turns "
+            "instead, in about equal parts, at the end of each."]  # fmt: skip
+    if a.params.get("companion"):
+        said.insert(0, "Attacks on your companion this turn hit you instead.")
+    return said
+
+
+def _ease(use: Use, a: Active) -> list[str]:
+    return ["If one of your skills has put off HP that you will lose on later turns, you lose "
+            f"{a.params['percent']} % less of it."]  # fmt: skip
+
+
+def _undo(use: Use, a: Active) -> list[str]:
+    return ["You get back the HP that you lost last turn. This works once in each fight."]
+
+
+def _body(use: Use, a: Active) -> list[str]:
+    p, name = a.params, a.params["name"]
+    said = [f"A {name} stands with you. It takes the first attack on you each turn that you don't block "
+            f"fully, so that attack does no damage to you. After {count(int(p['blows']), 'attack')}, it is "
+            "gone."]  # fmt: skip
+    if p["every"]:
+        often = {1: "each turn", 2: "every second turn, counting this one"}.get(
+            p["every"], f"every {p['every']} turns"
+        )
+        said.append(
+            "While it is there, the first foe on the list that is still in the fight loses 1 hit at the "
+            f"end of {often}."
+        )
+    if p.get("fallen"):
+        said.append("You can't use this until a foe has fallen in the fight.")
+    return [*said, "You can have one helper like this at a time."]
+
+
+def _mend_body(use: Use, a: Active) -> list[str]:
+    n = int(a.params["blows"])
+    return [f"If your {a.params['noun']} is with you, it can take {count(n, 'more attack')}, up to "
+            f"{a.params['most']}."]  # fmt: skip
+
+
+def _spend_body(use: Use, a: Active) -> list[str]:
+    who = "every other foe" if a.params.get("others") else "the foe"
+    n = int(a.params["hits"])
+    return [f"If your {a.params['noun']} is with you, it is gone and {who} loses "
+            f"{count(n, 'hit' if a.params.get('others') else 'more hit')}."]  # fmt: skip
+
+
+def _lay(use: Use, a: Active) -> list[str]:
+    to = str(a.params["to"])
+    if to == PLAIN:
+        return [_first(f"{_when(use, a)}the ground turns back to normal.")]
+    return [_first(f"{_when(use, a)}the fight is now on {_ground(use.data, to)}, for the rest of the fight "
+                   "or until something changes it.")]  # fmt: skip
+
+
+def _worst(use: Use, a: Active) -> list[str]:
+    name, n = str(a.params["condition"]), use.longer(a.params["exchanges"])
+    said = [f"The foe is {condition_word(use.data, name)} {span(n)}."]
+    other = [
+        f"On {_ground(use.data, g)}, it is {condition_word(use.data, row.worst.condition)} instead."
+        for g, row in use.data.grounds.items()
+        if row.worst is not None and row.worst.condition != a.params["condition"]
+    ]
+    return said + other
+
+
+def _throw(use: Use, a: Active) -> list[str]:
+    return [f"The foe is thrown into the next foe, which loses {hits_word(int(a.params['hits']))}, even if "
+            "it is blocking."]  # fmt: skip
+
+
+def _nothing(use: Use, a: Active) -> list[str]:
+    """Said elsewhere on the card: in the first line, the roll's results or the cost."""
+    return []
+
+
+LINES: dict[str, Callable[[Use, Active], list[str]]] = {
+    "condition": _put_on,
+    "extra_hit": _more_hits,
+    "ignore_guard": _nothing,
+    "slip": _slip,
+    "retaliate": _retaliate,
+    "drain": _drain,
+    "regrow": _regrow,
+    "sustain": _sustain,
+    "cleanse": _cleanse,
+    "bonus": _bonus,
+    "extra_move": _nothing,
+    "spread": _spread,
+    "chain": _chain,
+    "tether": _tether,
+    "blood_price": _nothing,
+    "sure_flee": _nothing,
+    "detonate": _detonate,
+    "execute": _execute,
+    "steal": _steal,
+    "trigger": _trigger,
+    "field": _field,
+    "summon": _summon,
+    "overdrive": _nothing,
+    "charge": _charge,
+    "release": _release,
+    "stance": _stance,
+    "shell": _shell,
+    "shed": _shed,
+    "answer": _answer,
+    "foresee": _foresee,
+    "tie": _tie,
+    "later": _later,
+    "hasten": _hasten,
+    "pass_debt": _pass_debt,
+    "away": _away,
+    "hold": _hold,
+    "ease": _ease,
+    "undo": _undo,
+    "body": _body,
+    "mend_body": _mend_body,
+    "spend_body": _spend_body,
+    "ground": _lay,
+    "worst": _worst,
+    "throw": _throw,
+}
+
+
+# The lead: what it is for -----------------------------------------------------------------------------------
+
+_FOR_FOE = {  # What a condition is for, by its rule.
+    "no_blow": "stop it from attacking",
+    "lose_hit": "make it lose a hit each turn",
+    "half_blow": "weaken its attacks",
+    "no_guard": "stop it from blocking well",
+    "slowed": "weaken its attacks",
+    "weakened": "weaken its attacks",
+    "strays": "make it miss",
+}
+_FOR = {
+    "slip": "take no damage",
+    "retaliate": "make foes that attack you lose hits",
+    "drain": "heal",
+    "regrow": "heal over time",
+    "sustain": "survive an attack that would take you to 0 HP",
+    "cleanse": "stop being Exhausted or Strained",
+    "extra_move": "make a second move",
+    "chain": "hit other foes that have a condition",
+    "tether": "make it lose hits when you are hurt",
+    "execute": "finish it if it is nearly out",
+    "summon": "call something that makes foes lose hits",
+    "charge": "build up for a later attack",
+    "stance": "change how you fight",
+    "shell": "protect yourself from later attacks",
+    "answer": "turn a foe's attack against it",
+    "foresee": "see what the foes will do",
+    "tie": "tie foes together",
+    "hasten": "make waiting skills work now",
+    "hold": "put off the damage",
+    "ease": "lose less of the HP you put off",
+    "undo": "get back lost HP",
+    "body": "call a helper that takes attacks for you",
+    "mend_body": "repair your helper",
+    "ground": "change the ground",
+    "throw": "throw it into another foe",
+}
+_BONUS_FOR = {
+    "attack": "make your next attacks surer",
+    "defence": "take less damage",
+    "check": "make your next moves surer",
+    "mend": "heal more",
+}
+
+
+def _purposes(use: Use) -> list[str]:
+    """What the skill is for beyond its kind, for the lead, each once."""
+    data, found = use.data, []
+    for a in use.acts:
+        p = a.params
+        foe = use.skill.form not in effects.SELF_FORMS
+        if a.kind in ("condition", "steal", "worst", "field") and p.get("condition"):
+            known = data.condition_of(str(p["condition"]))
+            effect = _FOR_FOE[known.effect] if known is not None else ""
+            found.append(effect if foe and a.kind != "field" and not p.get("all") else _of_all(effect))
+        elif a.kind == "later":
+            found.append({"hits": "make a foe lose hits later", "heal": "heal later"}.get(p["does"], ""))
+        elif a.kind == "trigger":
+            found.append(_FOR["sustain" if p["on"] == "downed" else "retaliate"])
+        elif a.kind == "spread":
+            found.append("pass a condition on to other foes")
+        else:
+            found.append(_FOR.get(a.kind, ""))
+        if a.kind in ("bonus", "field", "steal") and p.get("stat") in _BONUS_FOR:
+            found.append(_BONUS_FOR[p["stat"]])
+    return list(dict.fromkeys(f for f in found if f))
+
+
+def _of_all(effect: str) -> str:
+    many = f"{effect} ".replace(" from it ", " from foes ").replace(" its ", " the foes' ")
+    return many.replace(" it ", " foes ").strip()
+
+
+def _more_when(use: Use, a: Active) -> str:
+    """When an attack takes more hits than the card's number, for the lead."""
+    if a.kind == "extra_hit":
+        return (
+            plain(_when(use, a))
+            .removeprefix("If ")
+            .replace("the foe is", "it is")
+            .replace("the foe's", "its")
+            .removesuffix(", ")
+        )
+    if a.kind == "detonate":
+        return f"it is already {plain(condition_word(use.data, str(a.params['condition'])))}"
+    if a.kind == "release":
+        return f"you have {_noun(use.data.counts[str(a.params['count'])], 2)}"
+    if a.kind == "spend_body" and not a.params.get("others"):
+        return f"your {a.params['noun']} is with you"
+    return {"shed": "you have a shell", "pass_debt": "you owe HP"}.get(a.kind, "")
+
+
+def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
+    """What the skill is for, in one line, and when an attack does better."""
+    form, wants = use.skill.form, _purposes(use)
+    first, last, when = {"mend": "heal", "move": "" if wants else "get out of the fight"}.get(
+        str(form), "block"
+    ), "", ""  # fmt: skip
+    if form in ATTACKS:
+        first = "attack one foe"
+        first += " for more hits than usual" if hits > use.data.combat.attack_hits["success"] else ""
+        last = "hit others too" if others else ""
+        when = next((w for a in use.acts if (w := _more_when(use, a))), "")
+    elif form == "bind":
+        first = (
+            "send one foe out of the fight for a while" if use.has("away") else "stop one foe from attacking"
+        )
+        wants = [w for w in wants if w != "stop it from attacking"]
+    elif form == "mend":
+        wants = [w for w in wants if not w.startswith("heal")]
+    if last and "hit other foes that have a condition" in wants[:2]:
+        last = ""
+    said = f"{_first(listed([w for w in (first, *wants[:2], last) if w]))}."
+    more = "even more" if hits > use.data.combat.attack_hits["success"] else "more"
+    return f"{said} It loses {more} hits if {when}." if when else said
+
+
+# The whole card ---------------------------------------------------------------------------------------------
+
+
+def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
+    """The card of a skill as this character would use it; None for one that is written by hand (S3)."""
+    skill = skill_data(state, data, skill_id)
+    if skill is None or by_hand(state, data, skill):
+        return None
+    use = in_use(state, data, skill)
+    build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
+    if skill.form in ATTACKS:
+        return _attack_card(use)
+    return build.get(str(skill.form), _block_card)(use)
+
+
+def in_use(state: GameState, data: GameData, skill: Skill) -> Use:
+    acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
+    return Use(state, data, skill, acts)
+
+
+def lines(use: Use) -> list[str]:
+    """What the skill's effects do, in the order they are written."""
+    return [line for a in use.acts for line in LINES[a.kind](use, a)]
+
+
+def _others(use: Use) -> int:
+    """The other foes an attack reaches for 1 hit each, as `combat._bolt_extras` counts them."""
+    size = size_of(use.state, use.data, use.skill.id)
+    return (size["extra_targets"] if use.skill.form == "bolt" else 0) + extra_count(
+        use.state, use.data, use.skill
+    )
+
+
+def _attack_card(use: Use) -> Card:
+    state, data, skill = use.state, use.data, use.skill
+    size, table = size_of(state, data, skill.id), data.combat.attack_hits
+    always = [a for a in use.acts if a.kind == "blood_price" or (a.kind == "extra_hit" and not _when(use, a))]
+    strong = 1 if skill.form == "strike" and size["rarity"] != "common" else 0
+    hits = table["success"] + strong + sum(int(a.params["hits"]) for a in always)
+    through = skill.form == "strike" or use.has("ignore_guard")
+    others = _others(use)
+    more = [
+        *(
+            [f"{others} other foes lose 1 hit each." if others > 1 else "One other foe loses 1 hit."]
+            * bool(others)
+        ),
+        *(
+            f"The foe is {condition_word(data, c)} {span(use.longer(hit_length(data, c)))}."
+            for c in hit_conditions(state, data, skill)
+        ),
+        *lines(use),
+    ]
+    grows = len(always) > 0 or any(
+        a.kind in ("detonate", "release", "shed", "pass_debt", "spend_body", "extra_hit") for a in use.acts
+    )
+    if through:
+        more.insert(0, "If the foe is [[blocking|blocking]], that doesn't protect it.")
+    elif grows:  # A hit the block takes away brings none of the skill's extra ones either.
+        more.append("If the foe is [[blocking|blocking]], it loses hits only on a Triumph.")
+    does = [f"The foe you choose loses {hits_word(hits)}.", *more]
+    plus, cost = table["triumph"] - table["success"], table["success_at_cost"]
+    but = ", or none if it is blocking" if through else ""
+    if len(more) > int(through):
+        rolls = {
+            "triumph": f"All of it, and the foe you choose loses {count(plus, 'more hit')}",
+            "success": "All of it",
+            "success_at_cost": f"The foe you choose loses {count(cost, 'hit')}{but}. Nothing else happens",
+            "failure": "Nothing happens",
+        }
+        say = "Your [[roll|roll]] decides how much of this happens:"
+    else:
+        rolls = {
+            "triumph": f"The foe loses {count(hits + plus, 'hit')}",
+            "success": f"The foe loses {count(hits, 'hit')}",
+            "success_at_cost": f"The foe loses {count(cost, 'hit')}{but}",
+            "failure": "The foe loses no hits",
+        }
+        say = "Your [[roll|roll]] decides how many hits it loses:"
+    return card(_lead(use, hits, others), does, (say, rolls), _facts(use, MOVE_COST))
+
+
+def _less(percent: int) -> str:
+    if percent >= 100:
+        return "You take no damage"
+    return f"You take {percent} % less damage" if percent else "You take full damage"
+
+
+def blocked(state: GameState, data: GameData, skill: Skill | None) -> dict[str, int]:
+    """The percent that each result of a block takes off this turn's attacks, as `combat._guard_form` does."""
+    base = {o: data.combat.block_percent[o] for o in OUTCOMES}
+    if skill is None:
+        return base
+    more = size_of(state, data, skill.id)["ward_bonus"]
+    if skill.form == "wall":
+        base["success_at_cost"] = base["success"]
+    return {o: min(100, n + more) for o, n in base.items()}
+
+
+def block_results(state: GameState, data: GameData, skill: Skill | None) -> dict[str, str]:
+    return {o: _less(n) for o, n in blocked(state, data, skill).items()}
+
+
+def _block_card(use: Use) -> Card:
+    does, stops = lines(use), use.has("slip")
+    if does:
+        does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")
+    if use.skill.form == "wall":
+        less = use.hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])
+        does.append(
+            f"Unless you roll a Failure, each attack next turn does about {less} HP less damage to you."
+        )
+    if stops:
+        return card(_lead(use), does, None, _facts(use, MOVE_COST))
+    say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
+    results = block_results(use.state, use.data, use.skill)
+    return card(_lead(use), does, (say, results), _facts(use, MOVE_COST))
+
+
+def healing(use: Use) -> tuple[int, int]:
+    """HP a Mend heals in a fight on a Success, and at a cost, as `magic.mend_size` works it out."""
+    own = sum(int(a.params["amount"]) for a in use.acts if a.kind == "bonus" and a.params["stat"] == "mend")
+    percent = min(size_of(use.state, use.data, use.skill.id)["mend_percent"] + own, MEND_CAP)
+    times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
+    return use.hp(percent) * times, use.hp(percent // 2) * times
+
+
+def _mend_card(use: Use) -> Card:
+    full, part = healing(use)
+    does = [f"You heal {full} HP.", *lines(use)]
+    rolls = {
+        "triumph": "All of it" if len(does) > 1 else f"You heal {full} HP",
+        "success": "All of it" if len(does) > 1 else f"You heal {full} HP",
+        "success_at_cost": f"All of it, but you heal {part} HP instead of {full}" if len(does) > 1
+        else f"You heal {part} HP",
+        "failure": "Nothing happens",
+    }  # fmt: skip
+    say = "Your [[roll|roll]] decides how much of this happens:"
+    return card(_lead(use), does, (say, rolls), _facts(use, _STILL))
+
+
+_STILL = f"{MOVE_COST} The foes still attack you."
+
+
+def _bind_card(use: Use) -> Card:
+    state, data, skill = use.state, use.data, use.skill
+    n, more = size_of(state, data, skill.id)["condition_exchanges"], extra_count(state, data, skill)
+    own = [a.params["exchanges"] for a in use.acts if a.params.get("condition") == "held"]
+    n = use.longer(max([n, *own]))
+    held = [] if use.has("away") else [f"The foe you choose is [[held|Held]] {span(n)}."]
+    does = [*held, *lines(use)]
+    if more:
+        does.append(f"{count(more, 'other foe is', 'other foes are')} Held for as long.")
+    rolls = dict.fromkeys(("triumph", "success"), "All of it") | dict.fromkeys(
+        ("success_at_cost", "failure"), "Nothing happens"
+    )
+    say = "Your [[roll|roll]] decides if this happens:"
+    others = f"{MOVE_COST} The other foes still attack you."
+    return card(_lead(use), does, (say, rolls), _facts(use, others))
+
+
+def _move_card(use: Use) -> Card:
+    if use.has("sure_flee"):
+        does = ["You get out of the fight.", "It always works. You don't roll for it.", *lines(use)]
+        return card("Get out of the fight for certain.", does, None, _facts(use, "In a fight."))
+    if use.acts:  # A step: no roll, and the character stays.
+        does = lines(use)
+        if use.has("extra_move"):
+            does.append("You then make a second move, before the foes attack.")
+            when = "In a fight."
+        else:
+            when = _STILL if not use.has("slip") else MOVE_COST
+        does.append("It always works. You don't roll for it. You stay in the fight.")
+        return card(_lead(use), does, None, _facts(use, when))
+    bonus = size_of(use.state, use.data, use.skill.id)["move_bonus"]
+    rolls = dict.fromkeys(OUTCOMES[:3], "You get away") | {"failure": "You stay, and the foes attack you"}
+    return card(
+        "Get out of the fight.",
+        [f"You run away. The roll gets {chances(bonus)} than if you ran without this skill."],
+        ("Your [[roll|roll]] decides if you get away:", rolls),
+        _facts(use, MOVE_COST),
+    )
+
+
+def cost_words(use: Use) -> str:
+    """What the skill costs this character: mana or stamina, or HP."""
+    cost, more = (
+        skill_cost(use.state, use.data, use.skill),
+        effects.overdrive_cost(use.state, use.data, use.skill),
+    )
+    pool = "HP" if use.has("blood_price") else f"[[{use.skill.pool}|{use.skill.pool}]]"
+    said = [f"{cost} {pool}"] if use.skill.pool and cost else []
+    return " and ".join([*said, *([f"{more} HP"] if more else [])]) or "Nothing"
+
+
+_OUTSIDE = {  # What a use outside a fight is for (`purposes.yaml`).
+    "open": "to force open something shut, such as a door",
+    "find": "to find something hidden",
+    "cross": "to get past something in your way, such as a wide gap",
+    "persuade": "to make a person like you better, once for each person",
+    "speak": "to ask a question. One later roll that uses the answer gets {bonus}",
+    "scout": "to look ahead. One later roll there gets {bonus}, or the next fight shows what foes will do",
+    "endure": "to keep one danger, such as the cold, from hurting you until you rest",
+    "pass": "to go by unseen or as someone else. One later roll to do it gets {bonus}",
+}
+
+
+def _outside(use: Use) -> list[str]:
+    bonus = chances(use.data.affinity_rules.lasting.check_bonus)
+    found = [p.id for p in use.data.purposes if p.serves(use.skill)]
+    said = [f"{_OUTSIDE[p].format(bonus=bonus)}" for p in found if p in _OUTSIDE]
+    if use.skill.form == "mend":
+        times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
+        heals = use.hp(size_of(use.state, use.data, use.skill.id)["mend_percent"]) * times
+        said.append(f"once a day. Then it only heals, {heals} HP")
+    return [f"Outside a fight, {s}." for s in said]
+
+
+def _facts(use: Use, when: str) -> list[tuple[str, str]]:
+    skill, wait = use.skill, use.skill.cooldown
+    named = {str(a.params.get("condition")) for a in use.acts} | set(
+        hit_conditions(use.state, use.data, skill)
+    )
+    facts = [("Cost", cost_words(use)), ("When", when)]
+    if wait:
+        facts.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
+                      f"{wait + 2}."))  # fmt: skip
+    if use.has("away"):
+        facts.append(
+            ("Limit", "This does nothing to a foe on the turn right after it stops being Held or Away.")
+        )
+    elif skill.form == "bind" or "held" in named:
+        facts.append(
+            ("Limit", "A foe can't be [[held|Held]] again on the turn right after it stops being Held.")
+        )
+    if also := _outside(use):
+        facts.append(("Also", " ".join(also)))
+    return facts
+
+
+def kind_words(state: GameState, data: GameData, skill: Skill) -> str:
+    """The line under a skill's name: its rarity, kind and affinities."""
+    names = [data.affinities.label(a) for a in skill.affinities]
+    rarity = state.skill_rarity.get(skill.id, skill.rarity)
+    return " · ".join([rarity.capitalize(), *([skill.form.capitalize()] if skill.form else []), *names])
+
+
+# Where a card is shown --------------------------------------------------------------------------------------
+
+
+def offer_text(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
+    """What a pick says of a skill: its card, or its old line while it waits for one (S3)."""
+    skill, made = skill_data(state, data, skill_id), skill_card(state, data, skill_id)
+    if skill is None or made is None:
+        return {"blurb": skill_words(state, data, skill_id)}
+    return {"about": made, "detail": kind_words(state, data, skill)}
+
+
+def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
+    """What the list of the character's own skills says of one."""
+    made = skill_card(state, data, skill.id)
+    return {"fx": sheet_words(state, data, skill)} if made is None else {"about": made}
+
+
+def lessons_card(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town."""
+    if not affinity.on(state):
+        return None
+    terms, why = data.affinity_rules.lessons, lessons.refusal(state, data)
+    says = (
+        f"Teachers here know every Common skill of your affinities. A lesson costs "
+        f"{format_cp(terms.price_cp)}, or {format_cp(terms.everyday_cp)} for everyday magic. No turn passes."
+    )
+    if why:
+        away = "Teachers in towns sell the other Common skills of your affinities, for little coin. "
+        return {"says": away + f"Towns: {', '.join(lessons.towns(data))}.", "groups": []}
+    return {
+        "says": says,
+        "groups": [
+            {
+                "affinity": data.affinities.label(name),
+                "skills": [
+                    {
+                        "id": s.id,
+                        "name": s.name,
+                        "price": format_cp(cost := lessons.price(data, s)),
+                        "can_pay": state.purse_cp >= cost,
+                        **offer_text(state, data, s.id),
+                    }
+                    for s in row
+                ],
+            }
+            for name, row in lessons.taught(state, data).items()
+        ],
+    }

@@ -42,7 +42,7 @@ def _words(rule: AllySkill, name: str, hits: int) -> str:
     return said.get(rule.part or "", "")
 
 
-def _due(state: GameState, data: GameData, skill: Skill | None) -> tuple[AllySkill, Ally, str] | None:
+def due(state: GameState, data: GameData, skill: Skill | None) -> tuple[AllySkill, Ally, str] | None:
     """The part this skill would give the companion now, with its words; None when it would do nothing."""
     ally = state.fight.ally if state.fight is not None else None
     rule = data.ally_skills.skills.get(skill.id) if skill is not None else None
@@ -62,22 +62,22 @@ def _due(state: GameState, data: GameData, skill: Skill | None) -> tuple[AllySki
 
 def helps(state: GameState, data: GameData, skill: Skill | None) -> bool:
     """Whether a clean use of this skill would do something for the companion now."""
-    return _due(state, data, skill) is not None
+    return due(state, data, skill) is not None
 
 
 def preview(state: GameState, data: GameData, skill: Skill | None) -> str:
     """What a clean use adds for the companion, beside the skill's own effect."""
-    due = _due(state, data, skill)
-    return due[2] if due is not None else ""
+    found = due(state, data, skill)
+    return found[2] if found is not None else ""
 
 
 def apply(sim: Simulation, skill: Skill) -> list[str]:
     """A clean use: the companion gets the skill's part. Returns the words for the summary."""
     data = sim.rules.data
-    due = _due(sim.state, data, skill)
-    if due is None:
+    found = due(sim.state, data, skill)
+    if found is None:
         return _told(sim.state, data, skill)
-    rule, ally, words = due
+    rule, ally, words = found
     hits = min(rule.hits, full_hits(data, ally) - ally.hits_left) if rule.part == "mend" else rule.hits
     given: dict[str, Any] = {"hits": hits, "blows": rule.blows, "percent": rule.percent}
     given |= {"amount": rule.amount, "exchanges": rule.exchanges}
