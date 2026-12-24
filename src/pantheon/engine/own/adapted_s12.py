@@ -4,6 +4,7 @@ Spans are kept as in `adapted_s7.py`: a key holds the last exchange it covers.""
 
 from __future__ import annotations
 
+from pantheon.engine import effects
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.own.adapted_s6 import healed_now
@@ -170,7 +171,8 @@ class FourSeasons(Lasting):
         return ["No foe attacks in the cold."] if act.last and self._now(sim.state) == WINTER else []
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        for foe in fight_of(sim.state).reachable if self._now(sim.state) == SUMMER else ():
+        foe = effects.helped_at(fight_of(sim.state)) if self._now(sim.state) == SUMMER else None
+        if foe is not None:
             lose(sim, foe, row.params["hits"], f"{row.name}, {SUMMER}")
 
     def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:

@@ -160,7 +160,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 ## Measured
 
 - **Skills whose hold does nothing** (`docs/specs/ability-text.md`, Found on the way, listed 12). All 12 played through the engine on 2026-12-24 against one and two foes, with a success and then a failed attack, beside a plain attack. **Five** changed nothing on either turn: Static Dart, Seed Pod, Snarl, Death Rattle, Thunderclap Kick. The other seven stopped the foe's next attack: Uncommon and Rare skills hold a turn longer than their row says.
-- **Not measured:** the strength of anything here. Likeliest to be too strong (a guess): Do No Harm, Unseen by One, Lend Luck, Tornado, Siren Song, Touch of the Grave.
+- **Strength** was first measured slice by slice, then all together in S10 (`docs/playtests/adapted-s10-2026-12-24.md`). The guess before that, for the likeliest to be too strong: Do No Harm, Unseen by One, Lend Luck, Tornado, Siren Song, Touch of the Grave.
 
 ## Close to something that exists
 
@@ -183,6 +183,8 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 ## The abilities
 
+`pathfinder/abilities.yaml` holds each one as built, S10's changes included.
+
 ### MF7.S1 Groundwork and repairs
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
@@ -198,10 +200,10 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
 | Smoke Burst | Flame | Uncommon bolt | Choose a burning foe. Its fire goes out, and every foe is blinded for 2 turns: their attacks do half damage. | needs a burning foe | Pyrotechnics | Kiss of the Forge |
-| Slow Down | Frost | Uncommon bolt | For 4 turns the foe can attack only on every second turn, starting with no attack on the next turn. An elite shakes it off after 2 turns. | wait 4 turns | Slow |  |
+| Slow Down | Frost | Uncommon bolt | 1 hit. For 4 turns the foe can attack only on every second turn, starting with no attack on the next turn. An elite shakes it off after 2 turns. | wait 4 turns | Slow |  |
 | Snowball | Frost | Common bolt | No damage. The foe gets it in the face: its attack this turn misses you, whatever your roll. Thrown at someone outside a fight, it makes them laugh or makes them angry. | once for each foe in a fight | Snowball | changes the skill of this name |
-| Water Ball | Water | Uncommon bolt | A ball of water rolls through the fight for 3 turns. Each turn it picks up one foe, which can't attack that turn. It never takes the same foe twice in a row. | wait 4 turns | Aqueous Orb |  |
-| Call Lightning | Storm | Uncommon move | A storm cloud stays for 4 turns. The second and the fourth each end with lightning, 1 hit to a foe you choose, if you did not attack that turn. No block on the turn it is called (turned down as built). | once a fight | Call Lightning | Ratchet |
+| Water Ball | Water | Uncommon bolt | 1 hit. A ball of water rolls through the fight for 3 turns. Each turn it picks up one foe, which can't attack that turn. It never takes the same foe twice in a row. | wait 4 turns | Aqueous Orb |  |
+| Call Lightning | Storm | Uncommon move | A storm cloud stays for 4 turns. The second and the fourth each end with lightning, 1 hit to a foe you choose, if you did not attack that turn. No block on the turn it is called. | once a fight | Call Lightning | Ratchet |
 | Lift and Drop | Wind | Uncommon bolt | The foe goes up into the air. It can't attack on the next turn. Then it falls: 1 hit, and it is on the ground. | wait 3 turns | Levitate |  |
 | Step into Stone | Stone | Uncommon move | Step into rock or earth. Nothing can reach you while you are inside, for 1 or 2 turns, and you do nothing else. When you come out, your next attack does 1 more hit. Outside a fight you can hide there for an hour. | once a fight | Meld into Stone | Mire |
 | Razor Edge | Iron | Uncommon ward | For the rest of the fight, your best result on an attack does 1 more hit. | once a fight | Keen Edge | Inscribe |
@@ -215,7 +217,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Mark with Light | Light | Common bolt | 1 hit. The foe glows for the next 3 turns: your attacks on it have 10 more chances in 100 to succeed, and it can't hide. |  | Faerie Fire | Dazzle |
 | Unseen by One | Shadow | Uncommon move | Choose one foe. For 3 turns it can't see you and doesn't attack you. It ends when you attack that foe. Your first attack on it does 1 more hit. | once for each foe in a fight | Invisibility | Whisper in the Dark |
 | Do No Harm | Life | Uncommon ward | From now on each attack on you fails 1 time in 2. It ends for the fight when you hurt anyone. While it lasts, talking a foe down has 10 more chances in 100. | once a fight | Sanctuary | Hush |
-| Final Mercy | Death | Uncommon bolt | Choose a foe with 1 hit left. It falls, with no roll. You heal 8 % of full HP. | wait 3 turns | Death Knell | Wither |
+| Final Mercy | Death | Uncommon bolt | Choose a foe with 1 hit left. It falls, with no roll, and you heal 8 % of full HP. An elite falls only if a roll succeeds. | wait 3 turns | Death Knell | Wither |
 | Move by Thought | Mind | Common ward | Move something you can see, up to the weight of a chair, without touching it. In a fight, block, and take one loose thing from a foe or throw one at it: its attack this turn does half damage, whatever the roll. | in a fight, wait 2 turns | Mage Hand | Daydream |
 | Marching Song | Song | Common move | In a fight, a second move this turn, as before. Outside a fight, a day's walk takes half the time and nobody arrives tired. In a fight, running away as that second move always works. | once a day outside a fight | Triple Time | changes the skill of this name |
 | Big Finish | Song | Uncommon ward | Block, and get ready. The next time one of your rolls fails while a song, a verse or a note of yours is running, the song ends and you roll again. | once a fight | Saving Finale | Counter-Melody |
@@ -266,42 +268,42 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Blizzard | Frost + Wind | Uncommon ward | For 3 turns each foe's attack misses you 1 time in 4, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. |  | Ice Storm |  |
-| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 2 hits, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
-| Shared Life | Life + Binding | Uncommon bolt | Tie yourself to a foe for 3 turns. Each turn in which you heal, it loses 1 hit. |  | Shield Other |  |
-| Carry a Voice | Wind + Song | Uncommon move | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Then you take your move as usual. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
-| Peace to the Dead | Light + Death | Uncommon bolt | 1 hit, and 1 more for each foe that has fallen in this fight, up to 2 more. The dead and spirits take 1 more. |  | Undeath to Death |  |
+| Blizzard | Frost + Wind | Uncommon ward | For 3 turns each foe's attack misses you 1 time in 2, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. | wait 3 turns | Ice Storm |  |
+| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 2 hits, and its fire goes out. Every other foe is blinded for 2 turns. | wait 3 turns | Fog and fire |  |
+| Shared Life | Life + Binding | Uncommon bolt | Tie yourself to a foe for 3 turns. Each turn in which you heal, it loses 1 hit. | wait 3 turns | Shield Other |  |
+| Carry a Voice | Wind + Song | Uncommon move | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Then you take your move as usual. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. | wait 3 turns | Sending |  |
+| Peace to the Dead | Light + Death | Uncommon bolt | 1 hit, and 1 more for each foe that has fallen in this fight, up to 2 more. The dead and spirits take 1 more. | wait 3 turns | Undeath to Death |  |
 | Wake the Stone | Stone + Life | Uncommon ward | A stone guardian stands up and takes the next attack that gets past your block. If it still stands when you win the fight, you heal 10 % of full HP. Outside a fight, ask a statue one question. | once a fight | Stone to Flesh |  |
-| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn. On the next, no foe can guard and their attacks do half damage; you can't guard on that turn either. |  | Whirlwind |  |
-| Pillar of Fire | Flame + Light | Uncommon bolt | 2 hits that no guard and no resistance can lower. |  | Flame Strike |  |
-| Hidden Order | Mind + Binding | Uncommon bolt | 1 hit, and an order the foe does not know it has: its next attack goes at another foe, or at itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose. |  | Suggestion |  |
-| Black Fire | Flame + Shadow | Uncommon bolt | The foe burns for 3 turns with a fire that gives no light. While it burns, its attacks miss you 1 time in 2. |  | Shadow Evocation |  |
+| Tornado | Storm + Wind | Uncommon bolt | 1 hit. Everyone is lifted. No foe attacks this turn. On the next, no foe can guard and their attacks do half damage; you can't guard on that turn either. | wait 3 turns | Whirlwind |  |
+| Pillar of Fire | Flame + Light | Uncommon bolt | 2 hits that no guard and no resistance can lower. | wait 3 turns | Flame Strike |  |
+| Hidden Order | Mind + Binding | Uncommon bolt | 1 hit, and an order the foe does not know it has: its next attack goes at another foe, or at itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose. | wait 3 turns | Suggestion |  |
+| Black Fire | Flame + Shadow | Uncommon bolt | The foe burns for 3 turns with a fire that gives no light. While it burns, its attacks miss you 1 time in 2. | wait 3 turns | Shadow Evocation |  |
 
 ### MF7.S7 Joined skills, the other 21
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Spread the Bleeding | Water + Blood | Uncommon bolt | 1 hit. If the foe was already bleeding, every foe bleeds for 2 turns, this one included, and you heal 3 % of your full HP for each foe that bleeds. |  | Control Blood |  |
-| Tie Its Shadow | Binding + Shadow | Uncommon bolt | 1 hit. For the next 3 turns, each turn in which that foe attacks you and attacks cost you HP, it loses 1 hit. |  | Shadow Anchor |  |
-| Iron Heart | Iron + Life | Uncommon ward | Block. For 5 turns, this one included, each time you heal, you get as much armour too, 20 % of your full HP at most. A healing spell counts even with no wounds. Armour takes damage before you do. |  | Iron Body |  |
-| Ringing Steel | Iron + Song | Uncommon strike | 2 hits, and the blade rings. If you hit with any attack next turn, it does 1 more hit; if you hit again on the turn after, it does 1 more too. A turn with no hit ends it. |  | Skald |  |
-| Returning Blade | Iron + Space | Uncommon strike | 2 hits with your thrown weapon. At the end of the next turn it comes back through the foe you choose on that turn: 1 hit. Until then you can't use strikes. |  | Returning Weapon |  |
-| Heavy World | Stone + Space | Uncommon ward | Block. For 3 turns, this one included, everything weighs twice as much: no foe can make a heavy attack, and you can't run or use a move. |  | Increased Gravity |  |
-| Thunder Underground | Stone + Storm | Uncommon bolt | 1 hit now. At the end of the next turn the ground jumps: every foe that did not guard on that turn is on the ground for the 2 turns after it, and its attacks do half damage. |  | Earthquake |  |
-| Grow from the Dead | Growth + Death | Uncommon ward | Block. Heal 8 % of your full HP for each foe that has fallen in this fight. Each counts once. It needs a fallen foe. | needs a fallen foe | Plant Growth, Death Knell |  |
-| Blood Rose | Growth + Blood | Uncommon bolt | 1 hit. For the next 3 turns, each time that foe attacks you, it loses 1 hit and you heal 4 % of your full HP. |  | Bloodroot |  |
+| Spread the Bleeding | Water + Blood | Uncommon bolt | 1 hit. If the foe was already bleeding, every foe bleeds for 2 turns, this one included, and you heal 3 % of your full HP for each foe that bleeds. | wait 3 turns | Control Blood |  |
+| Tie Its Shadow | Binding + Shadow | Uncommon bolt | 1 hit. For the next 3 turns, each turn in which that foe attacks you and attacks cost you HP, it loses 1 hit. | wait 3 turns | Shadow Anchor |  |
+| Iron Heart | Iron + Life | Uncommon ward | Block. For 5 turns, this one included, each time you heal, you get as much armour too, 20 % of your full HP at most. A healing spell counts even with no wounds. Armour takes damage before you do. | wait 3 turns | Iron Body |  |
+| Ringing Steel | Iron + Song | Uncommon strike | 2 hits, and the blade rings. If you hit with any attack next turn, it does 1 more hit; if you hit again on the turn after, it does 1 more too. A turn with no hit ends it. | wait 3 turns | Skald |  |
+| Returning Blade | Iron + Space | Uncommon strike | 2 hits with your thrown weapon. At the end of the next turn it comes back through the foe you choose on that turn: 1 hit. Until then you can't use strikes. | wait 3 turns | Returning Weapon |  |
+| Heavy World | Stone + Space | Uncommon ward | Block. For 3 turns, this one included, everything weighs twice as much: no foe can make a heavy attack, and you can't run or use a move. | wait 3 turns | Increased Gravity |  |
+| Thunder Underground | Stone + Storm | Uncommon bolt | 1 hit now. At the end of the next turn the ground jumps: every foe that did not guard on that turn is on the ground for the 2 turns after it, and its attacks do half damage. | wait 3 turns | Earthquake |  |
+| Grow from the Dead | Growth + Death | Uncommon ward | Block. Heal 8 % of your full HP for each foe that has fallen in this fight. Each counts once. It needs a fallen foe. | needs a fallen foe; wait 3 turns | Plant Growth, Death Knell |  |
+| Blood Rose | Growth + Blood | Uncommon bolt | 1 hit. For the next 3 turns, each time that foe attacks you, it loses 1 hit and you heal 4 % of your full HP. | wait 3 turns | Bloodroot |  |
 | Dream Pollen | Growth + Mind | Uncommon bolt | 1 hit. Every foe forgets what it was about to do: none attacks or guards this turn, and none makes a heavy attack on the next. | once a fight | Memory Lapse |  |
-| Night Hunter | Beast + Shadow | Uncommon strike | 2 hits. If the foe falls, you are hidden at once: foes' attacks do less damage to you until your next hit, and that hit does 1 more. |  | Slayer |  |
+| Night Hunter | Beast + Shadow | Uncommon strike | 2 hits. If the foe falls, you are hidden at once: foes' attacks do less damage to you until your next hit, and that hit does 1 more. | wait 3 turns | Slayer |  |
 | Sun Lion | Beast + Light | Uncommon ward | A lion of light stands in the middle of the fight for 2 turns, this one included, or until it has taken 4 attacks. Every foe attacks it and not you, and each foe that does is blinded on the next turn. | once a fight | Summon Monster |  |
-| Pack from Everywhere | Beast + Space | Uncommon ward | Block. Your companion, or a wolf if you have none, comes at the foes from behind: no foe can guard this turn or the next, and at the end of the next turn the foe you choose loses 1 hit. |  | Hunter |  |
-| Siren Song | Water + Song | Uncommon bolt | No damage. Every foe that has lost no hit in this fight walks towards you for 2 turns, this one included, and does nothing else. Hurting one wakes that one. |  | Siren's call |  |
-| Frozen Blood | Frost + Blood | Uncommon bolt | No damage. It needs a bleeding foe. The bleeding stops, and the foe is held this turn and one more turn for each turn of bleeding it had left, 3 at most. | needs a bleeding foe | Boiling Blood, turned round |  |
-| Break the Cold Blade | Frost + Iron | Uncommon strike | 2 hits. If the foe was already chilled or held, its weapon breaks: its attacks do a quarter less damage for the rest of the fight. |  | Shatter |  |
-| Strike Twice | Storm + Space | Uncommon bolt | 1 hit. The same bolt comes again at the end of the next turn, for 1 hit on the foe you choose on that turn. |  | Lightning Bolt, Blink |  |
-| Family Ghost | Blood + Spirit | Uncommon ward | Block. One of your own dead stands with you and takes the next attack that gets past your block. It tells you what the foe that made it is weak to. If nothing is, your next hit on that foe does 1 more. |  | Bloodline, Phantom |  |
-| Haunt | Mind + Spirit | Uncommon bolt | No damage at once. For 4 turns, this one included, the foe hears voices: on each turn in which it does not attack you, it loses 1 hit. |  | Haunts |  |
-| Fire Dance | Flame + Song | Uncommon move | Dance for 5 turns, this one included. Once you have moved, attacked and guarded, in any order and one a turn, every foe loses 2 hits and the dance ends. This move counts as moving. You stay in the fight. While you dance, attacks on you do 20 % more damage. |  | Irresistible Dance |  |
-| Voices in the Wind | Wind + Spirit | Uncommon ward | Block, and the dead tell you what every foe will do on the next 2 turns: attacks on you do 30 % less damage on those turns. Outside a fight, once a day, hear what was said where you stand in the last day. |  | Whispering Wind |  |
+| Pack from Everywhere | Beast + Space | Uncommon ward | Block. Your companion, or a wolf if you have none, comes at the foes from behind: no foe can guard this turn or the next, and at the end of the next turn the foe you choose loses 1 hit. | wait 3 turns | Hunter |  |
+| Siren Song | Water + Song | Uncommon bolt | No damage. Every foe that has lost no hit in this fight walks towards you for 3 turns, this one included, and does nothing else. Hurting one wakes that one. | wait 3 turns | Siren's call |  |
+| Frozen Blood | Frost + Blood | Uncommon bolt | No damage. It needs a bleeding foe. The bleeding stops, and the foe is held this turn and one more turn for each turn of bleeding it had left, 3 at most. | needs a bleeding foe; wait 3 turns | Boiling Blood, turned round |  |
+| Break the Cold Blade | Frost + Iron | Uncommon strike | 2 hits. If the foe was already chilled or held, its weapon breaks: its attacks do a quarter less damage for the rest of the fight. | wait 3 turns | Shatter |  |
+| Strike Twice | Storm + Space | Uncommon bolt | 1 hit. The same bolt comes again at the end of the next turn, for 1 hit on the foe you choose on that turn. | wait 3 turns | Lightning Bolt, Blink |  |
+| Family Ghost | Blood + Spirit | Uncommon ward | Block. One of your own dead stands with you and takes the next attack that gets past your block. It tells you what the foe that made it is weak to. If nothing is, your next hit on that foe does 1 more. | wait 3 turns | Bloodline, Phantom |  |
+| Haunt | Mind + Spirit | Uncommon bolt | No damage at once. For 4 turns, this one included, the foe hears voices: on each turn in which it does not attack you, it loses 1 hit. | wait 3 turns | Haunts |  |
+| Fire Dance | Flame + Song | Uncommon move | Dance for 5 turns, this one included. Once you have moved, attacked and guarded, in any order and one a turn, every foe loses 2 hits and the dance ends. This move counts as moving. You stay in the fight. While you dance, attacks on you do 20 % more damage. | wait 3 turns | Irresistible Dance |  |
+| Voices in the Wind | Wind + Spirit | Uncommon ward | Block, and the dead tell you what every foe will do on the next 2 turns: attacks on you do 30 % less damage on those turns. Outside a fight, once a day, hear what was said where you stand in the last day. | wait 3 turns | Whispering Wind |  |
 
 ### MF7.S8 Rares, first half
 
@@ -314,11 +316,11 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Ride the Lightning | Storm | Rare move | You become the bolt and pass through every foe, with no roll: each that isn't guarding loses 1 hit. No attack reaches you this turn. | once a fight | Lightning Arc | Blood Lightning |
 | Wandering Lightning | Storm | Rare bolt | Three balls of lightning float in the fight. At the end of each turn each does 1 hit to a foe chosen by chance and is gone 1 time in 2. | once a fight | Ball Lightning | Spark Imp |
 | Take the Air | Wind | Rare bolt | The foe can't breathe for 3 turns. First its attacks are weaker, then it is on the ground, then it loses 3 hits. If it hurts you on a turn you don't guard, it can breathe again. | once a fight | Suffocation | Stolen Footing |
-| Turn to Stone | Stone | Rare bolt | The foe turns to stone over 3 turns: it can't run, then can't guard, then its attacks do half damage, and then it is a statue and out of the fight. Life can turn it back. An elite stops at half damage. | once a day | Flesh to Stone | Menhir |
+| Turn to Stone | Stone | Rare bolt | 1 hit. The foe turns to stone over 3 turns: it can't run, then can't guard, then its attacks do half damage, and then it is a statue and out of the fight. Life can turn it back. An elite stops at half damage. | once a day | Flesh to Stone | Menhir |
 | Arm the Room | Iron | Rare ward | For the fight, the weapon of every foe that fell or was disarmed gets up and fights for you: 1 hit a turn, however many there are, and each takes one attack for you, once. | once a fight | Animate Objects | Levy |
 | Wall of Blades | Iron | Rare ward | For 3 turns, blades turn between you and them. Each foe that attacks loses 1 hit, but not on a later turn in which you guard. Each attack of yours costs you 8 % of full HP. | once a fight | Blade Barrier | Glyph |
 | Wake the Trees | Growth | Rare ward | Outdoors only. For 3 turns the trees take your side. Each turn you choose what they do: hold one foe, take one attack, or do 1 hit, never the same twice in a row. | once a day | Animate Plants | Briarling |
-| Cage of Thorns | Growth | Rare bolt | The foe is in a cage for 4 turns. Each turn it means to attack, it waits instead 1 time in 2, and you see it first. Each attack costs it 2 hits. | once a fight | Liveoak, Wall of Thorns | Bloodroot |
+| Cage of Thorns | Growth | Rare bolt | 1 hit. The foe is in a cage for 4 turns. Each turn it means to attack, it waits instead 1 time in 2, and you see it first. Each attack costs it 2 hits. | once a fight | Liveoak, Wall of Thorns | Bloodroot |
 | Trample | Beast | Rare strike | Run through them all: every foe that is not guarding loses 1 hit and is on the ground, and a guarding foe can't guard on the next turn. | wait 5 turns | Strong Jaw, Stampede | Gnaw |
 | Take Its Shape | Beast | Rare ward | Become something you have beaten, for one fight or one hour. Foes of an affinity it resists do half damage to you, those of one it is weak to a quarter more, and its own kind leaves you alone until you attack one. | once a day | Monstrous Physique | Wear Its Face |
 
@@ -333,7 +335,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Touch of the Grave | Death | Rare bolt | The foe is left with 1 hit. An elite loses half the hits it has left, rounded up. It never kills. | once a fight | Harm | Open Earth |
 | Take Control | Mind | Rare bolt | A foe that is not an elite fights on your side until the fight ends: 1 hit a turn. Then it runs, and it may come back for you. An elite makes one attack at whom you choose, for 2 hits. | once a day | Dominate Person | Thousand Futures |
 | Turn Them on Each Other | Song | Rare bolt | For 3 turns each foe that attacks goes at the foe next to it 1 time in 2, for 1 hit. One that is alone does nothing 1 time in 2. | once a fight | Song of Discord | Second Voice |
-| Set a Task | Binding | Rare bind | Someone you have beaten today, or who agrees, must do one thing you name, within a week. While they put it off they grow weak. They know it was you. In a fight it only holds. | one at a time | Geas | Witch's Ring |
+| Set a Task | Binding | Rare bind | Someone you have beaten today, or who agrees, must do one thing you name, within a week. While they put it off they grow weak. They know it was you. In a fight it only holds. | one at a time; wait 4 turns | Geas | Witch's Ring |
 | Nothing Gets Through | Space | Rare wall | For 2 turns nothing passes between you and your foes, either way. Heal, talk, or leave with no roll. | once a fight | Wall of Force | Tear |
 | Pull the Strings | Blood | Rare bolt | A bleeding foe attacks whom you choose, itself too, for 2 hits, or falls. It costs you 10 % of full HP when it works. | wait 3 turns | Boneshaker | Crimson Spear |
 | Call an Ancestor | Spirit | Rare ward | One of your dead comes for the fight. Choose who: the soldier does 1 hit every third turn, the healer heals you 4 % a turn, the liar makes 1 attack in 4 miss. | once a fight | Spiritual Ally |  |
@@ -351,11 +353,11 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| Rust Rain | Iron + Water | Uncommon bolt | 1 hit, and it rains rust for 3 turns, this one included. No foe can guard, and on each of those turns in which a foe attacks you, its attacks do 10 % less damage for the rest of the fight, 50 % at most. |  | Rain of Rust |  |
-| Buried in Sand | Wind + Stone | Uncommon ward | Block. For 4 turns, this one included, each turn a foe attacks you it is covered in more sand. The second time, it is buried: it can't attack for 2 turns. |  | Desert Wind, Shifting Sand |  |
-| Same Thought | Beast + Mind | Uncommon ward | Block. For the next 2 turns your companion, or a wolf if you have none, does what you do. If your attack makes a foe lose a hit, that foe loses 1 more. If you guard, it takes one attack for you. If you heal, you heal 4 % more. |  | Act Together |  |
-| Four Seasons | Growth + Spirit | Uncommon ward | Block. For 4 turns, this one included, choose a season each turn, each one once. Spring: heal 6 % of full HP. Summer: every foe loses 1 hit. Autumn: no foe can guard. Winter: no foe attacks. With none chosen, the first one left comes. | once a fight | Turn the Wheel of Seasons |  |
-| Circling Crows | Beast + Death | Uncommon bolt | 1 hit. Crows circle for 3 turns, this one included. At the end of each turn, the foe with the fewest hits left loses 1 hit. Each foe that falls keeps them there 1 turn longer. |  | Mosquito Swarm |  |
+| Rust Rain | Iron + Water | Uncommon bolt | 1 hit, and it rains rust for 3 turns, this one included. No foe can guard, and on each of those turns in which a foe attacks you, its attacks do 10 % less damage for the rest of the fight, 50 % at most. | wait 3 turns | Rain of Rust |  |
+| Buried in Sand | Wind + Stone | Uncommon ward | Block. For 4 turns, this one included, each turn a foe attacks you it is covered in more sand. The second time, it is buried: it can't attack for 2 turns. | wait 3 turns | Desert Wind, Shifting Sand |  |
+| Same Thought | Beast + Mind | Uncommon ward | Block. For the next 2 turns your companion, or a wolf if you have none, does what you do. If your attack makes a foe lose a hit, that foe loses 1 more. If you guard, it takes one attack for you. If you heal, you heal 4 % more. | wait 3 turns | Act Together |  |
+| Four Seasons | Growth + Spirit | Uncommon ward | Block. For 4 turns, this one included, choose a season each turn, each one once. Spring: heal 6 % of full HP. Summer: one foe loses 1 hit. Autumn: no foe can guard. Winter: no foe attacks. With none chosen, the first one left comes. | once a fight | Turn the Wheel of Seasons |  |
+| Circling Crows | Beast + Death | Uncommon bolt | 1 hit. Crows circle for 3 turns, this one included. At the end of each turn, the foe with the fewest hits left loses 1 hit. Each foe that falls keeps them there 1 turn longer. | wait 3 turns | Mosquito Swarm |  |
 | Half Light | Light + Shadow | Uncommon ward | Block. The next 4 turns are light and dark by turns, light first. In a light turn your attack does 1 more hit. In a dark turn no attack reaches you, and you can't attack. | once a fight | Touch of the Moon |  |
 
 ## No longer offered on the affinity rules
