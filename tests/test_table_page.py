@@ -374,7 +374,7 @@ def test_the_move_box_never_cuts_text_and_its_limit_fits_a_comment() -> None:
     assert box is not None and "maxlength" not in box[0]  # The browser would drop the rest without a word.
     limit = re.search(r"OWN_MAX = (\d+)", page)
     assert limit is not None and int(limit[1]) == 1000
-    around = "Pantheon move: ; companion: strike; ally trait: bulwark"
+    around = "Pantheon move: ; companion: strike; ally trait: bulwark; run: " + "x" * 32
     assert int(limit[1]) * 3 + len(around) <= 4096  # A comment holds 4 KiB of UTF-8.
     assert "if (!text || tooLong() > 0) return;" in page and 'id="ownLeft" aria-live="polite"' in page
 
@@ -503,3 +503,33 @@ def test_d203_the_paths_list_and_card_draw_what_the_engine_fills_in() -> None:
     assert "closePaths();" in _page_function(html, "clearCharacter")
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
     assert "Pantheon paths: <path> <path>` (→ `session carry <path> <path>`" in skill
+
+
+def test_d209_a_tapped_run_shows_at_once_and_its_moves_wait_for_the_narrator() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    opened = _page_function(html, "openRun")
+    assert opened.index("watchScreen(`game/${name}`);\n    window") < opened.index("askFor(name, note)")
+    assert "return away !== null || sentAt !== null" in _page_function(html, "busy")
+    assert "if (!comments || busy()) return;" in html[html.index("async function send(") :][:200]
+    start = html.index('db.doc("game/runs").onSnapshot(')
+    listener = html[start : html.index("  // One subscription at a time")]
+    assert "runIndex.current === away" in listener  # Only the run list unlocks it.
+
+
+def test_d209_every_message_names_the_run_it_was_sent_for() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    send = html[html.index("async function send(") : html.index("function notSent(")]
+    assert "`; run: ${runIndex.current}`" in send and "+ forRun;" in send
+    skill = (TABLE_PAGE.parents[2] / ".claude" / "skills" / "play" / "SKILL.md").read_text(encoding="utf-8")
+    assert "`; run: <name>` at the end of a message" in skill
+    switch = skill[skill.index("**`Pantheon run: <name>`** (switch)") :].split("\n", 1)[0]
+    assert switch.index("the screen to `game/<name>`") < switch.index("`data/runs.json` to `game/runs`")
+
+
+def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    send = html[html.index("async function send(") : html.index("function notSent(")]
+    failed = send[send.index("} catch (e) {") :]
+    assert "keepUnsent({" in failed and "setTimeout" not in failed  # No timer takes the reason away.
+    assert "send(u.message, again, u.label, u.text)" in _page_function(html, "renderUnsent")
+    assert "sessionStorage.getItem(UNSENT_KEY)" in html

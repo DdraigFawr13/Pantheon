@@ -293,6 +293,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .runs form button { min-height: 44px; }
 .runs .hint { font: .82rem/1.45 var(--mono); color: var(--muted); margin: 0; }
 .runs .err { color: var(--blood); }
+[inert] { opacity: .5; }
+.away button { display: block; margin-top: 10px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); cursor: pointer; }
 
 /* M5.S3 (D-151 (4)): a cleaner look. One-line header with all four bars; a slim roll line; the move box docked
    at the thumb; plain-word tags; help lines behind "?"; empty sections folded into one "Not yet" card; the
@@ -439,6 +441,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
 <main class="wrap">
   <section class="runs card" id="runs" hidden aria-label="Runs"></section>
+  <aside class="note away" id="away" hidden aria-live="polite"></aside>
+  <aside class="note away" id="unsent" hidden role="alert"></aside>
   <aside class="note" id="note" hidden></aside>
   <section class="create card" id="create" hidden></section>
   <div id="tab-character" class="panel" hidden></div>
@@ -485,6 +489,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // Names that differ only in capitals are the same run (D-205): the list's own spelling, or undefined.
   const sameRun = (names, name) => names.find((n) => n.toLowerCase() === name.toLowerCase());
   let database = null, runIndex = null, screenPath = null, stopScreen = null, switching = null, runsOpen = false, doomed = null, goneOpen = false;
+  // D-209: `away` is a run on show that the narrator has not loaded: it can be read, and every move waits.
+  let away = null, stopOld = null, awaySays = "";
   const runInfo = {};
   // The narrator reads a whole comment thread for each move, so a long one slows every turn: after this many
   // moves the next one starts a new thread (D-160). A thread kept from before the count existed is full.
@@ -1093,20 +1099,22 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
-  function busy() { return sentAt !== null || (screen && screen.in_progress && !screen.preview); }
+  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview); }
 
   function status(note) {
     showSent();
     // A switch the narrator did not make (refused, or the move failed) stops waiting once the turn wait ends.
-    if (switching && sentAt === null && !(runIndex && runIndex.current === switching)) switching = null;
+    if (switching && switching !== away && sentAt === null && !(runIndex && runIndex.current === switching)) switching = null;
     if (runIndex) renderRuns();
+    renderAway();
+    renderUnsent();
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available" || (b.id === "carryGo" && b.dataset.off === "1"); });
     ownLeft();
-    syncSettings(note, sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
+    syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
-    st.hidden = !note && !waiting && sendState === "available"; // Only says something when it matters (M2.5).
+    st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; fitDock(); return; }
     if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
@@ -1151,42 +1159,84 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || sentMsg.startsWith("Pantheon paths:") ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
-  async function send(message, button, label) {
+  async function send(message, button, label, exact) {
     if (!comments || busy()) return;
-    const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow(), text = message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "");
+    const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow();
+    // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
+    const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
+    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
     sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
+    keepUnsent(null);
     status("Sending…");
     setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, 600000); // Never stuck for good.
     try {
-      let result;
-      if (threadId && threadMoves < THREAD_MOVES) {
-        try { result = await comments.sendToClaude({ threadId, text }); }
-        catch (e) { if (e && e.code === "not_found") threadId = null; else throw e; }
-      }
-      if (!result) {
-        const target = [$("create"), $("actions"), $("own")].find((n) => n.offsetParent !== null) || $("name");
-        const anchor = await comments.anchorFor(target);
-        result = await comments.sendToClaude({ anchor, text });
-        threadMoves = 0;
-      }
-      threadId = result.threadId;
-      threadMoves += 1;
-      try {
-        localStorage.setItem("pantheon-thread", threadId);
-        localStorage.setItem("pantheon-thread-moves", String(threadMoves));
-      } catch {}
+      await post(text);
       if (sentAt === mine) keepSent();
+      if (exact && message === `Pantheon move: ${$("ownText").value.trim()}`) { $("ownText").value = ""; ownLeft(); }
       if (!switching) settled(); // A move puts the card away; leaving for another run does not.
       status();
     } catch (e) {
+      const what = sentLabel;
       sentAt = null;
-      if (screen) render(); // Unlock the choices so the player can try again.
-      const why = { rate_limited: "Too fast; wait a moment and tap again.", claude_unavailable: "No Claude session could take it. Check the session is open, then try again.", consent_required: "Allow comments for this page, then tap again." }[e && e.code];
-      status(why || `Not sent (${(e && e.code) || "error"}). Type the move in the chat instead.`);
-      setTimeout(() => status(), 6000);
+      keepUnsent({ path: screenPath, version: mine, message, label: what, text, why: notSent(e) });
+      if (screen) render(); else renderUnsent(); // Unlock the choices so the player can try again.
+      checkLink();
     }
     if (button) button.blur();
+  }
+
+  // Why a send failed. Only some errors promise that nothing was posted; after the rest it may have arrived.
+  function notSent(e) {
+    const code = (e && e.code) || "error";
+    const why = { rate_limited: "Too fast; wait a moment.", claude_unavailable: "The page has no link to the narrator right now.", consent_required: "Allow comments for this page first.", forbidden: "Only the page's owner can send moves." }[code];
+    if (why) return why;
+    return ["unavailable", "upstream_error", "error"].includes(code) ? `The connection failed (${code}), so it may have arrived. Give the page a minute before you send it again.` : `The page could not send it (${code}).`;
+  }
+
+  // D-209: a message that did not go out stays on the page, with why, until it is sent again, put away or a new
+  // turn comes. A reload keeps it.
+  const UNSENT_KEY = "pantheon-unsent";
+  let unsent = null;
+  try { unsent = JSON.parse(sessionStorage.getItem(UNSENT_KEY) || "null"); } catch {}
+  function keepUnsent(u) {
+    unsent = u;
+    try { if (u) sessionStorage.setItem(UNSENT_KEY, JSON.stringify(u)); else sessionStorage.removeItem(UNSENT_KEY); } catch {}
+  }
+  function renderUnsent() {
+    if (unsent && screen && unsent.path === screenPath && unsent.version !== screen.version) keepUnsent(null);
+    const box = $("unsent"), on = unsent !== null && unsent.path === screenPath && away === null;
+    box.hidden = !on;
+    if (!on) { box.replaceChildren(); delete box.dataset.key; return; }
+    const key = unsent.text + unsent.why;
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      const again = runButton("Send again", "", () => { const u = unsent; if (u) send(u.message, again, u.label, u.text); }, false);
+      box.replaceChildren(el("strong", null, "Not sent"), document.createTextNode(`${unsent.label}. ${unsent.why} It is kept here.`), again,
+        runButton("Put it away", "", () => { keepUnsent(null); status(); }, false));
+    }
+    box.querySelector("button").disabled = busy();
+  }
+
+  // One comment to the narrator, in the thread in use or a new one.
+  async function post(text) {
+    let result;
+    if (threadId && threadMoves < THREAD_MOVES) {
+      try { result = await comments.sendToClaude({ threadId, text }); }
+      catch (e) { if (e && ["not_found", "reply_limit"].includes(e.code)) threadId = null; else throw e; }
+    }
+    if (!result) {
+      const target = [$("create"), $("actions"), $("own")].find((n) => n.offsetParent !== null) || $("name");
+      const anchor = await comments.anchorFor(target);
+      result = await comments.sendToClaude({ anchor, text });
+      threadMoves = 0;
+    }
+    threadId = result.threadId;
+    threadMoves += 1;
+    try {
+      localStorage.setItem("pantheon-thread", threadId);
+      localStorage.setItem("pantheon-thread-moves", String(threadMoves));
+    } catch {}
   }
 
   // A move travels as a comment, which holds 4 KiB: 1,000 characters fit at 3 bytes each, with the page's own
@@ -1801,6 +1851,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, death, violence, past, err, go);
   }
 
+  // Whether a narrator is listening. Asked again after a failed send and when the page comes back into view.
+  async function checkLink() {
+    if (!comments) return;
+    try { const n = await comments.canSendToClaude(); if (n !== sendState) { sendState = n; status(); } } catch {}
+  }
+
   async function start() {
     const claude = window.claude;
     if (!claude || !claude.use) { status("Open this page on claude.ai to play."); return; }
@@ -1808,7 +1864,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     comments = c;
     if (comments) {
       try { sendState = await comments.canSendToClaude(); } catch { sendState = "off"; }
-      setInterval(async () => { if (!busy()) { try { const n = await comments.canSendToClaude(); if (n !== sendState) { sendState = n; status(); } } catch {} } }, 20000);
+      setInterval(() => { if (away || !busy()) checkLink(); }, 20000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkLink(); }); // A phone stops the timer while the page is away.
     }
     if (!db) { status("This page cannot read the game here. Sign in on claude.ai and reload."); return; }
     database = db;
@@ -1819,9 +1876,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       clearTimeout(timer);
       runIndex = snap.exists ? snap.data() : null;
       const valid = runIndex && typeof runIndex.current === "string" && RUN_NAME.test(runIndex.current);
-      const path = valid ? `game/${runIndex.current}` : "game/screen";
       if (!valid) runIndex = null;
       if (switching && runIndex && runIndex.current === switching) { switching = null; runsOpen = false; }
+      if (screenPath === null) restoreSwitch();
+      if (away && (!runIndex || runIndex.current === away || !runNames().includes(away))) { // The narrator has it, or it is gone.
+        stay();
+        if (runIndex && screenPath === `game/${runIndex.current}`) render(); // Its buttons were drawn locked.
+      }
+      const path = away ? `game/${away}` : valid ? `game/${runIndex.current}` : "game/screen";
       // Deleting or bringing back passes no turn, so the new list itself ends the wait.
       moveDone();
       renderRuns();
@@ -1845,7 +1907,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     }, () => status("Lost the connection to the game. Reload the page."));
   }
 
-  // The run switcher (M5.S1). A tap sends a comment; the narrator saves this run, loads the other and
+  // The run switcher (M5.S1). A tap shows the run (openRun) and sends a comment; the narrator saves this run, loads the other and
   // updates `game/runs`, which moves the page across. The page decides nothing about the game (GAME-02).
   function runNames() {
     const list = runIndex && Array.isArray(runIndex.runs) ? runIndex.runs.filter((n) => typeof n === "string" && RUN_NAME.test(n)) : [];
@@ -1922,7 +1984,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const btn = $("runBtn"), box = $("runs");
     btn.hidden = !runIndex;
     if (!runIndex) { box.hidden = true; return; }
-    btn.textContent = switching ? `Switching to ${switching}…` : `Run: ${runIndex.current} ▾`;
+    const shown = away || runIndex.current;
+    btn.textContent = switching ? `${away ? "Opening" : "Switching to"} ${switching}…` : `Run: ${shown} ▾`;
     btn.setAttribute("aria-expanded", String(runsOpen));
     box.hidden = !runsOpen;
     if (!runsOpen) return;
@@ -1933,10 +1996,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       const b = el("button", "run"); b.type = "button";
       const here = name === runIndex.current;
       b.setAttribute("aria-current", String(here));
-      const who = el("span", "rwho", here && screen ? runLine(screen) : lineOf(name));
-      b.append(el("span", "rname", here ? `${name} · playing` : name), who);
-      b.disabled = here || locked;
-      if (!here) b.addEventListener("click", () => switchTo(name, `Pantheon run: ${name}`));
+      const who = el("span", "rwho", name === shown && screen ? runLine(screen) : lineOf(name));
+      b.append(el("span", "rname", here ? `${name} · playing` : name === away ? `${name} · reading` : name), who);
+      // Reading needs no narrator; asking for a run waits for the turn on this one.
+      b.disabled = name === shown || switching !== null || sentAt !== null || (away === null && inTurn && sendState === "available");
+      b.addEventListener("click", () => openRun(name));
       if (here) { box.append(b); return; }
       if (doomed === name) { box.append(askDelete(name, locked || inTurn)); return; }
       const row = el("div", "runrow"), m = moving(), mine = m && !m.back && m.name === name;
@@ -1962,12 +2026,85 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(form, hint);
     renderGone(box, locked || inTurn);
     if (focused) input.focus();
-    if (locked || inTurn) box.append(el("p", "hint", moving() ? "The narrator is moving the save. No turn passes." : busy() || inTurn ? "Wait for this turn to finish before you switch or delete." : "Switching needs a Claude Code session watching this page."));
+    if (locked || inTurn) box.append(el("p", "hint", moving() ? "The narrator is moving the save. No turn passes." : away ? "New runs and deleting wait until the narrator is on the run you see." : busy() || inTurn ? "Wait for this turn to finish before you switch or delete." : "No Claude Code session is watching this page. You can read any run; playing, new runs and deleting need one."));
   }
 
   function runLine(s) {
     if (!s || !s.created) return "No character yet";
     return [s.name, s.level != null ? `Level ${s.level}` : "", s.turn != null ? `turn ${s.turn}` : ""].filter(Boolean).join(" · ");
+  }
+
+  // Tapping a run shows its last screen at once and asks the narrator for it behind that (D-209). Moves stay
+  // locked until `game/runs` names it, so none can land in the run left behind. With no narrator it is read only.
+  const SWITCH_KEY = "pantheon-switch", SWITCH_MS = 120000;
+  let switchId = 0;
+  function openRun(name) {
+    if (switching || sentAt !== null) return;
+    runsOpen = false;
+    if (name === runIndex.current) { stay(); watchScreen(`game/${name}`); status(); return; }
+    if (screen) runInfo[away || runIndex.current] = runLine(screen);
+    const note = away ? null : (screen && screen.note) || "";
+    away = name; awaySays = "";
+    if (screenPath !== `game/${name}`) watchScreen(`game/${name}`);
+    window.scrollTo({ top: 0 });
+    if (comments && sendState === "available") askFor(name, note);
+    status();
+  }
+
+  async function askFor(name, note) {
+    const at = Date.now();
+    waitFor(name, at, note);
+    const id = switchId;
+    try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify({ name, at, note })); } catch {}
+    try { await post(`Pantheon run: ${name}`); }
+    catch (e) { if (id === switchId && switching === name) { endSwitch(); awaySays = notSent(e); status(); } }
+  }
+
+  // Until the narrator answers, listen to the run left behind too: a refusal is a new note on its screen.
+  function waitFor(name, at, note) {
+    endSwitch();
+    switching = name;
+    const id = switchId;
+    setTimeout(() => { if (id === switchId) { endSwitch(); awaySays = "The narrator has not answered yet."; status(); } }, Math.max(0, at + SWITCH_MS - Date.now()));
+    const stop = database.doc(`game/${runIndex.current}`).onSnapshot((snap) => {
+      if (id !== switchId) return;
+      const says = (snap.exists && snap.data().note) || "";
+      if (note === null || !says) { note = says; return; }
+      if (says === note) return;
+      stay(); watchScreen(`game/${runIndex.current}`); status(); // Its note says why.
+    }, () => {});
+    if (id === switchId) stopOld = stop; else if (typeof stop === "function") stop();
+  }
+
+  function endSwitch() {
+    switchId += 1; switching = null;
+    if (typeof stopOld === "function") stopOld();
+    stopOld = null;
+    try { sessionStorage.removeItem(SWITCH_KEY); } catch {}
+  }
+
+  function stay() { endSwitch(); away = null; awaySays = ""; }
+
+  function restoreSwitch() { // A reload in the middle of a switch goes on waiting for it.
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(SWITCH_KEY) || "null"); } catch {}
+    if (!kept || !runIndex || kept.name === runIndex.current || !runNames().includes(kept.name) || Date.now() - kept.at > SWITCH_MS) return;
+    away = kept.name;
+    waitFor(kept.name, kept.at, kept.note);
+    try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify(kept)); } catch {}
+  }
+
+  function renderAway() {
+    const box = $("away"); box.hidden = away === null; box.replaceChildren();
+    ["fight", "due", "preview", "offer", "clash", "week", "pathbox", "naming", "actions"].forEach((id) => { $(id).inert = away !== null; });
+    if (away === null) return;
+    const ready = comments && sendState === "available";
+    box.append(el("strong", null, switching ? `Opening ${away}` : `Reading ${away}`), document.createTextNode(
+      switching ? "This is where you left it. Read on: moves unlock by themselves once the narrator has loaded it."
+        : `${awaySays ? awaySays + " " : ""}${ready ? `The narrator is still on ${runIndex.current}.` : "This is where you left it. No Claude Code session is watching this page, so you can read it but not play yet."}`));
+    if (switching) return;
+    if (ready) box.append(runButton(`Play ${away}`, "", () => openRun(away), false));
+    box.append(runButton(`Back to ${runIndex.current}`, "", () => openRun(runIndex.current), false));
   }
 
   async function switchTo(name, message) {
