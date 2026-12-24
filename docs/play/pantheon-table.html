@@ -445,7 +445,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="themeBtn"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
+  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="freshBtn">Refresh</button><button type="button" class="fsbtn" id="themeBtn"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
   <div class="meta" id="meta">Waiting for the Ledger…</div>
   <div class="bars" id="bars"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -458,6 +458,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
 <main class="wrap">
   <section class="runs card" id="runs" hidden aria-label="Runs"></section>
+  <aside class="note" id="fresh" hidden aria-live="polite"></aside>
   <aside class="note away" id="away" hidden aria-live="polite"></aside>
   <aside class="note away" id="unsent" hidden role="alert"></aside>
   <aside class="note" id="note" hidden></aside>
@@ -1212,7 +1213,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (note) { st.textContent = note; fitDock(); return; }
     if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
-    else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then reload.";
+    else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then tap Refresh.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
     else st.textContent = "Sending from this page is not available here. Type your move in the Claude Code chat instead.";
     fitDock();
@@ -1960,31 +1961,79 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       setInterval(() => { if (away || !busy()) checkLink(); }, 20000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) checkLink(); }); // A phone stops the timer while the page is away.
     }
-    if (!db) { status("This page cannot read the game here. Sign in on claude.ai and reload."); return; }
+    if (!db) { status("This page cannot read the game here. Sign in on claude.ai, then open it again."); return; }
     database = db;
     const timer = setTimeout(() => status("The game has not answered yet. Ask the narrator in chat to refresh the page."), 10000);
     // M5.S1 (D-151): `game/runs` lists every run and the one being played, whose screen is `game/<run>`.
     // A page with no run list (a playtest run's own page) shows `game/screen`, as before.
-    db.doc("game/runs").onSnapshot((snap) => {
-      clearTimeout(timer);
-      runIndex = snap.exists ? snap.data() : null;
-      const valid = runIndex && typeof runIndex.current === "string" && RUN_NAME.test(runIndex.current);
-      if (!valid) runIndex = null;
-      if (switching && runIndex && runIndex.current === switching) { switching = null; runsOpen = false; }
-      if (screenPath === null) restoreSwitch();
-      if (away && (!runIndex || runIndex.current === away || !runNames().includes(away))) { // The narrator has it, or it is gone.
-        stay();
-        if (runIndex && screenPath === `game/${runIndex.current}`) render(); // Its buttons were drawn locked.
-      }
-      const path = away ? `game/${away}` : valid ? `game/${runIndex.current}` : "game/screen";
-      // Deleting or bringing back passes no turn, so the new list itself ends the wait.
-      moveDone();
-      renderRuns();
-      if (path !== screenPath) watchScreen(path);
-      status();
-    }, () => { clearTimeout(timer); watchScreen("game/screen"); });
+    listenRuns(() => clearTimeout(timer));
     status();
   }
+
+  // The run list, and which run's screen to show. `runsLive` says whether the listener still stands.
+  let runsLive = false, runsNews = 0, screenNews = 0;
+  function listenRuns(heard) {
+    runsLive = true;
+    database.doc("game/runs").onSnapshot((snap) => { runsNews += 1; if (heard) heard(); showRuns(snap); },
+      () => { runsLive = false; if (heard) heard(); if (screenPath === null) watchScreen("game/screen"); });
+  }
+
+  function showRuns(snap) {
+    runIndex = snap.exists ? snap.data() : null;
+    const valid = runIndex && typeof runIndex.current === "string" && RUN_NAME.test(runIndex.current);
+    if (!valid) runIndex = null;
+    if (switching && runIndex && runIndex.current === switching) { switching = null; runsOpen = false; }
+    if (screenPath === null) restoreSwitch();
+    if (away && (!runIndex || runIndex.current === away || !runNames().includes(away))) { // The narrator has it, or it is gone.
+      stay();
+      if (runIndex && screenPath === `game/${runIndex.current}`) render(); // Its buttons were drawn locked.
+    }
+    const path = away ? `game/${away}` : valid ? `game/${runIndex.current}` : "game/screen";
+    // Deleting or bringing back passes no turn, so the new list itself ends the wait.
+    moveDone();
+    renderRuns();
+    if (path !== screenPath) watchScreen(path);
+    status();
+  }
+
+  // Refresh: read the run list and the screen again and ask whether a narrator listens. It draws only what
+  // changed, so picks, typed words and an unsent move stay. A listener that still stands is kept, as the
+  // store asks; one that died is started again. The app, not the page, loads a new version of the page itself.
+  let freshTimer = 0;
+  async function refresh() {
+    const btn = $("freshBtn"), box = $("fresh");
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Loading"; box.hidden = true; clearTimeout(freshTimer);
+    let ok = false;
+    const late = new Promise((_, no) => setTimeout(() => no(new Error("late")), 10000));
+    late.catch(() => {});
+    try {
+      if (!database) throw new Error("no store");
+      const read = async (path) => { // The latest copy, never one kept from before.
+        const snap = await Promise.race([database.doc(path).get(), late]);
+        if (snap.metadata && snap.metadata.fromCache) throw new Error("cached");
+        return snap;
+      };
+      const heardRuns = runsNews, runs = await read("game/runs");
+      if (runsNews === heardRuns && JSON.stringify(runs.exists ? runs.data() : null) !== JSON.stringify(runIndex)) showRuns(runs);
+      if (!runsLive) listenRuns();
+      const path = screenPath, heard = screenNews, now = path ? await read(path) : null;
+      if (now && path === screenPath && screenNews === heard && JSON.stringify(now.exists ? now.data() : null) !== JSON.stringify(screen)) showScreen(now);
+      if (screenPath && typeof stopScreen !== "function") listenScreen(screenPath);
+      ok = true;
+    } catch {}
+    await Promise.race([checkLink(), late]).catch(() => {});
+    status();
+    const linked = Boolean(comments) && sendState === "available";
+    btn.disabled = false; btn.textContent = ok ? "Done ✓" : "Refresh";
+    box.replaceChildren(el("strong", null, ok ? "Up to date" : "Could not refresh"), document.createTextNode(
+      (ok ? "This is the latest from the game. " : "The game did not answer, so this may be out of date. Try again in a moment. ")
+      + (linked ? "The narrator is connected." : "No narrator is connected, so moves can't be sent now.")
+      + " Only the app can load a new version of this page: close it and open it again."));
+    box.hidden = false;
+    freshTimer = setTimeout(() => { btn.textContent = "Refresh"; if (ok && linked) box.hidden = true; }, 8000);
+  }
+  $("freshBtn").addEventListener("click", refresh);
 
   // One subscription at a time: a switch drops the old run's screen before it shows the new one.
   function watchScreen(path) {
@@ -1993,11 +2042,23 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     clearCharacter(); clearCreate();
     $("note").hidden = true; $("meta").textContent = "Loading this run…";
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
-    stopScreen = database.doc(path).onSnapshot((snap) => {
+    listenScreen(path);
+  }
+
+  function listenScreen(path) {
+    let dead = false;
+    stopScreen = null;
+    const stop = database.doc(path).onSnapshot((snap) => {
       if (path !== screenPath) return;
-      if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
-      else { $("meta").textContent = "Not on the page yet"; $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
-    }, () => status("Lost the connection to the game. Reload the page."));
+      screenNews += 1;
+      showScreen(snap);
+    }, () => { if (path !== screenPath) return; dead = true; stopScreen = null; status("Lost the connection to the game. Tap Refresh."); });
+    if (!dead) stopScreen = stop;
+  }
+
+  function showScreen(snap) {
+    if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
+    else { $("meta").textContent = "Not on the page yet"; $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
   }
 
   // The run switcher (M5.S1). A tap shows the run (openRun) and sends a comment; the narrator saves this run, loads the other and
