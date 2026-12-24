@@ -1630,3 +1630,23 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** the owner wants characters that are interesting to play, with several strong affinities. Today 39 of 171 pairs have a joined skill; with these, 70. A character with three random affinities then finds one 82 % of the time instead of 57 % (simulated). Many of our skills differ only by name.
 - **Assumed:** "attributes" are affinities first, then stats; every number and limit is a first guess, not measured; affinity rules only.
 - **Second reading** (2026-12-24, asked by the coordinator; built under the same words of the owner): the rest of the wizard's spells and the newer edition's class feats add 359 rows, 792 in all. They lead to a second batch of nine: S11, three plays for anyone with two or three affinities (Set Them Off, Moving Spark, Three in a Row), and S12, joined skills for six more pairs (76 of 171). No affinity by itself needs more. **Assumed:** a rule that any mix can use beats writing trios one by one. Not measured.
+
+## D-217 At most three affinities at the start, and more strong ones
+
+- **Status:** Accepted for the direction (owner, 2026-12-24: "maybe even have multiple strong affinities and things like that but I honestly don't want to start with more than 3 as it gets too convoluted", with "Go with all you come up with as recommended"). Assumed: every number, the twin rite and its name. Amends D-194 (2) and (6), D-206's odds and floor, and D-213 (5).
+- **Decision:** (1) No new character wakes more than three affinities, whatever the rite or fate. The usual rite wakes a third 1 time in 4, a wild one always. Four are gone from the dice, the form and the texts. Characters already made keep theirs, and later waking is unchanged. (2) **Strong** means 25 or more, where rank 2 begins: it opens Uncommon skills, skill rank 2 and two changes in a weave. The page says strong from 25, steady from 18, faint below. (3) Each affinity after the first, a chosen one too, comes out strong 1 time in 5 (25 to 30, not 10 to 17). (4) **A twin rite**, a third choice: two wake, both at 25 to 30, never a third. The first and a rare second can be chosen, as on the usual rite. (5) Fated: 1 time in 3, and its floor counts strong affinities. The points are the ranks among 8,000 ordinary starts, worked out again, and the floor is 288, which 25 % of ordinary starts reach.
+- **How often, before and after** (4,000 starts a row; share with two or more at 25):
+
+| Start | Awake before | Two strong before | Awake after | Two strong after | Three strong after |
+|---|---|---|---|---|---|
+| Ordinary, usual | 2: 75.0 %, 3: 19.9 %, 4: 5.1 % | 0 % | 2: 75.0 %, 3: 25.0 % | 11.3 % | 0.4 % |
+| Ordinary, wild | 3: 75.0 %, 4: 25.0 % | 0 % | 3: 100 % | 19.7 % | 1.8 % |
+| Fated, usual | 2: 28.5 %, 3: 54.9 %, 4: 16.6 % | 0 % | 2: 31.6 %, 3: 68.4 % | 55.0 % | 6.6 % |
+| Fated, wild | 3: 74.9 %, 4: 25.1 % | 0 % | 3: 100 % | 51.7 % | 10.1 % |
+| Twin, either fate | | | 2: 100 % | 100 % | 0 % |
+
+- **Fights** (400 characters a row, Level 5, no Talents; standard error 0.4 to 0.6 points; one elite, then three minions). Common skills only, before: ordinary 87.6 and 84.5 %, fated 89.3 and 87.3 %. After: ordinary 87.2 and 84.8 %, twin 86.1 and 83.6 %, fated 88.9 and 86.6 %, fated twin 86.0 and 83.7 %. With one Uncommon skill learned for each strong affinity, after: ordinary 89.4 and 88.4 %, wild 90.1 and 89.6 %, twin 91.1 and 92.1 %, fated 91.4 and 91.5 %, fated wild 90.8 and 91.0 %, fated twin 91.0 and 92.0 %. So a twin start leads by at most 3.7 points once its skills are learned and trails by about 1 before; Fated leads by 2 to 3, as it did (D-206). All are inside the 5 points D-197 allows.
+- **Why a rite and not only better odds:** luck alone leaves most characters with one strong affinity. The twin rite lets the player have two for sure and pay with the third, so width and depth are a real choice.
+- **Assumed:** a chosen rare affinity may be strong too, on every rite but the wild one. A second affinity stronger than the first takes the lead for level gains, as the two strongest always have. Fated adds only its Talents to a twin rite, as both values are already high.
+- **Bench:** the kit report makes its characters without the strong dice. A strong affinity outside the kit moved the level gains and with them one kit on 20 seeds (Rain-caller, 70 %); over 600 seeds it wins 78.2 % with the dice and 78.5 % without.
+- **How it is built:** RULES_VERSION 2026.12.128; `strong` and `strong_one_in` in `affinity_rules.yaml`, `affinity.rite(kind=...)`, `session create --rite twin`, page `rite=twin`. The strong dice fall last. Scripts and output: the project files, `pantheon-plan/tools/strong-start/`.

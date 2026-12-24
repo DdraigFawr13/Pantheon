@@ -45,14 +45,14 @@ def with_floor(**changes: Any) -> Any:
 def test_d206_the_odds_table() -> None:
     odds = FATED.extra
     assert FATED.innate == (24, 30)
-    assert (odds.more_one_in, odds.four_one_in, odds.rare_one_in) == (2, 4, 4)
-    assert (FLOOR.least, FLOOR.tries) == (232, 20)
+    assert (odds.more_one_in, odds.rare_one_in, FATED.strong_one_in) == (2, 4, 3)
+    assert (FLOOR.least, FLOOR.tries) == (288, 20)
 
 
 @pytest.mark.usefixtures("uncounted")
 def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
     """The spec's bands, on the usual rite, and a Legendary Talent in 1 offer of 4 after the floor (D-207)."""
-    more = rare = legends = 0
+    more = rare = strong = legends = 0
     for seed in range(1, STARTS + 1):
         sim = fated(seed)
         found, state = extras(sim), sim.state
@@ -61,11 +61,13 @@ def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
         assert FATED.innate[0] <= state.affinity_values["flame"] <= FATED.innate[1], seed
         more += bool(found)
         rare += bool(set(found) & RARE)
+        strong += sum(v >= 25 for v in affinity.awake(state).values()) >= 2
         mine = [o for o in state.talent_offers if o in LEGENDS]
         assert len(mine) <= 1, seed
         legends += len(mine)
-    assert 0.70 <= more / STARTS <= 0.78
-    assert 0.18 <= rare / STARTS <= 0.26
+    assert 0.64 <= more / STARTS <= 0.73  # "About 2 times in 3" on the form (D-217).
+    assert 0.12 <= rare / STARTS <= 0.20
+    assert 0.50 <= strong / STARTS <= 0.60
     assert 0.22 <= legends / STARTS <= 0.28
 
 
@@ -102,6 +104,7 @@ def test_d206_a_chosen_second_is_kept_and_does_not_count_as_rare() -> None:
     assert fate.points(state, DATA, ()) == (
         FLOOR.first[state.affinity_values["flame"]]
         + FLOOR.awake[2]
+        + FLOOR.strong[int(state.affinity_values["space"] >= 25)]
         + FLOOR.rare_extras[0]
         + FLOOR.rare_talents[talent_draw.rare_count(DATA, state.talent_offers)]
     )
@@ -110,7 +113,7 @@ def test_d206_a_chosen_second_is_kept_and_does_not_count_as_rare() -> None:
 def test_d206_a_wild_rite_takes_it() -> None:
     for seed in range(1, 30):
         sim = made(seed, **WILD, fate="fated")
-        assert len(sim.state.affinities) in (3, 4) and rare_talents(sim) >= 1
+        assert len(sim.state.affinities) == 3 and rare_talents(sim) >= 1
         assert max(affinity.awake(sim.state).values()) >= FATED.innate[0]
 
 

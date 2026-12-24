@@ -18,7 +18,7 @@ from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import (
-    FATED_USUAL,
+    FATED_RITES,
     _create_character,
     _player_choices,
     element_id,
@@ -710,7 +710,7 @@ def test_d194_a_new_game_with_a_wild_rite() -> None:
     rules = Rules(WORLD.data, {})  # type: ignore[arg-type]
     sim = Simulation(GameState(), RngStreams.from_seed(1), rules, 0)
     _create_character(sim, lambda _: next(answers), Console(quiet=True))
-    assert len(sim.state.affinities) in (3, 4) and next(answers, None) is None
+    assert len(sim.state.affinities) == 3 and next(answers, None) is None
 
 
 def test_d206_a_new_game_with_a_fated_start() -> None:
@@ -720,7 +720,7 @@ def test_d206_a_new_game_with_a_fated_start() -> None:
     sim = Simulation(GameState(), RngStreams.from_seed(1), rules, 0)
     _create_character(sim, lambda _: next(answers), Console(file=out, width=400))
     assert sim.state.fated and "space" in sim.state.affinities and next(answers, None) is None
-    assert FATED_USUAL in out.getvalue() and "About 1 time in 4" not in out.getvalue()
+    assert FATED_RITES["usual"] in out.getvalue() and "1 time in 4 a third" not in out.getvalue()
 
 
 @pytest.mark.parametrize("second", ["", "spirit"])

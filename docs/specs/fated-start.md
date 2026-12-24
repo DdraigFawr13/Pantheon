@@ -2,6 +2,7 @@
 
 - **Status:** Approved (owner, 2026-12-24: "I approve all as recommended", on round `questions-chosen-one-1`). Decision: D-206. Mock-up: https://claude.ai/artifact/46FhayCNS5eXPfU4yQGYxi (`mockups/fated.html`; the page change is in `mockups/fated-table.html`).
 - **Problem (owner's words):** "a chosen one option where it gives me some rare or like legendary options or just like better odds on those and affinities. Not to like make it crazy unfair or ridiculous but just to be on the upper 1/4 end of the bell curve".
+- **Amended by D-217** (2026-12-24): at most three wake, each affinity after the first is strong 1 time in 3, and the floor counts strong ones (least 288). Where the numbers below differ, D-217 and `affinity_rules.yaml` hold.
 - **Not in it:** class characters, extra stats, coin, items or skills, a prophecy arc, any change to a character already made.
 - **Rejected:** picking one gift (the rest can still roll badly); plain dice rolled again (1 in 10 has a rare affinity); a rare affinity 2 times in 5 or always (half of those starts beat 96 % and 99 % of ordinary ones).
 

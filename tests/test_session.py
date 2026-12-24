@@ -2032,7 +2032,7 @@ def test_d194_create_takes_a_wild_rite(game: Any, tmp_path: Path) -> None:
     code, out = game(*wild)
     assert code == 0, out
     awake = len(re.findall(r"\(rank \d\)", out))
-    assert awake in (3, 4)
+    assert awake == 3
     path = tmp_path / "screen.json"
     assert game("screen", str(path))[0] == 0
     room = json.loads(path.read_text(encoding="utf-8"))["affinity_room"]
