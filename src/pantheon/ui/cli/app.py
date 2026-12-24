@@ -1028,6 +1028,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(
                     f"[bold]Skill:[/bold] {skill(p['skill'])} rank {p['rank']} ({p['rarity']}{found})"
                 )
+            case "skill_changed":
+                lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained":
@@ -1378,7 +1380,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}[/bold] used")
             case "rare_noted" | "rare_marked" if p.get("tag"):
                 lines.append(escape(p["tag"]))
-            case "rare_swap_opened" | "rare_noted" | "rare_marked":
+            case "skill_noted" if p.get("tag"):
+                lines.append(escape(p["tag"]))
+            case "rare_swap_opened" | "rare_noted" | "rare_marked" | "skill_noted":
                 pass
             case "start_trimmed":
                 if p["skills"]:

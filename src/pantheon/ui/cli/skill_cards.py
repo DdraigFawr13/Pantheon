@@ -21,7 +21,7 @@ from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, listed, plain
 from pantheon.ui.cli.glossary import hp
-from pantheon.ui.cli.words import sheet_words, skill_words
+from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
 from pantheon.world.schemas import PLAIN, GameData, Skill
 
 ATTACKS, BLOCKS = effects.HIT_FORMS, ("ward", "guard", "wall")
@@ -947,6 +947,8 @@ def _facts(use: Use, when: str) -> list[tuple[str, str]]:
     if wait:
         facts.append(("Wait", f"{count(wait, 'turn')}. If you use it on turn 1, you can use it again on turn "
                       f"{wait + 2}."))  # fmt: skip
+    if skill.limit:
+        facts.append(("Uses", f"{limit_words(skill)}."))
     if use.has("away"):
         facts.append(
             ("Limit", "This does nothing to a foe on the turn right after it stops being Held or Away.")

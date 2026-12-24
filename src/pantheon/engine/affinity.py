@@ -339,12 +339,19 @@ def learn_refusal(state: GameState, data: GameData, skill: Skill, rarity: str) -
     return f"needs {' or '.join(data.affinities.label(a) for a in names)} {gate}"
 
 
+def retired(state: GameState, data: GameData, skill: str) -> bool:
+    """Whether the affinity rules no longer offer this skill to anyone; who holds it keeps it (MF7, D-216)."""
+    return on(state) and skill in data.adapted.closed
+
+
 def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
     """Why no offer, draw, shop or teacher gives this character the skill yet, or None: it is for the affinity
     rules alone, its path is not open, or it needs another skill first (MP3, D-199). It says nothing of the
     value a skill needs."""
     if skill.id in state.forgotten:  # A Skill for a Life (D-207).
         return f"{skill.name} was given up for good"
+    if retired(state, data, skill.id):
+        return f"{skill.name} is no longer taught"
     if skill.affinity_only and not on(state):
         return f"{skill.name} is only for the affinity rules"
     if skill.joins is not None:

@@ -32,6 +32,7 @@ from pantheon.engine import (
     legend_people,
     legend_rolls,
     lessons,
+    limits,
     magic,
     own,
     own_story,
@@ -982,6 +983,9 @@ class AdjustCurrency(_Args):
 _CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion", "uses")
 
 
+USE = "use"  # The purpose of a skill whose own rule works outside fights with no roll (MF7).
+
+
 class Cast(_Args):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
@@ -999,7 +1003,8 @@ class Cast(_Args):
     )
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
-        "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self."
+        "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
+        "or use, with no roll, for a skill whose own text says what it does outside a fight."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, who is asked and "
@@ -1102,6 +1107,7 @@ def _named_bonuses(
         *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
         *magic.bonuses(state, data, args.skill, move, target, args.stat),
         *own.attack_bonuses(state, data, move),
+        *own.check_bonuses(state, data, own.Check(move, args.skill, target, category)),
         *own_talents.check_bonus(state, data, move),
         *legend_fights.check_bonus(state, data, move, args.skill),
         *_speciality_bonus(state, data, args, category),
@@ -1246,6 +1252,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     if "purpose" in check and str(check["purpose"]).lower() == talent_days.HOLD:
         talent_days.hold_terms(state, data, str(check.get("skill", "")))
         return _never_rolls(Outcome.SUCCESS, None, "holding a spell needs no roll")
+    if "purpose" in check and str(check["purpose"]).lower() == USE:
+        _use_terms(state, data, Cast.model_validate(check))
+        return _never_rolls(Outcome.SUCCESS, None, "this never needs a roll")
     if "purpose" in check:
         cast = Cast.model_validate(check)  # The purpose rides as the move, for a purpose_bonus Talent.
         args = _cast_terms(state, data, cast)[0]
@@ -1442,6 +1451,7 @@ def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     done = _change_hp(sim, args)
     if args.source == "rest":  # A full rest called this way ends with the offers it owes too.
         done |= rested(sim)
+        own.rested(sim)
     return done
 
 
@@ -1648,6 +1658,7 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     elif args.span == "rest":
         full_rest(sim, args.reason)
         more = rested(sim)
+        own.rested(sim)
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     date = date_of(state.day)
@@ -2188,7 +2199,7 @@ def _name_teacher(sim: Simulation, args: NameTeacher) -> dict[str, Any]:
         skill = skill_data(state, data, given.strip().lower())
         if skill is None:
             raise Rejected(f"unknown skill: {given}")
-        if skill.cut:
+        if skill.cut or affinity.retired(state, data, skill.id):
             raise Rejected(f"{skill.name} is no longer taught")
         if skill.path is not None or skill.evolution is not None:
             raise Rejected(f"{skill.name} is not learnable on the affinity rules")
@@ -2738,6 +2749,8 @@ def _pool_cost(
         return skill.pool, 0, 0  # Paid for when it was begun (D-210).
     if skill is not None and rare_field.wished(state, name):
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
+    if skill is not None:
+        limits.check(state, skill, args.target)
     if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) == "again"):
         raise Rejected(f"{args.skill} is cooling down")  # But for Repeat Combination (MP3.S13).
     if skill is None or skill.pool is None:
@@ -2885,6 +2898,8 @@ def _spend_skill(
             **({"swapped": True} if swapped else {}),
         },
     )
+    if skill is not None:
+        limits.use(sim, skill, args.target)
     if not overspent:
         return None
     if swapped and talents.params(sim.state, sim.rules.data).get("no_backlash"):
@@ -3253,6 +3268,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         raise Rejected(f"{args.skill} cannot serve {purpose.id}; that needs {needs}")
     if purpose.skills:
         lasting.check_unused(state, data, name)
+    limits.check(state, skill, None)
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
     if (args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin) and skill.pool is None:
@@ -3367,6 +3383,36 @@ def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
     return result
 
 
+def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str | None, int]:
+    """The skill of a `use` and what it is paid with, or Rejected if it can't be used now (GAME-02)."""
+    if state.fight is not None:
+        raise Rejected("in a fight, a skill rides fight_move")
+    skill = skill_data(state, data, args.skill)
+    if skill is None or skill.id not in state.usable_skills:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    if why := own.no_use(state, data, skill, args.target):
+        raise Rejected(why)
+    limits.check(state, skill, None)
+    if args.weave:
+        raise Rejected("a use with no roll takes no weave")
+    pool, cost = _cast_price(state, data, skill, args)
+    if cost > {"mana": state.mana, "stamina": state.stamina}.get(pool or "", cost):
+        raise Rejected(f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight")
+    return skill, pool, cost
+
+
+def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
+    """A skill whose own rule works outside fights with no roll (MF7): pay, then the rule does it."""
+    skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
+    if pool in PRICES:
+        _pay_price(sim, skill, pool, cost)
+        pool, cost = None, 0
+    paid = {"skill": skill.id, "pool": pool, "cost": cost, "cooldown": 0, "purpose": USE}
+    sim.emit("skill_spent", paid | ({"swapped": True} if args.pay_with_stamina else {}))
+    limits.use(sim, skill, None)
+    return {"summary": own.use(sim, skill, args.target)}
+
+
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     """A skill used outside a fight (magic S5, J7): spend, roll at the purpose's difficulty, then its effect.
 
@@ -3379,6 +3425,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
         return legend_rolls.open_way(sim, args.purpose, args.target)
     if args.purpose.lower() == talent_days.HOLD:
         return talent_days.hold(sim, args.skill)
+    if args.purpose.lower() == USE:
+        return _use(sim, args)
     state, data = sim.state, sim.rules.data
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
@@ -3404,6 +3452,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
             **({"npc": npc.id} if npc else {}),
         },
     )
+    limits.use(sim, skill, None)
     checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])

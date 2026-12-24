@@ -31,7 +31,7 @@ FORM_MOVES = {
     **dict.fromkeys(("mend", "bind"), "cast"),
     "move": "flee",
 }
-ROWS = {s.id: s for s in DATA.skills if not s.cut}
+ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
 CARDS = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 

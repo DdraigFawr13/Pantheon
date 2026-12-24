@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from functools import partial
 
-from pantheon.engine import affinity, mixes, own_paths, rare, talents
+from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -112,8 +112,9 @@ def open_class_affinity(sim: Simulation) -> None:
 
 
 def offer_missed_picks(sim: Simulation) -> None:
-    """At a turn's start, outside fights: each class skill offer the character missed, while the class has
-    skills its affinities allow (D-080 (13))."""
+    """At a turn's start: word of a skill that has changed (D-216), and outside fights each class skill offer
+    the character missed, while the class has skills its affinities allow (D-080 (13))."""
+    changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return
     open_class_affinity(sim)

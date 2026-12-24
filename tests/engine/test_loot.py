@@ -295,7 +295,7 @@ def test_the_second_reckoning_takes_carried_gear_but_not_what_is_worn() -> None:
 
 
 def test_the_loader_refuses_a_loot_table_naming_an_unknown_item(tmp_path: Path) -> None:
-    for source in (WORLD_DIR / "data").iterdir():
+    for source in (WORLD_DIR / "data").glob("*.*"):
         (tmp_path / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
     rewards = tmp_path / "rewards.yaml"
     rewards.write_text(rewards.read_text(encoding="utf-8").replace("item: rope", "item: moonblade"), "utf-8")

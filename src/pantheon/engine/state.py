@@ -991,6 +991,8 @@ class GameState(BaseModel):
     rare_spent: dict[str, int] = Field(default_factory=dict)  # Id to the day it was last used.
     rare_uses: dict[str, int] = Field(default_factory=dict)  # Id to its uses since the last full rest.
     rare_notes: dict[str, dict[str, Any]] = Field(default_factory=dict)  # Id to what it keeps of its own.
+    skill_notes: dict[str, dict[str, Any]] = Field(default_factory=dict)  # The same for a skill (MF7).
+    changes_known: list[str] = Field(default_factory=list)  # Changed skills told of, or learned so (MF7).
     meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
@@ -1426,6 +1428,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "skill_gained":
             state.skills[payload["skill"]] = payload["rank"]
             state.skill_rarity[payload["skill"]] = payload["rarity"]
+            if payload.get("changed"):
+                state.changes_known.append(payload["skill"])
             if payload.get("from_offer"):
                 state.skill_offers.pop(0)
             if payload.get("lesson"):
@@ -2243,6 +2247,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.fight is not None:
                 used = state.fight.rare_used
                 used[payload["skill"]] = used.get(payload["skill"], 0) + 1
+        case "skill_changed":
+            state.changes_known.append(payload["skill"])
+        case "skill_noted":
+            kept = state.skill_notes.get(payload["skill"], {}) | payload["set"]
+            state.skill_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}
         case "rare_noted":
             kept = state.rare_notes.get(payload["skill"], {}) | payload["set"]
             state.rare_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}

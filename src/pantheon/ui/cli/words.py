@@ -16,6 +16,7 @@ from pantheon.engine import (
     lasting,
     legend_fights,
     own,
+    own_paths,
     rare_foes,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
@@ -120,12 +121,15 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         f"{lead}a success takes {_hits(clean)} and stops its blow; "
         f"a Triumph takes {_hits(top)}, any spare carrying to the next foe."
     )
+    bare = own_paths.no_hit(data, skill)
+    if bare:
+        text = "a success stops its blow and does no hit of its own."
     if skill is not None and form in ("bolt", "strike"):
         named = [data.condition_of(c) for c in hit_conditions(state, data, skill)]
         conds = [f"{c.name} for {_exchanges(hit_length(data, c.id))}" for c in named if c is not None]
         if conds:
             text += f" A clean hit leaves it {' and '.join(conds)}."
-        if form == "bolt" and sized.get("extra_targets"):
+        if form == "bolt" and sized.get("extra_targets") and not bare:
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
     shed, given, spends = would_spend(state, data, foe, skill) if foe is not None else (None, None, [])
@@ -242,6 +246,8 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         head.append(f"{skill.cost} {paid}")
     if skill.cooldown:
         head.append(f"rests {_exchanges(skill.cooldown)} after use")
+    if skill.limit:
+        head.append(limit_words(skill).lower())
     does = {
         "bolt": "In a fight, an attack",
         "strike": "In a fight, an attack that goes through a foe's guard"
@@ -260,7 +266,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         conds = [c.name for c in named if c is not None]
         if conds:
             does += f"; a clean hit leaves the foe {' and '.join(conds)}"
-        if skill.form == "bolt" and size["extra_targets"]:
+        if skill.form == "bolt" and size["extra_targets"] and not own_paths.no_hit(data, skill):
             does += f" and reaches {size['extra_targets']} more foe"
     does += _signatures(state, data, skill).rstrip(".").replace(" Signature:", "; signature:")
     uses = [
@@ -276,7 +282,13 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     return f"{' · '.join(head)}. {does}.{outside}{rule}{flavour}"
 
 
+def limit_words(skill: Skill) -> str:
+    """How often a skill with a `limit` can be used (`engine/limits.py`)."""
+    return "Once on each foe" if skill.limit == "foe" else f"Once a {skill.limit}"
+
+
 def sheet_words(state: GameState, data: GameData, skill: Skill) -> str:
     """A held skill's effect text on the sheet. An own thing's first skill held says its rule (MP3)."""
-    more = [p for p in (own.held_rule_words(state, data, skill), casting.sheet_words(skill)) if p]
+    limit = f"{limit_words(skill)}." if skill.limit else ""
+    more = [p for p in (limit, own.held_rule_words(state, data, skill), casting.sheet_words(skill)) if p]
     return " ".join([f"{skill.fx.rstrip('.')}.", *more]) if more else skill.fx

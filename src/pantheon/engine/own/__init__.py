@@ -20,6 +20,17 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.own import (
+    adapted_s1,
+    adapted_s2,
+    adapted_s3,
+    adapted_s4,
+    adapted_s5,
+    adapted_s6,
+    adapted_s7,
+    adapted_s8,
+    adapted_s9,
+    adapted_s11,
+    adapted_s12,
     beast,
     binding,
     blood,
@@ -46,6 +57,7 @@ from pantheon.engine.own.parts import (
     SOURCE,
     Act,
     Blow,
+    Check,
     Found,
     Later,
     Path,
@@ -61,7 +73,7 @@ from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
-__all__ = ["RULES", "SOURCE", "Blow", "met", "move_stock", "running"]
+__all__ = ["RULES", "SOURCE", "Blow", "Check", "met", "move_stock", "running"]
 
 RULES: dict[str, Path] = {
     **wind.RULES,
@@ -101,16 +113,27 @@ AT_END = (
 # A joined skill's rule comes just before the path it is nearest to; one that is not here, with the first.
 JOINED_BEFORE: dict[str, str] = {"haunting_tune": "thought"}
 joined.RULES.update(joined_second.RULES)  # MP3.S12
+joined.RULES.update(adapted_s1.RULES)  # MF7, one line for each slice (docs/specs/pathfinder.md).
+joined.RULES.update(adapted_s2.RULES)
+joined.RULES.update(adapted_s3.RULES)
+joined.RULES.update(adapted_s4.RULES)
+joined.RULES.update(adapted_s5.RULES)
+joined.RULES.update(adapted_s6.RULES)
+joined.RULES.update(adapted_s7.RULES)
+joined.RULES.update(adapted_s8.RULES)
+joined.RULES.update(adapted_s9.RULES)
+joined.RULES.update(adapted_s11.RULES)
+joined.RULES.update(adapted_s12.RULES)
 
 
 def _paths(state: GameState, data: GameData) -> Iterator[tuple[Path, OwnThing]]:
     """The rules that run, with their data, in the order of `AT_END`: those of the paths carried and those of
-    the joined skills held."""
+    the skills held that have one of their own."""
     if not affinity_on(state):
         return
     found: list[tuple[Path, OwnThing]] = list(joined.rules(state, data))
     found += [(RULES[p], row) for p, row in running(state, data).items() if p in RULES]
-    yield from sorted(found, key=lambda f: _place(JOINED_BEFORE.get(f[1].id, f[1].id)))
+    yield from sorted(found, key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
 
 
 def _place(path_id: str) -> int:
@@ -185,12 +208,12 @@ def check(
     state: GameState, data: GameData, skill: Skill | None, target: str | None, choice: str | None
 ) -> None:
     """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
-    now, and one whose target or choice is missing. A skill older than the paths needs none, and a joined
-    skill needs no path carried."""
+    now, and one whose target or choice is missing. A skill older than the paths needs none, and a skill with
+    a rule of its own needs no path carried."""
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
     rule = RULES.get(path.id, Path()) if path is not None else Path()
     asks = path is not None and path.id in running(state, data)
-    if skill is not None and skill.joins is not None and affinity_on(state):
+    if skill is not None and affinity_on(state) and own_paths.has_rule(data, skill):
         path, rule, asks = joined.row_of(data, skill), joined.rule_of(skill), True
     if skill is None or path is None:
         if choice is not None:
@@ -243,6 +266,12 @@ def attack_bonuses(state: GameState, data: GameData, move: str | None) -> list[t
     if state.fight is None or move != "attack":
         return []
     found = [(row.name, p.attack_bonus(state, data, row)) for p, row in _paths(state, data)]
+    return [(name, n) for name, n in found if n]
+
+
+def check_bonuses(state: GameState, data: GameData, check: Check) -> list[tuple[str, int]]:
+    """What the rules add to this one roll, in a fight or outside one, by name (MF7)."""
+    found = [(row.name, p.check_bonus(state, data, row, check)) for p, row in _paths(state, data)]
     return [(name, n) for name, n in found if n]
 
 
@@ -357,6 +386,13 @@ def defence_bonus(state: GameState, data: GameData) -> int:
 
 def blow_cut(state: GameState, data: GameData, foe: Foe) -> int:
     return sum(p.blow_cut(state, data, row, foe) for p, row in _paths(state, data))
+
+
+def blow(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
+    """This foe's blow once every rule has had its part of it (MF7)."""
+    for p, row in _paths(state, data) if percent > 0 else ():
+        percent = max(0, p.blow(state, data, row, foe, percent))
+    return percent
 
 
 def block(sim: Simulation, percent: int, act: str = "") -> tuple[int, list[str]]:
@@ -493,3 +529,22 @@ def land(sim: Simulation, later: Sequence[Later]) -> None:
 def won(sim: Simulation) -> None:
     for p, row in _paths(sim.state, sim.rules.data):
         p.won(sim, row)
+
+
+# Outside fights (MF7) ---------------------------------------------------------------------------------------
+
+
+def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
+    """Why the skill can't be used outside a fight with no roll, or None if it can."""
+    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return f"{skill.name} has no use of this kind outside a fight"
+    return joined.rule_of(skill).no_use(state, data, joined.row_of(data, skill), target)
+
+
+def use(sim: Simulation, skill: Skill, target: str) -> str:
+    return joined.rule_of(skill).use(sim, joined.row_of(sim.rules.data, skill), target)
+
+
+def rested(sim: Simulation) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.rested(sim, row)

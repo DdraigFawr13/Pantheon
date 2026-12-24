@@ -11,11 +11,12 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine.state import GameState
-from pantheon.world.lookup import once
-from pantheon.world.schemas import GameData, OwnThing, Skill
+from pantheon.world.lookup import once, once_for
+from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
 CARRIED = 2  # Paths whose rules run, at most.
 OPENS = 2  # Skills of one path that open the affinity's other one.
+RULED = ("rule", "every", "stop", "mend")  # What an `own` effect does that gives a skill a rule of its own.
 
 
 @once
@@ -61,8 +62,9 @@ def is_open(state: GameState, data: GameData, path: OwnThing) -> bool:
 
 def stops_foes(state: GameState, data: GameData) -> bool:
     """Whether this character has what may stop a foe under the rule against locking one: a path that is
-    carried, or a joined skill (MP3.S11). Only for them is it noted when a foe was stopped."""
-    return bool(carried(state, data) or joined(state, data))
+    carried, or a skill with a rule of its own (MP3.S11, MF7). Only for them is it noted when a foe was
+    stopped."""
+    return bool(carried(state, data) or ruled(state, data))
 
 
 @once
@@ -70,22 +72,43 @@ def _joined_among(rows: tuple[Skill, ...]) -> tuple[Skill, ...]:
     return tuple(s for s in rows if s.joins is not None)
 
 
-@once
-def _joined_ids(rows: tuple[Skill, ...]) -> frozenset[str]:
-    return frozenset(s.id for s in _joined_among(rows))
-
-
 def joined_skills(data: GameData) -> tuple[Skill, ...]:
     """Every joined skill in the data."""
     return _joined_among(data.skills)
 
 
-def joined(state: GameState, data: GameData) -> list[Skill]:
-    """The joined skills the character can use now: learned, or lent by a guest."""
-    ids = _joined_ids(data.skills)
-    if ids.isdisjoint(state.skills) and ids.isdisjoint(state.guest_skills):
+@once_for
+def _ruled_among(
+    skills: tuple[Skill, ...], effects: tuple[Effect, ...], own_things: tuple[OwnThing, ...]
+) -> dict[str, Skill]:
+    does = {e.id for e in effects if e.kind == "own" and e.params["does"] in RULED}
+    paths = _paths_of(own_things)
+    return {
+        s.id: s
+        for s in skills
+        if s.joins is not None or (s.id not in paths and not does.isdisjoint(s.effects))
+    }
+
+
+def has_rule(data: GameData, skill: Skill) -> bool:
+    """Whether the skill, as the affinity rules have it, brings a rule of its own that no path must be carried
+    for: a joined skill, or one with an `own` effect of `RULED` (MF7)."""
+    return skill.id in _ruled_among(data.skills_on(True), data.effects, data.own_things)
+
+
+def no_hit(data: GameData, skill: Skill | None) -> bool:
+    """Whether an attack skill does no hit of its own, on its foe or a second one, and all it does is its rule
+    (MF7: `no_hit: 1` on its `own` effect)."""
+    found = [data.effect_of(i) for i in skill.effects] if skill is not None else []
+    return any(e is not None and e.kind == "own" and e.params.get("no_hit") for e in found)
+
+
+def ruled(state: GameState, data: GameData) -> list[Skill]:
+    """The skills with a rule of their own that the character can use now, in the order of the data."""
+    rows = _ruled_among(data.skills_on(True), data.effects, data.own_things)
+    if rows.keys().isdisjoint(state.skills) and rows.keys().isdisjoint(state.guest_skills):
         return []  # Nearly everyone, and a fight asks many times a turn.
-    return [s for s in joined_skills(data) if s.id in state.skills or s.id in state.guest_skills]
+    return [s for i, s in rows.items() if i in state.skills or i in state.guest_skills]
 
 
 def joinable(state: GameState, data: GameData) -> list[Skill]:
@@ -99,7 +122,7 @@ def joinable(state: GameState, data: GameData) -> list[Skill]:
     return [
         s
         for s in joined_skills(data)
-        if s.id not in (*state.skills, *state.forgotten)
+        if s.id not in (*state.skills, *state.forgotten, *data.adapted.closed)
         and all(a in sides and a in state.affinities for a in s.affinities)
         and (s.leans is None or s.leans in begun)
     ]

@@ -118,9 +118,15 @@ class Simulation:
         self.events[:] = mark["events"]
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
+        if type_ == "skill_gained" and self._learned_changed(payload["skill"]):
+            payload = {**payload, "changed": True}
         apply_event(self.state, type_, payload)
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
+
+    def _learned_changed(self, skill: str) -> bool:
+        """Whether this skill is new to the character and has other rules on the affinity rules (MF7)."""
+        return skill not in self.state.skills and any(s.id == skill for s in self.rules.data.adapted.changed)
 
 
 def change_standing(sim: Simulation, entity: str, delta: int, reason: str) -> None:

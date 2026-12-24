@@ -20,6 +20,7 @@ from pantheon.engine import (
     home,
     jobs,
     legend_people,
+    own,
     professions,
     rifts,
     tools,
@@ -725,6 +726,7 @@ def spend(sim: Simulation, text: str) -> None:
         lines["heal"] = _heal(sim, by_pick["heal"], reason)
     _reward(sim, reason)
     carrying = rested(sim)  # Last, so it never offers what the week taught (MP.S3).
+    own.rested(sim)
     bed = f"Bed and board cost {format_cp(wanted.bed)}." if wanted.bed else "Slept at home."
     told = [lines[c.pick] for c in wanted.choices] + [bed]
     if cut is not None:

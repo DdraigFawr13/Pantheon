@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pantheon.world.lookup import row_of
+from pantheon.world.lookup import once_for, row_of
 
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
@@ -292,6 +292,7 @@ OWN_DOES = (  # What an `own` effect does (MP3).
     *("every", "stop", "mend", "hide", "scatter_marks", "cold_arc", "root", "pack", "dawn", "pin", "haunt", "reap", "chain"),  # Joined skills (`engine/own/joined.py`)
     *("water", "draw", "tune", "howl", "stay_wild", "mountain", "temper"),  # The second 20, for a path's own module
     *("trade", "nightmare", "get_up", "rise", "lens", "truth", "blood_oath", "elsewhere", "shine", "hallway"),  # and with a rule of theirs (`engine/own/joined_second.py`)
+    "rule",  # An adapted skill's own rule, by its id (MF7, `engine/own/adapted_s1.py` and its kin)
 )
 LATER_DOES = ("hits", "heal", "pay")  # What a `later` effect may do when it lands (MP2.S9, D-198).
 TIE_SHARES = ("hits", "conditions", "bleeding")  # What passes between tied foes (MP2.S8, D-198).
@@ -556,6 +557,7 @@ class Skill(_Strict):
     affinity_only: bool = False  # Never reaches a character on the class rules (MP3, D-199).
     joins: str | None = None  # The second affinity of a joined skill, which needs and counts as both (MP3, D-199).
     leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
+    limit: Literal["fight", "foe", "day", "week"] | None = None  # Used once in each: `engine/limits.py` (D-216).
     long: Long | None = None  # What it does when cast over two turns instead of now (MF5, D-210).
 
     @property
@@ -2021,6 +2023,21 @@ class Crafts(_Strict):
         return next((g for g in self.gathering if g.profession == profession), None)
 
 
+class Adapted(_Strict):
+    """What `world/data/adapted/*.yaml` changes on the affinity rules alone, after its switches (MF7, D-216;
+    `world/adapted.py` reads them). `closed` says why a skill or a Talent is no longer offered."""
+
+    changed: tuple[Skill, ...] = ()  # Whole rows, each in place of the one in `skills` with its id.
+    closed: dict[str, str] = Field(default_factory=dict)
+    closed_talents: dict[str, str] = Field(default_factory=dict)
+
+
+@once_for
+def _with_changes(skills: tuple[Skill, ...], changed: tuple[Skill, ...]) -> tuple[Skill, ...]:
+    rows = {s.id: s for s in changed}
+    return tuple(rows.get(s.id, s) for s in skills)
+
+
 class GameData(_Strict):
     gods: tuple[God, ...]
     affinities: Affinities
@@ -2058,6 +2075,7 @@ class GameData(_Strict):
     elements: Elements | None = None
     backlash: Backlash | None = None
     skills: tuple[Skill, ...] = ()
+    adapted: Adapted = Field(default_factory=Adapted)  # MF7.
     talents: Talents | None = None
     rare_skills: RareSkills | None = None  # MF4; None in canon without them: none can be found.
     discoveries: tuple[Discovery, ...] = ()
@@ -2088,6 +2106,12 @@ class GameData(_Strict):
     def beat_of(self, beat_id: str) -> tuple[Arc, Beat] | None:
         """The arc beat with this id, and its arc; None for bounties, rival scenes and unknown ids."""
         return next(((a, b) for a in self.arcs for b in a.beats if b.id == beat_id), None)
+
+    def skills_on(self, affinity_rules: bool) -> tuple[Skill, ...]:
+        """Every skill's row as the character's ruleset has it: the affinity rules change some (MF7)."""
+        if not affinity_rules or not self.adapted.changed:
+            return self.skills
+        return _with_changes(self.skills, self.adapted.changed)
 
     def shard_skills(self, element: str, rarity: str) -> tuple[str, ...]:
         """The skills a skill shard of this element and rarity can teach: every class's list, but no path

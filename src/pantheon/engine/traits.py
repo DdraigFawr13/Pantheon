@@ -33,9 +33,10 @@ def needs_attunement(state: GameState, data: GameData) -> bool:
 
 
 def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | None:
-    """A skill's row: `data.skills` first (a canon row wins), then the skills invented in play (S7, D-107)."""
+    """A skill's row, as the character's ruleset has it: a canon row first, then the skills invented in play
+    (S7, D-107)."""
     name = (skill or "").lower()
-    found = row_of(data.skills, name) or state.invented.get(name)
+    found = row_of(data.skills_on(affinity.on(state)), name) or state.invented.get(name)
     fight = state.fight
     if found is not None and fight is not None and fight.weave_skill == name and fight.weave:
         # A woven move (MA.S4): every reader of the skill's effects sees the weave through this one lookup.
@@ -45,7 +46,7 @@ def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | N
 
 def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:
     """Every skill row by id, invented ones too; a canon row wins over an invented one with its id."""
-    return {**state.invented, **{s.id: s for s in data.skills}}
+    return {**state.invented, **{s.id: s for s in data.skills_on(affinity.on(state))}}
 
 
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:

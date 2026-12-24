@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import own_paths, talents
+from pantheon.engine import affinity, own_paths, talents
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
@@ -55,6 +55,7 @@ def lendable(state: GameState, data: GameData) -> list[Skill]:
         and s.pool is not None
         and s.tier <= tier
         and s.id not in basics
+        and not affinity.retired(state, data, s.id)
         and not (s.cut or s.path or s.evolution or s.joins or s.needs)
         and own_paths.path_of(data, s) is None
     ]

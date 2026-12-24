@@ -10,6 +10,7 @@ from pantheon.engine.checks import Outcome
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.session import Session
 from pantheon.ui.cli.words import move_rule, skill_words
+from pantheon.world.adapted import OWN
 from pantheon.world.loader import _effect_problems
 from tests.engine.test_magic import DATA, HOUND, RULES, character, damage, fight, force, move, of
 from tests.test_effects import BRUTE, _skill, armed, rules_with
@@ -100,7 +101,8 @@ def test_s3_preview_matches_commit(force: Any) -> None:
 
 
 def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
-    own = [e for e in DATA.effects if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
+    canon = [e for e in DATA.effects if not e.id.startswith(OWN)]  # Those of MF7 have files of their own.
+    own = [e for e in canon if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
     tier_2 = [e for e in own if e.id.startswith("own_t2_")]  # Counted in test_tier2_skills (D-128).
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),
     # 3 in MP.S1 and 12 in MP.S2 (D-180), 19 in MP2.S1, 30 in MP2.S2, 31 in MP2.S3,
@@ -109,7 +111,7 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # 8 in MP3.S3, 5 in MP3.S4, 7 in MP3.S5, 11 in MP3.S6, 8 in MP3.S7,
     # 10 in MP3.S8, 7 in MP3.S9, 9 in MP3.S10, 27 in MP3.S11
     # and 27 in MP3.S12 (D-199) and 1 for a long version (MF5.S1, D-210).
-    assert len(DATA.effects) - len(own) == 83 and len(own) - len(tier_2) == 438
+    assert len(canon) - len(own) == 83 and len(own) - len(tier_2) == 438
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
