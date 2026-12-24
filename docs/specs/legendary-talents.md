@@ -1,6 +1,6 @@
 # Legendary Talents (MF3.S2)
 
-- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). Not built; fresh sessions build it, one slice each.
+- **Status:** Approved, all 19 (owner, 2026-12-24: every one agreed on rounds `review-legendary-1` and `review-legendary-2`, and in chat "Forms done do all as recommended"). Decision: D-207; the chances are D-206 (2). S2.1 is built; fresh sessions build the rest, one slice each.
 - **Why a second set** (owner, 2026-12-24): "But also have some more for offence and other areas of play I don't get that sense in these".
 - **Aim (owner's words):** "some rare or like legendary options", "Not to like make it crazy unfair or ridiculous"; each one unique, playing out in unexpected or clever ways, "or be a straightforward boost, and everything in between".
 - **Rule for all:** strange rather than strong. In `scripts/balance_talents.py` none may add more wins than D-197's line: 5 points over the best older fight Talent, so +11.8 points on the Mind kit.
@@ -93,7 +93,8 @@ Script and output: the project files, `pantheon-plan/tools/legendary/` (`proto.p
    - A day is a calendar day, as for Pay the Toll. Once a fight is not here: use `fight.talent_uses`, as `once` does.
 5. **Who may be offered it**: a case in `talent_draw.fits` or `works`. `eligible` never returns a Legendary, on or off, so test `fits` with the row itself. S2.6 adds the chance that draws one.
 6. **Its rules** in a module of their own, with a line or two in the shared files. A new event needs a case in `state.apply_event` and one in `ledger_lines` (`ui/cli/app.py`).
-7. **In a test**, `held("<id>", *skills)` from `tests/engine/test_talent_moves_d197.py` gives it.
+7. **Balance:** a row in `LEGENDS` in `scripts/balance_talents.py`, and what it does in `policy_of`. It then plays both ways, as the kit does and never guarding. `--only legendary --runs 200 --jobs 3` takes about half a minute.
+8. **In a test**, `held("<id>", *skills)` from `tests/engine/test_talent_moves_d197.py` gives it.
 
 ## Slices
 

@@ -1181,6 +1181,38 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     assert "Talent: Salt Luck" in out
 
 
+def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
+    game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MF3.S2.1 on the session: none is drawn yet, so the offer is forced; the rest is the game's own."""
+    from pantheon.engine import talent_draw
+
+    monkeypatch.setattr(talent_draw, "draw", lambda *_: ["morning_gift", "equal_strength", "far_eye"])
+    game.create()
+    assert game("choose", "class", "wayfinder")[0] == 0
+    game.pick_class_skill()
+    assert game("choose", "profession", "hunter")[0] == 0
+    assert game("begin")[0] == 1
+    group = next(g for g in _screen(game, tmp_path)["choice_groups"] if g["kind"] == "talent")
+    assert [bool(o["trait"]) for o in group["options"]] == [False, False, True]  # No growth to show yet.
+    assert all(o["blurb"] for o in group["options"])
+    assert game("choose", "talent", "morning_gift")[0] == 0
+    game.opening(create=False)
+    assert game("begin", "I sleep until morning.")[0] == 0
+    assert game.narrate("Morning came grey over the stair.")[0] == 0
+    code, out = game("tool", "advance_time", '{"span": "rest", "reason": "sleep"}')
+    assert code == 0, out
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+    [lent] = game.state()[0].guest_skills
+    screen = _screen(game, tmp_path)
+    talent = screen["talent"]
+    assert "is yours until the next full rest" in json.dumps(screen)
+    assert talent["rarity"] == "Legendary" and "Lent now: " in talent["rule"] and not talent["next"]
+    code, out = game("sheet")
+    assert "visiting" in out and lent not in game.state()[0].skills
+
+
 def test_d056_cast_outside_fights_is_a_referee_tool_in_session_play(game: Game) -> None:
     """J7: `cast` is offered beside `request_check` before the prose, and goes through the same checks."""
     game.started()

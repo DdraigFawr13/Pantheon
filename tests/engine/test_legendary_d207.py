@@ -2,6 +2,7 @@
 Morning Gift. All stay switched off, so a test gives one by its id."""
 
 from dataclasses import replace
+from itertools import pairwise
 from typing import Any
 
 import pytest
@@ -216,6 +217,17 @@ def test_d207_each_full_rest_lends_another_skill_and_takes_the_last() -> None:
     assert f"Lent now: {SKILLS[lent].name}." in talents.summary(sim.state, DATA)["rule"]  # type: ignore[index]
     assert any(SKILLS[lent].name in line and "Mine" in line for line in ledger_lines(sim.events, DATA))
     assert replay(sim.events) == sim.state
+
+
+def test_d207_the_same_skill_is_not_lent_twice_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    sim = held("morning_gift")
+    two = [SKILLS["rime_dart"], SKILLS["iron_hail"]]
+    monkeypatch.setattr(talent_days, "lendable", lambda *_: two)
+    lent = []
+    for _ in range(6):
+        rest(sim)
+        lent += sim.state.guest_skills
+    assert len(lent) == 6 and all(a != b for a, b in pairwise(lent))
 
 
 def test_d207_a_lent_skill_works_and_teaches_nothing(force: Any) -> None:
