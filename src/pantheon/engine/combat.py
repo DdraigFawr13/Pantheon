@@ -23,6 +23,7 @@ from pantheon.engine import (
     legend_rolls,
     own,
     own_talents,
+    rare,
     settle,
     talent_moves,
     talents,
@@ -446,6 +447,7 @@ def _end_exchange(
             own.won(sim)
             legend_rolls.teach(sim)
             victory_loot(sim)
+            rare.beaten(sim)
         companion.fight_over(sim, result)
         fight = state.fight
         own_talents.fight_ending(sim)
@@ -912,10 +914,12 @@ def resolve_exchange(
     turned_skill: Skill | None = None,
     choice: str | None = None,
     opened: int | None = None,
+    done: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
-    is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3)."""
+    is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3).
+    `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208)."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
@@ -944,6 +948,9 @@ def resolve_exchange(
         words.append(settle.settle(sim, foe_of(state.fight, target), outcome))
         if outcome not in _LANDED:
             acting = [f for f in acting if f.id != target]
+    elif done is not None:
+        block, ended = int(done.get("block", 0)), done.get("ended")
+        words.append(done["summary"])
     elif move == "item" or outcome is None:
         words.append("The character spends the exchange on it while the foes strike.")
     else:
