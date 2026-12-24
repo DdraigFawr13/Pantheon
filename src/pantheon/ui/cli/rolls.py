@@ -11,30 +11,31 @@ from typing import Any
 from pantheon.engine import affinity
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.traits import known_skills
-from pantheon.ui.cli.words import STAT_WORDS, sheet_words
+from pantheon.ui.cli.sheet_cards import stat_card
+from pantheon.ui.cli.words import sheet_words
 from pantheon.world.schemas import GameData
 
 # What each named affinity is for, in a few plain words. Assumed wording, from what its skills do.
 AFFINITY_WORDS = {
-    "flame": "Fire: burn foes, and build up heat to let go at once.",
-    "frost": "Ice: chill and freeze foes, and make shields and bridges.",
-    "tide": "Water: guard, heal, and pull foes off their feet.",
-    "storm": "Lightning: shock foes, and build up a charge to let go at once.",
-    "wind": "Air: move fast, leap far, and knock foes down.",
-    "stone": "Rock: stand firm, hold foes in place, and hit through armour.",
-    "iron": "Metal: sharpen weapons, break armour, and work locks and bars.",
-    "growth": "Plants: thorns, tangling vines and slow healing.",
-    "beast": "Animals: fight with claw and bite, take a beast's shape, and calm or call creatures.",
-    "light": "Light: blind foes, show what is hidden, and bring out the truth.",
-    "shadow": "Darkness: hide, frighten, and strike unseen.",
-    "life": "Healing: mend wounds, end sickness, and sense the living.",
-    "death": "The dead: weaken foes, heal from hurting them, and question corpses.",
-    "mind": "Thoughts: read minds, frighten and confuse, and see a move ahead.",
-    "song": "Music: strengthen yourself, shake foes, and calm or command with your voice.",
-    "binding": "Ties: link foes to each other or to you, seal doors, and hold people to their word.",
-    "space": "Distance: jump from place to place, open doors between places, and store things out of sight.",
-    "blood": "Blood: make foes bleed, heal from it, and pay with your own.",
-    "spirit": "Spirits: call them, ask them, drive them out, and borrow their strength.",
+    "flame": "Fire. Burn foes so they lose more hits, or build up heat and use it all in one attack.",
+    "frost": "Ice. Slow foes or stop them from attacking, and make shields and bridges.",
+    "tide": "Water. Block attacks, heal yourself, and knock foes down.",
+    "storm": "Lightning. Stop foes from attacking, or build up charge and use it all in one attack.",
+    "wind": "Air. Move fast, jump far, and knock foes down.",
+    "stone": "Rock. Block attacks, stop foes from moving, and get past their armour.",
+    "iron": "Metal. Make weapons better, break armour, and open locks and bars.",
+    "growth": "Plants. Hurt foes with thorns, tie them up with vines, and heal a little at a time.",
+    "beast": "Animals. Attack with claws and teeth, turn into an animal, and calm or call animals.",
+    "light": "Light. Blind foes, see what is hidden, and get people to tell the truth.",
+    "shadow": "Darkness. Hide, scare foes, and attack them before they see you.",
+    "life": "Healing. Heal wounds, cure sickness, and sense living things.",
+    "death": "The dead. Weaken foes, heal yourself when you hurt them, and ask the dead questions.",
+    "mind": "Thoughts. Read minds, scare or confuse foes, and see what they will do next.",
+    "song": "Music. Make yourself stronger and foes weaker, and calm or command people with your voice.",
+    "binding": "Ties. Tie foes to each other or to you, seal doors, and make people keep their word.",
+    "space": "Distance. Move from place to place in an instant, open portals, and store things out of sight.",
+    "blood": "Blood. Make foes bleed, heal yourself from it, and pay for skills with your own HP.",
+    "spirit": "Spirits. Call them, ask them questions, drive them out, and use their strength.",
 }
 STATS_NOTE = "Not rolled: these come from the order you chose, your people and your origin."
 
@@ -92,5 +93,8 @@ def card(state: GameState, data: GameData, begun: bool) -> dict[str, Any] | None
         "affinities": [_affinity_row(state, data, a, state.affinities[a]) for a in order],
         "grows": _grows(state, data),
         "stats_note": STATS_NOTE,
-        "stats": [{"name": s.capitalize(), "value": state.stats[s], "does": STAT_WORDS[s]} for s in STATS],
+        "stats": [
+            {"name": s.capitalize(), "value": state.stats[s], "about": stat_card(state, data, s)}
+            for s in STATS
+        ],
     }

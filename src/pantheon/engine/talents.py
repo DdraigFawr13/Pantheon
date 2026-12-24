@@ -844,13 +844,15 @@ def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
     chosen = talent(state, data)
     if chosen is None:
         return None
+    now = _now(state, data)
     return {
         "id": chosen.id,
         "name": state.talent_name or chosen.name,
         "named": state.talent_name is not None,
         "base": chosen.name,
         "rarity": chosen.rarity.capitalize(),
-        "rule": rule(chosen.kind, params(state, data)) + _now(state, data),
+        "rule": rule(chosen.kind, params(state, data)) + now,
+        "now": now.strip(),
         "next": next_facet(state, data),
         **({"fight_uses": uses_left(state, data)} if _called_now(state, chosen) else {}),
     }
