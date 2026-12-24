@@ -160,7 +160,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import past_games, phone
+from pantheon.ui.cli import past_games, phone, rolls
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_USUAL,
@@ -2207,6 +2207,7 @@ class Session:
             ),
             "choices_due": self.choices_due(state),
             "choice_groups": self.choice_groups(state),
+            "rolled": rolls.card(state, data, begun=bool(rows)),
             "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
             "foresee": self.foresee_options(state),
             "affinity_room": self.affinity_room(state),
