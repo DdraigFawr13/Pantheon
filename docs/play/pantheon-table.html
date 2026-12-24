@@ -84,6 +84,23 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .classlist .cname { font: 700 1rem var(--display); letter-spacing: .03em; }
 .pick[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
 .due .confirm { padding: 10px 16px; justify-self: start; }
+/* D-213: a flex column, not a grid, so the folded rolls stay in view under the header while the picks scroll. */
+.due.rolled { display: flex; flex-direction: column; }
+.due.rolled > button { align-self: flex-start; min-height: 44px; }
+.due.locked .rolls { position: static; }
+.due.rolled h3 { font: 700 1.05rem var(--display); letter-spacing: .03em; margin: 8px 0 0; }
+.rrow { border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 3px; }
+.rtop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
+.rname { font: 700 1.05rem var(--display); }
+.rnum { font: 600 .9rem var(--mono); color: var(--brass); }
+.rtext { font: 1rem/1.45 var(--prose); }
+.rsub { font: .9rem/1.45 var(--prose); color: var(--muted); }
+.rcame { margin: 0; padding-left: 1.1em; font: .95rem/1.45 var(--prose); }
+.rolls { position: sticky; top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 6px); z-index: 3; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); }
+.rolls summary { min-height: 44px; display: flex; align-items: center; padding: 6px 12px; font: 600 .95rem/1.35 var(--prose); cursor: pointer; }
+.rolls summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
+.rolls[open] summary::after { content: "Hide"; }
+.rolls .rbody { display: grid; gap: 8px; padding: 0 12px 12px; max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; }
 
 .choices { display: grid; gap: 8px; }
 .choice { display: grid; grid-template-columns: 1fr auto; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--page); overflow: hidden; }
@@ -641,7 +658,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const due = $("due"); due.replaceChildren();
     const groups = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
-    groups.forEach((g) => {
+    // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
+    const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
+    due.classList.toggle("rolled", !!rolled);
+    if (reading) due.append(...rollsFirst(s));
+    else if (rolled) due.append(rollsFolded(rolled));
+    (reading ? [] : groups).forEach((g) => {
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
       // wanted, and sends one pair per pick, so every point goes in one message (D-080).
       const many = (g.count || 1) > 1;
@@ -678,7 +700,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         }
       }
     });
-    if (groups.length) {
+    if (groups.length && !reading) {
       const done = (g) => ((g.count || 1) > 1 ? (picks[g.kind] || []).length === g.count : !!picks[g.kind]);
       const ready = groups.every(done);
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
@@ -742,6 +764,57 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     // A new screen ends the wait once the turn is done, or when a preview now waits for the player (D-082 (9)).
     if (sentAt !== null && s.version !== sentAt && (!s.in_progress || s.preview)) sentAt = null;
     status();
+  }
+
+  // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
+  // picks. Which character's card was read is this device's own memory, so a reload goes back to the picks.
+  const ROLLS_KEY = "pantheon-rolls";
+  let rollsSeen = null, rollsOpen = false;
+  try { rollsSeen = localStorage.getItem(ROLLS_KEY); } catch {}
+  function rollsBody(r) {
+    const affs = r.affinities.map((a) => {
+      const row = el("div", "rrow"), top = el("div", "rtop");
+      top.append(el("span", "rname", a.name), el("span", "rnum", a.strength));
+      row.append(top);
+      if (a.about) row.append(el("div", "rtext", a.about));
+      if (a.learns) row.append(el("div", "rsub", a.learns));
+      if (a.came.length) {
+        const ul = el("ul", "rcame");
+        a.came.forEach((k) => { const li = el("li"); li.append(el("b", null, k.name), document.createTextNode(k.does ? `: ${k.does}` : "")); ul.append(li); });
+        row.append(el("div", "rsub", "You already have:"), ul);
+      }
+      return row;
+    });
+    const stats = r.stats.map((x) => {
+      const row = el("div", "rrow"), top = el("div", "rtop");
+      top.append(el("span", "rname", x.name), el("span", "rnum", String(x.value)));
+      row.append(top, el("div", "rsub", x.does));
+      return row;
+    });
+    return [
+      ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
+      ...(r.grows ? [el("div", "rtext rgrows", r.grows)] : []),
+      el("h3", null, "Stats"), el("div", "rsub", r.stats_note), ...stats,
+    ];
+  }
+  const bar = document.querySelector("header.bar");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`)).observe(bar);
+  function rollsFirst(s) {
+    const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
+    on.addEventListener("click", () => {
+      rollsSeen = s.timeline; rollsOpen = false;
+      try { localStorage.setItem(ROLLS_KEY, rollsSeen); } catch {}
+      render(); window.scrollTo({ top: 0 });
+    });
+    return [el("h2", null, "What you rolled"), ...rollsBody(s.rolled), on];
+  }
+  function rollsFolded(r) {
+    const box = el("details", "rolls"), body = el("div", "rbody");
+    box.open = rollsOpen;
+    box.addEventListener("toggle", () => { rollsOpen = box.open; });
+    body.append(...rollsBody(r));
+    box.append(el("summary", null, `Your rolls: ${r.affinities.map((a) => a.short).join(" · ") || "stats"}`), body);
+    return box;
   }
 
   // The engine's tag (CINDER_SHOT, RESOLVE, WOVEN) in plain words; display only (GAME-02).
