@@ -1620,9 +1620,11 @@ def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Gam
 # MA.S4: weaves on the page (mock-up approved, round mockup-approval-weaves-1).
 
 
-def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Path]:
+def _affinity_fight(
+    tmp_path: Path, *before: EventRecord, during: tuple[EventRecord, ...] = ()
+) -> tuple[list[str], Path]:
     """An affinity character with Water at rank 2 and Douse, in a fight with two hounds, saved; `before`
-    are events from before the fight."""
+    are events from before the fight, `during` from its start."""
     db_path, cfg = tmp_path / "g.db", tmp_path / "none.toml"
     base = ["session", "--db", str(db_path), "--config", str(cfg)]
     create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
@@ -1661,6 +1663,8 @@ def _affinity_fight(tmp_path: Path, *before: EventRecord) -> tuple[list[str], Pa
             sim.emit(kind, payload)
         hound = {"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True}
         assert apply_tool(sim, "start_fight", {"foes": [hound, hound], "reason": "they come"}).accepted
+        for kind, payload in during:
+            sim.emit(kind, payload)
         db.commit_events(tid, turn, sim.events, sim.rng.state())
     return base, db_path
 
@@ -1744,6 +1748,33 @@ def test_mf7_a_choice_after_a_roll_is_offered_and_picked_in_play(tmp_path: Path,
     with Database.open(db_path) as db:
         fight = db.load_state(db.latest_timeline() or "").fight
     assert fight is not None and fight.exchange == 1  # The first turn is still open until this one is saved.
+
+
+def test_mf7_whom_a_foe_attacks_is_chosen_in_play(tmp_path: Path, capsys: Any) -> None:
+    """D-216 "S9 as built": the choices of Pull the Strings name the foes on the page."""
+    held = {"skill": "pull_the_strings", "rank": 1, "rarity": "rare"}
+    bleeds = {"foe": "f1", "name": "Ash Hound", "condition": "bleeding", "exchanges": 5, "tag": "bleeding"}
+    base, _ = _affinity_fight(tmp_path, ("skill_gained", held), during=(("condition_applied", bleeds),))
+    assert main([*base, "begin", "I pull at its blood"]) == 0
+    move = {"move": "attack", "stat": "intellect", "target": "f1", "skill": "pull_the_strings"}
+    capsys.readouterr()
+    assert main([*base, "tool", "fight_move", json.dumps(move)]) == 0
+    said = capsys.readouterr().out
+    assert "the player chooses now" in said, said  # Seed 3 rolls clean.
+    prose = tmp_path / "narration.md"
+    prose.write_text("You close your hand.\n\n<<CHECK>>\n\nThe hound goes stiff.", "utf-8")
+    assert main([*base, "narrate", str(prose)]) == 0, capsys.readouterr().out
+    each = {"attack f2": "hit the other", "attack f1": "hit itself", "fall": "fall"}
+    offers = [{"label": f"Make it {w}", "fight": {**move, "choice": c}} for c, w in each.items()]
+    assert main([*base, "tool", "suggest_actions", json.dumps({"actions": offers})]) == 0
+    assert main([*base, "commit"]) == 0, capsys.readouterr().out
+    out = tmp_path / "screen.json"
+    assert main([*base, "screen", str(out)]) == 0
+    shown = out.read_text(encoding="utf-8")
+    assert "Pull the Strings works: choose now (attack itself or attack Ash Hound or fall)" in shown
+    capsys.readouterr()
+    assert main([*base, "begin", "--option", "1"]) == 0
+    assert "Ash Hound attacks Ash Hound" in capsys.readouterr().out
 
 
 def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any) -> None:

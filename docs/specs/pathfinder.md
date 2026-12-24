@@ -122,6 +122,8 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `brought_down` | An attack with the skill, clean or not, took a foe's last hit (S4). |
 | `keeps_off` | A hazard outside fights that never hurts the holder (S4). |
 | `asks` | A choice the player makes once the roll is clean: "one", "every". The turn waits for it (`engine/answers.py`), and `chosen(state, <skill>)` reads it in the other hooks (S8). |
+| `asks_of` | The same, when the choices depend on the fight or on the foe the skill was used on: "attack f2". It gives `asks` unless written (S9). |
+| `heard` | A foe behind a wall can still be talked to (S9). |
 | `options` | What can be chosen as the skill is used, when it depends on the fight; `choices` is the fixed list (S8). |
 | `orders` | What can be chosen with any move while the rule is at work: what the trees do this turn. `acted` gets it as `act.choice` (S8). |
 | `ordered` | Which of its `orders` came with the turn's first move, told before that move is played, or `None` when none did: a season that opens a guard must be there before the attack (S12). |
@@ -138,7 +140,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
-**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (built by S8: `asks` above; its fight choice needs its words in `ANSWERS`, `ui/cli/adapted_cards_s8.py`), and which skill left a mark on a foe (built by S11: `Foe.left_by`, below).
+**Not built by S1**, since only one slice needs each: rolling twice or again (built by S3: `luck` above), new kinds of Talent (S5), an ability that asks for a choice after the roll (built by S8: `asks` above; its fight choice needs its words in `ANSWERS`, `ui/cli/adapted_cards_s8.py`, or in `answer_words`, `ui/cli/adapted_cards_s9.py`), and which skill left a mark on a foe (built by S11: `Foe.left_by`, below).
 
 **Whose doing it is** (S11). `sim.by` is the skill at work, and every event that marks a foe, lays a ground or starts an effect carries it as `by`. A skill's own hooks run as that skill already. Code that acts for another skill, or for none, says so: `with sim.done_by(<skill or None>):`. Read it with `left_on(state, data, foe)` in `engine/own/adapted_s11.py`.
 
@@ -324,18 +326,18 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 
 | Name | Of | Kind | What it does | Limit | Idea from | Replaces |
 |---|---|---|---|---|---|---|
-| See All | Light | Rare sense | For an hour you see through every lie, disguise, illusion and hidden door near you. For that hour you can't tell a lie yourself. | once a day | True Seeing | Witness |
-| End All Curses | Light | Rare mend | Everything bad that magic put on you or on someone you touch ends, and you learn who put it there. | once a day | Break Enchantment | Inquest |
+| See All | Light | Rare sense | For an hour you see through every lie, disguise, illusion and hidden door near you. For that hour you can't tell a lie yourself. In a fight it reads every foe, and you still make your move. | once a day | True Seeing | Witness |
+| End All Curses | Light | Rare mend | Everything bad that magic put on you or on someone you touch ends, and you learn who put it there. In a fight it is for you, ends Exhausted and Strained, and heals too. | once a day | Break Enchantment | Inquest |
 | Its Worst Fear | Shadow | Rare bolt | The foe fights something only it can see for 3 turns, and not you. Each turn it loses 1 hit, or 1 time in 3 it sees that nothing is there and is free. | once a fight | Phantasmal Killer |  |
-| Call Them Back | Life | Rare mend | Someone who died in the last minute lives, with 1 HP and an Injury. You are Exhausted. | once a week | Breath of Life |  |
-| Touch of the Grave | Death | Rare bolt | The foe is left with 1 hit. An elite loses half the hits it has left. It never kills. | once a fight | Harm | Open Earth |
-| Take Control | Mind | Rare bolt | A foe that is not an elite fights on your side until the fight ends. Then it runs, and it remembers. An elite does what you say for one turn. | once a day | Dominate Person | Thousand Futures |
-| Turn Them on Each Other | Song | Rare bolt | For 3 turns each foe attacks the foe next to it 1 time in 2. One that is alone holds its head and does nothing 1 time in 2. | once a fight | Song of Discord | Second Voice |
-| Set a Task | Binding | Rare bind | Someone you have beaten, or who agrees, must do one thing you name, within a week. While they put it off they grow weak. They know it was you. | one at a time | Geas | Witch's Ring |
-| Nothing Gets Through | Space | Rare wall | For 2 turns nothing passes between you and your foes, either way. Heal, talk, or leave. | once a fight | Wall of Force | Tear |
-| Pull the Strings | Blood | Rare bolt | A bleeding foe makes the move you choose this turn, at whom you choose. It costs you 10 % of full HP. | wait 3 turns | Boneshaker | Crimson Spear |
-| Call an Ancestor | Spirit | Rare ward | One of your dead comes for the fight. Choose who: the soldier does 1 hit a turn, the healer heals you 4 % a turn, the liar makes 1 attack in 4 miss. | once a fight | Spiritual Ally |  |
-| Send It Home | Spirit | Rare bolt | A spirit, a summoned thing or one of the dead leaves at once; an elite loses half its hits. A living foe's spirit steps out: it can't act on the next turn. | once a fight | Dismissal |  |
+| Call Them Back | Life | Rare mend | Someone who died in the last minute lives, with an injury of 7 days. You are Exhausted. In a fight it is for a companion who is down: they get up with 1 hit. | once a week | Breath of Life |  |
+| Touch of the Grave | Death | Rare bolt | The foe is left with 1 hit. An elite loses half the hits it has left, rounded up. It never kills. | once a fight | Harm | Open Earth |
+| Take Control | Mind | Rare bolt | A foe that is not an elite fights on your side until the fight ends: 1 hit a turn. Then it runs, and it may come back for you. An elite makes one attack at whom you choose, for 2 hits. | once a day | Dominate Person | Thousand Futures |
+| Turn Them on Each Other | Song | Rare bolt | For 3 turns each foe that attacks goes at the foe next to it 1 time in 2, for 1 hit. One that is alone does nothing 1 time in 2. | once a fight | Song of Discord | Second Voice |
+| Set a Task | Binding | Rare bind | Someone you have beaten today, or who agrees, must do one thing you name, within a week. While they put it off they grow weak. They know it was you. In a fight it only holds. | one at a time | Geas | Witch's Ring |
+| Nothing Gets Through | Space | Rare wall | For 2 turns nothing passes between you and your foes, either way. Heal, talk, or leave with no roll. | once a fight | Wall of Force | Tear |
+| Pull the Strings | Blood | Rare bolt | A bleeding foe attacks whom you choose, itself too, for 2 hits, or falls. It costs you 10 % of full HP when it works. | wait 3 turns | Boneshaker | Crimson Spear |
+| Call an Ancestor | Spirit | Rare ward | One of your dead comes for the fight. Choose who: the soldier does 1 hit every third turn, the healer heals you 4 % a turn, the liar makes 1 attack in 4 miss. | once a fight | Spiritual Ally |  |
+| Send It Home | Spirit | Rare bolt | A foe of Death or Spirit leaves at once; an elite loses half its hits. A living foe loses 1 hit and its spirit steps out: it can't act on the next turn. | once a fight | Dismissal |  |
 
 ### MF7.S11 Plays for a mix
 

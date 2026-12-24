@@ -22,7 +22,8 @@ from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import own_lines
-from pantheon.ui.cli.adapted_cards_s8 import ANSWERS, after_choice, snowed
+from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
+from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, listed
 from pantheon.ui.cli.promise_cards import LEAVES
 from pantheon.ui.cli.skill_cards import (
@@ -66,6 +67,8 @@ MARKS = {
     "can't breathe": ("can't breathe", "can breathe again"),
     "turning to stone, can't run": ("starts to turn to stone", "is no longer turning to stone"),
     "in a cage of thorns": ("is in a cage of thorns", "is out of the cage"),
+    "fights its worst fear, not you": ("fights its worst fear", "no longer fights its worst fear"),
+    "on your side": ("is on your side", "is no longer on your side"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
 }
 # For a card written whole, whose hits the results count already.
@@ -91,7 +94,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     chosen: list[str] = []
     if check.get("choice"):
         sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
-        said = after_choice(sim, str(check["choice"]))
+        said = ancestor_words(sim, skill, str(check["choice"])) or after_choice(sim, str(check["choice"]))
         if said is None:
             return None
         chosen, state = said, sim.state
@@ -120,7 +123,8 @@ def _answer(state: GameState, rules: Rules, skill: Skill | None, check: dict[str
     held, choice = answers.asked(state), str(check.get("choice"))
     fight = state.fight
     assert held is not None and fight is not None
-    if skill is None or skill.id != held.skill or choice not in own.asks(state, rules.data, skill):
+    asks = own.asks(state, rules.data, skill, held.target)
+    if skill is None or skill.id != held.skill or choice not in asks:
         return None
     foe = next(f for f in fight.foes if f.id == held.target)
     rolled = f"You have rolled already: {OUTCOME_NAMES[held.outcome.value]}. This costs nothing more."
@@ -226,10 +230,12 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
         whole = rule_card(state, data, skill)
         if "rolls" not in whole:  # It never rolls, so there are no results to tell apart.
             return _bare(whole, _ally(state, data, skill))
-    asks = own.asks(state, data, skill)
+    asks = own.asks(state, data, skill, foe.id)
     if skill is not None and asks:
         rolls = {
-            o.value: " ".join(f"{ANSWERS[a]}: {_chosen(state, rules, foe, o, skill, a)}" for a in asks)
+            o.value: " ".join(
+                f"{answer_words(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a)}" for a in asks
+            )
             for o in CLEAN_ROLLS
         }
         rolls |= {o.value: _after(state, rules, foe, o, skill) for o in Outcome if o not in CLEAN_ROLLS}

@@ -17,6 +17,7 @@ skills:
   x_votary_mass_heal: {part: mend, hits: 2}
   t2_votary_circle_of_mercy: {part: mend, hits: 2}
   x_votary_revive: {part: raise, hits: 1}
+  call_them_back: {part: raise, hits: 1}
   x_gravewalker_ancestor_s_hand: {part: shield, blows: 1}
   x_oathknight_hallowed_stand: {part: shield, blows: 1}
   x_warden_last_bastion: {part: shield, blows: 1}

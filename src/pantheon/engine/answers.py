@@ -53,7 +53,17 @@ def chips(state: GameState, data: GameData) -> list[str]:
     if held is None:
         return []
     skill = _skill(state, data, held)
-    return [f"{skill.name} works: choose now ({' or '.join(own.asks(state, data, skill))})"]
+    choices = [_named(state, held, c) for c in own.asks(state, data, skill, held.target)]
+    return [f"{skill.name} works: choose now ({' or '.join(choices)})"]
+
+
+def _named(state: GameState, held: Asked, choice: str) -> str:
+    """A choice as the player reads it: a foe by its name, the one the skill was used on as itself."""
+    does, _, at = choice.partition(" ")
+    foe = next((f for f in state.fight.foes if f.id == at), None) if state.fight is not None else None
+    if foe is None:
+        return choice
+    return f"{does} {'itself' if foe.id == held.target else foe.name}"
 
 
 def refuse_others(state: GameState, data: GameData) -> None:
@@ -64,9 +74,10 @@ def refuse_others(state: GameState, data: GameData) -> None:
 
 def _how(state: GameState, data: GameData, held: Asked) -> str:
     skill = _skill(state, data, held)
+    choices = list(own.asks(state, data, skill, held.target))
     return (
         f"{skill.name} has been rolled and waits for the player's choice: fight_move with move attack, skill "
-        f"{held.skill}, target {held.target} and choice one of {list(own.asks(state, data, skill))}"
+        f"{held.skill}, target {held.target} and choice one of {choices}"
     )
 
 
@@ -80,7 +91,7 @@ def check(state: GameState, data: GameData, args: FightMove, held: Asked) -> Ski
     """The skill that is waiting, or Rejected if this move does not answer it (GAME-02)."""
     skill = _skill(state, data, held)
     mine = args.move == "attack" and (args.skill or "").lower() == held.skill
-    answers = args.choice in own.asks(state, data, skill) and args.target in (None, held.target)
+    answers = args.choice in own.asks(state, data, skill, held.target) and args.target in (None, held.target)
     if not (mine and answers) or any(getattr(args, x) for x in (*EXTRAS, *PRICES)):
         raise Rejected(_how(state, data, held))
     return skill
@@ -93,7 +104,7 @@ def check_offers(state: GameState, data: GameData, offers: Sequence[FightMove | 
         if args is None:
             raise Rejected(_how(state, data, held))
         check(state, data, args, held)
-    choices = own.asks(state, data, skill)
+    choices = own.asks(state, data, skill, held.target)
     if sorted(str(a.choice) for a in offers if a is not None) != sorted(choices):
         raise Rejected(f"offer one action for each choice, and nothing else: {list(choices)}")
 
@@ -116,7 +127,7 @@ def ask(
         "hp": state.hp,
         "max_hp": state.max_hp,
         "fight_over": False,
-        "choose": list(own.asks(state, data, skill)),
+        "choose": list(own.asks(state, data, skill, held.target)),
         "summary": f"{skill.name} works, and nothing has happened yet: the player chooses now. Offer one "
         f"action for each choice. {_how(state, data, held)}. It rolls nothing and costs nothing.",
     }

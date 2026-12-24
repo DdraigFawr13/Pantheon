@@ -120,8 +120,9 @@ _ON_SELF = (
 )  # fmt: skip
 _ON_MEND = (
     "slip", "retaliate", "bonus", "regrow", "sustain", "cleanse", "story", "trigger", "summon", "shell",
+    "own",
 )  # fmt: skip
-_ON_BIND = ("condition", "tether", "story", "steal", "away")
+_ON_BIND = ("condition", "tether", "story", "steal", "away", "own")
 # Whole-number params an `overdrive` multiplies on the skill's other signatures (a FIGHT span is left alone).
 _OVERDRIVE_KEYS = (
     "hits", "exchanges", "amount", "foes", "blows", "percent", "count", "hits_per", "max", "at_most",
@@ -507,7 +508,7 @@ def _where(skill: Skill, a: Active) -> str:
             "strike": "on its target on a clean hit",
             "bind": "on the foe it holds",
         }.get(form or "", "on each foe that strikes you")
-    if a.kind == "story":
+    if a.kind == "story" or (a.kind == "own" and form == "bind"):
         return "for the story, no fight rule"
     if a.kind == "away":
         return "on a success"
