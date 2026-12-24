@@ -1691,7 +1691,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **MF7 closed** (owner, 2026-12-24, round `milestone-close-mf7-1`): not tedious; audit at phase end. The notes box was blank, and the round said that blank means everything stands, so its numbers 1 to 17 are Accepted, and so is number 18:
   - **Turned down:** Call Lightning, Ride the Lightning, Four Seasons, Final Mercy, Pack from Everywhere, Fire Dance, Same Thought, Call an Ancestor, Shield Bash, Distrust Magic. **Turned up:** Slow Down, Water Ball, Tornado, Turn to Stone, Cage of Thorns, Set Them Off, Blizzard, Siren Song, Battle Medic, Take the High Ground, Headlong Rush, Iron Heart.
   - **Number 18:** the plain Flame, Growth and Binding characters come down to about 90 % of elite fights, in a step of its own. The round named the basic attacks as the lever; measured since, the cause is the basic guards that hit back, so the step changes those (same goal).
-  - **"What did I miss?":** "The descriptions aren't in the format we discussed". Read as the browse page, which shows each ability as one paragraph and not as D-211's card (Assumed). It is fixed next.
+  - **"What did I miss?":** "The descriptions aren't in the format we discussed". Read as the browse page, which showed each ability as one paragraph and not as D-211's card (Assumed). Fixed the same day: the page draws the game's own cards, with the words to tap. Three skills had no card in the game either, Static Dart, Snarl and Death Rattle; they have one now (`ui/cli/adapted_cards_s1.py`), and `tests/test_adapted_cards_s1.py` fails if any MF7 ability is without.
   - **Not asked:** the other "Assumed" notes of the slices stay Assumed.
 
 ## D-217 At most three affinities at the start, and more strong ones

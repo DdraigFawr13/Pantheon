@@ -34,7 +34,8 @@ OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
 
 def whole_cards() -> dict[str, Callable[[Use], Card]]:
     """What writes the whole card of each skill that has one of its own, by id (MF7, a file a slice)."""
-    from pantheon.ui.cli import adapted_cards_s2 as s2  # They are built with what is here.
+    from pantheon.ui.cli import adapted_cards_s1 as s1  # They are built with what is here.
+    from pantheon.ui.cli import adapted_cards_s2 as s2
     from pantheon.ui.cli import adapted_cards_s3 as s3
     from pantheon.ui.cli import adapted_cards_s4 as s4
     from pantheon.ui.cli import adapted_cards_s6 as s6
@@ -45,7 +46,7 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import promise_cards
 
-    mine = (s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards)
+    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards)
     return {skill: write for part in mine for skill, write in part.WRITTEN.items()}
 
 
