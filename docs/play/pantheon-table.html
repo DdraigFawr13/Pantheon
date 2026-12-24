@@ -119,6 +119,10 @@ div.pick { cursor: pointer; gap: 6px; }
 .choose { border-color: var(--brass); color: var(--brass); }
 .pick.on .choose { background: var(--brass); color: var(--page); }
 .cardrow > summary { min-height: 44px; cursor: pointer; align-content: center; list-style: none; }
+.skillrow { display: grid; gap: 2px; }
+.skillrow > :first-child::after { content: " ▾"; color: var(--muted); }
+.cardrow[open] > .skillrow > :first-child::after { content: " ▴"; }
+.choice > .about { grid-column: 1 / -1; margin: 0; padding: 2px 12px 12px; font-size: .92rem; line-height: 1.45; }
 .cardrow > summary::-webkit-details-marker { display: none; }
 .cardrow > .about { padding: 2px 0 10px; }
 .stat.more { grid-template-columns: 6.5em 1fr 2.5em 1em; }
@@ -834,7 +838,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (a.learns) row.append(el("div", "rsub", a.learns));
       if (a.came.length) {
         const ul = el("ul", "rcame");
-        a.came.forEach((k) => { const li = el("li"); li.append(el("b", null, k.name), document.createTextNode(k.does ? `: ${k.does}` : "")); ul.append(li); });
+        a.came.forEach((k) => { const li = el("li"); li.append(k.about ? skillRow(`came:${k.name}`, el("b", null, k.name), k.about) : el("b", null, k.name), document.createTextNode(k.fx ? `: ${k.fx}` : "")); ul.append(li); });
         row.append(el("div", "rsub", "You already have:"), ul);
       }
       return row;
@@ -906,6 +910,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(sum, about(a, lead));
     return box;
   }
+  // D-211 S2: a skill's name and its first line; a tap opens the card.
+  function skillRow(key, head, a) {
+    const row = el("div", "skillrow"); row.append(head, el("div", "sub", a.lead));
+    return cardRow(key, row, a, false);
+  }
   const wordBox = $("word"); let wordFrom = null, wordTrail = [];
   function drawWord() {
     const w = ((screen && screen.words) || {})[wordTrail.at(-1)];
@@ -974,6 +983,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       info.addEventListener("click", () => { detail.hidden = !detail.hidden; });
       row.append(info, detail);
     } else go.style.gridColumn = "1 / -1";
+    if (o.about) row.append(about(o.about)); // Below the button: its words are buttons of their own.
     return row;
   }
 
@@ -1623,10 +1633,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Injuries: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", "Ranks from the Ledger. Spells are skills tied to an affinity.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
-      if (k.rarity) li.append(el("span", "pill", k.rarity));
-      if (k.affinity) li.append(el("span", "pill", k.affinity));
-      if (k.fx) li.append(el("div", "sub", k.fx));
+      const li = el("li"), head = el("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
+      if (k.rarity) head.append(el("span", "pill", k.rarity));
+      if (k.affinity) head.append(el("span", "pill", k.affinity));
+      if (k.fx) head.append(el("div", "sub", k.fx));
+      li.append(k.about ? skillRow(`skill:${k.name}`, head, k.about) : head);
       return li;
     }), "No skills yet."));
     (s.speciality_list || []).forEach((g) => {

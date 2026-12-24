@@ -12,7 +12,7 @@ from pantheon.engine import affinity
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.traits import known_skills
 from pantheon.ui.cli.sheet_cards import stat_card
-from pantheon.ui.cli.words import sheet_words
+from pantheon.ui.cli.skill_cards import list_text
 from pantheon.world.schemas import GameData
 
 # What each named affinity is for, in a few plain words. Assumed wording, from what its skills do.
@@ -55,9 +55,7 @@ def _affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dic
     row: dict[str, Any] = {
         "name": data.affinities.label(name),
         "about": AFFINITY_WORDS.get(name, ""),
-        "came": [{"name": s.name, "does": sheet_words(state, data, s)} for s in kit]
-        if affinity.on(state)
-        else [],
+        "came": [{"name": s.name, **list_text(state, data, s)} for s in kit] if affinity.on(state) else [],
     }
     value = affinity.awake(state).get(name) if affinity.on(state) else None
     if value is None:
