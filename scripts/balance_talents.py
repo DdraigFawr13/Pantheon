@@ -9,6 +9,7 @@ kit with no Talent.
 The Legendary Talents (MF3.S2, D-207) each play twice, in `LEGENDS`: as the kit does, and never guarding,
 which wins more here, each against the same way of playing with no Talent. `--only legendary` plays those rows
 and the older ones they are held against.
+The Talents of MF7.S5 (D-216) are in `ADAPTED`, played the same two ways: `--only s5`.
 The rarer abilities (MF4, D-208) are in `RARES`, played the same two ways: `--only rare`.
 Run: `uv run python scripts/balance_talents.py --runs 200 --date 2026-12-23 --jobs 4 > <report>.md`.
 """
@@ -28,6 +29,7 @@ from kit_base import first
 from own_kits import KITS as OWN_KITS
 
 from pantheon.engine import (
+    adapted_talents,
     beasts,
     legend_back,
     legend_fights,
@@ -50,6 +52,7 @@ FIGHTS = (
     bench.Scenario("three", "3 standard foes", "standard", 3),
 )
 MARGIN = 0.05
+GOOD = 50  # A roll this low makes most moves work.
 ATTACKS, GUARDS = ("bolt", "strike"), ("ward", "guard", "wall")
 
 
@@ -67,6 +70,7 @@ class Row:
     # the trick its beast knows.
     # Saved Luck: the roll put away before the fight, of 100; lower is better.
     pick: str = ""
+    foes: str = ""  # The affinity every foe belongs to: Distrust Magic does nothing to the rest (D-216).
     rare: bool = False  # `talent` is a rarer ability's id (D-208), ready and unspent before every fight.
 
 
@@ -78,6 +82,9 @@ SKILLS = {
     "Frost": ("rime_dart", "frost_shell"),
     "Mind": ("dread_word", "y_mind_blank", "mindnote"),
     "Wide": ("dread_word", "y_mind_blank", "rime_dart", "grave_chill", "frost_shell"),  # Never Twice's best.
+    # For MF7.S5: an attack that must wait, a skill that stops a foe, and a small animal's attack.
+    "Waiting": ("link_all_minds", "y_mind_blank"),
+    "Holding": ("dread_word", "y_mind_blank", "waking_dream"),
 }
 # The Wide kit tries each of its skills for the move in turn.
 WIDE = {"attack": ("dread_word", "rime_dart", "grave_chill"), "guard": ("y_mind_blank", "frost_shell")}
@@ -162,6 +169,41 @@ ROWS += (
     *(replace(r, bold=bold) for r in LEGENDS for bold in (False, True)),
 )
 
+# The Talents of MF7.S5 (D-216).
+ADAPTED = (
+    Row("battle_medic", "Mind", "heals when no foe is about to attack, or below a third of its HP"),
+    Row("battle_medic", "Death", "the same"),
+    Row("cutting_words", "Mind", "insults the first foe that guards, or else its target on the second turn"),
+    Row("second_target", "Mind", "runs by itself"),
+    Row("second_target", "Death", "runs by itself"),
+    Row("push_your_luck", "Waiting", "attacks with the skill every turn until it burns out"),
+    Row("push_your_luck", "Holding", "stops a foe that shows a heavy blow, every turn if need be"),
+    Row("push_your_luck", "Death", "guards with the skill each time a heavy blow is shown"),
+    Row(
+        "know_the_outcome",
+        "Mind",
+        "looks on the first turn; a good roll goes on an attack, whatever is shown",
+    ),
+    Row("know_the_outcome", "Waiting", "the same"),
+    Row("make_a_weakness", "Mind", "makes its first target weak to its attack skill, on the first turn"),
+    Row("make_a_weakness", "Death", "the same"),
+    Row("distrust_magic", "Mind", "runs by itself, against fire creatures", foes="flame"),
+    Row("a_useful_curse", "Mind", "Loud blood: runs by itself"),
+    Row("a_useful_curse", "Death", "the same"),
+    Row("small_companion", "Mind", "the animal uses the attack skill on the first turn"),
+    Row("small_companion", "Death", "the same"),
+)
+_PLAIN = {(r.kit, r.bold, r.foes) for r in ROWS if r.talent is None and not r.own}
+ROWS += (
+    *(
+        Row(None, kit, "no Talent", bold=bold, foes=foes)
+        for kit, foes in dict.fromkeys((r.kit, r.foes) for r in ADAPTED)
+        for bold in (False, True)
+        if (kit, bold, foes) not in _PLAIN
+    ),
+    *(replace(r, bold=bold) for r in ADAPTED for bold in (False, True)),
+)
+
 
 # The rarer abilities: add one here, and how it is used in `rare_moves`. Each is played both ways.
 RARES = (Row("pocket_embers", "Mind", "throws one as the first move of the fight", rare=True),)
@@ -169,7 +211,7 @@ ROWS += (
     *(
         Row(None, kit, "no Talent", bold=True)
         for kit in dict.fromkeys(r.kit for r in RARES)
-        if kit not in {r.kit for r in LEGENDS}
+        if kit not in {r.kit for r in (*LEGENDS, *ADAPTED)}
     ),
     *(replace(r, bold=bold) for r in RARES for bold in (False, True)),
 )
@@ -241,12 +283,32 @@ def policy_of(row: Row) -> Policy:
             if usual[0]["move"] == "attack" and sim.state.hp * 2 < sim.state.max_hp:
                 legend_rolls.call_luck(sim)
             return usual
+        if row.kit == "Holding" and heavy:
+            usual = [{"move": "cast", "stat": stat, "target": heavy, "skill": skills[2]}, *usual]
+        if row.talent == "know_the_outcome":
+            return _knowing(sim, usual)
         act = talents.act_of(sim.state, data)
         if act is None or not talents.uses_left(sim.state, data):
             return usual
         called: Move = {"talent": True}
         if act in (legend_fights.ALL, legend_fights.TWO):
             return [n for m in usual for n in ([m | called, m] if m["move"] == "attack" else [m])]
+        if act == "push":
+            waits = sim.state.cooldowns
+            return [m | (called if waits.get(str(m.get("skill"))) else {}) for m in usual] + usual
+        if act == "pet" and not sim.state.fight.extra_move:
+            return [attack | called, *usual]
+        if act == "weaken":
+            weak = {"talent_target": target, "talent_affinity": next(iter(sim.state.affinities))}
+            return [m | called | weak for m in usual] + usual
+        if act == "insult":
+            calm = next((f.id for f in standing if f.intent == "guard"), None)
+            if whom := calm or (target if sim.state.fight.exchange > 1 else None):
+                return [m | called | {"talent_target": whom} for m in usual] + usual
+        if act == "medic":
+            quiet = all(f.intent == "guard" for f in standing) and sim.state.wounds * 10 >= sim.state.max_hp
+            if quiet or sim.state.hp * 3 < sim.state.max_hp:
+                return [called | {"move": "talent", "stat": stat}, *usual]
         if act == "release":
             return [attack | called, *usual]
         if act == "clean" or (act == "open" and heavy is None):
@@ -262,6 +324,18 @@ def policy_of(row: Row) -> Policy:
         return usual
 
     return moves
+
+
+def _knowing(sim: Simulation, usual: list[Move]) -> list[Move]:
+    """Know the Outcome: a good roll goes on an attack, even when a heavy blow is shown."""
+    fight = sim.state.fight
+    assert fight is not None
+    if not fight.talent_uses:
+        adapted_talents.command(sim, "look")
+    roll = adapted_talents.next_roll(sim.state)
+    if roll is None or roll > GOOD:
+        return usual
+    return sorted(usual, key=lambda m: m["move"] != "attack")
 
 
 def _never_guarding(policy: Policy) -> Policy:
@@ -330,6 +404,13 @@ def _a_night(sim: Simulation, pick: str) -> None:
         talent_days.after_rest(sim)
 
 
+def _awake(sim: Simulation, skill: str) -> None:
+    """The kits' characters have an affinity of their own; this one has the skill's alone."""
+    mine = next(s.affinity for s in sim.rules.data.skills if s.id == skill)
+    assert mine is not None
+    sim.state.affinities, sim.state.affinity_values = {mine: 1}, {mine: 25}
+
+
 def _gives_up(skills: tuple[str, ...]) -> Callable[[list[str]], str | None]:
     """The guard first, then the attack, and only then anything else."""
     return lambda held: next((s for s in (skills[1], skills[0], *held) if s in held), None)
@@ -353,7 +434,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
         kit = kits.Kit(row.kit, row.kit.lower(), SKILLS[row.kit], policy_of(row), row.says)
     found: dict[str, float] = {}
     left: list[float] = []
-    for scenario in FIGHTS:
+    for each in FIGHTS:
+        scenario = replace(each, affinity=row.foes or None)
         wins = 0
         for seed in range(1, runs + 1):
             sim = kits.build(rules, kit, seed)
@@ -370,6 +452,12 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim.emit("own_kept", {"path": path.id if path is not None else None})
             if row.talent == "spend_early":  # As if it was spent on a check since the last fight.
                 sim.emit("own_early", {"to": own_talents.SPENT})
+            if row.talent == "make_a_weakness":  # Its attack skill's own, as the player would name.
+                _awake(sim, SKILLS[row.kit][0])
+            if row.talent == "a_useful_curse":
+                adapted_talents.command(sim, "loud")
+            if row.talent == "small_companion":
+                adapted_talents.command(sim, SKILLS[row.kit][0])
             if row.talent == "morning_gift":
                 _a_night(sim, row.pick)
             if row.talent == "a_skill_for_a_life":
@@ -406,15 +494,26 @@ def _name(names: dict[str, str], row: Row) -> str:
 
 
 def _played(skills: dict[str, str], row: Row) -> str:
-    return row.kit + (f", {skills[row.other]}" if row.other else "") + (", never guards" if row.bold else "")
+    more = (f", {skills[row.other]}" if row.other else "") + (", fire foes" if row.foes else "")
+    return row.kit + more + (", never guards" if row.bold else "")
 
 
 def chosen(only: str) -> tuple[Row, ...]:
-    """The rows to play: all, or with `legendary` those of `LEGENDS`, their kits alone and the older ones."""
+    """The rows to play: all, or with `s5` those of `ADAPTED` and with `legendary` those of `LEGENDS`, with
+    their kits alone and the older ones."""
     if only == "rare":
         used = {r.kit for r in ROWS if r.rare or r.older}
         return tuple(
             r for r in ROWS if r.rare or r.older or (r.talent is None and not r.own and r.kit in used)
+        )
+    if only == "s5":
+        mine_ = {(r.kit, r.talent) for r in ADAPTED}
+        used = {(r.kit, r.foes) for r in ROWS if (r.kit, r.talent) in mine_ or r.older}
+        return tuple(
+            r
+            for r in ROWS
+            if not (r.own or r.rare)
+            and (r.older or (r.kit, r.talent) in mine_ or (r.talent is None and (r.kit, r.foes) in used))
         )
     if only != "legendary":
         return ROWS
@@ -428,6 +527,11 @@ def chosen(only: str) -> tuple[Row, ...]:
     )
 
 
+def _alone(row: Row) -> tuple[str, str, bool, str]:
+    """What a row shares with the one that has no Talent."""
+    return (row.kit, row.other, row.bold, row.foes)
+
+
 def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") -> str:
     rows = chosen(only)
     work = [(rules, row, runs) for row in rows]
@@ -436,8 +540,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
             got = list(pool.map(_measure, work))
     else:
         got = [_measure(w) for w in work]
-    base = {(row.kit, row.other, row.bold): g for row, g in zip(rows, got, strict=True) if row.talent is None}
-    gain = [g["all"] - base[row.kit, row.other, row.bold]["all"] for row, g in zip(rows, got, strict=True)]
+    base = {_alone(row): g for row, g in zip(rows, got, strict=True) if row.talent is None}
+    gain = [g["all"] - base[_alone(row)]["all"] for row, g in zip(rows, got, strict=True)]
     best = max(n for row, n in zip(rows, gain, strict=True) if row.older)
     assert rules.data.talents is not None
     names = {t.id: t.name for t in rules.data.talents.talents}
@@ -488,7 +592,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--runs", type=int, default=200)
     parser.add_argument("--date", required=True)
     parser.add_argument("--jobs", type=int, default=1)
-    parser.add_argument("--only", choices=["legendary", "rare"], default="")
+    parser.add_argument("--only", choices=["legendary", "rare", "s5"], default="")
     args = parser.parse_args(argv)
     print(report(bench.load_rules(), args.runs, args.date, args.jobs, args.only), end="")
 

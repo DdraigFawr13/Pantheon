@@ -342,7 +342,7 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
     ready_for_trial(tmp_path)
     capsys.readouterr()
     _code, state, _ = play(
-        tmp_path, [*MISSED_PICKS, "trial", "1", "1", "1", "1", "/quit"], narration()[1:]
+        tmp_path, [*MISSED_PICKS, "trial", "1", "1", "1", "1", "1", "/quit"], narration()[1:]
     )  # Seed 42 ascends: a point, the two class skill offers, then the first branch (magic S7).
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out

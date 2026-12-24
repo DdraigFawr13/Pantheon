@@ -28,6 +28,8 @@ _CAST_FORMS = ("sense", "mend", "bind")
 HELD = "held"
 INSIGHT_CAST = 5  # Check bonus per insight level for a skill with no fight effect (S5).
 
+WEAK = "weak:"  # On a foe (`Foe.own`), before an affinity that a Talent made it weak to (D-216).
+
 
 def size_rarity(state: GameState, data: GameData, skill_id: str) -> str:
     """The rarity whose row of `sizes.yaml` a skill reads."""
@@ -113,7 +115,9 @@ def _ground_bonuses(
     row = data.grounds.get(fight.ground.id) if fight is not None and fight.ground is not None else None
     if row is None:
         return []
-    found = [(row.name, row.flee)] if row.flee and move == "flee" else []
+    held = state.skill_notes.get("useful_curse", {}).get("curse") == "limp"  # The ground never holds them.
+    limps = held and talents.kind(state, data) == "useful_curse"
+    found = [(row.name, row.flee)] if row.flee and move == "flee" and not (limps and row.flee < 0) else []
     if row.skills is None or used is None or used.id not in state.usable_skills:
         return found
     suits = row.skills.affinity in skill_affinities(state, data, used)
@@ -248,6 +252,12 @@ def hit_length(data: GameData, condition: str) -> int:
     return known.hit_exchanges if known else 1
 
 
+def weak_to(data: GameData, foe: Foe) -> list[str]:
+    """The affinities a foe is weak to: its own affinity's, and what a Talent made it weak to (D-216)."""
+    row = data.elements.affinities.get(foe.affinity or "") if data.elements else None
+    return [*(row.weak_to if row else ()), *(k.removeprefix(WEAK) for k in foe.own if k.startswith(WEAK))]
+
+
 def hits_after_modifiers(
     data: GameData,
     foe: Foe,
@@ -274,7 +284,7 @@ def hits_after_modifiers(
         return hits + plus, None, None
     element = None
     row = data.elements.affinities.get(foe.affinity or "")
-    if row is not None and any(a in row.weak_to for a in mine):
+    if any(a in weak_to(data, foe) for a in mine):
         hits, element = hits + 1, "weak"
     elif row is not None and all(a in row.resists for a in mine):
         hits, element = max(1, hits - 1), "resists"
@@ -515,7 +525,7 @@ def mend_size(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     elif outcome not in CLEAN:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
-    return math.ceil(state.max_hp * percent / 100) * boost
+    return talents.part_less(state, data, math.ceil(state.max_hp * percent / 100) * boost)
 
 
 def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:

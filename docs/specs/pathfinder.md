@@ -86,7 +86,7 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 |---|---|
 | `effects` | Rows as in `effects.yaml`. The id begins with `own_mf7_`. |
 | `skills` | Rows as in `skills.yaml`. New ones are `affinity_only: true`. |
-| `talents` | Rows as in `talents.yaml`. A new kind also needs its card's writer (`ui/cli/talent_cards.py`). |
+| `talents` | Rows as in `talents.yaml`. A new kind also needs its card's writer (`ui/cli/talent_cards.py`), its text in `talents.rule`, its params in `schemas.TALENT_PARAMS` and, if it needs a sort of skill, a line in `talent_draw.works`. S5's are in `engine/adapted_talents.py`. |
 | `conditions`, `counts`, `grounds` | Rows as in the tables of the same name. |
 | `martial_affinities` | A weapon skill's id and the affinities it suits. |
 | `purposes` | A purpose's id and the skills that serve it outside a fight (`uses.yaml`). |
@@ -238,13 +238,13 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Half Right | Intellect | Uncommon talent | When you fail a roll to know or find out something, you still learn two things: one is true and one is false. You are not told which. |  | Dubious Knowledge |  |
 | Win the Room | Presence | Uncommon talent | When you persuade one person, everyone else in the room who was listening takes it the same way. | once a day | Group Impression |  |
 | Knows Someone | Presence | Rare talent | In any town, you know someone. Say who they are and how you met: they can get you one meeting, one piece of news or one hiding place. | once a week | Connections, Hobnobber |  |
-| Battle Medic | Intellect | Uncommon talent | In a fight, heal yourself or your companion for 12 % of full HP as your move, with no roll and no mana. | once a fight | Battle Medicine |  |
+| Battle Medic | Intellect | Uncommon talent | In a fight, heal yourself or your companion for 25 % of full HP as your move, with no roll and no mana. | once a fight | Battle Medicine |  |
 | Cutting Words | Presence | Uncommon talent | On top of your move, insult a foe that understands you. On the next turn it can't guard, and it attacks you and nobody else. | once a fight | Bon Mot |  |
 | Second Target | Any | Uncommon talent | When an attack skill fails on its foe, it does 1 hit to another foe instead. | once a fight, needs two foes | Bouncing Spell |  |
 | Push Your Luck | Resolve | Uncommon talent | Use a skill you would have to wait for. 1 time in 4 it burns out: you can't use it again until a full rest. |  | Inventor |  |
 | Know the Outcome | Intellect | Rare talent | Before you choose your move, see what your next roll will be. Then choose what to use it on. | once a fight | Investigator | Hard Breath |
 | Make a Weakness | Intellect | Rare talent | Name one of your affinities and a foe. For this fight the foe is weak to it. | once a fight | Thaumaturge | Borrowed Skin |
-| Distrust Magic | Resolve | Rare talent | Attacks made with an affinity do a third less damage to you. Healing skills heal you a third less, your own too. |  | Superstition | Blood Price |
+| Distrust Magic | Resolve | Rare talent | Attacks made with an affinity do a quarter less damage to you. Healing skills heal you a quarter less, your own too. |  | Superstition | Blood Price |
 | A Useful Curse | Any | Rare talent | Choose one flaw for good, and get what comes with it. Limp: running away is harder by 20 in 100, and the ground can never knock you over or hold you. Pale eyes: you can't read in daylight, and nothing hides from you in the dark. Loud blood: you can't sneak, and every fight starts with your foes frightened for a turn. |  | Oracle | Unbowed |
 | Small Companion | Any | Uncommon talent | A small animal goes with you. It carries one message or looks at one place a day, and it holds one of your Common skills: it can use that skill once a fight on top of your move. | once a fight | Witch | Spite |
 
