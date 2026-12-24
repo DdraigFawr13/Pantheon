@@ -1008,7 +1008,7 @@ def resolve_exchange(
         hitters = [f for f in hitters if _blow_percent(sim, f) > 0]
     two = act == legend_fights.TWO and bool(state.fight.reachable)
     if two and outcome is not None:
-        legend_fights.first_of_two(sim, outcome, target)
+        legend_fights.first_of_two(sim, outcome, target, skill)
     if two or (act == "release" and ended is None and state.fight.standing):  # Spell in Hand (D-197).
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": move == "attack", "struck": struck, "block": block}

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 ALL, TWO = "all", "two"  # The acts called on with an attack (`talents.CALLED`).
 # Keys of `Fight.talent_marks`; those that end in ":" go before a foe, a skill or a move.
 _OWED, _OWED_AT, _USED, _STORED = "owed:", "owed_at", "used:", "stored"
-_SECOND, _STOPPED = "second", "stopped:"
+_SECOND, _FIRST, _STOPPED = "second", "first:", "stopped:"
 OFF_MOVES = {"guard": "guarding", "mend": "mending", "flee": "running away"}  # What Swear It Off may name.
 
 
@@ -48,30 +48,34 @@ def _mark(sim: Simulation, marks: dict[str, int], tag: str = "") -> None:
 def check_bonus(
     state: GameState, data: GameData, move: str | None, skill: str | None
 ) -> list[tuple[str, int]]:
-    """Never Twice: more for a skill or move new to this fight, less for one that is not. Swear It Off: a
-    bonus on every roll of a fight while something is given up."""
+    """Never Twice: more for a skill or move new to this fight, less for one that is not. Two at Once: less
+    for the second attack. Swear It Off: a bonus on every roll of a fight while something is given up."""
     if move is None:
         return []
     if (p := _held(state, data, "never_twice")) is not None:
+        return [(talents.label(state, data), int(p["used" if is_used(state, move, skill) else "new"]))]
+    if (p := _held(state, data, "two_at_once")) is not None:
         assert state.fight is not None
-        fresh = _USED + _way(move, skill) not in state.fight.talent_marks
-        return [(talents.label(state, data), int(p["new"] if fresh else p["used"]))]
+        return [(talents.label(state, data), int(p["second"]))] if _second_due(state.fight) else []
     if state.sworn_off and (p := _held(state, data, "swear_off")) is not None:
         return [(talents.label(state, data), int(p["bonus"]))]
     return []
 
 
 def _way(move: str, skill: str | None) -> str:
-    return (skill or move).strip().lower()
+    return _USED + (skill or move).strip().lower()
+
+
+def is_used(state: GameState, move: str, skill: str | None) -> bool:
+    """Never Twice: whether this skill, or this move with none, has been used in the fight."""
+    return state.fight is not None and _way(move, skill) in state.fight.talent_marks
 
 
 def note_used(sim: Simulation, args: FightMove) -> None:
     """Never Twice: this skill or move has been used in the fight, whether it rolled or not."""
-    key = _USED + _way(args.move, args.skill)
-    if _held(sim.state, sim.rules.data, "never_twice") is not None:
-        assert sim.state.fight is not None
-        if key not in sim.state.fight.talent_marks:
-            _mark(sim, {key: 1})
+    held = _held(sim.state, sim.rules.data, "never_twice")
+    if held is not None and not is_used(sim.state, args.move, args.skill):
+        _mark(sim, {_way(args.move, args.skill): 1})
 
 
 # An attack --------------------------------------------------------------------------------------------------
@@ -140,18 +144,25 @@ def holds_back(sim: Simulation, dropped: int) -> list[str]:
     return [f"{said}."]
 
 
-def first_of_two(sim: Simulation, outcome: Outcome, target: str | None) -> None:
+def first_of_two(sim: Simulation, outcome: Outcome, target: str | None, skill: Skill | None) -> None:
     """Two at Once: the second attack is owed, and a clean first one has stopped its target's blow."""
     fight = sim.state.fight
     assert fight is not None
     stopped = {_STOPPED + str(target): fight.exchange} if outcome in CLEAN else {}
-    _mark(sim, {_SECOND: fight.exchange, **stopped})
+    spent = {_FIRST + skill.id: fight.exchange} if skill is not None else {}
+    _mark(sim, {_SECOND: fight.exchange, **spent, **stopped})
 
 
-def check_second(state: GameState, move: str) -> None:
-    """The second of the two is an attack."""
-    if state.fight is not None and move != "attack" and _second_due(state.fight):
+def check_second(state: GameState, move: str, skill: Skill | None) -> None:
+    """The second of the two is an attack with a skill of its own. A plain one is always open, so the turn
+    can always be finished."""
+    fight = state.fight
+    if fight is None or not _second_due(fight):
+        return
+    if move != "attack":
         raise Rejected("the second of the two attacks comes first, before the foes strike")
+    if skill is not None and fight.talent_marks.get(_FIRST + skill.id) == fight.exchange:
+        raise Rejected("each of the two attacks has its own skill: use another, or a plain attack")
 
 
 def _second_due(fight: Fight) -> bool:
@@ -200,6 +211,11 @@ def delay(sim: Simulation, percent: int, blows: dict[str, int], over: bool) -> t
         new = {_OWED + i: n for i, n in fresh.items()}
         _mark(sim, {**old, **new, _OWED_AT: fight.exchange if fresh else 0}, " ".join(words).rstrip("."))
     return due, words
+
+
+def owes(state: GameState, foe: Foe) -> bool:
+    """Whether Late Wounds holds back a blow of this foe's."""
+    return state.fight is not None and _OWED + foe.id in state.fight.talent_marks
 
 
 def owed_now(state: GameState) -> int:

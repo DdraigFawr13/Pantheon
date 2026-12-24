@@ -68,6 +68,16 @@ def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> No
     assert {r.talent for r in rows if r.talent and not r.older} == {r.talent for r in found.LEGENDS}
     assert not any(r.own for r in rows) and any(r.older for r in rows)
 
+    used = set()
+    for row in (r for r in found.LEGENDS if r.talent in ("all_or_nothing", "two_at_once")):
+        kit = found.kits.Kit(row.kit, "mind", found.SKILLS[row.kit], found.policy_of(row), "")
+        sim = found.kits.build(rules, kit, 1)
+        sim.emit("talent_offered", {"options": [row.talent]})
+        found.talents.choose_talent(sim, row.talent)
+        found.bench.fight_once(sim, found.FIGHTS[1], kit.stat, kit.policy)
+        used |= {p["talent"] for t, p in sim.events if t == "talent_used"}
+    assert used == {"all_or_nothing", "two_at_once"}
+
     gift = next(r for r in found.LEGENDS if r.pick == "attack")
     guards = {False: 0, True: 0}
     for bold in guards:

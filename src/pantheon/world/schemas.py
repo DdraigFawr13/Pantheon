@@ -638,7 +638,7 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "all_or_nothing": frozenset({"times", "worse"}),
     "no_wasted_blow": frozenset({"most"}),
     "who_is_next": frozenset(),
-    "two_at_once": frozenset({"uses"}),
+    "two_at_once": frozenset({"uses", "second"}),
     "swear_off": frozenset({"bonus", "silent_days"}),
 }
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.

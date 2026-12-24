@@ -296,6 +296,8 @@ def test_d207_two_at_once_takes_two_attacks_before_the_blows(force: Any) -> None
     assert first["result"]["second_move"] and sim.state.hp == hp
     assert "the second of the two attacks" in refused(sim, move="guard")
     assert refused(sim, move="attack", target="f2", talent=True)  # Once a fight.
+    assert "its own skill" in refused(sim, move="attack", target="f2", skill="cinder_shot")
+    assert _bonus(sim, move="attack") == -10
     spent = mana - sim.state.mana
     second = move(sim, move="attack", target="f2", skill="iron_hail")
     assert spent > 0 and mana - sim.state.mana > spent  # Each at its own cost.
@@ -304,11 +306,19 @@ def test_d207_two_at_once_takes_two_attacks_before_the_blows(force: Any) -> None
     alone = fight(held("two_at_once", *KIT), "strike", foes=(THIRD,))
     force(FAILURE)
     assert landed == move(alone, move="guard")["result"]["damage"] > 0  # Both targets' blows are stopped.
+    assert _bonus(sim, move="attack") == 0  # On the second attack only.
     move(sim, move="guard")
     assert "second_move" not in move(sim, move="guard")["result"]
     again = replay(sim.events)
     assert (again.fight and again.fight.talent_marks) == (sim.state.fight and sim.state.fight.talent_marks)
     assert (again.hp, again.mana) == (sim.state.hp, sim.state.mana)
+
+
+def test_d207_two_at_once_can_always_be_finished_with_plain_attacks(force: Any) -> None:
+    sim = fight(held("two_at_once"), "strike", "strike")
+    force(COST)
+    move(sim, move="attack", target="f1", talent=True)
+    assert move(sim, move="attack", target="f1")["result"]["damage"] > 0
 
 
 def test_d207_two_at_once_ends_the_fight_with_the_last_foe(force: Any) -> None:

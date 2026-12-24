@@ -548,7 +548,10 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 "this turn."
             )
         case "two_at_once":
-            return "Once a fight, take two attacks in one turn, each with its own skill and its own cost."
+            return (
+                "Once a fight, take two attacks in one turn, each with its own skill and its own cost, the "
+                f"second at {p['second']}."
+            )
         case "swear_off":
             return (
                 "Give up one thing you use: guarding, mending, running away, or one awake affinity. While "

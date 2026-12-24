@@ -39,8 +39,8 @@
 # struck is out by then), never_twice {new, used} (a check bonus for a skill or move new to the fight, or not),
 # skill_for_life {uses, hp_percent} (forget a fight skill for good instead of going down), all_or_nothing {times,
 # worse} (a called attack: hits times `times`, or none and blows `worse` % harder), no_wasted_blow {most} (misses
-# kept as hits), who_is_next {} (felling a foe stops the other blows), two_at_once {uses} (a second attack in the
-# turn), swear_off {bonus, silent_days} (one thing given up: a bonus on every roll in a fight).
+# kept as hits), who_is_next {} (felling a foe stops the other blows), two_at_once {uses, second} (a second attack in the
+# turn, at that much on its roll), swear_off {bonus, silent_days} (one thing given up: a bonus on every roll in a fight).
 # An ordinary draw never holds a Legendary, they have no growth yet, and all stay offered: false until MF3.S2.6.
 # Soon kinds (D-084): last_stand {saves} (Unfallen: a fight blow that would Down leaves 1 HP, `saves` times a
 # fight), pool_swap {pays_from, no_backlash} (Iron Breath: a mana cost paid from stamina, chosen each use).
@@ -139,7 +139,7 @@ talents:
   - {id: all_or_nothing, name: All or Nothing, rarity: legendary, offered: false, kind: all_or_nothing, params: {times: 2, worse: 50}}
   - {id: no_wasted_blow, name: No Wasted Blow, rarity: legendary, offered: false, kind: no_wasted_blow, params: {most: 2}}
   - {id: who_is_next, name: Who Is Next, rarity: legendary, offered: false, kind: who_is_next, params: {}}
-  - {id: two_at_once, name: Two at Once, rarity: legendary, offered: false, kind: two_at_once, params: {uses: 1}}
+  - {id: two_at_once, name: Two at Once, rarity: legendary, offered: false, kind: two_at_once, params: {uses: 1, second: -10}}
   - {id: swear_it_off, name: Swear It Off, rarity: legendary, offered: false, kind: swear_off, params: {bonus: 5, silent_days: 30}}
 # What a `wild` Talent's clean spell may also do, each as likely as any other (one in six is bad).
 wild:

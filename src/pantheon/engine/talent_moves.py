@@ -89,7 +89,7 @@ def aimed_at(args: FightMove) -> str | None:
 
 def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> None:
     """Refuse a call on the Talent that cannot be, and a move it bars, from state alone (GAME-02)."""
-    legend_fights.check_second(state, args.move)
+    legend_fights.check_second(state, args.move, skill)
     legend_fights.check_off(state, data, args.move, skill)
     if not args.talent:
         if args.talent_target is not None:
