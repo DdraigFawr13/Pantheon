@@ -341,6 +341,8 @@ AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
 WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
+BLOWN = "blown"  # The turns a foe a long spell threw off is still far away (MF5, D-210).
+RUSHES = "rushes"  # The next blow it shows is heavy: it saw a long spell begin.
 WORN = "worn"  # The turn in which the character moves its body, or spends its blow, for it (D-208).
 
 
@@ -379,6 +381,11 @@ class Foe(BaseModel):
     def walled(self) -> bool:
         """Behind the wall that split the fight (D-208): it neither strikes nor can be reached."""
         return self.own.get(WALLED, 0) > 0
+
+    @property
+    def blown(self) -> bool:
+        """Thrown far off by a long spell (D-210): it neither strikes nor can be reached until it is back."""
+        return self.own.get(BLOWN, 0) > 0
 
     @property
     def foiled(self) -> bool:
@@ -595,6 +602,20 @@ class SmallRift(BaseModel):
     grown: int = 0
 
 
+class Casting(BaseModel):
+    """A spell being cast over two turns (MF5, D-210; `engine/casting.py`)."""
+
+    skill: str
+    name: str
+    begun: int  # The exchange it began in.
+    held: int = 0  # Turns of holding used up, a failed finish counted.
+    guarded: int = 0  # The last exchange the character guarded it in: no blow breaks it then.
+    pool: str | None = None
+    cost: int = 0  # What was paid, for the half that comes back.
+    eases: int = 0  # The percent it stops of every blow, on the turn it begins.
+    aside: int = 0  # Blows it still turns aside on that turn.
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     exchange: int = 1
@@ -638,6 +659,8 @@ class Fight(BaseModel):
     talent_marks: dict[str, int] = Field(default_factory=dict)  # `engine/legend_fights.py` (D-207).
     rare: dict[str, int] = Field(default_factory=dict)  # What rarer abilities keep in it (`engine/rare.py`).
     rare_used: dict[str, int] = Field(default_factory=dict)  # Their uses in this fight.
+    casting: Casting | None = None  # The long spell that is building (MF5, D-210).
+    long_used: list[str] = Field(default_factory=list)  # Skills whose long version this fight has used.
 
     counts: dict[str, int] = Field(default_factory=dict)  # Built up and spent in it, such as icicles (MP.S1).
     shell: Shell | None = None  # Spare health that blows take first (MP2.S7).
@@ -662,7 +685,7 @@ class Fight(BaseModel):
         (MP3) or behind a wall, and none while up is down (D-208)."""
         if self.rare.get("fall_upward"):
             return []
-        return [f for f in self.standing if not f.away and not f.far and not f.walled]
+        return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown)]
 
 
 class FightDeeds(BaseModel):
@@ -1143,6 +1166,20 @@ def _fold_own(fight: Fight, payload: dict[str, Any]) -> None:
         held.pop(key, None)
     else:
         held[key] = to
+
+
+def _fold_casting_end(state: GameState, payload: dict[str, Any]) -> None:
+    """A long spell landed or was lost: half its cost may come back, and one that landed starts its wait."""
+    assert state.fight is not None
+    state.fight.casting = None
+    if payload["skill"] not in state.fight.long_used:  # It landed at once, from an ambush.
+        state.fight.long_used.append(payload["skill"])
+    if payload["refund"] and payload["pool"] == "mana":
+        state.mana_spent -= payload["refund"]
+    elif payload["refund"]:
+        state.stamina_spent -= payload["refund"]
+    for skill in payload.get("waits", []):
+        state.cooldowns[skill] = max(state.cooldowns.get(skill, 0), payload["cooldown"])
 
 
 def _fold_form(state: GameState, payload: dict[str, Any]) -> None:
@@ -1655,6 +1692,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "own_changed":
             assert state.fight is not None
             _fold_own(state.fight, payload)
+        case "casting_begun":
+            assert state.fight is not None
+            state.fight.casting = Casting(**payload["casting"])
+            state.fight.long_used.append(payload["casting"]["skill"])
+        case "casting_held":
+            assert state.fight is not None and state.fight.casting is not None
+            state.fight.casting.held = payload["held"]
+            if payload["guarded"]:
+                state.fight.casting.guarded = state.fight.exchange
+        case "casting_turned":
+            assert state.fight is not None and state.fight.casting is not None
+            state.fight.casting.aside -= 1
+        case "casting_ended":
+            _fold_casting_end(state, payload)
         case "shell_changed":
             assert state.fight is not None
             state.fight.shell = Shell(**payload["shell"]) if payload["shell"] else None
@@ -1746,6 +1797,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                         if e.effect in payload["self_left"]
                     ]
                 for foe in state.fight.foes:
+                    foe.own.pop(RUSHES, None)  # Its rush is in the blow it shows now (D-210).
                     if foe.id in payload.get("foreseen_used", []):
                         foe.intent_queue.pop(0)
                     foe.intent = payload["intents"].get(foe.id, foe.intent)

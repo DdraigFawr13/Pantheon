@@ -31,6 +31,7 @@ from pantheon.engine import (
     affinity,
     ally_parts,
     beasts,
+    casting,
     companion,
     home,
     lasting,
@@ -2436,6 +2437,7 @@ class Session:
             "momentum": fight.momentum,
             "trait_used": fight.trait_used,
             "effects": [
+                *casting.chips(state),
                 *own.chips(state, self.world.data),
                 *rare_foes.chips(state),
                 *rare_field.chips(state, self.world.data),
@@ -2492,7 +2494,7 @@ class Session:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
         notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
-        if held := rare_foes.foe_note(state, foe):
+        if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
         if notes:
             shown["intent_note"] = "; ".join(notes)
