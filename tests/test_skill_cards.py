@@ -1,0 +1,343 @@
+"""Skill cards and fight choices say what the rules do (D-211 S2, docs/specs/ability-text.md).
+
+A card's words are checked against the engine: every attack, block and heal by one use of it, and the
+effects that last by a fight played turn by turn.
+"""
+
+import re
+from typing import Any, get_args
+
+import pytest
+
+from pantheon.engine import effects
+from pantheon.engine.checks import Outcome
+from pantheon.engine.combat import resolve_exchange
+from pantheon.engine.rng import RngStreams
+from pantheon.engine.state import Creature, Fight, Foe, GameState
+from pantheon.engine.timeline import Simulation
+from pantheon.engine.traits import skill_data
+from pantheon.ui.cli import cards, fight_cards, glossary, skill_cards
+from pantheon.world.schemas import EffectKind
+from tests.engine.test_magic import force  # The fixture is imported so pytest finds it here.
+from tests.test_rules_cards import BANNED, DATA, check_text, somebody
+from tests.test_skills_rework_s3 import CANON
+
+__all__ = ["force"]
+
+FORM_MOVES = {
+    **dict.fromkeys(effects.HIT_FORMS, "attack"),
+    **dict.fromkeys(("ward", "guard", "wall"), "guard"),
+    **dict.fromkeys(("mend", "bind"), "cast"),
+    "move": "flee",
+}
+ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
+CARDS = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
+OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
+
+
+def foe(n: int = 1, intent: str = "strike", hits: int = 60, **more: Any) -> Foe:
+    return Foe(id=f"f{n}", name=f"Foe {n}", tier=1, threat="standard", hits_left=hits, intent=intent, **more)
+
+
+def facing(skill: str | None, *foes: Foe, **more: Any) -> Simulation:
+    """A fight on the affinity rules against foes that last, with what the skill may need."""
+    state = somebody(skills={skill: 1} if skill else {}, wounds=30, created=True)
+    state.fight = Fight(foes=list(foes or (foe(), foe(2), foe(3))), **more)
+    return Simulation(state, RngStreams.from_seed(1), CANON, 1)
+
+
+def use(sim: Simulation, skill: str | None, outcome: Outcome | None, move: str = "") -> None:
+    row = skill_data(sim.state, DATA, skill)
+    how = move or FORM_MOVES[str(row.form)]  # type: ignore[union-attr]
+    resolve_exchange(sim, how, "f1", outcome, row)
+
+
+def lost_hp(sim: Simulation, since: int) -> int:
+    hurt = [p for t, p in sim.events[since:] if t == "effect_applied" and p["kind"] == "damage"]
+    return sum(p["amount"] for p in hurt)
+
+
+def results(card: cards.Card) -> dict[str, str]:
+    """Each result's text by its name, marks off."""
+    rows = card["rolls"]["rows"]
+    return {n: cards.plain(text) for k, text in rows for n in re.split(r", | or ", k)}
+
+
+def text_of(skill: str, sim: Simulation) -> str:
+    made = skill_cards.skill_card(sim.state, DATA, skill)
+    assert made is not None
+    return cards.as_text(made).replace("\u00a0", " ")
+
+
+# Every skill ------------------------------------------------------------------------------------------------
+
+
+def test_d211_every_skill_has_a_card_in_plain_words_or_is_listed_for_one_by_hand() -> None:
+    state = somebody()
+    for card in CARDS.values():
+        check_text(card, state)
+    left = {i: skill_cards.by_hand(state, DATA, s) for i, s in ROWS.items() if i not in CARDS}
+    assert all(left.values())
+    # A skill made only of ordinary effects gets its card with no extra work.
+    kinds = {i: {DATA.effect_of(e).kind for e in s.effects} for i, s in ROWS.items()}  # type: ignore[union-attr]
+    plain = {"no fight rule", "path"}
+    assert not [
+        i for i, why in left.items() if kinds[i] and not kinds[i] & {"own", "story"} and why not in plain
+    ]
+    assert set(left) >= skill_cards.WAITS, "a skill reworked since: take it off the list"
+
+
+def test_d211_every_effect_kind_has_a_sentence() -> None:
+    """A new kind needs its pattern in `skill_cards.LINES` before a skill can use it."""
+    assert set(skill_cards.LINES) == set(get_args(EffectKind)) - {"own", "story"}
+
+
+def test_d211_every_attack_card_counts_the_hits_the_engine_takes(uncounted: None) -> None:
+    """Each attack with each result, on a foe with nothing on it: hits on every foe, and conditions."""
+    told = 0
+    for skill in (i for i in CARDS if ROWS[i].form in effects.HIT_FORMS):
+        words = text_of(skill, facing(skill))
+        base = int(re.search(r"The foe you choose loses (\d+) hit", words)[1])  # type: ignore[index]
+        others = re.search(r"- (One|\d+) other foes? loses? 1 hit", words)
+        extra = 0 if others is None else 1 if others[1] == "One" else int(others[1])
+        for outcome, first in zip(Outcome, (0, 1, base, base + 1), strict=True):
+            sim = facing(skill)
+            use(sim, skill, outcome)
+            assert sim.state.fight is not None
+            source = {"chain", "tie", "throw"}
+            hits = [p for t, p in sim.events if t == "foe_hit" and p.get("source") not in source]
+            assert sum(p["hits"] for p in hits if p["foe"] == "f1" and "source" not in p) == first, (
+                skill,
+                outcome,
+            )
+            clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS)
+            assert sum(p.get("source") == "bolt" for p in hits) == (min(extra, 2) if clean else 0), skill
+            on = [p for t, p in sim.events if t == "condition_applied" and p["foe"] == "f1"]
+            assert clean or not on, (skill, "a costly result does nothing else")
+            for p in on:
+                name = DATA.condition_of(p["condition"]).name.capitalize()  # type: ignore[union-attr]
+                assert f"{name} {skill_cards.span(p['exchanges'])}" in words, (skill, p)
+        told += 1
+    assert told > 300
+
+
+def test_d211_every_block_card_says_how_much_it_stops(uncounted: None) -> None:
+    for skill in (i for i in CARDS if ROWS[i].form in ("ward", "guard", "wall") and "rolls" in CARDS[i]):
+        for outcome, name in OUTCOMES.items():
+            sim = facing(skill)
+            use(sim, skill, outcome)
+            block = next(p["block_percent"] for t, p in sim.events if t == "form_applied")
+            said = results(skill_cards.skill_card(sim.state, DATA, skill) or {})[name].replace("\u00a0", " ")
+            assert said == ("You take no damage" if block == 100 else f"You take {block} % less damage"), (
+                skill
+            )
+
+
+def test_d211_every_healing_card_heals_what_it_says() -> None:
+    for skill in (i for i in CARDS if ROWS[i].form == "mend"):
+        words = text_of(skill, facing(skill))
+        full = int(re.search(r"[Yy]ou heal (\d+) HP", words)[1])  # type: ignore[index]
+        part = int(re.search(r"at a cost: .*?[Yy]ou heal (\d+) HP", words)[1])  # type: ignore[index]
+        for outcome, worth in (
+            (Outcome.SUCCESS, full),
+            (Outcome.SUCCESS_AT_COST, part),
+            (Outcome.FAILURE, 0),
+        ):
+            sim = facing(skill, foe(intent="guard"))
+            use(sim, skill, outcome)
+            healed = [
+                p["amount"] for t, p in sim.events if t == "effect_applied" and p.get("source") == "mend"
+            ]
+            assert sum(healed) == worth, (skill, outcome)
+
+
+# Effects that last, turn by turn ----------------------------------------------------------------------------
+
+
+def _turns(sim: Simulation, n: int) -> list[int]:
+    """HP the foes take in each of the next `n` turns, while the character does nothing."""
+    took = []
+    for _ in range(n):
+        assert sim.state.fight is not None
+        for f in sim.state.fight.standing:
+            f.intent = "strike"
+        sim.state.wounds, begun = 10, len(sim.events)
+        use(sim, None, None, "item")
+        took.append(lost_hp(sim, begun))
+    return took
+
+
+def _first(kind: str, *forms: str, **params: Any) -> str:
+    """A carded skill of these forms whose only effect is of this kind, with these parameters."""
+    for i in CARDS:
+        rows = [DATA.effect_of(e) for e in ROWS[i].effects]
+        found = rows[0] if len(rows) == 1 and ROWS[i].form in forms else None
+        if found and found.kind == kind and params.items() <= found.params.items():
+            return i
+    raise AssertionError(kind)
+
+
+def _length(line: str) -> int:
+    """The turns a line's span counts, this one among them."""
+    if found := re.search(r"this turn and the next (\d+) turns", line, re.I):
+        return int(found[1]) + 1
+    return 2 if re.search(r"this turn and next turn", line, re.I) else 1
+
+
+@pytest.mark.parametrize(("kind", "params"), [("slip", {}), ("bonus", {"stat": "defence"})])
+def test_d211_a_span_of_less_damage_is_as_long_as_the_card_says(kind: str, params: dict[str, Any]) -> None:
+    skill = _first(kind, "ward", "guard", **params)
+    sim = facing(skill, foe())
+    words = next(line for line in text_of(skill, sim).splitlines() if "damage to you" in line)
+    usual = _turns(facing(None, foe()), 1)[0]
+    use(sim, skill, Outcome.SUCCESS)
+    took, n = _turns(sim, 5), _length(words)
+    assert [t < usual for t in took] == [True] * (n - 1) + [False] * (6 - n), (words, took)
+    if kind == "bonus":
+        less = int(re.search(r"about (\d+) HP", words)[1])  # type: ignore[index]
+        assert n == 1 or abs(usual - took[0] - less) <= 1 or took[0] == 0
+    else:
+        assert took[: n - 1] == [0] * (n - 1)
+
+
+def _hits_by_turn(sim: Simulation, skill: str, n: int, outcome: Outcome = Outcome.SUCCESS) -> list[int]:
+    """Hits foes lose in the turn the skill is used and in each after it."""
+    lost = []
+    for turn in range(n):
+        assert sim.state.fight is not None
+        for f in sim.state.fight.standing:
+            f.intent = "strike"
+        sim.state.wounds, begun = 10, len(sim.events)
+        use(sim, *((skill, outcome) if not turn else (None, None, "item")))
+        lost.append(sum(p["hits"] for t, p in sim.events[begun:] if t == "foe_hit"))
+    return lost
+
+
+@pytest.mark.parametrize("kind", ["retaliate", "summon"])
+def test_d211_hits_that_come_each_turn_come_as_often_as_the_card_says(kind: str) -> None:
+    skill = _first(kind, "ward", "guard")
+    sim = facing(skill, foe())
+    line = next(x for x in text_of(skill, sim).splitlines() if x.startswith("- ") and "loses" in x)
+    n, each = _length(line), int(re.search(r"loses (\d+) hit", line)[1])  # type: ignore[index]
+    assert _hits_by_turn(sim, skill, 6) == [each] * n + [0] * (6 - n), line
+
+
+def test_d211_a_trap_works_once_in_its_turns_and_leaves_what_it_says() -> None:
+    """Every trigger: its hits, and whether its condition still does anything after the turn it is put on."""
+    seen = 0
+    for skill in CARDS:
+        rows = [DATA.effect_of(e) for e in ROWS[skill].effects]
+        trap = next((r for r in rows if r and r.kind == "trigger" and r.params["on"] == "struck"), None)
+        if trap is None or ROWS[skill].form not in ("ward", "guard"):
+            continue
+        sim = facing(skill, foe())
+        line = next(
+            x for x in text_of(skill, sim).splitlines() if x.startswith("- The first foe that attacks")
+        )
+        use(sim, skill, Outcome.FAILURE)
+        assert sim.state.fight is not None
+        on, name = sim.state.fight.foes[0].conditions, str(trap.params.get("condition", ""))
+        left = on.get(name, 0)
+        known = DATA.condition_of(name)
+        if known is None:
+            continue
+        seen += 1
+        turns = left + 1 if known.effect == "lose_hit" else left
+        said = re.search(rf"is {known.name} for (?:the )?(\d+)?", line, re.I)
+        assert (said is None) == (turns == 0), (skill, line, left)
+        if said is not None and "rest of the fight" not in line:
+            assert int(said[1] or 1) == turns, (skill, line, left)
+    assert seen > 10
+
+
+def test_d211_healing_over_turns_and_a_second_life_match_the_card() -> None:
+    skill = _first("regrow", "ward", "guard")
+    sim = facing(skill, foe(intent="guard"))
+    line = next(x for x in text_of(skill, sim).splitlines() if "You heal" in x)
+    each, n = int(re.search(r"heal (\d+) HP", line)[1]), _length(line)  # type: ignore[index]
+    healed = []
+    for turn in range(5):
+        assert sim.state.fight is not None
+        sim.state.fight.foes[0].intent = "guard"
+        begun = sim.state.wounds
+        use(sim, *((skill, Outcome.SUCCESS) if not turn else (None, None, "item")))
+        healed.append(begun - sim.state.wounds)
+    assert healed == [each] * n + [0] * (5 - n), line
+    skill = _first("trigger", "ward", "guard", on="downed")
+    for spare in (1, -10):  # Above what it leaves, and below.
+        sim = facing(skill, *(foe(n) for n in range(1, 7)))
+        left = int(re.search(r"left with (\d+) HP", text_of(skill, sim))[1])  # type: ignore[index]
+        use(sim, skill, Outcome.SUCCESS)
+        assert sim.state.fight is not None
+        for f in sim.state.fight.standing:
+            f.intent = "strike"
+        sim.state.wounds = sim.state.max_hp - left - spare
+        use(sim, None, None, "item")
+        assert not sim.state.downed and sim.state.hp == min(left, left + spare)
+
+
+# The choices in a fight -------------------------------------------------------------------------------------
+
+
+def _choice(sim: Simulation, move: str, skill: str | None = None, target: str = "f1", **more: Any) -> Any:
+    check = {"move": move, "skill": skill, "target": target, "stat": "vigor", **more}
+    return fight_cards.fight_card(sim.state, CANON, check)
+
+
+def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -> None:
+    sim = facing("all_teeth", foe(hits=9), foe(2, "guard", 1), counts={"icicle": 2})
+    said = results(_choice(sim, "attack", "all_teeth"))
+    assert said["Triumph"] == (
+        "Foe 1 loses 4 hits and can't attack you this turn. You use up 2 icicles. "
+        "No foe attacks you this turn."
+    )
+    assert said["Success at a cost"] == "Foe 1 loses 1 hit. Foe 1 still attacks you."
+    assert said["Failure"] == "No foe loses a hit. Foe 1 still attacks you."
+    assert _choice(sim, "attack", target="f2")["does"] == ["Foe 2 is [[blocking|blocking]] this turn."]
+    assert results(_choice(sim, "attack", target="f2"))["Success"].startswith("No foe loses a hit.")
+    assert sim.state.fight is not None and sim.state.fight.counts == {
+        "icicle": 2
+    }  # Nothing is used by looking.
+
+
+def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncounted: None) -> None:
+    """Every carded skill in a fight; an attack's words against the same attack made."""
+    for skill in CARDS:
+        move, sim = FORM_MOVES[str(ROWS[skill].form)], facing(skill)
+        card = _choice(sim, move, skill)
+        assert card is not None, skill
+        text = cards.as_text(card)
+        assert not (found := BANNED.search(text)), (skill, found, text)
+        glossary.meanings(sim.state, DATA, [card])
+        if move == "attack":
+            said = results(card)["Success"]
+            use(sim, skill, Outcome.SUCCESS)
+            at_once = (None, "chain", "carry", "tie")  # The turn's end is not the attack.
+            hits = [p for t, p in sim.events if t == "foe_hit" and p.get("source") in at_once]
+            lost = sum(p["hits"] for p in hits if p["foe"] == "f1")
+            assert f"Foe 1 loses {lost} hit" in said, (skill, said, hits)
+
+
+def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its_line() -> None:
+    sim = facing(None, foe(hits=2), foe(2))
+    sim.state.creatures["foe-1"] = Creature(name="Foe 1", tier=1)
+    for move in ("guard", "flee", "study", "settle"):
+        card = _choice(sim, move)
+        assert len(results(card)) == 4 and not BANNED.search(cards.as_text(card)), move
+    assert (
+        results(_choice(sim, "settle"))["Triumph"]
+        == "Foe 1 loses 2 hits and gives up. Foe 2 still attacks you."
+    )
+    assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
+    assert _choice(sim, "attack", "turn_the_tide") is None  # By hand in S3.
+    state: GameState = sim.state.model_copy(update={"fight": None})
+    assert fight_cards.fight_card(state, CANON, {"move": "attack", "target": "f1"}) is None
+
+
+def test_d211_a_talent_that_makes_conditions_last_shows_on_the_card() -> None:
+    longer = next(t for t in DATA.talents.talents if t.kind == "lingering")
+    state = somebody(talent=longer.id)
+    card = skill_cards.skill_card(state, DATA, "rime_dart")
+    assert (
+        card is not None and "The foe is [[chilled|Chilled]] this turn and the next 2 turns." in card["does"]
+    )

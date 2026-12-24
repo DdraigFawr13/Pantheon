@@ -65,8 +65,9 @@ from pantheon.engine.magic import (
 )
 from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import AWAY, HP_PER_VIGOR, STATS, WON, Fight, Foe, GameState, Grudge, Tie
-from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
 
@@ -927,6 +928,46 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
     return said + [apply_condition(sim, other, held, length, tag=tag) or "" for other in extra]
 
 
+def _attack_move(
+    sim: Simulation,
+    target: str | None,
+    outcome: Outcome,
+    skill: Skill | None,
+    act: str | None,
+    acting: list[Foe],
+) -> tuple[list[str], int, int, int, bool, list[Foe]]:
+    """The whole of an attack, and which of the `acting` foes it leaves their own move."""
+    words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
+    words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
+    every = act == "open" or rare_foes.in_step(sim.state)  # Take the Hit, Lead the Dance.
+    if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
+        acting = [f for f in acting if f.id != target]
+    words.append(talent_moves.raise_shade(sim, skill, dropped))
+    words += legend_fights.after_attack(sim, outcome)
+    if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
+        words, acting = [*words, *back], []
+    return words, hits, left, dropped, struck, acting
+
+
+def foretell(
+    state: GameState, rules: Rules, target: str | None, outcome: Outcome, skill: Skill | None = None
+) -> tuple[GameState, dict[str, int]]:
+    """What an attack with this result would do, for its preview: the commit's own code on a copy (GAME-02).
+    Returns the state right after the attack, and what each foe that would then still attack does, in percent
+    of max HP."""
+    sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
+    fight = sim.state.fight
+    assert fight is not None
+    rare_foes.begin(sim, "attack")
+    acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
+    *_, acting = _attack_move(sim, target, outcome, skill, None, acting)
+    effects.share(sim, 0)
+    acting = rare_foes.acting(sim, "attack", [f for f in acting if f.hits_left])
+    return sim.state, {
+        f.id: _blow_percent(sim, f) for f in acting if not has_effect(rules.data, f, "no_blow")
+    }
+
+
 def resolve_exchange(
     sim: Simulation,
     move: str,
@@ -955,15 +996,7 @@ def resolve_exchange(
     dropped, struck, walled = 0, False, False
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
-        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
-        words += own_talents.missed(sim, target) if outcome is Outcome.FAILURE else []
-        every = act == "open" or rare_foes.in_step(state)  # Take the Hit, Lead the Dance.
-        if not every and outcome not in _LANDED:  # Else every blow lands, the target's too.
-            acting = [f for f in acting if f.id != target]
-        words.append(talent_moves.raise_shade(sim, skill, dropped))
-        words += legend_fights.after_attack(sim, outcome)
-        if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
-            words, acting = [*words, *back], []
+        words, hits, left, dropped, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
     elif move == "cast" and outcome is not None and skill is not None:
         words = _cast(sim, target, outcome, skill)
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).

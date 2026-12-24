@@ -9,19 +9,16 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import (
-    affinity,
     ally_parts,
     effects,
     grudges,
     lasting,
     legend_fights,
-    lessons,
     own,
     own_paths,
     rare_foes,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
-from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
@@ -224,39 +221,6 @@ def _beside(state: GameState, data: GameData, skill: Skill | None) -> str:
     return f" On a clean result, {does}." if does else ""
 
 
-def lessons_card(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town."""
-    if not affinity.on(state):
-        return None
-    terms, why = data.affinity_rules.lessons, lessons.refusal(state, data)
-    says = (
-        f"Teachers here know every Common skill of your affinities. A lesson costs "
-        f"{format_cp(terms.price_cp)}, or {format_cp(terms.everyday_cp)} for everyday magic. No turn passes."
-    )
-    if why:
-        away = "Teachers in towns sell the other Common skills of your affinities, for little coin. "
-        return {"says": away + f"Towns: {', '.join(lessons.towns(data))}.", "groups": []}
-    return {
-        "says": says,
-        "groups": [
-            {
-                "affinity": data.affinities.label(name),
-                "skills": [
-                    {
-                        "id": s.id,
-                        "name": s.name,
-                        "price": format_cp(cost := lessons.price(data, s)),
-                        "can_pay": state.purse_cp >= cost,
-                        "blurb": skill_words(state, data, s.id),
-                    }
-                    for s in row
-                ],
-            }
-            for name, row in lessons.taught(state, data).items()
-        ],
-    }
-
-
 def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     """A spell or skill as a pick shows it: form, element and cost, then what it does (D-080 (17))."""
     skill = skill_data(state, data, skill_id)
@@ -272,6 +236,8 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         head.append(f"{skill.cost} {paid}")
     if skill.cooldown:
         head.append(f"rests {_exchanges(skill.cooldown)} after use")
+    if skill.limit:
+        head.append(limit_words(skill).lower())
     does = {
         "bolt": "In a fight, an attack",
         "strike": "In a fight, an attack that goes through a foe's guard"
@@ -306,7 +272,16 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     return f"{' · '.join(head)}. {does}.{outside}{rule}{flavour}"
 
 
+def limit_words(skill: Skill) -> str:
+    """How often a skill with a `limit` can be used (`engine/limits.py`)."""
+    return "Once on each foe" if skill.limit == "foe" else f"Once a {skill.limit}"
+
+
 def sheet_words(state: GameState, data: GameData, skill: Skill) -> str:
     """A held skill's effect text on the sheet. An own thing's first skill held says its rule (MP3)."""
-    rule = own.held_rule_words(state, data, skill)
-    return " ".join(p for p in (f"{skill.fx.rstrip('.')}.", rule) if p) if rule else skill.fx
+    more = [
+        p
+        for p in (f"{limit_words(skill)}." if skill.limit else "", own.held_rule_words(state, data, skill))
+        if p
+    ]
+    return " ".join([f"{skill.fx.rstrip('.')}.", *more]) if more else skill.fx

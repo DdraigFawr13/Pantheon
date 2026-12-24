@@ -108,9 +108,9 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 
 `limit: fight`, `foe`, `day` or `week` on the skill's row is the whole of a limit: it is checked before anything is paid and counted on a miss too.
 
-**3. Turns.** A condition a hit puts on ticks at the end of the same turn, so "can't attack next turn" is 2 there. One that `after_tick` returns as `Later` starts after the tick, so 1 is the whole of the next turn. A foe that can't guard is `sundered`. Put on a condition that stops a foe with `put`, which keeps one foe from being held for ever.
+**3. Turns.** A condition a hit puts on ticks at the end of the same turn, so "can't attack next turn" is 2 there. One that `after_tick` returns as `Later` starts after the tick, so 1 is the whole of the next turn. A foe that can't guard is `sundered`. An attack skill that does no hit, only its rule, has `no_hit: 1` in that effect's `params`; `hit` then runs on a clean roll with `blow.hits` 0. Put on a condition that stops a foe with `put`, which keeps one foe from being held for ever.
 
-**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes.
+**4. The words.** `fx` says literally what happens, in the player's turns and chances in 100 (`docs/specs/ability-text.md`). It is what a holder is told when a skill changes. The card at the picks and on the page is written from the row and its effects, the adapted ones too ("S2 as built" there says what a new kind, condition, count or ground needs). A skill with an `own` effect has no card yet and shows its `fx`, so write that one with care; D-211 S3 writes those cards. `limit` shows by itself.
 
 **5. The tests.** Play each ability once for each result, set its switch off once if it replaces something, and see each test fail before the rule is written.
 
