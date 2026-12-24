@@ -154,14 +154,14 @@ def test_a_holder_is_told_once() -> None:
     assert again.changes_known == [OLD]
 
 
-def test_nobody_is_told_in_a_fight_or_of_what_they_learned_so() -> None:
+def test_a_holder_is_told_in_a_fight_too_but_not_of_what_they_learned_so() -> None:
     sim = awake(OLD, data=changed())
     assert sim.state.changes_known == [OLD] and not changes.due(sim.state, sim.rules.data)
     sim = awake(OLD)
     sim.rules = replace(CANON, data=changed())
     fight(sim, "strike", foes=(BRUTE,))
     offer_missed_picks(sim)
-    assert not sim.state.changes_known
+    assert sim.state.changes_known == [OLD]
     classed = character(OLD, rules=CANON)
     assert not changes.due(classed.state, changed())
 
