@@ -21,6 +21,7 @@ import balance_kits as kits
 import balance_sim as bench
 
 from pantheon.engine import casting
+from pantheon.engine.state import WON
 from pantheon.engine.timeline import Rules, Simulation
 
 LIMIT = 0.05
@@ -32,7 +33,29 @@ SPELLS = {  # The kit's attack, and its guard: those of the affinity's first kit
     "grasping_roots": ("thorn_spray", "barkskin"),
     "circling_pack": ("rending_claws", "thick_hide"),
     "noonfall": ("glare", "bright_ward"),
+    "gutter": ("cinder_shot", "ember_mantle"),
+    "floodmark": ("water_lash", "tideward"),
+    "earthen_rampart": ("rock_fist", "granite_hide"),
+    "send_them_all": ("tempered_edge", "iron_skin"),
+    "lights_going_out": ("pinch_of_night", "veil_of_soot"),
+    "sanctuary": ("lifesear", "hearthward"),
+    "hands_of_the_dead": ("grave_chill", "grave_shroud"),
+    "waking_dream": ("dread_word", "foreseen_blow"),
+    "everybody_down": ("cracking_note", "steady_note"),
+    "written_ring": ("knotted_spite", "debt_ward"),
+    "maze_of_doors": ("rend", "bent_path"),
+    "bloodbind": ("blood_lash", "thick_blood"),
+    "name_the_guest": ("y_ghost_touch", None),
 }
+# Their short version, cast whenever it can be, wins less than the attack does, so these kits never cast it:
+# they are held against the kit without the spell.
+LEFT_OUT = ("sanctuary", "hands_of_the_dead", "waking_dream", "maze_of_doors", "bloodbind")
+# When it is worth it, beyond two foes in reach and no heavy blow shown (`worth`).
+FOES = {"hands_of_the_dead": 3, "waking_dream": 3, "maze_of_doors": 3, "bloodbind": 3}  # A crowd.
+HEALS = {"sanctuary": 30}  # The percent of HP lost that makes it worth it.
+SCARES = ("lights_going_out",)  # It needs a foe that can be scared off: no elite.
+WALLS = ("earthen_rampart",)  # Two turns of shelter pay against an elite; weaker foes fall sooner to attacks.
+TOUGH = ("maze_of_doors",)  # The same, against foes that are all minions.
 FIGHTS = {
     "1 standard": ("standard",),
     "3 minions": ("minion",) * 3,
@@ -63,11 +86,20 @@ WAYS = (
 )
 
 
-def worth(sim: Simulation) -> bool:
-    """Two foes or more, and no heavy blow about to land on the caster."""
+def worth(sim: Simulation, spell: str) -> bool:
+    """No heavy blow about to land on the caster, and foes enough: two, or three where a spell needs a
+    crowd. The constants above say what more some of them wait for."""
     fight = sim.state.fight
     assert fight is not None
-    return len(fight.reachable) > 1 and not any(f.intent == "heavy" for f in fight.reachable)
+    if spell in HEALS and sim.state.wounds * 100 < HEALS[spell] * sim.state.max_hp:
+        return False
+    threats = {f.threat for f in fight.reachable}
+    if spell in SCARES and threats == {"elite"}:
+        return False
+    if (spell in WALLS and "elite" not in threats) or (spell in TOUGH and threats == {"minion"}):
+        return False
+    enough = len(fight.reachable) >= FOES.get(spell, 2)
+    return enough and not any(f.intent == "heavy" for f in fight.reachable)
 
 
 def moves(sim: Simulation, spell: str, stat: str, way: Way, used: bool) -> list[dict[str, Any]]:
@@ -87,12 +119,13 @@ def moves(sim: Simulation, spell: str, stat: str, way: Way, used: bool) -> list[
         held = guard if heavy and way.hold and casting.holds_left(sim.state) else []
         return [*held, big | {"long": "finish"}, *guard]
     done = spell in fight.long_used
-    begins = not done and (way.long == "always" or (way.long == "worth" and worth(sim)))
+    begins = not done and (way.long == "always" or (way.long == "worth" and worth(sim, spell)))
     if begins:
         return [big | {"long": "begin"}, *hits, *guard]
     if heavy:
         return [*guard, *hits]
-    first = [big] if form != "wall" or not used else []  # A second wall would only be more guarding.
+    casts = spell not in LEFT_OUT and (form != "wall" or not used)
+    first = [big] if casts else []  # A second wall would only be more guarding.
     return [*first, *hits, *guard]
 
 
@@ -107,7 +140,7 @@ def play(sim: Simulation, threats: Sequence[str], spell: str, stat: str, way: Wa
         used = any(t == "skill_spent" and p["skill"] == spell for t, p in sim.events[begun:])
         bench._play(sim, moves(sim, spell, stat, way, used))
         turns += 1
-    won = any(t == "fight_ended" and p["result"] == "victory" for t, p in sim.events)
+    won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
     ends = [p["why"] for t, p in sim.events if t == "casting_ended"]
     return {
         "win": float(won and not sim.state.downed),
@@ -148,6 +181,20 @@ def over(found: dict[str, Any]) -> list[str]:
     return [f"{f} {gap:+.0%}" for f, gap in best.items() if abs(gap) > LIMIT]
 
 
+def _rules_of_use(names: dict[str, str]) -> str:
+    """What more than two foes some spells wait for, and which short versions are never cast."""
+
+    def said(spells: Sequence[str]) -> str:
+        return ", ".join(names[s] for s in spells)
+
+    return (
+        f"Three foes or more: {said(list(FOES))}. After losing {HEALS['sanctuary']} % HP: "
+        f"{said(list(HEALS))}. With a foe that is no elite: {said(SCARES)}. With an elite: {said(WALLS)}. "
+        f"Not against minions alone: {said(TOUGH)}. The short version of {said(LEFT_OUT)} wins less than "
+        "plain attacks when it is cast whenever it can be, so `Short` there is the kit without the spell. "
+    )
+
+
 def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     with ProcessPoolExecutor(jobs) as pool:
         got = dict(zip(SPELLS, pool.map(_measure, [(rules, s, runs) for s in SPELLS]), strict=True))
@@ -155,10 +202,12 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
     lines = [
         f"# Spells cast over two turns, {date}",
         "",
-        f"Written by `scripts/balance_casting.py` (MF5.S1, D-210), rules {bench._version()}: {runs} seeds a "
+        f"Written by `scripts/balance_casting.py` (MF5, D-210), rules {bench._version()}: {runs} seeds a "
         "fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. Wins; a win that "
         "leaves the character Downed is not counted. `When worth it` begins the long version with two foes "
-        "or more and no heavy blow shown, and else uses the short one. `Held` meets a heavy blow with a "
+        "or more and no heavy blow shown, and else uses the short one. "
+        + _rules_of_use(names)
+        + "`Held` meets a heavy blow with a "
         f"guard while the spell builds. The target is the better of the two within {LIMIT:.0%} of the short "
         "one in every fight. HP, turns, and the share of fights in which the long version landed or was "
         "broken are means over the eight fights.",

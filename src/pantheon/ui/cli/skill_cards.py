@@ -246,9 +246,26 @@ def _slip(use: Use, a: Active) -> list[str]:
 
 
 def _retaliate(use: Use, a: Active) -> list[str]:
-    time = span(int(a.params["exchanges"]))
-    return [_first(f"{time}, each foe that attacks you loses {hits_word(int(a.params['hits']))}, even if its "
-                   "attack does no damage.")]  # fmt: skip
+    time, does = span(int(a.params["exchanges"])), []
+    if a.params["hits"]:
+        does.append(f"loses {hits_word(int(a.params['hits']))}")
+    if name := str(a.params.get("condition", "")):
+        turns = _at_the_end(use.data, name, use.longer(a.params["turns"]))
+        does += [f"is {condition_word(use.data, name)} {turns}"] if turns else []
+    return [_first(f"{time}, each foe that attacks you {listed(does)}, even if its attack does no damage.")]
+
+
+def _narrow(use: Use, a: Active) -> list[str]:
+    return [_first(f"{span(int(a.params['exchanges']))}, only the first foe on the list that attacks can "
+                   f"reach you.")]  # fmt: skip
+
+
+def _deflect(use: Use, a: Active) -> list[str]:
+    n, hits = int(a.params["blows"]), hits_word(int(a.params["hits"]))
+    which = "each attack" if _long(n) else "the first attack" if n == 1 else f"each of the first {n} attacks"
+    each = "" if _long(n) else " each turn"
+    return [_first(f"{span(int(a.params['exchanges']))}, {which} on you{each} hits another foe instead, "
+                   f"which loses {hits}. If there is no other foe, the attacker loses it.")]  # fmt: skip
 
 
 def _tether(use: Use, a: Active) -> list[str]:
@@ -259,7 +276,11 @@ def _tether(use: Use, a: Active) -> list[str]:
 def _regrow(use: Use, a: Active) -> list[str]:
     n = int(a.params["exchanges"])
     when = "each turn, for the rest of the fight" if _long(n) else span(n)
-    return [f"You heal {use.hp(a.params['percent'])} HP at the end of {when}."]
+    per = f" for each foe that is {condition_word(use.data, a.params['per'])}" if a.params.get("per") else ""
+    said = [f"You heal {use.hp(a.params['percent'])} HP{per} at the end of {when}."]
+    if a.params.get("ally"):
+        said.append(f"Your companion gets {hits_word(int(a.params['ally']))} back each time too.")
+    return said
 
 
 def _sustain(use: Use, a: Active) -> list[str]:
@@ -608,6 +629,8 @@ LINES: dict[str, Callable[[Use, Active], list[str]]] = {
     "throw": _throw,
     "own": own_lines.own_lines,  # By what it `does`.
     "story": _nothing,  # No rule runs it.
+    "narrow": _narrow,
+    "deflect": _deflect,
 }
 
 
@@ -648,6 +671,8 @@ _FOR = {
     "mend_body": "repair your helper",
     "ground": "change the ground",
     "throw": "throw it into another foe",
+    "narrow": "let only one foe reach you",
+    "deflect": "turn attacks on you against other foes",
 }
 _BONUS_FOR = {
     "attack": "make your next attacks surer",
@@ -765,7 +790,8 @@ def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
 
 def in_own_hp(state: GameState, text: str) -> str:
     """The text with each percent of the character's full HP as HP, as a card names it."""
-    return re.sub(r"(\d+) % of your max HP", lambda m: f"about {hp(state, int(m[1]))} HP", text)
+    text = re.sub(r"(\d+) % of your max HP", lambda m: f"about {hp(state, int(m[1]))} HP", text)
+    return text.replace(" %", "\u00a0%")
 
 
 def long_lines(state: GameState, skill: Skill) -> list[str]:

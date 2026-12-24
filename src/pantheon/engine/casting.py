@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import affinity, effects, own_paths
+from pantheon.engine import affinity, companion, effects, own_paths, settle
 from pantheon.engine.magic import apply_condition, has_effect
 from pantheon.engine.own.parts import note
 from pantheon.engine.state import BLOWN, RUSHES, Casting, Foe, GameState, Ground
@@ -31,6 +31,7 @@ _WHY = {  # What the Ledger says after the spell's name.
     "cut": "cut short",
 }
 _NO_REFUND = ("landed", "cut")
+_POOLS = {"mana": "mana", "stamina": "stamina", "hp": "HP"}  # What half of comes back, and its name.
 
 
 def building(state: GameState) -> Casting | None:
@@ -49,6 +50,19 @@ def ready(state: GameState, skill: Skill) -> bool:
     fight = state.fight
     learned = skill.long is not None and skill.id in state.skills
     return learned and (fight is None or skill.id not in fight.long_used)
+
+
+def leaves_a_wall(data: GameData, skill: Skill) -> bool:
+    """A long Wall stands one more turn, as a short one does, unless it answers blows: then they must come."""
+    if skill.form != "wall" or skill.long is None:
+        return False
+    kinds = {e.kind for e in data.effects if e.id in skill.long.lands.effects}
+    return not kinds & {"retaliate", "deflect"}
+
+
+def comes_back(spell: Casting) -> str:
+    """What giving it up gives back, or empty."""
+    return f"{spell.cost // 2} {_POOLS[spell.pool]}" if spell.cost // 2 and spell.pool in _POOLS else ""
 
 
 def holds_left(state: GameState) -> int:
@@ -125,19 +139,23 @@ def begin(sim: Simulation, skill: Skill, pool: str | None, cost: int) -> dict[st
         aside=part.aside,
     )
     sim.emit("casting_begun", {"casting": spell.model_dump(), "tag": f"{skill.name} begins: {part.says}"})
-    words = [f"{skill.name} begins to build. {part.says}", _rush(sim)]
+    rusher = _rush(sim)
+    words = [f"{skill.name} begins to build. {part.says}"]
+    if rusher is not None:
+        words.append(f"{rusher.name} rushes the character, and its next blow will be heavy.")
+        if part.rusher is not None:
+            words.append(apply_condition(sim, rusher, part.rusher, 1, exact=True) or "")
     words += _apply(sim, skill, part, short=0)
     return {"summary": " ".join(w for w in words if w)}
 
 
-def _rush(sim: Simulation) -> str:
+def _rush(sim: Simulation) -> Foe | None:
     """The first foe within reach that can act comes at the caster: the next blow it shows is heavy."""
     assert sim.state.fight is not None
     foe = next((f for f in sim.state.fight.reachable if not has_effect(sim.rules.data, f, "no_blow")), None)
-    if foe is None:
-        return ""
-    note(sim, RUSHES, 1, foe, tag=f"{foe.name} rushes you: its next blow is heavy")
-    return f"{foe.name} rushes the character, and its next blow will be heavy."
+    if foe is not None:
+        note(sim, RUSHES, 1, foe, tag=f"{foe.name} rushes you: its next blow is heavy")
+    return foe
 
 
 def fail(sim: Simulation) -> dict[str, Any]:
@@ -173,6 +191,8 @@ def _apply(sim: Simulation, skill: Skill, part: LongPart, short: int) -> list[st
         up = Ground(id=part.ground, since=fight.exchange)
         sim.emit("ground_changed", {"ground": up.model_dump(), "tag": name})
         words.append(f"{name} spreads underfoot.")
+    if part.routs:
+        words.append(_rout(sim))
     if part.condition is not None:
         known = data.condition_of(part.condition)
         stops = known is not None and known.effect == "no_blow"
@@ -184,9 +204,22 @@ def _apply(sim: Simulation, skill: Skill, part: LongPart, short: int) -> list[st
     if part.blown:
         for foe in fight.reachable:
             _blow_away(sim, foe, 1 if foe.threat == "elite" else max(1, part.blown - short))
-    if part.effect is not None:
-        words += effects.put_up(sim, skill, part.effect, short)
+    for effect in part.effects:
+        words += effects.put_up(sim, skill, effect, short)
     return [w for w in words if w]
+
+
+def _rout(sim: Simulation) -> str:
+    """The foe with the fewest hits left that is no elite runs for good: it gives in (D-189). A rift's last
+    guardian stays."""
+    fight = sim.state.fight
+    assert fight is not None
+    able = [f for f in fight.reachable if f.threat != "elite"]
+    if not able or settle.last_guardian(sim.state, sim.rules.data):
+        return ""
+    foe = min(able, key=lambda f: f.hits_left)
+    settle.give_in(sim, foe)
+    return f"{foe.name} runs, and does not come back to this fight."
 
 
 def _blow_away(sim: Simulation, foe: Foe, turns: int) -> None:
@@ -230,8 +263,25 @@ def _exchange(sim: Simulation) -> int:
     return sim.state.fight.exchange
 
 
-def end(sim: Simulation) -> None:
+def _tend_ally(sim: Simulation) -> None:
+    """A long Sanctuary's ground gives the companion hits back too, while they are up."""
+    fight = sim.state.fight
+    assert fight is not None
+    for e in [e for e in fight.self_effects if e.kind == "regrow" and e.left > 0 and e.params.get("ally")]:
+        ally = fight.ally
+        if ally is None or not ally.hits_left:
+            continue
+        hits = min(int(e.params["ally"]), companion.full_hits(sim.rules.data, ally) - ally.hits_left)
+        if hits > 0:
+            words = f"{ally.name} gets back {hits} hit{'' if hits == 1 else 's'}"
+            given = {"skill": e.effect, "by": e.name, "name": ally.name, "part": "mend"}
+            sim.emit("ally_part", {**given, "hits": hits, "words": words})
+
+
+def end(sim: Simulation, ended: bool = False) -> None:
     """The turn's end: foes blown away come nearer, and a character who fell or forgot the skill loses it."""
+    if not ended:
+        _tend_ally(sim)
     state, spell = sim.state, building(sim.state)
     assert state.fight is not None
     for foe in [f for f in state.fight.standing if f.blown]:
@@ -248,12 +298,17 @@ def over(sim: Simulation, why: str) -> str:
     spell = building(sim.state)
     if spell is None:
         return ""
-    paid = spell.cost if spell.pool in ("mana", "stamina") and why not in _NO_REFUND else 0
+    paid = spell.cost if spell.pool in _POOLS and why not in _NO_REFUND else 0
     refund = paid // 2
-    back = f"{refund} {spell.pool} comes back" if refund else ""
+    if spell.pool == "hp":  # A blood price: never past full, and nothing for one who fell.
+        refund = min(refund, sim.state.mendable) if sim.state.hp > 0 else 0
+    back = f"{refund} {_POOLS[spell.pool or '']} comes back" if refund else ""
     tag = f"{spell.name}: {_WHY[why]}" + (f"; {back}" if back else "")
     payload = {"skill": spell.skill, "why": why, "pool": spell.pool, "refund": refund, "tag": tag}
     sim.emit("casting_ended", payload)
+    if refund and spell.pool == "hp":
+        given = {"kind": "heal", "amount": refund, "source": "casting", "reason": spell.name}
+        sim.emit("effect_applied", given)
     return f"{tag}."
 
 
@@ -331,7 +386,7 @@ def move_words(state: GameState, move: str, skill: str | None) -> str:
         return f"Cuts {spell.name} short: its short version, already paid for."
     if move == "guard" and spell.held < HOLDS:
         return f"Holds {spell.name}, and no blow can break it this turn."
-    back = f", and half its {spell.pool} comes back" if spell.cost // 2 else ""
+    back = f", and half its {_POOLS.get(spell.pool or '')} comes back" if spell.cost // 2 else ""
     return f"Gives up {spell.name}: it is lost{back}."
 
 

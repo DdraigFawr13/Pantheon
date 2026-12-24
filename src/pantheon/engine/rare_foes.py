@@ -14,12 +14,12 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from pantheon.engine import grudges, rare, rifts, trust
+from pantheon.engine import grudges, rare, trust
 from pantheon.engine.hooks import add_engine_hook, told_today
 from pantheon.engine.magic import apply_condition, guarding, wake
 from pantheon.engine.own.parts import lose, note
 from pantheon.engine.rare import Handler, RareUse
-from pantheon.engine.settle import give_in
+from pantheon.engine.settle import give_in, last_guardian
 from pantheon.engine.state import WALLED, WON, WORN, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
@@ -50,7 +50,7 @@ def _check(state: GameState, data: GameData, fight: Fight, wanted: RareUse) -> N
             minions = _minions(near)
             if not minions:
                 raise Rejected("no minion is within reach of the wave")
-            if len(minions) == len(fight.standing) and _guardian_floor(state, data):
+            if len(minions) == len(fight.standing) and last_guardian(state, data):
                 raise Rejected("the rift's last guardian must be beaten, so the wave can't take everyone")
         case "split_the_field":
             stay = [_foe(fight, i).id for i in _named(wanted)]
@@ -150,7 +150,7 @@ def _borrow(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> l
 
 def _kneel(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> list[str]:
     near, minions = fight.reachable, _minions(fight.reachable)
-    if len(minions) == len(fight.standing) and _guardian_floor(sim.state, sim.rules.data):
+    if len(minions) == len(fight.standing) and last_guardian(sim.state, sim.rules.data):
         minions = []  # The rift's last guardian must be beaten.
     for foe in minions:
         give_in(sim, foe)
@@ -222,7 +222,7 @@ def end(sim: Simulation, act: str, hitters: Sequence[Foe]) -> tuple[int, int]:
         note(sim, WALLED, left or None, foe, tag="" if left else f"The wall falls: {foe.name} is here")
     felled = up - len(fight.standing)
     hares = [f for f in fight.standing if f.conditions.get(HARE_FORM, 0) > 0]
-    if hares and len(hares) == len(fight.standing) and not _guardian_floor(state, sim.rules.data):
+    if hares and len(hares) == len(fight.standing) and not last_guardian(state, sim.rules.data):
         for foe in hares:
             give_in(sim, foe)
     return felled, breach
@@ -408,12 +408,6 @@ def _foe(fight: Fight, foe_id: str) -> Foe:
 def _borrowed(fight: Fight) -> Foe | None:
     """The foe whose body the character may still move this turn."""
     return next((f for f in fight.reachable if f.own.get(_MINE) == fight.exchange), None)
-
-
-def _guardian_floor(state: GameState, data: GameData) -> bool:
-    """The rift's last floor, whose guardian must be beaten (D-189)."""
-    here = rifts.current(state, data)
-    return here is not None and here[1].n == here[0].floors[-1].n
 
 
 def _resists(sim: Simulation, foe: Foe, params: Params) -> bool:

@@ -1,6 +1,6 @@
 # Casting times: big spells take more than one turn (MF5)
 
-- **Status:** Approved (owner, 2026-12-24, form round `spec-approval-casting-1`: "Approved, start building"; the small version first; only a heavy blow on an unguarded caster breaks it; no default vetoed). S1 and S2 are approved. S3 to S6 wait until the owner has played, foes that cast first. S1 is built (2026-12-24); its tuned numbers and assumptions: D-210 "S1 as built". Decision: D-210.
+- **Status:** Approved (owner, 2026-12-24, form round `spec-approval-casting-1`: "Approved, start building"; the small version first; only a heavy blow on an unguarded caster breaks it; no default vetoed). S1 and S2 are approved. S3 to S6 wait until the owner has played, foes that cast first. S1 and S2 are built (2026-12-24); their tuned numbers and assumptions: D-210 "S1 as built" and "S2 as built". Decision: D-210.
 - **Asked** (owner, 2026-12-24): "I want to have a sort of action economy similarish to pathfinder in that some more powerful spells simly take more time and that can cause a narrative difference. Like I can't cast eventually some sort of cataclysm spell in an instant you know? [...] Maybe it's too much for now I just want to help abilities be more varied and interesting".
 - **Sources:** `docs/research/2026-12-24-casting-times.md` (Pathfinder's rules, and our own measurements).
 
@@ -46,7 +46,7 @@ The engine owns all of it (ENG-01). The narrator gets the casting state and what
 
 ## The 19 long versions
 
-One Uncommon skill for each affinity. Effects are first guesses, tuned before each is switched on.
+One Uncommon skill for each affinity. Effects are first guesses, tuned before each was switched on: `world/data/skills.yaml` (`long`) holds what each does now.
 
 <!-- list -->
 | Skill | Affinity | Today, in one turn | While you cast | When it lands | Can build on |
