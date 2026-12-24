@@ -18,7 +18,6 @@ from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import cards, fight_cards, glossary, skill_cards
-from pantheon.ui.cli.adapted_cards_s6 import WRITTEN
 from pantheon.world.schemas import EffectKind
 from tests.engine.test_magic import force  # The fixture is imported so pytest finds it here.
 from tests.test_rules_cards import BANNED, DATA, check_text, somebody
@@ -34,7 +33,8 @@ FORM_MOVES = {
 }
 ROWS = {s.id: s for s in DATA.skills_on(True) if not s.cut}  # `somebody` is on the affinity rules (D-216).
 EVERY = {i: c for i in ROWS if (c := skill_cards.skill_card(somebody(), DATA, i)) is not None}
-CARDS = {i: c for i, c in EVERY.items() if i not in WRITTEN}  # Those are played in test_adapted_s6.py.
+WRITTEN = skill_cards.whole_cards()  # Those are played in their slices' tests, test_adapted_s*.py.
+CARDS = {i: c for i, c in EVERY.items() if i not in WRITTEN}
 OWN = {i for i in CARDS if any((e := DATA.effect_of(x)) and e.kind == "own" for x in ROWS[i].effects)}
 OUTCOMES = {o: cards.OUTCOME_NAMES[o.value] for o in Outcome}
 

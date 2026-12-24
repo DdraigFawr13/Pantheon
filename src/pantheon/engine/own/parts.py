@@ -126,6 +126,14 @@ class Path:
         """Why this move can't be made now, with any skill or none (MF7)."""
         return None
 
+    def bars_skill(self, state: GameState, row: OwnThing, skill: Skill) -> str | None:
+        """Why this skill, whichever it is, can't be used now (MF7)."""
+        return None
+
+    def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
+        """Why a skill with a rule of its own can't be used on this foe now, before anything is paid."""
+        return None
+
     def choices(self, skill: Skill) -> tuple[str, ...]:
         """What a skill asks the player to choose between (`FightMove.choice`)."""
         return ()
@@ -319,6 +327,15 @@ def doing(acts: list[Active], does: str) -> Active | None:
 def marked(state: GameState, key: str) -> bool:
     """Whether `mark` noted this key in the exchange now being played."""
     return state.fight is not None and state.fight.own.get(key) == state.fight.exchange
+
+
+def turns_left(state: GameState, last: int | None) -> int:
+    """The turns up to and with the exchange `last`, the one now played too; 0 once past, or for None."""
+    return max(0, last - fight_of(state).exchange + 1) if last is not None else 0
+
+
+def turns_word(n: int) -> str:
+    return f"{n} turn{'' if n == 1 else 's'}"
 
 
 # Changing ---------------------------------------------------------------------------------------------------

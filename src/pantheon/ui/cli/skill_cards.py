@@ -32,11 +32,16 @@ LONG = 15  # A span no fight lasts reads as the rest of the fight.
 OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
 
 
+def whole_cards() -> dict[str, Callable[[Use], Card]]:
+    """What writes the whole card of each skill that has one of its own, by id (MF7, a file a slice)."""
+    from pantheon.ui.cli import adapted_cards_s6, adapted_cards_s7  # They are built with what is here.
+
+    return {**adapted_cards_s6.WRITTEN, **adapted_cards_s7.WRITTEN}
+
+
 def written(skill_id: str) -> Callable[[Use], Card] | None:
     """What writes the whole card of a skill that has one of its own (MF7), if it does."""
-    from pantheon.ui.cli.adapted_cards_s6 import WRITTEN  # Those cards are built with what is here.
-
-    return WRITTEN.get(skill_id)
+    return whole_cards().get(skill_id)
 
 
 def by_hand(state: GameState, data: GameData, skill: Skill) -> str:

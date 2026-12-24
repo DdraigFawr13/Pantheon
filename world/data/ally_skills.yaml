@@ -53,5 +53,6 @@ skills:
   x_votary_purify: {story: "ends conditions, which a companion does not have"}
   x_sellsword_watchful: {story: "a companion is never ambushed"}
   x_oathknight_righteous_fury: {story: "it pays the character, not the companion"}
+  pack_from_everywhere: {story: "its own rule has them bite from behind (MF7.S7)"}
 # Skills that name your beast and keep their effects; the summary names the beast when it is in the fight.
 beasts: [pack_hold, x_wildkin_pack_tactics, x_wildkin_guardian_beast, x_wildkin_twin_strike, t2_wildkin_dragged_down]
