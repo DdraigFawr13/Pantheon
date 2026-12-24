@@ -170,6 +170,14 @@ Approved 2026-12-24 (D-210; spec `docs/specs/casting-times.md`): one Uncommon sk
 
 **Acceptance:** each slice's checks pass; a character with a long version wins within 5 points of the same one without it, except from an ambush.
 
+## MF6: Names for affinity mixes
+
+Approved 2026-12-24 (D-215; spec `docs/specs/mix-names.md`): a name for each pair of affinities, 24 trios, and a rule for the rest.
+
+- S1 the names, where they show, and names for saved characters.
+
+**Acceptance:** every mix has a name, saved characters included; no rule or roll changes.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
