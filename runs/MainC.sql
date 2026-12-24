@@ -39,6 +39,7 @@ INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',32,1,'profession_c
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',33,1,'rival_introduced','{"class_id": "cantor"}');
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',34,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Cantor", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "tideward"}');
+INSERT INTO "event" VALUES('629354eba44c40f2a4022bbb5851f295',36,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "lick_the_wound"}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
