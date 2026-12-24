@@ -6,10 +6,13 @@ from pathlib import Path
 import pytest
 import yaml
 
+from pantheon.world import adapted
 from pantheon.world.loader import CanonError, World, load_data
 
 ROOT = Path(__file__).resolve().parents[2]
 WORLD = ROOT / "world"
+# The skills MF7 adds (D-216): each slice's own tests count its own, so no older count here holds them.
+ADAPTED = {row["id"] for file in adapted.read(WORLD / "data" / "adapted") for row in file.skills}
 
 
 def _text(name: str) -> str:
