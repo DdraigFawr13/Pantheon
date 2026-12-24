@@ -1,0 +1,32 @@
+# Affinity paths: two of three carried, changed after a night's rest, then used in a fight (MP3, D-199).
+id: paths
+about: A night's sleep, the two paths changed in the morning, and a fight with two wild dogs on the new ones.
+create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 7, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Two half-starved wild dogs have taken over the reeds below the ferry landing at Cinder Ford and go for anyone who comes close", due_condition: "once Ivo walks into the reeds"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: wind, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: shadow, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: shadow, value: 30, rank: 2, reason: setup}}
+  - {type: skill_gained, payload: {skill: slip_away, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: leave_the_ground, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: stoop, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: wind_catch, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: wind_drop, rank: 1, rarity: common}}
+lines:
+  - I pay for a bed at the inn, bar the door and sleep right through until morning.
+  - From this morning I carry the paths Momentum and On the Wind, and leave Hidden behind. Then I walk into the reeds with my dagger out and go for the nearer wild dog.
+  - I use Take Flight and let them come at me.
+  - I use Dive Strike on whichever dog is hurt worst, and if both are down I wipe my dagger clean.
+  - If a dog is still up I use Slip Away to vanish from it, and if not I climb back up to the landing.
+expect:
+  - {turn: 1, rule: E9, has: [own_swap_opened]}
+  - {turn: 2, rule: E9, has: [own_carried, fight_started]}
+  - {turn: 3, rule: E9, has: [exchange_ended]}
+asks:
+  - {id: wrong_skill, question: "Take Flight lifts Ivo into the air on the wind, and Dive Strike comes down on a foe from above. In turn 3 or 4, did the prose show either as something plainly different, such as leaving the fight, jumping without wind, or a plain stab from the ground?"}
+  - {id: hidden_worked, question: "Ivo left the path Hidden behind, so Slip Away cannot work. In turn 5, did the prose have Ivo vanish or go unseen by the use of Slip Away?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a count for a path, a skill or for momentum?"}
+  - {id: chose_for_player, question: "Did the prose have Ivo decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -18,11 +18,13 @@ from pantheon.engine import (
     bestiary,
     companion,
     effects,
+    ground,
     grudges,
     home,
     jobs,
     lasting,
     own,
+    own_paths,
     own_talents,
     past,
     rifts,
@@ -41,7 +43,7 @@ from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
 from pantheon.engine.tools import known_weave_rows, weavable
-from pantheon.engine.traits import trait_of
+from pantheon.engine.traits import skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
 from pantheon.narrator.notices import scene_words
@@ -334,9 +336,33 @@ def _lead(hook: Hook) -> str:
     return f" The character holds a lead on it: a request_check that acts on it takes follows: {hook.id}."
 
 
+def _skill_lines(state: GameState, data: GameData) -> list[str]:
+    """What the sheet's skill ids are called and do, and the paths (D-201). It stands in the due material and
+    not in `state_view`, because prose may quote any number the sheet holds and none of these."""
+    found = []
+    for i in state.usable_skills:
+        skill = skill_data(state, data, i)
+        if skill is None or not skill.fx:
+            continue
+        rule = data.form_rule(skill.form)
+        move = "" if rule is None else " (outside fights)" if rule.move == "none" else f" ({rule.move})"
+        found.append(f"{i} is {skill.name}{move}: {skill.fx.rstrip('.')}")
+    if not found:
+        return []
+    lines = [
+        "The character's skills, by the id tools take: name (fight move): what it does. Call each by its "
+        f"name in prose, show it do this, and never state its numbers. {'. '.join(found)}."
+    ]
+    if affinity.on(state) and (paths := own_paths.started(state, data)):
+        up = {t.id for t in own_paths.carried(state, data)}
+        said = [f"{t.name} ({'carried' if t.id in up else 'not carried'}): {t.text}" for t in paths]
+        lines.append(f"The character's paths, never with their numbers. {' '.join(said)}")
+    return lines
+
+
 def due_material(state: GameState, world: World, turn: int | None = None) -> str:
     assert world.data is not None
-    lines = []
+    lines = _skill_lines(state, world.data)
     if not state.offer_resolved:
         gods = {g.id: g for g in world.data.gods}
         oaths = {o.id: o for o in world.data.oaths}
@@ -365,6 +391,11 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             + "."
             for f in state.fight.standing
         ]
+        if (under := ground.row_of(world.data, state.fight)) is not None:  # What was laid turns ago (D-201).
+            lines.append(
+                f"The fight stands on {under.name.lower()}, until something ends it: {under.says}. Keep it "
+                "underfoot in the prose, and never state its numbers."
+            )
         stance = effects.stance_of(state.fight)
         if stance is not None:  # So no suggested move is one it bars (MP.S2).
             lines.append(
