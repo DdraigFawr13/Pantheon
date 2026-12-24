@@ -59,6 +59,8 @@ def lendable(state: GameState, data: GameData) -> list[Skill]:
         and not affinity.retired(state, data, s.id)
         and not (s.cut or s.path or s.evolution or s.joins or s.needs)
         and own_paths.path_of(data, s) is None
+        and not own_paths.needs_another(data, s)
+        and (affinity.on(state) or not s.affinity_only)
     ]
 
 

@@ -511,7 +511,7 @@ def sheet(state: GameState, world: World) -> Panel:
         strain = [f"{stat} {n}" for stat, n in sorted(state.strains.items())]
         strain += ["exhausted"] if state.exhausted else []
         lines.append("Backlash until a full rest: " + ", ".join(strain))
-    for row in lasting.rows(state, world.data):
+    for row in lasting.rows(state, world.data) + own.lasting(state, world.data):
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))

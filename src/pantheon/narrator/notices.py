@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from pantheon.engine.checks import ODDS_BANDS, odds_band, reason_words, shown_chance
+from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
 
 CHECK_MARKER = "<<CHECK>>"
@@ -35,6 +36,9 @@ def check_notice(payload: dict[str, Any]) -> str:
     if payload.get("put_away") or payload.get("kept_used"):  # Saved Luck (D-207).
         kept = "the roll put away" if payload.get("put_away") else "the roll you kept"
         outcome += f", {kept} with {payload.get('put_away') or payload['kept_used']}"
+    if second := payload.get("second"):  # A skill gave a second roll (MF7).
+        how = "the better of two rolls" if second["kind"] == TWICE else "rolled again after a failure"
+        outcome += f", {how} with {second['name']}"
     named = [(name, amount) for name, amount in payload.get("bonuses", [])]
     sides = (("for you", reason_words(named, helps=True)), ("against you", reason_words(named, helps=False)))
     why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).

@@ -14,6 +14,7 @@ from pantheon.world.adapted import OWN
 from pantheon.world.loader import _effect_problems
 from tests.engine.test_magic import DATA, HOUND, RULES, character, damage, fight, force, move, of
 from tests.test_effects import BRUTE, _skill, armed, rules_with
+from tests.world.test_data import ADAPTED
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
@@ -116,9 +117,7 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {
         a: [
-            s.id
-            for s in DATA.skills
-            if s.effects and s.affinity == a and s.tier == 1 and not s.effects[0].startswith(OWN)
+            s.id for s in DATA.skills if s.effects and s.affinity == a and s.tier == 1 and s.id not in ADAPTED
         ]
         for a in DATA.affinities.basic
     }

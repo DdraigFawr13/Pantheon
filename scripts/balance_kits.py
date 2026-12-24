@@ -1089,6 +1089,8 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     for skill_id in kit.skills:
         rarity = next(s.rarity for s in data.skills if s.id == skill_id)
         sim.emit("skill_gained", {"skill": skill_id, "rank": 1, "rarity": rarity})
+    if kit.rested:
+        own.rested(sim)
     if kit.meals:
         sim.emit("meal_eaten", {"to": kit.meals, "tag": "held from the start"})
     return sim

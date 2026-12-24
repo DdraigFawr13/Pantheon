@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count
+from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances, count
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -32,13 +32,6 @@ _SAY = "Your [[roll|roll]] decides if this happens:"
 def _own(use: Use) -> dict[str, Any]:
     """The numbers of the skill's own rule."""
     return next(a.params for a in use.acts if a.kind == "own")
-
-
-def _also(made: Card, words: str) -> Card:
-    """The card with one more use outside a fight."""
-    facts = dict(made.get("facts", []))
-    facts["Also"] = " ".join(w for w in (facts.get("Also", ""), words) if w)
-    return {**made, "facts": [[name, text] for name, text in facts.items()]}
 
 
 def _no_hit(use: Use, lead: str, does: Sequence[str], when: str = MOVE_COST) -> Card:
@@ -85,7 +78,7 @@ def _carry_a_voice(use: Use) -> Card:
         "You then make a second move, before the foes attack.",
         "It always works. You don't roll for it. You stay in the fight.",
     ], None, facts_of(use, "In a fight."))  # fmt: skip
-    return _also(
+    return also(
         made,
         "Outside a fight, once a day, you talk for a minute with anyone you have met, wherever they are.",
     )
@@ -106,7 +99,7 @@ def _wake_the_stone(use: Use) -> Card:
     made = block_card(use, "Block, and have a helper take an attack for you.", [
         f"If the stone guardian is still there when you win the fight, you heal {heals} HP.",
     ])  # fmt: skip
-    return _also(made, "Outside a fight, you ask a statue one question about what it has seen.")
+    return also(made, "Outside a fight, you ask a statue one question about what it has seen.")
 
 
 def _tornado(use: Use) -> Card:
@@ -129,7 +122,7 @@ def _hidden_order(use: Use) -> Card:
         f"{count(_own(use)['hits'], 'hit')} instead, or the foe itself if it is alone.",
         "The order waits until that foe attacks you, or the fight ends.",
     ])  # fmt: skip
-    return _also(
+    return also(
         made,
         "Outside a fight, choose a word and a person. When they hear the word, they do one small, harmless "
         "thing you chose.",

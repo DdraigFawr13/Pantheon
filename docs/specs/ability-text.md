@@ -101,7 +101,7 @@ A foe held or frightened for 1 turn by an attack gains the player nothing: the s
 - an `own` effect: a row in `ui/cli/own_lines.py` (`OWN`, by what it `does`), or a whole card in the slice's `WRITTEN` (below). Without either the skill keeps its old line;
 - a Sense or Shape skill, or a `story` effect: its words by id in `ui/cli/story_text.py` (`SAYS`; `NOT_YET` for something its canon text promises and no rule does).
 
-A card by hand for a slice's own rules (MF7.S6, first used there): a function from `Use` to a card in that slice's module, listed in its `WRITTEN` (`ui/cli/adapted_cards_s6.py`), which `skill_card` looks in first. `attack_card` and `block_card` take the rule's own lines and keep the rest from data.
+A card by hand for a slice's own rules (MF7.S6, first used there): a function from `Use` to a card in that slice's module, listed in its `WRITTEN` (`ui/cli/adapted_cards_<slice>.py`) and added to `skill_cards.whole_cards()`, where `skill_card` looks first. `attack_card` and `block_card` take the rule's own lines and keep the rest from data.
 
 **Left for S3 (349, all written since: "S3 as built"):** 210 Sense and Shape skills or skills with no form, 103 with an `own` or `story` effect, 17 of the paths and joined skills, and 19 whose text promises something no fight rule does: Slip the Knot, and `x_cutpurse_back_way`, `x_fistsworn_iron_body`, `x_gearwright_flash_powder`, `x_hearthwright_quick_fix`, `x_marshal_banner`, `x_marshal_rally_cry`, `x_riftwalker_doorway`, `x_sellsword_second_wind`, `x_spellblade_spell_parry`, `x_warden_taunt`, `y_feather_fall`, `y_mind_blank`, `y_soothe`, `y_suggestion`, `y_vigour`, `y_warm_blood`, `y_water_breathing`, `y_work_song`.
 

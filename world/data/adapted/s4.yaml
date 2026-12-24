@@ -1,0 +1,37 @@
+# MF7.S4 (D-216; docs/specs/pathfinder.md): 15 weapon moves that had two rules between them. How a file here works: that spec, "Adding one".
+slice: s4
+
+effects:
+  - {id: own_mf7_heavy_cut, affinity: martial, name: Heavy Cut, kind: own, params: {does: rule, hits: 1, less: 10, says: "10 fewer chances in 100 to succeed, and 1 more hit if you do"}, grows: {}}
+  - {id: own_mf7_cleave, affinity: martial, name: Cleave, kind: own, params: {does: rule, hits: 1, says: "if the foe falls, the next foe takes 1 hit too"}, grows: {}}
+  - {id: own_mf7_aimed_shot, affinity: martial, name: Aimed Shot, kind: own, params: {does: rule, hits: 1, says: "1 more hit if you did not attack last turn"}, grows: {}}
+  - {id: own_mf7_shield_bash, affinity: martial, name: Shield Bash, kind: own, params: {does: rule, percent: 66, says: "that foe's attack this turn does a third less damage, whatever your roll"}, grows: {}}
+  - {id: own_mf7_wild_swing, affinity: martial, name: Wild Swing, kind: own, params: {does: rule, hits: 1, percent: 125, says: "1 more hit, and attacks on you this turn do a quarter more damage, whatever your roll"}, grows: {}}
+  - {id: own_mf7_pommel_strike, affinity: martial, name: Pommel Strike, kind: own, params: {does: rule, says: "a foe it brings down is knocked out, not dead"}, grows: {}}
+  - {id: own_mf7_palm_strike, affinity: martial, name: Palm Strike, kind: own, params: {does: rule, exchanges: 2, says: "on a Triumph the foe can't attack on the next turn either"}, grows: {}}
+  - {id: own_mf7_opening_blow, affinity: martial, name: Opening Blow, kind: own, params: {does: rule, hits: 1, says: "1 more hit on the first turn of a fight"}, grows: {}}
+  - {id: own_mf7_side_by_side, affinity: martial, name: Side by Side, kind: own, params: {does: rule, bonus: 10, says: "with a companion or a helper at your side, 10 more chances in 100 to succeed, and it attacks the same foe"}, grows: {}}
+  - {id: own_mf7_quick_knife, affinity: martial, name: Quick Knife, kind: own, params: {does: rule, hits: 1, says: "1 more hit on a foe that is blinded, on the ground, held, asleep or confused"}, grows: {}}
+  - {id: own_mf7_sidestep, affinity: martial, name: Sidestep, kind: own, params: {does: rule, says: "one foe's attack this turn misses you"}, grows: {}}
+  - {id: own_mf7_give_ground, affinity: martial, name: Give Ground, kind: own, params: {does: rule, hits: 1, percent: 50, says: "attacks on you this turn do half damage, and any foe that makes one can't guard on the next turn and takes 1 more hit from your attack then"}, grows: {}}
+  - {id: own_mf7_overreach, affinity: martial, name: Overreached, kind: condition, params: {condition: sundered, exchanges: 2}, grows: {}}
+  - {id: own_mf7_headlong_rush, affinity: martial, name: Headlong Rush, kind: own, params: {does: rule, hits: 2, percent: 125, says: "your attack next turn does 2 more hits, and attacks on you this turn do a quarter more damage"}, grows: {}}
+  - {id: own_mf7_rolling_fall, affinity: martial, name: Rolling Fall, kind: own, params: {does: rule, percent: 25, says: "attacks on you this turn do a quarter of their damage"}, grows: {}}
+  - {id: own_mf7_high_ground, affinity: martial, name: High Ground, kind: bonus, params: {stat: attack, amount: 15, exchanges: fight}, grows: {}}
+
+changes:
+  - {id: heavy_cut, to: {effects: [own_mf7_heavy_cut], fx: "1 hit, and 1 more. It has 10 fewer chances in 100 to succeed"}}
+  - {id: cleave, to: {effects: [own_mf7_cleave], fx: "1 hit. If the foe falls, the next foe takes 1 hit too"}}
+  - {id: aimed_shot, to: {effects: [own_mf7_aimed_shot], fx: "1 hit. If you did not attack last turn, 1 more. On the first turn of a fight there is no last turn, so it does 1"}}
+  - {id: shield_bash, to: {effects: [own_mf7_shield_bash], fx: "1 hit. Whatever your roll, that foe's attack this turn does a third less damage"}}
+  - {id: wild_swing, to: {effects: [own_mf7_wild_swing], fx: "1 hit, and 1 more. Whatever your roll, attacks on you this turn do a quarter more damage"}}
+  - {id: pommel_strike, to: {effects: [own_mf7_pommel_strike], fx: "1 hit. A foe it brings down is knocked out, not dead: you can question it, tie it up or let it go"}}
+  - {id: palm_strike, to: {effects: [own_mf7_palm_strike], fx: "1 hit. On your best result the foe can't attack on the next turn either"}}
+  - {id: opening_blow, to: {effects: [own_mf7_opening_blow], fx: "1 hit. On the first turn of a fight, 1 more"}}
+  - {id: side_by_side, to: {effects: [own_mf7_side_by_side], fx: "1 hit. If a companion, or a beast, body or spirit of yours, fights beside you, it has 10 more chances in 100 to succeed, and that helper attacks the same foe"}}
+  - {id: quick_knife, to: {effects: [own_mf7_quick_knife], fx: "1 hit. On a foe that is blinded, on the ground, held, asleep or confused, 1 more"}}
+  - {id: sidestep, to: {effects: [own_mf7_sidestep], cooldown: 2, fx: "Choose one foe: its attack this turn misses you. The others still attack you. It always works"}}
+  - {id: give_ground, to: {effects: [own_mf7_give_ground, own_mf7_overreach], fx: "Step back: attacks on you this turn do half damage. Each foe that attacks you can't guard on the next turn, and your attack on it then does 1 more hit. It always works"}}
+  - {id: headlong_rush, to: {effects: [own_mf7_headlong_rush], fx: "Your attack next turn does 2 more hits. Attacks on you this turn do a quarter more damage. It always works"}}
+  - {id: rolling_fall, to: {effects: [own_mf7_rolling_fall], fx: "Attacks on you this turn do a quarter of their damage. It always works. Outside a fight, a fall never hurts you"}}
+  - {id: take_the_high_ground, to: {effects: [own_mf7_high_ground], limit: fight, fx: "For the rest of the fight your attacks have 15 more chances in 100 to succeed. The foes still attack you on the turn you use it. It always works"}}

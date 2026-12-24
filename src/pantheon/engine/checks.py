@@ -174,11 +174,20 @@ class CheckOdds:
     tier_gap: int
     overcome_applied: bool
     chance: int | None
+    more: int = 0  # Percent that a second roll adds to `shown` (MF7).
 
     @property
     def shown(self) -> int | None:
         """The chance as a player sees it: low rolls always succeed, and the d100 stops at 100."""
-        return None if self.chance is None else shown_chance(self.chance)
+        return None if self.chance is None else min(100, shown_chance(self.chance) + self.more)
+
+
+def second_roll(chance: int, twice: bool) -> int:
+    """What a second roll adds to a chance: always rolled, or (not `twice`) only when the first one fails
+    outright, so not on a success at a cost."""
+    p = shown_chance(chance)
+    left = 100 - p if twice else max(0, 90 - p)
+    return left * p // 100
 
 
 def check_odds(request: CheckRequest) -> CheckOdds:

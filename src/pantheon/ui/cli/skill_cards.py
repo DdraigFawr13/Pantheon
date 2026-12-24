@@ -32,16 +32,25 @@ LONG = 15  # A span no fight lasts reads as the rest of the fight.
 OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
 
 
-def written(skill_id: str) -> Callable[[Use], Card] | None:
-    """What writes the whole card of a skill that has one of its own (MF7), if it does."""
-    from pantheon.ui.cli.adapted_cards_s6 import WRITTEN  # Those cards are built with what is here.
+def whole_cards() -> dict[str, Callable[[Use], Card]]:
+    """What writes the whole card of each skill that has one of its own, by id (MF7, a file a slice)."""
+    from pantheon.ui.cli import adapted_cards_s2 as s2  # They are built with what is here.
+    from pantheon.ui.cli import adapted_cards_s3 as s3
+    from pantheon.ui.cli import adapted_cards_s4 as s4
+    from pantheon.ui.cli import adapted_cards_s6 as s6
 
-    return WRITTEN.get(skill_id)
+    return {**s2.WRITTEN, **s3.WRITTEN, **s4.WRITTEN, **s6.WRITTEN}
+
+
+def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:
+    """The skill's own writer, if it has one. The class rules keep a changed skill as it was, card and all; so
+    does a change that is switched off, as the skill then has no effects."""
+    return whole_cards().get(skill.id) if affinity.on(state) and skill.effects else None
 
 
 def by_hand(state: GameState, data: GameData, skill: Skill) -> str:
     """Why this skill has no card yet, in a word; empty when it has one."""
-    if written(skill.id) is not None:
+    if written(state, skill) is not None:
         return ""
     if skill.form in (None, "sense", "shape") and skill.id not in SAYS:
         return "no fight rule and no words"  # Its words are a row of `story_text.SAYS`.
@@ -730,7 +739,7 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     if skill is None or by_hand(state, data, skill):
         return None
     use = in_use(state, data, skill)
-    if skill.form in ("sense", "shape"):
+    if skill.form in ("sense", "shape") and written(state, skill) is None:
         return _story_card(use)
     made = rule_card(state, data, skill)
     return _with_story(use, made) if skill.id in SAYS or skill.id in NOT_YET else made
@@ -741,7 +750,7 @@ def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
     use = in_use(state, data, skill)
     build = {"mend": _mend_card, "bind": _bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
-    made = (written(skill.id) or form)(use)
+    made = (written(state, skill) or form)(use)
     return {**made, "does": [*made["does"], *long_lines(state, skill)]}
 
 
@@ -865,7 +874,9 @@ def block_results(state: GameState, data: GameData, skill: Skill | None) -> dict
 def block_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     """A block's card. `own` are lines for a rule of its own, which works on any roll."""
     does, stops = [*lines(use), *own], use.has("slip")
-    if does:
+    if own:
+        does.append("You get this whatever you roll for the block.")
+    elif does:
         does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")
     if use.skill.form == "wall":
         less = use.hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])

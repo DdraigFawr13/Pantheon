@@ -54,7 +54,9 @@ from pantheon.engine.own import (
     wind,
 )
 from pantheon.engine.own.parts import (
+    AGAIN,
     SOURCE,
+    TWICE,
     Act,
     Blow,
     Check,
@@ -73,7 +75,7 @@ from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
-__all__ = ["RULES", "SOURCE", "Blow", "Check", "met", "move_stock", "running"]
+__all__ = ["AGAIN", "RULES", "SOURCE", "TWICE", "Blow", "Check", "met", "move_stock", "running"]
 
 RULES: dict[str, Path] = {
     **wind.RULES,
@@ -159,6 +161,8 @@ def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
     if leans is not None and affinity_on(state) and leans.id not in running(state, data):
         return f"{leans.name} is not carried, so what this does for it is left out."
     path = own_paths.path_of(data, skill)
+    if path is None and affinity_on(state) and own_paths.has_rule(data, skill):
+        return joined.rule_of(skill).lasts(state, joined.row_of(data, skill))
     if path is None or not affinity_on(state):
         return ""
     if skill.id != next((s for s in state.skills if s in path.skills), None):
@@ -240,6 +244,9 @@ def check(
     if rule.aims(skill) and target not in within:
         raise Rejected(f"{skill.name} needs a target: one of {within}")
     why = rule.refusal(state, data, path, skill) if asks else None
+    foe = next((f for f in fight_of(state).reachable if f.id == target), None)
+    if why is None and asks and foe is not None:
+        why = rule.not_on(state, data, path, foe)
     if why is not None:
         raise Rejected(why)
 
@@ -281,6 +288,33 @@ def check_bonuses(state: GameState, data: GameData, check: Check) -> list[tuple[
     """What the rules add to this one roll, in a fight or outside one, by name (MF7)."""
     found = [(row.name, p.check_bonus(state, data, row, check)) for p, row in _paths(state, data)]
     return [(name, n) for name, n in found if n]
+
+
+def luck(state: GameState, data: GameData, check: Check, kind: str) -> tuple[Path, OwnThing] | None:
+    """The first rule that rolls twice, or again, for this roll (MF7)."""
+    return next((f for f in _paths(state, data) if f[0].luck(state, data, f[1], check) == kind), None)
+
+
+def rolled(sim: Simulation, check: Check) -> None:
+    for p, row in _paths(sim.state, sim.rules.data):
+        p.rolled(sim, row, check)
+
+
+def sure(state: GameState, data: GameData, move: str, skill: str | None, target: str | None) -> str | None:
+    """The name of what makes this move of a fight work with no roll (MF7)."""
+    if state.fight is None:
+        return None
+    return next(
+        (row.name for p, row in _paths(state, data) if p.sure(state, data, row, move, skill, target)), None
+    )
+
+
+def hands_over(sim: Simulation) -> str | None:
+    """An item has been used in a fight: the words if it leaves the turn's move, which this uses up (MF7)."""
+    for p, row in _paths(sim.state, sim.rules.data):
+        if (said := p.hands_over(sim, row)) is not None:
+            return said
+    return None
 
 
 def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> bool:
@@ -349,6 +383,16 @@ def after_hit(sim: Simulation, blow: Blow) -> list[str]:
     for p, row in _paths(state, sim.rules.data):
         words += p.after_hit(sim, row, blow)
     return words
+
+
+def brought_down(sim: Simulation, skill: Skill, foe: Foe) -> list[str]:
+    """An attack with this skill, clean or not, took the foe's last hit."""
+    return [
+        w
+        for p, row in _paths(sim.state, sim.rules.data)
+        if row.id == skill.id
+        for w in p.brought_down(sim, row, foe)
+    ]
 
 
 # Any other skill --------------------------------------------------------------------------------------------
@@ -550,18 +594,39 @@ def won(sim: Simulation) -> None:
         p.won(sim, row)
 
 
-# Outside fights (MF7) ---------------------------------------------------------------------------------------
+# Uses with no roll (MF7) -----------------------------------------------------------------------------------
+
+
+def check_hazard(state: GameState, data: GameData, hazard: str) -> None:
+    """A skill's own rule may keep one kind of hazard from ever doing damage (Rolling Fall)."""
+    for p, row in _paths(state, data):
+        if p.keeps_off(row, hazard):
+            raise Rejected(f"{row.name} keeps {hazard.strip()} from hurting the character")
 
 
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
-    """Why the skill can't be used outside a fight with no roll, or None if it can."""
+    """Why the skill can't be used with no roll now, or None if it can: outside a fight, and in one if its
+    rule says so (`on_top`)."""
     if not affinity_on(state) or not own_paths.has_rule(data, skill):
         return f"{skill.name} has no use of this kind outside a fight"
+    if state.fight is not None and not joined.rule_of(skill).on_top:
+        return "in a fight, a skill rides fight_move"
     return joined.rule_of(skill).no_use(state, data, joined.row_of(data, skill), target)
 
 
 def use(sim: Simulation, skill: Skill, target: str) -> str:
     return joined.rule_of(skill).use(sim, joined.row_of(sim.rules.data, skill), target)
+
+
+def lasting(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """What the skills with a rule of their own hold between fights, as `lasting.rows` gives its own (MF7)."""
+    if not affinity_on(state):
+        return []
+    return [
+        {"name": row.name, "does": said}
+        for p, row in joined.rules(state, data)
+        if (said := p.lasts(state, row))
+    ]
 
 
 def rested(sim: Simulation) -> None:
