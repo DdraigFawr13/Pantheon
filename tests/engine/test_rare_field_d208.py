@@ -463,3 +463,22 @@ def test_d208_the_loader_refuses_weather_on_unknown_ground() -> None:
     fog = DATA.weathers["fog"].model_copy(update={"ground": "cheese"})
     data = DATA.model_copy(update={"weathers": {"fog": fog}})
     assert "weather fog: unknown ground cheese" in _magic_problems(data, set(), set())
+
+
+def test_d208_no_other_ability_hurts_anyone_while_time_stands_still() -> None:
+    sim = boars(someone(), "guard", "guard")
+    ready(sim, "pocket_embers")
+    use(sim, "stop_time")
+    assert "nobody can be hurt" in refused(sim, move="rare", rare={"skill": "pocket_embers"})
+    assert left(sim) == [3, 3]
+
+
+def test_d208_a_walled_foe_does_nothing_the_night_can_see(force: Any) -> None:
+    sim = boars(someone(), "strike", "strike")
+    use(sim, "longest_night")
+    force(FAILURE)
+    turn(sim, "strike", "strike", move="guard")
+    assert sim.state.fight is not None
+    sim.state.fight.foes[1].own["walled"] = 3
+    turn(sim, "strike", "strike", move="attack", target="f1")
+    assert sim.state.fight.foes[0].conditions and "held" not in sim.state.fight.foes[1].conditions

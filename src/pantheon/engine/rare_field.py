@@ -45,7 +45,11 @@ LET_GO = "let_go"  # The choice that says a Spell Trigger's story event has come
 HURT, LAST_HIT, STORY = "hurt", "last_hit", "story"  # What a Spell Trigger may wait for.
 WHEN = {HURT: "the first blow that hurts the character", LAST_HIT: "a foe at its last hit"}
 HITS, CASTS = ("bolt", "strike"), ("bind", "sense", "mend")
-HARMLESS = {"attack": "an attack", "settle": "talking a foe down"}  # What Stop Time bars.
+_BARRED = {
+    "attack": "an attack",
+    "settle": "talking a foe down",
+    "rare": "another rarer ability",
+}  # What Stop Time bars.
 
 
 def name_of(data: GameData, ability: str) -> str:
@@ -148,7 +152,7 @@ def check_move(state: GameState, data: GameData, move: str, skill: Skill | None)
     """Refuse what would hurt anyone while time stands still, from state alone (GAME-02)."""
     if not still(state):
         return
-    barred = HARMLESS.get(move) or ("a hold" if skill is not None and skill.form == "bind" else "")
+    barred = _BARRED.get(move) or ("a hold" if skill is not None and skill.form == "bind" else "")
     if barred:
         raise Rejected(
             f"{name_of(data, STILL)}: nobody can be hurt or held while time stands still, so {barred} waits; "
@@ -286,7 +290,7 @@ def opening(sim: Simulation, frozen: Sequence[Foe]) -> None:
 
 def _doing(data: GameData, foe: Foe) -> int:
     """What a foe does this turn, as a number from 1; 0 for one that does nothing."""
-    if not foe.hits_left or foe.away or foe.far or foe.conditions.get(HELD, 0):
+    if not foe.hits_left or foe.away or foe.far or foe.walled or foe.conditions.get(HELD, 0):
         return 0
     return 1 + next(n for n, i in enumerate(data.combat.intents) if i.id == foe.intent)
 

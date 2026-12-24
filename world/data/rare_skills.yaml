@@ -41,8 +41,9 @@ skills:
     limit: "once a day"
     every_days: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {grudge_percent: 25}
+    live: true
   - id: gathering_storm
     name: Gathering Storm
     rarity: epic
@@ -72,18 +73,20 @@ skills:
     limit: "once a day"
     every_days: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {turns: 3}
+    live: true
   - id: swing_a_foe
     name: Swing a Foe
     rarity: epic
     affinities: [iron]
-    text: "Seize one foe by its metal and swing it at another. Both take 2 hits, and the blow it was about to land hits its friend."
+    text: "Seize one foe by its metal and swing it at another. Both take 1 hit, and the blow it was about to land hits its friend."
     limit: "once a fight; needs two foes"
     per_fight: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {hits: 1}
+    live: true
   - id: tree_road
     name: Tree Road
     rarity: epic
@@ -103,18 +106,20 @@ skills:
     limit: "once a day; an elite may resist"
     every_days: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {turns: 3, elite_resists: 50}
+    live: true
   - id: one_law
     name: One Law
     rarity: epic
     affinities: [light]
-    text: "Forbid one thing for 3 turns: striking, guarding or running. Whoever does it takes 2 hits, and that includes you."
+    text: "Forbid one thing for 2 turns: striking, guarding or running. The first foe to do it each turn takes 1 hit, and if you do it, it costs you 30 % of your HP."
     limit: "once a fight"
     per_fight: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {turns: 2, hits: 1, self_percent: 30}
+    live: true
   - id: send_your_shadow
     name: Send Your Shadow
     rarity: epic
@@ -159,12 +164,13 @@ skills:
     name: Lead the Dance
     rarity: epic
     affinities: [song]
-    text: "For 3 turns every foe must do what you do. You guard, and none of them strikes. You attack, and they all strike with their guard down."
+    text: "For 3 turns every foe must do what you do. You attack, and they all strike with their guard down. You do anything else, and none of them strikes."
     limit: "once a day"
     every_days: 1
     where: fight
-    takes: free
-    live: false
+    takes: move
+    params: {turns: 3}
+    live: true
   - id: spell_trigger
     name: Spell Trigger
     rarity: epic
@@ -198,12 +204,13 @@ skills:
     name: Borrow a Body
     rarity: epic
     affinities: [spirit]
-    text: "Step into someone else. In a fight you play one foe's turn for 2 turns while your own body stands open. Outside one, you walk as them for an hour, and they recall it as a dream."
+    text: "Step into someone else. In a fight you play one foe's turn for 2 turns while your own body stands open: it lands 1 hit a turn, an elite 2. Outside one, you walk as them for an hour, and they recall it as a dream."
     limit: "once a day; an elite may resist"
     every_days: 1
     where: both
-    takes: free
-    live: false
+    takes: move
+    params: {hits: 1, elite_hits: 2, elite_resists: 50}
+    live: true
   - id: stop_time
     name: Stop Time
     rarity: legendary
@@ -253,8 +260,9 @@ skills:
     limit: "once a week"
     every_days: 7
     where: both
-    takes: free
-    live: false
+    takes: move
+    params: {turns: 2}
+    live: true
   - id: everyone_believes
     name: Everyone Believes
     rarity: legendary
