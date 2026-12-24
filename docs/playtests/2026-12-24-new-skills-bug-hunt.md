@@ -16,6 +16,7 @@ Before the owner's own playtest, the skills, joined skills, paths and Talents of
 3. **Five Common skills were never offered at a rest:** Wind Drop, Harvest Growth, Spill Over, Collect Debt and Snap Back. Each needs another skill first, and its path's one offer was spent before that one was known. Of 300 Wind characters who knew Wind Catch, 61 ever got Wind Drop, by luck; now all 300 do. Characters already in play get the offer at their next full rest.
 4. **Ids instead of names:** HP paid for a skill, an Injury from overspending, the `?` detail of a move, and Senses, which said "against f1".
 5. "a Uncommon" in a Talent's text.
+6. **An old move could be played again.** The narrator hands each move to the game in a file. When writing that file failed, the game read the turn before's move from it (found by the narrator check, D-201). The game now refuses a file it has already used.
 
 ## Not bugs, left as they are
 

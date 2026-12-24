@@ -371,6 +371,33 @@ class Session:
         """Which suggested actions had their odds printed in the last scene (D-050)."""
         return self.db_path.with_name(self.db_path.stem + ".shown.json")
 
+    @property
+    def used_path(self) -> Path:
+        """When each JSON file a step has used was last written, so none is used twice (D-202)."""
+        return self.db_path.with_name(self.db_path.stem + ".used.json")
+
+    def _used(self) -> dict[str, int]:
+        try:
+            found = json.loads(self.used_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return found if isinstance(found, dict) else {}
+
+    def need_new(self, file: Path) -> None:
+        """Refuse a file that has not been written since a step used it: the write before this step failed or
+        was forgotten, and it still holds an earlier move (D-202)."""
+        if self._used().get(str(file.resolve())) == file.stat().st_mtime_ns:
+            raise SessionError(
+                f"{file.name} was already used and has not been written since, so it still holds an earlier "
+                "step's JSON. Write it again, then run this step. Nothing was recorded."
+            )
+
+    def mark_used(self, file: Path) -> None:
+        used = self._used() | {str(file.resolve()): file.stat().st_mtime_ns}
+        temp = self.used_path.with_name(self.used_path.name + ".tmp")
+        temp.write_text(json.dumps(used), encoding="utf-8")
+        os.replace(temp, self.used_path)
+
     def _side(self, path: Path, tid: str, turn: int) -> dict[str, Any]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -807,6 +834,7 @@ class Session:
 
     def tool(self, name: str, raw: str, file: str | None = None) -> None:
         if file is not None:
+            self.need_new(Path(file))
             raw = Path(file).read_text(encoding="utf-8")  # No shell quoting to break the JSON (D-041).
         pending = self.need_pending()
         if pending.waiting:
@@ -828,6 +856,8 @@ class Session:
             raise SessionError(note) from exc
         if name not in names:
             raise SessionError(f"{name} is not available now. Tools now: {', '.join(names) or 'none'}.")
+        if file is not None:  # Taken or refused, the next step needs its own.
+            self.mark_used(Path(file))
         if name in ("fight_move", "cast") and isinstance(args, dict) and args.get("weave"):
             self.weave_tool(pending, run, name, args)  # The price waits for the player's go (MA.S4).
             return
@@ -940,6 +970,7 @@ class Session:
             raise SessionError(
                 "A preview is waiting for the player: `session go` or `session abandon` first."
             )
+        self.need_new(calls_file)
         try:
             calls = json.loads(calls_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
@@ -983,6 +1014,7 @@ class Session:
                 "the same `session finish` again."
             )
         self.commit(pending)
+        self.mark_used(calls_file)
 
     def commit(self, pending: Pending | None = None) -> None:
         pending = pending or self.need_pending()

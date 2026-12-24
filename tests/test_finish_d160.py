@@ -199,3 +199,54 @@ def test_d160_session_commands_do_not_load_the_api_client() -> None:
     """The SDK was over half of every command's time, and session play never calls it."""
     code = "import sys, pantheon.ui.cli.app; sys.exit('anthropic' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+
+
+def test_d202_a_step_refuses_a_file_that_was_not_written_since_it_was_used(game: Game) -> None:
+    """A failed write left the turn before's move in `data/tool.json`, and it was played in place of the
+    player's."""
+    path = game.db.with_name("tool.json")
+    game.started()
+    game("begin", "I climb the broken stair")
+    path.write_text(CLIMB, encoding="utf-8")
+    assert game("tool", "request_check", "--file", str(path))[0] == 0
+    assert game("go")[0] == 0
+    assert game.narrate("She reached up.\n\n<<CHECK>>\n\nThe stone held or it did not.")[0] == 0
+    path.write_text(SUGGEST, encoding="utf-8")
+    assert game("tool", "suggest_actions", "--file", str(path))[0] == 0
+    assert game("commit")[0] == 0
+    game("begin", "I leap the gap")
+    path.write_text(CLIMB, encoding="utf-8")
+    assert game("tool", "request_check", "--file", str(path))[0] == 0
+    game("abandon")
+    game("begin", "I hide")
+    before = turn_file(game)
+    code, out = game("tool", "request_check", "--file", str(path))
+    assert code == 1 and "tool.json was already used" in out
+    assert turn_file(game) == before
+    path.write_text(CLIMB, encoding="utf-8")  # The same words, written again, are a new move.
+    code, out = game("tool", "request_check", "--file", str(path))
+    assert code == 0 and "Preview" in out, out
+
+
+def test_d202_a_refused_call_needs_its_file_written_again(game: Game) -> None:
+    path = game.db.with_name("tool.json")
+    game.started()
+    game("begin", "I give the rope back")
+    assert game.narrate(PROSE)[0] == 0
+    path.write_text(json.dumps({"nonsense": 1}), encoding="utf-8")
+    assert "2 retries left" in game("tool", "register_hook", "--file", str(path))[1]
+    code, out = game("tool", "register_hook", "--file", str(path))
+    assert code == 1 and "Write it again" in out
+    assert turn_file(game)["rejections"] == {"register_hook": 1}
+
+
+def test_d202_finish_refuses_the_calls_of_the_turn_before(game: Game) -> None:
+    """The same calls again would pay the last turn's XP twice."""
+    game.started()
+    game("begin", "I give the rope back")
+    assert finish(game, PROSE, [HOOK, SUGGESTED])[0] == 0
+    game("begin", "I wait by the water")
+    game.prose.write_text("The water moved past the piles, brown and slow.", encoding="utf-8")
+    calls = game.db.with_name("calls.json")
+    code, out = game("finish", str(game.prose), str(calls))
+    assert code == 1 and "calls.json was already used" in out and game.state()[1] == 2
