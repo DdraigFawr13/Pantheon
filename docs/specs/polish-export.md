@@ -141,7 +141,7 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Sixteen scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the last four by D-201): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):
+Eighteen scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the next four by D-201, then one each by D-208 and D-210): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.
@@ -159,6 +159,8 @@ Sixteen scenarios of 5 turns each (`company` and `house` were added by D-182, th
 14. `ice` (affinity): the ground turned to ice, a turn on guard, and the ice broken under a foe.
 15. `joined` (affinity): the ground soaked, a joined skill sent through it, and a Talent to use it again at once.
 16. `early` (affinity): a Talent that spends a fight's first step early, then the fight without it.
+17. `rare` (affinity): four rarer abilities outside a fight (D-208).
+18. `casting` (affinity): a spell cast over two turns by someone who is hit while casting (D-210).
 
 No scenario uses or names arc beats, secret or sealed canon.
 

@@ -22,9 +22,14 @@ def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> N
         raise Rejected("settle takes no skill: the character's words or wits do it")
     if trait:
         raise Rejected("settle cannot call on the class's trait")
-    here = rifts.current(state, data)
-    if here is not None and here[1].n == here[0].floors[-1].n:
+    if last_guardian(state, data):
         raise Rejected("the rift's last guardian cannot be settled; it must be beaten")
+
+
+def last_guardian(state: GameState, data: GameData) -> bool:
+    """The rift's last floor, whose guardian must be beaten (D-189)."""
+    here = rifts.current(state, data)
+    return here is not None and here[1].n == here[0].floors[-1].n
 
 
 def settle(sim: Simulation, foe: Foe, outcome: Outcome) -> str:

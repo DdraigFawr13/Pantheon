@@ -448,7 +448,7 @@ def _end_exchange(
         dropped += felled
         if breach and state.fight.standing:
             _lose(sim, math.ceil(state.max_hp * breach / 100), own.SOURCE, "Breaking the law")
-    casting.end(sim)  # D-210.
+    casting.end(sim, bool(ended))  # D-210.
     regrown = effects.regrow(sim) if not ended else 0
     if not ended:
         effects.stance_price(sim)
@@ -921,15 +921,18 @@ def landed_words(events: Sequence[tuple[str, dict[str, Any]]], foes: dict[str, F
     return words
 
 
-def _guard_form(sim: Simulation, skill: Skill, outcome: Outcome, block: int) -> tuple[int, bool]:
+def _guard_form(
+    sim: Simulation, skill: Skill, outcome: Outcome, block: int, stays: bool = True
+) -> tuple[int, bool]:
     """Ward, Guard and Wall add their size to the block on every outcome; a Wall's costly success holds like a
-    success, and a Wall that holds stands one more exchange (magic S1, D-072). Returns (block, walled)."""
+    success, and a Wall that holds and `stays` stands one more exchange (magic S1, D-072). Returns (block,
+    walled)."""
     size = size_of(sim.state, sim.rules.data, skill.id)
     wall = skill.form == "wall"
     if wall and outcome is Outcome.SUCCESS_AT_COST:
         block = sim.rules.data.combat.block_percent[Outcome.SUCCESS.value]
     block = min(100, block + size["ward_bonus"])
-    standing = wall and outcome is not Outcome.FAILURE
+    standing = wall and stays and outcome is not Outcome.FAILURE
     sim.emit(
         "form_applied",
         {
@@ -1002,9 +1005,12 @@ def land_long(
         return {**casting.fail(sim), "opens": True}
     block, walled = 0, False
     if skill.form in talent_moves.GUARDS:
-        block, walled = _guard_form(sim, skill, outcome, sim.rules.data.combat.block_percent[outcome.value])
+        stays = casting.leaves_a_wall(sim.rules.data, skill)
+        block = sim.rules.data.combat.block_percent[outcome.value]
+        block, walled = _guard_form(sim, skill, outcome, block, stays)
     short = 1 if outcome is Outcome.SUCCESS_AT_COST else 0
     words, up = [f"{skill.name} lands."], len(state.fight.standing)
+    ran = sum(f.settled for f in state.fight.foes)
     lands = skill.long.lands
     for foe in state.fight.reachable:
         hits = lands.hits + (lands.aimed if foe.id == target else 0)
@@ -1012,11 +1018,12 @@ def land_long(
             continue
         hits = max(1, hits - short)
         hits += 1 if outcome is Outcome.TRIUMPH and foe.id == target else 0
-        hits -= 1 if _guarded(sim.rules.data, foe) else 0
+        hits -= 1 if _guarded(sim.rules.data, foe) and not lands.pierces else 0
         got, why, _ = _land(sim, foe, hits, skill, {"source": "long", "tag": skill.name})
         words.append(_taken(foe.name, got, foe.hits_left, why))
     words += casting.land(sim, skill, short, waits)
-    dropped = up - len(state.fight.standing)
+    ran = sum(f.settled for f in state.fight.foes) - ran  # One that ran was not brought down.
+    dropped = up - len(state.fight.standing) - ran
     done = {"summary": " ".join(words), "block": block, "walled": walled, "dropped": dropped}
     return {**done, "opens": True}
 
@@ -1075,11 +1082,13 @@ def foretell_long(
     assert fight is not None
     acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
     block = min(100, int(land_long(sim, skill, target, outcome, {}).get("block", 0)))
-    return sim.state, {
-        f.id: _blow_percent(sim, f) * (100 - block) // 100
+    able = [
+        f
         for f in acting
         if f.hits_left and not (f.blown or f.under) and not has_effect(rules.data, f, "no_blow")
-    }
+    ]
+    through = effects.reaching(fight, [f for f in able if _blow_percent(sim, f) > 0])
+    return sim.state, {f.id: (f in through) * _blow_percent(sim, f) * (100 - block) // 100 for f in able}
 
 
 def resolve_exchange(
@@ -1171,9 +1180,13 @@ def resolve_exchange(
     words += effects.share(sim, begun)  # Before the blows: a held foe's tied one is held too (MP2.S8).
     begun = len(sim.events)
     if ended is None:
+        up, before = state.fight.standing, len(sim.events)
         strayed = effects.stray(sim, [f for f in acting if _blow_percent(sim, f) > 0])
         words += [f"{f.name}'s blow strays." for f in strayed]
-        acting = [f for f in acting if f not in strayed]
+        words += _struck_by_others(state.fight, sim.events[before:])
+        felled_too = [f for f in up if not f.hits_left]
+        dropped += len(felled_too)
+        acting = [f for f in acting if f not in strayed and f not in felled_too]
         words += [no_blow_words(f) for f in acting]
         acting = rare_foes.acting(sim, move, acting)
     hitters = [f for f in acting if _blow_percent(sim, f) > 0] if ended is None else []
@@ -1263,6 +1276,17 @@ def resolve_exchange(
         hitters = [f for f in hitters if f is not foe]
         dropped += 0 if foe.hits_left else 1
         words.append(f"{name}: {foe.name}'s blow lands on nothing. {_taken(foe.name, lost, foe.hits_left)}")
+    if ended is None:  # D-210.
+        up, before = state.fight.standing, len(sim.events)
+        elsewhere = effects.deflect(sim, hitters)
+        words += _struck_by_others(state.fight, sim.events[before:])
+        felled_too = [f for f in up if not f.hits_left]
+        dropped += len(felled_too)
+        near = effects.reaching(state.fight, hitters)
+        kept_off = [f for f in hitters if f not in near and f not in elsewhere]
+        words += [f"{f.name} can't get past the others to strike." for f in kept_off]
+        acting = [f for f in acting if f not in elsewhere and f not in kept_off and f not in felled_too]
+        hitters = [f for f in near if f not in felled_too]
     if ended is None:
         block, said = own.block(sim, block, own.act_of(move, skill))  # MP3.
         words += said if hitters else []
@@ -1435,6 +1459,14 @@ def resolve_exchange(
         "fight_over": state.fight is None,
         "summary": " ".join(w for w in words if w),
     }
+
+
+def _struck_by_others(fight: Fight, events: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
+    """The foes that another foe's blow landed on (D-210)."""
+    left = {f.id: f.hits_left for f in fight.foes}
+    return [
+        _taken(p["name"], p["hits"], left[p["foe"]], f" from {p['tag']}") for t, p in events if t == "foe_hit"
+    ]
 
 
 def _by_later(events: Sequence[tuple[str, dict[str, Any]]]) -> int:

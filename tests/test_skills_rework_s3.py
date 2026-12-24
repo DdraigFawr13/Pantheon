@@ -111,8 +111,8 @@ def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     # 12 in MP2.S9, 6 in MP2.S10 and 8 in MP2.S11 and 13 in MP2.S12 (D-198), 1 in MP3.S1, 8 in MP3.S2,
     # 8 in MP3.S3, 5 in MP3.S4, 7 in MP3.S5, 11 in MP3.S6, 8 in MP3.S7,
     # 10 in MP3.S8, 7 in MP3.S9, 9 in MP3.S10, 27 in MP3.S11
-    # and 27 in MP3.S12 (D-199) and 1 for a long version (MF5.S1, D-210).
-    assert len(canon) - len(own) == 83 and len(own) - len(tier_2) == 438
+    # and 27 in MP3.S12 (D-199) and 1 and 7 for long versions (MF5.S1 and S2, D-210).
+    assert len(canon) - len(own) == 90 and len(own) - len(tier_2) == 438
     assert {e.affinity for e in DATA.effects} <= AFFINITIES | {"martial"}
     assert _effect_problems(DATA, AFFINITIES) == []
     mapped = {

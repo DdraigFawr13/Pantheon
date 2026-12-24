@@ -97,6 +97,13 @@
 - {id: own_lick_the_wound, affinity: beast, name: Beast's Mending, kind: regrow, params: {percent: 5, exchanges: 2}, grows: {percent: 2}}
 - {id: own_pack_hold, affinity: beast, name: Pack Hold, kind: condition, params: {condition: held, exchanges: 2}, grows: {exchanges: 1}}
 - {id: long_circling_pack, affinity: beast, name: Circling Pack, kind: summon, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: long_gutter, affinity: flame, name: Ring of Fire, kind: retaliate, params: {hits: 0, condition: burning, turns: 1, exchanges: 1}, grows: {}}
+- {id: long_earthen_rampart, affinity: stone, name: Earthen Rampart, kind: narrow, params: {exchanges: 2}, grows: {}}
+- {id: long_sanctuary, affinity: life, name: Sanctuary, kind: regrow, params: {percent: 5, exchanges: 3, ally: 1}, grows: {}}
+- {id: long_written_ring_cast, affinity: binding, name: Cursed Circle, kind: retaliate, params: {hits: 1, condition: cursed, turns: 3, exchanges: 1}, grows: {}}
+- {id: long_written_ring, affinity: binding, name: Cursed Circle, kind: retaliate, params: {hits: 1, exchanges: 3}, grows: {}}
+- {id: long_maze_of_doors, affinity: space, name: Maze of Doors, kind: deflect, params: {blows: 99, hits: 1, exchanges: 1}, grows: {}}
+- {id: long_bloodbind, affinity: blood, name: Bloodbind, kind: regrow, params: {percent: 1, exchanges: 2, per: bleeding}, grows: {}}
 - {id: own_circling_pack, affinity: beast, name: Circling Pack, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
 - {id: own_x_skinchanger_howl, affinity: beast, name: Howl, kind: condition, params: {condition: shaken, exchanges: 1}, grows: {}}
 - {id: own_x_skinchanger_peck_the_eyes, affinity: beast, name: Peck the Eyes, kind: condition, params: {condition: blinded, exchanges: 1}, grows: {}}

@@ -202,6 +202,8 @@ class Condition(_Strict):
     verb: str = ""  # What a `lose_hit` foe does as it costs a hit: "burns" (MP.S2).
     then: str | None = None  # The condition it leaves on the foe as it runs out (`away`; MP2.S9).
     then_exchanges: int = Field(default=0, ge=0)
+    wakes_to: str | None = None  # What a hit turns it into, for the turns it had left (MF5.S2, D-210).
+    strays_into: int = Field(default=0, ge=0)  # The hits a blow that strays costs another foe (MF5.S2).
 
     @model_validator(mode="after")
     def _a_lost_hit_has_a_verb(self) -> Condition:
@@ -257,6 +259,8 @@ EffectKind = Literal[
     "worst",
     "throw",
     "own",
+    "narrow",
+    "deflect",
 ]
 EFFECT_WHEN = (
     "target_has",
@@ -524,7 +528,10 @@ class LongPart(_Strict):
     turns: int = Field(default=1, ge=1)
     ground: str | None = None  # The ground it lays.
     blown: int = Field(default=0, ge=0)  # Turns every foe is far off, this one counted.
-    effect: str | None = None  # A signature it puts on the character.
+    effects: tuple[str, ...] = ()  # The signatures it puts on the character.
+    pierces: bool = False  # Its hits go through a guard. Only as it lands.
+    routs: bool = False  # The weakest foe that is no elite runs for good. Only as it lands.
+    rusher: str | None = None  # On the foe that rushes, for this turn. Only while casting.
     eases: int = Field(default=0, ge=0, le=100)  # The percent it stops of every blow. Only while casting.
     aside: int = Field(default=0, ge=0)  # Blows it turns aside. Only while casting.
 
