@@ -8,7 +8,7 @@ Depth: Standard, done in one session with no subagents. The owner gave no depth,
 
 ## Answer
 
-Phone version: https://claude.ai/artifact/AUM6jd4GJvHEtuZWefZc5g
+The phone version held the same drafts; they are all under "Play types" below.
 
 - 114 draft play types, 6 for each of the 19 named affinities, no two affinities with the same set. 46 can be built from the 24 effect kinds that exist; 68 need one of 11 new rules.
 - More entries alone will not make affinities play differently. All 208 Rare affinity skills carry one of the same 7 Rare-only kinds (D-128), and each kind appears in 12 to 18 affinities.
