@@ -43,7 +43,7 @@ def choice(sim: Simulation, how: str, skill: str) -> str:
 
 
 def test_every_rule_of_the_slice_has_its_words() -> None:
-    assert set(WRITTEN) == set(adapted_s3.RULES) <= set(skill_cards.by_slice())
+    assert set(WRITTEN) == set(adapted_s3.RULES) <= set(skill_cards.whole_cards())
 
 
 def test_the_words_read_their_numbers_from_the_rule() -> None:
@@ -234,3 +234,4 @@ def test_the_fight_choice_of_a_whole_card_is_the_card_itself() -> None:
         assert made is not None
         text = choice(sim, "flee" if skill in ("unseen_by_one", "marching_song") else "attack", skill)
         assert all(cards.plain(line).replace("\u00a0", " ") in text for line in made["does"])
+        assert "- In a fight." not in text  # Nothing a choice in a fight has to say.

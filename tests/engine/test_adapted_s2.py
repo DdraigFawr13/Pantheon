@@ -14,6 +14,7 @@ from pantheon.engine.companion import full_hits
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli import skill_cards
 from pantheon.ui.cli.cards import as_text
+from pantheon.ui.cli.fight_cards import fight_card
 from pantheon.ui.cli.words import sheet_words, skill_words
 from pantheon.world import adapted
 from pantheon.world.loader import load_data
@@ -341,6 +342,16 @@ def test_lift_and_drop_never_locks_a_foe(force: Any) -> None:
     assert struck(done) == 1 and blows(sim) == [whole // 2]
 
 
+def test_only_the_foe_it_lifted_falls_hard(force: Any) -> None:
+    """Tornado (MF7.S6) lifts foes too; they land without this skill's hit."""
+    sim = tough("lift_and_drop", "tornado", foes=(TOUGH, TOUGH))
+    force(HIT)
+    done = attack(sim, "tornado")["events"]
+    sim.state.cooldowns.clear()
+    done += move(armed(sim), move="flee")["events"]
+    assert not of(done, "foe_hit")
+
+
 def test_a_foe_that_dies_in_the_fall_wins_the_fight(force: Any) -> None:
     sim = facing("lift_and_drop", hits=1)
     force(HIT)
@@ -531,3 +542,12 @@ def test_each_has_a_card(skill: str) -> None:
 def test_a_class_character_reads_the_old_snowball_card() -> None:
     made = skill_cards.skill_card(character("y_snowball", rules=CANON).state, DATA, "y_snowball")
     assert made is not None and "Chilled" in as_text(made)
+
+
+def test_a_fight_choice_never_says_a_stopped_foe_still_attacks() -> None:
+    for skill, words in (("step_into_stone", ""), ("y_snowball", "The other foes still attack you.")):
+        sim = armed(facing(skill, foes=TWO))
+        target = {"target": "f1"} if skill == "y_snowball" else {}
+        card = fight_card(sim.state, sim.rules, {"move": "flee", "skill": skill, **target})
+        assert card is not None and words in as_text(card) and "Brute" not in as_text(card)
+        assert skill == "y_snowball" or "still attack" not in as_text(card)
