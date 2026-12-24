@@ -339,7 +339,10 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     a `take` part, then a `shield` part. Before all of them, a `hold` that takes their harm (MP2.S10) lets no
     blow through to them. A blow that lands on the character whole is not in the list; a share
     of one is read from the events by `shared`."""
-    fight, drawn, words = sim.state.fight, [], []
+    from pantheon.engine import combat, rare_story  # Here: they import us.
+
+    state = sim.state
+    fight, drawn, words = state.fight, [], []
     ally = fight.ally if fight is not None else None
     if fight is None or ally is None:
         return [], []
@@ -349,9 +352,12 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     for foe in hitters if chance else ():
         if not ally.hits_left or sim.rng.roll("companion", 100) > chance:
             continue
-        if held or guarded or ally.take_blows:
-            percent = 100 if held or guarded else ally.take_percent
-            how = "hold" if held else "trait" if guarded else "take"
+        kin = ally.hits_left <= 1 and rare_story.takes_for_kin(
+            state, ally.npc, combat.blow_percent(state, sim.rules.data, foe)
+        )
+        if held or guarded or ally.take_blows or kin:
+            percent = 100 if held or guarded else ally.take_percent if ally.take_blows else 50
+            how = "hold" if held else "trait" if guarded else "take" if ally.take_blows else "kin"
             sim.emit(
                 "companion_spared",
                 {"name": ally.name, "foe": foe.id, "by": foe.name, "how": how, "percent": percent},
@@ -542,6 +548,13 @@ def part(sim: Simulation) -> str:
         raise Rejected(f"{person.name} is bonded to the character; tell it to wait instead")
     _part(sim, person, "choice")
     return f"[I part ways with {person.name}. Narrate the parting.]"
+
+
+def leave(sim: Simulation, reason: str) -> None:
+    """Whoever is with the character leaves their side for a reason the engine gives (D-208)."""
+    side = beside(sim.state)
+    assert side is not None
+    _part(sim, side, reason)
 
 
 def settle(sim: Simulation, story: bool = True) -> None:

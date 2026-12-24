@@ -298,6 +298,8 @@ At 0 HP a character is **Downed**. Each hostile exchange while Downed adds a **L
 
 With `permadeath = true`, death ends the timeline; the player may fork from an earlier turn.
 
+The dead do not come back, with one exception: the Legendary skill One More Day gives someone dead one more day, until the next dawn, once ever for each person.
+
 ## Age
 
 Age is recorded on the sheet (starting 16 to 30) and matters in story only. No rule spends it.

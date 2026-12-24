@@ -26,6 +26,7 @@ from pantheon.engine import (
     rare,
     rare_field,
     rare_foes,
+    rare_story,
     settle,
     talent_moves,
     talents,
@@ -275,7 +276,7 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:
 def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
     """HP lost to blows, or to held harm as it comes off: what saves from a Down is tried first."""
     state = sim.state
-    amount = min(amount, state.hp)
+    amount = min(rare_story.share_harm(sim, amount), state.hp)  # Blood Kin takes half first (D-208).
     if amount and amount >= state.hp and talents.stands_left(state, sim.rules.data):
         # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
         sim.emit("last_stand", {"talent": state.talent, "name": talents.label(state, sim.rules.data)})
@@ -470,6 +471,7 @@ def _end_exchange(
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
         rare_foes.fight_over(sim, fight, result)
+        rare_story.fight_ending(sim)
         settle_levels(sim)  # Levels earned in the fight come once it is over (D-080).
     return regrown
 
@@ -1414,6 +1416,23 @@ def _die(sim: Simulation) -> None:
         vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
         grudges.fight_over(sim, fight, "reckoning")
+        rare_story.fight_ending(sim)
+
+
+def leave_fight(sim: Simulation, reason: str) -> None:
+    """The fight stops where it is: what has fallen is paid for, nothing is lost, and nobody comes away with
+    a grudge over it (False Death and a god's shelter, D-208)."""
+    pay_kills(sim)
+    jobs.fallen(sim)
+    bestiary.learn_fallen(sim)
+    rare_field.fight_over(sim)
+    effects.pay_debts(sim)
+    own_talents.fight_ending(sim)
+    legend_people.fight_ending(sim)
+    vows.fight_ending(sim, "story")
+    sim.emit("fight_ended", {"result": "story", "reason": reason})
+    rare_story.fight_ending(sim)
+    settle_levels(sim)
 
 
 def downed_exchange(sim: Simulation) -> dict[str, Any]:

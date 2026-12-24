@@ -32,7 +32,7 @@ skills:
     limit: "one thing at a time"
     where: outside
     takes: free
-    live: false
+    live: true
   - id: sweep_away
     name: Sweep Away
     rarity: epic
@@ -64,7 +64,7 @@ skills:
     every_days: 7
     where: outside
     takes: free
-    live: false
+    live: true
   - id: split_the_field
     name: Split the Field
     rarity: epic
@@ -129,7 +129,7 @@ skills:
     every_days: 1
     where: outside
     takes: free
-    live: false
+    live: true
   - id: move_a_wound
     name: Move a Wound
     rarity: epic
@@ -139,7 +139,7 @@ skills:
     every_days: 1
     where: outside
     takes: free
-    live: false
+    live: true
   - id: false_death
     name: False Death
     rarity: epic
@@ -149,7 +149,7 @@ skills:
     every_days: 7
     where: both
     takes: free
-    live: false
+    live: true
   - id: take_a_memory
     name: Take a Memory
     rarity: epic
@@ -159,7 +159,7 @@ skills:
     every_days: 7
     where: outside
     takes: free
-    live: false
+    live: true
   - id: lead_the_dance
     name: Lead the Dance
     rarity: epic
@@ -199,7 +199,7 @@ skills:
     limit: "one person at a time"
     where: outside
     takes: free
-    live: false
+    live: true
   - id: borrow_a_body
     name: Borrow a Body
     rarity: epic
@@ -230,7 +230,7 @@ skills:
     limit: "once ever for each person"
     where: outside
     takes: free
-    live: false
+    live: true
   - id: small_wish
     name: Small Wish
     rarity: legendary
@@ -272,7 +272,7 @@ skills:
     every_days: 7
     where: outside
     takes: free
-    live: false
+    live: true
   - id: choose_the_weather
     name: Choose the Weather
     rarity: legendary
@@ -292,7 +292,7 @@ skills:
     limit: "one at a time"
     where: both
     takes: free
-    live: false
+    live: true
   - id: wake_the_giant
     name: Wake the Giant
     rarity: legendary
@@ -313,7 +313,7 @@ skills:
     every_days: 30
     where: both
     takes: free
-    live: false
+    live: true
   - id: longest_night
     name: Longest Night
     rarity: legendary

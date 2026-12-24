@@ -37,6 +37,7 @@ from pantheon.engine import (
     professions,
     rare_field,
     rare_foes,
+    rare_story,
     rare_use,
     rifts,
     rival,
@@ -364,6 +365,14 @@ class OfferBeast(_Args):
     way: Literal["fang", "hide"] = Field(
         description="How it fights: fang strikes, hide takes blows meant for the character."
     )
+
+
+class ComeToLight(_Args):
+    """Something a rare skill hid has just come out in the story: a known person sees alive a character they
+    thought dead, or learns that a memory was taken from them. The engine settles what follows."""
+
+    what: Literal["false_death", "memory"]
+    npc: str = Field(description="Who saw or learned it, as in the known people.")
 
 
 class MakeDeal(_Args):
@@ -1295,7 +1304,9 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         sim.studies[result["check_id"]] = (args.study, args.challenge_tier)  # A reroll settles it again.
         result["summary"] = bestiary.study(sim, args.study, args.challenge_tier, Outcome(result["outcome"]))
     if args.asks is not None:
-        sim.asked[result["check_id"]] = trust.known(sim.state, args.asks).id
+        asked = trust.known(sim.state, args.asks)
+        sim.asked[result["check_id"]] = asked.id
+        rare_story.seen(sim, asked)  # They have seen the character alive (False Death, D-208).
     if args.find_companion:
         sim.search_check = (result["check_id"], sim.state.day)
         result["summary"] = companion.search_words(sim, Outcome(result["outcome"]))
@@ -1434,7 +1445,8 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             percent = table.damage_percent["hazard"]
         else:
             raise Rejected("source must be a check_id from this turn or hazard:<name>")
-        amount = min(math.ceil(state.max_hp * percent / 100), state.hp)
+        whole = math.ceil(state.max_hp * percent / 100)
+        amount = min(rare_story.share_harm(sim, whole), state.hp)  # Blood Kin, from any distance (D-208).
     else:
         if state.wounds == 0 and not (args.source == "rest" and _rest_helps(state)):
             raise Rejected("the character has no wounds to heal")
@@ -1682,6 +1694,11 @@ def _resolve_petition(sim: Simulation, args: ResolvePetition) -> dict[str, Any]:
         raise Rejected("a petition cannot be closed in the turn it arrives")
     if hook.oath_request:
         return _resolve_request(sim, hook, args)
+    if hook.miracle:  # What a god asked back (D-208): refused, it is a Breach.
+        sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
+        if not args.granted:
+            rare_story.price_unpaid(sim, hook)
+        return {"hook_id": hook.id, "granted": args.granted}
     if hook.oath_hook:  # Oath hooks move no Standing and spend no Standing call (Second-pass rules).
         sim.emit("petition_resolved", {"hook_id": hook.id, "granted": args.granted, "reason": args.reason})
         if args.granted and hook.atones and hook.atones in state.breached:
@@ -1943,6 +1960,8 @@ def _remember_deed(sim: Simulation, args: RememberDeed) -> dict[str, Any]:
     trust.check_deed(person, args.kind, text)
     touched = companion.touched(sim, person, args.kind, args.touches)
     _count(sim, "remember_deed", trust.MAX_DEEDS_PER_TURN, "at most 3 deeds a turn")
+    if args.how != "told":  # They have seen the character alive (False Death, D-208).
+        rare_story.seen(sim, person)
     return {"npc": person.name, "disposition": trust.remember(sim, person, args.kind, text, *touched)}
 
 
@@ -2228,20 +2247,24 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
 
 
 def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict[str, Any]:
+    return lift_injury(sim, args.injury, args.reason, extra)
+
+
+def lift_injury(sim: Simulation, index: int, reason: str, extra: dict[str, Any]) -> dict[str, Any]:
     """Lift the Injury: a stat gets its points back; a skill its rank, never past the skill's cap (D-115)."""
-    state, injury = sim.state, sim.state.injuries[args.injury]
+    state, injury = sim.state, sim.state.injuries[index]
     amount = injury.amount
     if injury.skill:
         used = skill_data(state, sim.rules.data, injury.skill)
         cap = rank_cap(state, sim.rules.data, used)
         amount = max(0, min(amount, cap - state.skills.get(injury.skill, 0)))
     payload = {
-        "index": args.injury,
+        "index": index,
         "stat": injury.stat,
         **({"injured_skill": injury.skill} if injury.skill else {}),
         "amount": amount,
         **extra,
-        "reason": args.reason,
+        "reason": reason,
     }
     sim.emit("injury_cured", payload)
     return {"stat": injury.stat, "skill": injury.skill, "restored": amount}
@@ -2508,6 +2531,7 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
 def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
     if args.grudge is not None:
+        rare_story.check_fight(sim, [])
         back = grudges.rematch(sim, args.grudge, len(args.foes))
         return start_fight(
             sim,
@@ -2537,6 +2561,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
+    rare_story.check_fight(sim, [f.name for f in args.foes])
     companion.protect(sim.state, [f.name for f in args.foes if f.person])
     written.protect(sim.state, data, [f.name for f in args.foes if f.person])
     return start_fight(
@@ -2571,6 +2596,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
     grudges.fight_over(sim, fight, result)
+    rare_story.fight_ending(sim)
     settle_levels(sim)
     return {"fight_over": True, **({"summary": " ".join(paid)} if paid else {})}
 
@@ -2995,6 +3021,8 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
     opened = len(sim.events)
     done = rare_use.use(sim, used)
     after = done.pop("after", None)
+    if sim.state.fight is None:  # It ended the fight by itself (False Death), so no move is left to make.
+        return {"rare": row.id, **done}
     if whole or not sim.state.fight.standing:  # With no foe left, the move it rode is not needed.
         if whole and args.order is not None:
             companion.order(sim, args.order)
@@ -3714,6 +3742,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_companion": (OfferCompanion, _offer_companion),
     "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
+    "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (
         AskTruth,
