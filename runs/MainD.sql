@@ -39,6 +39,9 @@ INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',32,1,'rival_introd
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',33,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Gravewalker", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',34,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "surface_thoughts"}');
 INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "hold_the_hour"}');
+INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',36,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "y_dust_devil"}');
+INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',37,1,'npc_introduced','{"disposition": "friendly", "id": "hrodna_vell", "name": "Hrodna Vell", "region": "ford_reaches", "role": "Ironmarch caravan-master", "tier": 2, "turn": 1}');
+INSERT INTO "event" VALUES('0f67b23f100945189eb17ad15ad3bdcc',38,1,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": null, "label": "Climb toward Vell''s lantern before the roof goes", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "staying under a cracking ceiling", "label": "Check the ledger for who went down with the crew", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Answer Sorrel''s boast", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Vell what the second ledger behind his eyes is", "leads_to": null, "tag": null, "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -78,5 +81,20 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
+INSERT INTO "turn" VALUES('0f67b23f100945189eb17ad15ad3bdcc',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','Ddraig was counting crates when the Sunken Stair gave way. He sat on an upturned barrel at the rift''s lip with his ledger-book open on his knee, marking each load the porters carried down. Eleven, twelve. Then the steps below him folded like wet paper.
+
+He felt it before he heard it. Born within sight of a rift, he had always felt the Stair''s pull as a faint tug behind the ribs. Now the tug became a yank. The barrel tipped, and he went over the edge with the stones.
+
+He fell through dust and noise, struck a landing, rolled, and kept falling until the dark stopped him on a heap of broken stone. His ledger-book was still clutched to his chest. His ink pot was gone.
+
+When he opened his eyes, there was a second ledger. It hung behind his sight, ruled in neat columns, written in his own careful clerk''s hand. Ddraig, it said. Level 1. Mind, Wind, Frost. He had not written a word of it.
+
+"You there! Clerk!" Lantern light swung down the shaft. A broad woman in an Ironmarch caravan coat was picking her way down the rubble, hammer on her belt. "Hrodna Vell. I bought the oil your crew dropped. Can you stand?"
+
+Below them, someone coughed and swore. Sorrel Calloway climbed out of a gap in the slabs, grey with dust and grinning. "Still alive, scribbler? Write that I got up first."
+
+Vell looked at the cracked ceiling. "This lot won''t hold. Up, both of you, and somebody tells the Tallyhouse who is still under it."
+
+Ddraig could climb toward Vell''s lantern now, or check his own count of who went down, or answer Sorrel. Stone ticked overhead.',0,5288,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
