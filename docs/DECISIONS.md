@@ -1757,3 +1757,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Kept in mind:** the owner's "more than 3 ... gets too convoluted" (D-217) stands for every other start. A fated player who wants only two picks the twin rite.
 - **At Tier 1 a character with four has no room for another** to wake until Tier 3 (`affinity.room_at`), as D-194's four-affinity starts had.
 - **How it is built:** `fated.innate`, `fated.weaker` and `fated.rare_one_in` in `affinity_rules.yaml`, `affinity._extras` and `_strengthen`; `fated.strong_one_in` and `fated.extra` are gone. Both creation forms tell the fated odds for each rite.
+
+## D-222 Growth a player can feel: damage, HP and gear
+
+- **Status:** Proposed (2026-12-24, the owner's ask: "One thing that alarms me is not feeling stronger throughout that time"). Waits on round `questions-growth-1`; nothing is built.
+- **Decision (proposed):** monsters get HP and attacks do damage that grows with stat, weapon and level; foe attacks stop growing with the character's own HP; a real gear upgrade about every three levels, with gear for Tier 2. It would replace hits, which D-080 (19) left for later.
+- **Why:** ten levels moved the measured chance to win the same fight from 55.8 to 65.5 %. Findings, measurements, cost and slices: `docs/specs/growth.md`.
