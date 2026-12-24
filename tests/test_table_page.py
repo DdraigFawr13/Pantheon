@@ -433,7 +433,7 @@ def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
     boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox"]
     assert [b for b in boxes if f'"{b}"' not in clear] == []
     watch = _page_function(html, "watchScreen")  # Before the new run's screen is asked for.
-    assert watch.index("clearCharacter(); clearCreate();") < watch.index("onSnapshot(")
+    assert watch.index("clearCharacter(); clearCreate();") < watch.index("listenScreen(path);")
     setup = html[html.index("if (!s.created) {") : html.index("renderCreate(s.setup")]
     assert "clearCharacter();" in setup and 'showTab("story");' in setup
 
@@ -465,8 +465,9 @@ def test_d192_a_run_is_deleted_after_one_question_and_never_the_one_being_played
 def test_d192_the_new_list_ends_the_wait_even_after_a_reload() -> None:
     """No turn passes, so the screen's version never moves: without this the page would stay locked."""
     html = TABLE_PAGE.read_text(encoding="utf-8")
-    listener = html.index('db.doc("game/runs").onSnapshot(')
-    assert "moveDone();" in html[listener : html.index("renderRuns();", listener)]
+    assert "showRuns(snap);" in _page_function(html, "listenRuns")
+    listener = _page_function(html, "showRuns")
+    assert "moveDone();" in listener[: listener.index("renderRuns();")]
     done = html[html.index("function moveDone()") : html.index("function goneNames()")]
     assert "sentAt = null;" in done and "sessionStorage.removeItem(SENT_KEY)" in done
     restore = html[html.index("function restoreSent(s)") : html.index("function render() {")]
@@ -520,8 +521,7 @@ def test_d209_a_tapped_run_shows_at_once_and_its_moves_wait_for_the_narrator() -
     assert opened.index("watchScreen(`game/${name}`);\n    window") < opened.index("askFor(name, note)")
     assert "return away !== null || sentAt !== null" in _page_function(html, "busy")
     assert "if (!comments || busy()) return;" in html[html.index("async function send(") :][:200]
-    start = html.index('db.doc("game/runs").onSnapshot(')
-    listener = html[start : html.index("  // One subscription at a time")]
+    listener = _page_function(html, "showRuns")
     assert "runIndex.current === away" in listener  # Only the run list unlocks it.
 
 
@@ -542,3 +542,13 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
     assert "keepUnsent({" in failed and "setTimeout" not in failed  # No timer takes the reason away.
     assert "send(u.message, again, u.label, u.text)" in _page_function(html, "renderUnsent")
     assert "sessionStorage.getItem(UNSENT_KEY)" in html
+
+
+def test_d212_refresh_draws_only_what_changed_and_never_reloads_the_page() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    refresh = html[html.index("async function refresh()") : html.index('$("freshBtn").addEventListener')]
+    assert 'id="freshBtn"' in html and '$("freshBtn").addEventListener("click", refresh);' in html
+    assert refresh.count("!== JSON.stringify(") == 2  # The same list or screen is not drawn again.
+    assert "keepUnsent" not in refresh and "watchScreen(" not in refresh  # Those would clear the page.
+    assert "location.reload" not in html
+    assert "metadata.fromCache" in refresh and "checkLink()" in refresh
