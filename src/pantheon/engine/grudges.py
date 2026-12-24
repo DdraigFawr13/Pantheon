@@ -210,6 +210,7 @@ def _talked_round(sim: Simulation, grudge: Grudge) -> None:
     _end(sim, grudge, "peace", **({"settled_person": True} if grudge.person else {}))
     if not again:
         pay_settled(sim, grudge.name, grudge.threat, grudge.tier)
+    legend_people.talked_round(sim, grudge.name)
     if grudge.creature is not None:
         bestiary.learn_settled(sim, grudge.creature)
 

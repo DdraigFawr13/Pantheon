@@ -242,6 +242,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         and h.companion_step is None
         and not h.past
         and not h.written
+        and not legend_people.their_side(h)  # It comes by itself (D-207).
         and h.shown
     ]
 

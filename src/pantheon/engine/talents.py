@@ -489,6 +489,33 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "own_carry":
             rule_ = "One step of what you still hold when a fight ends carries into the next."
             return rule_ + _plus(p, "on attacks")
+        case "deal":
+            often = "Once a week" if p["days"] == 7 else f"Once every {p['days']} days"
+            return (
+                f"{often}, make a deal nobody can break. The other person does exactly what was said, no "
+                "more. If you break your side, it counts as a betrayal and this Talent is silent for "
+                f"{p['silent']} days."
+            )
+        case "truth":
+            n = int(p["uses"])
+            times = "Once a day" if n == 1 else f"{n} times a day"
+            return (
+                f"{times}, ask someone a question. They answer truthfully or say they will not, but cannot "
+                "lie. Then they may ask you one, on the same terms."
+            )
+        case "befriend":
+            n, share = int(p["blows"]), int(p["percent"])
+            part = "half" if share == 50 else f"{share} %"
+            count = {1: "blow", 2: "two blows"}.get(n, f"{n} blows")
+            return (
+                "A foe you talk down, calm or scare off and let live stands with you in your next fight. It "
+                f"takes {part} of each of the first {count} that hurt you, then goes its way."
+            )
+        case "beast_bond":
+            return (
+                "A beast bonds with you from the start, whatever your affinities. It guards you. It takes "
+                "the companion's place."
+            )
     return ""
 
 

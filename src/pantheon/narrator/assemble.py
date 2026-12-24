@@ -438,7 +438,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
         )
     lines += weeks.lines(state, world.data, turn)
-    open_hooks = [h for h in state.hooks if not (h.resolved or h.past or h.written)]  # Those have lines.
+    open_hooks = [h for h in state.hooks if not (h.resolved or h.past or h.written or h.deal)]  # Those have lines.
     shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
@@ -479,6 +479,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += companion.lines(state, world.data)
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
+    lines += legend_people.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
     lines += vows.lines(state, world.data)

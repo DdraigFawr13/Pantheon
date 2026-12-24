@@ -156,7 +156,7 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
     """Every Talent an offer may hold for this character now, in id order. A Talent its class trait
     duplicates (`excludes_trait`), the one already held and one no longer `offered` are left out."""
     assert data.talents is not None
-    from pantheon.engine import own_talents  # It reads the paths' rules, which read the Talents.
+    from pantheon.engine import legend_people, own_talents  # They read rules that read the Talents.
 
     base, skills = base_class(state, data), in_reach(state, data)
     return [
@@ -168,6 +168,7 @@ def eligible(state: GameState, data: GameData) -> list[Talent]:
         and fits(state, data, t)
         and (skills is None or works(data, t, skills))
         and own_talents.fits(state, data, t, skills or [])
+        and legend_people.fits(state, data, t)
         and not (
             t.kind == "choose_find" and state.profession and not data.crafts.gathering_of(state.profession)
         )
