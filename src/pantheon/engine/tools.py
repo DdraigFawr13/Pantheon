@@ -21,6 +21,7 @@ from pantheon.engine import (
     beasts,
     bestiary,
     companion,
+    deeds,
     effects,
     grudges,
     home,
@@ -36,6 +37,7 @@ from pantheon.engine import (
     past,
     professions,
     rare_field,
+    rare_finds,
     rare_foes,
     rare_story,
     rare_use,
@@ -565,7 +567,7 @@ class ResolveHook(_Args):
     kept: bool | None = Field(
         default=None,
         description="Required for a promise (whether the character kept it) and for a step of a companion's "
-        "own story (whether it ended well); left out for any other hook.",
+        "own story or of a hunt (whether it ended well); left out for any other hook.",
     )
     branch: Literal["a", "b"] | None = Field(
         default=None,
@@ -2504,6 +2506,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         own_story.check_step(sim, hook, args.kept, args.branch)
     elif args.branch is not None:
         raise Rejected(f"hook {hook.id} has no branch; leave it out")
+    if hook.hunt:
+        rare_finds.check_step(sim, hook, args.kept)
     if args.home_harmed:
         home.check_harm(sim, hook)
     sim.emit("hook_closed", {"hook_id": hook.id, "reason": args.reason.strip()})
@@ -2511,6 +2515,8 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         trust.close_promise(sim, hook.id, kept=bool(args.kept))
     if hook.companion_step:
         own_story.close_step(sim, hook, bool(args.kept), args.branch)
+    if hook.hunt:
+        rare_finds.close_step(sim, hook, bool(args.kept))
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 
@@ -3118,6 +3124,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     legend_fights.note_used(sim, args)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
+    deeds.note_cast(sim, plain if act == "release" else used, outcome in magic.CLEAN)
     resolved = resolve_exchange(
         sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
     )

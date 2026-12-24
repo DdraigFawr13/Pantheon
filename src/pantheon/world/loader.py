@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
 from pantheon.world.companions import StoryError, load_companions, people_problems
 from pantheon.world.feats import FeatError, load_feats
+from pantheon.world.hunts import HuntError, load_hunts
 from pantheon.world.jobs import JobError, foe_problems, load_jobs
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.schemas import (
@@ -180,6 +181,12 @@ def load_world(root: Path) -> World:
         world.data = world.data.model_copy(update={"companion_stories": stories, "written_people": people})
         if problems := people_problems(world.data):
             raise CanonError(f"{root / 'companions'}: " + "; ".join(problems))
+    if world.data is not None and (root / "hunts").is_dir():  # MF4.S5: kept from the owner (D-208).
+        try:
+            deeds, hunts = load_hunts(root / "hunts", world.data)
+        except HuntError as exc:
+            raise CanonError(str(exc)) from exc
+        world.data = world.data.model_copy(update={"rare_deeds": deeds, "rare_hunts": hunts})
     return world
 
 

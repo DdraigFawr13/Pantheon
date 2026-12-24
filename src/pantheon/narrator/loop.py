@@ -22,6 +22,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     past,
+    rare_finds,
     rare_story,
     talents,
     titles,
@@ -703,6 +704,7 @@ def take_turn(
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     past.settle(sim)  # Word of a past character (MF.S11).
+    rare_finds.settle(sim)  # A deed or a hunt that earns a rarer ability (MF4.S5, D-208).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

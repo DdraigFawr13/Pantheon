@@ -1564,6 +1564,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - The people named as hearing Everyone Believes count it as harm at dawn, and a thread opens in the place.
   - A foe out of its bottle always comes away with a grudge, even past the usual two. The rival is never bottled.
   - A miracle's price is a petition with the time a god's request has; refused or left undone it is a Breach. One price is open at a time.
+- **S5 as built** (MF4.S5, 2026-12-24, RULES_VERSION 2026.12.124; `engine/rare_finds.py`, `world/hunts/`): 19 deeds, one for each Epic, and 11 hunts, one for each Legendary. Their content is kept from the owner; only the counts are shown. A reviewer agent checked it twice and the findings were fixed.
+  - **Balance rule:** an ability is judged at its real limit, at one fight a day. All 30 are listed in `docs/playtests/rare-all-2026-12-24.md` (800 seeds; nine cannot be measured in a fight). None is over +11.8 points at its real limit, so nothing was tuned. Sweep Away and Kneel against one elite with two minions wait for the owner's play.
+  - **Deeds** (Assumed): a deed counts once, and only for a character who can learn its Epic. It brings a choice of the Epic it earned and up to two others. The choice waits while an earlier one is open. An Epic turned down after its deed can come back only by chance.
+  - **Hunts** (Assumed): a Legendary now comes only from its hunt; the small chance from rifts and elites is gone. Epics keep theirs: 15 % for a beaten elite, 50 % for a closed rift, 25 % for a small one. One hunt runs at a time, for a Legendary the character can learn. The first starts at turn 10 or later. Each hunt has three parts, at least 8 turns apart. The next hunt starts at least 60 turns after the last one ended. A part that fails comes back.
+  - **Proof:** the engine accepts the end of a part only after a passed check that turn, hard or worse, or an elite beaten since the part began, by force or by talk.
+  - Call a Miracle's hunt needs a kept Oath. A Legendary turned down can be hunted again after the others.
 
 ## D-209 Switching runs shows the other run at once, and a move that did not send is kept
 

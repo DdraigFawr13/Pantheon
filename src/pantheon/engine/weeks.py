@@ -245,8 +245,8 @@ def _check_person(state: GameState, data: GameData, target: str, days: int, fund
 
 
 def _open_threads(state: GameState) -> list[Hook]:
-    """Story threads a week may follow. A god's, a bounty, a job, a grudge and a companion's own story are
-    not among them, nor one already led, nor one the character knows nothing of (D-183)."""
+    """Story threads a week may follow. A god's, a bounty, a job, a grudge, a companion's own story and a
+    hunt are not among them, nor one already led, nor one the character knows nothing of (D-183)."""
     return [
         h
         for h in state.hooks
@@ -255,6 +255,7 @@ def _open_threads(state: GameState) -> list[Hook]:
         and h.companion_step is None
         and not h.past
         and not h.written
+        and not h.hunt
         and not legend_people.their_side(h)  # It comes by itself (D-207).
         and h.shown
     ]
