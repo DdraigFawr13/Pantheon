@@ -60,6 +60,8 @@ INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',33,1,'rival_introd
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',34,1,'npc_introduced','{"disposition": "neutral", "id": "sorrel_calloway", "name": "Sorrel Calloway", "region": "ford_reaches", "role": "rival, Wildblood", "tier": 1, "turn": 1}');
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',35,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "recall_the_tide"}');
 INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',36,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "gather_bones"}');
+INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',37,1,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "fill_to_the_brim"}');
+INSERT INTO "event" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',38,1,'actions_suggested','{"actions": [{"breaks": null, "check": {"approach": "other", "asks": null, "category": null, "challenge_tier": 1, "difficulty": "routine", "find_companion": false, "follows": null, "grudge": null, "job": null, "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "a fall back into the rubble", "stat": "agility", "study": null, "trial_hook": null, "uses": null, "vow": null, "wilds": false}, "cost": "Falling stone could knock him back down", "label": "Climb for Pell''s rope before the floor drops", "leads_to": null, "tag": "agility", "violent": false}, {"breaks": null, "check": {"approach": "other", "asks": null, "category": null, "challenge_tier": 1, "difficulty": "hard", "find_companion": false, "follows": null, "grudge": null, "job": null, "overcome": null, "search": false, "skill": null, "speciality": null, "stakes": "the next fall catches them both", "stat": "vigor", "study": null, "trial_hook": null, "uses": null, "vow": null, "wilds": false}, "cost": "Both caught if the next fall comes", "label": "Haul Sorrel out of the rubble first", "leads_to": null, "tag": "vigor", "violent": false}, {"breaks": null, "check": null, "cost": "Costs mana and precious time", "label": "Use Pulse Sense to feel for anyone still alive", "leads_to": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Shout up to Pell about the rest of the crew", "leads_to": null, "tag": null, "violent": false}]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -112,5 +114,22 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
+INSERT INTO "turn" VALUES('5b1d5b40fbf04e22b46b24073ed23f80',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','The Awakening
+
+Garin was sitting on a crate at the mouth of the Sunken Stair, writing down what the crew carried up, when the mill floor gave way.
+
+It went all at once. The boards tipped, the lamps went out, and the ledger-book flew from his hands. He fell with the stones and the shouting into black water far below, went under, and came up choking against a slab of the old mill wall.
+
+The water did not let him drown. It pressed him up and held him there, cold and steady, as if it had been waiting for him.
+
+When the dust thinned, a page opened behind his eyes. The lines were in his own small clerk''s hand, but he had no memory of writing them. Level 1. Under it, Tide, Life and Death, and below them names he somehow understood: Recall the Tide, Gather Bones, Fill to the Brim.
+
+"Clerk! You breathing?" Light swung above him. Registrar Edric Pell lay flat at the broken edge with a lantern and a coiled rope. "The rest of this floor is going to drop. Get to the rope."
+
+A few strides off, Sorrel Calloway was dragging himself out of the rubble with a gash down one arm. "Second one out is buying the ale," he called, and laughed until he coughed.
+
+The stones above them ground and settled. Grit rained into the water.
+
+Garin could climb for the rope now, with the walls shifting. He could help Sorrel out first, and risk them both being caught by the next fall. Or he could take a breath and feel for anyone still alive down here. Pell''s rope swung once in the dark, then went still.',0,5456,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
