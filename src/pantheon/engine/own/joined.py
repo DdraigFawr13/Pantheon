@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterator
 
 from pantheon.engine import own_paths
 from pantheon.engine.checks import Outcome
-from pantheon.engine.effects import Active, Spend
+from pantheon.engine.effects import Active, Spend, helped_at
 from pantheon.engine.magic import HELD
 from pantheon.engine.own.binding import tighten
 from pantheon.engine.own.frost import is_cold
@@ -199,9 +199,9 @@ class GhostPack(Joined):
         left = fight_of(sim.state).own.get(PACK, 0)
         if not left:
             return
-        foes = fight_of(sim.state).reachable
-        if left <= row.params["exchanges"] and foes:
-            lose(sim, foes[-1], row.params["hits"], "your ghost pack")
+        foe = helped_at(fight_of(sim.state), last=True)
+        if left <= row.params["exchanges"] and foe is not None:
+            lose(sim, foe, row.params["hits"], "your ghost pack")
         note(sim, PACK, left - 1 or None)
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:

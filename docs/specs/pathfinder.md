@@ -116,6 +116,8 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `lets_strike: 1` in the effect's `params` | An attack that never stops its target's blow this turn, whatever the roll. |
 | `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
 | `bars` | Why a move can't be made this turn, with any skill or none (S6). |
+| `brought_down` | An attack with the skill, clean or not, took a foe's last hit (S4). |
+| `keeps_off` | A hazard outside fights that never hurts the holder (S4). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
 | `remember(sim, row, tag, ...)` | Keep something between fights, in `state.skill_notes[<skill>]`. In a fight use `note`. |
 
@@ -215,18 +217,18 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Heavy Cut | Vigor | Common strike | 10 fewer chances in 100 to succeed, and 1 more hit if you do. |  | Power Attack | changes the skill of this name |
 | Cleave | Vigor | Common strike | 1 hit. If the foe falls, the next foe takes 1 hit too. |  | Cleave | changes the skill of this name |
 | Aimed Shot | Agility | Common strike | 1 hit. If you did not attack last turn, 1 more. |  | Deadly Aim | changes the skill of this name |
-| Shield Bash | Vigor | Common strike | 1 hit, and that foe's attack this turn does half damage, whatever your roll. |  | Improved Shield Bash | changes the skill of this name |
+| Shield Bash | Vigor | Common strike | 1 hit, and that foe's attack this turn does a third less damage, whatever your roll. |  | Improved Shield Bash | changes the skill of this name |
 | Wild Swing | Vigor | Common strike | 1 more hit if you succeed. Attacks on you this turn do a quarter more damage, whatever your roll. |  | Reckless Abandon | changes the skill of this name |
 | Pommel Strike | Presence | Common strike | 1 hit. A foe it brings down is knocked out, not dead: you can question it, tie it up or let it go. |  | Merciful blows | changes the skill of this name |
 | Palm Strike | Agility | Common strike | 1 hit. On your best result the foe also can't attack on the next turn. |  | Stunning Fist | changes the skill of this name |
 | Opening Blow | Agility | Common strike | 1 hit. On the first turn of a fight, 1 more. |  | Quick Draw | changes the skill of this name |
 | Side by Side | Presence | Common strike | 1 hit. If your companion or a beast, body or spirit of yours stands with you, 10 more chances in 100 to succeed, and it attacks the same foe. |  | Precise Strike | changes the skill of this name |
 | Quick Knife | Agility | Common strike | 1 hit. On a foe that is blinded, on the ground, held, asleep or confused, 1 more. |  | Sneak Attack | changes the skill of this name |
-| Sidestep | Agility | Common move | Choose one foe: its attack this turn misses you. |  | Nimble Dodge | changes the skill of this name |
-| Give Ground | Intellect | Common move | Step back. A foe that attacks you this turn can't guard on the next. |  | Defensive Withdrawal | changes the skill of this name |
-| Headlong Rush | Vigor | Common move | Your attack next turn does 1 more hit. Attacks on you this turn do a quarter more damage. |  | Charge | changes the skill of this name |
-| Rolling Fall | Agility | Common move | Attacks on you this turn do half damage. Outside a fight, a fall never hurts you. |  | Cat Fall | changes the skill of this name |
-| Take the High Ground | Agility | Common move | For the rest of this turn and 2 more, your attacks have 10 more chances in 100 to succeed. | once a fight | Mobility | changes the skill of this name |
+| Sidestep | Agility | Common move | Choose one foe: its attack this turn misses you. | a wait of 2 turns | Nimble Dodge | changes the skill of this name |
+| Give Ground | Intellect | Common move | Step back: attacks on you this turn do half damage. A foe that attacks you can't guard on the next turn, and your attack on it then does 1 more hit. |  | Defensive Withdrawal | changes the skill of this name |
+| Headlong Rush | Vigor | Common move | Your attack next turn does 2 more hits. Attacks on you this turn do a quarter more damage. |  | Charge | changes the skill of this name |
+| Rolling Fall | Agility | Common move | Attacks on you this turn do a quarter of their damage. Outside a fight, a fall never hurts you. |  | Cat Fall | changes the skill of this name |
+| Take the High Ground | Agility | Common move | For the rest of the fight, your attacks have 15 more chances in 100 to succeed. | once a fight | Mobility | changes the skill of this name |
 
 ### MF7.S5 Talents
 

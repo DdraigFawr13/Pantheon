@@ -1524,6 +1524,7 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             sim.damaged_by.add(args.source)
         elif args.source.startswith("hazard:"):
             lasting.check_hazard(state, sim.rules.data, args.source)
+            own.check_hazard(state, sim.rules.data, args.source.removeprefix(lasting.HAZARD))
             percent = table.damage_percent["hazard"]
         else:
             raise Rejected("source must be a check_id from this turn or hazard:<name>")
