@@ -164,7 +164,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import past_games, phone, rolls
+from pantheon.ui.cli import glossary, past_games, phone, rolls
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_USUAL,
@@ -203,6 +203,9 @@ from pantheon.ui.cli.app import (
     trial_name,
     week_step,
 )
+from pantheon.ui.cli.cards import shown_in
+from pantheon.ui.cli.sheet_cards import profession_card, stat_card
+from pantheon.ui.cli.talent_cards import talent_card, talent_view
 from pantheon.ui.cli.words import STAT_WORDS, lessons_card, move_rule, sheet_words, skill_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, Condition, GameData
@@ -1580,6 +1583,8 @@ class Session:
                 ("Service", data.professions.service),
             )
             group("profession", "Your profession", [(p, p.capitalize(), k) for k, ps in kinds for p in ps])
+            for option in groups[-1]["options"]:
+                option["about"] = profession_card(state, data, option["id"])
         if state.free_points > 0:
             group(
                 "point",
@@ -1589,6 +1594,7 @@ class Session:
             )
             for option in groups[-1]["options"]:
                 option["blurb"] = STAT_WORDS[option["id"]]
+                option["about"] = stat_card(state, data, option["id"])
         if state.skill_offers:
             names = known_skills(state, data)
             group(
@@ -1654,8 +1660,7 @@ class Session:
                 if offered is None:
                     option["blurb"] = "Keep the Talent you have; this offer does not come again."
                     continue
-                option["blurb"] = talents.rule(offered.kind, dict(offered.params))
-                option["trait"] = talents.growth_words(offered.kind, data)
+                option["about"] = talent_card(state, data, offered)
         if state.needs_evolution:
             group(
                 "evolution",
@@ -2060,7 +2065,7 @@ class Session:
                         "filled": clock.filled if value >= clock.segments else "",
                     }
                 )
-        return {
+        shown = {
             "created": True,
             "people_name": people.name if people else state.people,
             "origin_name": origin.name if origin else state.origin,
@@ -2165,6 +2170,9 @@ class Session:
             "class": current.name if current else "",
             "profession": (state.profession or "").capitalize(),
             "profession_level": state.profession_level,
+            "profession_card": {"about": profession_card(state, data, state.profession)}
+            if state.profession
+            else None,
             "tier": state.tier,
             "level": state.level,
             "unwritten": state.unwritten,
@@ -2184,9 +2192,9 @@ class Session:
             "stamina": state.stamina,
             "trait": trait.name if trait else "",
             "attunement": (state.attunement or "").capitalize(),
-            "talent": talents.summary(state, data),
+            "talent": talent_view(state, data),
             "talent_naming": (  # An optional rename, never a gate (D-080 (11)).
-                {**(talents.summary(state, data) or {}), "optional": True} if talents.unnamed(state) else None
+                {**(talent_view(state, data) or {}), "optional": True} if talents.unnamed(state) else None
             ),
             "beast_naming": beasts.naming(state),
             "fight": self.fight_data(state),
@@ -2212,6 +2220,7 @@ class Session:
             ],
             "coin": state.coin,
             "stats": {s: state.stats[s] for s in STATS},
+            "stat_cards": {s: {"about": stat_card(state, data, s)} for s in STATS},
             "affinities": {data.affinities.label(a): r for a, r in state.affinities.items()},
             "ruleset": state.ruleset,
             "settings": {  # The values in force: the run's own, or the config's for an older save.
@@ -2255,6 +2264,8 @@ class Session:
                 for row in (known_weave_rows(state, data) if affinity.on(state) else [])
             ],
         }
+        # What each marked word on those cards means, once for all of them (D-211).
+        return {**shown, "words": glossary.meanings(state, data, shown_in(shown))}
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
         """The Omens button for each standing foe, while the gift is unspent this fight (D-059)."""
