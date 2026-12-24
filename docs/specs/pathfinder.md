@@ -103,6 +103,10 @@ A slice works in three files of its own, which S1 made or which it makes: `world
 | `blow` | One foe's blow, in percent, after everything else: a half, none, a quarter more. |
 | `no_use`, `use` | A use outside a fight with no roll: `cast` with the purpose `use`. `no_use` returns `None` when it can be done. |
 | `rested` | The end of a full rest. |
+| `not_on` | Why it can't be used on this foe, refused before anything is paid: "needs a burning foe". |
+| `on_top = True` | Its `use` also works in a fight, on top of the turn's move (`cast` with the purpose `use`, before `fight_move`). `no_use` says when not. |
+| `lasts` | What it keeps between fights, for the sheet. |
+| `blow.best` | In `hit` and `after_hit`: the roll was the best result. |
 | `strays` | A foe's attack that misses by this rule, asked before a guard, a shade or a body meets it (S6). |
 | `bars` | Why a move can't be made this turn, with any skill or none (S6). |
 | `before = "<path>"` | Run ahead of that path, when the order matters. |
@@ -173,7 +177,7 @@ Asked by the coordinator on 2026-12-24, after the rest of the wizard's spells an
 | Slow Down | Frost | Uncommon bolt | For 4 turns the foe can attack only on every second turn, starting with no attack on the next turn. An elite shakes it off after 2 turns. | wait 4 turns | Slow |  |
 | Snowball | Frost | Common bolt | No damage. The foe gets it in the face: its attack this turn misses you, whatever your roll. Thrown at someone outside a fight, it makes them laugh or makes them angry. | once for each foe in a fight | Snowball | changes the skill of this name |
 | Water Ball | Water | Uncommon bolt | A ball of water rolls through the fight for 3 turns. Each turn it picks up one foe, which can't attack that turn. It never takes the same foe twice in a row. | wait 4 turns | Aqueous Orb |  |
-| Call Lightning | Storm | Uncommon ward | A storm cloud stays for 4 turns. On each of those turns in which you do not attack, lightning does 1 hit to a foe you choose. | wait 5 turns | Call Lightning | Ratchet |
+| Call Lightning | Storm | Uncommon move | A storm cloud stays for 4 turns. The second and the fourth each end with lightning, 1 hit to a foe you choose, if you did not attack that turn. No block on the turn it is called (turned down as built). | once a fight | Call Lightning | Ratchet |
 | Lift and Drop | Wind | Uncommon bolt | The foe goes up into the air. It can't attack on the next turn. Then it falls: 1 hit, and it is on the ground. | wait 3 turns | Levitate |  |
 | Step into Stone | Stone | Uncommon move | Step into rock or earth. Nothing can reach you while you are inside, for 1 or 2 turns, and you do nothing else. When you come out, your next attack does 1 more hit. Outside a fight you can hide there for an hour. | once a fight | Meld into Stone | Mire |
 | Razor Edge | Iron | Uncommon ward | For the rest of the fight, your best result on an attack does 1 more hit. | once a fight | Keen Edge | Inscribe |

@@ -62,7 +62,7 @@ def test_s4_every_effect_on_a_skill_acts_in_its_form() -> None:
         for e in s.effects
         if (found := DATA.effect_of(e)) is not None
         and not _named(found, " ".join(t for t, _ in effects.preview(state, DATA, s)))
-        and not (s.form in ("sense", "shape") and found.kind == "story")
+        and not (s.form in ("sense", "shape") and found.kind in ("story", "own"))  # Told by its `fx` (MF7).
     ]
     assert dead == []
 

@@ -159,6 +159,8 @@ def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
     if leans is not None and affinity_on(state) and leans.id not in running(state, data):
         return f"{leans.name} is not carried, so what this does for it is left out."
     path = own_paths.path_of(data, skill)
+    if path is None and affinity_on(state) and own_paths.has_rule(data, skill):
+        return joined.rule_of(skill).lasts(state, joined.row_of(data, skill))
     if path is None or not affinity_on(state):
         return ""
     if skill.id != next((s for s in state.skills if s in path.skills), None):
@@ -240,6 +242,9 @@ def check(
     if rule.aims(skill) and target not in within:
         raise Rejected(f"{skill.name} needs a target: one of {within}")
     why = rule.refusal(state, data, path, skill) if asks else None
+    foe = next((f for f in fight_of(state).reachable if f.id == target), None)
+    if why is None and asks and foe is not None:
+        why = rule.not_on(state, data, path, foe)
     if why is not None:
         raise Rejected(why)
 
@@ -550,13 +555,16 @@ def won(sim: Simulation) -> None:
         p.won(sim, row)
 
 
-# Outside fights (MF7) ---------------------------------------------------------------------------------------
+# Uses with no roll (MF7) -----------------------------------------------------------------------------------
 
 
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
-    """Why the skill can't be used outside a fight with no roll, or None if it can."""
+    """Why the skill can't be used with no roll now, or None if it can: outside a fight, and in one if its
+    rule says so (`on_top`)."""
     if not affinity_on(state) or not own_paths.has_rule(data, skill):
         return f"{skill.name} has no use of this kind outside a fight"
+    if state.fight is not None and not joined.rule_of(skill).on_top:
+        return "in a fight, a skill rides fight_move"
     return joined.rule_of(skill).no_use(state, data, joined.row_of(data, skill), target)
 
 

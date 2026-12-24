@@ -32,6 +32,7 @@ class Blow:
     acts: list[Active]
     seen: Facts  # The foe just before it.
     spends: list[Spend]
+    best: bool = False  # The roll was the best result there is.
 
     @property
     def felled(self) -> bool:
@@ -113,6 +114,7 @@ class Path:
     fed = False  # A clean hit of its own affinity moves it by itself.
     any_hit = False  # Any clean hit does, or any attack.
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
+    on_top = False  # A skill's `use` also works in a fight, on top of the turn's move.
     before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
@@ -120,6 +122,10 @@ class Path:
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         """Why one of its skills can't be used now, before anything is paid."""
+        return None
+
+    def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
+        """Why a skill with a rule of its own can't be used on this foe now, before anything is paid."""
         return None
 
     def bars(self, state: GameState, row: OwnThing, move: str) -> str | None:

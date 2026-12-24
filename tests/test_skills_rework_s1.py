@@ -18,6 +18,7 @@ from pantheon.world.loader import CanonError, World, load_data
 from pantheon.world.schemas import Evolution
 from tests.engine.test_combat import RULES
 from tests.engine.test_magic import CHOICES
+from tests.world.test_data import ADAPTED
 
 SPEC = Path(__file__).resolve().parents[1] / "docs" / "specs" / "skills-rework"
 EXPORT: list[dict[str, Any]] = yaml.safe_load((SPEC / "skills.yaml").read_text(encoding="utf-8"))
@@ -163,7 +164,9 @@ def test_s1_every_workshop_skill_loaded() -> None:
     assert len(MA_S3) == 11
     assert len(EXPORT) == 466
     # Tier 2 lists: D-128; MA.S3's elemental martial skills (D-140) came after the workshop, and so did MP.
-    later = MA_S3 | MP | DATA.basic_ids() | {s.id for s in DATA.skills if s.joins is not None}  # MP3.S11.
+    later = (
+        ADAPTED | MA_S3 | MP | DATA.basic_ids() | {s.id for s in DATA.skills if s.joins is not None}
+    )  # MP3.S11.
     loaded = {s.id: s for s in DATA.skills if s.tier == 1 and s.id not in later}
     for row in EXPORT:
         skill = loaded[row["id"]]
