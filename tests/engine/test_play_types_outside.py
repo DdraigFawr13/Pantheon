@@ -21,7 +21,7 @@ from pantheon.ui.cli.words import skill_words
 from pantheon.world.loader import _magic_problems
 from pantheon.world.schemas import Purpose
 from tests.conftest import WORLD
-from tests.engine.test_affinity_rite import made
+from tests.engine.test_affinity_rite import from_before, made
 from tests.engine.test_magic import DATA, HOUND, WOLF, character, fight, force, of
 from tests.engine.test_weeks import settled
 from tests.test_effects import BRUTE
@@ -310,7 +310,7 @@ PATHS_MADE = [f"own:{t.id}" for t in DATA.own_things] + [f"{a}:2" for a in DATA.
 
 def older(**changes: Any) -> Simulation:
     """A character made before MP.S3: the affinities it woke have made no offer, and its picks are taken."""
-    sim = made(**changes)
+    sim = from_before(made(**changes))
     sim.state.style_offered = list(PATHS_MADE)
     sim.state.skill_offers = []
     return sim
@@ -372,7 +372,7 @@ def test_the_offer_leaves_out_what_is_held() -> None:
 
 
 def test_a_new_character_and_one_it_does_not_concern_get_no_offer() -> None:
-    new = made(innate_affinity="tide", second_affinity="spirit")
+    new = from_before(made(innate_affinity="tide", second_affinity="spirit"))
     assert new.state.style_offered == ["spirit", "tide", "tide:2"]  # Its own pick held the new skills.
     new.state.style_offered = [*PATHS_MADE, "spirit", "tide"]
     plain = older(people="stonekin", innate_affinity="stone")

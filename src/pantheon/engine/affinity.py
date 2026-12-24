@@ -108,7 +108,10 @@ def rite(sim: Simulation, innate: str, chosen: str | None = None, wild: bool = F
 
 def grant_kit(sim: Simulation, name: str) -> None:
     """An affinity's core kit comes with it when it wakes: each of its 2 everyday skills not already held, at
-    rank 1 (MA.S3b, D-142). The class ruleset never calls this."""
+    rank 1 (MA.S3b, D-142). The class ruleset never calls this, and a character made since D-214 gets none:
+    towns teach them (`lessons`)."""
+    if sim.state.one_start:
+        return
     skills = {s.id: s for s in sim.rules.data.skills}
     for skill_id in sim.rules.data.affinity_kits.get(name, ()):
         if skill_id not in (*sim.state.skills, *sim.state.forgotten):
