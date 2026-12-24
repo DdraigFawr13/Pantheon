@@ -2057,6 +2057,41 @@ def test_mp3_s2_carry_chooses_the_two_paths_after_a_full_rest(game: Any, tmp_pat
     assert "Momentum (not carried)" in " ".join(re.sub("│", " ", game("sheet")[1]).split())
 
 
+def test_d214_a_start_made_before_is_trimmed_and_a_town_teaches(game: Any, tmp_path: Path) -> None:
+    """The next screen gives a character who has not begun the new start; after the opening, `learn` works."""
+    args = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
+    assert game(*args, "--ruleset", "affinity", "--seed", str(SEED))[0] == 0
+    assert WORLD.data is not None
+    kits = [i for a in game.state()[0].affinities for i in WORLD.data.affinity_kits[a]]
+    kept = game.state()[0].skill_offers
+    _record(
+        game, *(("skill_gained", {"skill": s, "rank": 1, "rarity": "common", "kit": "tide"}) for s in kits)
+    )
+    with Database.open(game.db) as db, db.conn:  # As a save from before: its creation had no `one_start`.
+        db.conn.execute("UPDATE event SET payload_json = REPLACE(payload_json, '\"one_start\"', '\"was\"')")
+        db.conn.execute("DELETE FROM snapshot")
+    assert not game.state()[0].one_start and set(kits) <= set(game.state()[0].skills)
+    path = tmp_path / "screen.json"
+    code, out = game("screen", str(path))
+    assert code == 0 and "one skill for each affinity" in out, out
+    state = game.state()[0]
+    assert state.one_start and not set(kits) & set(state.skills) and state.skill_offers == kept
+    assert "Pick your one starting skill" in path.read_text(encoding="utf-8")
+    assert game("screen", str(path))[1].count("Start:") == 0  # Once.
+    assert "come first" in game("learn", kits[0])[1]
+    while (offers := game.state()[0].skill_offers) and offers[0]:
+        assert game("choose", "skill", offers[0][0])[0] == 0
+    assert game("choose", "profession", "hunter")[0] == 0
+    assert game("choose", "talent", game.state()[0].talent_offers[0])[0] == 0
+    assert "come first" in game("learn", kits[0])[1]  # Not before the opening.
+    game.opening(create=False)
+    code, out = game("learn", kits[0])
+    assert code == 0 and "a lesson in Cinder Ford" in " ".join(out.split()), out
+    state, turn = game.state()
+    assert (state.skills[kits[0]], state.purse_cp, turn) == (1, 900, 1)
+    assert "no town teaches" in " ".join(game("learn", "moon")[1].split())
+
+
 def _record(game: Any, *events: Any) -> None:
     with Database.open(game.db) as db:
         tid = db.latest_timeline()

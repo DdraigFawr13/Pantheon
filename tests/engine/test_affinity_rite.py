@@ -48,6 +48,21 @@ def made(seed: int = 1, **changes: Any) -> Simulation:
     return sim
 
 
+def from_before(sim: Simulation) -> Simulation:
+    """The same character as if made before D-214: the free everyday skills, and what rests offered then."""
+    state = sim.state
+    state.one_start = False
+    for name in state.affinities:
+        affinity.grant_kit(sim, name)
+    state.style_offered = []
+    for name in sorted(state.affinities):
+        rows = DATA.affinity_rules
+        state.style_offered += [name] * (name in rows.style_offer) + [f"{name}:2"] * (
+            name in rows.second_offer
+        )
+    return sim
+
+
 def _awake(state: GameState) -> set[str]:
     return set(state.affinities)
 
@@ -257,7 +272,7 @@ def test_a_rare_affinity_can_be_the_second(chosen: str) -> None:
     assert {a: values[a] for a in same} == {a: ROLLED[a] for a in same}
     assert {SKILLS[o[0]].affinity for o in state.skill_offers} == {"tide", chosen}
     assert all(SKILLS[s].affinity == chosen for s in state.skill_offers[1])
-    assert set(DATA.affinity_kits[chosen]) <= set(state.skills)
+    assert not set(DATA.affinity_kits[chosen]) & set(state.skills)  # Towns teach those (D-214).
 
 
 @pytest.mark.parametrize(
@@ -355,11 +370,11 @@ def test_d194_more_than_two_wake(four: int, count: int, changes: dict[str, Any])
     hidden = {a: v for a, v in state.affinity_values.items() if a not in awake}
     assert set(state.affinity_values) == NAMED and state.affinity_start == state.affinity_values
     assert all(v < DATA.affinity_rules.awake_at for v in hidden.values())
-    # The Ledger names every one, and each brings its everyday spells and one pick.
+    # The Ledger names every one, and each brings one pick and nothing free (D-214).
     (told,) = [p["awake"] for t, p in sim.events if t == "affinity_values_set"]
     assert told == awake
     for a in awake:
-        assert set(DATA.affinity_kits[a]) <= set(state.skills)
+        assert not set(DATA.affinity_kits[a]) & set(state.skills)
     assert sorted(str(SKILLS[o[0]].affinity) for o in state.skill_offers) == sorted(awake)
 
 

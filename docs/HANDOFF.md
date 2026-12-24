@@ -11,10 +11,10 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 
+- 2026-12-24 **One starting skill for each affinity, lessons in towns** (D-214, RULES_VERSION 2026.12.124, merged with its PR): no free everyday skills, one pick for each affinity; seven towns teach every other Common skill for 10 sp, everyday magic for 3 sp. The Table page file, the play skill, the play guard and `screen.json` changed: the table thread updates to `main`, rereads the skill, republishes the page and sends the screen again; a character who has not begun is trimmed by that screen.
 - 2026-12-24 **Clearer rules text approved** (D-211, spec `docs/specs/ability-text.md`, PR 256): literal rules in bullets, a table of roll results, and highlighted keywords that open a popup. Next: S1 (the card, keywords, Talents, professions, stats) is building in its own thread, then S2 (skills from rule data; MF4's skills are merged), S3 and S4.
 - 2026-12-24 **Rolls before the picks** (D-213, merged with its PR): a new character's affinities and stats come first, then the picks, with the rolls folded above them. The Table page file and `screen.json` both changed: the table thread updates to `main`, republishes the page and sends the screen again for a run whose character has not started.
 - 2026-12-24 **MF4.S4 people and the world built** (D-208 "S4 as built", RULES_VERSION 2026.12.123, `engine/rare_story.py`): eleven rare abilities live, none over the balance line. PR 254, merged. The play skill changed (`come_to_light`, a miracle's price); the Table page file did not. All 30 are built. Next: S5 (deeds, hunts, the whole balance report).
-- 2026-12-24 **Refresh button on the Table page** (D-212, merged with its PR): it reads the run list and screen again, says whether the narrator is connected, and keeps typed words and an unsent move. Only the Table page file changed: the table thread updates to `main` and republishes `main`'s page between turns.
 - 2026-12-24 **MF5 casting times approved** (D-210, spec `docs/specs/casting-times.md`, PR 251): big spells over two turns, small version first. Next: MF5.S1 in a fresh session once MF4.S2 and S3 have merged, then S2; S3 to S6 after the owner has played, foes that cast first.
 
 ## Next

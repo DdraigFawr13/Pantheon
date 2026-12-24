@@ -921,6 +921,13 @@ class TeacherTerms(_Strict):
     max_rarity_by_npc_tier: tuple[Rarity, ...]
 
 
+class LessonTerms(_Strict):
+    """What a town asks to teach a Common skill, in copper (D-214)."""
+
+    price_cp: int = Field(gt=0)
+    everyday_cp: int = Field(gt=0)  # The everyday magic: `GameData.everyday_magic`.
+
+
 class LastingTerms(_Strict):
     """What a spell cast outside a fight gives while it lasts (MP.S3, D-180; Assumed)."""
 
@@ -950,6 +957,7 @@ class AffinityRules(_Strict):
     second_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # And one more (MP2.S12).
     weave: WeaveTerms
     teacher: TeacherTerms
+    lessons: LessonTerms
 
 
 class Professions(_Strict):
@@ -2037,6 +2045,10 @@ class GameData(_Strict):
     def basic_ids(self) -> frozenset[str]:
         """Every cheap learnable basic (MA.S3b, D-142)."""
         return frozenset(i for ids in self.affinity_basics.values() for i in ids)
+
+    def everyday_magic(self) -> frozenset[str]:
+        """The small spells of every affinity that win no fights: the core kits and the cheap basics (D-214)."""
+        return self.basic_ids() | {i for ids in self.affinity_kits.values() for i in ids}
 
     def god_ids(self) -> tuple[str, ...]:
         return tuple(g.id for g in self.gods)
