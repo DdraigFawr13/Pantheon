@@ -1,0 +1,336 @@
+# Pathfinder's ideas in our game (MF7)
+
+- **Status:** Accepted, all of it (owner, 2026-12-24: "Go with all you come up with as recommended and work on building it all through the next 8 hours"; D-216). The owner may still take out any swap on the page; each can be put back on its own.
+- **Asked** (owner, 2026-12-24): "Like each spell could be roughly mapped to rarity and one of our attributes or a required combination of attributes", "make sure to adapt everything to be our own", then "skills and talents and all that jazz [...] Try not to have too much overlap either so replace or update current ones when you come across one with heavy overlap". And: "I really just want to play with interesting characters and maybe even have multiple strong affinities".
+- **Reading (Assumed):** "attributes" are our affinities first, then a stat where no affinity fits; "ai classes" is "all classes".
+- **Sources and rights:** `docs/research/2026-12-24-pathfinder-map.md`.
+
+## Problem
+
+- Pathfinder fed four earlier batches (classes D-042, play types D-180 and D-198, rarer abilities D-208, casting times D-210), never the base skill list or the Talents, and nobody had gone through it as a whole.
+- Many of our skills differ only by name. 10 Common weapon strikes have one rule between them, as do 9 Common moves and 9 Uncommon strikes. The 100 Rares that belong to an affinity and to no path or evolution repeat seven patterns (D-128). 7 Talents are exact copies of another.
+- Few mixes of affinities have anything of their own: 39 of 171 pairs have a joined skill.
+- 5 attack skills have a hold or a fright that does nothing (Measured, below).
+
+## What this does
+
+433 ideas are mapped in `docs/specs/pathfinder/map.yaml`: 237 we already have in some form, 86 feed the 111 abilities here, 94 are good ideas for later, and 16 do not fit. The 111 are 89 new and 22 that change a skill of the same name. 75 old ones stop being offered.
+
+What matters most is that a mix plays differently. With S6 and S7, 70 of 171 pairs have a joined skill. A character with two random affinities has one to find 41 % of the time instead of 23 %; with three, 82 % instead of 57 % (simulated, 200,000 draws, every affinity equally likely).
+
+## The map
+
+Columns of `map.yaml`: `from` the source's name for it (never shown in the game), `kind`, `edition`, `level`, `affinities` (two: a required pair), `stat` (the affinity's own, or the one a weapon skill leans on), `rarity`, `verdict` (have, first batch, pairs, rares, later, skip), `ours` (our ids) and `idea`, in our words.
+
+A spell's level gives its rarity: 0 to 1 Common, 2 to 3 Uncommon, 4 to 6 Rare, 7 to 8 Epic, 9 Legendary. The rarity gates stand (Common 10, Uncommon 25, Rare 50, Epic 25 and Legendary 40 found in play). Where our game needed another rarity, `abilities.yaml` has the last word. Tier stays 1 for all, as a Rare's gate already keeps it for later.
+
+## Rules for every ability
+
+1. `what` in `abilities.yaml` is the rule. A slice may turn numbers and limits to stay inside the balance line, not the idea; it records what it turned in D-216.
+2. Affinity rules only (`affinity_only`). Nothing changes for a class character.
+3. Joined skills follow D-199: a wait of 3 turns, offered at a full rest to someone with both affinities awake, no `leans`.
+4. Costs: Common 5, Uncommon 8, Rare 12. Strikes and moves cost stamina, the rest mana. "Block" is a guard of the skill's rarity.
+5. "Can't attack" is a condition with `no_blow` that lasts through the next turn, so 2 on the engine's count. A 1 there does nothing.
+6. Every Common here is taught in towns by D-214, as every other Common is. A slice does not add them to the first pick, except where S1 swaps one.
+7. Player text follows `docs/specs/ability-text.md`, casting times D-210. None of these takes two turns.
+8. Every one has a use outside fights or says plainly that it has none.
+
+## Swaps
+
+- A **change** keeps the id. A character on the affinity rules who holds it gets the new rule at the next turn, and is told once.
+- A **retired** one is never offered, taught, sold, drawn or found again on the affinity rules. Whoever holds it keeps it, as it was, at its rank.
+- Each swap has its own switch in the data. Off: the old one is offered again and the new one is not; a character who already learned the new one keeps it.
+- Nothing is taken out of `skills.yaml` or `talents.yaml`, so old saves, class characters and the balance tests still find every row.
+- A replaced skill goes only when its replacement is live.
+- Speak with Plants and Blood Trail are in the first pick of Growth and Blood (`affinity_kits.yaml`). S1 puts Ask a Tree and Track by Blood there (a kit can't hold Forage or Bloodread, which are cheap basics). Dragged Down has a row in `ally_skills.yaml`, which stays.
+- **Kept on purpose:** a pattern where it suits the affinity best (Wildfire, Discharge, Sporefall), and pairs that differ in kind of move, such as Icicle and Frostbite Cut.
+
+The owner's saves on 2026-12-24 hold four that this touches: Speak with Plants and Blood Trail (kept as they are), Death Rattle and Snowball (changed for the better).
+
+## Slices
+
+| Slice | What | Abilities | Retires | When |
+|---|---|---|---|---|
+| MF7.S1 | Groundwork and repairs | 5 | 35 | alone, first |
+| MF7.S2 | New plays: Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth, Beast | 10 | 4 | after S1, any order |
+| MF7.S3 | New plays: the other ten affinities | 12 | 8 | after S1, any order |
+| MF7.S4 | Weapon moves that differ | 15 | 0 | after S1, any order |
+| MF7.S5 | Talents | 12 | 7 | after S1, any order |
+| MF7.S6 | Joined skills, the first ten | 10 | 0 | after S1, any order |
+| MF7.S7 | Joined skills, the other 21 | 21 | 0 | after S1, any order |
+| MF7.S8 | Rares, first half | 14 | 13 | after S2 to S7 |
+| MF7.S9 | Rares, second half | 12 | 8 | after S2 to S7 |
+| MF7.S10 | One balance report over all of them, and over kits of two and three affinities | 0 | 0 | last |
+
+S2 to S7 run side by side. To keep them out of each other's files, **S1 builds:**
+
+- `world/data/adapted/<slice>.yaml`: that slice's skills, effects and swaps, read by the loader into the same lists as `skills.yaml` and `effects.yaml`, with a `changes` block for the skills it changes on the affinity rules.
+- `engine/own/adapted_<slice>.py`: that slice's rules, found by a table in `engine/own/__init__.py`, which S1 fills with a line for each slice so that nobody edits it later. The hooks of `engine/own/` (start, hit, block, end, land, won) should carry most of these; which are missing is for S1 to find out.
+- the swap switches, and the refusal in `affinity.closed_to` for a retired one. That reaches offers, draws, shops, shards, teachers and lessons; Talents need the same in `talent_draw`.
+- `tests/engine/test_adapted_<slice>.py` for each.
+- the 5 repairs, as the first real use, and the 35 plain retirements.
+
+Shared files a slice still touches: `version.py`, `DECISIONS.md` and `HANDOFF.md`, last, after merging `main`.
+
+**Acceptance for each slice:** every ability is played through the engine once for each result; its rule text matches what happened; a save made before the slice loads and plays; each fight ability is measured in `scripts/balance_kits.py`'s fights and none lifts its kit past the 97 % line or its Talent past +11.8 points, or the note says so; the local checks pass.
+
+## Measured
+
+- **Skills whose hold does nothing** (`docs/specs/ability-text.md`, Found on the way, listed 12). All 12 played through the engine on 2026-12-24 against one and two foes, with a success and then a failed attack, beside a plain attack. **Five** changed nothing on either turn: Static Dart, Seed Pod, Snarl, Death Rattle, Thunderclap Kick. The other seven stopped the foe's next attack: Uncommon and Rare skills hold a turn longer than their row says.
+- **Not measured:** the strength of anything here. Likeliest to be too strong (a guess): Do No Harm, Unseen by One, Lend Luck, Tornado, Siren Song, Touch of the Grave.
+
+## Close to something that exists
+
+| New | Existing | Difference to keep |
+|---|---|---|
+| Lift and Drop | Fall Upward (Epic) | one foe, no danger to you |
+| Water Ball | Undertow | goes round, never the same foe twice running |
+| Take Control | Borrow a Body (Epic) | the foe acts by itself to the end of the fight |
+| Nothing Gets Through | Split the Field (Epic) | stops everything both ways, briefly |
+| Know the Outcome | Saved Luck (Legendary) | shows the roll, does not keep it |
+| Second Target | Forked Path | works on a miss, not on a hit |
+| Call an Ancestor | Spirit Circle | you choose one, and it stays |
+| Fire Dance | the Life heartbeat | three different moves, then one burst |
+| Night Hunter | Shadow's Hidden path | hides you only when a foe falls; works with the path, not in place of it |
+
+## The abilities
+
+### MF7.S1 Groundwork and repairs
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Static Dart | Storm | Common bolt | 1 hit. The foe is jolted: your next attack on it, this turn or the next two, has 10 more chances in 100 to succeed. |  | Shocking Grasp | changes the skill of this name |
+| Seed Pod | Growth | Common bolt | 1 hit. Roots come up: the ground is overgrown for the rest of the fight, as with Tangled Ground, but without the guard. |  | Entangle | changes the skill of this name |
+| Snarl | Beast | Common bolt | 1 hit. If the foe now has 1 hit left and is not an elite, it runs away: it is out of the fight, alive, and counts as beaten. |  | Cause Fear | changes the skill of this name |
+| Death Rattle | Death | Common bolt | 1 hit. For 3 turns, each time a foe falls, every other foe is too frightened to attack on the next turn. |  | Doom | changes the skill of this name |
+| Thunderclap Kick | Storm | Common strike | 1 hit, and the foe falls: its attack next turn does half damage. |  | Improved Trip | changes the skill of this name |
+
+### MF7.S2 New plays: Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth, Beast
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Smoke Burst | Flame | Uncommon bolt | Choose a burning foe. Its fire goes out, and every foe is blinded for 2 turns: their attacks do half damage. | needs a burning foe | Pyrotechnics | Kiss of the Forge |
+| Slow Down | Frost | Uncommon bolt | For 4 turns the foe can attack only on every second turn, starting with no attack on the next turn. An elite shakes it off after 2 turns. | wait 4 turns | Slow |  |
+| Snowball | Frost | Common bolt | No damage. The foe gets it in the face: its attack this turn misses you, whatever your roll. Thrown at someone outside a fight, it makes them laugh or makes them angry. | once for each foe in a fight | Snowball | changes the skill of this name |
+| Water Ball | Water | Uncommon bolt | A ball of water rolls through the fight for 3 turns. Each turn it picks up one foe, which can't attack that turn. It never takes the same foe twice in a row. | wait 4 turns | Aqueous Orb |  |
+| Call Lightning | Storm | Uncommon ward | A storm cloud stays for 4 turns. On each of those turns in which you do not attack, lightning does 1 hit to a foe you choose. | wait 5 turns | Call Lightning | Ratchet |
+| Lift and Drop | Wind | Uncommon bolt | The foe goes up into the air. It can't attack on the next turn. Then it falls: 1 hit, and it is on the ground. | wait 3 turns | Levitate |  |
+| Step into Stone | Stone | Uncommon move | Step into rock or earth. Nothing can reach you while you are inside, for 1 or 2 turns, and you do nothing else. When you come out, your next attack does 1 more hit. Outside a fight you can hide there for an hour. | once a fight | Meld into Stone | Mire |
+| Razor Edge | Iron | Uncommon ward | For the rest of the fight, your best result on an attack does 1 more hit. | once a fight | Keen Edge | Inscribe |
+| Healing Berries | Growth | Common shape | At a full rest you grow 3 berries. Anyone can eat one, also in a fight and on top of a move: it heals 6 % of full HP. They spoil at your next full rest. | 3 a full rest, 1 a turn | Goodberry |  |
+| Animal Gift | Beast | Common shape | At a full rest, choose an animal. Until the next one you have its gift, 10 more chances in 100 on one kind of roll: the cat for sneaking, the hawk for noticing, the goat for climbing, the dog for tracking. | one animal at a time | Aspect of the Bear, Hunter |  |
+
+### MF7.S3 New plays: the other ten affinities
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Mark with Light | Light | Common bolt | 1 hit. The foe glows for 3 turns: your attacks on it have 10 more chances in 100 to succeed, and it can't hide or slip away. |  | Faerie Fire | Dazzle |
+| Unseen by One | Shadow | Uncommon move | Choose one foe. For 3 turns it can't see you and doesn't attack you. It ends when you attack that foe. Your first attack on it does 1 more hit. | once for each foe in a fight | Invisibility | Whisper in the Dark |
+| Do No Harm | Life | Uncommon ward | From now on each attack on you fails 1 time in 2. It ends for the fight when you hurt anyone. While it lasts, talking a foe down has 10 more chances in 100. | once a fight | Sanctuary | Hush |
+| Final Mercy | Death | Uncommon bolt | Choose a foe with 1 hit left. It falls, with no roll. You heal 8 % of full HP. | wait 3 turns | Death Knell | Wither |
+| Move by Thought | Mind | Common shape | Move something you can see, up to the weight of a chair, without touching it. In a fight, take one loose thing from a foe or throw one at it: its attack this turn does half damage. | in a fight, wait 2 turns | Mage Hand | Daydream |
+| Marching Song | Song | Common move | You and your companion move twice as far. Outside a fight, a day's walk takes half the time and nobody arrives tired. In a fight, running away always works on the turn you sing. | once a day outside a fight | Triple Time | changes the skill of this name |
+| Big Finish | Song | Uncommon ward | Block, and get ready. The next time one of your rolls fails while a song, a verse or a note of yours is running, the song ends and you roll again. | once a fight | Saving Finale | Counter-Melody |
+| Lend Luck | Binding | Uncommon ward | Block. For your next 2 rolls you roll twice and keep the better one. | once a fight | Fortune hex |  |
+| Hidden Room | Space | Uncommon shape | Open a small room nobody else can see or find, for up to four people. A short or full rest in it can't be interrupted. It closes at dawn. | once a day | Rope Trick | Vertigo |
+| Boil the Blood | Blood | Uncommon bolt | A bleeding foe goes wild for 3 turns: its attacks do a quarter more damage, and each attack it makes costs it 1 hit. | needs a bleeding foe | Boiling Blood | Hot Blood |
+| Spirit Helper | Spirit | Common shape | A small spirit helps you for a day. It fetches, carries, opens doors and keeps watch, and you can't be surprised in your sleep. In a fight it can hand you one thing on top of your move. | one at a time | Unseen Servant |  |
+| Host a Teacher | Spirit | Uncommon shape | At a full rest, let a dead expert sit with you: a climber, a healer, a thief, a scholar. Until your next one you have 15 more chances in 100 on that kind of roll. It asks one small thing of you. If you don't do it, it won't come again for a week. | one at a time | Medium |  |
+
+### MF7.S4 Weapon moves that differ
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Heavy Cut | Vigor | Common strike | 10 fewer chances in 100 to succeed, and 1 more hit if you do. |  | Power Attack | changes the skill of this name |
+| Cleave | Vigor | Common strike | 1 hit. If the foe falls, the next foe takes 1 hit too. |  | Cleave | changes the skill of this name |
+| Aimed Shot | Agility | Common strike | 1 hit. If you did not attack last turn, 1 more. |  | Deadly Aim | changes the skill of this name |
+| Shield Bash | Vigor | Common strike | 1 hit, and that foe's attack this turn does half damage, whatever your roll. |  | Improved Shield Bash | changes the skill of this name |
+| Wild Swing | Vigor | Common strike | 1 more hit if you succeed. Attacks on you this turn do a quarter more damage, whatever your roll. |  | Reckless Abandon | changes the skill of this name |
+| Pommel Strike | Presence | Common strike | 1 hit. A foe it brings down is knocked out, not dead: you can question it, tie it up or let it go. |  | Merciful blows | changes the skill of this name |
+| Palm Strike | Agility | Common strike | 1 hit. On your best result the foe also can't attack on the next turn. |  | Stunning Fist | changes the skill of this name |
+| Opening Blow | Agility | Common strike | 1 hit. On the first turn of a fight, 1 more. |  | Quick Draw | changes the skill of this name |
+| Side by Side | Presence | Common strike | 1 hit. If your companion or a beast, body or spirit of yours stands with you, 10 more chances in 100 to succeed, and it attacks the same foe. |  | Precise Strike | changes the skill of this name |
+| Quick Knife | Agility | Common strike | 1 hit. On a foe that is blinded, on the ground, held, asleep or confused, 1 more. |  | Sneak Attack | changes the skill of this name |
+| Sidestep | Agility | Common move | Choose one foe: its attack this turn misses you. |  | Nimble Dodge | changes the skill of this name |
+| Give Ground | Intellect | Common move | Step back. A foe that attacks you this turn can't guard on the next. |  | Defensive Withdrawal | changes the skill of this name |
+| Headlong Rush | Vigor | Common move | Your attack next turn does 1 more hit. Attacks on you this turn do a quarter more damage. |  | Charge | changes the skill of this name |
+| Rolling Fall | Agility | Common move | Attacks on you this turn do half damage. Outside a fight, a fall never hurts you. |  | Cat Fall | changes the skill of this name |
+| Take the High Ground | Agility | Common move | For the rest of this turn and 2 more, your attacks have 10 more chances in 100 to succeed. | once a fight | Mobility | changes the skill of this name |
+
+### MF7.S5 Talents
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Half Right | Intellect | Uncommon talent | When you fail a roll to know or find out something, you still learn two things: one is true and one is false. You are not told which. |  | Dubious Knowledge |  |
+| Win the Room | Presence | Uncommon talent | When you persuade one person, everyone else in the room who was listening takes it the same way. | once a day | Group Impression |  |
+| Knows Someone | Presence | Rare talent | In any town, you know someone. Say who they are and how you met: they can get you one meeting, one piece of news or one hiding place. | once a week | Connections, Hobnobber |  |
+| Battle Medic | Intellect | Uncommon talent | In a fight, heal yourself or your companion for 12 % of full HP as your move, with no roll and no mana. | once a fight | Battle Medicine |  |
+| Cutting Words | Presence | Uncommon talent | On top of your move, insult a foe that understands you. On the next turn it can't guard, and it attacks you and nobody else. | once a fight | Bon Mot |  |
+| Second Target | Any | Uncommon talent | When an attack skill fails on its foe, it does 1 hit to another foe instead. | once a fight, needs two foes | Bouncing Spell |  |
+| Push Your Luck | Resolve | Uncommon talent | Use a skill you would have to wait for. 1 time in 4 it burns out: you can't use it again until a full rest. |  | Inventor |  |
+| Know the Outcome | Intellect | Rare talent | Before you choose your move, see what your next roll will be. Then choose what to use it on. | once a fight | Investigator | Hard Breath |
+| Make a Weakness | Intellect | Rare talent | Name one of your affinities and a foe. For this fight the foe is weak to it. | once a fight | Thaumaturge | Borrowed Skin |
+| Distrust Magic | Resolve | Rare talent | Attacks made with an affinity do a third less damage to you. Healing skills heal you a third less, your own too. |  | Superstition | Blood Price |
+| A Useful Curse | Any | Rare talent | Choose one flaw for good, and get what comes with it. Limp: running away is harder by 20 in 100, and the ground can never knock you over or hold you. Pale eyes: you can't read in daylight, and nothing hides from you in the dark. Loud blood: you can't sneak, and every fight starts with your foes frightened for a turn. |  | Oracle | Unbowed |
+| Small Companion | Any | Uncommon talent | A small animal goes with you. It carries one message or looks at one place a day, and it holds one of your Common skills: it can use that skill once a fight on top of your move. | once a fight | Witch | Spite |
+
+### MF7.S6 Joined skills, the first ten
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Blizzard | Frost + Wind | Uncommon ward | For 3 turns every attack, yours too, misses 1 time in 4. A foe that misses can't attack on the turn after. |  | Ice Storm |  |
+| Scalding Steam | Flame + Water | Uncommon bolt | Every burning foe loses 1 hit, and its fire goes out. Every other foe is blinded for 2 turns. |  | Fog and fire |  |
+| Shared Life | Life + Binding | Uncommon bolt | Tie yourself to a foe for 3 turns. Each turn in which you heal, it loses 1 hit. |  | Shield Other |  |
+| Carry a Voice | Wind + Song | Uncommon bolt | In a fight, a foe hears its own name behind it: it turns round and can't attack or guard this turn. Outside one, talk for a minute with anyone you have met, wherever they are, once a day. |  | Sending |  |
+| Peace to the Dead | Light + Death | Uncommon bolt | 1 hit, and 1 more for each foe that has fallen in this fight, up to 2 more. The dead and spirits take 1 more. |  | Undeath to Death |  |
+| Wake the Stone | Stone + Life | Uncommon ward | A stone guard stands up and takes the next 2 attacks for you. If it still stands when the fight ends, you heal 10 % of full HP. Outside a fight, ask a statue one question. |  | Stone to Flesh |  |
+| Tornado | Storm + Wind | Uncommon bolt | Everyone is lifted. No foe attacks this turn, and no foe can guard on the next. You can't guard on the next turn either. |  | Whirlwind |  |
+| Pillar of Fire | Flame + Light | Uncommon bolt | 2 hits that no guard and no resistance can lower. |  | Flame Strike |  |
+| Hidden Order | Mind + Binding | Uncommon bolt | 1 hit, and an order the foe does not know it has: its next attack goes at another foe, or at itself if it is alone. Outside a fight, someone does one small, harmless thing when they hear a word you choose. |  | Suggestion |  |
+| Black Fire | Flame + Shadow | Uncommon bolt | The foe burns for 3 turns with a fire that gives no light. While it burns, its attacks miss you 1 time in 2. |  | Shadow Evocation |  |
+
+### MF7.S7 Joined skills, the other 21
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Spread the Bleeding | Water + Blood | Uncommon bolt | 1 hit. If the foe was bleeding, every foe now bleeds for 2 turns, and you heal 3 % for each. |  | Control Blood |  |
+| Tie Its Shadow | Binding + Shadow | Uncommon bolt | For 3 turns, whenever that foe's attack hurts you, it loses 1 hit. |  | Shadow Anchor |  |
+| Iron Heart | Iron + Life | Uncommon ward | For 3 turns, whatever you would heal becomes armour instead, which takes damage before you do, up to 20 % of full HP. |  | Iron Body |  |
+| Ringing Steel | Iron + Song | Uncommon strike | 1 hit, and the blade rings. Hit again next turn and that hit does 1 more; again on the turn after, and it does 1 more too. A turn with no hit ends it. |  | Skald |  |
+| Returning Blade | Iron + Space | Uncommon strike | Throw your weapon: 1 hit now. At the end of the next turn it comes back through any foe you choose: 1 hit. Until then you can't use strikes. |  | Returning Weapon |  |
+| Heavy World | Stone + Space | Uncommon ward | For 3 turns everything weighs twice as much. No foe can make a heavy attack or run. You can't run or use a move either. |  | Increased Gravity |  |
+| Thunder Underground | Stone + Storm | Uncommon bolt | 1 hit now. At the end of the next turn the ground jumps: every foe that did not guard is on the ground for 2 turns. |  | Earthquake |  |
+| Grow from the Dead | Growth + Death | Uncommon ward | Flowers grow where a foe fell. Heal 8 % of full HP for each foe that has fallen in this fight. Each counts once. | needs a fallen foe | Plant Growth, Death Knell |  |
+| Blood Rose | Growth + Blood | Uncommon bolt | A flower roots in the foe for 3 turns. Each time that foe attacks, it loses 1 hit and you heal 4 %. |  | Bloodroot |  |
+| Dream Pollen | Growth + Mind | Uncommon bolt | Every foe forgets what it was about to do. None attacks this turn, and each chooses again. | once a fight | Memory Lapse |  |
+| Night Hunter | Beast + Shadow | Uncommon strike | 1 hit. If the foe falls, you are hidden at once, and your next attack does 1 more hit. |  | Slayer |  |
+| Sun Lion | Beast + Light | Uncommon ward | A lion of light stands in the middle of the fight for 2 turns. Every foe attacks it and not you. Each foe that does is blinded for a turn. |  | Summon Monster |  |
+| Pack from Everywhere | Beast + Space | Uncommon ward | For 3 turns your companion, or a wolf if you have none, attacks from behind: no foe can guard, and it does 1 hit a turn. |  | Hunter |  |
+| Siren Song | Water + Song | Uncommon bolt | Every foe you have not hurt this fight walks towards you for 2 turns and does nothing else. Hurting one wakes that one. |  | Siren's call |  |
+| Frozen Blood | Frost + Blood | Uncommon bolt | A bleeding foe's blood freezes. The bleeding stops, and for each turn it had left the foe can't attack for a turn, up to 3. | needs a bleeding foe | Boiling Blood, turned round |  |
+| Break the Cold Blade | Frost + Iron | Uncommon strike | 1 hit. If the foe is chilled, its weapon breaks: its attacks do a quarter less damage for the rest of the fight. |  | Shatter |  |
+| Strike Twice | Storm + Space | Uncommon bolt | 1 hit. The same bolt comes again at the end of the next turn, on a foe you choose then. |  | Lightning Bolt, Blink |  |
+| Family Ghost | Blood + Spirit | Uncommon ward | One of your own dead stands with you. It takes the next attack, and tells you what the foe that made it is weak to. If nothing is, your next attack on it does 1 more hit. |  | Bloodline, Phantom |  |
+| Haunt | Mind + Spirit | Uncommon bolt | The foe hears voices for 4 turns. On each turn it does not attack, it loses 1 hit. |  | Haunts |  |
+| Fire Dance | Flame + Song | Uncommon move | For 5 turns, dance. When you have attacked, guarded and moved, in any order and one a turn, every foe loses 2 hits and the dance ends. |  | Irresistible Dance |  |
+| Voices in the Wind | Wind + Spirit | Uncommon ward | Block, and the dead tell you what every foe will do for the next 2 turns: attacks on you are 10 in 100 weaker while you know. Outside a fight, hear what was said here in the last day, once a day. |  | Whispering Wind |  |
+
+### MF7.S8 Rares, first half
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| Breathe Fire | Flame | Rare bolt | Roll first. Then choose: 3 hits on one foe, or 1 hit on every foe and each burns for 2 turns. | wait 4 turns | Dragon's Breath | Tinder |
+| Body of Fire | Flame | Rare ward | For 3 turns you are fire. No foe can hold you, whoever attacks you burns, and your attacks set fire too. You can't guard, and you can't heal. | once a fight | Elemental Body | Salamander |
+| Whiteout | Frost | Rare ward | For 3 turns nobody can see. Every attack, yours too, goes at someone chosen by chance: foes hit each other. Your own never hit you. | once a fight | Ice Storm | Rime Wall |
+| Pull Them Under | Water | Rare bolt | For 3 turns, one more foe a turn is pulled in. A foe inside can't attack and can't be hurt. When it ends, each foe inside loses 2 hits. | once a fight | Vortex |  |
+| Ride the Lightning | Storm | Rare move | You become the bolt and pass through every foe: 1 hit each. No attack reaches you this turn. | wait 5 turns | Lightning Arc | Blood Lightning |
+| Wandering Lightning | Storm | Rare bolt | Three balls of lightning float in the fight. At the end of each turn each does 1 hit to a foe chosen by chance and is gone 1 time in 2. | once a fight | Ball Lightning | Spark Imp |
+| Take the Air | Wind | Rare bolt | The foe can't breathe for 3 turns. First its attacks are weaker, then it is on the ground, then it loses 3 hits. A clean hit from it on you breaks it. | once a fight | Suffocation | Stolen Footing |
+| Turn to Stone | Stone | Rare bolt | The foe turns to stone over 4 turns: it can't run, then can't guard, then its attacks do half damage, then it is a statue and out of the fight. Life can turn it back. An elite stops at the third step. | once a day | Flesh to Stone | Menhir |
+| Arm the Room | Iron | Rare ward | For the fight, the weapon of every foe that fell or was disarmed gets up and fights for you: 1 hit a turn, however many there are, and each takes one attack for you first. | once a fight | Animate Objects | Levy |
+| Wall of Blades | Iron | Rare wall | For 3 turns, turning blades stand between you and them. Whoever attacks through them loses 1 hit, and so do you: 8 % of full HP. | once a fight | Blade Barrier | Glyph |
+| Wake the Trees | Growth | Rare ward | Outdoors only. For 3 turns the trees take your side. Each turn you choose what they do: hold one foe, take one attack, or do 1 hit. | once a day | Animate Plants | Briarling |
+| Cage of Thorns | Growth | Rare bolt | The foe is in a cage for 4 turns. It can wait, or attack. Each attack costs it 2 hits. | once a fight | Liveoak, Wall of Thorns | Bloodroot |
+| Trample | Beast | Rare strike | Run through them all: every foe that is not guarding loses 1 hit and is on the ground, and a guarding foe can't guard on the next turn. | wait 5 turns | Strong Jaw, Stampede | Gnaw |
+| Take Its Shape | Beast | Rare ward | Become something you have beaten, for one fight or one hour. You resist what it resisted, you are weak to what hurt it, and its own kind takes you for one of them. | once a day | Monstrous Physique | Wear Its Face |
+
+### MF7.S9 Rares, second half
+
+| Name | Of | Kind | What it does | Limit | Idea from | Replaces |
+|---|---|---|---|---|---|---|
+| See All | Light | Rare sense | For an hour you see through every lie, disguise, illusion and hidden door near you. For that hour you can't tell a lie yourself. | once a day | True Seeing | Witness |
+| End All Curses | Light | Rare mend | Everything bad that magic put on you or on someone you touch ends, and you learn who put it there. | once a day | Break Enchantment | Inquest |
+| Its Worst Fear | Shadow | Rare bolt | The foe fights something only it can see for 3 turns, and not you. Each turn it loses 1 hit, or 1 time in 3 it sees that nothing is there and is free. | once a fight | Phantasmal Killer |  |
+| Call Them Back | Life | Rare mend | Someone who died in the last minute lives, with 1 HP and an Injury. You are Exhausted. | once a week | Breath of Life |  |
+| Touch of the Grave | Death | Rare bolt | The foe is left with 1 hit. An elite loses half the hits it has left. It never kills. | once a fight | Harm | Open Earth |
+| Take Control | Mind | Rare bolt | A foe that is not an elite fights on your side until the fight ends. Then it runs, and it remembers. An elite does what you say for one turn. | once a day | Dominate Person | Thousand Futures |
+| Turn Them on Each Other | Song | Rare bolt | For 3 turns each foe attacks the foe next to it 1 time in 2. One that is alone holds its head and does nothing 1 time in 2. | once a fight | Song of Discord | Second Voice |
+| Set a Task | Binding | Rare bind | Someone you have beaten, or who agrees, must do one thing you name, within a week. While they put it off they grow weak. They know it was you. | one at a time | Geas | Witch's Ring |
+| Nothing Gets Through | Space | Rare wall | For 2 turns nothing passes between you and your foes, either way. Heal, talk, or leave. | once a fight | Wall of Force | Tear |
+| Pull the Strings | Blood | Rare bolt | A bleeding foe makes the move you choose this turn, at whom you choose. It costs you 10 % of full HP. | wait 3 turns | Boneshaker | Crimson Spear |
+| Call an Ancestor | Spirit | Rare ward | One of your dead comes for the fight. Choose who: the soldier does 1 hit a turn, the healer heals you 4 % a turn, the liar makes 1 attack in 4 miss. | once a fight | Spiritual Ally |  |
+| Send It Home | Spirit | Rare bolt | A spirit, a summoned thing or one of the dead leaves at once; an elite loses half its hits. A living foe's spirit steps out: it can't act on the next turn. | once a fight | Dismissal |  |
+
+## No longer offered on the affinity rules
+
+| Name | Why | Slice |
+|---|---|---|
+| Speak with Beasts | Ask an Animal does it, with a roll and rules | S1 |
+| Beast Speech | Ask an Animal does it, with a roll and rules | S1 |
+| Speak with the Dead | Question the Dead does it, with a roll and rules | S1 |
+| Last Words | Question the Dead does it, with a roll and rules | S1 |
+| Sense Sickness | Diagnose does it, with a roll and rules | S1 |
+| Blood Trail | Track by Blood does it, with a roll and rules | S1 |
+| Thick Pelt | the same rule as Hackles, in the same affinity | S1 |
+| Vigil | the same rule as Conviction, in the same affinity | S1 |
+| Lamp Oil | only burns a foe, as Cinder Shot does | S1 |
+| Flashpoint | the same rule as Wildfire | S1 |
+| Smoke Out | Smoke Burst blinds everyone, and can be learned much earlier | S1 |
+| Ember Cloak | Ember Mantle burns whoever strikes, already at Common | S1 |
+| Crown of Sparks | Static Skin shocks whoever strikes, already at Common | S1 |
+| Snap | the same rule as Discharge | S1 |
+| Arc Flash | the same rule as Skyfall | S1 |
+| Ball Bearings | Groundswell does it, and throwing everyone down is Stone's | S1 |
+| Skyhunter | a helper that does 1 hit a turn, one of 13 | S1 |
+| Wind Twin | a helper that does 1 hit a turn, one of 13 | S1 |
+| Rockfall | Falls on the first to strike, as four others do | S1 |
+| Breach | the same rule as Split, on another condition | S1 |
+| Iron Ring | Volley fills Iron's place for a lasting field | S1 |
+| Breaking Word | only a longer Wrench, paid in HP | S1 |
+| Forlorn Hope | only a bigger number, paid in HP | S1 |
+| Halo | a bigger number, and Blinding Shield burns whoever strikes already at Common | S1 |
+| Verdict | the same rule as Lance of Dawn | S1 |
+| Penance | the same rule as Lance of Dawn, on another condition | S1 |
+| Herald | a helper that does 1 hit a turn, one of 13 | S1 |
+| Kindred | Call a Wolf does it better, already at Common | S1 |
+| Dragged Down | falls on the first to strike, as four others do | S1 |
+| Cave In | the same rule as Singularity | S1 |
+| Kaleidoscope | the same rule as Labyrinth | S1 |
+| Blood Echo | a helper that does 1 hit a turn, one of 13 | S1 |
+| Speak with Plants | Ask a Tree does it, with a roll and rules | S1 |
+| Bird's Eye | Scout Bird does it, with a roll and rules | S1 |
+| Hex Bolt | the same curse as Hex | S1 |
+| Kiss of the Forge | replaced by Smoke Burst | S2 |
+| Ratchet | replaced by Call Lightning | S2 |
+| Mire | replaced by Step into Stone | S2 |
+| Inscribe | replaced by Razor Edge | S2 |
+| Dazzle | replaced by Mark with Light | S3 |
+| Whisper in the Dark | replaced by Unseen by One | S3 |
+| Hush | replaced by Do No Harm | S3 |
+| Wither | replaced by Final Mercy | S3 |
+| Daydream | replaced by Move by Thought | S3 |
+| Counter-Melody | replaced by Big Finish | S3 |
+| Vertigo | replaced by Hidden Room | S3 |
+| Hot Blood | replaced by Boil the Blood | S3 |
+| Hard Breath | replaced by Know the Outcome | S5 |
+| Borrowed Skin | replaced by Make a Weakness | S5 |
+| Blood Price | replaced by Distrust Magic | S5 |
+| Unbowed | replaced by A Useful Curse | S5 |
+| Spite | replaced by Small Companion | S5 |
+| Ready Hands | same rule as Opening Spark | S5 |
+| Lasting Mark | same rule as Long Hold | S5 |
+| Tinder | replaced by Breathe Fire | S8 |
+| Salamander | replaced by Body of Fire | S8 |
+| Rime Wall | replaced by Whiteout | S8 |
+| Blood Lightning | replaced by Ride the Lightning | S8 |
+| Spark Imp | replaced by Wandering Lightning | S8 |
+| Stolen Footing | replaced by Take the Air | S8 |
+| Menhir | replaced by Turn to Stone | S8 |
+| Levy | replaced by Arm the Room | S8 |
+| Glyph | replaced by Wall of Blades | S8 |
+| Briarling | replaced by Wake the Trees | S8 |
+| Bloodroot | replaced by Cage of Thorns | S8 |
+| Gnaw | replaced by Trample | S8 |
+| Wear Its Face | replaced by Take Its Shape | S8 |
+| Witness | replaced by See All | S9 |
+| Inquest | replaced by End All Curses | S9 |
+| Open Earth | replaced by Touch of the Grave | S9 |
+| Thousand Futures | replaced by Take Control | S9 |
+| Second Voice | replaced by Turn Them on Each Other | S9 |
+| Witch's Ring | replaced by Set a Task | S9 |
+| Tear | replaced by Nothing Gets Through | S9 |
+| Crimson Spear | replaced by Pull the Strings | S9 |
+
+## Later
+
+The 94 ideas marked `later` in the map are the pool for the next batch, among them the Runesmith's runes, the Exemplar's one spark, the Commander's orders, the Summoner's shared life and the skill feats of the highest levels.

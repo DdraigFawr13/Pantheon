@@ -170,6 +170,14 @@ Approved 2026-12-24 (D-210; spec `docs/specs/casting-times.md`): one Uncommon sk
 
 **Acceptance:** each slice's checks pass; a character with a long version wins within 5 points of the same one without it, except from an ambush.
 
+## MF7: Pathfinder's ideas
+
+Approved 2026-12-24 (D-216; spec `docs/specs/pathfinder.md`): 111 abilities adapted from Pathfinder's spells, classes and feats, and 75 repeated ones retired on the affinity rules.
+
+- S1 groundwork, repairs and plain retirements, alone. Then side by side: S2 and S3 new plays for each affinity, S4 weapon moves, S5 Talents, S6 and S7 joined skills for 31 more pairs. Then S8 and S9 Rares. S10 the balance report.
+
+**Acceptance:** each slice's checks pass; saves from before load and play; no kit passes the balance line, or the report says so; each swap can be put back alone.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
