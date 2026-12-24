@@ -86,7 +86,7 @@ def test_a_saved_character_gets_one_offer_a_path() -> None:
     assert "own:carried_marks" in sim.state.style_offered and "own:shadow_self" not in sim.state.style_offered
     pick_skill(sim, "wind_catch")
     learn(sim, "unseen_strike")
-    assert rested(sim) == [["wake_your_shadow"]]
+    assert rested(sim) == [["wake_your_shadow"], ["wind_drop"]]  # Wind Drop's own offer (D-202).
     assert rested(sim) == []
 
 
@@ -111,6 +111,36 @@ def test_a_new_character_gets_its_first_offer_at_a_full_rest() -> None:
     new.state.skill_offers.clear()
     assert rested(new)
     assert [k for k in new.state.style_offered if k.startswith("own:")]
+
+
+@pytest.mark.parametrize(
+    ("path", "first", "late"),
+    [
+        ("carried_marks", "wind_catch", "wind_drop"),
+        ("seed", "plant_a_seed", "harvest_growth"),
+        ("overflow", "fill_to_the_brim", "spill_over"),
+        ("debt", "blood_debt", "collect_debt"),
+        ("out_of_body", "leave_your_body", "snap_back"),
+    ],
+)
+def test_a_skill_that_needs_another_is_offered_once_that_one_is_known(
+    path: str, first: str, late: str
+) -> None:
+    """D-202: it was left out of its path's one offer, which was then spent, so no rest ever offered it."""
+    sim = awake()
+    if PATHS[path].affinity not in sim.state.affinities:
+        event = {"affinity": PATHS[path].affinity, "value": 13, "rank": 1, "reason": "test"}
+        sim.emit("affinity_woke", event)
+    sim.state.skill_offers.clear()
+    sim.state.style_offered = [f"{a}{n}" for a in sim.state.affinities for n in ("", ":2")]
+    sim.state.style_offered += [f"own:{t}" for t in PATHS]
+    assert late not in str(rested(sim))  # Its first skill is not known yet.
+    sim.state.skill_offers.clear()
+    learn(sim, first)
+    assert [late] in rested(sim)
+    sim.state.skill_offers.clear()
+    assert [late] not in rested(sim)  # Once ever.
+    assert replay(sim.events).skills == sim.state.skills
 
 
 # J2: carrying and swapping ----------------------------------------------------------------------------------

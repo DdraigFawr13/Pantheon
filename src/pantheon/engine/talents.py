@@ -315,7 +315,8 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             rides = [str(f) for f in p["forms"]]
             which = "spell" if rides == ["spell"] else " or ".join(f.capitalize() for f in rides)
             size = ("Common", "Uncommon", "Rare", "Epic", "Legendary")[min(int(p.get("size_step", 0)), 4)]
-            return f"Every clean {which} also does a {size} {str(p['adds']).capitalize()}." + _plus(
+            a = "an" if size[0] in "UE" else "a"
+            return f"Every clean {which} also does {a} {size} {str(p['adds']).capitalize()}." + _plus(
                 p, "on those checks"
             )
         case "innate":

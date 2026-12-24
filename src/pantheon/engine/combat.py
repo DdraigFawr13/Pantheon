@@ -869,7 +869,8 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
     if outcome not in CLEAN:
         return [f"{skill.name} fails to take hold of {foe.name}."]
     if skill.form == "sense":
-        sim.emit("form_applied", {**applied, "foe": foe.id, "sense_bonus": size["sense_bonus"]})
+        reads = {"foe": foe.id, "name": foe.name, "sense_bonus": size["sense_bonus"]}
+        sim.emit("form_applied", {**applied, **reads})
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
     extra = bolt_targets(state.fight, foe.id, extra_count(state, data, skill))  # An extra_target Talent.
     seen = effects.facts(data, foe, state.fight)
