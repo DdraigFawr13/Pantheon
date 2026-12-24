@@ -753,6 +753,7 @@ class GameState(BaseModel):
         default_factory=dict
     )  # Ranks; on the affinity ruleset, awake ones only.
     ruleset: Literal["classes", "affinity"] = "classes"  # Chosen at creation (MA.S1, D-136).
+    fated: bool = False  # Chosen at creation: better odds at the rite and for Talents (MF3.S1, D-206).
     affinity_values: dict[str, int] = Field(default_factory=dict)  # Affinity ruleset: 19 values, 0 to 100.
     affinity_start: dict[str, int] = Field(default_factory=dict)  # The rite's values; aptitude reads them.
     affinity_tenths: dict[str, int] = Field(default_factory=dict)  # Growth below one point (MA.S2).
@@ -1059,6 +1060,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.standing = dict(payload["standing"])
             state.keepsakes = list(payload.get("keepsakes", []))
             state.ruleset = payload.get("ruleset", "classes")
+            state.fated = payload.get("fated", False)
         case "settings_set":  # Either key may be missing (ENG-14).
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)

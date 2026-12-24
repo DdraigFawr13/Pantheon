@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from pantheon.engine import affinity, rival, talents
+from pantheon.engine import affinity, fate, rival, talents
 from pantheon.engine.progression import (
     offer_missed_picks,
     offer_skills,
@@ -33,8 +33,10 @@ class CharacterChoices(BaseModel):
     ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
     second_affinity: str | None = None  # On that ruleset, a rare one the player chose to wake (MP.S2, D-180).
     rite: Literal["usual", "wild"] = "usual"  # On that ruleset: a wild one wakes 3 or 4, all rolled (D-194).
+    fate: Literal["ordinary", "fated"] = "ordinary"  # On that ruleset: better odds, with a floor (D-206).
 
 
+SIGN = "Sign: at the rite the Ledger marked one line twice, and someone there noticed"  # Fated (D-206).
 RANDOM = "random"  # An innate affinity choice that the engine rolls from the people's options (D-150).
 
 
@@ -67,6 +69,9 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     wild = choices.rite == "wild"
     if wild and not on_affinity:
         raise Rejected("a wild rite is held only on the affinity ruleset")
+    fated = choices.fate == "fated"
+    if fated and not on_affinity:
+        raise Rejected("a fated start is only for the affinity ruleset")
     if on_affinity and sim.state.opening_gods:
         raise Rejected("a timeline from before D-059 keeps the class rules")
     if not 16 <= choices.age <= 30:
@@ -108,6 +113,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "standing": dict(origin.standing),
             "keepsakes": list(origin.keepsakes),
             **({"ruleset": choices.ruleset} if on_affinity else {}),
+            **({"fated": True} if fated else {}),
         },
     )
     if sim.state.opening_gods:
@@ -117,21 +123,17 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         sim.emit("flag_set", {"key": "unwritten_path", "value": True, "reason": "closed the Ledger"})
     else:  # The Ledger opens at creation; Oaths are earned later (D-059).
         sim.emit("awakened", {"level": 1})
-    if on_affinity:  # The rite, then one Common pick for each awake affinity (MA.S1).
-        affinity.rite(sim, innate, second, wild)
-        for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
-            offer_taught_skill(sim, element)
-        for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).
-            if element in data.affinity_rules.style_offer:
-                sim.emit("style_offered", {"affinity": element})
-            if element in data.affinity_rules.second_offer:
-                sim.emit("style_offered", {"affinity": second_offer_key(element)})
+    if fated:
+        fate.start(sim, lambda s: _hold_rite(s, innate, second, wild))
+    elif on_affinity:
+        _hold_rite(sim, innate, second, wild)
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
         sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
         item = data.item_of(item_id)
         if item is not None and item.equippable and item.kind not in sim.state.equipped:
             sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
-    for description in (debt_hook(choices.debt), f"Complication: {origin.complication}"):
+    threads = [debt_hook(choices.debt), f"Complication: {origin.complication}", *([SIGN] if fated else [])]
+    for description in threads:
         sim.emit(
             "hook_registered",
             {
@@ -149,6 +151,20 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         offer_taught_skill(sim, innate)
     if not sim.state.opening_gods:  # A timeline from before D-059 keeps its old order.
         talents.ensure_talent_offer(sim)  # The Talent is the first pick, before class (D-080 (17)).
+
+
+def _hold_rite(sim: Simulation, innate: str, second: str | None, wild: bool) -> tuple[str, ...]:
+    """The rite, then one Common pick for each awake affinity (MA.S1). Returns the rite's extra affinities."""
+    rules = sim.rules.data.affinity_rules
+    extras = affinity.rite(sim, innate, second, wild)
+    for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
+        offer_taught_skill(sim, element)
+    for element in sorted(sim.state.affinities):  # That pick held the new skills already (MP.S3).
+        if element in rules.style_offer:
+            sim.emit("style_offered", {"affinity": element})
+        if element in rules.second_offer:
+            sim.emit("style_offered", {"affinity": second_offer_key(element)})
+    return extras
 
 
 def choose_class(sim: Simulation, class_id: str) -> None:

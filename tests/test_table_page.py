@@ -227,6 +227,29 @@ def test_d194_wild_rite_on_the_create_form(game: Game, tmp_path: Path) -> None:
     assert "`rite=wild` as `--rite wild`" in skill
 
 
+def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None:
+    """The form offers a fated start on the affinity rules and sends it; the sheet marks who has one."""
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    fates = json.loads(path.read_text(encoding="utf-8"))["setup"]["fates"]
+    assert [row[0] for row in fates["rows"]] == ["ordinary", "fated"]
+    assert "about 3 times in 4 more than two wake" in fates["usual"]
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert 'setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint)' in page
+    assert 'fate.dataset.value === "fated" ? ["fate=fated"] : []' in page
+    assert 's.fated ? " · Fated" : ""' in page
+    skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
+    assert "`fate=fated` as `--fate fated`" in skill
+    create = ["create", "--name", "Wren", "--people", "humans", "--people-stat", "vigor"]
+    create += ["--origin", "toll_ferry_orphan", "--affinity", "mind", "--second", "space", "--seed", "3"]
+    code, out = game(*(a for a in create if a not in ("--second", "space")), "--fate", "fated")
+    assert code == 1 and "only for the affinity ruleset" in out
+    assert game(*create, "--ruleset", "affinity", "--fate", "fated")[0] == 0
+    assert game("screen", str(path))[0] == 0
+    screen = json.loads(path.read_text(encoding="utf-8"))
+    assert screen["fated"] is True and {"Mind", "Space"} <= set(screen["affinities"])
+
+
 def test_table_page_links_to_the_novel_and_the_record() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert '["Read it as a novel", ""], ["Every turn in full", "#turns"]' in page

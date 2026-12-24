@@ -145,6 +145,8 @@ from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRec
 from pantheon.ui.cli import past_games, phone
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
+    FATED_USUAL,
+    FATES,
     OPENING_INPUT,
     RITES,
     UNWRITTEN_WARNING,
@@ -1855,6 +1857,7 @@ class Session:
             "created": True,
             "people_name": people.name if people else state.people,
             "origin_name": origin.name if origin else state.origin,
+            "fated": state.fated,
             "flaw": state.flaw,
             "debt": state.open_debt,
             "class_catalogue": [
@@ -2318,6 +2321,11 @@ class Session:
                 "rows": [list(row) for row in RITES],
                 "hint": "You pick one skill for each affinity that wakes.",
             },
+            "fates": {
+                "rows": [list(row) for row in FATES],
+                "usual": FATED_USUAL,
+                "hint": "You can't change this once the character is made.",
+            },
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
             **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),
@@ -2356,6 +2364,7 @@ class Session:
         out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
         out("  --rite wild: with those rules, three or four affinities wake and the dice pick them all;")
         out("  leave out --affinity and --second. The usual rite wakes two, and now and then more.")
+        out(f"  --fate fated: with those rules, either rite. {FATES[1][2]}")
         came = past_games.form(self.past_found(), data)
         if came is not None:
             out(f"  --past <id>: someone who came before, or nobody. {came['hint']}", highlight=False)
@@ -2406,6 +2415,7 @@ class Session:
             ruleset=args.ruleset,
             second_affinity=args.second,
             rite=args.rite,
+            fate=args.fate,
         )
         try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
             create_character(blank, choices)
@@ -2561,6 +2571,12 @@ def add_parser(sub: Any) -> None:
         choices=("usual", "wild"),
         default="usual",
         help="affinity rules: a wild rite wakes three or four, all rolled (D-194)",
+    )
+    create.add_argument(
+        "--fate",
+        choices=("ordinary", "fated"),
+        default="ordinary",
+        help="affinity rules: fated gives better odds, with a floor (D-206)",
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
