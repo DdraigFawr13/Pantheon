@@ -212,7 +212,7 @@ def fight_ending(sim: Simulation, result: str = "") -> None:
     state = sim.state
     if state.fight is None or result == "reckoning" or talents.kind(state, sim.rules.data) != "befriend":
         return
-    spared = [f for f in state.fight.foes if f.settled and not f.extra]
+    spared = [f for f in state.fight.foes if f.settled and not f.swept and not f.extra]
     if spared:
         _befriend(sim, spared[-1].name)
 
