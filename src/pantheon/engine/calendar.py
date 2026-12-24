@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import arcs, lasting, rival, trust
+from pantheon.engine import arcs, lasting, rare_story, rival, trust
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -158,6 +158,7 @@ def _lapse_petitions(sim: Simulation) -> None:
                 payload["trial_after"] = state.day + sim.rules.data.rewards.oath.trial_retry_days
                 payload["god"] = hook.petition_god
             sim.emit("petition_resolved", payload)
+            rare_story.price_unpaid(sim, hook)  # What a god asked back for a miracle (D-208).
             if hook.oath_hook:  # A lapsed atonement leaves the Breach and costs nothing more (D-059).
                 continue
             change_standing(
@@ -187,3 +188,4 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     lapse_offers(sim)
     lapse_tests(sim)
     schedule_tests(sim)
+    rare_story.time_passed(sim)  # Dawns, and the shadow's return (D-208).

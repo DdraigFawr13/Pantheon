@@ -10,6 +10,7 @@ import pytest
 
 from pantheon.engine.state import VIOLENCE_LEVELS, Creature
 from pantheon.storage.db import Database
+from pantheon.ui.cli.rolls import AFFINITY_WORDS
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
@@ -433,7 +434,7 @@ def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
     boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox"]
     assert [b for b in boxes if f'"{b}"' not in clear] == []
     watch = _page_function(html, "watchScreen")  # Before the new run's screen is asked for.
-    assert watch.index("clearCharacter(); clearCreate();") < watch.index("onSnapshot(")
+    assert watch.index("clearCharacter(); clearCreate();") < watch.index("listenScreen(path);")
     setup = html[html.index("if (!s.created) {") : html.index("renderCreate(s.setup")]
     assert "clearCharacter();" in setup and 'showTab("story");' in setup
 
@@ -465,8 +466,9 @@ def test_d192_a_run_is_deleted_after_one_question_and_never_the_one_being_played
 def test_d192_the_new_list_ends_the_wait_even_after_a_reload() -> None:
     """No turn passes, so the screen's version never moves: without this the page would stay locked."""
     html = TABLE_PAGE.read_text(encoding="utf-8")
-    listener = html.index('db.doc("game/runs").onSnapshot(')
-    assert "moveDone();" in html[listener : html.index("renderRuns();", listener)]
+    assert "showRuns(snap);" in _page_function(html, "listenRuns")
+    listener = _page_function(html, "showRuns")
+    assert "moveDone();" in listener[: listener.index("renderRuns();")]
     done = html[html.index("function moveDone()") : html.index("function goneNames()")]
     assert "sentAt = null;" in done and "sessionStorage.removeItem(SENT_KEY)" in done
     restore = html[html.index("function restoreSent(s)") : html.index("function render() {")]
@@ -520,8 +522,7 @@ def test_d209_a_tapped_run_shows_at_once_and_its_moves_wait_for_the_narrator() -
     assert opened.index("watchScreen(`game/${name}`);\n    window") < opened.index("askFor(name, note)")
     assert "return away !== null || sentAt !== null" in _page_function(html, "busy")
     assert "if (!comments || busy()) return;" in html[html.index("async function send(") :][:200]
-    start = html.index('db.doc("game/runs").onSnapshot(')
-    listener = html[start : html.index("  // One subscription at a time")]
+    listener = _page_function(html, "showRuns")
     assert "runIndex.current === away" in listener  # Only the run list unlocks it.
 
 
@@ -542,3 +543,85 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
     assert "keepUnsent({" in failed and "setTimeout" not in failed  # No timer takes the reason away.
     assert "send(u.message, again, u.label, u.text)" in _page_function(html, "renderUnsent")
     assert "sessionStorage.getItem(UNSENT_KEY)" in html
+
+
+def test_d212_refresh_draws_only_what_changed_and_never_reloads_the_page() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    refresh = html[html.index("async function refresh()") : html.index('$("freshBtn").addEventListener')]
+    assert 'id="freshBtn"' in html and '$("freshBtn").addEventListener("click", refresh);' in html
+    assert refresh.count("!== JSON.stringify(") == 2  # The same list or screen is not drawn again.
+    assert "keepUnsent" not in refresh and "watchScreen(" not in refresh  # Those would clear the page.
+    assert "location.reload" not in html
+    assert "metadata.fromCache" in refresh and "checkLink()" in refresh
+
+
+def _create(game: Game, tmp_path: Path, *extra: str) -> dict[str, Any]:
+    create = [
+        "create",
+        "--name",
+        "Wren",
+        "--people",
+        "humans",
+        "--people-stat",
+        "vigor",
+        "--affinity",
+        "mind",
+    ]
+    code, out = game(*create, "--origin", "toll_ferry_orphan", "--seed", "3", *extra)
+    assert code == 0, out
+    return _screen(game, tmp_path)
+
+
+def _screen(game: Game, tmp_path: Path) -> dict[str, Any]:
+    path = tmp_path / "screen.json"
+    assert game("screen", str(path))[0] == 0
+    return dict(json.loads(path.read_text(encoding="utf-8")))
+
+
+def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_path: Path) -> None:
+    screen = _create(game, tmp_path, "--ruleset", "affinity", "--second", "space")
+    rolled, state = screen["rolled"], game.state()[0]
+    assert {a["name"] for a in rolled["affinities"]} == set(screen["affinity_values"])
+    values = [screen["affinity_values"][a["name"]] for a in rolled["affinities"]]
+    assert values == sorted(values, reverse=True)
+    for a, value in zip(rolled["affinities"], values, strict=True):
+        assert a["strength"] == f"{value} of 100, {'strong' if value >= 18 else 'faint'}"
+        assert a["about"] and all(k["does"] for k in a["came"])
+        opens = (
+            "Common and Uncommon skills. Rare ones open at 50."
+            if value >= 25
+            else "Uncommon ones open at 25."
+        )
+        assert a["learns"].endswith(opens)
+    assert {x["name"].lower(): x["value"] for x in rolled["stats"]} == state.stats
+    assert "Intellect +2" in rolled["grows"]
+    # What came with an affinity is read from the skills held, so a kit that shrinks leaves no false line.
+    kits = {i for k in state.affinities for i in WORLD.data.affinity_kits.get(k, ()) if i in state.skills}  # type: ignore[union-attr]
+    assert sum(len(a["came"]) for a in rolled["affinities"]) == len(kits)
+    # Every value the character has asleep stays in the engine (J2).
+    asleep = {WORLD.data.affinities.label(a) for a in state.affinity_values if a not in state.affinities}  # type: ignore[union-attr]
+    assert asleep and not asleep & {a["name"] for a in rolled["affinities"]}
+
+
+def test_d213_the_rolls_stay_until_the_opening_then_go(game: Game, tmp_path: Path) -> None:
+    screen = _create(game, tmp_path)
+    assert screen["rolled"]["affinities"][0]["strength"] == "Rank 1" and screen["rolled"]["grows"] == ""
+    game.choose_start()
+    assert _screen(game, tmp_path)["rolled"] is not None
+    game.opening(create=False)
+    assert _screen(game, tmp_path)["rolled"] is None
+
+
+def test_d213_every_named_affinity_has_its_words() -> None:
+    assert WORLD.data is not None
+    assert set(AFFINITY_WORDS) == {*WORLD.data.affinities.basic, *WORLD.data.affinities.rare}
+
+
+def test_d213_the_page_shows_the_rolls_alone_first_and_folded_over_the_picks() -> None:
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "reading = !!rolled && rollsSeen !== s.timeline" in page
+    assert "(reading ? [] : groups).forEach((g)" in page and "if (groups.length && !reading)" in page
+    for field in ("affinities_note", "affinities", "grows", "stats_note", "stats"):
+        assert f"r.{field}" in page
+    for field in ("name", "strength", "about", "learns", "came", "short"):
+        assert f"a.{field}" in page

@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from pantheon.engine import rare_story_state
+from pantheon.engine.rare_story_state import Wonders
 from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
@@ -77,6 +79,7 @@ class Hook(BaseModel):
     town: str = ""  # The town that word names.
     past: bool = False  # Word of the past character this game was given (MF.S11); only the engine closes it.
     known: str | None = None  # The narrator's hook in the player's words; None: `description` (D-183).
+    miracle: str | None = None  # What a god asks back for a miracle, by the Oath it was asked on (D-208).
     deal: int | None = None  # One side of an unbreakable deal, by the id of the other person's side (D-207).
 
     @property
@@ -88,7 +91,7 @@ class Hook(BaseModel):
     @property
     def oath_hook(self) -> bool:
         """Oath hooks never move Standing when closed and skip the one-open-petition rule."""
-        return bool(self.atones or self.burden_test or self.oath_request)
+        return bool(self.atones or self.burden_test or self.oath_request or self.miracle)
 
 
 def debt_hook(debt: str) -> str:
@@ -116,6 +119,8 @@ class Remembered(BaseModel):
     day: int
     turn: int
     touches: str = ""  # What a companion cares about or can't stand that made it count more (MF.S6b).
+    kind: str = ""  # The deed's kind, and how far it moved their trust; empty and 0 in older saves (D-208).
+    moved: int = 0
 
 
 class OwnStory(BaseModel):
@@ -164,12 +169,18 @@ class Npc(BaseModel):
     region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
     dreamt_on: int | None = None  # The day the character walked as them, a dream to them (D-208).
     written: str = ""  # The id of the written person they are (MF.S6d).
+    # MF4.S4 (D-208), all absent from older saves: `engine/rare_story.py`.
+    dead: bool = False  # Known to have died: One More Day gives them a day, and only one.
+    ailments: list[str] = Field(default_factory=list)  # What Move a Wound put into them.
+    taken: list[str] = Field(default_factory=list)  # What Take a Memory made them forget.
 
     @property
     def fate(self) -> Literal["", "lost", "goes", "dies"]:
         """Why they are out of reach; empty while they are not."""
         if not self.gone:
             return ""
+        if self.dead:
+            return "dies"
         if self.story is not None and self.story.ending in ("goes", "dies"):
             return self.story.ending
         return "lost"
@@ -1009,6 +1020,7 @@ class GameState(BaseModel):
     creatures: dict[str, Creature] = Field(default_factory=dict)  # Creature key to what is known (MF.S3).
     released: list[str] = Field(default_factory=list)  # Secret lore ids the engine released (M3 S4, NAR-02).
     retired: bool = False  # The player ended this story while the character lives (MF.S11); it can be undone.
+    wonders: Wonders = Field(default_factory=Wonders)  # The rare skills about people and the world (D-208).
     past: PastCharacter | None = None  # Someone from an earlier game, copied in at creation.
     written_heard: list[str] = Field(default_factory=list)  # Written people word came of, latest last (S6d).
     word_closed_turn: int | None = None  # When the last such word ended, met or not.
@@ -1761,6 +1773,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for foe in state.fight.foes if state.fight is not None else []:
                 if foe.settled and not foe.swept and foe.creature is None:
                     _settled_with(state, foe.name)
+            if state.fight is not None and payload["result"] in WON:
+                rare_story_state.note_beaten(state)
             state.fight = None
             state.cooldowns = {}
             if state.rift is not None and payload["result"] in WON:
@@ -2120,6 +2134,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     day=payload["day"],
                     turn=payload["turn"],
                     touches=payload.get("touches", ""),
+                    kind=payload["kind"],
+                    moved=payload["delta"],
                 )
             )
             person.trust, person.disposition = payload["trust"], payload["to"]
@@ -2195,6 +2211,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "secret_released":
             if payload["id"] not in state.released:
                 state.released.append(payload["id"])
+        case str() if type_.startswith(rare_story_state.PREFIX):
+            rare_story_state.fold(state, type_, payload)
         case _:
             raise ValueError(f"unknown event type: {type_}")
 
