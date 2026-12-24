@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import own
+from pantheon.engine import own, own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.magic import apply_condition
@@ -13,7 +13,8 @@ from pantheon.engine.own import adapted_s4
 from pantheon.engine.state import Ally
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
-from pantheon.ui.cli import cards, skill_cards
+from pantheon.engine.traits import skill_data
+from pantheon.ui.cli import cards, fight_cards, skill_cards
 from pantheon.ui.cli.adapted_cards_s4 import WRITTEN
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, HOUND, character, fight, force, move, of
@@ -74,6 +75,17 @@ def test_the_fifteen_change_and_each_has_its_switch() -> None:
     assert all((ROWS[i].cost, ROWS[i].name) == (old[i].cost, old[i].name) for i in mine)
 
 
+@pytest.mark.parametrize("skill", [*STRIKES, *MOVES])
+def test_switched_off_it_is_the_plain_one_again(skill: str) -> None:
+    changed = tuple(s for s in DATA.adapted.changed if s.id != skill)
+    off = DATA.model_copy(update={"adapted": DATA.adapted.model_copy(update={"changed": changed})})
+    sim = awake(skill, data=off)
+    row = skill_data(sim.state, off, skill)
+    assert row is not None and not row.effects and not own_paths.has_rule(off, row)
+    others = {s.id for s in own_paths.ruled(awake(*STRIKES, *MOVES, data=off).state, off)}
+    assert others >= {*adapted_s4.RULES} - {skill} and skill not in others
+
+
 @pytest.mark.parametrize("skill", STRIKES)
 @pytest.mark.parametrize("outcome", ALL)
 def test_class_characters_see_no_change(force: Any, skill: str, outcome: Outcome) -> None:
@@ -123,6 +135,28 @@ def test_each_moves_card_reads_plainly(skill: str) -> None:
     made = skill_cards.skill_card(somebody(), DATA, skill)
     assert made is not None and "rolls" not in made
     check_text(made, somebody())
+
+
+@pytest.mark.parametrize("skill", [*STRIKES, *MOVES])
+def test_a_class_characters_card_is_the_plain_one(skill: str) -> None:
+    made = skill_cards.skill_card(character(skill, rules=CANON).state, DATA, skill)
+    assert made is not None
+    words = cards.as_text(made)
+    plain = "The foe you choose loses 1 hit" if skill in STRIKES else "You run away"
+    assert plain in words and "It always works" not in words
+
+
+def choice(sim: Simulation, how: str, skill: str) -> str:
+    check = {"move": how, "skill": skill, "target": "f1", "stat": "agility"}
+    return cards.as_text(fight_cards.fight_card(sim.state, CANON, check) or {})
+
+
+def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> None:
+    sim = armed(facing("sidestep", "rolling_fall", "wild_swing", foes=(BRUTE, HOUND)))
+    assert "Ash Hound still attacks you." in choice(sim, "flee", "sidestep")
+    assert "Brute and Ash Hound still attack you." in choice(sim, "flee", "rolling_fall")
+    wild = choice(sim, "attack", "wild_swing")
+    assert "Brute loses 3 hits" in wild and "On a Triumph or a Success, everything" not in wild
 
 
 def test_the_numbers_on_the_cards_are_the_rules_own() -> None:

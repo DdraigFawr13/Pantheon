@@ -12,16 +12,15 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pantheon.engine.combat import INJURY_AMOUNT
+from pantheon.engine.own import CAP
+from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
+from pantheon.ui.cli import path_cards
 from pantheon.ui.cli.cards import Card, chances, count, marked
-from pantheon.world.schemas import Condition, GameData, GroundMark
+from pantheon.ui.cli.cards import hp as hp  # Its first home: others import it from here.
+from pantheon.world.schemas import Condition, GameData, GroundMark, OwnThing
 
 type Says = Callable[[GameState, GameData], list[str]]
-
-
-def hp(state: GameState, percent: int) -> int:
-    """HP for a percent of the character's full HP, rounded up as the engine rounds it."""
-    return math.ceil(state.max_hp * percent / 100)
 
 
 def share(most: int, percent: int) -> int:
@@ -193,6 +192,20 @@ WORDS: dict[str, tuple[str, Says]] = {
             f"It does {_heavy(data)} times the damage of a plain attack.",
         ],
     ),
+    "minion": (
+        "Minion",
+        lambda state, data: [
+            f"The weakest sort of foe. It has {count(data.combat.threats['minion'].hits, '[[hits|hit]]')}, "
+            "and its attacks do less damage than those of other foes."
+        ],
+    ),
+    "elite": (
+        "Elite",
+        lambda state, data: [
+            f"The strongest sort of foe. It has {data.combat.threats['elite'].hits} [[hits|hits]], its "
+            "attacks do more damage, and your moves against it have fewer chances to succeed."
+        ],
+    ),
     "shell": (
         "Shell",
         _always(
@@ -318,6 +331,13 @@ WORDS: dict[str, tuple[str, Says]] = {
             "On a Triumph or a Success, that foe can't attack you this turn.",
         ],
     ),
+    "good_hit": (
+        "Good hit",
+        _always(
+            "An attack of yours that rolls a Triumph or a Success and makes the foe lose at least 1 "
+            "[[hits|hit]]. If the foe is [[blocking|blocking]], many attacks do that only on a Triumph.",
+        ),
+    ),
     "study": (
         "Study a foe",
         _always("A move in a fight: you watch a foe to learn how its kind fights. It can still attack you."),
@@ -403,6 +423,8 @@ WORDS: dict[str, tuple[str, Says]] = {
         _always(
             "A special way of fighting that an [[affinity|affinity]] gives you. You start one when you learn "
             "one of its skills. Many paths build something up during a fight.",
+            f"You can carry {CARRIED} paths at a time. All paths together make a foe lose at most {CAP} more "
+            "hits from one attack.",
         ),
     ),
     "level": (
@@ -433,12 +455,17 @@ WORDS: dict[str, tuple[str, Says]] = {
 }
 
 
+def _path(row: OwnThing) -> Says:
+    return lambda state, data: path_cards.lines(state, data, row)
+
+
 def words(data: GameData) -> dict[str, tuple[str, Says]]:
-    """Every word that has a meaning: the list above, each condition, count and ground."""
+    """Every word that has a meaning: the list above, each condition, count, ground and path."""
     counts = {f"count_{i}": (row.name, _count(i)) for i, row in data.counts.items()}
     grounds = {f"ground_{i}": (row.name, _ground(i)) for i, row in data.grounds.items()}
     conditions = {c.id: (c.name.capitalize(), _condition(c)) for c in data.conditions}
-    return {**conditions, **counts, **grounds, **WORDS}
+    paths = {f"path_{t.id}": (t.name, _path(t)) for t in data.own_things if t.id in path_cards.PATHS}
+    return {**conditions, **counts, **grounds, **paths, **WORDS}
 
 
 def meanings(state: GameState, data: GameData, made: Sequence[Card]) -> dict[str, dict[str, Any]]:

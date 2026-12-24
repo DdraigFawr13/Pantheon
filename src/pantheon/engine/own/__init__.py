@@ -244,6 +244,11 @@ def check(
         raise Rejected(why)
 
 
+def aims(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Whether a guard, ward or move of this skill's own rule is used on one foe."""
+    return affinity_on(state) and own_paths.has_rule(data, skill) and joined.rule_of(skill).aims(skill)
+
+
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     """The path skills that wait with this one: those that slip share one wait (the spec, "Terms"), also one
     that slips the next exchange's blows."""
