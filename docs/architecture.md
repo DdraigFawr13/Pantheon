@@ -159,7 +159,7 @@ All arguments are validated by Pydantic. Unknown tools are rejected. Where the n
 
 ### Player commands (UI to engine, no narrator)
 
-Choices that belong to the player go straight from the UI to the engine and are logged as events like any other: `allocate_point(stat)`, `pick_skill(offer_id, choice)`, `absorb_shard(shard_id, target_skill?)`, `fuse_fragments(kind)`, `choose_evolution(option_id)`, `craft(recipe_id, inputs)`, `choose_class` and `choose_profession` at awakening, and `choose_attunement(element)` once an Elementalist's class is chosen (D-045). The narrator learns the result through the state snapshot.
+Choices that belong to the player go straight from the UI to the engine and are logged as events like any other: `allocate_point(stat)`, `pick_skill(choice)` (or `decline`, on an offer a full rest made, D-232), `absorb_shard(shard_id, target_skill?)`, `fuse_fragments(kind)`, `choose_evolution(option_id)`, `craft(recipe_id, inputs)`, `choose_class` and `choose_profession` at awakening, and `choose_attunement(element)` once an Elementalist's class is chosen (D-045). The narrator learns the result through the state snapshot.
 
 ## 7. Reveal gates
 

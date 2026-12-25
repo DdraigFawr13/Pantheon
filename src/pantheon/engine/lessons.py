@@ -11,7 +11,7 @@ from typing import Any
 
 from pantheon.engine import affinity, jobs
 from pantheon.engine.loot import format_cp
-from pantheon.engine.state import GameState, first_offer_key
+from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill
 
@@ -26,19 +26,6 @@ def trim(sim: Simulation) -> None:
     kits = {i for a in sim.state.affinities for i in sim.rules.data.affinity_kits.get(a, ())}
     gone = [s for s in sim.state.skills if s in kits]
     sim.emit("start_trimmed", {"skills": gone, "affinities": sorted(sim.state.affinities)})
-
-
-def first_pick(state: GameState, data: GameData) -> str | None:
-    """The affinity whose one starting pick is the next offer; None for any other offer (a joined skill)."""
-    if not state.one_start or not state.skill_offers:
-        return None
-    skills = {s.id: s for s in data.skills}
-    of = {skills[s].affinity for s in state.skill_offers[0] if s in skills}
-    name = next(iter(of)) if len(of) == 1 else None
-    held = {skills[s].affinity for s in state.skills if s in skills}
-    if name is None or first_offer_key(name) not in state.style_offered:
-        return None  # It woke since the last full rest, so this is a level's skill and its own is to come.
-    return name if name in state.affinities and name not in held else None
 
 
 def price(data: GameData, skill: Skill) -> int:
