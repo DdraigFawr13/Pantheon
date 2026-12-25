@@ -249,7 +249,7 @@ One profession at awakening (the Unwritten: at creation, as a learned trade), a 
 - **Crafting:** Alchemist, Smith, Leatherworker, Tailor, Jeweller, Enchanter, Scribe (runes), Cook.
 - **Service:** Physician, Tamer, Merchant.
 
-Crafters work recipes (`world/data/crafts.yaml`): one check with the profession's level behind it; a triumph makes a fine version one rarity up, a costly success wastes a material, a failure loses half of them. Gatherers find materials where they are; common materials can also be bought in town and rift foes drop some. Each profession has one signature perk from level 1, more come with its evolutions. Besides weapons, armour and tonics, crafters make draughts and meals that restore mana or stamina, and charms that help one kind of check while worn (one at a time).
+Crafters work recipes (`world/data/crafts.yaml`): one check with the profession's level behind it; a triumph makes a fine version one rarity up, a costly success wastes a material, a failure loses half of them. What beaten foes leave (hide, shell, bone, metal) is salvage to a crafter; it goes into better gear and finer tonics and meals. A smith, leatherworker, tailor or enchanter who does a great deed may come away with a rare part, and with it can improve a weapon or armour they already carry. Gatherers find materials where they are; common materials can also be bought in town and rift foes drop some. Each profession has one signature perk from level 1, more come with its evolutions. Besides weapons, armour and tonics, crafters make draughts and meals that restore mana or stamina, and charms that help one kind of check while worn (one at a time).
 
 ## Titles
 

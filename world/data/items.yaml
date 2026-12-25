@@ -11,6 +11,8 @@
 # Sunken Stair items (G-34; owner's form stair1, 2026-12-03, D-118): drops, rift materials, tools, gear.
 - {id: rat_pelt, name: Rat pelt, kind: material, value_cp: 33}
 - {id: crawler_plate, name: Crawler plate, kind: material, value_cp: 100}
+- {id: salvage, name: Salvage, kind: material, value_cp: 100}
+- {id: rare_part, name: Rare part, kind: material, value_cp: 0, rarity: rare}
 - {id: moth_dust, name: Moth dust (vial), kind: material, value_cp: 200}
 - {id: eel_skin, name: Eel skin, kind: material, value_cp: 250}
 - {id: drowned_iron, name: Drowned iron, kind: material, value_cp: 500}

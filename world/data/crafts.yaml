@@ -2,7 +2,16 @@
 # commits (WLD-03). trades: the check each profession's crafting or gathering rolls. perks: one signature
 # perk each at level 1. recipes: level is the profession level needed; fine is what a triumph makes.
 # town_materials: what a town with a job board sells a crafter as they work, at list price (D-238).
-town_materials: [healing_herbs, iron_ore, silver_ore, raw_hide, game_meat, fresh_fish, linen, ink_vellum, stairglass]
+town_materials: [healing_herbs, iron_ore, silver_ore, raw_hide, game_meat, fresh_fish, linen, ink_vellum, stairglass, salvage]
+# Salvage and rare parts (MF12.S5c, D-238): improving a piece takes one part and salvage by the step's tier; a
+# finer tonic or meal takes `fine_salvage` more. The drops named here count as 1 salvage each and go first.
+improve:
+  part: rare_part
+  salvage: salvage
+  counts_as_salvage: [rat_pelt, crawler_plate]
+  salvage_by_tier: {1: 3, 2: 6}
+  hours: 8
+  fine_salvage: 2
 trades:
   herbalist:
     stat: resolve
@@ -22,18 +31,22 @@ trades:
   smith:
     stat: vigor
     category: craft
+    works: [weapon, armour]
   leatherworker:
     stat: agility
     category: craft
+    works: [armour]
   tailor:
     stat: agility
     category: craft
+    works: [armour]
   jeweller:
     stat: agility
     category: craft
   enchanter:
     stat: intellect
     category: ritual
+    works: [weapon, armour]
   scribe:
     stat: intellect
     category: craft
