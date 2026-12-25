@@ -1905,3 +1905,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Order (Assumed):** the rift and the heist come after the recommended five. The heist still waits for MF2.S5 and S6, which D-185 holds until the owner has played two sittings; the form said so. Slices: `docs/roadmap.md` MF11.
 - **Kept from the owner:** `docs/research/spoilers/`, as `world/arcs/` is (D-135). The owner is told an adventure only by shape, mood and length.
 - **Why:** `docs/research/2026-12-25-adventure-ideas.md`. The one written story opens over 22 days and no tester could finish it (day 7 to 15 in 132 to 254 turns), and the engine closes a step only on a passed roll or a won fight. A fresh reviewer ranked the ideas on its own; its order and sizes changed the list.
+
+## D-235 One narrator voice, kept in a skill
+
+- **Status:** Proposed (2026-12-25). The owner answers on round `questions-voice-1`; nothing is built before that.
+- **Decision proposed:** the whole game is told in one voice, "plain and close": third person, past tense, a clear storyteller beside the character, warmth and jokes in the talk. It lives in a skill, `adventure-narration`, which the game's prompt reads; a general copy is for the owner's own account. Worn habits are counted in code and named to the narrator, not banned in the prompt. The build is `docs/specs/narrator-voice.md`, after MF8.S10a, and goes live only after a test of 100 turns in a row with blind readers.
+- **Would replace:** the style half of D-033 and D-083's wording. What D-083 asked for stays: straightforward, detailed, no inner monologues.
+- **Why:** `docs/research/2026-12-25-narrator-voice.md`. The owner's own scenes scored 3.8 of 10 for sounding like one person, where the five test voices scored 8.0 to 8.9. In the second blind round the proposed voice came first with five of six readers and second with one. The readers are AI, so the owner's pick decides.
