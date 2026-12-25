@@ -106,12 +106,11 @@ def _town_name(data: GameData, town: str) -> str:
 
 
 def _choice_open(state: GameState, data: GameData) -> bool:
-    """A pick the character owes comes first."""
+    """A pick the character owes comes first. A free point can wait (D-223)."""
     return bool(
         state.needs_class
         or needs_attunement(state, data)
         or state.needs_profession
-        or state.free_points > 0
         or state.skill_offers
         or state.discovery_offer is not None
         or state.lesson_offer
