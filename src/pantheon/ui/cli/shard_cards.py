@@ -1,4 +1,4 @@
-"""The page's list of held shards, where a fragment says what it is for (D-232)."""
+"""The page's list of held shards: what a fragment is for (D-232) and what each sells for (D-237)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,9 @@ from typing import Any
 
 from pantheon.engine.progression import fragments_needed
 from pantheon.engine.state import GameState, Shard
+from pantheon.engine.tools import shard_price
 from pantheon.ui.cli.app import shard_label
+from pantheon.ui.cli.item_cards import coins
 from pantheon.world.schemas import GameData
 
 
@@ -18,10 +20,19 @@ def rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
     return [
         {
             "name": name + (f", {len(held)} of them" if len(held) > 1 else ""),
-            **({"about": _fragment(state, data, held[0])} if held[0].fragment else {}),
+            "about": " ".join(
+                [*([_fragment(state, data, held[0])] if held[0].fragment else []), _worth(state, data, held)]
+            ),
         }
         for name, held in alike.items()
     ]
+
+
+def _worth(state: GameState, data: GameData, held: list[Shard]) -> str:
+    paid = shard_price(state, data, held[0])
+    if paid is None:
+        return "The Tallyhouse doesn't buy this kind."
+    return f"The Tallyhouse buys {'each one' if len(held) > 1 else 'it'} for {coins(paid)}."
 
 
 def _fragment(state: GameState, data: GameData, one: Shard) -> str:

@@ -242,7 +242,8 @@ def raise_value(sim: Simulation, name: str, tenths: int, reason: str) -> None:
         rest = 0
     grown = grown_today(state, name)
     grown += tenths if reason in ("use", "rift") else 0
-    rank = band(rules, value) if name in state.affinities else None
+    was = state.affinities.get(name)
+    rank = band(rules, value) if was is not None else None
     sim.emit(
         "affinity_value_changed",
         {
@@ -253,6 +254,7 @@ def raise_value(sim: Simulation, name: str, tenths: int, reason: str) -> None:
             "reason": reason,
             "day": state.day,
             "grown": grown,
+            **({"from_rank": was} if rank != was else {}),  # For the Ledger's line on a new rank (D-237).
         },
     )
     maybe_wake(sim, reason)

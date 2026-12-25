@@ -158,7 +158,7 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
         assert db.recent_turns(tid, 1)[0][0] == "Ask what it wants"
     assert state.wounds > 0
     out = capsys.readouterr().out
-    for expected in ("Agility check", "falling rocks", "Standing with kaul", "Rumour", "The stones remember"):
+    for expected in ("Agility check", "falling rocks", "Standing with Kaul", "Rumour", "The stones remember"):
         assert expected in out
     assert "A giant wakes" not in out  # The narrator's own note stays with it (D-183).
 

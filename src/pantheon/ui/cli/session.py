@@ -196,6 +196,7 @@ from pantheon.ui.cli import (
     phone,
     rolls,
     shard_cards,
+    standing_text,
     tier_cards,
 )
 from pantheon.ui.cli.app import (
@@ -239,7 +240,7 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import option_card
+from pantheon.ui.cli.fight_cards import option_card, resting
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -2489,7 +2490,8 @@ class Session:
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.usable_skills,
             "oaths": [oaths[o] for o in state.oaths],
-            "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
+            "standing": {standing_text.name_of(data, e): v for e, v in state.standing.items()},
+            "standing_list": standing_text.rows(state, data),
             "titles": [
                 {"name": t.name, "about": title_card(t)} if t is not None else {"name": key}
                 for key in state.titles
@@ -2729,6 +2731,7 @@ class Session:
                 *own.chips(state, self.world.data),
                 *rare_foes.chips(state),
                 *rare_field.chips(state, self.world.data),
+                *resting(state, self.world.data),
             ],
             "companion": self.companion_row(state),
             "foes": [
