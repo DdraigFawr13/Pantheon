@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.162"  # D-222 S5: foe HP and what a level adds to a hit, tuned as a pair
+RULES_VERSION = "2026.12.163"  # D-237 S4: days in bed with a healer end in a full rest
 SCHEMA_VERSION = 4
