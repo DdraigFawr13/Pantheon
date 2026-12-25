@@ -1,7 +1,7 @@
 """The 26 new Rares of MF7 (S8 and S9, D-216), each added to the kit its affinity plays today.
 
 They are for `balance_adapted.py` and not in the every-day report: a Rare needs an affinity of 50, which no
-level-5 character has, so each row says what the skill adds and not what a player meets at that level. Call
+level-2 character has, so each row says what the skill adds and not what a player meets at that level. Call
 Them Back needs a companion, and has no kit."""
 
 from __future__ import annotations

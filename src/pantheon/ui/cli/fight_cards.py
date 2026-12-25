@@ -149,10 +149,10 @@ def _long(state: GameState, rules: Rules, skill: Skill, check: dict[str, Any]) -
         return card(
             "",
             [
-                f"This turn, you don't roll. {in_own_hp(state, skill.long.casting.says)}",
+                f"This turn, you don't roll. {in_own_hp(state, rules.data, skill.long.casting.says)}",
                 RUSH,
                 "Next turn you can finish it with a roll. On a Triumph or a Success: "
-                f"{in_own_hp(state, skill.long.lands.says)}",
+                f"{in_own_hp(state, rules.data, skill.long.lands.says)}",
             ],
         )
     foe = next((f for f in fight.reachable if f.id == check.get("target")), None)
@@ -171,7 +171,7 @@ def _long(state: GameState, rules: Rules, skill: Skill, check: dict[str, Any]) -
         rolls["failure"] += " You can try again next turn." if again else f" You lose {spell.name}."
         does = []
     if skill.long.lands.effects:  # What stays shows on later turns, so the four results don't say it.
-        does.append(f"On a Triumph or a Success: {in_own_hp(state, skill.long.lands.says)}")
+        does.append(f"On a Triumph or a Success: {in_own_hp(state, rules.data, skill.long.lands.says)}")
     return card("", does, (SAY, rolls))
 
 

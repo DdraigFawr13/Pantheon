@@ -22,7 +22,7 @@ from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.cards import MOVE_COST, OUTCOME_NAMES, Card, card, chances, count, listed, plain
-from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.ui.cli.story_text import HELPS, SAYS
 from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
 from pantheon.world.schemas import PLAIN, GameData, Skill
@@ -142,6 +142,9 @@ class Use:
     def hp(self, percent: Any) -> int:
         return hp(self.state, int(percent))
 
+    def blow_hp(self, points: Any) -> int:
+        return blow_hp(self.state, self.data, int(points))
+
 
 def _when(use: Use, a: Active) -> str:
     """What must be true of the foe before the skill is used, as the start of a sentence."""
@@ -190,7 +193,7 @@ def _more_hits(use: Use, a: Active) -> list[str]:
 
 def _bonus_line(use: Use, stat: str, amount: int, n: int) -> str:
     if stat == "defence":
-        return _first(f"{span(n)}, each attack does about {use.hp(amount)} HP less damage to you.")
+        return _first(f"{span(n)}, each attack does about {use.blow_hp(amount)} HP less damage to you.")
     if stat == "mend":
         return _first(f"{_after(n)}, skills that heal you heal {use.hp(amount)} HP more.")
     time = span(max(n, 2)) if use.has("extra_move") else _after(n)
@@ -368,15 +371,17 @@ def _side(use: Use, side: dict[str, Any], first: str) -> list[str]:
     data, gives = use.data, side.get("gives", {})
     said = []
     if n := gives.get("defence"):
-        said.append(f"each attack does about {use.hp(abs(n))} HP {'less' if n > 0 else 'more'} damage to you")
+        said.append(
+            f"each attack does about {use.blow_hp(abs(n))} HP {'less' if n > 0 else 'more'} damage to you"
+        )
     if n := gives.get("attack"):
         said.append(f"your attacks get {chances(n)}")
     if climb := side.get("climbs"):
         by, to, attack = climb["by"], climb["to"], climb["stat"] == "attack"
         said.append(
             f"your attacks get {chances(by)}, and {by} more after each turn, up to {to}" if attack else
-            f"each attack does about {use.hp(by)} HP less damage to you, and this grows after each turn, up "
-            f"to {use.hp(to)} HP"
+            f"each attack does about {use.blow_hp(by)} HP less damage to you, and this grows after each "
+            f"turn, up to {use.blow_hp(to)} HP"
         )  # fmt: skip
     if put := side.get("strikers"):
         time = _at_the_end(data, put["condition"], int(put["exchanges"]))
@@ -787,25 +792,28 @@ def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
     build = {"mend": _mend_card, "bind": bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
     made = (written(state, skill) or form)(use)
-    return {**made, "does": [*made["does"], *long_lines(state, skill)]}
+    return {**made, "does": [*made["does"], *long_lines(state, data, skill)]}
 
 
-def in_own_hp(state: GameState, text: str) -> str:
-    """The text with each percent of the character's full HP as HP, as a card names it."""
+def in_own_hp(state: GameState, data: GameData, text: str) -> str:
+    """The text with each percent of the character's full HP, and of what sizes a blow, as HP, as a card
+    names it."""
+    less = r"(\d+) % of the HP usual for your Tier"
+    text = re.sub(less, lambda m: f"about {blow_hp(state, data, int(m[1]))} HP", text)
     text = re.sub(r"(\d+) % of your max HP", lambda m: f"about {hp(state, int(m[1]))} HP", text)
     return text.replace(" %", "\u00a0%")
 
 
-def long_lines(state: GameState, skill: Skill) -> list[str]:
+def long_lines(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """A skill's long version (D-210): one line on what it is, and one for each of its turns."""
     if skill.long is None:
         return []
     return [
         "Once a fight you can cast the long version instead, for the same cost. It takes 2 turns.",
-        f"Long version, turn 1: you don't roll. {in_own_hp(state, skill.long.casting.says)} {RUSH}",
+        f"Long version, turn 1: you don't roll. {in_own_hp(state, data, skill.long.casting.says)} {RUSH}",
         "Long version, turn 2: you roll. On a Triumph or a Success: "
-        f"{in_own_hp(state, skill.long.lands.says)} On a Success at a cost, each number of hits and turns "
-        "is 1 smaller, but never 0. On a Failure you can try again next turn.",
+        f"{in_own_hp(state, data, skill.long.lands.says)} On a Success at a cost, each number of hits and "
+        "turns is 1 smaller, but never 0. On a Failure you can try again next turn.",
         "You can put off turn 2 by blocking, for up to 2 turns. A heavy attack that costs you HP on a turn "
         "you don't block ends it, and you get half its cost back.",
     ]
@@ -916,7 +924,7 @@ def block_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     elif does:
         does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")
     if use.skill.form == "wall":
-        less = use.hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])
+        less = use.blow_hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])
         does.append(
             f"Unless you roll a Failure, each attack next turn does about {less} HP less damage to you."
         )

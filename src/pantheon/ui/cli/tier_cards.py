@@ -109,12 +109,9 @@ def changes(state: GameState, data: GameData, tier: int) -> list[str]:
     was, now = _at(state, tier - 1), _at(state, tier)
     stat, easy = par(tier), Difficulty.ROUTINE
     more = base_chance(easy, stat, 0, tier, 0) - base_chance(easy, stat, 0, tier - 1, -1)
-    lines = [
-        f"Your rolls against the same people and dangers get {chances(more)}.",
-        "The same foes take a smaller part of your HP. Foes of a lower Tier than yours pay less XP."
-        if tier > 1
-        else "The same foes take a smaller part of your HP.",
-    ]
+    lines = [f"Your rolls against the same people and dangers get {chances(more)}."]
+    if tier > 1:
+        lines.append("Foes of a lower Tier than yours pay less XP.")
     rank_was, rank_now = (progression.skill_rank_cap(s, None) for s in (was, now))
     if rank_now > rank_was:
         lines.append(f"Your skills can reach rank {rank_now}, not {rank_was}.")

@@ -373,7 +373,7 @@ def test_d210_a_card_has_a_line_for_each_turn_of_a_long_version() -> None:
         text, row = cards.as_text(CARDS[skill]), ROWS[skill].long
         assert row is not None
         for line in ("Long version, turn 1: ", "Long version, turn 2: ", row.casting.says, row.lands.says):
-            line = skill_cards.in_own_hp(somebody(), line)
+            line = skill_cards.in_own_hp(somebody(), DATA, line)
             assert cards.plain(line).replace(" %", "\u00a0%") in text
 
 

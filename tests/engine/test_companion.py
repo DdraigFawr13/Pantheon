@@ -206,7 +206,8 @@ def solo_fight() -> Simulation:
 
 
 def test_mf_s6_solo_fight_unchanged() -> None:
-    """The event list was recorded at 3c710e2, before companions: with nobody along, nothing may move."""
+    """The event list was recorded at 3c710e2, before companions: with nobody along, nothing may move.
+    Only the HP its four blows cost changed since (D-222)."""
     recorded = json.loads((FIXTURES / "solo_fight.json").read_text(encoding="utf-8"))
     assert json.loads(json.dumps(solo_fight().events)) == recorded
 
