@@ -14,6 +14,7 @@ from typing import Any
 from pantheon.engine import talent_draw, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.lookup import row_of
 from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill, Talent
 
 _NAME = re.compile(r"^(?:[^\W\d_]|[' -])+$")  # Letters (any script), spaces, apostrophes, hyphens (A11).
@@ -928,7 +929,8 @@ def _now(state: GameState, data: GameData) -> str:
 
     if said := legend_fights.now(state, data):
         return said
-    held = next((s.name for s in data.skills if s.id == state.held_spell), state.held_spell)
+    spell = row_of(data.skills, state.held_spell)
+    held = state.held_spell if spell is None else spell.name
     from pantheon.engine import legend_rolls  # It reads the skills' rules, which read this module.
 
     if kept_luck := legend_rolls.now(state, data):

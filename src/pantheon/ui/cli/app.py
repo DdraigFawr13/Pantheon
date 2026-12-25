@@ -111,6 +111,7 @@ from pantheon.ui.cli import tier_cards
 from pantheon.ui.cli.cards import plain
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
+from pantheon.world.lookup import names_of
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
 type Ask = Callable[[str], str]
@@ -880,7 +881,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         names["god"] = {g.id: g.name for g in data.gods}
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
-    skills = {s.id: s.name for s in data.skills} if data is not None else {}
+    skills = dict(names_of(data.skills)) if data is not None else {}
     skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
 
     def skill(skill_id: str) -> str:

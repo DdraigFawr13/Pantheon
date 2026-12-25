@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from copy import copy
 from dataclasses import dataclass, field
 from typing import Any
@@ -52,6 +51,21 @@ class SummaryDue:
     @property
     def tool(self) -> str:
         return f"summarize_{self.level}"
+
+
+class _DoneBy:
+    """`Simulation.done_by`: a fight opens about ten of these an exchange, so it is a plain class."""
+
+    __slots__ = ("sim", "skill", "was")
+
+    def __init__(self, sim: Simulation, skill: str | None) -> None:
+        self.sim, self.skill = sim, skill
+
+    def __enter__(self) -> None:
+        self.was, self.sim.by = self.sim.by, self.skill
+
+    def __exit__(self, *_: object) -> None:
+        self.sim.by = self.was
 
 
 class Simulation:
@@ -133,14 +147,9 @@ class Simulation:
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
 
-    @contextmanager
-    def done_by(self, skill: str | None) -> Iterator[None]:
+    def done_by(self, skill: str | None) -> _DoneBy:
         """What happens in here is this skill's doing; with None, no skill's."""
-        was, self.by = self.by, skill
-        try:
-            yield
-        finally:
-            self.by = was
+        return _DoneBy(self, skill)
 
     def _learned_changed(self, skill: str) -> bool:
         """Whether this skill is new to the character and has other rules on the affinity rules (MF7)."""

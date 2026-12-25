@@ -2149,7 +2149,7 @@ def is_step(data: GameData, skill: Skill | None) -> bool:
     fight, the move needs no roll, and its effect fires."""
     if skill is None or skill.form != "move" or not skill.effects:
         return False
-    kinds = [e.kind for e in data.effects if e.id in skill.effects]
+    kinds = [e.kind for i in skill.effects if (e := data.effect_of(i)) is not None]
     return bool(kinds) and "sure_flee" not in kinds
 
 

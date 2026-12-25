@@ -87,6 +87,16 @@ def test_one_kit_for_each_affinity(kits: Any, affinity: str) -> None:
     assert kits.problems(kit, row, before) == [], row
 
 
+def test_a_step_is_played_as_the_move_its_form_makes(kits: Any) -> None:
+    from kit_base import step  # Beside the script.
+
+    rules = kits.bench.load_rules()
+    sim = kits.build(rules, kits.KITS[0], 1)
+    for form, move in (("move", "flee"), ("ward", "guard"), ("guard", "guard")):
+        skill = next(s.id for s in rules.data.skills if s.form == form)
+        assert step(sim, "agility", skill) == {"move": move, "stat": "agility", "skill": skill}
+
+
 def test_a_weak_kit_is_named(kits: Any) -> None:
     rack = next(k for k in kits.KITS if k.name == "Icicle Rack")
     row = dict.fromkeys(kits.COLUMNS, 0.5)
