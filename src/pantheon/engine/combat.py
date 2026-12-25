@@ -562,7 +562,7 @@ def _end_exchange(
 
 def _next_intents(sim: Simulation) -> str:
     fight = sim.state.fight
-    if fight is None:
+    if fight is None or (sim.state.in_trial_fight and sim.state.downed):  # A fall ends it at once (D-233).
         return "The fight is over."
     data = sim.rules.data
     shown = "; ".join(f"{f.name} now shows {intent_label(data, f.intent, f.kind)}" for f in fight.standing)
