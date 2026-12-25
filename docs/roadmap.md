@@ -189,7 +189,7 @@ Approved 2026-12-24 (D-216; spec `docs/specs/pathfinder.md`): 111 abilities adap
 
 ## MF8: Fixes from the playtest to Tier 2
 
-Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24-blind-tier2.md`). One PR a slice. Growth (D-222) is MF9; the order between the two was agreed with its thread.
+Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24-blind-tier2.md`). One PR a slice. **Closed 2026-12-25** (round `milestone-close-mf8-1`: not tedious; audit at phase end). Growth (D-222) is MF9; the order between the two was agreed with its thread.
 
 - S1 the date (built, D-223 "S1 as built"): a night ends the next morning, the narrator is told the hour, and a deadline shows its date (`nights`). Edits the rest line in `world/power_tiers.md`.
 - S2 the page: a sent move survives a reload, a new turn opens at its first line, a free point can wait (`sent`, `scroll`, `point`). **Built** 2026-12-25 (D-223 "S2 as built").
