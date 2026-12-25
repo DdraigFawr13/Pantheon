@@ -16,6 +16,7 @@ The engine works out a chance and rolls d100. A roll at or under the chance succ
 ```
 chance = difficulty + stat_edge + 5 * skill_rank + 20 * tier_gap
 stat_edge = floor((stat - par(actor_tier)) / 5)
+outside fights and Trials, above par: stat_edge = floor((stat - par(actor_tier)) / 2), at most 30, never less than the line above
 par(tier) = 20 + 15 * tier
 tier_gap = actor_tier - challenge_tier
 ```
@@ -34,6 +35,8 @@ A roll of 01 to 05 always succeeds and upgrades the outcome one step. A roll of 
 **Tier gap rules:**
 
 - `tier_gap >= 3`: the action succeeds without a roll.
+- **Basic tasks never roll**, for anyone: what most grown people manage with a little care.
+- Outside fights, a Routine check on a thing of a lower tier succeeds without a roll for someone good at it (a stat at par or above, or training that applies), and is a Success at cost at worst for anyone else, and for a spell or a craft. Not in a Trial, a job, a vow, a grudge, a search for a companion or a study, and not when a person is asked for something.
 - `tier_gap <= -3` on a direct-force action: automatic failure, unless an **Overcome Condition** is met.
 
 **Overcome Conditions** (any one lifts the automatic failure; the roll proceeds with `tier_gap` raised to -2): **Oath** (a gift that applies), **Artifact** (an item of the challenge's tier or higher), **Terrain** (a prepared battlefield or rift feature), **Ally** (a character of sufficient tier committed to the action), **Divine Favor** (Standing 60 or higher with a god whose affinities apply).

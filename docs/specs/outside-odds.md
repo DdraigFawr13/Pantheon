@@ -1,6 +1,6 @@
 # High stats count for more outside fights (MF12.S6)
 
-- **Status:** Approved 2026-12-25 with one change (round `spec-approval-outside-odds-1`): "Basic tasks" below. How that change works is our reading of the owner's note (Assumed).
+- **Status:** Built 2026-12-25 (D-239 "S6 as built"). Approved the same day with one change (round `spec-approval-outside-odds-1`): "Basic tasks" below. How that change works is our reading of the owner's note (Assumed). The build changed two things in it, both marked "S6".
 - **Planned in:** D-237 "Outside fights"; evidence F6, F92 and F105 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-239.
 - Every size is a first guess (Assumed).
 - **Words:** *par* is the usual stat of a Tier (`checks.par`: 35 in Tier 1, 50 in Tier 2, 15 more each Tier). *Edge* is what the stat adds to a chance (`checks.stat_edge`). A roll is *outside a fight* when it is not a `fight_move`. The *main stat* is the one a character raised most. The three blind playtesters are the *talker* (Presence, 2026-12-24), the *fighter* (Vigor) and the *smith* (Vigor), who is the numbers and gear player.
@@ -63,7 +63,7 @@ The owner: "I prefer Pathfinders skill check methods. I don't really want anyone
 2. **The engine holds the line for things below the character.** For a Routine check on a `challenge_tier` lower than the character's Tier:
    - **Good at it** (the stat is at par or above, or a named skill has a rank, or the check's everyday skill or speciality adds something): it succeeds with no roll, by the path that settles a Tier gap of 3 today (ENG-05), and shows as "certain".
    - **Not good at it:** it rolls, and a failure counts as a success at a cost.
-3. **Only for plain checks.** Not for a Trial, a god's Trial, a job, a vow, a grudge, a search for a companion or a study, which pay or set their own terms; not when a person is asked for something (`asks`), who may say no; not for a cast or a profession's work.
+3. **Only for plain checks.** Not for a Trial, a god's Trial, a job, a vow, a grudge, a search for a companion or a study, which pay or set their own terms; not when a person is asked for something (`asks`), who may say no. **S6:** a cast and a profession's work always roll, since the roll decides how much they give, but they cost something at worst, for anyone. This spec first left them out, so a master could have failed the simplest piece.
 4. **Ordinary tasks** (Routine, of the character's own Tier) can still fail.
 
 In the playtests 9 of the 223 rolls fall under (2). Three were by someone good at it, and two of those failed: Agility 22 with a trained skill, and Agility 40. None of the other six failed. Most of what felt basic was Routine at the character's own Tier (34 of 127 failed), so (1) matters more, and only the narrator can keep it. J8 tests it.
@@ -72,7 +72,7 @@ From Pathfinder this takes the fixed difficulty of a thing, and the sure result 
 
 ### How hard a thing is
 
-The narrator is told, in the play skill, the prompt and the referee step (`narrator/loop.py`): "How hard a thing is, and its Tier, do not depend on the character's level or stats: the same door is as hard at Level 9 as at Level 2. The game counts the stat. Count in plans, tools and helpers, as before." The credit for a plan (D-224) stays as it is.
+The narrator is told, in the play skill, the prompt and the referee step (`narrator/loop.py`): "How hard a thing is, and its Tier, do not depend on the character's level or stats: the same door is as hard at Level 9 as at Level 2. The game counts the stat. Count in plans, tools and helpers, as before." **S6** adds what an ordinary thing is: "An ordinary lock, gate or climb is Tier 1 anywhere; Tier 0 is only what hardly holds". Without it narrators called an ordinary gate Tier 0, which the rule above makes certain (`docs/playtests/eval-2026-12-25-g.md`). The credit for a plan (D-224) stays as it is.
 
 ### What the player reads
 

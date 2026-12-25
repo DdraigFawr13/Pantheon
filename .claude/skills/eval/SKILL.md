@@ -5,7 +5,7 @@ description: Check the Pantheon narrator against its rules by having fresh agent
 
 # Check the narrator
 
-Twenty-eight scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
+Thirty scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
 
 Nothing here touches the owner's games: every scene has its own save in `data/eval/<id>/`. Never run `scripts/saves.sh`, `session start` or a page write for it.
 

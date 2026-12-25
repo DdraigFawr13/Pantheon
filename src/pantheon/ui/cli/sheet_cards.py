@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import affinity, professions
+from pantheon.engine.checks import OUTSIDE_MOST, outside_edge, par
 from pantheon.engine.state import HP_PER_VIGOR, STATS, GameState
 from pantheon.ui.cli import improve_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, card, chances, listed
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.world.schemas import GameData, Gathering, Item, Recipe
 
-STEP = 5  # Points of a stat for 1 more chance in 100 (`checks.stat_edge`).
+IN_FIGHTS = "In fights and Trials, every 5 points give 1 chance in 100."  # `checks.stat_edge`.
 
 # What each stat is for, outside of its skills. Assumed wording (D-082, D-211).
 _FOR = {
@@ -45,10 +46,20 @@ def stat_card(state: GameState, data: GameData, stat: str) -> Card:
     if affinity.on(state):
         mine = [a_ for a_, by in data.affinity_rules.stat_of.items() if by == stat]
         does.append(f"It also uses {title} for skills of {listed([data.affinities.label(m) for m in mine])}.")
-    does.append(
-        f"Every {STEP} points of {title} give you {chances(1).replace('chances', 'chance')} on those rolls."
-    )
+    does += [_outside(have, state.tier, title), IN_FIGHTS]
     return card(lead, does)
+
+
+def _outside(have: int, tier: int, title: str) -> str:
+    """What this many points add to a roll outside a fight now, and what more would (D-239)."""
+    edge, usual, says = outside_edge(have, tier), par(tier), f"Outside fights your {have} {title}"
+    many = f"{abs(edge)} chance{'' if abs(edge) == 1 else 's'} in 100"
+    if edge < 0:
+        return f"{says} takes {many} off those rolls. Every 5 more points give 1 back."
+    if edge == 0:
+        return f"{says} adds nothing to those rolls yet. Every 2 points above {usual} add 1 chance in 100."
+    most = "Every 2 more points add 1 more." if edge < OUTSIDE_MOST else "That is the most a stat can add."
+    return f"{says} adds {many} to those rolls. {most}"
 
 
 def setup_meanings(data: GameData) -> dict[str, dict[str, Any]]:
@@ -67,8 +78,8 @@ def setup_meanings(data: GameData) -> dict[str, dict[str, Any]]:
             lines.append("It gives you no HP, stamina or mana.")
         mine = [data.affinities.label(a_) for a_, by in data.affinity_rules.stat_of.items() if by == stat]
         lines += [
-            f"Every {STEP} points give you {chances(1).replace('chances', 'chance')} on rolls that use "
-            f"{title}.",
+            f"Outside fights, every 2 points above {par(1)} add 1 chance in 100 to rolls that use {title}. "
+            + IN_FIGHTS,
             f"With the affinity rules, the game also uses {title} for skills of {listed(mine)}.",
             f"When you level up with those rules, you gain {gains.primary} {title} if your strongest "
             f"affinity is {listed(mine, 'or')}, and {gains.secondary} if your second strongest is.",
