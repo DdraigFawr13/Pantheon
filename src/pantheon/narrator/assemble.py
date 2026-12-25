@@ -19,6 +19,7 @@ from pantheon.engine import (
     casting,
     companion,
     effects,
+    first_names,
     gear,
     ground,
     grudges,
@@ -53,7 +54,7 @@ from pantheon.engine import (
     written,
 )
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, hour_of
-from pantheon.engine.combat import intent_label
+from pantheon.engine.combat import CAUGHT, intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
@@ -475,6 +476,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             + "."
             for f in state.fight.standing
         ]
+        if state.fight.caught:
+            lines.append(CAUGHT)
         if (under := ground.row_of(world.data, state.fight)) is not None:  # What was laid turns ago (D-201).
             lines.append(
                 f"The fight stands on {under.name.lower()}, until something ends it: {under.says}. Keep it "
@@ -572,6 +575,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
                 "(send_petition with god and template):"
             )
             lines += [f"- {t.id} ({t.kind}): {t.ask}" for t in picks]
+    if names := first_names.line(state, world.data):  # D-240.
+        lines.append(names)
     if state.npcs:
         lines.append("Known people, how they see the character and why (they act and speak from it):")
         lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))

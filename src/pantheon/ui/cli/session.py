@@ -37,6 +37,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    first_names,
     foe_hp,
     gear,
     home,
@@ -1140,7 +1141,7 @@ class Session:
             reason = (
                 "the player confirms a weave: send it without confirmed, and its price waits for `session go`"
             )
-        elif pending.calls or pending.chosen_check is not None:
+        elif run.outcomes or run.moves or pending.chosen_check is not None:
             reason = "a weave waits for the player's go, so it must be the turn's first check"
             if run.moves:  # The second move of a turn (D-237 S4).
                 reason += ": write the prose, and let it be the player's next move"
@@ -1186,6 +1187,9 @@ class Session:
         bare = ODDS_MARKER.sub("", text)
         problems = ["the prose is empty"] if not text else prose_problems(bare, run.allowed)
         recent = [n for _, n in self.db.recent_turns(pending.timeline, self.config.recent_turns)]
+        assert self.world.data is not None
+        told = [pending.player_input, *recent]
+        problems += first_names.doubled(run.sim.state, self.world.data, bare, told)
         if repeats_earlier_turn(bare, recent):
             problems.append("it repeats earlier narration; answer what the player just did with new events")
         if len(run.moves) > 1 and text.count(CHECK_MARKER) != sum(run.moves):  # A line for each roll.
@@ -2839,7 +2843,9 @@ class Session:
         by_effect = {k.effect: k.name.capitalize() for k, _ in listed if k is not None}
         intent = next(i for i in data.combat.intents if i.id == foe.intent)
         notes = []
-        if "no_blow" in by_effect:
+        if intent.damage_percent and state.fight is not None and state.fight.caught:
+            notes.append("hasn't seen you yet: it can't do this")
+        elif "no_blow" in by_effect:
             notes.append(f"{by_effect['no_blow']}: it can't do this")
         elif "no_guard" in by_effect and intent.guards:
             notes.append(f"{by_effect['no_guard']}: blocking doesn't protect it")

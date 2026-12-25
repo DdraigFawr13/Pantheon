@@ -375,17 +375,22 @@ def goaded(state: GameState, foe: Foe) -> bool:
     return state.fight is not None and foe.own.get(_INSULTED) == state.fight.exchange - 1
 
 
+def second_target_left(state: GameState, data: GameData) -> bool:
+    """Whether a missed attack skill would hit another foe now."""
+    if state.fight is None or not _is(state, data, "second_target"):
+        return False
+    return state.fight.talent_uses < int(talents.params(state, data)["uses"])
+
+
 def second_target(sim: Simulation, target: str | None, skill: Skill | None) -> tuple[list[str], int]:
     """Second Target: an attack skill failed, so it does a hit to another foe, one that is not guarding.
     With nobody to hit, the use is kept. Returns (the words, how many fell)."""
     from pantheon.engine import combat  # It imports this module.
 
     state, data = sim.state, sim.rules.data
-    if skill is None or state.fight is None or not _is(state, data, "second_target"):
+    if skill is None or state.fight is None or not second_target_left(state, data):
         return [], 0
-    if state.fight.talent_uses >= int(talents.params(state, data)["uses"]):
-        return [], 0
-    others = [f for f in state.fight.reachable if f.id != target and not combat.guards(data, f)]
+    others = [f for f in state.fight.others(target, sim.also) if not combat.guards(data, f)]
     if not others:
         return [], 0
     foe, name = others[0], talents.label(state, data)

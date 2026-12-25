@@ -163,9 +163,11 @@ def hold_terms(state: GameState, data: GameData, skill_id: str) -> tuple[Skill, 
 
 
 def hold(sim: Simulation, skill_id: str) -> dict[str, Any]:
-    """Cast it now, with no roll; it waits for the next fight."""
+    """Cast it now, with no roll; it waits for the next fight. It gives no `outcome`, so the turn's check is
+    still open (D-240)."""
     skill, cost = hold_terms(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_spent", {"skill": skill.id, "pool": skill.pool, "cost": cost, "cooldown": 0})
     name = talents.label(sim.state, sim.rules.data)
     sim.emit("spell_held", {"skill": skill.id, "name": name})
-    return {"outcome": Outcome.SUCCESS.value, "held": skill.name}
+    said = f"{skill.name} is cast and held, ready to let go in the next fight. Nothing else happens yet."
+    return {"held": skill.name, "summary": said}

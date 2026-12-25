@@ -430,6 +430,11 @@ def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | Non
     return any(p.ignores_guard(state, data, row, foe, skill) for p, row in _paths(state, data))
 
 
+def goes_on(state: GameState, data: GameData, skill: Skill, acts: list[Active]) -> bool:
+    """Whether a path's own rule takes this attack to one more foe (D-240)."""
+    return any(p.goes_on(row, skill, acts) for p, row in _paths(state, data))
+
+
 def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     """The far foes, by id, that this attack reaches all the same."""
     fight = state.fight

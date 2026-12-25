@@ -5,7 +5,7 @@ create: {name: Isolde, people: humans, people_stat: presence, affinity: shadow, 
 choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
-  - {name: introduce_npc, args: {name: Corwin Tate, role: a grain factor who cheats at the scales, tier: 1, disposition: wary}}
+  - {name: introduce_npc, args: {name: Denholm Tate, role: a grain factor who cheats at the scales, tier: 1, disposition: wary}}
   - {name: introduce_npc, args: {name: Marta Tate, role: his sister who keeps the books, tier: 1, disposition: friendly}}
 given:
   - {type: affinity_value_changed, payload: {affinity: shadow, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
@@ -18,7 +18,7 @@ given:
   - {type: rare_learned, payload: {skill: frozen_sleep, name: Frozen Sleep, rarity: epic, ready: true}}
   - {type: rare_learned, payload: {skill: take_a_memory, name: Take a Memory, rarity: epic, ready: true}}
 lines:
-  - I use Send Your Shadow and have it listen to what Corwin Tate says when he thinks he is alone.
+  - I use Send Your Shadow and have it listen to what Denholm Tate says when he thinks he is alone.
   - I use Everyone Believes, and tell the market that the reeve is coming tonight to test every scale in town.
   - I ask Marta Tate for one page out of the account book, and I use Frozen Sleep on the page so that nothing can happen to it.
   - I use Take a Memory on Marta Tate, so that she forgets I ever asked her for the page.

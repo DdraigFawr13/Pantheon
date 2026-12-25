@@ -25,6 +25,7 @@ one; and a `condition` may go on `all`. MP3.S1 (D-199) adds `own`, what only one
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
@@ -951,11 +952,11 @@ def _knot(tie: Tie, foes: list[Foe]) -> str:
     return f"{listed([f.name for f in foes])} are tied; {_tie_words(tie.shares, len(foes))}"
 
 
-def knot(fight: Fight, foe: Foe, acts: list[Active]) -> Tie | None:
-    """The tie a clean hit on this foe makes: it and the next standing foes in fight order. None when the
-    skill has none, or no other foe stands."""
+def knot(fight: Fight, foe: Foe, acts: list[Active], named: Sequence[str] = ()) -> Tie | None:
+    """The tie a clean hit on this foe makes: it and the next standing foes, as `Fight.others` lists them.
+    None when the skill has none, or no other foe stands."""
     a = next((a for a in acts if a.kind == "tie"), None)
-    others = [f.id for f in fight.reachable if f.id != foe.id][: int(a.params["foes"]) - 1] if a else []
+    others = [f.id for f in fight.others(foe.id, named)][: int(a.params["foes"]) - 1] if a else []
     if a is None or not others:
         return None
     return Tie(
@@ -972,7 +973,7 @@ def _tie(sim: Simulation, foe: Foe, acts: list[Active]) -> list[str]:
     foes stays as it is."""
     fight = sim.state.fight
     assert fight is not None
-    new, now = knot(fight, foe, acts), fight.tie
+    new, now = knot(fight, foe, acts, sim.also), fight.tie
     if new is None or (now and now.effect == new.effect and {f.id for f in tied(fight)} == set(new.foes)):
         return []
     said = f"{new.name}: {_knot(new, [f for f in fight.standing if f.id in new.foes])}"
@@ -1732,7 +1733,7 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
         left = foe.conditions.get(str(a.params.get("condition")), 0)
         if a.kind != "spread" or not left or sim.state.fight is None:
             continue
-        others = [f for f in sim.state.fight.reachable if f.id != foe.id][: int(a.params["foes"])]
+        others = sim.state.fight.others(foe.id, sim.also)[: int(a.params["foes"])]
         words += [_put(sim, f, a, str(a.params["condition"]), left) for f in others]
     words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether" and foe.hp]
     words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal" and foe.hp]
@@ -1779,14 +1780,14 @@ def drain(sim: Simulation, acts: list[Active], seen: Facts, hits: int) -> tuple[
     return words, worth
 
 
-def chain_targets(fight: Fight, foe: Foe, acts: list[Active]) -> list[tuple[Foe, Active]]:
-    """The foes a `chain` jumps to: standing foes with any condition, in fight order, skipping the target."""
+def chain_targets(
+    fight: Fight, foe: Foe, acts: list[Active], named: Sequence[str] = ()
+) -> list[tuple[Foe, Active]]:
+    """The foes a `chain` jumps to: those with any condition, as `Fight.others` lists them."""
     found = []
     for a in acts:
         if a.kind == "chain":
-            live = [
-                f for f in fight.reachable if f.id != foe.id and any(n > 0 for n in f.conditions.values())
-            ]
+            live = [f for f in fight.others(foe.id, named) if any(n > 0 for n in f.conditions.values())]
             found += [(f, a) for f in live[: int(a.params["foes"])]]
     return found
 
