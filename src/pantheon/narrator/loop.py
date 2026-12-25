@@ -493,7 +493,7 @@ class _Turn:
         used = tuple(
             c for c in reply.tool_calls if c.name == "cast" and never_rolls(self.sim.rules.data, c.args)
         )
-        if used:  # It never rolls, so it is the whole move; a check beside it waits for a later turn (D-226).
+        if used:  # It never rolls, so it is the whole move; a check beside it waits for a later turn (D-227).
             return replace(reply, tool_calls=used)
         trial = dict(self.locks)  # Kept only if nothing stops, so an unrolled check fixes no stat.
         calls = []

@@ -1,4 +1,4 @@
-"""D-226: a skill used outside a fight with no roll runs at once, where its preview used to crash, and a
+"""D-227: a skill used outside a fight with no roll runs at once, where its preview used to crash, and a
 weave's rule says what must be true of the foe."""
 
 import json

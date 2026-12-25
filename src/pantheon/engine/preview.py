@@ -33,7 +33,7 @@ def needs_preview(check: dict[str, Any]) -> bool:
 
 def never_rolls(data: GameData, check: Any) -> bool:
     """A cast for what is no check at all, `use` or `hold`: it has no difficulty and no odds, so nothing waits
-    for the player and it runs as an ordinary call (MF7, D-226)."""
+    for the player and it runs as an ordinary call (MF7, D-227)."""
     return (
         isinstance(check, dict)
         and "purpose" in check

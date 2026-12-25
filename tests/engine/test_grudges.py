@@ -294,7 +294,7 @@ def test_mf_s7_beating_it_settles_the_grudge_and_searches_it_once_more() -> None
     sim = rematch(arrived())
     win(sim)
     assert not sim.state.grudges
-    assert [p["source"] for t, p in sim.events if t == "loot_granted"].count("Split-Ear's remains") == 2
+    assert [p["source"] for t, p in sim.events if t == "loot_granted"].count("Split-Ear") == 2
     assert "Settled: Split-Ear holds no more grudge." in ledger_lines(sim.events)
 
 

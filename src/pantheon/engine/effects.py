@@ -481,7 +481,7 @@ def holds(params: dict[str, Any], seen: Facts) -> bool:
 
 def rule_words(effect: Effect) -> str:
     """A change's rule on its own, as the sheet and the page list the weaves: the short words and what must be
-    true of the foe for it to work (D-226)."""
+    true of the foe for it to work (D-227)."""
     params: dict[str, Any] = dict(effect.params)
     when = _when_words(params) if effect.kind in WHEN_KINDS else ""
     foe = "the foe's affinity is" if "foe_element" in (params.get("when") or {}) else "the foe is"
