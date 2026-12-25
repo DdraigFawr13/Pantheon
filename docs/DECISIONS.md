@@ -1818,5 +1818,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 - **Status:** Assumed in a bug fix from the numbers playtest (2026-12-25). Amends D-050 and D-216. No rule of the game changes, so RULES_VERSION stays.
 - **Decision:** (1) A `cast` with purpose `use` or `hold` has no difficulty and no odds, so it shows no "Before you act" card: it runs at once, as an ordinary call of the turn. (2) A check in the same turn after such a use still waits for the player when it is Hard, and rolls after the use, from the state the use left. In `pantheon play`, where a reply can hold both, the use is done and the check waits for a later turn. (3) The list of weaves and the known weaves say what must be true of the foe ("Feed: heal 5 % per hit, if the foe is bleeding"), in the words the fight preview already used.
-- **Not changed:** the Odd Gift and Always Another Way name a real purpose, so they keep their card before they are spent. In a fight only `fight_move` is offered, so Healing Berries can't be eaten there though its text says so; left for its own fix.
+- **Not changed:** the Odd Gift and Always Another Way name a real purpose, so they keep their card before they are spent. (Healing Berries in a fight: D-228.)
 - **Why:** all 32 skills with a `use` crashed the session's preview (`KeyError: 'difficulty'`), and only `session abandon` cleared it. The engine tests called the tool directly and never went through the session. Eight of the weaves left their condition out.
+
+## D-228 Healing Berries can be eaten in a fight, as their text says
+
+- **Status:** Accepted (D-216: "in a fight you can eat one a turn, on top of your move"); (2) Assumed. The engine's rule was built and is unchanged, so RULES_VERSION stays.
+- **Decision:** (1) In a fight, someone with a skill that works on top of a move (`on_top`, today Healing Berries alone) is offered `cast` beside `fight_move`, and the referee's words say to use it first. One berry a turn, for the character or the companion; the turn's own move still follows and the foes act once. (2) Eating a berry and making no move brings no foe's blow, and no second berry until a move is made.
+- **Why:** the engine allowed it and its test called the engine directly, but no step of a fight ever offered `cast`, so nobody could eat one.
