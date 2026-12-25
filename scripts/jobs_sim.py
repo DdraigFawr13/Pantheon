@@ -21,9 +21,10 @@ from pathlib import Path
 
 import pacing_sim as pacing
 
-from pantheon.engine.loot import gap_xp, tier_scale
+from pantheon.engine.loot import gap_xp, threat_xp, tier_scale
 from pantheon.engine.small_rifts import CORE_LOOT, FLOOR_LOOT
 from pantheon.engine.state import CP_PER_SP, GameState, xp_to_next
+from pantheon.engine.turns_up import foes_in, from_level
 from pantheon.world.loader import load_data
 from pantheon.world.schemas import GameData, JobRules
 
@@ -41,6 +42,9 @@ class Totals:
     earned: list[tuple[int, int]] = field(default_factory=list)  # Turn, and the copper earned by then.
 
 
+UP_AS = {"minion": "standard", "standard": "elite", "elite": "elite"}
+
+
 def job(data: GameData, rules: JobRules, rng: random.Random, totals: Totals) -> int:
     """The coin and XP of one job off a Tier 1 board."""
     state = GameState()
@@ -52,20 +56,28 @@ def job(data: GameData, rules: JobRules, rng: random.Random, totals: Totals) -> 
 
 
 def rift(
-    data: GameData, rules: JobRules, pattern: argparse.Namespace, rng: random.Random, totals: Totals
+    data: GameData,
+    rules: JobRules,
+    pattern: argparse.Namespace,
+    rng: random.Random,
+    totals: Totals,
+    level: int,
 ) -> int:
-    """One small rift, floor by floor, till it closes or a fight is lost. Returns the XP."""
+    """One small rift, floor by floor, till it closes or a fight is lost. Returns the XP. A foe one Tier up
+    takes as long as the next threat above it (an estimate: S5a's fights were a little longer)."""
     terms, xp = rules.rifts, 0
     totals.rifts += 1
     hard = rng.randint(1, 100) <= terms.hard_percent
-    count = rng.randint(*terms.floors)
+    count, fights = rng.randint(*terms.floors), from_level(terms.fights, level)
+    state = GameState(level=level)
     for n in range(1, count + 1):
-        last = "elite" if hard else "standard"
-        foes = [last] if n == count else rng.choice((["minion"] * terms.minion_group, ["standard"]))
-        totals.turns += 1 + pacing._fight_length(data, foes, pattern, rng)
+        last = fights.hard_guardian if hard else fights.guardian
+        [(threat, tier, many)] = foes_in(last if n == count else rng.choice(fights.floors), 1)
+        foes, slow = [threat] * many, UP_AS[threat] if tier > 1 else threat
+        totals.turns += 1 + pacing._fight_length(data, [slow] * many, pattern, rng)
         if rng.random() >= pattern.win:
             return xp
-        xp += sum(data.rewards.foe_xp[f] for f in foes) + data.rewards.xp[terms.floor_xp]
+        xp += many * threat_xp(state, data, threat, tier) + data.rewards.xp[terms.floor_xp]
         for foe in foes:
             pacing._loot(data, f"foe:{foe}", totals.run, rng, totals.turns)
         pacing._loot(data, FLOOR_LOOT, totals.run, rng, totals.turns)
@@ -85,7 +97,7 @@ def play(data: GameData, args: argparse.Namespace, pattern: argparse.Namespace, 
     while level < 10 or xp < xp_to_next(10):
         if args.rift_every and (args.only_rifts or totals.turns >= next_rift):
             next_rift = totals.turns + args.rift_every
-            xp += rift(data, data.jobs, pattern, rng, totals)
+            xp += rift(data, data.jobs, pattern, rng, totals, level)
         else:
             totals.turns += 1
             if rng.random() < pattern.fight_start:

@@ -1229,6 +1229,8 @@ class Rewards(_Strict):
     foe_xp: dict[str, int] = Field(default_factory=dict)  # Per foe brought down, by threat.
     foe_xp_above_percent: int = Field(default=50, ge=0)  # More per tier the foe stands above the character.
     foe_xp_below_percent: int = Field(default=25, ge=0, le=100)  # Kept per tier below: very little.
+    foe_xp_one_up: dict[str, str] = Field(default_factory=dict)  # One Tier up pays at least this own-Tier threat.
+    foe_xp_one_up_max_tier: int = Field(default=0, ge=0)  # The last Tier of the character's it holds for.
     thread_xp: dict[int, str] = Field(default_factory=dict)  # Turns a story thread was open to its XP kind.
     core_xp: dict[Literal["small", "written"], str] = Field(default_factory=dict)  # Closing a rift, by its kind.
     coin_gain_cp_per_turn: int = Field(default=360, ge=0)  # At Tier 1; scaled like XP.
@@ -1399,6 +1401,11 @@ class FoeKind(_Strict):
     drops: tuple[str, ...] = ()
 
 
+# How many foes of each threat stand together; `_up` is one Tier above the character or the rift (D-240).
+FoeRole = Literal["minion", "standard", "elite", "minion_up", "standard_up", "elite_up"]
+FoeGroup = Annotated[dict[FoeRole, Annotated[int, Field(gt=0)]], Field(min_length=1)]
+
+
 class RiftFloor(_Strict):
     n: int = Field(ge=1)
     tier: int = Field(ge=0, le=8)
@@ -1451,6 +1458,20 @@ class RiftFinds(_Strict):
     very_rare: int = Field(ge=0, le=100)
 
 
+class SmallRiftFights(_Strict):
+    """Who stands in a small rift opened from a level on (D-240). A floor's foes are all of one threat."""
+
+    floors: tuple[FoeGroup, ...] = Field(min_length=1)
+    guardian: FoeGroup
+    hard_guardian: FoeGroup
+
+    @model_validator(mode="after")
+    def _one_threat_a_floor(self) -> SmallRiftFights:
+        if any(len(g) != 1 for g in (*self.floors, self.guardian, self.hard_guardian)):
+            raise ValueError("a small rift's floor holds foes of one threat")
+        return self
+
+
 class SmallRiftRules(_Strict):
     max_open: int = Field(gt=0)
     first_day: int = Field(ge=0)  # None before this day of a run.
@@ -1461,7 +1482,7 @@ class SmallRiftRules(_Strict):
     hard_percent: int = Field(ge=0, le=100)
     floor_xp: str
     refill_days: int = Field(gt=0)
-    minion_group: int = Field(ge=1)
+    fights: dict[int, SmallRiftFights]  # From this level of the character's on.
     grow_days: int = Field(gt=0)
     grows: int = Field(ge=0)  # Growths before the rift feeds the clock instead.
     clock: str
@@ -1485,6 +1506,12 @@ class JobRules(_Strict):
     rift_job_percent: int = Field(ge=0, le=100)
     roads: dict[str, dict[str, int]]  # Region id to where its road work leads, and the days there on foot.
     rifts: SmallRiftRules
+
+    @model_validator(mode="after")
+    def _rifts_hold_foes_at_every_level(self) -> JobRules:
+        if min(self.rifts.fights, default=1) != 0:
+            raise ValueError("the small rifts' fights start at level 0")
+        return self
 
     def rank(self, rank_id: str) -> JobRank:
         return next(r for r in self.ranks if r.id == rank_id)
@@ -1863,6 +1890,14 @@ class Trait(_Strict):
         return None
 
 
+class FightSize(_Strict):
+    """One size of fight in `Combat.turns_up`: its share of ten fights, and the groups it draws from (D-240)."""
+
+    size: str
+    share: int = Field(gt=0, le=10)
+    groups: tuple[FoeGroup, ...] = Field(min_length=1)
+
+
 class Combat(_Strict):
     threats: dict[str, Threat]
     intents: tuple[Intent, ...]
@@ -1872,6 +1907,7 @@ class Combat(_Strict):
     hit_hp: dict[int, int]
     hit_hp_more: int = Field(ge=0)
     hit_per_level: dict[int, int]
+    turns_up: dict[int, tuple[FightSize, ...]] = Field(default_factory=dict)  # From this level on.
     max_foes: int = Field(gt=0)
     max_tier_above: int = Field(ge=0)
     attack_hits: dict[str, int]
@@ -1891,6 +1927,15 @@ class Combat(_Strict):
         for intent in self.intents:
             if intent.then is not None and intent.then not in ids:
                 raise ValueError(f"intent {intent.id}: then names no intent ({intent.then})")
+        return self
+
+    @model_validator(mode="after")
+    def _turns_up_adds_up(self) -> Combat:
+        for level, sizes in self.turns_up.items():
+            if sizes and sum(s.share for s in sizes) != 10:
+                raise ValueError(f"turns_up {level}: the shares are of ten fights")
+            if any(sum(g.values()) > self.max_foes for s in sizes for g in s.groups):
+                raise ValueError(f"turns_up {level}: a group is over max_foes")
         return self
 
     @model_validator(mode="after")

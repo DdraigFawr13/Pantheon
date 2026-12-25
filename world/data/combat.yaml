@@ -24,6 +24,23 @@ blow_cap_percent: 60
 hit_hp: {1: 35, 2: 98, 3: 182}
 hit_hp_more: 100
 hit_per_level: {1: 4, 2: 7, 3: 10}
+# Who turns up from Level 5 on, so that fights stay dangerous without bigger numbers (D-240, sizes measured in
+# MF13.S5a): out of ten fights, how many are of each size, and the groups that size draws from. `_up` is a foe one
+# Tier above the character. Each row holds from its level to the next; an empty one gives the narrator no advice.
+turns_up:
+  5:
+    - {size: light, share: 3, groups: [{standard: 2}, {elite: 1}]}
+    - {size: usual, share: 5, groups: [{standard_up: 1}, {elite: 1, minion: 2}]}
+    - {size: hard, share: 2, groups: [{minion_up: 2}, {standard_up: 1, minion: 2}]}
+  7:
+    - {size: light, share: 3, groups: [{standard: 2}, {elite: 1}]}
+    - {size: usual, share: 5, groups: [{standard_up: 1}, {standard_up: 1, minion: 2}, {minion_up: 2}]}
+    - {size: hard, share: 2, groups: [{minion_up: 3}, {standard_up: 1, minion_up: 1}]}
+  9:
+    - {size: light, share: 3, groups: [{standard: 2}, {elite: 1}]}
+    - {size: usual, share: 5, groups: [{standard_up: 1, minion_up: 1}, {minion_up: 3}]}
+    - {size: hard, share: 2, groups: [{standard_up: 2}, {elite_up: 1}]}
+  11: []  # Not measured yet.
 max_foes: 4
 max_tier_above: 2
 attack_hits: {triumph: 2, success: 1, success_at_cost: 1, failure: 0}

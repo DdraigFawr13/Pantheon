@@ -15,11 +15,20 @@ from pantheon.engine.loot import roll_loot
 from pantheon.engine.progression import random_skill_shard
 from pantheon.engine.state import GameState, SmallRift
 from pantheon.engine.timeline import Simulation
-from pantheon.world.schemas import FloorPiece, GameData, JobRules, Rift, RiftFloor, RiftTheme
+from pantheon.engine.turns_up import foes_in, from_level
+from pantheon.world.schemas import (
+    FloorPiece,
+    FoeGroup,
+    GameData,
+    JobRules,
+    Rift,
+    RiftFloor,
+    RiftTheme,
+    SmallRiftFights,
+)
 
 FLOOR_LOOT = "small_rift_floor"
 CORE_LOOT = "small_rift_core"
-_LAST_THREAT = {False: "standard", True: "elite"}  # The guardian of an ordinary and a hard rift.
 
 
 def find(state: GameState, rift_id: str | None) -> SmallRift | None:
@@ -71,9 +80,11 @@ def _open(sim: Simulation, rules: JobRules, town_id: str) -> None:
     rank = rules.rank_of(tier, hard).id
     count = _between(sim, terms.floors)
     pieces = {p.name: p for p in theme.floors}
+    fights = from_level(terms.fights, state.level)
+    guardian = fights.hard_guardian if hard else fights.guardian
     names = sim.rng.choose_distinct("jobs", tuple(pieces), count)
     floors = [
-        _floor(sim, data, theme, pieces[name], n, tier, _LAST_THREAT[hard] if n == count else None)
+        _floor(data, theme, pieces[name], n, tier, guardian if n == count else _ordinary(sim, fights))
         for n, name in enumerate(names, start=1)
     ]
     town = data.regions.place_of(town_id)
@@ -97,6 +108,7 @@ def _open(sim: Simulation, rules: JobRules, town_id: str) -> None:
         town=town.name,
         opened=state.day,
         stirred=state.day,
+        level=state.level,
     )
     sim.emit(
         "rift_opened",
@@ -126,13 +138,16 @@ def _free_name(sim: Simulation, theme: RiftTheme) -> str:
     return _pick(sim, free) if free else f"{_pick(sim, theme.names)} of {format_date(date_of(sim.state.day))}"
 
 
+def _ordinary(sim: Simulation, fights: SmallRiftFights) -> FoeGroup:
+    """The foes of a floor above the guardian's."""
+    return fights.floors[int(_pick(sim, tuple(str(n) for n in range(len(fights.floors)))))]
+
+
 def _floor(
-    sim: Simulation, data: GameData, theme: RiftTheme, piece: FloorPiece, n: int, tier: int, last: str | None
+    data: GameData, theme: RiftTheme, piece: FloorPiece, n: int, rift_tier: int, group: FoeGroup
 ) -> RiftFloor:
-    """One floor: its guardian on the last, else a pair of small foes or one ordinary foe."""
-    rules = data.jobs
-    assert rules is not None
-    threat = last or _pick(sim, ("minion", "standard"))
+    """One floor of a rift of this tier, with these foes, all of one threat."""
+    [(threat, tier, count)] = foes_in(group, rift_tier)
     kinds = tuple(
         f for f in theme.foes for k in [data.foe_of(f)] if k and (k.tier, k.threat) == (tier, threat)
     )
@@ -143,7 +158,7 @@ def _floor(
         text=piece.text,
         feature=piece.feature,
         foes=kinds,
-        group=rules.rifts.minion_group if threat == "minion" else 1,
+        group=count,
     )
 
 
@@ -160,7 +175,8 @@ def _stir(sim: Simulation, rules: JobRules, small: SmallRift) -> None:
         used = {f.name for f in floors}
         piece = _pick(sim, tuple(p.name for p in theme.floors if p.name not in used))
         found = next(p for p in theme.floors if p.name == piece)
-        new = _floor(sim, data, theme, found, len(floors), floors[-1].tier, None)
+        foes = _ordinary(sim, from_level(terms.fights, small.level))
+        new = _floor(data, theme, found, len(floors), rules.rank(small.rank).tier, foes)
         grown = [*floors[:-1], new, floors[-1].model_copy(update={"n": len(floors) + 1})]
         sim.emit("rift_stirred", {**payload, "floors": [f.model_dump(mode="json") for f in grown]})
         sim.emit("rumour_recorded", {"text": fill(theme.rumour_grown, said)})
@@ -224,7 +240,7 @@ def _rare_find(sim: Simulation, rules: JobRules, small: SmallRift) -> dict[str, 
     if odds is None:
         return {}
     roll = sim.rng.roll("loot", 100)
-    rare, very_rare = rules.rifts.find_rarities[small.rift.floors[-1].tier]
+    rare, very_rare = rules.rifts.find_rarities[rules.rank(small.rank).tier]
     if roll > odds.very_rare + odds.rare:
         return {}
     rarity = very_rare if roll <= odds.very_rare else rare

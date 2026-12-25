@@ -44,7 +44,15 @@ rifts:
   hard_percent: 40
   floor_xp: minor
   refill_days: 7
-  minion_group: 2
+  # Who stands in a small rift, by the character's level as it opens (D-240, measured in MF13.S5a): the groups an
+  # ordinary floor draws from, then the guardian of an ordinary and of a hard rift. `_up` is one Tier above the rift's.
+  # From Level 11 on it is as it was before: not measured yet.
+  fights:
+    0: {floors: [{minion: 2}, {standard: 1}], guardian: {standard: 1}, hard_guardian: {elite: 1}}
+    5: {floors: [{standard: 2}, {elite: 1}], guardian: {standard_up: 1}, hard_guardian: {minion_up: 2}}
+    7: {floors: [{standard: 2}, {elite: 1}], guardian: {standard_up: 1}, hard_guardian: {minion_up: 3}}
+    9: {floors: [{elite: 1}, {standard_up: 1}], guardian: {minion_up: 3}, hard_guardian: {elite_up: 1}}
+    11: {floors: [{minion: 2}, {standard: 1}], guardian: {standard: 1}, hard_guardian: {elite: 1}}
   grow_days: 30
   grows: 2
   clock: rift_tide

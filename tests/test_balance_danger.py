@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine.magic import bonuses
+from tests.engine.test_story_tools import DATA
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
@@ -37,33 +38,36 @@ def test_a_group_is_read_as_it_is_written(danger: Any) -> None:
     assert danger.group_of(foes) == "M2+E1+2S1"
     assert sorted(danger.foes_in("M2+E1+2S1")) == sorted(foes)
     for level in danger.AT:  # Every level's fights are all of its fights, and none is too big.
-        assert sum(danger.shares(level).values()) == pytest.approx(1)
-        assert all(len(danger.foes_in(g)) <= 4 for g in danger.shares(level))
+        assert sum(danger.shares(DATA, level).values()) == pytest.approx(1)
+        assert all(len(danger.foes_in(g)) <= 4 for g in danger.shares(DATA, level))
+    assert danger.band(DATA, 6)["hard"] == (2, ("2M2", "S2+2M1"))
+    assert danger.rift_plan(DATA, 4) == (("2M1", "S1"), "S1", "E1")
+    assert danger.rift_plan(DATA, 10) == (("E1", "S2"), "3M2", "E2")
 
 
 def test_a_standard_foe_one_tier_up_pays_as_an_elite(danger: Any) -> None:
     rules = danger.bench.load_rules()
     elite = danger.pay(rules, 8, "E1")
-    assert danger.pay(rules, 8, "S2") < elite == danger.pay(rules, 8, "S2", villain=True)
-    assert (danger.pay(rules, 8, "S2"), elite) == (466, 748)  # The numbers D-240 "S5a measured" gives.
-    assert danger.pay(rules, 8, "2S2+E1") == 2 * 466 + 748
+    assert danger.pay(rules, 8, "S2", before=True) < elite == danger.pay(rules, 8, "S2")
+    assert (danger.pay(rules, 8, "S2", before=True), elite) == (466, 748)  # D-240 "S5a measured".
+    assert danger.pay(rules, 8, "2S2+E1") == 3 * 748
     for group in ("S1", "M2", "E2"):  # Nothing else moves.
-        assert danger.pay(rules, 8, group) == danger.pay(rules, 8, group, villain=True)
+        assert danger.pay(rules, 8, group) == danger.pay(rules, 8, group, before=True)
 
 
 def test_only_a_helpless_foe_is_easier_to_hit(danger: Any) -> None:
     rules = danger.bench.load_rules()
-    now, then = rules, danger.opened(rules)
+    before, now = danger.shut(rules), rules
     sim = danger.rested(rules, fighter(danger, rules), 1)
     danger.bench._start(sim, danger.bench._foes(sim, ({"threat": "elite", "gap": 0},)))
     foe = sim.state.fight.foes[0]
 
     def more(condition: str) -> int:
         foe.conditions = {condition: 1}
-        before, after = (
-            sum(n for _, n in bonuses(sim.state, r.data, None, "attack", foe.id)) for r in (now, then)
+        was, now_is = (
+            sum(n for _, n in bonuses(sim.state, r.data, None, "attack", foe.id)) for r in (before, now)
         )
-        return int(after - before)
+        return int(now_is - was)
 
     assert [more(c) for c in ("prone", "held", "blinded", "burning", "chilled")] == [10, 10, 10, 0, 0]
 

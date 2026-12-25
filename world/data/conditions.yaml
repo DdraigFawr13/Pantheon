@@ -5,13 +5,14 @@
 # for hit_exchanges; Bind holds whatever its affinity, for its size row's condition_exchanges.
 # Skills rework S3 (D-102): slowed and weakened cut the foe's blow by blow_cut points and add check_bonus to checks
 # against it; strays loses its blow 1 in 2 (the `world` stream); ends_on_hit ends the condition when the foe
-# takes a hit. The rows below `shaken` have no applied_by: only a signature (effects.yaml) puts them on a foe.
-- {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2}
+# takes a hit. A foe that is held, blinded or prone is easier to act against too (D-240, measured in MF13.S5a).
+# The rows below `shaken` have no applied_by: only a signature (effects.yaml) puts them on a foe.
+- {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2, check_bonus: 10}
 - {id: burning, name: burning, effect: lose_hit, verb: burns, applied_by: [flame], hit_exchanges: 1}
-- {id: blinded, name: blinded, effect: half_blow, applied_by: [light], hit_exchanges: 2}
+- {id: blinded, name: blinded, effect: half_blow, applied_by: [light], hit_exchanges: 2, check_bonus: 10}
 - {id: shaken, name: shaken, effect: no_guard, applied_by: [mind], hit_exchanges: 2}
 - {id: chilled, name: chilled, effect: slowed, blow_cut: 5, check_bonus: 10}
-- {id: prone, name: prone, effect: half_blow}
+- {id: prone, name: prone, effect: half_blow, check_bonus: 10}
 - {id: bleeding, name: bleeding, effect: lose_hit, verb: bleeds}
 - {id: frightened, name: frightened, effect: no_blow}
 - {id: confused, name: confused, effect: strays}

@@ -49,6 +49,7 @@ from pantheon.engine import (
     titles,
     trials,
     trust,
+    turns_up,
     vows,
     weeks,
     written,
@@ -630,6 +631,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
     lines += rifts.lines(state, world.data)
+    lines += turns_up.lines(state, world.data)
     for clock in world.data.clocks:
         value = clock_value(state, world.data, clock.id)
         if value >= clock.segments:

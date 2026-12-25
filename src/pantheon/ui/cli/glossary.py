@@ -148,6 +148,8 @@ def _condition(row: Condition) -> Says:
             "weakened": [cut, surer],
             "strays": ["Each time the foe attacks, it misses half of the time."],
         }[row.effect]
+        if row.check_bonus and surer not in lines:  # Held, blinded and prone (D-240).
+            lines.append(surer)
         if row.id == "away":
             lines = ["The foe is gone from the fight for now. It can't attack, and nothing can hurt it."]
         if row.then is not None:

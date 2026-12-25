@@ -229,16 +229,14 @@ def test_d114_defending_guards_with_the_skill_that_defends_best() -> None:
 
 def test_d114_a_class_passes_when_one_path_reaches_its_main_role_bar() -> None:
     sim = _sim()
-    result = sim.grade(sim.load_rules(), 1, ["oathknight", "marshal"])
+    result = sim.grade(sim.load_rules(), 1, ["wayfinder", "marshal"])
     assert not result["sweep"]
     for c in result["classes"]:
         primary = c["proposed"]["primary"]
         best = max(r["scores"][primary] for r in result["loadouts"] if r["class"] == c["class"])
         assert c["balanced"] == (c["in_play"] or best >= c["bar"])
-    oath = next(c for c in result["classes"] if c["class"] == "oathknight")
-    assert (
-        oath["balanced"] and oath["scores"][oath["proposed"]["primary"]] < oath["bar"]
-    )  # The mean alone fails.
+    one = next(c for c in result["classes"] if c["class"] == "wayfinder")
+    assert one["balanced"] and one["scores"][one["proposed"]["primary"]] < one["bar"]  # The mean alone fails.
 
 
 def test_mf_s6_companion_sim_plays_every_fight_beside_every_style(monkeypatch) -> None:  # type: ignore[no-untyped-def]
