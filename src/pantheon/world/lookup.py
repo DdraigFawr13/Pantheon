@@ -18,6 +18,11 @@ class _Row(Protocol):
     def id(self) -> str: ...
 
 
+class _NamedRow(_Row, Protocol):
+    @property
+    def name(self) -> str: ...
+
+
 def once[T, R](work: Callable[[tuple[T, ...]], R]) -> Callable[[tuple[T, ...]], R]:
     """`work`, done once for each tuple. The tuple is kept with its answer, so no other can take its place in
     memory while the answer stands. The answer is shared: a caller only reads it."""
@@ -53,6 +58,12 @@ def once_for[R](work: Callable[..., R]) -> Callable[..., R]:
 @once
 def _by_id(rows: tuple[_Row, ...]) -> Mapping[str, _Row]:
     return {row.id: row for row in reversed(rows)}  # The first row of an id wins, as a search would have it.
+
+
+@once
+def names_of(rows: tuple[_NamedRow, ...]) -> Mapping[str, str]:
+    """Each row's name by its id, in the order of the rows. Shared: a caller that adds to it copies it first."""
+    return {row.id: row.name for row in rows}
 
 
 def row_of[T: _Row](rows: tuple[T, ...], row_id: str | None) -> T | None:

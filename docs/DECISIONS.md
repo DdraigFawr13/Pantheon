@@ -1827,3 +1827,19 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Accepted (D-216: "in a fight you can eat one a turn, on top of your move"); (2) Assumed. The engine's rule was built and is unchanged, so RULES_VERSION stays.
 - **Decision:** (1) In a fight, someone with a skill that works on top of a move (`on_top`, today Healing Berries alone) is offered `cast` beside `fight_move`, and the referee's words say to use it first. One berry a turn, for the character or the companion; the turn's own move still follows and the foes act once. (2) Eating a berry and making no move brings no foe's blow, and no second berry until a move is made.
 - **Why:** the engine allowed it and its test called the engine directly, but no step of a fight ever offered `cast`, so nobody could eat one.
+
+## D-229 The full test run is about 7 % shorter again
+
+- **Status:** Assumed (2026-12-25; upkeep the coordinator asked for before the growth builds add tests). No rule, number or screen changes, so RULES_VERSION stays. The budget stays 90 s (D-219).
+- **Decision:** (1) `tests/conftest.py` stops the spare coverage recorder that pytest-cov leaves running in each process of `-n auto`; nothing ever read it. (2) The engine and the page build a few things once and not at each reading: the skills held (`shared_wait`), a skill's row (`known_skills`, `is_step`, a held spell's name), the names on the Ledger, the Common skills a level offer reads, and the marked words and cards on a screen; `Simulation.done_by` is a plain class. (3) `scripts/saves.sh` lists the saves branch once a try, not at every question, which also makes a real pull or push quicker. (4) Only a failed test keeps its temporary files.
+- **Measured** (cloud container, 4 cores, Python 3.14, with coverage, old and new in turn, three runs each):
+
+  | | before (6,457 tests) | after (6,469 tests) |
+  |---|---|---|
+  | time | 84, 86, 88 s | 75, 78, 86 s |
+  | mean | 86.0 s | 79.7 s |
+  | processor time, mean | 304 s | 281 s |
+
+  Coverage 96.40 % before, 96.41 % after. The same code varies by about 10 s from run to run on one machine (before the change: 84 to 98 s in one hour).
+- **Checked against the old code:** every kit and class build at 3 seeds, 18,741 fights and 1,177,049 events with every final state and dice state: identical. The page's rewritten readers gave the old answer on every call of 381 page, card and Talent tests. Of 19 planted bugs 17 fail a test. The two that do not: a Move whose effects are all unknown, which canon has none of, and a loose match of file names in `scripts/saves.sh`.
+- **What is left:** the simulated kit fights are still the largest part. Taking them off the every-push run needs the owner's yes (D-219).

@@ -89,6 +89,12 @@ def skill_levels(state: GameState, data: GameData) -> list[int]:
     return [(state.tier - 1) * 10 + n for n in sorted(_OFFER_LEVELS - {1})]
 
 
+@once
+def _commons(rows: tuple[Skill, ...]) -> list[Skill]:
+    """All that `affinity.learnable` can say yes to, whoever asks: 490 of 1,206 skills (2026-12-25)."""
+    return [s for s in rows if s.rarity == "common"]
+
+
 def _offer_affinity_skills(sim: Simulation) -> None:
     """One of 3 Common skills that a town would teach this character, less the everyday magic, which wins no
     fights, and what another open offer holds."""
@@ -96,7 +102,8 @@ def _offer_affinity_skills(sim: Simulation) -> None:
     if state.level not in skill_levels(state, data):
         return
     out = {*data.everyday_magic(), *(s for offer in state.skill_offers for s in offer)}
-    pool = [s.id for s in data.skills_on(True) if s.id not in out and affinity.learnable(state, data, s)]
+    rows = _commons(data.skills_on(True))
+    pool = [s.id for s in rows if s.id not in out and affinity.learnable(state, data, s)]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})

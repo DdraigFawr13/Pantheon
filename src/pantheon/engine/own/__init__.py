@@ -364,7 +364,8 @@ def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[s
 
     if skill is None or not affinity_on(state) or not slips(skill):
         return []
-    return [s.id for s in data.skills if s.id != skill.id and s.id in state.usable_skills and slips(s)]
+    usable = state.usable_skills  # Built anew at each reading.
+    return [s.id for s in data.skills if s.id != skill.id and s.id in usable and slips(s)]
 
 
 def heals_past_full(state: GameState, data: GameData, skill: Skill) -> bool:

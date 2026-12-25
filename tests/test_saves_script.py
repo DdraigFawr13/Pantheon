@@ -389,6 +389,30 @@ def test_d192_a_thread_with_a_deleted_run_open_cannot_save_it_back(setup) -> Non
     assert b.run("push").returncode == 0 and remote_file("pantheon.sql") == "ddraig, turn 2"
 
 
+def test_d229_a_push_that_is_tried_again_reads_the_branch_again(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    """The branch's files are listed once a try: a run deleted between two tries is seen by the second."""
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    for one, name in ((a, "ashes"), (b, "main")):
+        one.run("pull", "--run", name)
+        one.save(f"{name}-1")
+        assert one.run("push").returncode == 0
+    a.save("ashes-2")
+    waits = tmp_path / "bin" / "sleep"
+    waits.write_text("#!/usr/bin/env bash\n")  # The wait before the second try.
+    waits.chmod(0o755)
+    hook = a.path / ".git" / "hooks" / "pre-push"  # Runs as the first try leaves, and stops it.
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text(
+        f"#!/usr/bin/env bash\nrm \"$0\"\nunset GIT_DIR\ncd '{b.path.as_posix()}'\n"
+        "bash scripts/saves.sh delete --run ashes >&2\nexit 1\n"
+    )
+    hook.chmod(0o755)
+    refused = a.run("push")
+    assert refused.returncode == 1 and "run ashes was deleted" in refused.stderr, refused
+    assert remote_file("deleted/ashes.sql") == "ashes-1" and remote_file("runs/ashes.sql") is None
+
+
 def test_d192_a_deleted_name_stays_taken_and_its_characters_leave_with_it(setup) -> None:  # type: ignore[no-untyped-def]
     clone, _ = setup
     a = two_runs(clone)

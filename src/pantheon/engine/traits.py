@@ -9,7 +9,7 @@ from __future__ import annotations
 from pantheon.engine import affinity, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
-from pantheon.world.lookup import row_of
+from pantheon.world.lookup import once, row_of
 from pantheon.world.schemas import Evolution, GameData, Skill, Trait
 
 _ATTACK = "attack"
@@ -44,9 +44,14 @@ def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | N
     return found
 
 
+@once
+def _by_id(rows: tuple[Skill, ...]) -> dict[str, Skill]:
+    return {s.id: s for s in rows}
+
+
 def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:
     """Every skill row by id, invented ones too; a canon row wins over an invented one with its id."""
-    return {**state.invented, **{s.id: s for s in data.skills_on(affinity.on(state))}}
+    return {**state.invented, **_by_id(data.skills_on(affinity.on(state)))}
 
 
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
