@@ -41,7 +41,7 @@ def test_d056_conditions_change_intents_burning_takes_a_hit_before_the_victory_t
     done = move(sim, move="guard")
     burned = [h for h in of(done["events"], "foe_hit") if h.get("source") == "burning"]
     (row,) = burned
-    assert (row["foe"], row["hits"], row["damage"], row["left"]) == ("f1", 1, 32, 32)
+    assert (row["foe"], row["hits"], row["damage"], row["left"]) == ("f1", 1, 35, 35)
     assert of(done["events"], "exchange_ended")[0]["conditions"]["f1"] == {"burning": 1}
     assert sim.state.fight is not None and sim.state.fight.foes[0].hits_left == 1
 
@@ -192,10 +192,10 @@ def test_d078_hits_show_their_reason_on_the_ledger(force: Any) -> None:
     lines = ledger_lines(sim.events[start : start + 1] + hot["events"] + cold["events"], sim.rules.data)
     assert "[bold]A fight begins:[/bold] Salamander (Flame), Ash Hound" in lines
     assert (
-        "Ash Hound loses 32 HP (burning) and is out of the fight" in lines
+        "Ash Hound loses 35 HP (burning) and is out of the fight" in lines
         and "Ash Hound is burning (1 exchange)" in lines
     )
-    assert "Salamander loses 64 HP (weak to frost), 32 left" in lines
+    assert "Salamander loses 70 HP (weak to frost), 35 left" in lines
     assert "Ash Hound is no longer burning" not in lines  # It is down.
 
 

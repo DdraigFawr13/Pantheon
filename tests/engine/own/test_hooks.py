@@ -149,7 +149,7 @@ def test_what_a_first_move_did_is_told_between(monkeypatch: pytest.MonkeyPatch, 
     sim = one(monkeypatch, watch, foes=TWO, hits=1)
     force(HIT)
     begun = len(sim.events)
-    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 32})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 35})
     own.between(sim, begun)
     begun = len(sim.events)
     own.end(sim, "attack", 0, (), begun)

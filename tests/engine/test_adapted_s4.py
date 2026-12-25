@@ -162,7 +162,7 @@ def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> N
     assert "The other foes still attack you." in choice(sim, "flee", "sidestep")
     assert "The foes still attack you." in choice(sim, "flee", "rolling_fall")
     wild = choice(sim, "attack", "wild_swing")
-    assert "Brute loses 96 HP" in wild and "On a Triumph or a Success, everything" not in wild
+    assert "Brute loses 105 HP" in wild and "On a Triumph or a Success, everything" not in wild
 
 
 def test_the_numbers_on_the_cards_are_the_rules_own() -> None:

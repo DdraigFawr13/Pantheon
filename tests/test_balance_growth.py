@@ -72,3 +72,33 @@ def test_found_gear_is_the_engines_own_and_wins_more(growth: Any, monkeypatch: A
     monkeypatch.setattr(growth, "STEPS", [])
     growth.main(["--runs", "2", "--date", "2026-12-25", "--gear"])
     assert f"| {growth.key(row)} | 5 | 14 |" in capsys.readouterr().out
+
+
+def test_every_third_level_takes_a_hit_off_a_foe(growth: Any) -> None:
+    """D-222 S5: `hit_hp` and `hit_per_level` are a pair. Change one alone and a level here stops counting."""
+    rules = growth.bench.load_rules()
+
+    def needs(level: int, tier: int) -> list[int]:
+        size = growth.foe_hp.hit(growth.ready(rules, level, 1, True).state, rules.data, growth.STAT)
+        return [-(-hits * rules.data.combat.hit_hp_at(tier) // size) for hits in (1, 2, 3)]
+
+    for level in growth.FELT_AT:
+        if level == 13:
+            continue  # The new tier's better odds shorten that one, not the size of a hit.
+        tier = 1 + (level > 10)
+        assert sum(needs(level, tier)) < sum(needs(level - 3, tier)), level
+
+
+def test_the_steps_report_says_which_levels_are_felt(growth: Any, monkeypatch: Any, capsys: Any) -> None:
+    monkeypatch.setattr(growth, "FELT_AT", (4,))
+    turns = {4: 3.0, 1: 5.0}
+    monkeypatch.setattr(
+        growth, "measure", lambda *a: {growth.key(r): {"turns": turns[r[2]]} for r in growth.felt_rows()}
+    )
+    growth.main(["--date", "2026-12-25", "--steps"])
+    assert (
+        "| 4 | Tier 1 | 42 to 61 HP | 5.0 to 3.0 | 5.0 to 3.0 | 5.0 to 3.0 | yes |" in capsys.readouterr().out
+    )
+    turns[4] = 4.8
+    growth.main(["--date", "2026-12-25", "--steps"])
+    assert "| yes |" not in capsys.readouterr().out

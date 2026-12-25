@@ -62,15 +62,15 @@ AIR = ("take_the_air", "exchanges")  # A turn each: the card walks through them.
 def test_the_choice_after_a_roll_is_shown_before_and_after_it(force: Any, even_hits: None) -> None:
     sim = tough("breathe_fire", foes=THREE)
     before = choice(sim, "attack", "breathe_fire")
-    assert "One foe: Brute loses 96 HP" in before and "One foe: Brute loses 128 HP" in before
-    assert "Every foe: Brute loses 32 HP" in before
+    assert "One foe: Brute loses 105 HP" in before and "One foe: Brute loses 140 HP" in before
+    assert "Every foe: Brute loses 35 HP" in before
     force(HIT)
     attack(sim, "breathe_fire")
     every = choice(sim, "attack", "breathe_fire", choice="every")
     assert "You have rolled already: Success." in every and "Triumph" not in every
-    assert every.count("loses 32 HP") == 3 and every.count("Burning") == 3
+    assert every.count("loses 35 HP") == 3 and every.count("Burning") == 3
     one = choice(sim, "attack", "breathe_fire", choice="one")
-    assert one.count("loses 96 HP") == 1 and "Burning" not in one
+    assert one.count("loses 105 HP") == 1 and "Burning" not in one
     assert left(sim) == [9, 9, 9]  # Only shown.
     check = {"move": "guard", "stat": "resolve"}
     assert fight_cards.fight_card(sim.state, sim.rules, check) is None  # Refused until the answer.

@@ -161,12 +161,12 @@ def test_d207_a_skill_for_a_life_gives_one_up_and_stays_up(force: Any) -> None:
 
     sim = _falling(answer, force)
     done = move(sim, move="guard")
-    assert not sim.state.downed and sim.state.hp == math.ceil(sim.state.max_hp * 15 / 100)
+    assert not sim.state.downed and sim.state.hp == math.ceil(sim.state.max_hp * 10 / 100)
     assert set(KIT) <= set(asked[0]) and "streetwise" not in asked[0]  # Fight skills only.
     assert "ember_mantle" not in sim.state.skills and sim.state.forgotten == ["ember_mantle"]
     assert "is forgotten for good" in done["result"]["summary"]
     assert any("forgotten for good" in line for line in ledger_lines(sim.events, DATA))
-    hurt(sim, 14)
+    hurt(sim, 5)
     struck(sim, "heavy", "heavy")
     move(sim, move="guard")
     assert sim.state.downed and len(asked) == 1  # Once a fight.
@@ -227,7 +227,7 @@ def test_d207_all_or_nothing_needs_more_than_one_hit_left(force: Any) -> None:
     move(sim, move="attack", target="f1", talent=True)
     move(sim, move="attack", target="f1", talent=True)  # As often as the player likes.
     sim.state.fight.foes[0].hits_left = 1
-    assert "more than 32 HP left" in refused(sim, move="attack", target="f1", talent=True)
+    assert "more than 35 HP left" in refused(sim, move="attack", target="f1", talent=True)
     assert refused(sim, move="guard", talent=True)
 
 
@@ -248,8 +248,8 @@ def test_d207_no_wasted_blow_keeps_two_misses_for_a_clean_hit(force: Any) -> Non
     force(COST)
     move(sim, **attack)  # Neither a miss nor a clean hit.
     struck(sim, "strike", "strike")
-    assert "success takes 32 HP " in before
-    assert "success takes 96 HP" in move_rule(sim.state, DATA, {**attack, "stat": "might"})
+    assert "success takes 35 HP " in before
+    assert "success takes 105 HP" in move_rule(sim.state, DATA, {**attack, "stat": "might"})
     force(SUCCESS)
     assert hits(move(sim, **attack)) == 3
     assert hits(move(sim, **attack)) == 1

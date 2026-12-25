@@ -158,7 +158,7 @@ def test_d208_split_the_field_asks_for_someone_on_each_side() -> None:
 def test_d208_with_everyone_behind_the_wall_the_player_is_told_why() -> None:
     sim = fight(made(3), "strike", "strike")
     go(sim, "split_the_field", "f1")
-    sim.emit("foe_hit", {"foe": "f1", "name": "Ash Hound", "hits": 2, "damage": 64})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Ash Hound", "hits": 2, "damage": 70})
     refusal = apply_tool(sim, "fight_move", {"move": "attack", "stat": "vigor", "target": "f2"})
     assert "behind a wall" in (refusal.reason or "")
 
@@ -184,7 +184,7 @@ def test_d208_the_last_foe_standing_as_a_hare_has_lost(force: Any) -> None:
     sim = fight(made(3), "strike", "guard")
     xp = sim.state.xp
     go(sim, "turn_into_a_hare", "f1")
-    sim.emit("foe_hit", {"foe": "f2", "name": "Grey Wolf", "hits": 1, "damage": 32})
+    sim.emit("foe_hit", {"foe": "f2", "name": "Grey Wolf", "hits": 1, "damage": 35})
     show(sim, "strike", "strike")
     force(SUCCESS)
     done = move(sim, move="attack", target="f2")
@@ -248,7 +248,7 @@ def test_d208_in_the_dance_none_strikes_unless_the_character_does(
     assert lost(go(sim, "lead_the_dance")) == 0
     show(sim, "heavy", "guard")
     rule = move_rule(sim.state, DATA, {"move": "attack", "stat": "vigor", "target": "f2"})
-    assert rule.startswith("A success takes 32 HP") and "strikes as you do" in rule
+    assert rule.startswith("A success takes 35 HP") and "strikes as you do" in rule
     force(SUCCESS)
     done = move(sim, move="attack", target="f2")
     assert foe(sim, 2).hits_left == 1  # Its guard was down.

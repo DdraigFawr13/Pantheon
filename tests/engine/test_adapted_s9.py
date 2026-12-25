@@ -282,12 +282,12 @@ def test_touch_of_the_grave_halves_an_elite(force: Any, hits: int) -> None:
     sim = tough("touch_of_the_grave", foes=(ELITE,), hits=hits)
     force(HIT)
     attack(sim, "touch_of_the_grave")
-    assert the(sim).foes[0].hp == hits * 32 // 2
+    assert the(sim).foes[0].hp == hits * 35 // 2
 
 
 def test_touch_of_the_grave_never_takes_the_last_hit() -> None:
     sim = tough("touch_of_the_grave", hits=1)
-    assert "works only on a foe with more than 32" in refused(sim, "touch_of_the_grave")
+    assert "works only on a foe with more than 35" in refused(sim, "touch_of_the_grave")
 
 
 # Take Control -----------------------------------------------------------------------------------------------
@@ -543,7 +543,7 @@ def test_send_it_home_halves_a_great_spirit(force: Any) -> None:
     sim = tough("send_it_home", foes=({**GHOST, "threat": "elite"},))
     force(HIT)
     attack(sim, "send_it_home")
-    assert the(sim).foes[0].hp == 9 * 32 // 2
+    assert the(sim).foes[0].hp == 9 * 35 // 2
 
 
 def test_send_it_home_stops_a_living_foe_for_a_turn(force: Any) -> None:

@@ -75,11 +75,11 @@ def test_a_blast_lands_at_the_end_of_the_second_turn_after(force: Any) -> None:
     assert seen == [[("Delayed Blast", n)] for n in (2, 1)] and waits(sim) == []
     assert left(sim) == [27, 30]
     assert (
-        "Delayed Blast lands. Ash loses 96 HP from Delayed Blast and has 864 left."
+        "Delayed Blast lands. Ash loses 105 HP from Delayed Blast and has 945 left."
         in (done["result"]["summary"])
     )
     assert [n for n in lines(done) if "Blast" in n] == [
-        "[bold]Delayed Blast lands[/bold]", "Ash loses 96 HP (Delayed Blast), 864 left"
+        "[bold]Delayed Blast lands[/bold]", "Ash loses 105 HP (Delayed Blast), 945 left"
     ]  # fmt: skip
 
 
@@ -188,7 +188,7 @@ def test_detonate_lands_it_after_its_own_hit(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = hit(sim, "detonate")
     assert waits(sim) == [] and (taken(done), taken(done, "f2")) == (6, 2)
-    assert done["result"]["foe_hp_left"] == left(sim)[0] * 32
+    assert done["result"]["foe_hp_left"] == left(sim)[0] * 35
 
 
 def test_a_detonated_blast_goes_to_the_next_foe_and_wins(force: Any) -> None:
@@ -436,7 +436,7 @@ def test_the_preview_says_what_the_turn_does(force: Any) -> None:
     ward(sim, "delayed_blast")
     ward(sim, "borrow_strength")
     assert "Detonate: Delayed Blast lands now on a clean hit" in said("detonate")
-    assert "Pass the Debt: +64 HP if you owe a debt, and you pay nothing" in said("pass_the_debt")
+    assert "Pass the Debt: +70 HP if you owe a debt, and you pay nothing" in said("pass_the_debt")
     up = _panel(sim.state)["effects"]
     assert "Delayed Blast: at the end of this turn the first foe loses 3 hits" in up
     assert "Borrow Strength: in 3 turns you pay 10 % HP, never your last" in up

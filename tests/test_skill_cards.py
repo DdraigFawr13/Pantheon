@@ -294,10 +294,10 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
     sim = facing("all_teeth", foe(hits=9), foe(2, "guard", 1), counts={"icicle": 2})
     said = results(_choice(sim, "attack", "all_teeth"))
     assert said["Triumph"] == (
-        "Foe 1 loses 104 HP (184 left) and can't attack you this turn. You use up 2 icicles. "
+        "Foe 1 loses 112 HP (203 left) and can't attack you this turn. You use up 2 icicles. "
         "No foe attacks you this turn."
     )
-    assert said["Success at a cost"] == "Foe 1 loses 26 HP (262 left). Foe 1 still attacks you."
+    assert said["Success at a cost"] == "Foe 1 loses 28 HP (287 left). Foe 1 still attacks you."
     assert said["Failure"] == "No foe loses HP. Foe 1 still attacks you."
     assert _choice(sim, "attack", target="f2")["does"] == ["Foe 2 is [[blocking|blocking]] this turn."]
     assert results(_choice(sim, "attack", target="f2"))["Success"].startswith("No foe loses HP.")
@@ -352,7 +352,7 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
         assert len(results(card)) == 4 and not BANNED.search(cards.as_text(card)), move
     assert (
         results(_choice(sim, "settle"))["Triumph"]
-        == "Foe 1 loses 64 HP and gives up. Foe 2 still attacks you."
+        == "Foe 1 loses 70 HP and gives up. Foe 2 still attacks you."
     )
     assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
     state: GameState = sim.state.model_copy(update={"fight": None})
