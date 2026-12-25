@@ -26,6 +26,8 @@ def render(sim: Simulation) -> str:
     if sim.state.trial is not None and any(t == "trial_opened" for t, _ in sim.events):
         run = sim.state.trial
         parts.append(f"- {run.witness} judges you: {run.place}. You are asked {_asked(run.asks)}.")
+    elif sim.state.in_trial_fight and any(t == "trial_fight" for t, _ in sim.events):
+        parts.append(f"- You fight {trials.foe_of(sim.state).name}, and nobody has moved yet.")
     elif results:
         for payload in results:
             final = final_outcome(sim.events, str(payload.get("check_id")))  # A reroll binds (D-059).
@@ -34,6 +36,9 @@ def render(sim: Simulation) -> str:
             parts.append(f"- {stakes}: {outcome}{step_result(sim.events, str(payload.get('check_id')))}.")
         if any(t == "trial_step" for t, _ in sim.events):
             parts.append(f"- {trials.standing(sim.state, sim.rules.data) or 'The Trial is over'}")
+        if fought := next((p for t, p in sim.events if t == "trial_resolved" and p.get("fought")), None):
+            won = fought["result"] == "ascend"
+            parts.append(f"- The Trial is over, and you {'passed' if won else 'did not pass'}")
     else:
         parts.append("- Nothing has changed yet. Try again, or try something else.")
     return "\n".join(parts)

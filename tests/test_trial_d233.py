@@ -284,13 +284,13 @@ def test_d233_yielding_costs_a_quarter_and_no_injury(force: Any) -> None:
         trials.give_in(sim)
     force(FAIL)
     step(sim)
-    assert trials.can_yield(sim.state)
+    assert trials.can_yield(sim.state, DATA)
     trials.give_in(sim)
     now = sim.state
     assert now.xp == BAR - QUARTER and not now.injuries and not now.trial_kept and now.trial_recovery
     card = tier_cards.after_trial(now, DATA, sim.events)
     assert card is not None and "Yielded" in card["label"]
-    assert not trials.can_yield(played(force, PASS, FAIL).state)  # Never once a step is passed.
+    assert not trials.can_yield(played(force, PASS, FAIL).state, DATA)  # Never once a step is passed.
 
 
 # While it is on ---------------------------------------------------------------------------------------------
@@ -333,7 +333,7 @@ def test_d233_the_narrator_is_told_where_it_stands_and_what_may_help(force: Any)
     assert "A Trial is on" not in due_material(due(), WORLD, 5)
 
 
-@pytest.mark.parametrize("kind", ["trial_opened", "trial_step", "trial_resolved"])
+@pytest.mark.parametrize("kind", ["trial_opened", "trial_step", "trial_fight", "trial_resolved"])
 def test_d233_a_turn_of_a_trial_cant_be_taken_back(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
     monkeypatch.setattr("pantheon.engine.legend_back.talents.refusal", lambda *_: None)
     kinds: list[EventRecord] = [("turn_began", {"turn": 5}), (kind, {})]
@@ -383,11 +383,11 @@ def test_d233_the_page_moves_on_at_every_hand_back(game: Game, tmp_path: Path, f
     assert game.narrate(SCENE)[0] == 1  # Who judges it comes first.
     for _ in range(2):  # Refused twice, the engine says it.
         code, out = game("tool", "set_trial", json.dumps({**JUDGE, "witness_kind": "people", "asks": "x"}))
-    assert "The engine opened the Trial itself" in out
+    assert "The engine opened the Trial itself" in out and "left)" not in out
     tell(game, "vigor", "resolve")
     on_now = moved()
     assert on_now["trial_now"]["line"] == "Your Trial: pass two steps of three to win it."
-    assert [w["id"] for w in on_now["trial_now"]["ways"]] == ["leave"]
+    assert [w["id"] for w in on_now["trial_now"]["ways"]] == ["fight", "leave"]
     assert on_now["trial_row"] is None and not on_now["trial_ready"]
     assert len(on_now["odds"]) == 2  # Both approaches, with their odds and reasons.
     assert game("trial")[0] == 1 and game("trial", "yield")[0] == 1
@@ -444,14 +444,14 @@ def test_d233_the_cards_keep_the_writing_standard(state: GameState) -> None:
     assert trials.long_name(state) in card["text"]
     check_text(card["about"], state)
     said = " ".join(card["about"]["does"]) + " ".join(tier_cards.trial(state, DATA))
-    assert "fight against" not in said and "foe" not in said  # The fight way comes later (S10b).
+    assert "fight one strong foe alone" in said  # Its other way (S10b).
     for way in ("leave", "yield"):
         assert trials.long_name(state) in tier_cards.before_step(state, DATA, way)["text"]
 
 
 def test_d233_the_page_draws_the_line_and_the_ways_out() -> None:
     html = (Path(__file__).resolve().parents[1] / "docs/play/pantheon-table.html").read_text(encoding="utf-8")
-    for part in ("s.trial_now.line", "s.trial_now.ways", "`Pantheon trial ${w.id}`"):
+    for part in ("s.trial_now.line", "s.trial_now.ways", "rule: w.rule", "`Pantheon trial ${w.id}`"):
         assert part in html, part
 
 

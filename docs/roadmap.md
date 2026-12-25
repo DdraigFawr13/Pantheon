@@ -200,7 +200,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
-- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way after MF9.S5.
+- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way: **Built** 2026-12-25 (D-233 "S10b as built"); it is the last slice of MF8.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
@@ -257,7 +257,7 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. **Approved 2026-12-25**, round `mockup-approval-odds-number-1`: https://claude.ai/artifact/2SwxWnjkPXJxUtmMsWpePx (D-237 "S3a").
 - S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Built 2026-12-25** (D-237 "S4 as built").
-- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238 Proposed); waits on the owner, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** S5a's approval (MF9.S5 is merged); S5c on S5b.
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** nothing; S5c on S5b.
 - S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).

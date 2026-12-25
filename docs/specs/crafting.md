@@ -1,7 +1,7 @@
 # Crafting worth using (MF12.S5)
 
-- **Status:** Draft 2026-12-25, waits on the owner (round `spec-approval-crafting-1`).
-- **Planned in:** D-237 (10); evidence F24, F68 and F104 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-238 (Proposed).
+- **Status:** Approved (owner, 2026-12-25, round `spec-approval-crafting-1`: every recommendation, no veto, no change).
+- **Planned in:** D-237 (10); evidence F24, F68 and F104 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-238.
 - Every number is a first guess (Assumed). MF9.S5 has rebalanced the fights since, and the table under Measured held; the build takes the ladders and damage as they stand then.
 - **Spoilers:** the owner is shown no item names. The two new items are named here only.
 - **Words:** a *step* is one of the ten better weapons and armours of D-230, five in each *ladder*; a character's *place* is how many steps their best weapon or armour equals or beats (`gear._place`). A *deed* pays a step: an elite beaten or settled, a rift floor cleared, a bounty paid. The *four gear trades* are smith, leatherworker, tailor and enchanter. A *finder* is anyone else.
@@ -155,7 +155,7 @@ Words only: no new control on the page, so no mock-up.
 
 ### MF12.S5b Make something in any town
 - **Tries:** make something in a town with an empty pack.
-- **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** the owner's approval (MF9.S5 is merged).
+- **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** nothing.
 
 ### MF12.S5c Rare parts and improving a piece
 - **Tries:** as a smith, beat or settle an elite and improve the weapon you carry.

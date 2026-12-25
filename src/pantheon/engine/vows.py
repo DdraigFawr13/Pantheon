@@ -327,7 +327,7 @@ def fight_ending(sim: Simulation, result: str) -> None:
     """Just before `fight_ended`, while the engine still knows what the fight did. `result` is the fight's, or
     `got_away` for a story ending the foe is still sore over."""
     fight = sim.state.fight
-    if fight is None:
+    if fight is None or fight.trial:  # A Trial's fight serves no vow and breaks none (D-233).
         return
     slain = any(f.creature is None and f.hp <= 0 and not f.settled for f in fight.foes)
     for vow in list(sim.state.vows):

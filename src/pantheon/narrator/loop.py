@@ -13,7 +13,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
 from pantheon.engine import (
     affinity,
@@ -33,6 +33,7 @@ from pantheon.engine import (
     talents,
     threads,
     titles,
+    trial_fight,
     trials,
     vows,
     wayback,
@@ -140,14 +141,31 @@ OUTCOME_MEANINGS = {
     "failure": "a failure: the attempt does not work and things get worse",
 }
 TRIAL_OPENING = (  # Before any prose: who judges, where, and what they ask (MF8.S10, D-233).
-    "[The player faces their {name}. Before any prose, call set_trial: who judges it, where, and what they "
-    "ask the character to show. Make it from the character's own story, so that it could be nobody else's:\n"
-    "{material}\nA god who judges is one they serve, crossed or met; a rift is one they know. "
-    "Nothing rolls this turn.]"
+    "[The player faces their {name}. Before any prose, call set_trial: who judges it, where, and what "
+    "they ask the character to show. Name the one foe who stands ready too, should the player rather "
+    "fight: foe has their name, and either person: true or a creature (its sort), never both. Give each "
+    "at most twenty-five words, with no digits. Make all of it from the character's own story, so that it"
+    " could be nobody else's:\n{material}\n{judges} Nothing rolls this turn.]"
+)
+JUDGES = (  # Whether of a Trial or of a Crossing (MF8.S10b: narrators named a person, twice).
+    "The Witness is a god they serve, crossed or met, a Sovereign, or a rift they know (witness_kind god, "
+    "sovereign or rift), never a person: people from their life may look on, or be what is asked about.",
+    "People judge a Crossing (witness_kind people), never a god, a Sovereign or a rift.",
 )
 NARRATE_OPENING = (
-    "[The {name} opens. Witness: {witness}. Place: {place}. What is asked: {asks}. Tell how the character "
-    "comes there, the Witness, and what is asked in the Witness's own way. Nothing is tried or decided yet.]"
+    "[The {name} opens. Witness: {witness}. Place: {place}. What is asked: {asks}. Ready to fight: {foe}. "
+    "Tell how the character comes there, the Witness, what is asked in the Witness's own way, and in a line "
+    "the foe, whom the player may fight instead. Nothing is tried or decided yet.]"
+)
+NARRATE_FIGHT = (  # The fight way opens (MF8.S10b).
+    "[The player takes the {name} as a fight against {foe}. Tell how the two face each other before the "
+    "Witness, up to the foe's first move. Nobody has moved yet.]"
+)
+NARRATE_FIGHT_END = (
+    "[The fight ended, and the {name} with it. Let nothing before the "
+    f"{CHECK_MARKER} line give the result away, not even that a blow lands. After it, say plainly how the "
+    "fight ended and what that does to the character, as the engine told it. Nobody dies of a Trial: the foe "
+    "yields, breaks off or is stopped, and a character who fell gets up again. End as any other scene.]"
 )
 NARRATE_STEP = (  # The player has read none of it yet: the scene comes before the result (D-223).
     "[That was a step of the {name}. Tell the step first, as a scene, and let nothing before the "
@@ -171,6 +189,14 @@ TRIAL_REFEREE_PROMPT = (
     "leans on one thing of theirs from the due material, or on a plan they typed (kind plan, name their "
     "exact words). If the move only fits {last}, or if they only ask, look or talk, "
     "reply with the single word NONE.]"
+)
+TRIAL_FIGHT_SCRIBE_PROMPT = (
+    "[Scribe step, no more story. The fight of a {name} is on: nothing pays, rests, travels or starts until "
+    "it ends. Record at most a new person or place that will matter later. Then call suggest_actions with "
+    "three or four moves, each one brief plain line of at most twelve words with no digits and a fight "
+    "(move, target, stat; skill if one applies). Offer attack, guard and settle, never flee or study. Make "
+    "one the best answer to what the foe shows next, one non-violent, and give one a visible cost or risk "
+    "in its cost field.]"
 )
 TRIAL_SCRIBE_PROMPT = (
     "[Scribe step, no more story. A {name} is on: nothing pays, rests, travels or starts until it ends. "
@@ -332,6 +358,7 @@ def _trial_words(state: GameState, data: GameData | None = None) -> dict[str, An
         "tier": state.tier + 1,
         "not_again": f", never {last} again now" if last else "",
         "last": last or "no stat",
+        "foe": trials.foe_of(state).name,
         "helps": ", ".join(h.name for h in trials.unused(state, data)) or "nothing" if data else "",
     }
 
@@ -342,7 +369,13 @@ def trial_notes(sim: Simulation) -> str:
     words = _trial_words(state, sim.rules.data)
     if any(t == "trial_step" for t, _ in sim.events):
         notes.append(NARRATE_STEP.format(**words, end="" if state.in_trial else TRIAL_ENDS))
-    if state.trial is not None and state.in_trial:
+    if any(t == "trial_resolved" and p.get("fought") for t, p in sim.events):
+        notes.append(NARRATE_FIGHT_END.format(**words))
+    if state.in_trial_fight:
+        if any(t == "trial_fight" for t, _ in sim.events):
+            notes.append(NARRATE_FIGHT.format(**words))
+        notes.append(f"[{trials.standing(state, sim.rules.data)}]")
+    elif state.trial is not None and state.in_trial:
         if any(t == "trial_opened" for t, _ in sim.events):
             run = state.trial
             told = {"witness": run.witness, "place": run.place, "asks": run.asks}
@@ -354,7 +387,8 @@ def trial_notes(sim: Simulation) -> str:
 def trial_opening(sim: Simulation) -> str:
     """The step before the prose in which the narrator says who judges a new Trial."""
     words = _trial_words(sim.state)
-    return TRIAL_OPENING.format(**words, material=trials.material(sim.state, sim.rules.data))
+    judges = JUDGES[sim.state.unwritten]
+    return TRIAL_OPENING.format(**words, judges=judges, material=trials.material(sim.state, sim.rules.data))
 
 
 def scribe_prompt(
@@ -368,7 +402,8 @@ def scribe_prompt(
     full = any(n not in ("suggest_actions", *SUMMARY_TOOLS) for n in names)
     prompt = SCRIBE_PROMPT if full else SUGGEST_PROMPT
     if trial is not None and trial.in_trial:
-        prompt = TRIAL_SCRIBE_PROMPT.format(**_trial_words(trial))
+        prompt = TRIAL_FIGHT_SCRIBE_PROMPT if trial.in_trial_fight else TRIAL_SCRIBE_PROMPT
+        prompt = prompt.format(**_trial_words(trial))
     if "propose_vow" in names:
         prompt = f"{prompt}\n\n{VOW_PROMPT}"
     if owed is not None and owed.tool in names:
@@ -815,7 +850,7 @@ def turn_tools(
             return ()
         if rolled:
             return ("fight_move",) if second_move_left(state) else ()
-        if state.in_trial:  # Only a step of it can roll (MF8.S10).
+        if state.in_trial and state.fight is None:  # Only a step of it can roll (MF8.S10).
             return ("request_check",)
         if state.fight is not None:
             return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
@@ -881,7 +916,7 @@ def take_turn(
     owed: Owed | None = None,
     memory: Memory | None = None,
     max_input: int = budget.MAX_INPUT,
-    trial: bool = False,
+    trial: Literal["", "open", "fight"] = "",
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -896,7 +931,8 @@ def take_turn(
     with `recent` it is trimmed to `max_input` estimated tokens before the first call, and a turn still over
     is sent anyway and logs `over_budget` (S3).
     With `trial` the turn opens the Trial or Crossing that is due, or one the player left (MF8.S10): the
-    narrator says who judges it before any prose, and nothing rolls.
+    narrator says who judges it before any prose, and nothing rolls. With "fight" the player takes the fight
+    way of the one that is on, and nothing rolls either (MF8.S10b).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
@@ -926,7 +962,7 @@ def take_turn(
     if breaks is not None:
         apply_breaking_choice(sim, breaks)
     if trial:
-        trials.begin(sim)
+        (trials.fight if trial == "fight" else trials.begin)(sim)
     try:
         rolled = False
         if sim.trial_opens:
@@ -977,6 +1013,7 @@ def take_turn(
     engine_wrote = narration is None
     if engine_wrote or not sim.suggested:
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
+        trial_fight.ensure(sim)
         if trials.ensure(sim):  # And a Trial its approaches, with their odds (MF8.S10).
             told = strip_markers(narration) if narration is not None else fallback.render(sim)
             narration = f"{told}\n\n{trials.offer_lines(sim.state)}"
