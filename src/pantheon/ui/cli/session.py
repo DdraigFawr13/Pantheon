@@ -171,11 +171,13 @@ from pantheon.narrator.assemble import (
     gods_talk,
     latest_rest,
     offers_line,
+    people_talk,
     reminder,
     state_view,
     violence_line,
 )
 from pantheon.narrator.fallback import render as render_fallback
+from pantheon.narrator.habits import SCENES as HABIT_SCENES
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
     NARRATE_OUTCOME,
@@ -942,12 +944,24 @@ class Session:
             out(escape(offered))
         if talk := gods_talk(self.voice, due, pending.player_input, fitted.recent):
             out(escape(talk))
-        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent, self.voice))}")
+        assert self.world.data is not None
+        if people := people_talk(
+            self.voice, state, self.world.data, pending.player_input, fitted.recent, pending.turn
+        ):
+            out(escape(people))
+        end = reminder(
+            fitted.recent, self.voice, state=state, turn=pending.turn, scenes=self.last_scenes(pending)
+        )
+        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(end)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
             cap = self.config.max_input_tokens_per_turn
             out(escape(f"[over_budget: still over the {cap}-token cap after trimming; sent as it is.]"))
         self.next_step(pending, run, scribe=True)
+
+    def last_scenes(self, pending: Pending) -> list[str]:
+        """The last scenes that stand, for the habits check: the brief itself shows fewer (MV.S2)."""
+        return [prose for _, _, prose in self.db.recent_turn_rows(pending.timeline, HABIT_SCENES)]
 
     def fit(self, pending: Pending, state: GameState) -> budget.Fit:
         """This turn's input below the cached prefix, trimmed to the budget (M3 S3, D-086).
@@ -965,6 +979,7 @@ class Session:
             recent,
             turn=pending.turn,
             voice=self.voice,
+            scenes=self.last_scenes(pending),
         )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 

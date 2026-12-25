@@ -15,7 +15,7 @@ from pantheon.engine.state import GameState
 from pantheon.engine.tools import apply_tool
 from pantheon.llm.mock import MockClient
 from pantheon.narrator import assemble as assemble_module
-from pantheon.narrator.assemble import REMINDER, SCENE_AIM, SCENE_LENGTH, assemble, reminder
+from pantheon.narrator.assemble import FIGHT_LENGTH, REMINDER, VOICED_AIM, VOICED_LENGTH, assemble, reminder
 from pantheon.narrator.loop import trial_notes
 from pantheon.narrator.voice import SKILL, Voice, VoiceError, fill, load_voice
 from pantheon.ui.cli.app import main
@@ -87,13 +87,15 @@ def test_d235_the_prompt_holds_the_skills_voice_in_place_of_the_old_one() -> Non
         assert words not in text + latest
     for words in SHARED:
         assert words in text
-    assert tone.count(SCENE_LENGTH) == 1 and SCENE_AIM in tone and "{{" not in text
+    assert (
+        tone.count(VOICED_LENGTH) == tone.count(FIGHT_LENGTH) == 1 and VOICED_AIM in tone and "{{" not in text
+    )
     assert "How the gods talk" not in text  # A god's line comes with the turn, not with every prompt.
 
 
 def test_d235_the_reminder_says_the_voice_in_the_skills_one_sentence() -> None:
     _, latest = prompt(VOICE)
-    assert VOICE.line in latest and SCENE_LENGTH in latest and SCENE_AIM in latest
+    assert VOICE.line in latest and VOICED_LENGTH in latest and VOICED_AIM in latest
     assert VOICE.line.startswith("third person, past tense") and "\n" not in VOICE.line
     assert "does only what the player typed" in latest  # D-175 holds in either voice.
     assert "[The last scene ran 6 words." in reminder(RECENT, VOICE)

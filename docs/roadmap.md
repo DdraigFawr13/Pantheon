@@ -253,8 +253,8 @@ Tone: warm and funny, with real losses. A bad ending stays in the world, and fai
 Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, each in a fresh thread, and none beside another slice that edits the narrator prompt.
 
 - S1 the skill and the prompt: `adventure-narration`, read by the game's narrator, from `docs/research/narrator-voice/voices/mid-4.md`; one way of talking for each god. Off by default. **Built 2026-12-25** (D-235 "S1 as built").
-- S2 the habits check and the choices: worn habits counted after each scene, and another way to bring up the choices named for the next one; shorter fight turns; a line for each person met twice. **Waits on:** nothing.
-- S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Waits on:** S2.
+- S2 the habits check and the choices: worn habits counted after each scene, and another way to bring up the choices named for the next one; shorter fight turns; a line for each person met twice. **Built 2026-12-25** (D-235 "S2 as built"; before and after in `docs/playtests/eval-2026-12-25-k.md`).
+- S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Waits on:** nothing.
 - S4 the owner's copy: the general part as a skill to save. **Waits on:** S3.
 
 **Acceptance:** the test's pass marks in the spec, and a save from before loads and plays.

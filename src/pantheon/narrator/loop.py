@@ -1023,16 +1023,25 @@ def take_turn(
     wayback.begin(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
+    scenes = [told for said, told in recent if not said.startswith(legend_back.MARK)]
     cap = max_input - STEP_ROOM  # The step's words are added after the trim, and are input too (MEM-04).
     fitted = budget.fit(
         recent,
         memory or Memory(),
-        latest_rest(state, world, player_input, violence, recent, turn=turn, voice=voice),
+        latest_rest(state, world, player_input, violence, recent, turn=turn, voice=voice, scenes=scenes),
         cap,
     )
     recent = fitted.recent
     system, messages = assemble(
-        state, world, recent, player_input, violence, memory=fitted.memory, turn=turn, voice=voice
+        state,
+        world,
+        recent,
+        player_input,
+        violence,
+        memory=fitted.memory,
+        turn=turn,
+        voice=voice,
+        scenes=scenes,
     )
     run = _Turn(client, sim, max_retries, system)
     run.log += fitted.trimmed

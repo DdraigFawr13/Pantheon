@@ -1,6 +1,6 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 is built (D-235 "S1 as built"), off by default.
+- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 and S2 are built (D-235 "S1 as built", "S2 as built"), off by default.
 - **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
@@ -65,6 +65,7 @@ One PR each, each in a fresh thread. The narrator prompt and tools are shared wi
   - "sounds like AI" is its own check: readers list every such line, the new voice has fewer per 1,000 words than today's, and passages of published human narration we may use sit among the stories, unlabelled;
   - in counted scenes, no closing shape makes up more than half of any 20 in a row, italic thoughts are 0, and the average length is within a tenth of its aim;
   - the `eval` skill's scenes show no more judged faults than before.
+- Also watch what S2 left (`docs/playtests/eval-2026-12-25-k.md`): somebody shouting a question at the end of every fight turn, each offer naming its price in the same breath, and levels and skills passed over quickly.
 - Whatever fails is reported and fixed, and that part is tested again before release. The owner then reads two scenes from the long run on a page.
 - Cost, estimated from this test's measured runs (about 225,000 agent tokens for 18 to 22 turns, 140,000 a reader): 2 to 3.5 million tokens, with no API cost.
 
