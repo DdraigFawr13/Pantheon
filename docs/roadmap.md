@@ -210,7 +210,7 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 
 - S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
 - S2a the gear list (a form, **approved** 2026-12-25). S2b better gear turns up. **Built** 2026-12-25 (D-230 "S2b as built"); it frees S3 and MF10.S4.
-- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance.
+- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance. **Built** 2026-12-25 (D-222 "S5 as built"); it is the last slice, and it frees MF8.S10b and MF12.S4, S5 and S6a.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
 
@@ -257,7 +257,7 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. **Approved 2026-12-25**, round `mockup-approval-odds-number-1`: https://claude.ai/artifact/2SwxWnjkPXJxUtmMsWpePx (D-237 "S3a").
 - S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Waits on:** MF8.S10a (the same turn steps and Trial state) and MF9.S5 (fight numbers).
-- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238 Proposed); waits on the owner, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** S5a's approval and MF9.S5; S5c on S5b.
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238 Proposed); waits on the owner, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** S5a's approval (MF9.S5 is merged); S5c on S5b.
 - S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).

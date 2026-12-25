@@ -2,7 +2,7 @@
 
 - **Status:** Draft 2026-12-25, waits on the owner (round `spec-approval-crafting-1`).
 - **Planned in:** D-237 (10); evidence F24, F68 and F104 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-238 (Proposed).
-- Every number is a first guess (Assumed). MF9.S5 is still rebalancing gear; the build takes the ladders and damage as they stand then.
+- Every number is a first guess (Assumed). MF9.S5 has rebalanced the fights since, and the table under Measured held; the build takes the ladders and damage as they stand then.
 - **Spoilers:** the owner is shown no item names. The two new items are named here only.
 - **Words:** a *step* is one of the ten better weapons and armours of D-230, five in each *ladder*; a character's *place* is how many steps their best weapon or armour equals or beats (`gear._place`). A *deed* pays a step: an elite beaten or settled, a rift floor cleared, a bounty paid. The *four gear trades* are smith, leatherworker, tailor and enchanter. A *finder* is anyone else.
 
@@ -97,7 +97,7 @@ Words only: no new control on the page, so no mock-up.
 
 ## Measured
 
-`/mnt/project-files/pantheon-plan/tools/crafting/` (throwaway, output in `walk-400.txt`), rules of `main` on 2026-12-25. 400 fights a row, standard error up to 2.5 points: two standard foes and a minion of the character's tier. "Crafter" makes every step the level it is due, always on the lower ladder (a tie to armour); "armour first" and "weapon first" spend every part on that kind while a step is left. Wins in %:
+`/mnt/project-files/pantheon-plan/tools/crafting/` (throwaway, output in `walk-400.txt`), rules of `main` on 2026-12-25. Run again after MF9.S5 (`walk-400-after-s5.txt`, rules 2026.12.162): every win rate in this table came out the same. 400 fights a row, standard error up to 2.5 points: two standard foes and a minion of the character's tier. "Crafter" makes every step the level it is due, always on the lower ladder (a tie to armour); "armour first" and "weapon first" spend every part on that kind while a step is left. Wins in %:
 
 | Level | Finder | Crafter | Armour first | Weapon first |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ Words only: no new control on the page, so no mock-up.
 
 - **Making and selling in a loop.** Up to 9.8 sp a try, a turn and 6 hours each time, below the middle of a bounty and with no experience for the character. Accepted; the play after S5b shows whether it happens.
 - **A place that shows the step's name instead of the player's** → one helper for an item's shown name, and a test that searches the page, the cards, the Ledger and the brief for the old name.
-- **MF9.S5 moves the ladders** → the build reads them as data and measures again. If a crafter's best plan leads a finder by more than 15 points at any level, `part_every_levels` goes back to 3 and the owner is told.
+- **A later change moves the ladders** (MF9.S5 did not) → the build reads them as data and measures again. If a crafter's best plan leads a finder by more than 15 points at any level, `part_every_levels` goes back to 3 and the owner is told.
 - **The narrator is generous with prices** → the half-price rule is a line in its brief, not a check. The eval scene looks at it.
 - **A character already playing** who has a gear trade gets parts from the next due step on. Nothing they own changes.
 
@@ -155,7 +155,7 @@ Words only: no new control on the page, so no mock-up.
 
 ### MF12.S5b Make something in any town
 - **Tries:** make something in a town with an empty pack.
-- **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** the owner's approval, MF9.S5.
+- **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** the owner's approval (MF9.S5 is merged).
 
 ### MF12.S5c Rare parts and improving a piece
 - **Tries:** as a smith, beat or settle an elite and improve the weapon you carry.

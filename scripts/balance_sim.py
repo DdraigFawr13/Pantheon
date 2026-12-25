@@ -5,6 +5,7 @@ For each base class and each of its 3 paths it builds a fresh level-5 character,
 follow one fixed policy, printed at the top of the report. Prints one row per class, path and scenario, and
 writes the same as Markdown to `docs/playtests/balance-<date>.md`. The date comes from `--date`; the script
 reads no clock (GAME-01). It is not in CI; run it on demand.
+`BALANCE_LEVEL=15` before a command plays any balance report at that level, with foes of its tier (MF9.S5).
 Run: `uv run python scripts/balance_sim.py --runs 200 --date 2026-12-02`.
 
 `--grade` (D-110) grades each class and path by role instead: Offense, Defense, Control, Sustain and Utility,
@@ -21,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import pickle
 import statistics
 import sys
 from collections.abc import Callable, Sequence
@@ -51,7 +54,14 @@ from pantheon.world.lookup import row_of
 from pantheon.world.schemas import BaseClass, GameData, Skill
 
 ROOT = Path(__file__).resolve().parents[1]
-LEVEL = 5
+
+
+def level_of(own: int) -> int:
+    """The level a report plays at: its own, or the one asked for, which its worker processes see too."""
+    return int(os.environ.get("BALANCE_LEVEL", own))
+
+
+LEVEL = level_of(5)
 EXCHANGE_CAP = 40  # A fight this long is not a win.
 MEND_BELOW_PERCENT = 40
 FIGHT_FORMS = ("bolt", "strike", "ward", "guard", "wall", "mend", "bind", "move")
@@ -69,7 +79,7 @@ ROLES = ("offense", "defense", "control", "sustain", "utility")
 OFFENSE_EXCHANGES = 6  # D-110 (3): exchanges measured against the sturdy foes.
 OFFENSE_FOES = ({"threat": "elite", "gap": 0}, {"threat": "elite", "gap": 0})
 DEFENSE_CAP = 30  # D-110 (3): a fight this long, still on its feet, scores the cap.
-DEFENSE_FOES = ({"threat": "standard", "gap": 2},)
+DEFENSE_FOES = ({"threat": "standard", "gap": 1},)  # Two tiers up, every blow is capped (D-222 S5).
 SUSTAIN_AT = 12  # The "long fight": the HP left after this many exchanges of the defence fight.
 CONTROL_EFFECTS = ("no_blow", "half_blow", "slowed", "weakened")
 BARS = ROOT / "docs" / "playtests" / "role-bars.yaml"  # D-113: the fixed pass bar per role.
@@ -335,7 +345,7 @@ def _foes(
         return [
             {
                 "name": f"Foe {n}",
-                "tier": 1,
+                "tier": max(1, sim.state.tier),
                 "threat": scenario.threat,
                 "affinity": scenario.affinity,
                 "person": True,
@@ -398,7 +408,7 @@ def offense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> float:
 
 
 def defense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> dict[str, float]:
-    """Defend against one standard foe two tiers up, who is never attacked, until Downed or DEFENSE_CAP
+    """Defend against one standard foe a tier up, who is never attacked, until Downed or DEFENSE_CAP
     exchanges (D-110 (3)); a foe that falls anyway (Thorns) is replaced by a fresh one, and `xp` is set far
     below zero as in the offense fight (D-111). Also the long fight Sustain reads: HP healed per exchange, and
     HP left after SUSTAIN_AT exchanges (0 if Downed before)."""
@@ -473,7 +483,7 @@ def percentile(value: float, everyone: Sequence[float]) -> float:
 
 
 def load_bars() -> dict[str, float]:
-    """D-113 (owner, kit1): the fixed pass score per role, set at the 2026-12-03 report's p67."""
+    """D-113 (owner, kit1): the fixed pass score per role, set again on MF9's rules (D-222)."""
     raw = yaml.safe_load(BARS.read_text(encoding="utf-8"))
     return {r: float(raw[r]) for r in ROLES}
 
@@ -498,6 +508,20 @@ def utility_of(data: GameData, loadout: Loadout) -> dict[str, Any]:
     return {"purposes": purposes, "story": stories, "score": len(purposes) + len(stories)}
 
 
+def fresh_copies(built: Simulation) -> Callable[[], Simulation]:
+    """Gives the character `build` made as often as asked, each one unplayed and its own to change. The rules
+    never change, so all share them."""
+    rules, built.rules = built.rules, None  # type: ignore[assignment]
+    saved = pickle.dumps(built)
+
+    def one() -> Simulation:
+        sim: Simulation = pickle.loads(saved)
+        sim.rules = rules
+        return sim
+
+    return one
+
+
 def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
     """One loadout over seeds 1 to `runs`: raw means for every role, and the win rate per scenario."""
     rules, loadout, runs, chosen = args
@@ -509,14 +533,15 @@ def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
     for seed in range(1, runs + 1):
+        fresh = fresh_copies(build(rules, loadout, seed))
         for sc in scenarios:
-            got = fight_once(build(rules, loadout, seed), sc, stat, policy)
+            got = fight_once(fresh(), sc, stat, policy)
             wins[sc.id].append(got["win"])
             if control != policy:
-                got = fight_once(build(rules, loadout, seed), sc, stat, control)
+                got = fight_once(fresh(), sc, stat, control)
             cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
-        offense.append(offense_fight(build(rules, loadout, seed), stat, policy))
-        long = defense_fight(build(rules, loadout, seed), stat, policy)
+        offense.append(offense_fight(fresh(), stat, policy))
+        long = defense_fight(fresh(), stat, policy)
         survived.append(long["survived"])
         healed.append(long["healed"])
         left.append(long["left"])
@@ -686,7 +711,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "every other role path first; Offense counts hits past a foe's last; Utility-first paths and "
         "classes are judged in play, not flagged. Percentiles (p) rank a loadout among the "
         f"{len(rows)} graded. A path passes when its primary role's score reaches that role's fixed bar "
-        "(D-113, `docs/playtests/role-bars.yaml`, set at the 2026-12-03 report's p67); a class passes when "
+        "(D-113, `docs/playtests/role-bars.yaml`, set again in MF9.S5, D-222); a class passes when "
         "at least one of its paths reaches the bar for the class's primary role (D-114): "
         + ", ".join(f"{r} {b:g}" for r, b in result["bars"].items())
         + ". The proposed roles are Claude's "
@@ -697,7 +722,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "**Measures.** "
         f"Offense: foe hits removed per exchange over {OFFENSE_EXCHANGES} exchanges against two elite "
         "foes that cannot kill the character (HP reset each exchange). "
-        f"Defense: exchanges survived defending against one standard foe two tiers up, cap {DEFENSE_CAP}. "
+        f"Defense: exchanges survived defending against one standard foe a tier up, cap {DEFENSE_CAP}. "
         "Control: foe blows stopped or cut per exchange across the standard fights (held, strays, "
         "half-blow, slowed, weakened, slipped). "
         f"Sustain: HP healed per exchange in the Defense fight plus HP left after {SUSTAIN_AT} "
