@@ -151,7 +151,6 @@ from pantheon.world.schemas import (
     Item,
     OwnThing,
     Purpose,
-    RareSkill,
     Rarity,
     Recipe,
     Skill,
@@ -171,7 +170,7 @@ _SPANS = {  # Minutes in one, and the most one call may ask for.
     "hours": (60, 24),
     "rest": (0, 1),  # To the next morning: `night_minutes`.
     "short_rest": (SHORT_REST_MINUTES, 1),
-    "day": (MINUTES_PER_DAY, 1),
+    "day": (MINUTES_PER_DAY, 90),  # "Two days on the cart" is a count of either (D-225).
     "days": (MINUTES_PER_DAY, 90),
 }
 _FLAG_KEY = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
@@ -372,7 +371,8 @@ Describing = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 
 
 class IntroduceNpc(_Args):
-    """Register a person the story invented, the first time they matter. Reuse a known person instead."""
+    """Register a person the story invented, the first time they matter, at most 2 a turn. Reuse a known
+    person instead."""
 
     name: Short
     role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
@@ -388,7 +388,7 @@ class IntroduceNpc(_Args):
 class RememberDeed(_Args):
     """A known person learns of something the character did that they care about, and remembers it. The engine
     sets how much their trust moves. Only for a person who saw it, was told in the story, or had it done to
-    them. One call per deed, not for small talk."""
+    them. One call per deed, one deed a person and 3 a turn, not for small talk."""
 
     npc: str = Field(description="The person's name, as in the known people.")
     kind: Literal["kindness", "help", "amends", "slight", "harm", "betrayal"] = Field(
@@ -574,7 +574,8 @@ class IntroduceLocation(_Args):
 
 
 class RegisterHook(_Args):
-    """Record a consequence that should come back later. Call it for every significant choice."""
+    """Record a consequence that should come back later. Call it for every significant choice, at most 2 a
+    turn: keep the two that matter most."""
 
     description: str = Field(
         description="What it is, for you alone: the player never reads it, so a surprise is safe here."
@@ -609,7 +610,8 @@ class RegisterHook(_Args):
         description=(
             "Optional: when the engine should mark it due, as a condition it can read, e.g. day >= 12, "
             'place == "cinder_ford", clock.rift_tide >= 5, hook.3.resolved, beat.<id>, level >= 4. '
-            "day counts days since play began (day_count in the sheet). Text values in quotes; join with "
+            "day counts days since play began: write day, and find today's as day_count in the sheet. Text "
+            "values in quotes; join with "
             "and, or, not."
         ),
     )
@@ -704,7 +706,7 @@ class ResolveHook(_Args):
 
 
 class AdvanceTime(_Args):
-    """Move the calendar when time really passes: a walk, a journey, a night's sleep.
+    """Move the calendar when time really passes: a walk, a journey, a night's sleep. At most 2 calls a turn.
 
     rest is a night's sleep somewhere safe: it always ends the next morning, whatever the hour now, so add no
     hours for the night, and it refills everything. short_rest is about an hour anywhere not hostile and
@@ -712,12 +714,17 @@ class AdvanceTime(_Args):
     """
 
     span: Literal["minutes", "hours", "rest", "short_rest", "day", "days"]
-    count: int = Field(default=1, ge=1, description="How many of that span; rests and day are always 1.")
+    count: int = Field(
+        default=1,
+        ge=1,
+        description="How many of that span: at most 240 minutes, 24 hours or 90 days; a rest is always 1.",
+    )
     reason: str
 
 
 class TravelTo(_Args):
-    """The character arrives at a known place: a canon place or one introduced earlier. Time is separate."""
+    """The character arrives at a known place: a canon place or one introduced earlier, once a turn. Time
+    is separate."""
 
     place: str = Field(description="A place id or name.")
     reason: str
@@ -1184,7 +1191,9 @@ class SuggestedAction(_Args):
     check: RequestCheck | None = Field(
         default=None,
         description="The check this action would roll, if it is uncertain; the game shows the odds and rolls "
-        "exactly this when picked. Omit it for talking, asking and looking, which never roll.",
+        "exactly this when picked. Omit it for talking, asking and looking, which never roll. When a skill "
+        "opens, finds, crosses or persuades, give the difficulty its cast has (hard), or the odds shown are "
+        "better than the move's.",
     )
     fight: FightMove | None = Field(default=None, description="During a fight: the move this action makes.")
     breaks: str | None = Field(
@@ -2829,6 +2838,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
             [back.creature],
             back,
         )
+    rifts.check_foes(sim.state, data, [f.kind for f in args.foes])  # First: it names the floor's kinds.
     affinities = []
     creatures: list[str | None] = []
     for foe in args.foes:
@@ -2844,7 +2854,6 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if not named and not foe.person:
             raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
         creatures.append(named or None)
-    rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
     rare_story.check_fight(sim, [f.name for f in args.foes])
@@ -3321,20 +3330,11 @@ def _undone_if_refused(sim: Simulation, act: Callable[[], dict[str, Any]]) -> di
         raise
 
 
-def _check_rare(sim: Simulation, move: str, used: RareUse) -> RareSkill:
-    """The ability's row, if it can be used now and with this move; else Rejected."""
-    row = rare_use.check(sim.state, sim.rules.data, used)
-    if (move == "rare") != (row.takes == "move"):
-        how = "is the whole move: use move rare" if row.takes == "move" else "goes on top of a move: name one"
-        raise Rejected(f"{row.name} {how}")
-    return row
-
-
 def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, Any]:
     """A rarer ability in a fight (D-208): the whole move, or on top of one that then goes on as usual."""
     if sim.state.fight is None:
         raise Rejected("there is no fight")
-    row = _check_rare(sim, args.move, used)
+    row = rare_use.check_move(sim.state, sim.rules.data, args.move, used)
     plain = args.model_copy(update={"rare": None})
     whole = args.move == "rare"
     if whole:
@@ -3552,9 +3552,13 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
     skill = skill_data(state, data, name)
-    if skill is None or not purpose.serves(skill):
+    if skill is None:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    if not purpose.serves(skill):
         needs = purpose.needs if purpose.skills else f"a {purpose.needs} skill"
-        raise Rejected(f"{args.skill} cannot serve {purpose.id}; that needs {needs}")
+        raise Rejected(
+            f"{args.skill} cannot serve {purpose.id}; that needs {needs}{_serves(state, data, skill)}"
+        )
     if why := own.forbidden(state, data, skill):  # D-218.
         raise Rejected(why)
     if purpose.skills:
@@ -3591,6 +3595,19 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         grave=args.grave,
     )
     return request, skill, purpose
+
+
+def outside_uses(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The purposes `cast` takes this skill for, `use` among them when its own rule works with no roll."""
+    uses = [p.id for p in data.purposes if p.serves(skill)]
+    return [*uses, *([USE] if own.has_use(state, data, skill) else [])]
+
+
+def _serves(state: GameState, data: GameData, skill: Skill) -> str:
+    """What a refused cast could be instead (D-225)."""
+    if uses := outside_uses(state, data, skill):
+        return f". cast takes {skill.name} for: {', '.join(uses)}; for anything else, request_check with it"
+    return f". cast takes {skill.name} for nothing: request_check with it if the move could fail"
 
 
 def _cast_cost(state: GameState, data: GameData, skill: Skill, args: Cast) -> int:
@@ -3683,6 +3700,8 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if not own.has_use(state, data, skill):
+        raise Rejected(f"{skill.name} has no use without a roll{_serves(state, data, skill)}")
     if why := own.no_use(state, data, skill, args.target) or own.forbidden(state, data, skill):
         raise Rejected(why)
     limits.check(state, skill, None)
@@ -3959,7 +3978,7 @@ def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return args.model_dump(mode="json")
     request = _fight_terms(sim.state, sim.rules.data, args)
     if args.rare is not None:
-        _check_rare(sim, args.move, args.rare)
+        rare_use.check_move(sim.state, sim.rules.data, args.move, args.rare)  # As the move will be (D-225).
     return {**args.model_dump(mode="json"), **request.model_dump(mode="json")}
 
 
@@ -4016,9 +4035,13 @@ def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
     thread = way_back(sim.state, sim.rules.data)
     leads = [a.leads_to for a in actions if a.leads_to is not None]
     if thread is None:
+        if leads and sim.state.fight is not None:
+            raise Rejected("a fight is on, so no action takes leads_to until it is over; leave it out")
         if leads:
             raise Rejected("nothing is due, so no action takes leads_to")
         return
+    if sim.told_way not in (None, thread.id) and not leads:
+        return  # This turn's own calls brought it up, and the brief never named it (D-225).
     if leads != [thread.id]:
         raise Rejected(
             f"one action, and only one, must lead back to the due thread ({thread.line}) in the scene's own "
@@ -4098,7 +4121,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
             and suggested.fight.rare
             and not sim.state.downed
         ):
-            row = _check_rare(sim, "rare", suggested.fight.rare)
+            row = rare_use.check_move(sim.state, sim.rules.data, "rare", suggested.fight.rare)
             action = action.model_copy(update={"rare": row.id})  # So the choice can show its card.
         settled.append(action)
     for action in settled:

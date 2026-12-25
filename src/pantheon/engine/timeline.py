@@ -75,6 +75,7 @@ class Simulation:
         self.damaged_by: set[str] = set()
         self.xp_this_turn = 0
         self.suggested = False
+        self.told_way: str | None = None  # The way back the brief named, "" for none (`wayback.begin`).
         self.rested = False
         self.exempt_from_limits = False
         self.call_counts: Counter[str] = Counter()
@@ -102,7 +103,7 @@ class Simulation:
         if self.exempt_from_limits:
             return
         if self.call_counts[name] >= limit:
-            raise Rejected(f"{name} has reached its limit this turn")
+            raise Rejected(f"{name} has reached its limit this turn ({limit}); leave the rest out")
         self.call_counts[name] += 1
 
     def failed_plainly(self) -> bool:

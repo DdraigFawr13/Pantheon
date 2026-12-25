@@ -575,6 +575,7 @@ class Session:
         )
         sim.said = pending.player_input
         legend_back.begin(sim)
+        wayback.begin(sim)
         could_forget: list[str] = []
 
         def forget(skills: list[str]) -> str | None:
@@ -1158,6 +1159,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        wayback.settle(run.sim)  # A thread left alone on three menus rests (D-225).
         beasts.settle(run.sim)
         legend_people.settle(run.sim)
         rare_story.settle(run.sim)
@@ -2745,7 +2747,7 @@ class Session:
 
     def tools(self) -> None:
         pending = self.load_pending()
-        names: tuple[str, ...] = ("request_check", *SCRIBE_TOOLS)
+        names: tuple[str, ...] = tuple(dict.fromkeys((*REFEREE_TOOLS, "fight_move", *SCRIBE_TOOLS)))
         if pending is not None:  # Before the prose, the roll's tools and those that go in with it (D-183).
             run = self.replay(pending)
             names = tuple(

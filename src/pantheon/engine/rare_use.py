@@ -50,6 +50,16 @@ def check(state: GameState, data: GameData, args: RareUse) -> RareSkill:
     return found
 
 
+def check_move(state: GameState, data: GameData, move: str, args: RareUse) -> RareSkill:
+    """`check`, and that the ability goes with this move: some are the whole of it (D-208)."""
+    found = check(state, data, args)
+    whole = found.takes == "move"
+    if (move == "rare") != whole:
+        how = "is the whole move: use move rare" if whole else "goes on top of a move: name one"
+        raise Rejected(f"{found.name} {how}")
+    return found
+
+
 def use(sim: Simulation, args: RareUse) -> dict[str, Any]:
     """Check it, do it, and count the use unless it only carried on an earlier one. The caller undoes
     everything if this raises (`Simulation.mark`)."""
@@ -68,15 +78,18 @@ def lines(state: GameState, data: GameData) -> list[str]:
     for skill in (rare.row(data, i) for i in state.rare_ready):
         if skill is None:
             continue
+        in_fight = "as fight_move's rare, " + (
+            "with move rare: it is the whole move" if skill.takes == "move" else "on top of the move"
+        )
         if state.fight is not None and skill.where != "outside":
-            how = "as fight_move's rare, " + (
-                "with move rare: it is the whole move" if skill.takes == "move" else "on top of the move"
-            )
+            how = f"Called {in_fight}"
         elif state.fight is None and skill.where != "fight":
-            how = "with use_rare_skill"
+            how = "Called with use_rare_skill"
+        elif state.fight is None:
+            how = f"Works only in a fight, {in_fight}; offer it for nothing else"
         else:
-            how = "not here"
-        said.append(f"- {skill.id}: {skill.name}. {skill.text} {rare.status(state, skill)}. Called {how}.")
+            how = "Works only outside a fight; don't offer it now"
+        said.append(f"- {skill.id}: {skill.name}. {skill.text} {rare.status(state, skill)}. {how}.")
     if said:
         said.insert(
             0,

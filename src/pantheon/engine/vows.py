@@ -712,10 +712,19 @@ def _end_words(state: GameState, data: GameData, vow: Vow) -> str:
     return ""  # One short of its count, its next roll is the last one anyway.
 
 
-def lines(state: GameState, data: GameData) -> list[str]:
+def _opens(vow: Vow, gap: int, turn: int | None) -> str:
+    """When a vow that moved on takes its next roll, so that nobody offers one before (D-225)."""
+    left = 0 if turn is None else (vow.counted or 0) + gap - turn
+    if left <= 0:
+        return "yet"
+    return "this turn; the next turn may have one" if left == 1 else f"for {left} turns, this one included"
+
+
+def lines(state: GameState, data: GameData, turn: int | None = None) -> list[str]:
     """The open vows, what moves each on, and whether the story may test one, for the narrator."""
     if not state.vows:
         return []
+    assert data.vows is not None
     out = ["The player's own vows (the engine counts them; never say one is kept or broken unless it does):"]
     for vow in state.vows:
         line = (
@@ -739,7 +748,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
                 f" When an action truly serves it, request_check with vow {vow.id}, {_least(data, vow).value}"
                 f" or harder at challenge_tier {vow.tier}."
                 if vow.roll_ready
-                else " It moved on lately: no roll for it yet."
+                else f" It moved on lately: no roll for it {_opens(vow, data.vows.roll_gap, turn)}."
             )
         out.append(line)
     ready = [v for v in state.vows if v.test_ready]

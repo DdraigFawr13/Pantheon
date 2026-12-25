@@ -175,6 +175,32 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     }
 
 
+def foe_words(data: GameData, floor: RiftFloor) -> str:
+    """A floor's foes as `start_fight` takes them: each kind with its Tier and threat, and how many come."""
+    kinds = [k for f in floor.foes if (k := data.foe_of(f)) is not None]
+    listed = ", ".join(f"{k.id} ({k.name}, Tier {k.tier} {k.threat})" for k in kinds)
+    return f"{floor.group} at a time, each one of: {listed}" if floor.group is not None else listed
+
+
+def lines(state: GameState, data: GameData) -> list[str]:
+    """The foes of the floors the character may be on this turn, for the narrator: `enter_rift` or `descend`
+    and `start_fight` often go in one reply (D-225)."""
+    found = current(state, data)
+    if found is None:
+        near = [r for r in (*data.rifts, *(s.rift for s in state.small_rifts)) if r.place == state.place]
+        floors = [(r, r.floors[0]) for r in near if r.id not in state.closed_rifts]
+    else:
+        rift, floor = found
+        floors = [(rift, f) for f in (floor, rift.floor(floor.n + 1)) if f is not None]
+    if not floors:
+        return []
+    return [
+        "The only foes a rift's floor has (start_fight with kind; put no other in the story there, and never "
+        "settle a rift's last guardian):",
+        *(f"- {r.name}, floor {f.n}: {foe_words(data, f)}." for r, f in floors if f.foes),
+    ]
+
+
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:
     """Inside a rift every foe is a kind from the floor's list (D-116), and every fight there is the floor's
     group size (D-134)."""
@@ -183,10 +209,12 @@ def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> Non
         return
     rift, floor = found
     if floor.group is not None and len(kinds) != floor.group:
-        raise Rejected(f"on {rift.name} floor {floor.n} the foes come {floor.group} at a time")
+        raise Rejected(f"on {rift.name} floor {floor.n} the foes come {foe_words(data, floor)}")
     for kind in kinds:
         if kind not in floor.foes:
-            raise Rejected(f"on {rift.name} floor {floor.n} the foes are kinds from: {', '.join(floor.foes)}")
+            raise Rejected(
+                f"on {rift.name} floor {floor.n} the foes are kinds from: {foe_words(data, floor)}"
+            )
 
 
 def no_rest(state: GameState, what: str) -> None:

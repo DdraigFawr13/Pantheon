@@ -40,6 +40,11 @@ def picked(state: GameState, said: str) -> str | None:
     return None
 
 
+def says(label: str, said: str) -> bool:
+    """Whether the player's move is this approach, as it was offered or with something added."""
+    return f"{_plain(said)} ".startswith(f"{_plain(label)} ")
+
+
 def built_on(state: GameState, said: str) -> str | None:
     """The no-roll offer the player's move starts with and then adds to, or None."""
     words = _plain(said)
