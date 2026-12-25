@@ -702,7 +702,10 @@ def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game)
     easier = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a fall"})
     _, second = game("tool", "request_check", easier)
     assert "Agility check, hard" in second  # Same stat this turn: the first preview's odds hold.
-    assert first.split("Preview: ")[1].split("\n")[0] == second.split("Preview: ")[1].split("\n")[0]
+    shown = first.split("Preview: ")[1].split("\n")[0]  # The same odds, and why (D-224).
+    assert second.split("Preview: ")[1].split("\n")[0] == (
+        f"{shown}. Same difficulty as your first try this turn."
+    )
     talk = json.dumps(
         {"stat": "presence", "difficulty": "routine", "challenge_tier": 0, "stakes": "a refusal"}
     )

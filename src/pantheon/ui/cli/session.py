@@ -43,6 +43,7 @@ from pantheon.engine import (
     lessons,
     limits,
     mixes,
+    offers,
     own,
     past,
     rare,
@@ -82,7 +83,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -127,6 +128,7 @@ from pantheon.engine.tools import (
     apply_tool,
     attempt_trial,
     check_preview,
+    check_said,
     check_tool,
     equip_item,
     known_weave_rows,
@@ -145,6 +147,7 @@ from pantheon.narrator.assemble import (
     assemble,
     due_material,
     latest_rest,
+    offers_line,
     reminder,
     state_view,
     violence_line,
@@ -152,13 +155,12 @@ from pantheon.narrator.assemble import (
 from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
-    FIGHT_REFEREE_PROMPT,
     NARRATE_OUTCOME,
     OUTCOME_MEANINGS,
-    REFEREE_PROMPT,
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
     numbers_in,
+    referee_prompt,
     scribe_prompt,
     turn_tools,
 )
@@ -166,7 +168,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls
+from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls, tier_cards
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
@@ -773,10 +775,19 @@ class Session:
             if (
                 chosen is not None
                 and state.fight is None
-                and option not in self._side(self.shown_path, tid, last).get("shown", [])
+                and (
+                    option not in self._side(self.shown_path, tid, last).get("shown", [])
+                    or offers.asks_first(chosen)
+                )
             ):
-                preview_only = True  # Its odds were never on screen, so the player sees them before it rolls.
+                preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
             breaks = action.breaks
+            if player_input and option in dict(offers.free(state)):
+                raise SessionError(
+                    "This approach was offered with no roll, and --option keeps only its label. If the "
+                    "player's words add nothing, leave them out; if they add something, begin with the words "
+                    "alone."
+                )
             player_input = f"{action.label} ({action.tag})" if action.tag and not chosen else action.label
         if not player_input:
             player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
@@ -821,6 +832,8 @@ class Session:
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world, pending.turn))}]")
         out(escape(violence_line(state, self.config.violence)))
+        if offered := offers_line(state, pending.player_input):
+            out(escape(offered))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -895,16 +908,9 @@ class Session:
             return
         names = self.offered(pending, run)
         if pending.narration is None:
-            referee = {"fight_move": FIGHT_REFEREE_PROMPT, "request_check": REFEREE_PROMPT}
             if names:
-                # request_check may be dropped, leaving only cast, craft and gather.
-                out(
-                    escape(
-                        referee.get(names[0], REFEREE_PROMPT).replace(
-                            "reply with the single word NONE", "write the prose"
-                        )
-                    )
-                )
+                referee = referee_prompt(run.sim.state, pending.player_input)
+                out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
             after = self.offered(pending, run, scribe=True)
@@ -967,6 +973,7 @@ class Session:
             assert self.world.data is not None
             try:  # Validate before locking, so a refused check fixes nothing.
                 check_preview(run.sim.state, self.world.data, args)
+                check_said(run.sim.state, self.world.data, pending.player_input, args)
                 locked = self._locked(pending, args)
                 check_preview(run.sim.state, self.world.data, locked)
             except (Rejected, ValueError, KeyError, TypeError) as exc:
@@ -1010,6 +1017,12 @@ class Session:
         if reason is None:
             seen = apply_tool(run.sim, name, args)  # Unconfirmed: validated and priced, nothing emitted.
             reason = None if seen.accepted else seen.reason
+        if reason is None and name == "cast":
+            assert self.world.data is not None
+            try:
+                check_said(run.sim.state, self.world.data, pending.player_input, args)
+            except Rejected as exc:
+                reason = str(exc)
         if reason is not None:
             self.console.print(f"[yellow]{escape(self.reject(pending, name, reason, args))}[/yellow]")
             return
@@ -1324,13 +1337,13 @@ class Session:
         if pending.preview is None:
             self.console.print("  Nothing happens until the player goes ahead.")
             return
-        stakes = pending.preview.get("stakes")
+        stakes = offers.stakes(pending.preview)
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         assert self.world.data is not None
         for line in reason_lines(state, self.world.data, pending.preview):
             self.console.print(f"  {escape(line)}")
         if stakes:
-            self.console.print(f"  At stake: {escape(str(stakes))}. Nothing has been rolled yet.")
+            self.console.print(f"  At stake: {escape(stakes)}. Nothing has been rolled yet.")
 
     @property
     def screen_path(self) -> Path:
@@ -1377,7 +1390,7 @@ class Session:
         why = reasons(state, self.world.data, pending.preview)
         return {
             "text": f"{price}. {text}" if price else text,
-            "stakes": pending.preview.get("stakes", ""),
+            "stakes": offers.stakes(pending.preview),
             "for": why.for_you,
             "against": why.against,
         }
@@ -2121,7 +2134,7 @@ class Session:
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
-                    "insight": state.insight.get(k, 0),
+                    "insight": shown_insight(state, data, k),
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
                 }
@@ -2210,6 +2223,8 @@ class Session:
             if state.profession
             else None,
             "tier": state.tier,
+            "tier_row": tier_cards.row(state),
+            "skills_help": tier_cards.skills_help(state, data),
             "level": state.level,
             "unwritten": state.unwritten,
             "renown": state.renown,
@@ -2283,6 +2298,7 @@ class Session:
             "earlier": phone.earlier_turns(rows),
             "roll": phone.roll_moment(events),
             "moment": phone.big_moment(events),
+            "moment_more": tier_cards.moment(state, data, events),
             "options": options,
             "offers": offers,
             "oath_clash": (
@@ -2307,6 +2323,11 @@ class Session:
         # What each marked word on those cards means, once for all of them (D-211).
         foes = fight["foes"] if fight is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
+        lines += [
+            shown["tier_row"],
+            shown["skills_help"],
+            "[[insight|Insight]]",
+        ]  # Words outside a card (D-223).
         return {**shown, "words": glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])}
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:

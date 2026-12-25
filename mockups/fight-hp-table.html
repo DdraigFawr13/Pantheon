@@ -1411,15 +1411,18 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   function momentCard(s) {
     const level = (s.ledger || []).find((l) => /^Level \d+!/.test(l));
-    const oath = (s.oath_list || [])[(s.oath_list || []).length - 1];
+    const oath = (s.oath_list || [])[(s.oath_list || []).length - 1], more = s.moment_more || {}; // D-223: the last bar, or a new Tier.
     const [title, sub] = {
+      tier: [`Tier ${s.tier}`, ""],
       level: [`Level ${s.level}`, level ? `${level.replace(/^Level \d+!\s*/, "")}. The bars show where you stand now.` : "The bars show where you stand now."],
       class: [`You are ${/^[AEIO]/.test(s.class) ? "an" : "a"} ${s.class}`, s.class_card ? s.class_card.about.lead : ""],
       oath: [oath ? `Sworn to ${oath.god}` : "Oath sworn", oath ? `${oath.name}. Its gifts are on the Journal tab.` : ""],
     }[s.moment];
     const c = el("section", "moment");
-    c.append(el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", title));
-    if (sub) c.append(el("div", "msub", sub));
+    c.append(el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", more.title || title));
+    if (sub) c.append(el("div", "msub", more.title && s.moment === "level" ? `${title}. ${sub}` : sub));
+    if (more.say) c.append(el("div", "msub", more.say));
+    if (more.about) c.append(about(more.about));
     const back = el("button", "back", "Back to the story"); back.type = "button";
     back.addEventListener("click", () => { momentOn = null; renderCharacter(screen); renderGear(screen); turnToOpen = true; showTab("story"); });
     c.append(back);
@@ -1611,7 +1614,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (help) {
       // M5.S3: what a section is for stays one tap away instead of under every heading.
       const b = el("button", "helpbtn", "?"); b.type = "button"; b.setAttribute("aria-label", `About ${title}`); b.setAttribute("aria-expanded", "false");
-      const p = el("div", "help", help); p.hidden = true;
+      const p = rich("div", "help", help); p.hidden = true;
       b.addEventListener("click", () => { p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden)); });
       h.append(b); c.append(p);
     }
@@ -1724,6 +1727,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
       ...(s.attunement ? [["Your affinity", s.attunement]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
+    // D-223: the Tier says where the next one starts, and opens the road there.
+    if (s.tier_row) [...who.querySelectorAll("dt")].find((d) => d.textContent === "Tier").nextSibling.replaceWith(rich("dd", null, s.tier_row));
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
     const stats = card("Stats");
@@ -1737,9 +1742,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       stats.append(a ? cardRow(`stat:${k}`, r, a.about) : r);
     });
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
-    const skills = card("Skills and spells", "", "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
+    const skills = card("Skills and spells", "", s.skills_help || "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li"), head = el("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · Insight ${k.insight}` : ""));
+      const li = el("li"), head = rich("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · [[insight|Insight ${k.insight}]]` : ""));
       if (k.rarity) head.append(el("span", "pill", k.rarity));
       if (k.affinity) head.append(el("span", "pill", k.affinity));
       if (k.fx) head.append(el("div", "sub", k.fx));

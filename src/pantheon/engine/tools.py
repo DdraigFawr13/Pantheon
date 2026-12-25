@@ -10,9 +10,17 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import cache
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal, Self, cast
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
 from pantheon.engine import (
     adapted_talents,
@@ -37,6 +45,7 @@ from pantheon.engine import (
     limits,
     magic,
     mix_talents,
+    offers,
     own,
     own_story,
     own_talents,
@@ -188,7 +197,47 @@ class _Args(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
-class RequestCheck(_Args):
+def _said(text: str) -> str:
+    """Words the game prints in its own lines: one line, with no mark-up, no closing stop and no digits."""
+    text = " ".join(re.sub(r"[*_`<>\[\]]", "", text).split()).rstrip(" .")
+    if _DIGIT.search(text):
+        raise ValueError("write plan and added without digits; the engine owns the numbers")
+    if len(text.split()) > offers.MAX_SAID_WORDS:
+        raise ValueError(f"keep plan and added to {offers.MAX_SAID_WORDS} words each")
+    return text
+
+
+Said = Annotated[str, AfterValidator(_said)]
+
+
+class _Warned(_Args):
+    """What the player reads before a check rolls, besides its odds (MF8.S4)."""
+
+    stakes: str = Field(
+        default="",
+        description="What is at risk, in a few words. Always give it: the player reads it before a roll.",
+    )
+    grave: bool = Field(
+        default=False,
+        description="True only when a failure could cost something that can't be put right: someone's life "
+        "or freedom, a home, a bond. Never for coin, lost time, a wound or an awkward moment. The player "
+        "sees the odds and the stakes, and decides, before it rolls.",
+    )
+    added: Said = Field(
+        default="",
+        description="Only when the last scene offered the player's move with no roll and they added "
+        "something that needs one: what they added, in a few plain words. The player is asked "
+        "before it rolls.",
+    )
+
+    @model_validator(mode="after")
+    def _grave_says_why(self) -> Self:
+        if self.grave and not self.stakes.strip():
+            raise ValueError("a grave check needs stakes: say what could be lost")
+        return self
+
+
+class RequestCheck(_Warned):
     """Roll a check when an action has an uncertain outcome and real stakes, before narrating the result."""
 
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
@@ -205,7 +254,14 @@ class RequestCheck(_Args):
         description="An everyday speciality that fits this check's category, such as fishing for survival; "
         "it adds 5 for each of its ranks.",
     )
-    stakes: str = Field(default="", description="What is at risk, in a few words.")
+    plan: Said = Field(
+        default="",
+        description="When something the player planned, prepared or brought makes this easier: that thing, "
+        "in a few plain words, such as the rope around the beam. The player reads it beside the odds.",
+    )
+    without_plan: Difficulty | None = Field(
+        default=None, description="With plan: how hard this would be without it, harder than difficulty."
+    )
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
         default=None, description="An Overcome Condition, for an action far above the character's tier."
     )
@@ -1058,7 +1114,7 @@ _CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook",
 USE = "use"  # The purpose of a skill whose own rule works outside fights with no roll (MF7).
 
 
-class Cast(_Args):
+class Cast(_Warned):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
@@ -1202,6 +1258,7 @@ def _check_request(
     activating: bool = False,
     extra: tuple[tuple[str, int], ...] = (),
 ) -> CheckRequest:
+    offers.check_plan(args)
     legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
     adapted_talents.check_sneak(state, data, _category(data, args))
     overcome = None
@@ -1416,6 +1473,15 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
     return check_terms(state, data, check).odds
 
 
+def check_said(state: GameState, data: GameData, said: str, check: dict[str, Any]) -> None:
+    """Refuse a check the player's own words rule out: one on a move offered with no roll, or one that does
+    not say what they added to it (MF8.S4). What never rolls is no roll."""
+    if check_terms(state, data, check).sure:
+        return
+    offers.refuse_roll(state, said)
+    offers.check_added(state, said, str(check.get("added") or ""))
+
+
 def check_tool(check: dict[str, Any]) -> str:
     """The check-step tool a stored or chosen check belongs to: a fight move, a cast or a plain check."""
     if "move" in check:
@@ -1426,6 +1492,7 @@ def check_tool(check: dict[str, Any]) -> str:
 def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if sim.state.fight is not None:
         raise Rejected("in a fight, the player's action is a fight_move")
+    offers.check_added(sim.state, sim.said, args.added)
     if args.flags and sim.flagged_check:
         raise Rejected("one search or wilds check a turn")
     if args.trial_hook is not None:
@@ -1500,6 +1567,7 @@ def roll_check(
     extra: tuple[tuple[str, int], ...] = (),
 ) -> dict[str, Any]:
     state = sim.state
+    offers.refuse_roll(state, sim.said)
     request = _check_request(state, sim.rules.data, args, move, target, extra=extra)
     category = _category(sim.rules.data, args)
     found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
@@ -1535,6 +1603,10 @@ def roll_check(
         **luck,
         **second,
     }
+    if args.plan and args.without_plan is not None:
+        event |= {"plan": args.plan, "without_plan": args.without_plan.value}
+    if args.grave:
+        event["grave"] = True
     if category:
         event["category"] = category
     if args.speciality:
@@ -3506,7 +3578,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         difficulty=Difficulty(purpose.difficulty),
         challenge_tier=tier,
         skill=name,
-        stakes=f"{purpose.id}: {args.target}",
+        stakes=args.stakes or f"{purpose.id}: {args.target}",
+        grave=args.grave,
     )
     return request, skill, purpose
 
@@ -3642,6 +3715,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     if args.weave and not args.confirmed:
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
+    offers.refuse_roll(state, sim.said)
+    offers.check_added(state, sim.said, args.added)
     request, skill, purpose = _cast_terms(state, data, args)
     npc = trust.known(state, args.target) if purpose.id == "persuade" else None
     pool, cost = _cast_price(state, data, skill, args)
@@ -3993,6 +4068,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     breaking = [a.breaks for a in actions if a.breaks is not None]
     if len(breaking) > 1:
         raise Rejected("at most one action may break an Oath")
+    if any(a.check is not None and a.check.added for a in actions):
+        raise Rejected("added is only for the player's own move; leave it out of a suggested action")
     for oath_id in breaking:
         breakable(sim.state, sim.rules.data, oath_id)
     if not waits:

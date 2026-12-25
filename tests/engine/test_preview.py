@@ -21,7 +21,8 @@ def test_nar08_a_stats_first_preview_fixes_its_difficulty_and_tier_for_the_turn(
     seen: dict[str, dict] = {}
     assert lock(seen, HARD) == HARD
     reworded = {**HARD, "difficulty": "routine", "challenge_tier": 2, "stakes": "a slip"}
-    assert lock(seen, reworded) == {**reworded, "difficulty": "hard", "challenge_tier": 0}
+    kept = lock(seen, reworded)
+    assert kept == {**reworded, "difficulty": "hard", "challenge_tier": 0, "same_try": True}  # D-224.
     other = {"stat": "presence", "difficulty": "routine", "challenge_tier": 0}
     assert lock(seen, other) == other and set(seen) == {"agility", "presence"}
 

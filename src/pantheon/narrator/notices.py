@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from pantheon.engine.checks import ODDS_BANDS, odds_band, reason_words, shown_chance
+from pantheon.engine.offers import plan_words
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
 
@@ -40,7 +41,11 @@ def check_notice(payload: dict[str, Any]) -> str:
         how = "the better of two rolls" if second["kind"] == TWICE else "rolled again after a failure"
         outcome += f", {how} with {second['name']}"
     named = [(name, amount) for name, amount in payload.get("bonuses", [])]
-    sides = (("for you", reason_words(named, helps=True)), ("against you", reason_words(named, helps=False)))
+    helps = reason_words(named, helps=True)
+    if payload.get("plan"):  # What the player's plan did, first (MF8.S4).
+        credit = plan_words(payload["plan"], str(payload["difficulty"]), payload["without_plan"])
+        helps = f"{credit}, {helps}" if helps else credit
+    sides = (("for you", helps), ("against you", reason_words(named, helps=False)))
     why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).
     return f"***{stat} check: {band}, {outcome}{f' ({why})' if why else ''}***"
 

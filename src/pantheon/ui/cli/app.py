@@ -33,6 +33,7 @@ from pantheon.engine import (
     legend_back,
     legend_rolls,
     lessons,
+    offers,
     own,
     past,
     rare,
@@ -61,7 +62,7 @@ from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.leftoff import dated
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
-from pantheon.engine.magic import DECLINE, choose_discovery
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight
 from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
@@ -426,7 +427,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     lines = ["Skills:"]
     for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
-        level = f" · Insight {state.insight[skill_id]}" if state.insight.get(skill_id) else ""
+        insight = shown_insight(state, world.data, skill_id)
+        level = f" · Insight {insight}" if insight else ""
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
@@ -1039,7 +1041,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
-            case "insight_gained":
+            case "insight_gained" if not p.get("quiet"):
                 lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
             case "skill_invented":
                 made = p["skill"]
@@ -2110,6 +2112,8 @@ class Game:
         self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
         for line in reason_lines(self.state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
+        if stakes := offers.stakes(check):
+            self.console.print(f"  At stake: {escape(stakes)}.")
 
     def confirm_break(self, action: Action) -> bool:
         """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
@@ -2132,9 +2136,7 @@ class Game:
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
             self.show_preview(outcome.preview)
-            stakes = outcome.preview.get("stakes")
-            at_stake = f"At stake: {stakes}. " if stakes else ""
-            self.console.print(f"  {escape(at_stake)}Nothing has been rolled yet.")
+            self.console.print("  Nothing has been rolled yet.")
             if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
                 self.console.print("You back off. Nothing was rolled or saved.")
                 return
