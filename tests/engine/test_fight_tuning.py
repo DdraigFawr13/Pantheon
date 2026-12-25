@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import talent_draw, talents
-from pantheon.engine.checks import Outcome, odds_band
+from pantheon.engine.checks import Outcome, odds_band, odds_words
 from pantheon.engine.combat import _blow_percent
 from pantheon.engine.commands import choose_attunement, choose_class, create_character
 from pantheon.engine.preview import chance
@@ -16,7 +16,7 @@ from pantheon.engine.progression import level_up, missed_skill_offers, offer_mis
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
-from pantheon.engine.tools import apply_tool, resolve_offer
+from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.narrator.loop import SCRIBE_PROMPT
 from pantheon.narrator.notices import check_notice, reroll_notice
 from tests.engine.test_combat import RULES as REAL_RULES
@@ -282,10 +282,10 @@ def test_d080_odds_bands(percent: int, band: str) -> None:
 def test_d080_odds_show_as_words_on_previews_and_notices() -> None:
     sim = character()
     check = {"stat": "vigor", "difficulty": "routine", "challenge_tier": 1}
-    assert chance(sim.state, DATA, check) in ("unlikely", "possible", "fair", "likely", "certain")
+    assert chance(sim.state, DATA, check) == odds_words(check_preview(sim.state, DATA, check).shown or 0)
     notice = check_notice({"stat": "vigor", "outcome": "success", "chance": 59, "roll": 37})
-    assert notice == "***Vigor check: fair, success***"
-    assert "37" not in notice and "%" not in notice
+    assert notice == "***Vigor check: fair 59%, success***"  # The number since D-237.
+    assert "37" not in notice
     automatic = check_notice({"stat": "vigor", "outcome": "success", "automatic": True})
     assert automatic == "***Vigor check: certain, success, decided by the tier gap***"
     assert reroll_notice({"outcome": "failure", "roll": 82}) == "***Rerolled: failure***"

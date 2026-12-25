@@ -201,8 +201,8 @@ def test_d188_nar04_the_line_after_a_roll_gives_the_reasons_in_words() -> None:
     rolled = {"stat": "agility", "outcome": "success", "chance": 62, "roll": 8}
     line = check_notice({**rolled, "bonuses": [["Quick Hands", 10], ["Tam is wary", -5], ["Rested", 20]]})
     helped = "for you: Rested (a lot), Quick Hands; against you: Tam is wary (a little)"
-    assert line == f"***Agility check: fair, success ({helped})***"
-    assert not any(c.isdigit() for c in line)
+    assert line == f"***Agility check: fair 62%, success ({helped})***"
+    assert [c for c in line if c.isdigit()] == ["6", "2"]  # The chance alone, never the roll (D-237).
 
 
 # The odds a scene printed, for the page --------------------------------------------------------------------
