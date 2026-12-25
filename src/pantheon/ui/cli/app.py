@@ -114,8 +114,8 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, tier_cards
-from pantheon.ui.cli.cards import chances, plain
+from pantheon.ui.cli import foe_lines, standing_text, tier_cards
+from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
@@ -910,9 +910,24 @@ def _found_on(source: str) -> str:
     return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
 
 
-def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
+def _new_rank(p: dict[str, Any], data: GameData) -> str:
+    """The rank an affinity's value has reached and what that opens (D-237)."""
+    name, rank, rules = data.affinities.label(p["affinity"]), p["rank"], data.affinity_rules
+    old = rules.bands[p["from_rank"] - 1] if p["from_rank"] else 0
+    gates = [r.capitalize() for r, gate in rules.rarity_gate.items() if old < gate <= p["value"]]
+    opens = [
+        *([f"learn {' and '.join(gates)} {name} skills"] if gates else []),
+        f"raise your {name} skills to rank {rank}",
+        f"change a {name} spell in up to {count(rank, 'way')} at once",
+    ]
+    return f"[bold]{name} is now rank {rank}.[/bold] You can now {listed(opens)}."
+
+
+def ledger_lines(events: list[EventRecord], data: GameData | None = None, explain: bool = True) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
-    name gods, Oaths and gifts as the player sees them; without it they show ids."""
+    name gods, Oaths and gifts as the player sees them; without it they show ids. `explain`: say what a
+    Standing changes, once for gods and once for factions."""
+    explained: set[str] = set()
 
     def kept(p: dict[str, Any]) -> str:
         known = data.condition_of(p["condition"]) if data is not None else None
@@ -962,6 +977,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{sign}{p['amount']} HP ({skill(p['reason']) if for_skill else p['reason']})")
             case "downed":
                 lines.append("[red bold]Downed[/red bold]")
+            case "standing_changed" if data is not None:
+                line, means = standing_text.ledger_line(p, data), standing_text.meaning(data, p["entity"])
+                lines.append(f"{line} {means}" if explain and means not in explained else line)
+                explained.add(means)
             case "standing_changed":
                 lines.append(
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
@@ -1150,17 +1169,18 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{rite} The Ledger reads: {read}.{sign}".strip())
             case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
                 lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
-            case "affinity_value_changed" if (
-                p["reason"] != "use" and p["rank"] is not None
-            ):  # Awake only (J2).
-                lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+            case "affinity_value_changed" if p["rank"] is not None:  # Awake only (J2).
+                if p["reason"] != "use":
+                    lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+                if "from_rank" in p and data is not None:
+                    lines.append(_new_rank(p, data))
             case "teacher_named":
                 taught = ", ".join(skills.get(s, s) for s in p["skills"])
                 lines.append(f"{p['name']} will teach {taught}.")
             case "affinity_raised":
-                lines.append(
-                    f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
-                )
+                name, rank = _element(data, p["affinity"]), p["rank"]
+                opens = f": your {name} skills can now rise to rank {rank}" if rank > 1 else ""
+                lines.append(f"[bold]Affinity:[/bold] {name.lower()} rank {rank}{opens}")
             case "shard_gained":
                 kind = "fragment" if p.get("fragment") else "shard"
                 what = (
