@@ -46,6 +46,21 @@ def test_d134_pacing_sim_tier_two_takes_one_and_a_half_times_tier_one_with_no_ea
     assert first > 0.8 * late  # Level 11 no longer comes about twice as fast as Levels 8 to 10 (D-134).
 
 
+def test_d233_trial_sim_keeps_the_scene_way_in_its_bounds() -> None:
+    """J9: no help passes 50 to 60 in 100, and help on two steps 60 to 70."""
+    pacing = _sim()  # trial_sim imports pacing_sim by name.
+    spec = importlib.util.spec_from_file_location("trial_sim", ROOT / "scripts" / "trial_sim.py")
+    assert spec is not None and spec.loader is not None
+    sim = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sim)
+    rules = load_data(ROOT / "world" / "data").trial
+    for two in sim.BEST.values():
+        plain = pacing.trial_ends(rules, sim.chances(two, 0, 0, 0))
+        helped = pacing.trial_ends(rules, sim.chances(two, rules.help, rules.help, 0))
+        assert 0.5 <= plain[0] <= 0.6 <= helped[0] <= 0.7
+        assert abs(sum(plain) - 1) < 1e-9
+
+
 def test_d166_jobs_and_small_rifts_keep_the_pace_and_a_modest_purse() -> None:
     _sim()  # jobs_sim imports pacing_sim by name.
     spec = importlib.util.spec_from_file_location("jobs_sim", ROOT / "scripts" / "jobs_sim.py")

@@ -10,7 +10,7 @@ from pantheon.engine import effects
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
-from pantheon.engine.tools import _trial_result
+from pantheon.engine.trials import _end
 from pantheon.storage.db import Database
 from tests.engine.test_backlash import fixed_roll, overspent
 from tests.engine.test_magic import DATA, HOUND, character, fight, force, move, of
@@ -89,7 +89,7 @@ def _hurt_to(sim: Simulation, hp: int) -> None:
 
 def _breaking(sim: Simulation, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sim.rng, "choose_distinct", lambda *_: ("vigor",))
-    _trial_result(sim, "breaking", {})
+    _end(sim, "breaking")
 
 
 @pytest.mark.parametrize(("before", "after"), [(1, 1), (20, 1), (21, 1), (22, 2)])
