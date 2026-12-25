@@ -88,6 +88,8 @@ def _clause(type_: str, payload: Mapping[str, Any]) -> str | None:
     match type_:
         case "arrived":
             return f"reached {payload.get('name') or payload.get('place')}"
+        case "fight_ended" if payload.get("result") == "trial":
+            return "won the fight of a Trial"
         case "fight_ended":
             return f"a fight ended ({payload.get('result', 'over')})"
         case "npc_introduced":

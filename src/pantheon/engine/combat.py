@@ -124,8 +124,11 @@ def start_fight(
     creatures: Sequence[str | None] = (),
     grudge: Grudge | None = None,
     was: Sequence[str | None] = (),
+    trial: int | None = None,
 ) -> dict[str, Any]:
-    """`was` is each foe's threat before the character's plan weakened it (D-232).
+    """`trial`: the fight way of a Trial (D-233), and the percent of its HP its foe starts with. The character
+    is alone in it, and its foe counts for nothing else.
+    `was` is each foe's threat before the character's plan weakened it (D-232).
     `creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
     `grudge` marks the one foe as come back, with its extra hits (MF.S7)."""
     state, table = sim.state, sim.rules.data.combat
@@ -143,7 +146,7 @@ def start_fight(
             raise Rejected(f"threat must be one of {sorted(table.threats)}")
         if tier > state.tier + table.max_tier_above:
             raise Rejected(f"{name} is too far above this character's tier to fight in exchanges")
-    ally = companion.fighter(state, sim.rules.data)
+    ally = companion.fighter(state, sim.rules.data) if trial is None else None
     more = companion.one_more([t for _, _, t in listed], table.max_foes - len(listed)) if ally else None
     if more is not None:  # A near equal at the character's side brings one more foe (D-170).
         name, tier, threat = listed[more]
@@ -181,7 +184,7 @@ def start_fight(
             # It pays no XP or loot and counts toward nothing, so a companion never earns the player more.
             **(
                 {"extra": True, "xp_paid": True, "learned": True}
-                if more is not None and number == len(listed)
+                if trial is not None or (more is not None and number == len(listed))
                 else {}
             ),
             **({"grudge": grudge.id} if grudge else {}),
@@ -189,10 +192,14 @@ def start_fight(
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]
+    if trial is not None:
+        for row in drawn:
+            row["hp"] = math.ceil(int(str(row["max_hp"])) * trial / 100)
     sim.emit(
         "fight_started",
         {
             "foes": drawn,
+            **({"trial": True} if trial is not None else {}),
             **({"ambush": True} if ambush else {}),
             **({"tracked": True} if tracked else {}),
             **({"ally": ally, "tougher": more is None} if ally else {}),
@@ -202,7 +209,8 @@ def start_fight(
     own.started(sim)
     own_talents.started(sim)
     adapted_talents.started(sim)
-    legend_people.started(sim)
+    if trial is None:
+        legend_people.started(sim)
     see_ahead(sim)
     bestiary.meet(
         sim,

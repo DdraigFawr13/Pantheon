@@ -708,6 +708,7 @@ class Casting(BaseModel):
 
 class Fight(BaseModel):
     foes: list[Foe]
+    trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
     exchange: int = 1
     ambush: bool = False  # The character struck first, unseen (Opening, D-045).
     opened: bool = False  # The first attack has been made.
@@ -772,6 +773,11 @@ class Fight(BaseModel):
     @property
     def standing(self) -> list[Foe]:
         return [f for f in self.foes if f.hp > 0]
+
+    @property
+    def trial_left(self) -> int:
+        """What a Trial's foe has left, in percent of its full HP, rounded up."""
+        return math.ceil(100 * self.foes[0].hp / self.foes[0].max_hp)
 
     @property
     def reachable(self) -> list[Foe]:
@@ -941,6 +947,14 @@ class Witness(BaseModel):
     kind: WitnessKind
 
 
+class TrialFoe(BaseModel):
+    """The one foe of a Trial's fight way. It is a person when it is no creature."""
+
+    name: str
+    creature: str | None = None
+    affinity: str | None = None
+
+
 class TrialRun(BaseModel):
     """The Trial or Crossing the character faces, or has left before its first step (`engine/trials.py`)."""
 
@@ -948,13 +962,15 @@ class TrialRun(BaseModel):
     witness_kind: WitnessKind
     place: str
     asks: str
-    way: Literal["", "scene"] = ""  # Set by the first roll; until then it can be left.
+    foe: TrialFoe | None = None  # None in a Trial opened before MF8.S10b: `trials.foe_of` has one for it.
+    way: Literal["", "scene", "fight"] = ""  # Set by the first roll or the fight; until then it can be left.
     passed: int = 0  # A step kept from the last try counts here.
     failed: int = 0
     last_stat: str = ""  # The last step's, which the next one cannot use.
     helped: list[str] = Field(default_factory=list)  # What has backed a step, as `kind:id`.
     kept: bool = False  # One of `passed` was won in the last try.
     away: bool = False  # Left; the same opening waits.
+    foe_left: int = 100  # Once its fight is over: the percent of its full HP the foe had, rounded up.
 
     @property
     def won_now(self) -> int:
@@ -1313,6 +1329,11 @@ class GameState(BaseModel):
     def in_trial(self) -> bool:
         """A Trial is on: opened, and not left."""
         return self.trial is not None and not self.trial.away
+
+    @property
+    def in_trial_fight(self) -> bool:
+        """The Trial that is on is being fought."""
+        return self.in_trial and self.fight is not None and self.fight.trial
 
     @property
     def trial_ready(self) -> bool:
@@ -1703,6 +1724,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 foes=[Foe(**f) for f in payload["foes"]],
                 ambush=payload.get("ambush", False),
                 tracked=payload.get("tracked", False),
+                trial=payload.get("trial", False),
                 ally=Ally(**payload["ally"]) if payload.get("ally") else None,
             )
             if payload.get("tracked"):
@@ -2035,7 +2057,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                             if not m.startswith(OWN):
                                 del foe.left_by[m]
         case "fight_ended":
-            for foe in state.fight.foes if state.fight is not None else []:
+            if state.fight is not None and state.fight.trial and state.trial is not None:
+                state.trial.foe_left = state.fight.trial_left
+            for foe in state.fight.foes if state.fight is not None and not state.fight.trial else []:
                 if foe.settled and not foe.swept and foe.creature is None:
                     _settled_with(state, foe.name)
             if state.fight is not None and payload["result"] in WON:
@@ -2151,6 +2175,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("again"):
                 assert state.trial is not None
                 state.trial.away = False
+                if "foe" in payload:  # It was opened before a Trial had one.
+                    state.trial.foe = TrialFoe(**payload["foe"])
             else:
                 run = TrialRun(**payload)
                 run.passed = int(run.kept)
@@ -2164,6 +2190,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.trial.last_stat = payload["stat"]
             if payload["help"]:
                 state.trial.helped.append(payload["help"])
+        case "trial_fight":
+            assert state.trial is not None
+            state.trial.way = "fight"
         case "trial_left":
             assert state.trial is not None
             state.trial.away = True
@@ -2176,6 +2205,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("yielded"):
                 state.trial_news = TrialNews(what="yielded", turn=payload["turn"])
             state.trial_recovery = payload["result"] != "ascend"
+            if payload.get("stands"):  # They fell in its fight, and no Trial kills.
+                state.downed = False
+                state.wounds = min(state.wounds, state.max_hp - 1)
             state.needs_evolution = bool(payload.get("evolution_due"))
         case "class_evolved":
             state.class_id = payload["class_id"]
