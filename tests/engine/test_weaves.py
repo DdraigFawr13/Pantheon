@@ -1,5 +1,6 @@
 """MA.S4: weaves on the affinity ruleset (docs/specs/affinity-magic.md J6; D-136, D-139)."""
 
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -181,7 +182,7 @@ def test_mas4_known_weave_rows_and_the_tap() -> None:
     assert row["n"] == 1 and row["label"] == "Cinder Shot + Spread"
     assert row["price"] == "8 mana · backlash unlikely"
     assert row["rule"].startswith("8 mana · backlash unlikely · Spread: ")
-    assert row["odds"] in ("unlikely", "possible", "likely", "certain")
+    assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
     move = weave_move(sim.state, DATA, 1)
     assert move["move"] == "attack" and move["weave"] == ["flame_spread"] and move["confirmed"] is True
     assert move["stat"] == DATA.affinity_rules.stat_of["flame"]
