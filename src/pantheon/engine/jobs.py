@@ -235,6 +235,27 @@ def label(job: Job) -> str:
     return f"Job {job.id.removeprefix('job_')} (rank {job.rank}), {job.name}"
 
 
+def misses_left(state: GameState, data: GameData | None, job_id: str | None) -> int | None:
+    """How many more failed checks lose this job (`refresh`), or None when it is not a job held."""
+    job = held(state, job_id)
+    rules = data.jobs if data is not None else None
+    return max(1, rules.misses - job.missed) if job is not None and rules is not None else None
+
+
+def missed_words(state: GameState, data: GameData, job_id: str | None) -> str:
+    """The failed checks of a job so far and what the next ones cost, once there are any (D-240)."""
+    job, left = held(state, job_id), misses_left(state, data, job_id)
+    if job is None or left is None or not job.missed:
+        return ""
+    so_far = f"{job.missed} failed roll{'' if job.missed == 1 else 's'} so far"
+    return f"{so_far}; {'one' if left == 1 else left} more and you lose this job"
+
+
+def last_chance(state: GameState, data: GameData | None, check: dict[str, Any]) -> bool:
+    """Whether a failure of this check would lose the job it works on."""
+    return misses_left(state, data, check.get("job")) == 1
+
+
 def check_terms(state: GameState, job_id: str, difficulty: Difficulty, tier: int) -> None:
     """Validate a check that works on a job, from state alone, so the odds and the roll agree (GAME-02)."""
     job = held(state, job_id)
@@ -384,7 +405,8 @@ def lines(state: GameState, data: GameData) -> list[str]:
         for job in state.jobs:
             left = "; ".join(needs(job)) or "proved, to be paid at any Tallyhouse board"
             days = max(0, job.deadline_day - state.day)
-            missed = f", {job.missed} checks failed" if job.missed else ""
+            left_to_miss = misses_left(state, data, job.id)
+            missed = f", {job.missed} checks failed ({left_to_miss} more ends it)" if job.missed else ""
             out.append(
                 f"- {job.id}, rank {job.rank}: {job.name}. {job.task} {days} days left{missed}. "
                 f"Needs: {left}."

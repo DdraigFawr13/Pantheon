@@ -8,7 +8,7 @@ import os
 import re
 import secrets
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import cache, partial
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -381,6 +381,23 @@ def skill_offer_title(state: GameState, data: GameData) -> str:
     if (name := first_pick(state, data)) is not None:
         return f"Pick your one starting skill for {data.affinities.label(name)}"
     return "Your affinities offer a skill"
+
+
+def pick_place(state: GameState, logged: Sequence[Mapping[str, Any]]) -> str:
+    """ " (1 of 4)": the first open skill pick among those that came in the same turn, answered ones counted
+    (D-240). Empty for a single pick, and for one the log does not know."""
+    turns: list[int] = []
+    for event in logged:
+        if event["type"] == "skill_offers_cleared":
+            turns = []
+        elif event["type"] == "skill_offered":
+            turns.append(int(event["turn"]))
+    first = len(turns) - len(state.skill_offers)
+    if first < 0 or first >= len(turns):
+        return ""
+    start = turns.index(turns[first])
+    total = len(turns) - start
+    return f" ({first - start + 1} of {total})" if total > 1 else ""
 
 
 def declined_words(state: GameState, data: GameData) -> str:
@@ -945,6 +962,8 @@ def _found_on(source: str) -> str:
     everyone who fell "remains", also one who lives."""
     if source.startswith("rift_floor:"):
         return f"floor {source.rsplit(':', 1)[1]} of the rift"
+    if source.startswith("cache:"):  # What the narrator said was searched (D-240).
+        return source.removeprefix("cache:").replace("-", " ").replace("_", " ").strip()
     if source.startswith("bounty:"):
         return f'the bounty "{source.removeprefix("bounty:")}"'
     return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")

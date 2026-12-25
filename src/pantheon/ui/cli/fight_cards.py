@@ -23,15 +23,19 @@ from pantheon.engine import (
     rare_field,
     rare_foes,
     settle,
+    talent_moves,
+    talents,
 )
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
 from pantheon.engine.companion import full_hits
 from pantheon.engine.magic import CLEAN as CLEAN_ROLLS
 from pantheon.engine.magic import guarding, size_of
+from pantheon.engine.preview import chance
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, Foe, GameState
-from pantheon.engine.timeline import Rules, Simulation
+from pantheon.engine.timeline import Rejected, Rules, Simulation
+from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
@@ -93,6 +97,9 @@ NONE_ATTACKS = "No foe attacks you this turn."
 # While every foe does what the character does (`rare_foes.in_step`).
 IN_STEP = "Every foe does what you do, so none of them attacks you this turn."
 ALL_ATTACK = "Every foe does what you do, so all of them attack and none of them blocks."
+FIRST_IT = "It always works. You don't [[roll|roll]] for it, and it costs nothing now."
+NO_MARKS = "Nothing else happens: an attack used this way loses the skill's other effects."
+AS_WELL = "You make your own move this turn as well, before any foe attacks."
 ON_TOP = "You make your own move this turn as well. The odds are for that move."
 
 
@@ -106,7 +113,11 @@ def option_card(state: GameState, rules: Rules, action: Action) -> Card | None:
 
 def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Card | None:
     """What a suggested fight move does now, or None when its old line must stand."""
-    if state.fight is None or not check or "move" not in check or any(check.get(c) for c in CALLS):
+    if state.fight is None or not check or "move" not in check:
+        return None
+    if check.get("talent") and talents.act_of(state, rules.data) in talent_moves.ON_TOP:
+        return _let_go(state, rules, check)
+    if any(check.get(c) for c in CALLS):
         return None
     state = foe_hp.current(state, rules.data)
     assert state.fight is not None
@@ -151,6 +162,88 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
     return _with(made, first, chosen)
+
+
+def _let_go(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
+    """A stored spell let go, or an animal's skill: no roll, and the turn's own move follows (D-240).
+    An attack is told from the commit's own code; any other skill does what its choice says for a Success."""
+    state = foe_hp.current(state, rules.data)
+    skill, move = skill_data(state, rules.data, check.get("skill")), str(check["move"])
+    if skill is None or state.fight is None:
+        return None
+    if move != "attack" or skill.form not in talent_moves.HITS:
+        made = fight_card(state, rules, {**check, "talent": False})
+        if made is None:
+            return None
+        good = (
+            [t for k, t in made["rolls"]["rows"] if "Success" in k.split(" or ")] if "rolls" in made else []
+        )
+        # No roll, and a wall's second turn is spent by the move that follows, so neither is said.
+        rolled = ("on any roll", "Unless you roll a Failure")
+        said = [
+            line
+            for line in made["does"]
+            if line not in (LEAVES, NONE_ATTACKS) and not any(words in line for words in rolled)
+        ]
+        said += [f"{t.rstrip('.')}." for t in good if not t.startswith("All of it")]
+        return card("", [*said, FIRST_IT, AS_WELL])
+    foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
+    if foe is None:
+        return None
+    first, left = [*_heeds(state, rules.data, move, None), *_while_casting(state, move, skill)], [foe]
+    if snowed(state) and len(state.fight.reachable) > 1:
+        size = foe_hp.hit(state, rules.data, check.get("stat")) * rules.data.combat.attack_hits["success"]
+        names = listed([f.name for f in state.fight.reachable], "or")
+        hit = [f"It goes at {names}, at random, whichever you choose. That foe loses about {_hp(size)}."]
+        left = _attackers(state, rules.data)
+    else:
+        plain = talent_moves.let_go(skill)
+        also = check.get("also") or ()
+        after, _ = foretell(state, rules, foe.id, Outcome.SUCCESS, plain, check.get("stat"), also)
+        shut = _blocks(state, rules.data, foe) and skill.form != "strike"
+        hit = [f"{foe.name} is [[blocking|blocking]] this turn."] if shut else []
+        hit += [*_falls(state, after, rules.data, foe), NO_MARKS]
+        left = _attackers(after, rules.data)
+        if after.fight is not None and not after.fight.standing:
+            return card("", [*first, *hit, "No foe is left.", FIRST_IT])
+    still = (
+        [f"It doesn't stop an attack: {listed([f.name for f in left])} can still attack you."] if left else []
+    )
+    return card("", [*first, *hit, *still, FIRST_IT, AS_WELL])
+
+
+def _falls(state: GameState, after: GameState, data: GameData, target: Foe) -> list[str]:
+    """What an attack does to each foe it touches, the one aimed at first, and to the character."""
+    assert state.fight is not None and after.fight is not None
+    later, said = {f.id: f for f in after.fight.foes}, []
+    for foe in sorted(state.fight.standing, key=lambda f: f.id != target.id):
+        does = _befalls(data, foe, later[foe.id])
+        if later[foe.id].hp > 0:
+            does += _marked(state, after, data, foe, later[foe.id])
+        if does or foe is target:
+            lost = later[foe.id].hp < foe.hp
+            said.append(f"{foe.name} {listed(does if lost else ['loses no HP', *does])}.")
+    return [*said, *_mine(state, after, data)]
+
+
+def whose_odds(state: GameState, data: GameData, check: dict[str, Any] | None) -> str:
+    """Which foe a choice's odds are for while there are several, and the odds against the others where they
+    differ (D-240). Empty for a move at no foe, one that never rolls, and while nobody can see the foes."""
+    fight = state.fight
+    if fight is None or not check or len(fight.reachable) < 2 or snowed(state):
+        return ""
+    foe = next((f for f in fight.reachable if f.id == check.get("target")), None)
+    if foe is None or check_terms(state, data, check).sure:
+        return ""
+    mine, others = chance(state, data, check), dict[str, list[str]]()
+    for other in fight.reachable:
+        try:
+            odds = chance(state, data, {**check, "target": other.id, "also": []})
+        except (Rejected, ValueError):
+            continue  # This move can't go at that foe.
+        if odds != mine:
+            others.setdefault(odds, []).append(other.name)
+    return "; ".join([f" against {foe.name}", *(f"{o} against {listed(n)}" for o, n in others.items())])
 
 
 def resting(state: GameState, data: GameData) -> list[str]:

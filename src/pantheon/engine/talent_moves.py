@@ -174,13 +174,18 @@ def _check_turned(
         raise Rejected(f"{name} is not for {skill.name}")
 
 
+def let_go(skill: Skill) -> Skill:
+    """A skill as an act of `ON_TOP` uses it: an attack is then a plain hit that leaves no mark (balance
+    report, MT.S3); any other skill does what it always does."""
+    return skill.model_copy(update={"effects": (), "affinity": None}) if skill.form in HITS else skill
+
+
 def turned(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> Skill | None:
     """The move's skill as the Talent turns it: an attack skill as a Ward, a guard skill as a Strike, an
-    everyday spell as a Bind. A held attack let go is a plain hit that leaves no mark (balance report, MT.S3).
-    Its own signatures belong to its own form, so `own_effect` runs them apart."""
+    everyday spell as a Bind. Its own signatures belong to its own form, so `own_effect` runs them apart."""
     act = talents.act_of(state, data)
-    if args.talent and act in ON_TOP and skill is not None and skill.form in HITS:
-        return skill.model_copy(update={"effects": (), "affinity": None})
+    if args.talent and act in ON_TOP and skill is not None:
+        return let_go(skill)
     if not args.talent or skill is None or act not in ("swap", "trick"):
         return skill
     form = "bind" if act == "trick" else "ward" if args.move == "guard" else "strike"

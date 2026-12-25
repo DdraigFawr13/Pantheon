@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import affinity, offers, trust
+from pantheon.engine import affinity, jobs, offers, trust
 from pantheon.engine.checks import reason_words
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
@@ -74,6 +74,9 @@ def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     return check_preview(state, data, check).words
 
 
+LAST_CHANCE = "If this fails, you lose this job."  # Said before the failed check that would (D-240).
+
+
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     if check.get("weave"):  # Price, odds and the backlash risk, as words (MA.S4).
         odds = weave_text(state, data, check)
@@ -81,7 +84,8 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str
         odds = f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
     if kept := offers.same_try(check):
         odds = f"{odds}. {kept}"
-    return " ".join(part for part in (offers.card_words(check), odds) if part)
+    warned = LAST_CHANCE if jobs.last_chance(state, data, check) else ""
+    return " ".join(part for part in (offers.card_words(check), warned, odds) if part)
 
 
 _TIER_WORDS = ("below your tier", "above your tier", "easier than it looks", "harder than it looks")
