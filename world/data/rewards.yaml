@@ -32,6 +32,14 @@ foe_drop_percent: 50  # A fallen foe kind leaves one of its drops this often (fo
 elite_shard_percent: 5  # A fallen elite leaves an Uncommon skill shard (owner's form prof1, D-123; first guess).
 core_shard_rarity: uncommon  # Closing a rift's core also gives a skill shard of its element (prof1, D-123).
 rift_skill_fragment_percent: 50  # Inside a rift every table's fragments are half skill fragments (prof1, D-123).
+# Better gear (docs/specs/growth.md "The list", D-230): a step is due every_levels after the last, the first at
+# first_level; the next elite, rift floor or bounty finds it. Weakest first, by damage and by block_percent.
+gear:
+  first_level: 2
+  every_levels: 3
+  weapons: [sword, keen_sword, longsword, rune_sword, core_glass_sword]
+  armour: [padded_jerkin, chain_shirt, breastplate, plate_armour, rune_plate]
+  no_armour_skills: [x_fistsworn_iron_body]
 coin_gain_cp_per_turn: 3000
 items_per_turn: 3
 loot:

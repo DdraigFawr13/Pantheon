@@ -101,5 +101,11 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | Fine trail rations | 1 sp |
 | Fine hot stew | 2 sp |
 | Fine rifter's supper | 15 sp |
+| Longsword | 150 sp |
+| Rune sword | 300 sp |
+| Core glass sword | 500 sp |
+| Breastplate | 200 sp |
+| Plate armour | 400 sp |
+| Rune plate | 600 sp |
 
-Sunken Stair goods (rows from Rat pelt to Eelskin coat) are what the Tallyhouse lists for rift drops and tools; a drowned rifter's tally-book is not sold but returned. Profession goods (rows from Healing herbs to Fine rifter's supper) are what crafters and gatherers make and find; common materials can be bought in any town at list price. The Tallyhouse sells Common skill shards at list price but never affinity shards. Shards above Rare are not sold; they are traded between houses, stolen, or fought over.
+Sunken Stair goods (rows from Rat pelt to Eelskin coat) are what the Tallyhouse lists for rift drops and tools; a drowned rifter's tally-book is not sold but returned. Profession goods (rows from Healing herbs to Fine rifter's supper) are what crafters and gatherers make and find; common materials can be bought in any town at list price. Tier 2 weapons and armour (rows from Longsword to Rune plate) are sold in towns to people of Tier 2 and up. The Tallyhouse sells Common skill shards at list price but never affinity shards. Shards above Rare are not sold; they are traded between houses, stolen, or fought over.
