@@ -51,6 +51,10 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Is it clear when a skill asks you something after its roll?
   - Does Final Mercy missing an elite feel fair?
   - Are Ember Mantle, Barkskin and Returned in Kind still worth using, now that they work one turn and wait three? Do you miss them against a crowd? Plain Flame, Growth and Binding win 62 to 69 % of simulated fights against three standard foes, from about 96.
+- **MF10 the fighter playtest's fixes** (D-232):
+  - Is one choice in a fight clearly worth picking for what the foe is about to do, or does it give the answer away?
+  - Does weakening a foe before the fight feel worth the turns, now that it pays in full?
+  - Do you use "Learn none", and do the skills offered at a rest fit the character better?
 
 ## Check in the saves, not with the owner
 
@@ -59,5 +63,6 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
 - Whether the narrator uses `settle` when the player talks in a fight, and not `end_fight`, which pays nothing (D-189).
 - How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).
+- Whether the narrator gives `was` for a foe a plan weakened, and whether that foe then pays in full (D-232 S4): not seen in play yet.
 - How many fights a game day holds (D-208): the balance rule for rarer abilities counts one. With fewer, Gathering Storm and Fall Upward are too strong.
 - Whether the narrator closes a hunt's part when it is done, and gives its hard check when one is due (D-208).

@@ -216,7 +216,7 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 
 ## MF10: Fixes from the impatient fighter's playtest
 
-Approved 2026-12-25 (D-232; evidence for each note in `docs/playtests/2026-12-25-blind-fighter.md`). One PR a slice, each in a fresh thread.
+Approved 2026-12-25 (D-232; evidence for each note in `docs/playtests/2026-12-25-blind-fighter.md`). One PR a slice, each in a fresh thread. **Closed 2026-12-25** (round `milestone-close-mf10-1`: not tedious; audit at phase end).
 
 - S1 a beaten foe does not strike (`dead-foe`): `resolve_exchange` drops a foe with nothing left, as `foretell` does. **Waits on:** nothing. Goes before MF9.S3, which edits the same function and then keeps this slice's tests. Moves RULES_VERSION; run the fight benches before and after. **Built** 2026-12-25 (D-232 "S1 as built").
 - S2 changed spells (`weave-once`, `weave-words`): a known weave goes at once from the choices and when typed again; each weave says what it gives, what must be true of the foe and which forms take it. **Built 2026-12-25** (D-232 "S2 as built").
