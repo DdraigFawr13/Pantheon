@@ -3,9 +3,10 @@
 Reads the real tables (`world/data/rewards.yaml`, the canon XP curve) and plays many simulated Tier 1 runs.
 The play pattern is an estimate, not a measurement; every input is a flag, so the owner's playtests can
 replace it. It stops when XP fills at Level 10, so its hours run to the Tier 2 Trial and leave out
-Trial retries (a Setback loses the level's XP, D-037). It then plays on through the Trial (estimated odds, a
-Setback re-earns Level 10's XP, a Breaking costs a rest) and Tier 2 to the Tier 3 Trial, with XP scaled per
-level as the engine does (D-134), on its own random stream so the Tier 1 numbers match earlier runs.
+Trial retries. It then plays on through the Trial (`trial.yaml`'s steps at estimated chances; either failure
+costs a share of Level 10's XP and a rest, and a Setback's passed step counts at the next try, D-233) and
+Tier 2 to the Tier 3 Trial, with XP scaled per level as the engine does (D-134), on its own random stream so
+the Tier 1 numbers match earlier runs.
 It also estimates when a god first offers its Oath (D-059,
 `docs/specs/oaths.md` A1): witnessed deeds for the god the player courts raise Standing
 until a deed at the notice line. Deeds use their own random stream, so the XP numbers match runs made
@@ -19,13 +20,15 @@ import argparse
 import random
 import statistics
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from pantheon.engine.checks import Outcome, outcome_for
 from pantheon.engine.loot import LEVELS_PER_TIER, xp_scale
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.world.loader import load_data
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, TrialRules
 
 TIER_ONE_LEVELS = LEVELS_PER_TIER
 FIGHT_CAP = 12  # A fight this long ends in flight.
@@ -100,15 +103,71 @@ def xp_scales(data: GameData) -> dict[int, float]:
     return scales
 
 
+def step_odds(chance: int) -> float:
+    """How often a Trial's step passes at this chance: anything but a Failure, at a cost too (D-233)."""
+    return sum(outcome_for(chance, roll) is not Outcome.FAILURE for roll in range(1, 101)) / 100
+
+
+def trial_ends(rules: TrialRules, chances: list[int], kept: bool = False) -> tuple[float, float, float]:
+    """The exact share of tries that Ascend, end in a Setback and end in a Breaking."""
+    ends = [0.0, 0.0, 0.0]
+
+    def walk(step: int, passed: int, failed: int, share: float) -> None:
+        if passed == rules.passes:
+            ends[0] += share
+        elif failed == rules.fails:
+            ends[1 if passed > kept else 2] += share
+        else:
+            odds = step_odds(chances[step])
+            walk(step + 1, passed + 1, failed, share * odds)
+            walk(step + 1, passed, failed + 1, share * (1 - odds))
+
+    walk(0, int(kept), 0, 1.0)
+    return ends[0], ends[1], ends[2]
+
+
+@dataclass(frozen=True)
+class Prices:
+    """What a lost Trial costs: shares of the level's XP, and whether a Setback's passed step counts."""
+
+    setback: float
+    breaking: float
+    keeps: bool
+
+
+TRIAL_TURNS = 4  # A try: its opening and up to three steps.
+
+
+def face_trial(
+    first: tuple[float, float, float],
+    kept: tuple[float, float, float],
+    prices: Prices,
+    earn: Callable[[float], int],
+    rng: random.Random,
+) -> tuple[int, int]:
+    """Tries and turns from a full bar until the Trial is passed: each lost one costs a rest and its XP."""
+    tries, turns, has_step = 0, 0, False
+    while True:
+        tries, turns = tries + 1, turns + TRIAL_TURNS
+        ascend, setback, _ = kept if has_step else first
+        roll = rng.random()
+        if roll < ascend:
+            return tries, turns
+        near = roll < ascend + setback
+        has_step = near and prices.keeps
+        turns += 1 + earn(prices.setback if near else prices.breaking)
+
+
 def tier_two(data: GameData, args: argparse.Namespace, rng: random.Random, run: Run) -> None:
     """The Tier 2 Trial and Tier 2's ten levels, by the same play pattern with Tier 2 rewards."""
-    turn, xp, level = 0, 0, TIER_ONE_LEVELS
-    while True:  # The Trial: a turn each try; a Setback re-earns Level 10's XP, a Breaking costs a rest.
-        run.trial_attempts += 1
-        if rng.random() < args.trial_pass:
-            break
-        turn += 1 if rng.random() < args.breaking else _earn(data, args, rng, xp_to_next(level), 1.0)
-        turn += 1
+    xp, level, rules = 0, TIER_ONE_LEVELS, data.trial
+    first, kept = (trial_ends(rules, args.trial_steps, k) for k in (False, True))
+    lost = rules.xp_percent / 100
+
+    def earn(share: float) -> int:
+        return _earn(data, args, rng, round(xp_to_next(level) * share), 1.0)
+
+    run.trial_attempts, turn = face_trial(first, kept, Prices(lost, lost, True), earn, rng)
     scales, start, level, mark = xp_scales(data), turn, level + 1, turn
     threats, mix = ("minion", "standard", "elite"), (args.minion, args.standard, args.elite)
     while level <= 2 * TIER_ONE_LEVELS:
@@ -267,10 +326,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--days-per-turn", type=float, default=0.5, help="estimate: in-world days a turn covers"
     )
     parser.add_argument(
-        "--trial-pass", type=float, default=0.45, help="estimate: a Trial try passes (playtest 2026-12-08)"
-    )
-    parser.add_argument(
-        "--breaking", type=float, default=0.5, help="estimate: share of failed Trials that are a Breaking"
+        "--trial-steps",
+        type=int,
+        nargs=3,
+        default=[54, 50, 44],
+        help="estimate: the chance on each step of a Trial (the talker of trial_sim.py, help on two steps)",
     )
     parser.add_argument(
         "--no-tier-two", dest="tier_two", action="store_false", help="stop at the Tier 2 Trial"
@@ -336,7 +396,8 @@ def main() -> None:
 
 def tier_two_report(runs: list[Run], args: argparse.Namespace, per_session: float) -> None:
     tries = statistics.mean(r.trial_attempts for r in runs)
-    print(f"Tier 2 (D-134): {tries:.1f} Trial tries on average at {args.trial_pass:.0%} a try (estimate).")
+    steps = ", ".join(map(str, args.trial_steps))
+    print(f"Tier 2 (D-134): {tries:.1f} Trial tries on average with steps at {steps} in 100 (estimate).")
     late = [r.level_turns[-1] - r.level_turns[-4] for r in runs]  # Levels 8 to 10.
     print(f"  Levels 8 to 10 took a mean {statistics.mean(late) / 3:.0f} turns each.")
     for level in range(TIER_ONE_LEVELS + 1, 2 * TIER_ONE_LEVELS + 1):

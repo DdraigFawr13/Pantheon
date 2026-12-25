@@ -126,6 +126,7 @@ class Simulation:
         self.forget: Callable[[list[str]], str | None] | None = None
         self.said = ""  # What the player typed this turn: only their own words make a vow (MF.S9).
         self.vow_checks: dict[str, int] = {}  # Check id to the vow it works on (MF.S9).
+        self.trial_opens = False  # The player faces a Trial and nobody has said who judges it (MF8.S10).
         self.trial_checks: dict[int, str] = {}  # Trial hook id to the check linked to it this turn (S4).
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
         self.summary_due: SummaryDue | None = None  # The summary this turn's scribe step owes (M3).

@@ -5,13 +5,14 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import preview
-from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.engine import preview, trials
+from pantheon.engine.checks import shown_chance
 from pantheon.engine.legend_back import find
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.engine.tools import apply_tool, attempt_trial, check_trial
+from pantheon.engine.tools import apply_tool, check_terms
+from pantheon.engine.trials import check_trial
 from pantheon.narrator.fallback import render
 from pantheon.narrator.notices import place_notices
 from pantheon.ui.cli import tier_cards
@@ -19,6 +20,7 @@ from tests.engine.test_rest_skills_regions import DATA, make, rules
 from tests.test_road_d223 import commit
 from tests.test_rules_cards import check_text, somebody
 from tests.test_session import SUGGEST, Game, _screen, ready_for_trial
+from tests.trial_scene import face, open_session, open_trial, step, step_check, tell
 
 pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
@@ -43,7 +45,7 @@ def ended(result: str) -> Simulation:
     """A Trial from the real engine that ends this way."""
     for seed in range(1, 200):
         sim = sim_of(due(), seed)
-        if attempt_trial(sim)["result"] == result:
+        if face(sim) == result:
             return sim
     raise AssertionError(result)
 
@@ -51,12 +53,12 @@ def ended(result: str) -> Simulation:
 def test_d223_the_odds_come_first_then_the_scene_then_the_result(game: Game, tmp_path: Path) -> None:
     ready_for_trial(game)
     before = _screen(game, tmp_path)
-    odds = before["trial_row"]["odds"]
-    assert before["trial_ready"] and before["trial_row"]["label"] == "Face the Ascension Trial" and odds
+    assert before["trial_ready"] and before["trial_row"]["label"] == "Face the Ascension Trial"
 
     assert game("trial")[0] == 0
     asked = _screen(game, tmp_path)
-    assert odds in asked["preview"]["text"] and len(asked["preview"]["about"]["does"]) == 5
+    assert "see your odds first" in asked["preview"]["text"]
+    assert len(asked["preview"]["about"]["does"]) == 7
     assert not asked["trial_ready"] and asked["version"] != before["version"]
     assert "injury" in asked["words"]
 
@@ -64,14 +66,18 @@ def test_d223_the_odds_come_first_then_the_scene_then_the_result(game: Game, tmp
     back = _screen(game, tmp_path)
     assert back["trial_ready"] and back["preview"] is None and back["version"] != asked["version"]
 
-    assert game("trial")[0] == 0
-    code, out = game("go")
-    assert code == 0 and "decided the Trial: ascend" in out and "Level 11" in out, out
+    open_session(game, "vigor", "resolve")
+    assert len(_screen(game, tmp_path)["odds"]) == 2  # Beside each approach since D-233.
+    code, out = game("begin", "--option", "1")
+    assert code == 0 and "step is passed" in out, out
+    tell(game, "agility", "resolve", rolled=True)
+    code, out = game("begin", "--option", "1")
+    assert code == 0 and "over and passed" in out and "Level 11" in out, out
     assert "grant_xp" not in out.split("Tools with the prose:")[1].split("\n")[0]
     held = _screen(game, tmp_path)  # Rolled, but the page tells nothing before the scene is saved.
     assert held["level"] == 10 and held["in_progress"] and held["trial_end"] is None
-    assert not any("Trial" in line for line in held["ledger"])
-    assert game("abandon")[0] == 0 and "decided the Trial: ascend" in game("status")[1]  # The roll stands.
+    assert not any("Ascend" in line for line in held["ledger"])
+    assert game("abandon")[0] == 0 and "over and passed" in game("status")[1]  # The roll stands.
 
     assert game.narrate(SCENE)[0] == 0
     assert game("tool", "suggest_actions", SUGGEST)[0] == 0
@@ -104,16 +110,17 @@ def test_d223_the_odds_shown_are_the_odds_rolled(unwritten: bool) -> None:
         state = GameState(flags={"unwritten_path": True}, stats=somebody().stats, renown=1, renown_tier=0)
         state.xp = tier_cards.xp_left(state)
     state.rested = True  # A night at home never helps a Trial, so its odds must not count it.
-    seen = preview.trial(state, DATA)
-    assert seen is not None and "above your tier" in seen[2].against
     sim = sim_of(state)
-    attempt_trial(sim)
+    open_trial(sim)
+    check = step_check(sim)
+    assert "above your tier" in preview.reasons(sim.state, DATA, check).against
+    seen = check_terms(sim.state, DATA, check).odds.shown
+    step(sim, **check)
     rolled = next(p for t, p in sim.events if t == "check_resolved")
-    assert seen[:2] == (rolled["stat"].capitalize(), odds_band(shown_chance(rolled["chance"])))
+    assert seen == shown_chance(rolled["chance"])
     card = tier_cards.before_trial(state, DATA)
     assert ("Crossing" if unwritten else "Ascension Trial") in card["text"]
     check_text(card["about"], state)
-    assert f"Your odds today: {seen[1]}." in tier_cards.trial(state, DATA)[-1]
 
 
 @pytest.mark.parametrize(("result", "says"), [("setback", "just missed"), ("breaking", "an Injury: -")])
@@ -122,7 +129,9 @@ def test_d223_a_failed_trial_says_so_in_its_own_words(result: str, says: str) ->
     card = tier_cards.after_trial(sim.state, DATA, sim.events)
     assert card is not None and says in card["say"] and card["title"] == "You are still Tier 1"
     if result == "setback":
-        assert f"You lost {xp_to_next(10):,} XP." in card["say"]
+        assert f"You lost {trials.price(due(), DATA):,} XP." in card["say"]
+    n = max(i for i, (t, _) in enumerate(sim.events) if t == "check_resolved")
+    sim.events = sim.events[n:]  # Its last turn.
     for text in (place_notices("<<CHECK>>", sim.events), render(sim)):
         assert result.capitalize() in text and "success" not in text
 

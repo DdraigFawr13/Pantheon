@@ -12,11 +12,11 @@ from pantheon.engine.timeline import Rejected
 
 MAX_SAID_WORDS = 12  # For `plan` and `added`, as for a suggested action.
 _ORDER = [*Difficulty]  # Easiest first.
-_FIXED = ("trial_hook", "vow", "job", "grudge", "find_companion")  # The engine sets how hard these are.
+_FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # These set how hard it is.
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
 
 
-def _plain(text: str) -> str:
+def plain(text: str) -> str:
     """The words alone, so capitals and punctuation never decide whether a move is the one offered."""
     return " ".join(re.sub(r"[^\w\s]", " ", re.sub("['\u2019]", "", text.casefold())).split())
 
@@ -32,23 +32,23 @@ def free(state: GameState) -> list[tuple[int, str]]:
 
 def picked(state: GameState, said: str) -> str | None:
     """The no-roll offer the player's move is, with nothing added, or None."""
-    words = _plain(said)
+    words = plain(said)
     for n, label in free(state):
         tag = state.suggested[n - 1].tag
-        if words in (_plain(label), _plain(f"{label} {tag or ''}")):
+        if words in (plain(label), plain(f"{label} {tag or ''}")):
             return label
     return None
 
 
 def says(label: str, said: str) -> bool:
     """Whether the player's move is this approach, as it was offered or with something added."""
-    return f"{_plain(said)} ".startswith(f"{_plain(label)} ")
+    return f"{plain(said)} ".startswith(f"{plain(label)} ")
 
 
 def built_on(state: GameState, said: str) -> str | None:
     """The no-roll offer the player's move starts with and then adds to, or None."""
-    words = _plain(said)
-    return next((label for _, label in free(state) if words.startswith(_plain(label) + " ")), None)
+    words = plain(said)
+    return next((label for _, label in free(state) if words.startswith(plain(label) + " ")), None)
 
 
 def refuse_roll(state: GameState, said: str) -> None:

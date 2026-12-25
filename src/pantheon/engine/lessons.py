@@ -52,6 +52,8 @@ def refusal(state: GameState, data: GameData) -> str:
         return "town lessons are for the affinity rules"
     if state.fight is not None:
         return "nobody takes a lesson in a fight"
+    if state.in_trial:
+        return "nobody takes a lesson in a Trial"
     if state.rift is not None:
         return "nobody teaches inside a rift"
     if jobs.town_of(state, data) is None:

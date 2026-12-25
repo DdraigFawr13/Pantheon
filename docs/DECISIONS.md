@@ -1893,4 +1893,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 - **Status:** Accepted (owner, 2026-12-25, round `spec-approval-played-trial-1`: every recommendation picked, no veto). Once built, amends D-037, D-119 and D-223 S8 (1), and the Ascension Trial line in `world/power_tiers.md`.
 - **Decision:** `docs/specs/played-trial.md`. (1) The player chooses how to face a Trial: a scene in steps, where two passed of three win, or a fight with one elite foe of the next Tier. No way asks for both. (2) A near miss costs a quarter of the bar and what was won counts for the next try; a failure costs the same quarter and an Injury. (3) A success at a cost passes a step, as elsewhere. (4) The character's own people, Oaths, titles, vows, gear and plans help. (5) It is free to leave before the first roll, and yielding later is allowed.
+- **S10a as built** (2026-12-25, `RULES_VERSION` 2026.12.159, `engine/trials.py`, numbers in `world/data/trial.yaml`; Assumed where it says so): the scene way, with leaving and yielding. `session trial` shows the card, `session go` opens the scene, and `set_trial` says who judges it before any prose. The canon lines on the Trial and the Crossing changed with it. No screen, prompt or canon line speaks of a fight yet. **Assumed:**
+  - A god who judges is named from canon's gods. The Witness, the place and what is asked hold no digits. Refused twice, the engine fills them in.
+  - No odds stand on the Trial's button or card any more: they stand beside each approach, as for every other move. This replaces the odds of D-223 S8 (2).
+  - A plan that helps is at least two of the player's typed words, not a piece of the approach they were offered. A step is never `grave`, since a Trial can be tried again.
+  - One step a turn. A question to the Witness rolls nothing and changes nothing. While a Trial is on, the narrator can still record a person, a place or a thread and let minutes pass.
+  - The dice line in the scene also says what the roll did: "step passed", and on the last one how the Trial ended.
+  - Leaving and yielding are told at the start of the next scene. A left Trial waits even over many days; swearing an Oath that opens the Ledger ends an open Crossing.
+  - Someone still recovering is told that first, also when the bar is not full.
+  - `pacing_sim.py` plays the Trial with steps at 54, 50 and 44 in 100 (the talker with help on two): 1.5 tries on average.
+  - The narrator check's Trial scene is played in steps now; what it held on story threads moved to a scene of its own (`evals/trunk.yaml`).
+- **S10a measured** (`scripts/trial_sim.py`, exact): the three playtest characters pass 54 to 56 in 100 with no help and 64 to 65 with help on two steps; the weakest stats pass 45. All are what the spec foresaw.
 - **Why:** all three blind testers faulted the one-roll Trial, two as the low point of their run. A near miss cost all the XP, about 43 simulated turns, while a failure cost an Injury that mends for 5 gp.

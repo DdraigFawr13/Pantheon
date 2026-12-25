@@ -354,6 +354,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "summarize_scene",
         "summarize_chapter",  # Offered only when the save owes a summary (M3).
         "meet_past_character",  # Offered only while one waits (MF.S11; tests/engine/test_past.py).
+        "set_trial",  # Offered only while a Trial opens, before the prose (D-233; test_trial_d233.py).
         "offer_vow_end",  # Offered only while a vow is open (MF2.S3; tests/engine/test_vow_early.py).
         "make_deal",  # Each offered only to who holds its Talent (D-207; test_legend_people_d207.py).
         "ask_truth",

@@ -5,7 +5,7 @@ While something is due, the engine picks the most urgent open thread: a due arc 
 that has moved furthest. The narrator's material names it as `Way back:`; `suggest_actions` is accepted only
 if exactly one action carries `leads_to` with its id, and an engine-written turn (NAR-07) adds a template
 action that leads there. This replaces D-048's prompt-only rule. Nothing applies in a fight, before the
-Dual Offer is answered, or after death: those menus are not the player's open road.
+Dual Offer is answered, in a Trial (MF8.S10), or after death: those menus are not the player's open road.
 
 A thread the player leaves alone on `MAX_PASSED` menus in a row rests (MF8.S5, D-225): the next most urgent
 one is asked for, or none. It wakes when the character comes back to its region, a clock when it moves, and
@@ -45,7 +45,7 @@ def _label(prefix: str, text: str) -> str:
 def way_back(state: GameState, data: GameData) -> WayBack | None:
     """The most urgent due thread that does not rest, or None when there is none or the menu is not the open
     road."""
-    if not state.offer_resolved or state.fight is not None or state.dead:
+    if not state.offer_resolved or state.fight is not None or state.dead or state.in_trial:
         return None
     beats = [(a, b) for a, b in arcs.due_beats(state, data) if f"beat:{b.id}" not in state.way_rests]
     if beats:
