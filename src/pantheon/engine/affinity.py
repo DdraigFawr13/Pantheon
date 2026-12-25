@@ -402,10 +402,12 @@ def mapped_rank(state: GameState, data: GameData, skill: Skill) -> int | None:
 
 
 def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
-    """A Common skill of an awake affinity the character can learn now, for `ledger_offers`."""
+    """A Common skill that an awake affinity opens, its own or a weapon skill mapped to it, and that the
+    character can learn now: what towns teach (D-214) and what `ledger_offers` draws from (D-223)."""
     return (
         skill.rarity == "common"
-        and skill.affinity in state.affinities
+        and skill.tier <= max(1, state.tier)
+        and any(a in state.affinities for a in gating(data, skill))
         and skill.id not in state.skills
         and learn_refusal(state, data, skill, skill.rarity) is None
     )

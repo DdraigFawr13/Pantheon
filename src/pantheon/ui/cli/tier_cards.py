@@ -213,13 +213,33 @@ def risen(events: list[tuple[str, dict[str, Any]]]) -> bool:
 
 
 def moment(state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
-    """What the page's big card adds to a level-up: the last bar, or on a new Tier what it changed."""
+    """What the page's big card adds to a level-up: the skill to pick, the last bar, or on a new Tier what
+    it changed."""
     if risen(events):
         about: Card = card("Here is what is different now.", changes(state, data, state.tier))
         return {"title": f"You are Tier {state.tier}", "about": about}
-    if any(t == "level_up" for t, _ in events) and (said := last_bar(state)):
-        return {"say": said}
-    return {}
+    if not any(t == "level_up" for t, _ in events):
+        return {}
+    said = " ".join(filter(None, (_new_skill(state, events), last_bar(state))))
+    return {"say": said} if said else {}
+
+
+def _new_skill(state: GameState, events: list[tuple[str, dict[str, Any]]]) -> str:
+    """What the card says while a skill that came with a level is still to pick (D-223)."""
+    came = sum(1 for t, p in events if t == "skill_offered" and p["level"] and not p.get("taught"))
+    if not came or not state.skill_offers:
+        return ""
+    return "This level brings a new skill for you to pick." if came == 1 else "You have new skills to pick."
+
+
+def _new_skills(state: GameState, data: GameData) -> str:
+    """Where new skills come from on the affinity rules, for the Skills help."""
+    if not state.level or not (levels := [str(n) for n in progression.skill_levels(state, data)]):
+        return ""
+    return (
+        f" You pick a new Common skill at Levels {', '.join(levels[:-1])} and {levels[-1]}. Others come from "
+        "lessons in towns, full rests and skill shards."
+    )
 
 
 def skills_help(state: GameState, data: GameData) -> str:
@@ -232,5 +252,5 @@ def skills_help(state: GameState, data: GameData) -> str:
         "What you have learned to do. A spell is a skill that belongs to an affinity, such as Water. "
         f"Each rank gives {chances(more)}. To raise a rank, train the skill when you spend a week (rank 2 "
         f"takes {days} days), or use a skill shard of the same skill and rarity.{top} "
-        "A spell's rank can't be higher than its affinity's."
+        f"A spell's rank can't be higher than its affinity's.{_new_skills(state, data)}"
     )

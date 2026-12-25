@@ -73,7 +73,7 @@ def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
 
 def offer_skills(sim: Simulation) -> None:
     """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll. On the
-    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 (MA.S2)."""
+    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 of a tier (MA.S2, D-223)."""
     if affinity.on(sim.state):
         _offer_affinity_skills(sim)
         return
@@ -82,11 +82,21 @@ def offer_skills(sim: Simulation) -> None:
     _offer_class_skills(sim)
 
 
+def skill_levels(state: GameState, data: GameData) -> list[int]:
+    """The levels of this tier that offer a character on the affinity rules a skill (D-223)."""
+    if not affinity.on(state) or not data.affinity_rules.ledger_offers:
+        return []
+    return [(state.tier - 1) * 10 + n for n in sorted(_OFFER_LEVELS - {1})]
+
+
 def _offer_affinity_skills(sim: Simulation) -> None:
+    """One of 3 Common skills that a town would teach this character, less the everyday magic, which wins no
+    fights, and what another open offer holds."""
     state, data = sim.state, sim.rules.data
-    if not data.affinity_rules.ledger_offers or state.level % 10 not in _OFFER_LEVELS - {1}:
+    if state.level not in skill_levels(state, data):
         return
-    pool = [s.id for s in data.skills if affinity.learnable(state, data, s)]
+    out = {*data.everyday_magic(), *(s for offer in state.skill_offers for s in offer)}
+    pool = [s.id for s in data.skills_on(True) if s.id not in out and affinity.learnable(state, data, s)]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})
