@@ -7,6 +7,7 @@ it cannot drift from the rule it describes; nothing here decides an outcome (GAM
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from pantheon.engine import (
@@ -185,7 +186,7 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     if fight is not None and foe is not None:
         text += _shed_words(fight, effects.active(state, data, skill), shed)
         text += _body_words(fight, effects.active(state, data, skill), given)
-        text += _tie_words(state, data, foe, skill)
+        text += _tie_words(state, data, foe, skill, check.get("also") or ())
     text += "".join(f" {s.free}." for s in spends if s.free)  # Hits a path adds at no cost (MP3).
     if paid := [data.counts[s.kind].said(s.spent) for s in spends if s.kind]:
         text += f" A success now spends {' and '.join(paid)}."
@@ -218,10 +219,10 @@ def _body_words(fight: Fight, acts: list[effects.Active], given: effects.Active 
     return f" A success now gives up your {noun}: {gain}."
 
 
-def _tie_words(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> str:
+def _tie_words(state: GameState, data: GameData, foe: Foe, skill: Skill | None, also: Sequence[str]) -> str:
     """What a success now does through a tie that is up, and whom a skill that ties would tie (MP2.S8)."""
     assert state.fight is not None
-    pulls, tie = would_pull(state, data, foe, skill)
+    pulls, tie = would_pull(state, data, foe, skill, also)
     others = [f.name for f in state.fight.standing if tie is not None and f.id in tie.foes and f.id != foe.id]
     said = f" A success ties it to {effects.listed(others)}." if others else ""
     if pulls:

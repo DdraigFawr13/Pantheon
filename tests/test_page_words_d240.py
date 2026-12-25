@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import jobs, own, preview
+from pantheon.engine import combat, jobs, own, preview
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import EventRecord, GameState, Job, xp_to_next
 from pantheon.engine.timeline import Simulation
@@ -109,6 +109,32 @@ def test_d240_odds_name_their_foe_and_the_others_where_they_differ() -> None:
         fight_cards.whose_odds(sim.state, DATA, attack("f2"))
         == f" against Foe 2; {odds['f1']} against Foe 1 and Foe 3"
     )
+
+
+def test_d240_a_named_second_foe_is_in_the_card_and_keeps_its_odds() -> None:
+    two = next(
+        s.id
+        for s in DATA.skills
+        if s.affinity and s.form == "bolt" and combat.further_targets(facing(s.id).state, DATA, s)
+    )
+    sim = stored(two, foe(), foe(2), foe(3).model_copy(update={"tier": 3}))
+    check = {**let_go(two), "also": ["f3"]}
+    text = said(card_of(sim, check))
+    done = apply_tool(sim, "fight_move", check)
+    assert done.accepted, done.reason
+    for n in (1, 2, 3):
+        lost = sum(p["damage"] for t, p in sim.events if t == "foe_hit" and p["foe"] == f"f{n}")
+        assert (f"Foe {n} loses {lost} HP" in text) is bool(lost), (n, lost, text)
+    rolled = facing(two, foe(), foe(2), foe(3).model_copy(update={"tier": 3}))
+    assert " against Foe 3" in fight_cards.whose_odds(rolled.state, DATA, {**check, "talent": False})
+
+
+def test_d240_after_an_ambush_a_stored_attack_names_nobody_who_can_attack() -> None:
+    sim = stored(BOLT)
+    assert sim.state.fight is not None
+    sim.state.fight.ambush = True
+    assert sim.state.fight.caught
+    assert "can still attack you" not in said(card_of(sim, let_go(BOLT)))
 
 
 def test_d240_odds_name_no_foe_where_there_is_nothing_to_tell() -> None:

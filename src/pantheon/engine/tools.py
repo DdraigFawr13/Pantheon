@@ -34,6 +34,7 @@ from pantheon.engine import (
     companion,
     deeds,
     effects,
+    first_names,
     gear,
     grudges,
     home,
@@ -102,6 +103,7 @@ from pantheon.engine.checks import (
 )
 from pantheon.engine.combat import (
     foe_of,
+    further_targets,
     injure,
     land_long,
     landed_words,
@@ -411,7 +413,10 @@ class IntroduceNpc(_Args):
     """Register a person the story invented, the first time they matter, at most 2 a turn. Reuse a known
     person instead."""
 
-    name: Short
+    name: Short = Field(
+        description="Their name. Never the first name of somebody known: two people who share one mix the "
+        "player up, so the engine refuses it."
+    )
     role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
     tier: int = Field(ge=0, le=8, description="Their Tier, 0 to 8.")
     disposition: Literal["friendly", "neutral", "wary", "hostile"]
@@ -1034,7 +1039,10 @@ class StartFight(_Args):
         description="A grudge's number from the due material: that foe comes back, alone.",
     )
     reason: str
-    ambush: bool = Field(default=False, description="True if the character strikes first, unseen.")
+    ambush: bool = Field(
+        default=False,
+        description="True if the character strikes first, unseen. Then no foe strikes in the first exchange.",
+    )
     tracked: bool = Field(
         default=False, description="True if the character tracked this quarry down first. One a day."
     )
@@ -1080,6 +1088,11 @@ class FightMove(_Args):
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
         "guard or a move takes one only if its skill needs a foe, while Call Lightning is up, or the turn "
         "after Returning Blade, Strike Twice or Pack from Everywhere: who the second hit lands on.",
+    )
+    also: list[str] = Field(
+        default_factory=list,
+        description="Only when the player names a second foe for a skill that reaches more than one: the ids "
+        "of the foes it goes on to after target, in the player's order. The engine picks for any place left.",
     )
     skill: str | None = Field(default=None, description="A skill on the sheet that the move uses.")
     choice: str | None = Field(
@@ -2319,6 +2332,8 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         }
         sim.emit("npc_introduced", card)
         return {**card, "canon": True, "note": f"{canon.name} is canon: use this card"}
+    if why := first_names.taken(state, data, args.name, args.role):  # D-240.
+        raise Rejected(why)
     past = trust.deed_text(args.why) if args.why.strip() and args.disposition != "neutral" else None
     here = data.regions.region_of(state.region)
     cap = here.tier_cap if here else None
@@ -3091,6 +3106,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     ):
         raise Rejected("HP is full; there is nothing to mend")
     difficulty, tier = move_terms(state, data, args.move, args.target, used)
+    if args.also:
+        _check_also(state, data, args)
     if fight.trial and args.move == "study":
         raise Rejected("the fight of a Trial teaches nothing about its foe")
     if fight.trial and args.move == "flee" and not effects.is_step(data, used):
@@ -3130,6 +3147,25 @@ def can_attack(state: GameState, data: GameData, foe: Foe, skill: str) -> bool:
     except Rejected:
         return False
     return True
+
+
+def _check_also(state: GameState, data: GameData, args: FightMove) -> None:
+    """The foes the player named beside the target: within reach, and no more than the skill goes on to, so
+    the engine never drops a name in silence (D-240)."""
+    assert state.fight is not None
+    if args.long is not None:
+        raise Rejected("a spell cast over two turns reaches every foe, so leave also out")
+    ids = [f.id for f in state.fight.others(args.target)]
+    if len(set(args.also)) < len(args.also) or not set(args.also) <= set(ids):
+        raise Rejected(f"also names other foes within reach, each once: {ids}")
+    skill = talent_moves.turned(state, data, args, _moving_skill(state, data, args))
+    most = further_targets(state, data, skill)
+    if len(args.also) > most:
+        what = skill.name if skill is not None else f"{args.move} with no skill"
+        if not most:
+            raise Rejected(f"{what} goes on to no foe the player picks, so leave also out")
+        more = f"{most} more foe{'s' if most > 1 else ''}"
+        raise Rejected(f"{what} goes on to {more}: name at most {most} in also")
 
 
 def _check_long(state: GameState, skill: Skill | None, args: FightMove, long: str) -> None:
@@ -3601,6 +3637,9 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
     if answers.asked(state) is not None:
         return answers.answer(sim, args)
+    if args.also and args.move in _NO_ROLL_MOVES:
+        raise Rejected("also goes with an attack or a cast")
+    sim.also = tuple(args.also)
     if args.rare is not None and not asks_price(state, args):  # A weave's price comes first.
         ability = args.rare
         return _undone_if_refused(sim, lambda: _fight_rare(sim, args, ability))

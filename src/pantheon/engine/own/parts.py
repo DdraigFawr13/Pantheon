@@ -225,6 +225,10 @@ class Path:
     ) -> bool:
         return False
 
+    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+        """Whether this skill's rule also hits one more foe, which the player may name (D-240)."""
+        return False
+
     def reaches(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None) -> bool:
         """Whether this attack reaches a foe that is far."""
         return False

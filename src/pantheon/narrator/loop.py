@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Any, Literal
@@ -20,6 +20,7 @@ from pantheon.engine import (
     answers,
     beasts,
     companion,
+    first_names,
     home,
     legend_back,
     legend_people,
@@ -65,7 +66,7 @@ from pantheon.engine.tools import (
     tool_definitions,
 )
 from pantheon.engine.traits import skill_data
-from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
+from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable, ToolCall
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
@@ -117,6 +118,11 @@ SECOND_MOVE_PROMPT = (
     "never choose for them: tell the move, stop before any foe strikes, and leave the next move to the "
     "player.]"
 )
+OPEN_CHECK_PROMPT = (
+    "[That took no roll, so this turn's check is still open. If the player's own words also try something "
+    "whose result is not certain, call request_check or cast for it now, by the same rules as before. If "
+    "they don't, reply with the single word NONE, and never choose for them.]"
+)
 MOVES_NOTE = (  # Each dice line goes where its own move is told (D-237 S4).
     "[The character made {count} moves this turn, one after the other: tell them in that order, in one "
     f"scene. {{rolled}}, so write {CHECK_MARKER} {{times}}.]"
@@ -135,6 +141,7 @@ NARRATE_OUTCOME = (
     f"Put {CHECK_MARKER} on its own line at the exact moment the result happens; the game prints the dice "
     "there. Write the prose now.]"
 )
+DONE_FIRST = "[Before the check, with no dice, the engine has decided: {summary} Tell that first.]"
 NARRATE_DONE = (
     "[The engine has decided, with no dice: {outcomes} Narrate exactly that, and do not soften it. Write the "
     "prose now.]"
@@ -434,6 +441,8 @@ class TurnOutcome:
     log: list[str] = field(default_factory=list)
     preview: dict[str, Any] | None = None  # A Hard check waiting for the player; nothing ran (NAR-08).
     summaries: list[Summary] = field(default_factory=list)  # Stored with the turn (M3).
+    # What ran with no roll before the check in `preview`: `take_turn` runs it again first (D-240).
+    first: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
 
 _WHOLE_NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.]*[A-Za-z_])")  # Not the digits of an id such as f1 or t2_x.
@@ -473,8 +482,10 @@ class _Turn:
         self.luck_asked: set[str] = set()  # Checks whose good roll the player was asked about (D-207).
         self.on_top: list[str] = []  # What was used in a fight on top of the turn's move (D-228).
         self.recent: list[str] = []
+        self.told: list[str] = []  # The same, with what the player typed now: the names in use (D-240).
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
+        self.first: list[tuple[str, dict[str, Any]]] = []  # What ran with no roll, outside a fight (D-240).
         self.undo: tuple[dict[str, Any], str, dict[str, Any]] | None = None  # Before the last call (D-207).
         # The template renders tools before the history, so a changing list empties the model's cache (D-031).
         self.tools = tool_definitions(sim.rules.data)
@@ -651,7 +662,6 @@ class _Turn:
 
     def referee(self, messages: list[dict[str, Any]]) -> None:
         """Roll before any prose exists, so the story has to follow the dice (ENG-02, ENG-04)."""
-        in_fight = self.sim.state.fight is not None
         prompt = referee_prompt(self.sim.state, self.sim.said)
         trial = [
             *messages[:-1],
@@ -661,13 +671,10 @@ class _Turn:
             reply = self.call(trial, self.tools, fast=True)
             if not reply.tool_calls:
                 break
-            if self.locks is not None and not in_fight:
-                gated = self.gate(reply)
-                if gated is None:
-                    return  # A Hard check waits for the player before anything rolls (NAR-08).
-                reply = gated
-            offered = set(turn_tools(self.sim.state, self.sim.said))
-            results = self.run_tools(reply, offered)
+            step = self.run_step(reply)
+            if step is None:
+                return  # A Hard check waits for the player before anything rolls (NAR-08).
+            reply, results = step
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
                 self.tell(messages, reply, results)
@@ -675,6 +682,64 @@ class _Turn:
         if self.on_top:  # Used, and no move followed it (D-228).
             told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
             messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
+
+    def run_step(self, reply: LLMReply) -> tuple[LLMReply, list[dict[str, Any]]] | None:
+        """Run a referee reply, and return it as it ran with its results. Outside a fight, what never rolls
+        runs first, and a check beside it is judged by what that left (D-240). None if a check must wait."""
+        offered = set(turn_tools(self.sim.state, self.sim.said))
+        if self.locks is None or self.sim.state.fight is not None:
+            return reply, self.run_tools(reply, offered)
+        free = [c for c in reply.tool_calls if self.no_roll(c)]
+        results = []
+        for call in free:
+            had = len(self.details)
+            results += self.run_tools(replace(reply, tool_calls=(call,)), offered)
+            if len(self.details) > had:
+                self.first.append((call.name, call.args))
+        gated = self.gate(replace(reply, tool_calls=tuple(c for c in reply.tool_calls if c not in free)))
+        if gated is None:
+            return None
+        ran = replace(reply, tool_calls=(*free, *gated.tool_calls))
+        return ran, results + self.run_tools(gated, offered)
+
+    def no_roll(self, call: ToolCall) -> bool:
+        cast = call.name == "cast" and never_rolls(self.sim.rules.data, call.args)
+        return cast or call.name == "use_rare_skill"
+
+    def open_check(self, messages: list[dict[str, Any]]) -> None:
+        """A skill held or used with no roll leaves the turn's check open: ask whether the player's words name
+        one (D-240). A move offered with no roll has none."""
+        state = self.sim.state
+        if self.preview is not None or self.outcomes or not self.details or state.fight is not None:
+            return
+        if offers.picked(state, self.sim.said):
+            return
+        asked = messages[:]
+        self.add_note(asked, OPEN_CHECK_PROMPT)
+        for _ in range(self.max_retries + 1):
+            reply = self.call(asked, self.tools, fast=True)
+            if not reply.tool_calls:
+                return
+            had = len(self.details)
+            step = self.run_step(reply)
+            if step is None:
+                return
+            if self.outcomes or len(self.details) > had:
+                self.tell(messages, *step)
+                return
+            ran, results = step
+            asked += [{"role": "assistant", "content": ran.blocks()}, {"role": "user", "content": results}]
+
+    def run_first(self, messages: list[dict[str, Any]], first: Sequence[tuple[str, dict[str, Any]]]) -> None:
+        """Run again what ran with no roll before the check the player has now said yes to (D-240)."""
+        for name, args in first:
+            result = self.apply(name, args)
+            if not result.accepted:
+                self.log.append(f"rejected {name}: {result.reason}")
+                continue
+            self.allowed |= numbers_in(result.data)
+            self.log.append(f"ok {name}")
+            self.add_note(messages, DONE_FIRST.format(summary=result.data["summary"]))
 
     def tell(self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]) -> None:
         """Keep the call that settled something, and what the engine decided so far, for the prose."""
@@ -713,11 +778,6 @@ class _Turn:
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
         assert self.locks is not None
-        used = tuple(
-            c for c in reply.tool_calls if c.name == "cast" and never_rolls(self.sim.rules.data, c.args)
-        )
-        if used:  # It never rolls, so it is the whole move; a check beside it waits for a later turn (D-227).
-            return replace(reply, tool_calls=used)
         trial = dict(self.locks)  # Kept only if nothing stops, so an unrolled check fixes no stat.
         calls = []
         for call in reply.tool_calls:
@@ -751,6 +811,7 @@ class _Turn:
             problems = ["the reply is empty"] if not text else prose_problems(bare, self.allowed)
             if reply.tool_calls:
                 problems.append("this step is prose only, with no tool calls")
+            problems += first_names.doubled(self.sim.state, self.sim.rules.data, bare, self.told)
             if repeats_earlier_turn(bare, self.recent):
                 problems.append(
                     "it repeats earlier narration; answer what the player just did with new events"
@@ -923,6 +984,7 @@ def take_turn(
     seed: int | None = None,
     locks: dict[str, dict[str, Any]] | None = None,
     previewed: bool = False,
+    first: Sequence[tuple[str, dict[str, Any]]] = (),
     reroll_ask: Callable[[str], bool] | None = None,
     breaks: str | None = None,
     owed: Owed | None = None,
@@ -935,6 +997,8 @@ def take_turn(
     With `locks` (the turn's stat locks, owned by the caller), a Hard or harder check the referee asks for
     stops the turn before it rolls and comes back as `preview` (D-050, D-051). The caller shows it and, on
     the player's yes, plays the turn again with it as `chosen_check` and `previewed`, so no referee runs.
+    What the turn used with no roll before that check comes back as `first`, and is given back the same way;
+    the outcome's `state` has it done, for the odds (D-240).
     With `reroll_ask`, a failed check the player can reroll (Fair Wager, D-059) asks before the prose.
     With `breaks`, the player picked an action that breaks that Oath after seeing its price: the Breach is
     recorded first, whatever the action then rolls (Oath S5).
@@ -967,6 +1031,7 @@ def take_turn(
     if fitted.over:
         run.log.append(f"over_budget: input estimate {fitted.estimate} tokens, cap {cap}")
     run.recent = [narration for _, narration in recent]
+    run.told = [player_input, *run.recent]
     run.locks = locks
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
     sim.summary_due = owed.due(run.allowed) if owed is not None else None
@@ -983,15 +1048,27 @@ def take_turn(
             run.downed(messages)
             rolled = True
         elif chosen_check is not None:
+            run.run_first(messages, first)
             rolled = run.roll_chosen(messages, chosen_check) or previewed  # Nothing unseen rolls (NAR-08).
         if turn_tools(state, player_input, rolled=rolled):
             run.referee(messages)
+            run.open_check(messages)
         if run.preview is None:
             run.more_moves(messages, reroll_ask)
         if run.preview is not None:
             tokens_in, tokens_cached, tokens_out = run.tokens
             return TurnOutcome(
-                "", False, [], rng_state, state, tokens_in, tokens_cached, tokens_out, run.log, run.preview
+                "",
+                False,
+                [],
+                rng_state,
+                sim.state if run.first else state,
+                tokens_in,
+                tokens_cached,
+                tokens_out,
+                run.log,
+                run.preview,
+                first=run.first,
             )
         if reroll_ask is not None:
             run.offer_reroll(messages, reroll_ask)

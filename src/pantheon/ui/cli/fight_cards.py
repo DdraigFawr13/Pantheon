@@ -147,7 +147,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     made: Card | None = None
     stat = check.get("stat")
     if move == "attack" and foe is not None:
-        made = _attack(state, rules, foe, skill, stat)
+        made = _attack(state, rules, foe, skill, stat, check.get("also") or ())
     elif move == "guard":
         made = _block(state, data, skill, stat)
     elif move == "flee":
@@ -198,7 +198,8 @@ def _let_go(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | Non
         left = _attackers(state, rules.data)
     else:
         plain = talent_moves.let_go(skill)
-        after, _ = foretell(state, rules, foe.id, Outcome.SUCCESS, plain, check.get("stat"))
+        also = check.get("also") or ()
+        after, _ = foretell(state, rules, foe.id, Outcome.SUCCESS, plain, check.get("stat"), also)
         shut = _blocks(state, rules.data, foe) and skill.form != "strike"
         hit = [f"{foe.name} is [[blocking|blocking]] this turn."] if shut else []
         hit += [*_falls(state, after, rules.data, foe), NO_MARKS]
@@ -237,7 +238,7 @@ def whose_odds(state: GameState, data: GameData, check: dict[str, Any] | None) -
     mine, others = chance(state, data, check), dict[str, list[str]]()
     for other in fight.reachable:
         try:
-            odds = chance(state, data, {**check, "target": other.id})
+            odds = chance(state, data, {**check, "target": other.id, "also": []})
         except (Rejected, ValueError):
             continue  # This move can't go at that foe.
         if odds != mine:
@@ -299,16 +300,23 @@ def _answer(state: GameState, rules: Rules, skill: Skill | None, check: dict[str
         return None
     foe = next(f for f in fight.foes if f.id == held.target)
     rolled = f"You have rolled already: {OUTCOME_NAMES[held.outcome.value]}. This costs nothing more."
-    return card("", [rolled, _chosen(state, rules, foe, held.outcome, skill, choice, held.stat)])
+    return card("", [rolled, _chosen(state, rules, foe, held.outcome, skill, choice, held.stat, held.also)])
 
 
 def _chosen(
-    state: GameState, rules: Rules, foe: Foe, outcome: Outcome, skill: Skill, choice: str, stat: str | None
+    state: GameState,
+    rules: Rules,
+    foe: Foe,
+    outcome: Outcome,
+    skill: Skill,
+    choice: str,
+    stat: str | None,
+    also: Sequence[str] = (),
 ) -> str:
     """What the attack does with this answer."""
     sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
     answers.choose(sim, skill, choice)
-    return _after(state, rules, foe, outcome, skill, stat, sim.state)
+    return _after(state, rules, foe, outcome, skill, stat, also, sim.state)
 
 
 # A spell cast over two turns (D-210) ------------------------------------------------------------------------
@@ -420,7 +428,9 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
 # An attack --------------------------------------------------------------------------------------------------
 
 
-def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None, stat: str | None) -> Card:
+def _attack(
+    state: GameState, rules: Rules, foe: Foe, skill: Skill | None, stat: str | None, also: Sequence[str] = ()
+) -> Card:
     data = rules.data
     if skill is not None and written(state, skill) is not None:
         whole = rule_card(state, data, skill, stat)
@@ -430,17 +440,19 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None, stat:
     if skill is not None and asks:
         rolls = {
             o.value: " ".join(
-                f"{answer_words(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat)}"
+                f"{answer_words(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat, also)}"
                 for a in asks
             )
             for o in CLEAN_ROLLS
         }
-        rolls |= {o.value: _after(state, rules, foe, o, skill, stat) for o in Outcome if o not in CLEAN_ROLLS}
+        rolls |= {
+            o.value: _after(state, rules, foe, o, skill, stat, also) for o in Outcome if o not in CLEAN_ROLLS
+        }
         blocks = [f"{foe.name} is [[blocking|blocking]] this turn."] if _blocks(state, data, foe) else []
         return card("", [*blocks, *rule_card(state, data, skill, stat)["does"]], (SAY, rolls))
     if snowed(state) and len(state.fight.reachable) > 1:  # type: ignore[union-attr]
         return _in_the_snow(state, data, skill, stat)
-    rolls = {o.value: _after(state, rules, foe, o, skill, stat) for o in Outcome}
+    rolls = {o.value: _after(state, rules, foe, o, skill, stat, also) for o in Outcome}
     does: list[str] = []
     rest: list[str] = []
     if skill is not None:
@@ -479,12 +491,13 @@ def _after(
     outcome: Outcome,
     skill: Skill | None,
     stat: str | None,
+    also: Sequence[str] = (),
     chosen: GameState | None = None,
 ) -> str:
     """One result of an attack, from the difference it makes to the fight. `chosen`: the same fight, with an
     answer given."""
     return _result(
-        state, rules.data, target, *foretell(chosen or state, rules, target.id, outcome, skill, stat)
+        state, rules.data, target, *foretell(chosen or state, rules, target.id, outcome, skill, stat, also)
     )
 
 

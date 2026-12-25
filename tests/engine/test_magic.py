@@ -229,6 +229,7 @@ def test_d056_ward_wall_mend_sense_bind_mend_heals_but_the_foes_strike(force: An
     fight(sim, "strike", foes=(HOUND,))
     assert sim.state.fight is not None
     sim.state.fight.ambush = True
+    sim.state.fight.exchange = 2  # In the first exchange of an ambush no foe strikes (D-240).
     sim.state.fight.momentum = 5
     force(Outcome.SUCCESS)
     done = move(sim, move="cast", skill="mending_tide")
