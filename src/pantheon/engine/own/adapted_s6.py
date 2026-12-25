@@ -165,7 +165,7 @@ class PeaceToTheDead(Joined):
         if skill is None or skill.id != row.id:
             return []
         p = row.params
-        more = min(p["most"], sum(f.hits_left <= 0 and not f.settled for f in fight_of(state).foes))
+        more = min(p["most"], sum(f.hp <= 0 and not f.settled for f in fight_of(state).foes))
         # The dead are weak to light, which is that 1 more already.
         weak = hits_after_modifiers(data, foe, skill, 1, skill_affinities(state, data, skill))[1] == "weak"
         more += p["dead"] if foe.affinity in DEAD and not weak else 0
@@ -229,7 +229,7 @@ class HiddenOrder(Joined):
         for foe in [f for f in fight_of(sim.state).foes if f.own.get(ORDER) == OBEYED]:
             note(sim, ORDER, None, foe)
             near = [f for f in fight_of(sim.state).reachable if f is not foe] or [foe]
-            lose(sim, near[0], row.params["hits"], f"{foe.name}'s own attack")
+            lose(sim, near[0], row.params["hits"], f"{foe.name}'s own attack", foe.hit_hp)
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"hidden order": GIVEN} if foe.own.get(ORDER) else {}

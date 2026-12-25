@@ -13,7 +13,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import affinity, effects, rare, talent_moves
+from pantheon.engine import affinity, effects, foe_hp, rare, talent_moves
 from pantheon.engine.checks import Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.magic import HELD, apply_condition, wake
@@ -239,10 +239,9 @@ def _strike_all(sim: Simulation, ability: str) -> int:
 def _strike(sim: Simulation, foe: Foe, ability: str) -> int:
     """Its hits on one foe, past any guard. Returns 1 if the foe is down."""
     name, hits = name_of(sim.rules.data, ability), int(params(sim.rules.data, ability)["hits"])
-    took = min(hits, foe.hits_left)
-    sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": took, "source": effects.LATER, "tag": name})
+    foe_hp.land(sim, foe, hits, source=effects.LATER, tag=name)
     wake(sim, foe)
-    return 0 if foe.hits_left else 1
+    return 0 if foe.hp else 1
 
 
 def _self_harm(sim: Simulation, ability: str, act: str = "") -> list[tuple[int, str]]:
@@ -281,7 +280,7 @@ def opening(sim: Simulation, frozen: Sequence[Foe]) -> None:
             with sim.done_by(STORM):
                 apply_condition(sim, foe, "shaken", 2, tag=f"{name_of(data, STORM)}: shaken (2)")
     for foe in frozen:  # Past the rule against holding a foe twice running: it froze by its own doing.
-        if foe.hits_left:
+        if foe.hp:
             tag = f"{name_of(data, NIGHT)}: {foe.name} freezes (1)"
             found = {"foe": foe.id, "name": foe.name, "condition": HELD, "exchanges": 1, "tag": tag}
             with sim.done_by(NIGHT):
@@ -293,7 +292,7 @@ def opening(sim: Simulation, frozen: Sequence[Foe]) -> None:
 
 def _doing(data: GameData, foe: Foe) -> int:
     """What a foe does this turn, as a number from 1; 0 for one that does nothing."""
-    if not foe.hits_left or foe.away or foe.far or foe.walled or foe.blown or foe.conditions.get(HELD, 0):
+    if not foe.hp or foe.away or foe.far or foe.walled or foe.blown or foe.conditions.get(HELD, 0):
         return 0
     return 1 + next(n for n, i in enumerate(data.combat.intents) if i.id == foe.intent)
 
@@ -444,14 +443,20 @@ def last_hits(sim: Simulation) -> tuple[list[str], int]:
 
 def cast_itself(sim: Simulation, foe: Foe) -> tuple[list[str], int]:
     """The tied attack, Bind, Sense or Mend as a success, for free. Returns the words, and the foes felled."""
+    skill = _let_go(sim)
+    with sim.rolling(None):  # Nobody rolled for it.
+        words, dropped = _cast_it(sim, foe, skill)
+    said = f"{name_of(sim.rules.data, TRIGGER)}: {skill.name} casts itself."
+    return [said, *words], dropped
+
+
+def _cast_it(sim: Simulation, foe: Foe, skill: Skill) -> tuple[list[str], int]:
     from pantheon.engine import combat  # It imports this module.
 
-    skill = _let_go(sim)
-    said = f"{name_of(sim.rules.data, TRIGGER)}: {skill.name} casts itself."
     if skill.form in HITS:
         words, _hits, _left, dropped, _ = combat._attack(sim, foe.id, Outcome.SUCCESS, skill)
-        return [said, *words], dropped
-    return [said, *combat._cast(sim, foe.id, Outcome.SUCCESS, skill)], 0
+        return words, dropped
+    return combat._cast(sim, foe.id, Outcome.SUCCESS, skill), 0
 
 
 # Small Wish -------------------------------------------------------------------------------------------------

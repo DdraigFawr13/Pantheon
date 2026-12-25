@@ -28,6 +28,8 @@ from tests.engine.test_talent_moves_d197 import held as talented
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NEW = {
@@ -73,11 +75,11 @@ def test_a_blast_lands_at_the_end_of_the_second_turn_after(force: Any) -> None:
     assert seen == [[("Delayed Blast", n)] for n in (2, 1)] and waits(sim) == []
     assert left(sim) == [27, 30]
     assert (
-        "Delayed Blast lands. Ash takes 3 hits from Delayed Blast and has 27 left."
+        "Delayed Blast lands. Ash loses 96 HP from Delayed Blast and has 864 left."
         in (done["result"]["summary"])
     )
     assert [n for n in lines(done) if "Blast" in n] == [
-        "[bold]Delayed Blast lands[/bold]", "Ash takes 3 hits (Delayed Blast)"
+        "[bold]Delayed Blast lands[/bold]", "Ash loses 96 HP (Delayed Blast), 864 left"
     ]  # fmt: skip
 
 
@@ -186,7 +188,7 @@ def test_detonate_lands_it_after_its_own_hit(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = hit(sim, "detonate")
     assert waits(sim) == [] and (taken(done), taken(done, "f2")) == (6, 2)
-    assert done["result"]["foe_hits_left"] == left(sim)[0]
+    assert done["result"]["foe_hp_left"] == left(sim)[0] * 32
 
 
 def test_a_detonated_blast_goes_to_the_next_foe_and_wins(force: Any) -> None:

@@ -19,6 +19,8 @@ from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, WOLF, fight, force, move, of
 from tests.engine.test_rifts import inside
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 WORLD = SHARED_WORLD
 RAT = {"name": "Mill Rat", "tier": 1, "threat": "minion", "person": True}
@@ -156,7 +158,7 @@ def test_d208_split_the_field_asks_for_someone_on_each_side() -> None:
 def test_d208_with_everyone_behind_the_wall_the_player_is_told_why() -> None:
     sim = fight(made(3), "strike", "strike")
     go(sim, "split_the_field", "f1")
-    sim.emit("foe_hit", {"foe": "f1", "name": "Ash Hound", "hits": 2})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Ash Hound", "hits": 2, "damage": 64})
     refusal = apply_tool(sim, "fight_move", {"move": "attack", "stat": "vigor", "target": "f2"})
     assert "behind a wall" in (refusal.reason or "")
 
@@ -182,7 +184,7 @@ def test_d208_the_last_foe_standing_as_a_hare_has_lost(force: Any) -> None:
     sim = fight(made(3), "strike", "guard")
     xp = sim.state.xp
     go(sim, "turn_into_a_hare", "f1")
-    sim.emit("foe_hit", {"foe": "f2", "name": "Grey Wolf", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f2", "name": "Grey Wolf", "hits": 1, "damage": 32})
     show(sim, "strike", "strike")
     force(SUCCESS)
     done = move(sim, move="attack", target="f2")

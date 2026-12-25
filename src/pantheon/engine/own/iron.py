@@ -154,10 +154,10 @@ class Magnet(Path):
             if other is not None:
                 words.append(f"{foe.name} crashes into {other.name}.")
                 lose(sim, other, row.params["crash"], "the crash")
-            if other is not None and other.hits_left:
+            if other is not None and other.hp:
                 turns = row.params["prone"]
                 words.append(put(sim, other, "prone", turns, f"The crash: prone ({turns})"))
-        fresh = foe.hits_left and not foe.own.get(MAGNET)
+        fresh = foe.hp and not foe.own.get(MAGNET)
         if fresh and blow.feeds(row):
             note(sim, MAGNET, 1, foe, tag=f"{foe.name} is magnetised")
             words.append(f"{foe.name} is magnetised.")
@@ -167,7 +167,7 @@ class Magnet(Path):
         return {"magnetised": 1} if foe.own.get(MAGNET) else {}
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
-        if foe is None or not foe.hits_left or foe.own.get(MAGNET):
+        if foe is None or not foe.hp or foe.own.get(MAGNET):
             return []
         note(sim, MAGNET, 1, foe, tag=f"{foe.name} is magnetised")
         return [f"{foe.name} is magnetised."]

@@ -219,7 +219,7 @@ def test_d211_a_gifts_healing_is_what_the_engine_heals() -> None:
     ("talent_id", "skill"), [("hunters_read", "iron_strike"), ("warding_hand", "spark_bolt")]
 )
 def test_d211_what_a_talent_adds_to_a_skill_is_told_for_each_tier(
-    talent_id: str, skill: str, force: Any
+    talent_id: str, skill: str, force: Any, even_hits: None
 ) -> None:
     """Its size grows with the Talent's steps and with the Tier too: the card's total is what play gives."""
     assert magic._CAPS["sense_bonus"] == talent_cards.SENSE_MOST

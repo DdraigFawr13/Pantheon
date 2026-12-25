@@ -24,6 +24,8 @@ from tests.engine.test_talent_moves_d197 import held as talented
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NEW = {
@@ -40,7 +42,14 @@ def foes(sim: Simulation, *hits: int, intents: tuple[str, ...] = ()) -> Simulati
     names = ("Ash", "Birch", "Cedar", "Dogwood")
     sim.state.fight.foes[:] = [
         first.model_copy(
-            update={"id": f"f{n + 1}", "name": names[n], "hits_left": left, "conditions": {}}, deep=True
+            update={
+                "id": f"f{n + 1}",
+                "name": names[n],
+                "hp": left * 32,
+                "max_hp": left * 32,
+                "conditions": {},
+            },
+            deep=True,
         )
         for n, left in enumerate(hits)
     ]
@@ -127,8 +136,8 @@ def test_a_parry_drops_one_blow_and_costs_that_foe(force: Any) -> None:
     done = ward_as_shown(foes(sim, 30, 30, 30, intents=("strike", "heavy", "heavy")), "heavy_parry")
     assert left(sim) == [30, 29, 30]  # The first heavy blow, not the first blow.
     assert 0 < damage(done["events"]) <= plain
-    assert "Heavy Parry: Birch's blow lands on nothing. Birch takes 1 hit" in done["result"]["summary"]
-    assert "Birch takes 1 hit (Heavy Parry)" in lines(done)
+    assert "Heavy Parry: Birch's blow lands on nothing. Birch loses 32 HP" in done["result"]["summary"]
+    assert "Birch loses 32 HP (Heavy Parry), 928 left" in lines(done)
 
 
 @pytest.mark.parametrize(
@@ -227,7 +236,7 @@ def test_a_tie_costs_the_other_foe_a_hit(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = hit(sim, "tie_together")
     assert knot(sim) == ("f1", "f2") and left(sim) == [29, 29, 30]  # No guard helps the second.
-    assert "Birch takes 1 hit (Tie Together)" in lines(done)
+    assert "Birch loses 32 HP (Tie Together), 928 left" in lines(done)
     assert "Tie Together: Ash and Birch are tied; a clean hit on one costs the other 1 hit" in lines(done)
     armed(sim)
     sim.state.wounds = 0

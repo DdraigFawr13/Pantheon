@@ -54,6 +54,15 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .foe .fname { font: 700 1rem var(--display); }
 .foe .fmeta { font: .72rem var(--mono); color: var(--muted); }
 .foe .pips { font: .9rem var(--mono); color: var(--blood); letter-spacing: .1em; }
+.foe .fhp, .foe .lost { justify-self: end; }
+.foe .fhp, .foe .takes { white-space: nowrap; }
+.foe .fhp { font: 600 .82rem var(--mono); font-variant-numeric: tabular-nums; }
+.foe .fhp + .fbar { grid-column: 1 / -1; }
+.fbar { position: relative; height: 10px; margin: 2px 0; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 80%, transparent); box-shadow: inset 0 1px 2px rgb(0 0 0 / .25); }
+.fbar i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--blood) 60%, transparent) 0 2px, transparent 2px 7px); }
+.fbar b { position: absolute; inset: 0 auto 0 0; background: var(--blood); }
+.foe .lost { color: var(--blood); font-weight: 600; }
+.foe.down .fname, .foe.down .fhp { color: var(--muted); }
 .foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
 .foe .intent::before { content: "Intent ▸ "; color: var(--blood); }
 .foe .foreseen { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
@@ -785,7 +794,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     );
     bars.classList.toggle("three", !s.level);
     if (s.xp_full) bars.append(el("div", "full", s.xp_full)); // D-232
-    renderFight(s.fight);
+    renderFight(s.fight, `${screenPath}:${s.turn}`);
 
     const story = $("story"); story.replaceChildren();
     if (s.downed) story.append(el("div", "notice", "Downed"));
@@ -1723,10 +1732,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     show(); row.append(next, orders); return row;
   }
 
-  function renderFight(f) {
+  function renderFight(f, turn) {
     // The fight as the engine left it: every foe's intent is shown before the player moves (D-014).
     const box = $("fight"); box.replaceChildren(); box.hidden = !f;
     if (!f) return;
+    const drain = !calm() && !seen("hp", turn); mark("hp", turn); // Each turn's bars drain once.
     const head = el("h2", null, `Turn ${f.exchange}`);
     const extra = [f.momentum ? `Your next attack: ${f.momentum} more chances in 100` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
     if (extra) head.append(el("span", null, extra));
@@ -1739,8 +1749,17 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (f.companion) box.append(allyRow(f.companion));
     (f.foes || []).forEach((foe) => {
       const row = el("div", "foe");
-      row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "pips", "●".repeat(foe.hits_left)));
-      row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta", `${foe.hits_left} hit${foe.hits_left === 1 ? "" : "s"} left`));
+      row.append(el("span", "fname", foe.name + (foe.cursed ? " ✠" : "")), el("span", "fhp", `${foe.hp}/${foe.max_hp} HP`));
+      // D-222: the HP it has, and hatched beside it what the last turn took, drained once from there.
+      const bar = el("div", "fbar"), was = el("i"), now = el("b"); bar.setAttribute("aria-hidden", "true");
+      const pct = (n) => Math.min(100, (100 * n) / foe.max_hp) + "%", had = pct(foe.hp + foe.lost), has = pct(foe.hp);
+      was.style.width = had; now.style.width = has; bar.append(was, now); row.append(bar);
+      if (drain && foe.lost && now.animate) now.animate([{ width: had }, { width: has }], { duration: 700, easing: "ease-out" });
+      if (foe.down) { // It fell last turn: its row stays for this one screen.
+        row.classList.add("down");
+        row.append(el("span", "fmeta", foe.down), el("span", "fmeta lost", foe.lost ? `lost ${foe.lost} HP` : "")); box.append(row); return;
+      }
+      row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta lost", foe.lost ? `lost ${foe.lost} HP` : ""));
       if (foe.element) {
         // Magic S3: the foe's element, and what it is weak to and resists (elements.yaml).
         const e = el("span", "elem"); e.append(el("b", null, foe.element.name));
@@ -1749,6 +1768,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         row.append(e);
       }
       const it = el("span", "intent", foe.intent);
+      if (foe.blow) it.append(" ", el("span", "takes", `· you lose ${foe.blow} HP`));
       if (foe.intent_note) it.append(el("span", "cmod", " — " + foe.intent_note));
       row.append(it);
       if ((foe.foreseen || []).length) row.append(el("span", "foreseen", foe.foreseen.join(", then ")));

@@ -24,6 +24,8 @@ from tests.engine.test_magic import DATA, HOUND, character, fight, force, move, 
 from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 
@@ -485,8 +487,8 @@ def test_lungful_drowns_and_the_words_say_so(force: Any) -> None:
         (1, None),
         (1, "drowning"),
     ]
-    assert "Titan takes 1 hit from drowning and has 1 left." in done["result"]["summary"]
-    assert "Titan takes 1 hit (drowning)" in ledger_lines(done["events"], DATA)
+    assert "Titan loses 32 HP from drowning and has 32 left." in done["result"]["summary"]
+    assert "Titan loses 32 HP (drowning), 32 left" in ledger_lines(done["events"], DATA)
     sim = stood("lungful", hits=2)
     assert "Titan drowns and is down." in hit(sim, "lungful")["result"]["summary"]
 

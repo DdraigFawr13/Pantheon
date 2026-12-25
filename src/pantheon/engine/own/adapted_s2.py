@@ -202,22 +202,22 @@ class CallLightning(Joined):
 class LiftAndDrop(Joined):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if not can_stop(sim, blow.foe):
-            begun = blow.foe.hits_left
+            begun = blow.foe.hp
             lose(sim, blow.foe, row.params["hits"], row.name)
             down = row.params["prone"] + 1  # This exchange's tick takes one off.
-            fell = begun and not blow.foe.hits_left
+            fell = begun and not blow.foe.hp
             return [] if fell else [put(sim, blow.foe, PRONE, down, f"{row.name}: {PRONE} ({down})")]
         turns = row.params["exchanges"]
         note(sim, THROWN, 1, blow.foe)
         return [put(sim, blow.foe, LIFTED, turns, f"{row.name}: up in the air ({turns})")]
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
-        down = [f for f, c in found.ended if c == LIFTED and f.hits_left and f.own.get(THROWN)]
+        down = [f for f, c in found.ended if c == LIFTED and f.hp and f.own.get(THROWN)]
         for foe in down:
             note(sim, THROWN, None, foe)
             lose(sim, foe, row.params["hits"], "the fall")
         turns = row.params["prone"]
-        return [Later(f, PRONE, turns, f"{row.name}: {PRONE} ({turns})") for f in down if f.hits_left]
+        return [Later(f, PRONE, turns, f"{row.name}: {PRONE} ({turns})") for f in down if f.hp]
 
 
 class StepIntoStone(Joined):

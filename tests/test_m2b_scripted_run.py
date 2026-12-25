@@ -12,12 +12,16 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.narrator.notices import check_notice
 from pantheon.storage.db import Database
 from tests.test_fights import FIGHT_ACTIONS, HOUND
 from tests.test_play import ACTIONS, NEW_GAME, play, talk
 from tests.test_session import CLIMB, SUGGEST, Game
+
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
 HARD = json.loads(CLIMB)
 ROUTINE = {**HARD, "difficulty": "routine", "stakes": "a slip"}

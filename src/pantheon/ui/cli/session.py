@@ -17,7 +17,7 @@ import secrets
 import shutil
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,6 +37,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    foe_hp,
     home,
     lasting,
     legend_back,
@@ -126,7 +127,16 @@ from pantheon.engine.progression import (
 )
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import STATS, VIOLENCE_LEVELS, Creature, Foe, GameState, renown_cost, xp_to_next
+from pantheon.engine.state import (
+    STATS,
+    VIOLENCE_LEVELS,
+    Creature,
+    EventRecord,
+    Foe,
+    GameState,
+    renown_cost,
+    xp_to_next,
+)
 from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
@@ -179,6 +189,7 @@ from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRec
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
     branch_cards,
+    foe_lines,
     glossary,
     past_games,
     path_cards,
@@ -208,6 +219,7 @@ from pantheon.ui.cli.app import (
     offer_choices,
     offer_start,
     offer_terms,
+    promised,
     recovery_line,
     retire_card,
     retire_step,
@@ -1873,7 +1885,7 @@ class Session:
             out(f"[bold]A {trial_name(state)} is ready.[/bold] The player may face it (`session trial`).")
         if state.fight is not None:  # A fight's moves stay on the menu beside the foes' intents (D-039).
             for number, action in enumerate(state.suggested, 1):
-                odds = odds_text(state, self.world, action)
+                odds = odds_text(state, self.world, action) + promised(state, self.world, action)
                 tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
                 out(f"  {number}. {tag}{escape(action.label)}{menu_price(self.world, action)}")
                 if action.check is not None and self.world.data is not None:
@@ -2205,7 +2217,7 @@ class Session:
         terms = offer_terms(state, self.world)
         options, rules = [], rules_for(self.world)
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
-            odds = odds_text(state, self.world, action).strip()
+            odds = (odds_text(state, self.world, action) + promised(state, self.world, action)).strip()
             now = option_card(state, rules, action)
             options.append(
                 {
@@ -2235,7 +2247,7 @@ class Session:
         skills = known_skills(state, data)
         origin = next((o for o in data.origins.origins if o.id == state.origin), None)
         people = next((p for p in data.peoples if p.id == state.people), None)
-        fight = self.fight_data(state)
+        fight = self.fight_data(state, events)
         # Not in a fight, before a full rest after a failure, or while a turn is open (D-223).
         trial_open = (
             state.trial_ready
@@ -2554,11 +2566,11 @@ class Session:
         classes = {c.id: c.name for c in data.classes}
         lines = god_codex_lines(self.world)
         bestiary: dict[str, dict[str, Any]] = {}
-        hits: dict[str, list[Any]] = {}  # This fight's foe id to [name, hits left].
+        left: dict[str, list[Any]] = {}  # This fight's foe id to [name, HP left].
         for event in logged:
             payload = event["payload"]
             if event["type"] == "fight_started":
-                hits = {f["id"]: [f["name"], f["hits_left"]] for f in payload["foes"]}
+                left = {f["id"]: [f["name"], f.get("hp", f.get("hits_left"))] for f in payload["foes"]}
                 for foe in payload["foes"]:
                     if foe.get("creature") or foe.get("extra"):
                         continue  # The engine keeps creatures (MF.S3); an extra never counts (D-170).
@@ -2573,15 +2585,18 @@ class Session:
                         },
                     )
                     entry["met"] += 1
-            elif event["type"] == "foe_settled" and payload["foe"] in hits:
-                hits[payload["foe"]][1] -= payload["hits"]
-                if not payload["left"] and hits[payload["foe"]][0] in bestiary:
-                    entry = bestiary[hits[payload["foe"]][0]]
+            elif event["type"] == "foes_grown":  # A fight from before foes had HP.
+                for foe_id, row in payload["foes"].items():
+                    left[foe_id][1] = row["hp"]
+            elif event["type"] == "foe_settled" and payload["foe"] in left:
+                left[payload["foe"]][1] = payload["left"]
+                if not payload["left"] and left[payload["foe"]][0] in bestiary:
+                    entry = bestiary[left[payload["foe"]][0]]
                     entry["settled"] = entry.get("settled", 0) + 1
-            elif event["type"] == "foe_hit" and payload["foe"] in hits:
-                hits[payload["foe"]][1] -= payload["hits"]
-                if hits[payload["foe"]][1] <= 0 and hits[payload["foe"]][0] in bestiary:
-                    bestiary[hits[payload["foe"]][0]]["down"] += 1
+            elif event["type"] == "foe_hit" and payload["foe"] in left:
+                left[payload["foe"]][1] -= payload.get("damage", payload["hits"])
+                if left[payload["foe"]][1] <= 0 and left[payload["foe"]][0] in bestiary:
+                    bestiary[left[payload["foe"]][0]]["down"] += 1
         for key, creature in state.creatures.items():
             old = next((n for n in bestiary if key_of(n) == key), None)  # From before MF.S3: tallies only.
             tally = bestiary.pop(old) if old is not None else {"met": 0, "down": 0}
@@ -2641,12 +2656,16 @@ class Session:
             "bestiary": list(bestiary.values()),
         }
 
-    def fight_data(self, state: GameState) -> dict[str, Any] | None:
-        """The fight as the page shows it: each foe's shown intent comes from the engine (D-014)."""
+    def fight_data(self, state: GameState, events: Sequence[EventRecord] = ()) -> dict[str, Any] | None:
+        """The fight as the page shows it: each foe's shown intent comes from the engine (D-014).
+        `events` are the last turn's: what each foe lost, and who fell and stays for this screen (D-222)."""
         assert self.world.data is not None
+        state = foe_hp.current(state, self.world.data)  # As the next turn begins with it.
         fight = state.fight
         if fight is None:
             return None
+        lost = foe_lines.last_losses(fight, events)
+        shown = [f for f in fight.foes if f.hp > 0 or foe_lines.fell_now(events, f)]
         return {
             "exchange": fight.exchange,
             "last_breath": state.last_breath,
@@ -2666,14 +2685,14 @@ class Session:
                     "name": f.name,
                     "tier": f.tier,
                     "threat": f.threat,
-                    "hits_left": f.hits_left,
+                    **foe_lines.hp_row(state, self.world.data, f, lost.get(f.id, 0)),
                     "intent": intent_label(self.world.data, f.intent, f.kind),
                     "foreseen": [intent_label(self.world.data, i, f.kind) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,
                     "conditions": dict(f.conditions),  # Magic S1; the panel shows them from S3 (mock-up).
                     **self._foe_magic(state, f),
                 }
-                for f in fight.standing
+                for f in shown
             ],
         }
 

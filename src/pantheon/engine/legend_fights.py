@@ -86,7 +86,7 @@ def check_call(state: GameState, act: str | None, foe: Foe | None, name: str) ->
     """Refuse a call on All or Nothing or Two at Once that cannot be."""
     assert state.fight is not None
     if act == ALL and foe is not None and foe.hits_left < 2:
-        raise Rejected(f"{name} needs a foe with more than 1 hit left")
+        raise Rejected(f"{name} needs a foe with more than {foe.hit_hp} HP left")
     if act == TWO and state.fight.extra_move:
         raise Rejected(f"{name} is called on with a turn's first move")
 

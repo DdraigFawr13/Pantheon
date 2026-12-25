@@ -635,7 +635,7 @@ def call_a_miracle(sim: Simulation, args: RareUse) -> dict[str, Any]:
         tools.lift_injury(sim, 0, f"{god}'s miracle", {"skill": "call_a_miracle"})
     elif args.choice == "strike":
         assert fight is not None
-        foe = max(fight.reachable, key=lambda f: f.hits_left)
+        foe = max(fight.reachable, key=lambda f: f.hp)
         took = rare.hit(sim, foe, MIRACLE_HITS, _row(data, "call_a_miracle"))
         wake(sim, foe)
         said = rare.taken(foe, took)

@@ -391,7 +391,7 @@ def second_target(sim: Simulation, target: str | None, skill: Skill | None) -> t
     foe, name = others[0], talents.label(state, data)
     said = {"talent": state.talent, "name": name, "act": "second", "foe": foe.id, "foe_name": foe.name}
     sim.emit("talent_used", said)
-    return [combat.plain_hit(sim, foe, name)], int(not foe.hits_left)
+    return [combat.plain_hit(sim, foe, name)], int(not foe.hp)
 
 
 # Battle Medic -----------------------------------------------------------------------------------------------

@@ -200,7 +200,7 @@ class GiveGround(Joined):
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in turn.hitters if marked(sim.state, BACK) else ():
-            if foe.hits_left > 0:
+            if foe.hp > 0:
                 note(sim, OVERREACHED, fight_of(sim.state).exchange, foe)
 
     def extra_hits(

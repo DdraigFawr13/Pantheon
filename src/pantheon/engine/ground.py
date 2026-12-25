@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from pantheon.engine import effects
+from pantheon.engine import effects, foe_hp
 from pantheon.engine.effects import Active, Facts, Spend
 from pantheon.engine.magic import apply_condition, skill_affinities, wake
 from pantheon.engine.state import GROUND, Fight, Foe, GameState
@@ -57,13 +57,13 @@ def after_hit(
     assert fight is not None
     row = row_of(sim.rules.data, fight)
     for a in acts:
-        if a.kind == "worst" and foe.hits_left:
+        if a.kind == "worst" and foe.hp:
             words.append(_worst(sim, foe, a, row))
         elif a.kind == "throw" and hits:
             felled, said = _throw(sim, foe, a)
             dropped, words = dropped + felled, [*words, said]
     mine = skill_affinities(sim.state, sim.rules.data, skill) if skill is not None else []
-    if row is not None and row.marks is not None and row.marks.affinity in mine and foe.hits_left:
+    if row is not None and row.marks is not None and row.marks.affinity in mine and foe.hp:
         words.append(_put(sim, foe, row, row.marks))
     if row is not None and row.ended_by in mine:
         words.append(_clear(sim, row.gone))
@@ -91,14 +91,10 @@ def _throw(sim: Simulation, foe: Foe, a: Active) -> tuple[int, str]:
     other = next((f for f in fight.reachable if f.id != foe.id), None)
     if other is None:
         return 0, ""
-    took = min(int(a.params["hits"]), other.hits_left)
-    sim.emit(
-        "foe_hit",
-        {"foe": other.id, "name": other.name, "hits": took, "source": SOURCE, "tag": a.effect.name},
-    )
+    took = foe_hp.land(sim, other, int(a.params["hits"]), source=SOURCE, tag=a.effect.name).damage
     wake(sim, other)
-    left = f"loses {took} hit{'s' if took > 1 else ''}" if other.hits_left else "is down"
-    return int(not other.hits_left), f"{foe.name} is thrown into {other.name}, which {left}."
+    left = f"loses {took} HP" if other.hp else "is down"
+    return int(not other.hp), f"{foe.name} is thrown into {other.name}, which {left}."
 
 
 def _clear(sim: Simulation, said: str) -> str:

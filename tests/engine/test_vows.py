@@ -24,6 +24,8 @@ from pantheon.ui.cli.app import ledger_lines, offer_choices, settle_offer
 from tests.conftest import WORLD
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 assert DATA.vows is not None
 RULES = DATA.vows
 FIND = "I vow to find who sold my sister"
@@ -92,7 +94,7 @@ def fight(sim: Simulation, *foes: dict[str, Any], fall: int | None = None, low: 
         sim.emit("effect_applied", {"kind": "damage", "amount": hurt, "source": "exchange", "reason": "x"})
     listed = sim.state.fight.foes
     for foe in listed if fall is None else listed[:fall]:
-        sim.emit("foe_hit", {"foe": foe.id, "hits": foe.hits_left})
+        sim.emit("foe_hit", {"foe": foe.id, "hits": foe.hits_left, "damage": foe.hp})
     if fall is None:
         _end_exchange(sim, None)
     else:
@@ -519,7 +521,7 @@ def test_eng01_mf_s9_sparing_people_counts_only_once_they_are_worn_down() -> Non
     sim = fight(sim, MARA, fall=0)  # Talk before a blow landed.
     assert only(sim).done == 0
     call(sim, "start_fight", foes=[MARA], reason="x")
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
     call(sim, "end_fight", reason="she yields")
     sim = commit(sim)
     assert only(sim).done == 1
@@ -648,7 +650,7 @@ def test_eng01_mf_s9_nothing_before_swearing_counts() -> None:
     sim = commit(sim)
     call(sim, "start_fight", foes=[WOLF, WOLF], reason="x")
     assert sim.state.fight is not None
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
     _end_exchange(sim, None)
     with pytest.raises(Rejected, match="finish the fight"):
         vows.answer(sim, True)
@@ -707,7 +709,7 @@ def test_mf_s9_a_reckoning_leaves_vows_open() -> None:
     beat(sim)
     sim = swear(commit(sim), "I vow to clear the wolves", kind="foes", target="wolf")
     call(sim, "start_fight", foes=[WOLF, WOLF], reason="x")
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
     beat(sim)
     assert [v.done for v in commit(sim).state.vows] == [0, 1]  # What fell before it still counts.
 

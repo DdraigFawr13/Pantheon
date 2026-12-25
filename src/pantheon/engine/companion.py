@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import effects, grudges, own_story, past, talents, trust, written
+from pantheon.engine import effects, foe_hp, grudges, own_story, past, talents, trust, written
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
@@ -457,18 +457,10 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     if bonded:  # Once a fight, their first miss hits instead (MF.S6b), or a beast's (Sure Bite).
         sim.emit("companion_bond", _tag(ally))
     if hit or bonded:
-        sim.emit(
-            "foe_hit",
-            {
-                "foe": foe.id,
-                "name": foe.name,
-                "hits": min(foe.hits_left, 2 if ally.sharpen_left else 1),
-                "source": SOURCE,
-                "tag": ally.name,
-                **({"bond": True} if bonded else {}),
-            },
-        )
-        if ally.prone and foe.hits_left:  # One more than the trick says: this exchange's own end counts one.
+        said: dict[str, Any] = {"source": SOURCE, "tag": ally.name, **({"bond": True} if bonded else {})}
+        size = foe_hp.companion_hit(sim.state, sim.rules.data, ally.tier)
+        foe_hp.land(sim, foe, 2 if ally.sharpen_left else 1, size, **said)
+        if ally.prone and foe.hp:  # One more than the trick says: this exchange's own end counts one.
             apply_condition(sim, foe, "prone", ally.prone + 1, tag="Bring Down")
         if ally.prone:
             sim.emit("beast_prone", {"name": ally.name, "foe": foe.id})
@@ -490,8 +482,7 @@ def told(events: Sequence[EventRecord], hp: int) -> Helped:
             words.append(f"{payload['by']} tends the character for {payload['amount']} HP, to {hp + healed}.")
         elif type_ == "foe_hit":
             saved = ", a blow that looked sure to miss" if payload.get("bond") else ""
-            blow = "a hit" if payload["hits"] == 1 else f"{payload['hits']} hits"
-            words.append(f"{payload['tag']} lands {blow} on {payload['name']}{saved}.")
+            words.append(f"{payload['tag']} hits {payload['name']} for {payload['damage']} HP{saved}.")
     return Helped(words, healed)
 
 

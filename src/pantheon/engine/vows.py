@@ -296,7 +296,7 @@ def _progress(sim: Simulation, vow: Vow, add: int) -> None:
 def _bodies(sim: Simulation, vow: Vow, fight: Fight) -> int:
     """How much this fight's fallen add to a vow to bring foes down. The one more foe a companion brings
     counts toward nothing (D-170), nor does a foe that was settled (D-189)."""
-    fallen = [f for f in fight.foes if f.hits_left <= 0 and not f.extra and not f.settled]
+    fallen = [f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled]
     if vow.target.isdigit():
         return sum(f.grudge == int(vow.target) for f in fallen)
     counted = [f for f in fallen if f.creature == vow.target and f.tier >= vow.tier]
@@ -320,7 +320,7 @@ def _tried(sim: Simulation, vow: Vow, fight: Fight, result: str) -> bool:
 def _worn(data: GameData, foe: Foe) -> bool:
     if foe.settled:  # Every roll it took was passed while it fought back (D-189).
         return foe.creature is None
-    return foe.creature is None and 0 < foe.hits_left * 2 <= data.combat.threats[foe.threat].hits
+    return foe.creature is None and 0 < foe.hp * 2 <= data.combat.threats[foe.threat].hits * foe.hit_hp
 
 
 def fight_ending(sim: Simulation, result: str) -> None:
@@ -329,7 +329,7 @@ def fight_ending(sim: Simulation, result: str) -> None:
     fight = sim.state.fight
     if fight is None:
         return
-    slain = any(f.creature is None and f.hits_left <= 0 and not f.settled for f in fight.foes)
+    slain = any(f.creature is None and f.hp <= 0 and not f.settled for f in fight.foes)
     for vow in list(sim.state.vows):
         if vow.kind == "foes":
             _progress(sim, vow, _bodies(sim, vow, fight))

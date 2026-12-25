@@ -40,6 +40,8 @@ from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON
 from tests.world.test_data import WORLD
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 ELITE = {**TOUGH, "threat": "elite"}
@@ -275,17 +277,17 @@ def test_touch_of_the_grave_leaves_one_hit(force: Any, outcome: Outcome) -> None
     assert left(sim) == [1 if outcome in CLEAN else 9, 9]
 
 
-@pytest.mark.parametrize(("hits", "after"), [(9, 4), (4, 2), (3, 1), (2, 1)])
-def test_touch_of_the_grave_halves_an_elite(force: Any, hits: int, after: int) -> None:
+@pytest.mark.parametrize("hits", [9, 4, 3, 2])
+def test_touch_of_the_grave_halves_an_elite(force: Any, hits: int) -> None:
     sim = tough("touch_of_the_grave", foes=(ELITE,), hits=hits)
     force(HIT)
     attack(sim, "touch_of_the_grave")
-    assert left(sim) == [after]
+    assert the(sim).foes[0].hp == hits * 32 // 2
 
 
 def test_touch_of_the_grave_never_takes_the_last_hit() -> None:
     sim = tough("touch_of_the_grave", hits=1)
-    assert "never takes the last" in refused(sim, "touch_of_the_grave")
+    assert "works only on a foe with more than 32" in refused(sim, "touch_of_the_grave")
 
 
 # Take Control -----------------------------------------------------------------------------------------------
@@ -541,7 +543,7 @@ def test_send_it_home_halves_a_great_spirit(force: Any) -> None:
     sim = tough("send_it_home", foes=({**GHOST, "threat": "elite"},))
     force(HIT)
     attack(sim, "send_it_home")
-    assert left(sim) == [4]
+    assert the(sim).foes[0].hp == 9 * 32 // 2
 
 
 def test_send_it_home_stops_a_living_foe_for_a_turn(force: Any) -> None:

@@ -18,6 +18,8 @@ from pantheon.ui.cli.app import main, rules_for
 from pantheon.world.schemas import OUTSIDE_KINDS
 from tests.conftest import WORLD
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 SUGGEST = json.dumps(
     {
         "actions": [

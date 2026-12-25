@@ -53,7 +53,7 @@ class Snarl(Joined):
         """It runs from its last hit, but for an elite and a rift's last guardian, which must be beaten."""
         here = rifts.current(sim.state, sim.rules.data)
         guardian = here is not None and here[1].n == here[0].floors[-1].n
-        if blow.foe.hits_left != row.params["left"] or blow.foe.threat == "elite" or guardian:
+        if not 0 < blow.foe.hits_left <= row.params["left"] or blow.foe.threat == "elite" or guardian:
             return []
         settle.give_in(sim, blow.foe)
         return [f"{blow.foe.name} runs away from the snarl, alive, and is out of the fight."]

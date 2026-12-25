@@ -100,7 +100,8 @@ def test_eng09_mf9_an_oaths_growth_counts() -> None:
     assert gear.number(sim.state, DATA, blade) == 5 and step_for(sim.state) == W1
     sim.state.oath_levels = {oath.id: "chosen"}
     assert gear.number(sim.state, DATA, blade) > 5
-    assert gear.gives(sim.state, DATA, blade) == {"chance": gear.number(sim.state, DATA, blade)}
+    grown = gear.number(sim.state, DATA, blade)
+    assert gear.gives(sim.state, DATA, blade) == {"chance": grown, "damage": grown}
 
 
 def test_eng09_mf9_no_find_is_below_the_characters_tier() -> None:
@@ -331,8 +332,8 @@ def test_mf9_a_find_waits_in_the_pack_beside_what_is_worn(force: Any) -> None:  
     (line,) = [x for x in ledger_lines(sim.events, DATA) if "Better gear" in x]
     assert line == (
         "[bold]Better gear:[/bold] Sword (Old Tusk). It gives your attacks 10 more chances in 100 to "
-        "succeed. Your Dagger gives your attacks 5 more chances in 100 to succeed. It is in your pack: put "
-        "it on to use it."
+        "succeed and 10 more damage. Your Dagger gives your attacks 5 more chances in 100 to succeed and 5 "
+        "more damage. It is in your pack: put it on to use it."
     )
     ledger_lines(sim.events)  # Also with no data at hand.
 

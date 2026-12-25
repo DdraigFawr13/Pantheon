@@ -60,7 +60,7 @@ def close(sim: Simulation, kept: bool = True) -> Any:
 def beat_elite(sim: Simulation) -> None:
     foe = {"id": "f1", "name": "Big Foe", "tier": 1, "threat": "elite", "hits_left": 1, "intent": "strike"}
     sim.emit("fight_started", {"foes": [foe]})
-    sim.emit("foe_hit", {"foe": "f1", "name": "Big Foe", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Big Foe", "hits": 1, "damage": 32})
     sim.emit("fight_ended", {"result": "victory"})
 
 

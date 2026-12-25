@@ -17,6 +17,12 @@ intents:
 blow_hp: {0: 50, 1: 60, 2: 160, 3: 260}
 blow_hp_more: 100
 blow_cap_percent: 60
+# A foe has `hit_hp` HP, by its tier, for each hit of its threat (MF9.S3); past the last tier here each one adds
+# `hit_hp_more`. A hit of the character's takes the stat they rolled, their weapon's damage and `hit_per_level` for
+# each level or Renown step.
+hit_hp: {1: 32, 2: 72, 3: 112}
+hit_hp_more: 40
+hit_per_level: 2
 max_foes: 4
 max_tier_above: 2
 attack_hits: {triumph: 2, success: 1, success_at_cost: 1, failure: 0}

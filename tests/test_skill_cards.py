@@ -52,7 +52,7 @@ def facing(skill: str | None, *foes: Foe, **more: Any) -> Simulation:
 def use(sim: Simulation, skill: str | None, outcome: Outcome | None, move: str = "") -> None:
     row = skill_data(sim.state, DATA, skill)
     how = move or FORM_MOVES[str(row.form)]  # type: ignore[union-attr]
-    resolve_exchange(sim, how, "f1", outcome, row)
+    resolve_exchange(sim, how, "f1", outcome, row, stat="vigor")
 
 
 def lost_hp(sim: Simulation, since: int) -> int:
@@ -291,13 +291,13 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
     sim = facing("all_teeth", foe(hits=9), foe(2, "guard", 1), counts={"icicle": 2})
     said = results(_choice(sim, "attack", "all_teeth"))
     assert said["Triumph"] == (
-        "Foe 1 loses 4 hits and can't attack you this turn. You use up 2 icicles. "
+        "Foe 1 loses 104 HP (184 left) and can't attack you this turn. You use up 2 icicles. "
         "No foe attacks you this turn."
     )
-    assert said["Success at a cost"] == "Foe 1 loses 1 hit. Foe 1 still attacks you."
-    assert said["Failure"] == "No foe loses a hit. Foe 1 still attacks you."
+    assert said["Success at a cost"] == "Foe 1 loses 26 HP (262 left). Foe 1 still attacks you."
+    assert said["Failure"] == "No foe loses HP. Foe 1 still attacks you."
     assert _choice(sim, "attack", target="f2")["does"] == ["Foe 2 is [[blocking|blocking]] this turn."]
-    assert results(_choice(sim, "attack", target="f2"))["Success"].startswith("No foe loses a hit.")
+    assert results(_choice(sim, "attack", target="f2"))["Success"].startswith("No foe loses HP.")
     assert sim.state.fight is not None and sim.state.fight.counts == {
         "icicle": 2
     }  # Nothing is used by looking.
@@ -322,8 +322,12 @@ def test_d211_every_fight_choice_reads_plainly_and_agrees_with_the_commit(uncoun
             mine = ROWS[skill].name if skill in whole else None
             hits = [p for t, p in sim.events if t == "foe_hit"]
             hits = [p for p in hits if p.get("source") in at_once or (mine and p.get("tag") == mine)]
-            lost = sum(p["hits"] for p in hits if p["foe"] == "f1")
-            assert f"Foe 1 loses {lost or 'no'} hit" in said, (skill, said, hits)
+            lost = sum(p["damage"] for p in hits if p["foe"] == "f1")
+            assert (
+                f"Foe 1 loses {lost} HP" in said
+                if lost
+                else "Foe 1 loses no HP" in said or "No foe loses" in said
+            ), (skill, said, hits)
 
 
 def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> None:
@@ -345,7 +349,7 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
         assert len(results(card)) == 4 and not BANNED.search(cards.as_text(card)), move
     assert (
         results(_choice(sim, "settle"))["Triumph"]
-        == "Foe 1 loses 2 hits and gives up. Foe 2 still attacks you."
+        == "Foe 1 loses 64 HP and gives up. Foe 2 still attacks you."
     )
     assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
     state: GameState = sim.state.model_copy(update={"fight": None})
@@ -396,15 +400,15 @@ def test_d210_the_choice_to_finish_says_what_the_commit_does(skill: str, force: 
         assert apply_tool(sim, "fight_move", _args(move, skill, long="finish", target="f1")).accepted
         landed = [p for t, p in sim.events if t == "foe_hit" and p.get("source") == "long"]
         for n in (1, 2, 3):
-            lost = sum(p["hits"] for p in landed if p["foe"] == f"f{n}")
-            assert (f"Foe {n} loses {lost} hit" in said) is bool(lost), (outcome, said, before)
+            lost = sum(p["damage"] for p in landed if p["foe"] == f"f{n}")
+            assert (f"Foe {n} loses {lost} HP" in said) is bool(lost), (outcome, said, before)
         hurt = bool(lost_hp(sim, 0))
         strays = "Dreaming" in said  # Each attack may miss, and the word's popup says how often.
         assert hurt is ("still attack" in said) or strays, (outcome, said)
 
 
 def _args(move: str, skill: str | None = None, **more: Any) -> dict[str, Any]:
-    return {"move": move, "stat": "intellect", **({"skill": skill} if skill else {}), **more}
+    return {"move": move, "stat": "vigor", **({"skill": skill} if skill else {}), **more}
 
 
 def test_d210_another_choice_says_what_it_does_to_the_spell() -> None:

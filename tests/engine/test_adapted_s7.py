@@ -24,6 +24,8 @@ from tests.test_effects import BRUTE, armed
 from tests.test_rules_cards import check_text, somebody
 from tests.world.test_data import WORLD
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 HIT, MISS, GREAT, COST = Outcome.SUCCESS, Outcome.FAILURE, Outcome.TRIUMPH, Outcome.SUCCESS_AT_COST
@@ -489,9 +491,12 @@ def test_siren_song_stops_whoever_is_unhurt_until_hurt(force: Any) -> None:
     assert "every foe has been hurt" in why
 
 
-def test_siren_song_knows_what_each_foe_began_with() -> None:
-    sim = facing("siren_song", foes=(BRUTE, HOUND), hits=1)  # `facing` hurts the first once it has begun.
-    assert [f.own["siren_whole"] for f in the(sim).foes] == [3, the(sim).foes[1].hits_left]
+def test_siren_song_reaches_only_a_foe_that_has_lost_no_hp(force: Any) -> None:
+    sim = facing("siren_song", foes=(BRUTE, HOUND))
+    the(sim).foes[0].hp -= 1
+    force(HIT)
+    use(sim, "siren_song")
+    assert [bool(f.conditions.get("enchanted")) for f in the(sim).foes] == [False, True]
 
 
 # Frozen Blood -----------------------------------------------------------------------------------------------

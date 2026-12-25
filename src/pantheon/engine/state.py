@@ -372,7 +372,9 @@ class Foe(BaseModel):
     name: str
     tier: int
     threat: str
-    hits_left: int
+    hp: int
+    max_hp: int
+    hit_hp: int  # The HP one hit was before foes had HP, by its tier (MF9.S3): what `hits_left` counts in.
     intent: str
     intent_queue: list[str] = Field(default_factory=list)  # Foreseen intents, drawn ahead (Omens, D-059).
     conditions: dict[str, int] = Field(default_factory=dict)  # Condition id to foe actions left (magic S1).
@@ -389,6 +391,21 @@ class Foe(BaseModel):
     was: str | None = None  # Its threat before the character's plan weakened it (D-232).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
     left_by: dict[str, str] = Field(default_factory=dict)  # Condition or `OWN` + key to its skill (MF7).
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_before_hp(cls, row: Any) -> Any:
+        """A foe of an old save counted in hits: 1 HP each, until `foes_grown` gives it its real HP."""
+        if isinstance(row, dict) and "hits_left" in row and "hp" not in row:
+            left = row["hits_left"]
+            row = {k: v for k, v in row.items() if k != "hits_left"}
+            return {**row, "hp": left, "max_hp": left, "hit_hp": 1}
+        return row
+
+    @property
+    def hits_left(self) -> int:
+        """Its HP in hits, for rules that ask how weak it is; whether it stands is `hp`."""
+        return math.ceil(self.hp / self.hit_hp)
 
     @property
     def worth(self) -> str:
@@ -719,7 +736,7 @@ class Fight(BaseModel):
 
     @property
     def standing(self) -> list[Foe]:
-        return [f for f in self.foes if f.hits_left > 0]
+        return [f for f in self.foes if f.hp > 0]
 
     @property
     def reachable(self) -> list[Foe]:
@@ -1680,20 +1697,26 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.form = True
         case "foe_hit":
             assert state.fight is not None
-            next(f for f in state.fight.foes if f.id == payload["foe"]).hits_left -= payload["hits"]
+            foe = next(f for f in state.fight.foes if f.id == payload["foe"])
+            foe.hp -= payload.get("damage", payload["hits"])  # Before foes had HP, a hit was all there was.
             if payload.get("source") == "tie" and state.fight.tie is not None:
                 state.fight.tie.passed = state.fight.exchange
         case "foe_settled":
             assert state.fight is not None
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])
-            foe.hits_left -= payload["hits"]
-            foe.settled = foe.hits_left <= 0
+            foe.hp -= payload.get("damage", payload["hits"])
+            foe.settled = foe.hp <= 0
             if payload.get("again"):
                 foe.xp_paid = True  # A person settled with in an earlier fight pays nothing more.
+        case "foes_grown":  # The first event of a turn, in a fight begun before foes had HP (MF9.S3).
+            assert state.fight is not None
+            for foe in state.fight.foes:
+                row = payload["foes"][foe.id]
+                foe.hp, foe.max_hp, foe.hit_hp = row["hp"], row["max_hp"], row["hit_hp"]
         case "foes_swept":  # Alive and out of it: no XP, no loot, and nothing learned (D-208).
             assert state.fight is not None
             for foe in [f for f in state.fight.foes if f.id in payload["foes"]]:
-                foe.hits_left, foe.settled, foe.swept = 0, True, True
+                foe.hp, foe.settled, foe.swept = 0, True, True
                 foe.xp_paid = foe.learned = True
         case "foes_turned":
             assert state.fight is not None

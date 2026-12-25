@@ -33,7 +33,6 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 
 BLEEDING, PRONE, BLINDED, ENCHANTED, FORGETFUL = "bleeding", "prone", "blinded", "enchanted", "forgetful"
 HEAVY, STRIKE = "heavy", "strike"
-WHOLE = "siren_whole"  # On a foe: the hits it began the fight with.
 FORGOT = "dream_pollen"  # On a foe: the exchange in which it forgot.
 RINGS, RUNG = "ringing_steel", "ringing_left"  # The exchange in which a hit does more, and how often it may.
 STALKS = "night_hunter"  # On the fight: hidden by Night Hunter.
@@ -283,7 +282,7 @@ class ThunderUnderground(Joined):
 class GrowFromTheDead(Joined):
     def _fresh(self, state: GameState) -> list[Foe]:
         foes = fight_of(state).foes
-        return [f for f in foes if f.hits_left <= 0 and not f.settled and not f.own.get(FLOWERED)]
+        return [f for f in foes if f.hp <= 0 and not f.settled and not f.own.get(FLOWERED)]
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
         return (
@@ -414,22 +413,16 @@ class PackFromEverywhere(Lasting):
 
 
 class SirenSong(Joined):
-    def started(self, sim: Simulation, row: OwnThing) -> None:
-        for foe in fight_of(sim.state).foes:
-            note(sim, WHOLE, foe.hits_left, foe)
-
-    def _unhurt(self, state: GameState, data: GameData) -> list[Foe]:
-        """In a fight begun without the skill, a foe's usual hits stand in for what it began with."""
-        usual = data.combat.threats
-        return [f for f in fight_of(state).reachable if f.hits_left >= f.own.get(WHOLE, usual[f.threat].hits)]
+    def _unhurt(self, state: GameState) -> list[Foe]:
+        return [f for f in fight_of(state).reachable if f.hp == f.max_hp]
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
-        return None if self._unhurt(state, data) else "every foe has been hurt, and none would listen"
+        return None if self._unhurt(state) else "every foe has been hurt, and none would listen"
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         turns = row.params["exchanges"]
         tag = f"{row.name}: {ENCHANTED} ({turns})"
-        return [put(sim, f, ENCHANTED, turns, tag) for f in self._unhurt(sim.state, sim.rules.data)]
+        return [put(sim, f, ENCHANTED, turns, tag) for f in self._unhurt(sim.state)]
 
 
 class FrozenBlood(Joined):

@@ -116,7 +116,7 @@ class BreatheFire(Joined):
         for foe in [f for f in foes if f is not blow.foe]:
             lose(sim, foe, 1, row.name)
         tag = f"{row.name}: {BURNING} ({turns})"
-        return [put(sim, f, BURNING, turns, tag) for f in foes if f.hits_left]
+        return [put(sim, f, BURNING, turns, tag) for f in foes if f.hp]
 
 
 class BodyOfFire(_Lasting):
@@ -132,7 +132,7 @@ class BodyOfFire(_Lasting):
 
     def _burn(self, sim: Simulation, row: OwnThing, foe: Foe) -> list[str]:
         turns = row.params["burns"]
-        if not foe.hits_left or foe.conditions.get(BURNING, 0) >= turns:
+        if not foe.hp or foe.conditions.get(BURNING, 0) >= turns:
             return []
         return [put(sim, foe, BURNING, turns, f"{row.name}: {BURNING} ({turns})")]
 
@@ -332,7 +332,7 @@ class ArmTheRoom(Joined):
     def _raise(self, sim: Simulation) -> list[str]:
         """The weapon of each foe that has none in hand gets up, once."""
         fight = fight_of(sim.state)
-        bare = [f for f in fight.foes if (not f.hits_left or f.own.get(LOST)) and not f.own.get(WEAPON)]
+        bare = [f for f in fight.foes if (not f.hp or f.own.get(LOST)) and not f.own.get(WEAPON)]
         for foe in bare:
             note(sim, WEAPON, UP, foe, f"{foe.name}'s weapon gets up and fights for the character")
         return [f"{f.name}'s weapon gets up and fights for the character." for f in bare]
@@ -430,7 +430,7 @@ class WakeTheTrees(_Lasting):
         foe = next((f for f in fight.reachable if f.id == at), None)
         if what == HIT and (foe := foe or next(iter(fight.reachable), None)) is not None:
             lose(sim, foe, row.params["hits"], "the trees")
-            return [f"The trees strike {foe.name}: {_hits_left(foe)}."]
+            return [f"The trees strike {foe.name}: {_hp_left(foe)}."]
         if what == HOLD and foe is not None:
             note(sim, HELD_BACK, fight.exchange, foe)
             return [f"The trees hold {foe.name}: it can't attack this turn."]
@@ -456,8 +456,8 @@ class WakeTheTrees(_Lasting):
         ]
 
 
-def _hits_left(foe: Foe) -> str:
-    return f"{foe.hits_left} hit{'' if foe.hits_left == 1 else 's'} left" if foe.hits_left else "it is down"
+def _hp_left(foe: Foe) -> str:
+    return f"{foe.hp} HP left" if foe.hp else "it is down"
 
 
 class CageOfThorns(Joined):
@@ -495,7 +495,7 @@ class Trample(Joined):
             shut = guarding(sim.rules.data, foe)
             if not shut:
                 lose(sim, foe, row.params["hits"], row.name)
-            if foe.hits_left:
+            if foe.hp:
                 name = SUNDERED if shut else PRONE
                 words.append(put(sim, foe, name, turns, f"{row.name}: {name} ({turns})"))
         return words

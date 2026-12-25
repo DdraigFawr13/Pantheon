@@ -80,7 +80,7 @@ def _find_prey(sim: Simulation) -> None:
     """Note which of the fallen can be eaten: all but those the companion brought down, or who were talked
     down. The blow that felled one is among this command's events."""
     for foe in fight_of(sim.state).foes:
-        if foe.hits_left or foe.settled or PREY in foe.own:
+        if foe.hp or foe.settled or PREY in foe.own:
             continue
         blows = [p for t, p in sim.events if t == "foe_hit" and p["foe"] == foe.id]
         note(sim, PREY, int(not blows or blows[-1].get("source") != COMPANION), foe)

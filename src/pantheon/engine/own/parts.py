@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from pantheon.engine import own_paths, talents
+from pantheon.engine import foe_hp, own_paths, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Facts, Spend, starting_counts
@@ -37,7 +37,7 @@ class Blow:
 
     @property
     def felled(self) -> bool:
-        return self.foe.hits_left <= 0
+        return self.foe.hp <= 0
 
     def feeds(self, row: OwnThing) -> bool:
         """Whether it is a clean hit of the path's own affinity, one that did something. A joined skill is of
@@ -464,11 +464,15 @@ def move_stock(sim: Simulation, row: OwnThing, to: int, said: str = "") -> None:
     sim.emit("count_changed", {"count": row.stock, "to": to, "tag": tag})
 
 
-def lose(sim: Simulation, foe: Foe, hits: int, tag: str) -> None:
-    """A foe loses hits to a path: no attack, so it leaves no mark and builds nothing."""
-    hits = min(hits, foe.hits_left)
-    if hits:
-        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": SOURCE, "tag": tag})
+def lose(sim: Simulation, foe: Foe, hits: int, tag: str, size: int | None = None) -> None:
+    """A foe loses hits to a path: no attack, so it leaves no mark and builds nothing. They are the
+    character's, or of a `size`: another foe's own (`Foe.hit_hp`)."""
+    foe_hp.land(sim, foe, hits, size, source=SOURCE, tag=tag)
+
+
+def lose_hp(sim: Simulation, foe: Foe, amount: int, tag: str) -> None:
+    """A foe loses this much HP to a path, or all it has: a share, not a hit."""
+    foe_hp.cut(sim, foe, amount, source=SOURCE, tag=tag)
 
 
 def heal(sim: Simulation, percent: int, name: str, skill: bool = False) -> int:

@@ -20,6 +20,7 @@ from pantheon.engine.own.parts import (
     fight_of,
     heal,
     lose,
+    lose_hp,
     mark,
     marked,
     move_stock,
@@ -154,7 +155,8 @@ class FinalMercy(Joined):
 
     def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
         ok = foe.hits_left <= row.params["left"]
-        return None if ok else f"{row.name} works only on a foe with 1 hit left"
+        most = foe.hit_hp * row.params["left"]
+        return None if ok else f"{row.name} works only on a foe at {most} HP or less"
 
     def sure(
         self,
@@ -170,7 +172,7 @@ class FinalMercy(Joined):
         return move == "attack" and skill is not None and skill.lower() == row.id and not elite
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        lose(sim, blow.foe, blow.foe.hits_left, row.name)
+        lose_hp(sim, blow.foe, blow.foe.hp, row.name)
         healed = heal(sim, row.params["heals"], row.name, skill=True)
         return [f"The character heals {healed} HP."] if healed else []
 
@@ -315,7 +317,7 @@ class BoilTheBlood(Joined):
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in turn.hitters:
-            if foe.hits_left and _left(sim.state, foe.own.get(self.WILD)):
+            if foe.hp and _left(sim.state, foe.own.get(self.WILD)):
                 lose(sim, foe, row.params["hits"], row.name)
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:

@@ -14,6 +14,8 @@ from pantheon.ui.cli.app import ledger_lines
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 assert DATA.talents is not None
 TALENTS = {t.id: t for t in DATA.talents.talents}

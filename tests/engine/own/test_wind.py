@@ -2,6 +2,8 @@
 
 from typing import Any
 
+import pytest
+
 from pantheon.engine import own
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition
@@ -12,6 +14,8 @@ from tests.engine.test_magic import DATA, HOUND, damage, force, move, of
 from tests.engine.test_own import attack, facing, struck
 from tests.engine.test_play_types_outside import no
 from tests.test_effects import armed
+
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 

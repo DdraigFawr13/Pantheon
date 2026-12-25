@@ -51,7 +51,7 @@ def _set_vine(sim: Simulation, foe: Foe, strength: int, tag: str) -> None:
 def _follow(sim: Simulation) -> None:
     """When its foe has fallen, the vine goes to the first one standing, as strong as it was."""
     old, standing = _vined(sim.state), fight_of(sim.state).standing
-    if old is not None and not old.hits_left and standing:
+    if old is not None and not old.hp and standing:
         _set_vine(sim, standing[0], old.own[VINE], f"The vine moves on to {standing[0].name}")
 
 

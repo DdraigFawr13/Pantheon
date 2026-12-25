@@ -19,6 +19,8 @@ from pantheon.world.jobs import steps_for
 from tests.conftest import WORLD
 from tests.engine.test_story_tools import DATA, next_turn, sworn
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 assert DATA.jobs is not None
 JOBS = DATA.jobs
 
@@ -89,7 +91,7 @@ def bring_down(play: Play, job: Job, count: int, kind: str | None = None) -> Non
     play.do("start_fight", foes=[foe] * count, reason="found them")
     assert play.state.fight is not None
     for f in play.state.fight.foes:
-        play.sim.emit("foe_hit", {"foe": f.id, "hits": f.hits_left})
+        play.sim.emit("foe_hit", {"foe": f.id, "hits": f.hits_left, "damage": f.hp})
     play.do("end_fight", reason="it is over")
     play.commit()
 
@@ -269,7 +271,7 @@ def test_eng02_a_weaker_foe_with_the_quarrys_name_does_not_count(play: Play) -> 
     assert quarry is not None
     foe = {"name": "a small one", "creature": quarry.name, "tier": 0, "threat": "minion"}
     play.do("start_fight", foes=[foe], reason="a runt")
-    play.sim.emit("foe_hit", {"foe": "f1", "hits": 1})
+    play.sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
     play.do("end_fight", reason="over")
     play.commit()
     assert play.state.jobs[-1].fallen == 0

@@ -483,7 +483,7 @@ class StormRune(Rune):
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in turn.hitters if _on(sim.state, row) else ():
-            if foe.hits_left and self._left(sim.state, row):
+            if foe.hp and self._left(sim.state, row):
                 self._worked(sim, row)
                 note(sim, self.SHOCKED, fight_of(sim.state).exchange, foe)
 

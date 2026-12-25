@@ -83,7 +83,7 @@ class WeakSpot(Path):
         else:
             fight = fight_of(sim.state)
             lit = [f for f in fight.reachable if f.own.get(LIT) == fight.exchange and not f.own.get(SPOT)]
-            first = blow.feeds(row) and not used and blow.foe.hits_left and blow.foe not in lit
+            first = blow.feeds(row) and not used and blow.foe.hp and blow.foe not in lit
             seen = [blow.foe, *lit] if first else lit
         for foe in seen:
             note(sim, SPOT, 1, foe, tag=f"{foe.name}'s weak spot shows")
@@ -115,7 +115,7 @@ class WeakSpot(Path):
         return {"weak spot": 1} if foe.own.get(SPOT) else {}
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
-        if foe is None or not foe.hits_left or foe.own.get(SPOT):
+        if foe is None or not foe.hp or foe.own.get(SPOT):
             return []
         note(sim, SPOT, 1, foe, tag=f"{foe.name}'s weak spot shows")
         return [f"{foe.name}'s weak spot shows."]
@@ -181,7 +181,7 @@ class Colours(Path):
             return [f"{name} heals {healed} HP."] if healed else []
         condition, turns = LEAVES[colour]
         said = f"{name}: {condition} ({turns})"
-        return [put(sim, f, condition, turns, said) for f in foes if f.hits_left]
+        return [put(sim, f, condition, turns, said) for f in foes if f.hp]
 
     def after_cast(
         self,

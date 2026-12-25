@@ -88,7 +88,7 @@ class Cold(Path):
         return words
 
     def _chill(self, sim: Simulation, row: OwnThing, foe: Foe, cold: int) -> str:
-        if foe.hits_left <= 0 or _frozen(foe):
+        if foe.hp <= 0 or _frozen(foe):
             return ""
         most = row.params["most"]
         note(sim, COLD, min(most, foe.own.get(COLD, 0) + cold), foe)

@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from pantheon.engine.timeline import Simulation
 from pantheon.narrator.loop import ON_TOP_PROMPT, referee_prompt, take_turn, turn_tools
 from tests.conftest import WORLD as LOOP_WORLD
@@ -12,6 +14,8 @@ from tests.engine.test_magic import fight
 from tests.engine.test_own import CANON, facing
 from tests.narrator.test_loop import NONE, PROSE, SUGGEST, LLMReply, MockClient, call, tools
 from tests.test_session import _affinity_fight, main
+
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
 BERRY = {
     "skill": "healing_berries",

@@ -51,13 +51,13 @@ def test_whom_a_foe_attacks_is_named_before_and_after_the_roll(force: Any) -> No
     the(sim).foes[1].name = "Wolf"
     the(sim).foes[0].conditions["bleeding"] = 5
     before = choice(sim, "attack", "pull_the_strings")
-    assert "It attacks itself: Brute loses 2 hits" in before
-    assert "It attacks Wolf:" in before and "Wolf loses 2 hits" in before and "It falls:" in before
+    assert "It attacks itself: Brute loses 64 HP" in before
+    assert "It attacks Wolf:" in before and "Wolf loses 64 HP" in before and "It falls:" in before
     force(HIT)
     attack(sim, "pull_the_strings")
     after = choice(sim, "attack", "pull_the_strings", choice="attack f2")
-    assert "You have rolled already: Success." in after and "Wolf loses 2 hits" in after
-    assert "Brute loses no hits" in after
+    assert "You have rolled already: Success." in after and "Wolf loses 64 HP" in after
+    assert "Brute loses no HP" in after
 
 
 def test_an_elite_that_is_controlled_is_told_whom_to_attack(force: Any) -> None:
@@ -70,7 +70,7 @@ def test_an_elite_that_is_controlled_is_told_whom_to_attack(force: Any) -> None:
 def test_a_foe_on_your_side_is_told_and_does_not_attack(force: Any) -> None:
     sim = tough("take_control", foes=THREE)
     the(sim).foes[0].name = "Osk"
-    assert "Osk loses no hits, is on your side" in choice(sim, "attack", "take_control")
+    assert "Osk loses no HP, is on your side" in choice(sim, "attack", "take_control")
     force(HIT)
     attack(sim, "take_control")
     said = choice(armed(sim), "guard")
@@ -79,7 +79,7 @@ def test_a_foe_on_your_side_is_told_and_does_not_attack(force: Any) -> None:
 
 def test_a_foe_that_fights_its_fear_is_told(force: Any) -> None:
     sim = tough("its_worst_fear", foes=PAIR)
-    assert "loses no hits, fights its worst fear and can't attack you this turn" in choice(
+    assert "loses no HP, fights its worst fear and can't attack you this turn" in choice(
         sim, "attack", "its_worst_fear"
     )
 

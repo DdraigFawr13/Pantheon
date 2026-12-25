@@ -92,7 +92,7 @@ def learn_fallen(sim: Simulation) -> None:
     """A point for each creature brought down or settled, in the exchange it happened. A foe counts once."""
     fight = sim.state.fight
     for foe in fight.foes if fight is not None else []:
-        if foe.hits_left <= 0 and foe.creature and not foe.learned:
+        if foe.hp <= 0 and foe.creature and not foe.learned:
             known = sim.state.creatures[foe.creature]
             _learn(sim, foe.creature, known.name, "settled" if foe.settled else "fallen", 1, foe=foe.id)
 

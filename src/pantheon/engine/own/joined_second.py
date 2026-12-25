@@ -126,7 +126,7 @@ class EndlessHallway(Joined):
         return f"{far.name} is far off already" if far is not None else None
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if not blow.foe.hits_left:
+        if not blow.foe.hp:
             return []
         words = put_far(sim, blow.foe, row.params["turns"])
         if blow.foe.far:
@@ -167,7 +167,7 @@ class WakingNightmare(Joined):
         if dream is None:
             return []
         turns = int(dream.params["exchanges"])
-        foes = fight.reachable if fight.own.get(HIDDEN) else [f for f in [blow.foe] if f.hits_left]
+        foes = fight.reachable if fight.own.get(HIDDEN) else [f for f in [blow.foe] if f.hp]
         return [put(sim, f, "frightened", turns, f"{row.name}: frightened ({turns})") for f in foes]
 
 

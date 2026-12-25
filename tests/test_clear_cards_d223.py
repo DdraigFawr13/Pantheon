@@ -19,6 +19,8 @@ from tests.test_skill_cards import facing, results
 from tests.test_skill_cards import foe as plain_foe
 from tests.test_skills_rework_s3 import CANON
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NONE = "No foe attacks you this turn."
@@ -65,11 +67,12 @@ def test_f71_every_choice_keeps_its_clear_card_in_the_dance(check: dict[str, Any
 def test_f71_the_dance_does_what_the_attack_card_says(force: Any) -> None:
     sim = dancing("heavy", "guard")
     said = results(option(sim, move="attack", target="f2"))["Success"]
-    assert said.startswith(f"{foe(sim, 2).name} loses 1 hit.")
-    left = foe(sim, 2).hits_left
+    before = foe(sim, 2).hp
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", target="f2")
-    assert left - foe(sim, 2).hits_left == 1 and lost(done) > 0
+    left = foe(sim, 2).hp
+    assert said.startswith(f"{foe(sim, 2).name} loses {before - left} HP ({left} left).")
+    assert before > left and lost(done) > 0
 
 
 def test_f71_a_forbidden_move_says_what_it_costs(force: Any) -> None:

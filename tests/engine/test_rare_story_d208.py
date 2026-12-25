@@ -25,6 +25,8 @@ from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, ma
 from tests.engine.test_settle import MARA, WOLF, calm, fight
 from tests.engine.test_trust import deed, meet, next_day, who
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 
 def use(sim: Simulation, skill: str, **args: str) -> str:
     return str(rare_story.HANDLERS[skill].use(sim, RareUse(skill=skill, **args))["summary"])
@@ -53,7 +55,10 @@ def won(foe: dict[str, Any] = WOLF, sim: Simulation | None = None) -> Simulation
     sim = fight(foe, sim=sim)
     assert sim.state.fight is not None
     up = sim.state.fight.foes[0]
-    sim.emit("foe_hit", {"foe": up.id, "name": up.name, "hits": up.hits_left, "source": "x", "tag": "x"})
+    sim.emit(
+        "foe_hit",
+        {"foe": up.id, "name": up.name, "hits": up.hits_left, "damage": up.hp, "source": "x", "tag": "x"},
+    )
     resolve_exchange(sim, "rare", None, None, done={"summary": ""})
     assert sim.state.fight is None
     return turn(sim)
@@ -497,7 +502,17 @@ def test_d208_only_a_foe_beaten_today_goes_in_the_bottle() -> None:
     swept = fight(WOLF, {**WOLF, "name": "Grey Muzzle"}, sim=make())
     swept.emit("foes_swept", {"foes": ["f1"], "tag": "x"})
     down = now(swept).foes[1]
-    swept.emit("foe_hit", {"foe": "f2", "name": down.name, "hits": down.hits_left, "source": "x", "tag": "x"})
+    swept.emit(
+        "foe_hit",
+        {
+            "foe": "f2",
+            "name": down.name,
+            "hits": down.hits_left,
+            "damage": down.hp,
+            "source": "x",
+            "tag": "x",
+        },
+    )
     resolve_exchange(swept, "rare", None, None, done={"summary": ""})
     assert [b.name for b in swept.state.wonders.beaten] == ["Grey Muzzle"]  # Carried off is not beaten.
     fled = fight(WOLF)

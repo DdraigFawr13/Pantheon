@@ -36,7 +36,7 @@ def test_eng09_mf10_a_weakened_foe_fights_as_it_is_and_pays_as_it_was(force: Any
     )
     beat(sim, DOUSED)
     [started] = of(sim.events, "fight_started")
-    assert started["foes"][0]["hits_left"] == DATA.combat.threats["standard"].hits
+    assert started["foes"][0]["hp"] == DATA.combat.threats["standard"].hits * DATA.combat.hit_hp_at(1)
     assert [p["amount"] for p in of(sim.events, "xp_gained")] == [whole]
     lines = "\n".join(ledger_lines(sim.events, DATA))
     assert f"+{whole} XP (brought down Ember Boar, an elite before your plan)" in lines

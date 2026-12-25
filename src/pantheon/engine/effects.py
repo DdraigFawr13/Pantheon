@@ -28,6 +28,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
+from pantheon.engine import foe_hp
 from pantheon.engine.magic import apply_condition, has_effect, size_rarity, wake
 from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
@@ -706,15 +707,15 @@ def spending(
     skill: Skill | None,
     acts: list[Active],
     base: int,
-    hits_left: int,
+    needs: int,
     most: dict[str, int] | None = None,
 ) -> list[Spend]:
-    """What a clean hit that already does `base` hits spends: a `release` one of its count for each hit the
-    foe still has left, then a stance 1 of its own, unless the `release` spends that count. Nothing (a spend
-    of 0) when the hit itself does nothing or the foe needs no more. `most` caps what a `release` takes of a
-    count (MP3, `own.room`)."""
+    """What a clean hit that already does `base` hits spends: a `release` one of its count for each more hit
+    it takes to bring the foe down (`needs` in all), then a stance 1 of its own, unless the `release` spends
+    that count. Nothing (a spend of 0) when the hit itself does nothing or the foe needs no more. `most` caps
+    what a `release` takes of a count (MP3, `own.room`)."""
     found: list[Spend] = []
-    need = max(0, hits_left - base) if base else 0
+    need = max(0, needs - base) if base else 0
     release = next((a for a in acts if a.kind == "release"), None)
     if release is not None and skill is not None:
         count = str(release.params["count"])
@@ -802,7 +803,7 @@ def _set_shell(sim: Simulation, shell: Shell | None, said: str) -> str:
 
 def _down(fight: Fight) -> int:
     """Foes that have fallen so far; one that was talked down has not."""
-    return sum(not f.hits_left and not f.settled for f in fight.foes)
+    return sum(not f.hp and not f.settled for f in fight.foes)
 
 
 def _raise_shell(sim: Simulation, a: Active, gain: int) -> list[str]:
@@ -891,10 +892,10 @@ def tend_shell(sim: Simulation) -> None:
         _set_shell(sim, up, said)
 
 
-def shedding(fight: Fight, acts: list[Active], base: int, hits_left: int) -> Active | None:
+def shedding(fight: Fight, acts: list[Active], base: int, needs: int) -> Active | None:
     """The `shed` that throws the shell off for its hits on a clean hit that already does `base`; None keeps
     the shell: none is up, the hit itself does nothing, or the foe needs no more."""
-    if fight.shell is None or not 0 < base < hits_left:
+    if fight.shell is None or not 0 < base < needs:
         return None
     return next((a for a in acts if a.kind == "shed"), None)
 
@@ -920,7 +921,7 @@ def answering(data: GameData, a: Active | SelfEffect, foes: list[Foe]) -> Foe | 
 
 def answer(sim: Simulation, hitters: list[Foe]) -> list[tuple[Foe, str, int]]:
     """Before the blows: each `answer` up meets one of the foes whose blow would land. That foe loses the
-    hits, and the caller drops its blow. Returns each foe met, the answer's name and the hits."""
+    hits, and the caller drops its blow. Returns each foe met, the answer's name and the HP lost."""
     fight = sim.state.fight
     assert fight is not None
     met: list[tuple[Foe, str, int]] = []
@@ -928,12 +929,8 @@ def answer(sim: Simulation, hitters: list[Foe]) -> list[tuple[Foe, str, int]]:
         foe = answering(sim.rules.data, e, [f for f in hitters if f not in [m[0] for m in met]])
         if foe is None:
             continue
-        hits = min(int(e.params["hits"]), foe.hits_left)
-        met.append((foe, e.name, hits))
-        if hits:
-            sim.emit(
-                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": "answer", "tag": e.name}
-            )
+        landed = foe_hp.land(sim, foe, int(e.params["hits"]), source="answer", tag=e.name)
+        met.append((foe, e.name, landed.damage))
     return met
 
 
@@ -1090,10 +1087,9 @@ def _land_later(sim: Simulation, e: SelfEffect) -> int:
         kind = "heal" if does == "heal" else "damage"
         sim.emit("effect_applied", {"kind": kind, "amount": amount, "source": LATER, "reason": e.name})
     for foe in foes:
-        hits = min(int(e.params["amount"]), foe.hits_left)
-        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": hits, "source": LATER, "tag": e.name})
+        foe_hp.land(sim, foe, int(e.params["amount"]), source=LATER, tag=e.name)
         wake(sim, foe)
-        dropped += 0 if foe.hits_left else 1
+        dropped += 0 if foe.hp else 1
     return dropped
 
 
@@ -1366,22 +1362,22 @@ def body_strikes(sim: Simulation) -> int:
 def _body_hits(sim: Simulation, foes: list[Foe], hits: int, by: str) -> int:
     dropped = 0
     for foe in foes:
-        took = min(hits, foe.hits_left)
-        sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": took, "source": BODY, "tag": by})
+        foe_hp.land(sim, foe, hits, source=BODY, tag=by)
         wake(sim, foe)
-        dropped += 0 if foe.hits_left else 1
+        dropped += 0 if foe.hp else 1
     return dropped
 
 
-def giving_up(fight: Fight, foe: Foe, acts: list[Active], base: int) -> Active | None:
-    """The `spend_body` that gives up the body on a clean hit that already does `base`; None keeps it: it is
-    not up, the hit itself does nothing, or there is nothing more to gain."""
+def giving_up(fight: Fight, foe: Foe, acts: list[Active], base: int, needs: int) -> Active | None:
+    """The `spend_body` that gives up the body on a clean hit that already does `base` of the `needs` that
+    would bring the foe down; None keeps it: it is not up, the hit itself does nothing, or there is nothing
+    more to gain."""
     a = next((a for a in acts if a.kind == "spend_body"), None)
     if a is None or not base or _mine(fight, str(a.params["of"])) is None:
         return None
     if a.params.get("others"):
         return a if any(f.id != foe.id for f in fight.reachable) else None
-    return a if base < foe.hits_left else None
+    return a if base < needs else None
 
 
 def give_up(sim: Simulation, a: Active) -> str:
@@ -1722,12 +1718,12 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
     """After a clean hit's own landing: a `tie` goes on, then each `condition` whose `when` held before the
     hit, on `all` foes if it says so, then each `spread` of what the target now has to the next foes in fight
     order. Returns the summary words."""
-    words = _tie(sim, foe, acts) if foe.hits_left and not _through_hits(acts) else []
+    words = _tie(sim, foe, acts) if foe.hp and not _through_hits(acts) else []
     for a in acts:  # A detonation uses its condition up (its extra hits landed with the hit).
         if a.kind == "detonate" and _detonation(a, seen) and foe.conditions.get(str(a.params["condition"])):
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": a.params["condition"]})
     for a in acts:
-        if a.kind == "condition" and foe.hits_left and holds(a.params, seen):
+        if a.kind == "condition" and foe.hp and holds(a.params, seen):
             words.append(_put(sim, foe, a, str(a.params["condition"]), int(a.params["exchanges"])))
         if a.kind == "condition" and a.params.get("all") and holds(a.params, seen) and sim.state.fight:
             for other in [f for f in sim.state.fight.reachable if f.id != foe.id]:
@@ -1738,8 +1734,8 @@ def on_hit(sim: Simulation, foe: Foe, skill: Skill, acts: list[Active], seen: Fa
             continue
         others = [f for f in sim.state.fight.reachable if f.id != foe.id][: int(a.params["foes"])]
         words += [_put(sim, f, a, str(a.params["condition"]), left) for f in others]
-    words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether" and foe.hits_left]
-    words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal" and foe.hits_left]
+    words += [_tether(sim, foe, skill, a) for a in acts if a.kind == "tether" and foe.hp]
+    words += [_steal(sim, foe, skill, a) for a in acts if a.kind == "steal" and foe.hp]
     return words
 
 
@@ -1756,10 +1752,7 @@ def execute(sim: Simulation, foe: Foe, acts: list[Active]) -> tuple[int, list[st
     (foes it brought down, the summary words)."""
     for a in acts:
         if a.kind == "execute" and 0 < foe.hits_left <= int(a.params["at_most"]):
-            sim.emit(
-                "foe_hit",
-                {"foe": foe.id, "name": foe.name, "hits": foe.hits_left, "source": "execute", "tag": a.tag},
-            )
+            foe_hp.fell(sim, foe, source="execute", tag=a.tag)
             return 1, [f"{a.effect.name} finishes {foe.name}."]
     return 0, []
 
@@ -1968,20 +1961,10 @@ def retaliate(sim: Simulation, hitters: list[Foe]) -> int:
     dropped = 0
     for e in [e for e in fight.self_effects if e.kind == "retaliate" and e.left > 0]:
         for foe in hitters:
-            hits = min(int(e.params["hits"]), foe.hits_left)
-            if hits:
-                sim.emit(
-                    "foe_hit",
-                    {
-                        "foe": foe.id,
-                        "name": foe.name,
-                        "hits": hits,
-                        "source": "retaliate",
-                        "tag": tag_of(sim.rules.data, e),
-                    },
-                )
-                dropped += 0 if foe.hits_left else 1
-            if e.params.get("condition") and foe.hits_left:
+            tag = tag_of(sim.rules.data, e)
+            if foe_hp.land(sim, foe, int(e.params["hits"]), source="retaliate", tag=tag).hits:
+                dropped += 0 if foe.hp else 1
+            if e.params.get("condition") and foe.hp:
                 apply_condition(sim, foe, str(e.params["condition"]), int(e.params["turns"]))
     return dropped
 
@@ -1993,18 +1976,13 @@ def triggered(sim: Simulation, hitters: list[Foe]) -> int:
     assert fight is not None
     dropped = 0
     for e in [e for e in fight.self_effects if e.kind == "trigger" and e.left > 0]:
-        foe = next((f for f in hitters if f.hits_left), None)
+        foe = next((f for f in hitters if f.hp), None)
         if e.params.get("on") != "struck" or foe is None:
             continue
         said = tag_of(sim.rules.data, e)
-        hits = min(int(e.params.get("hits", 0)), foe.hits_left)
-        if hits:
-            sim.emit(
-                "foe_hit",
-                {"foe": foe.id, "name": foe.name, "hits": hits, "source": "trigger", "tag": said},
-            )
-            dropped += 0 if foe.hits_left else 1
-        if e.params.get("condition") and foe.hits_left:
+        if foe_hp.land(sim, foe, int(e.params.get("hits", 0)), source="trigger", tag=said).hits:
+            dropped += 0 if foe.hp else 1
+        if e.params.get("condition") and foe.hp:
             with sim.done_by(_left_by(sim, e.effect)):
                 apply_condition(sim, foe, str(e.params["condition"]), int(e.params["exchanges"]), tag=said)
         ended(sim, e)
@@ -2050,17 +2028,8 @@ def summoned(sim: Simulation) -> int:
         foe = helped_at(fight)
         if foe is None:
             break
-        sim.emit(
-            "foe_hit",
-            {
-                "foe": foe.id,
-                "name": foe.name,
-                "hits": min(int(e.params["hits"]), foe.hits_left),
-                "source": "summon",
-                "tag": tag_of(sim.rules.data, e),
-            },
-        )
-        dropped += 0 if foe.hits_left else 1
+        foe_hp.land(sim, foe, int(e.params["hits"]), source="summon", tag=tag_of(sim.rules.data, e))
+        dropped += 0 if foe.hp else 1
     return dropped
 
 
@@ -2091,18 +2060,8 @@ def tethered(sim: Simulation, hurt: int) -> int:
         foe = next((f for f in fight.reachable if f.id == e.params.get("foe")), None)
         if foe is None:
             continue
-        hits = min(int(e.params["hits"]), foe.hits_left)
-        sim.emit(
-            "foe_hit",
-            {
-                "foe": foe.id,
-                "name": foe.name,
-                "hits": hits,
-                "source": "tether",
-                "tag": tag_of(sim.rules.data, e),
-            },
-        )
-        dropped += 0 if foe.hits_left else 1
+        foe_hp.land(sim, foe, int(e.params["hits"]), source="tether", tag=tag_of(sim.rules.data, e))
+        dropped += 0 if foe.hp else 1
     return dropped
 
 
@@ -2198,8 +2157,8 @@ def stray(sim: Simulation, foes: list[Foe]) -> list[Foe]:
     """Each foe with a `strays` condition loses its blow 1 time in 2, rolled on the `world` stream; the
     returned foes' blows are lost this exchange, or `strays_into` another foe (D-210)."""
     lost = []
-    for foe in [f for f in foes if f.hits_left]:
-        if not foe.hits_left:  # Felled a moment ago by another's stray blow.
+    for foe in [f for f in foes if f.hp]:
+        if not foe.hp:  # Felled a moment ago by another's stray blow.
             continue
         for name, left in sorted(foe.conditions.items()):
             known = sim.rules.data.condition_of(name)
@@ -2216,7 +2175,8 @@ def stray(sim: Simulation, foes: list[Foe]) -> list[Foe]:
 
 
 def _strikes_another(sim: Simulation, foe: Foe, hits: int, source: str, by: str, alone: bool = False) -> None:
-    """A foe's blow lands on the next foe in line, or on itself if it stands `alone`."""
+    """A foe's blow lands on the next foe in line, or on itself if it stands `alone`, with hits
+    of its own size."""
     fight = sim.state.fight
     assert fight is not None
     near = fight.reachable
@@ -2224,8 +2184,7 @@ def _strikes_another(sim: Simulation, foe: Foe, hits: int, source: str, by: str,
     struck = after[0] if after else foe if alone else None
     if struck is None:
         return
-    lost = min(hits, struck.hits_left)
-    sim.emit("foe_hit", {"foe": struck.id, "name": struck.name, "hits": lost, "source": source, "tag": by})
+    foe_hp.land(sim, struck, hits, foe.hit_hp, source=source, tag=by)
     wake(sim, struck)
 
 
@@ -2251,7 +2210,7 @@ def deflect(sim: Simulation, hitters: list[Foe]) -> list[Foe]:
         return []
     met = hitters[: int(doors.params["blows"])]
     for foe in met:
-        if foe.hits_left:
+        if foe.hp:
             by = f"{foe.name}'s blow, through a door"
             _strikes_another(sim, foe, int(doors.params["hits"]), "deflect", by, alone=True)
     return met

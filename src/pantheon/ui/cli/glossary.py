@@ -11,6 +11,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from pantheon.engine import foe_hp
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.magic import INSIGHT_CAST
 from pantheon.engine.own import CAP
@@ -35,13 +36,13 @@ def _always(*lines: str) -> Says:
 
 
 def _attack(state: GameState, data: GameData) -> list[str]:
-    does = data.combat.attack_hits
     return [
         "You use your move for the turn to hurt one foe.",
-        f"On a Triumph, the foe loses {count(does['triumph'], '[[hits|hit]]', '[[hits|hits]]')}. On a "
-        f"Success or a Success at a cost, it loses {does['success']}. On a Failure, it loses none.",
+        "On a Triumph, the foe loses twice your [[hits|damage]]. On a Success or a Success at a cost, it "
+        "loses your damage once. On a Failure, it loses nothing.",
         "Unless you roll a Failure, the foe you attack can't attack you this turn.",
-        "A foe that is blocking loses 1 hit fewer, except from a [[strike|Strike]] skill.",
+        "A foe that is blocking loses less: your damage counts one time fewer, except with a "
+        "[[strike|Strike]] skill.",
     ]
 
 
@@ -56,8 +57,37 @@ def _block(state: GameState, data: GameData) -> list[str]:
 
 
 def _hits(state: GameState, data: GameData) -> list[str]:
-    most = sorted(t.hits for t in data.combat.threats.values())
-    return [f"A foe's health. Most foes have {most[0]} to {most[-1]}. A foe with 0 hits is out of the fight."]
+    """What a foe's HP is and what one hit takes of it, in the character's own numbers (D-222)."""
+    tier, stat, held = max(1, state.tier), foe_hp.best_stat(state), foe_hp.weapon(state, data)
+    low, mid, top = _foe_hp(data, tier).values()
+    worn, grown = data.item_of(state.equipped.get("weapon", "")), foe_hp.for_level(state, data)
+    each = data.combat.hit_per_level
+    step = f"Level {state.level} ({each} for each level)" if state.level else f"your Renown ({each} a step)"
+    more = [f"plus {held} for your {worn.name}"] if held and worn is not None else []
+    more += [f"plus {grown} for {step}"] if grown else []
+    talk = f", plus {grown} for {step.split(' (')[0]}" if grown else ""
+    return [
+        "A foe's health. At 0 HP it is out of the fight.",
+        f"At Tier {tier}, a minion has {low} HP, a standard foe {mid} and an elite {top}.",
+        f"Your attack does damage equal to {', '.join(['the stat you roll', *more])}. The foe loses that "
+        "much HP.",
+        f"Where a card counts hits, each one is that much damage. With {stat.capitalize()}, your best stat, "
+        f"one hit does {foe_hp.hit(state, data)}.",
+        "On a Triumph, your attack does twice as much. If half is enough to beat the foe, the other half "
+        "goes to the next foe.",
+        f"When you talk a foe down, it loses HP too: the stat you roll{talk}, and twice that on a Triumph.",
+    ]
+
+
+def _and_level(state: GameState, data: GameData) -> str:
+    grown = foe_hp.for_level(state, data)
+    return f", plus {grown} for your {'level' if state.level else 'Renown'}" if grown else ""
+
+
+def _foe_hp(data: GameData, tier: int) -> dict[str, int]:
+    """The HP of each sort of foe of a tier, the weakest first."""
+    rows = sorted(data.combat.threats.items(), key=lambda r: r[1].hits)
+    return {name: row.hits * data.combat.hit_hp_at(tier) for name, row in rows}
 
 
 def _pool(name: str, spells: str) -> Says:
@@ -85,9 +115,11 @@ def _condition(row: Condition) -> Says:
         surer = f"Your moves against it get {chances(row.check_bonus)}."
         lines = {
             "no_blow": ["The foe can't attack or block."],
-            "lose_hit": ["The foe loses 1 [[hits|hit]] at the end of each [[turn|turn]]."],
+            "lose_hit": [
+                f"The foe loses {foe_hp.hit(state, data)} [[hits|HP]] at the end of each [[turn|turn]]."
+            ],
             "half_blow": ["The foe's attacks do half damage."],
-            "no_guard": ["When the foe blocks, that doesn't protect it. Your attacks do their full hits."],
+            "no_guard": ["When the foe blocks, that doesn't protect it. Your attacks do full damage."],
             "slowed": [cut, surer],
             "weakened": [cut, surer],
             "strays": ["Each time the foe attacks, it misses half of the time."],
@@ -99,13 +131,13 @@ def _condition(row: Condition) -> Says:
                 f"When this ends, the foe is [[{row.then}|{row.then}]] for {row.then_exchanges} turns."
             )
         if row.strays_into:
-            lines.append(f"When it misses you, another foe loses {row.strays_into} [[hits|hit]] instead.")
+            lines.append("When it misses you, it hits another foe instead, which loses [[hits|HP]].")
         if row.wakes_to is not None:
             after = data.condition_of(row.wakes_to)
             name = after.name if after is not None else row.wakes_to
-            lines.append(f"The first time it loses a hit, it becomes [[{row.wakes_to}|{name}]] instead.")
+            lines.append(f"The first time it loses HP, it becomes [[{row.wakes_to}|{name}]] instead.")
         elif row.ends_on_hit:
-            lines.append("This ends as soon as the foe loses a hit.")
+            lines.append("This ends as soon as the foe loses HP.")
         return lines
 
     return says
@@ -202,8 +234,8 @@ WORDS: dict[str, tuple[str, Says]] = {
         "Blocking",
         _always(
             "Some foes block instead of attacking. The fight shows which ones do this turn.",
-            "A foe that blocks doesn't attack you this turn, and it loses 1 [[hits|hit]] fewer from most "
-            "attacks. After that, its next move is a [[heavy|heavy attack]].",
+            "A foe that blocks doesn't attack you this turn, and most attacks take one [[hits|hit]] less "
+            "from it. After that, its next move is a [[heavy|heavy attack]].",
         ),
     ),
     "heavy": (
@@ -216,14 +248,16 @@ WORDS: dict[str, tuple[str, Says]] = {
     "minion": (
         "Minion",
         lambda state, data: [
-            f"The weakest sort of foe. It has {count(data.combat.threats['minion'].hits, '[[hits|hit]]')}, "
+            f"The weakest sort of foe. At your Tier, it has {_foe_hp(data, max(1, state.tier))['minion']} "
+            "[[hits|HP]], "
             "and its attacks do less damage than those of other foes."
         ],
     ),
     "elite": (
         "Elite",
         lambda state, data: [
-            f"The strongest sort of foe. It has {data.combat.threats['elite'].hits} [[hits|hits]], its "
+            f"The strongest sort of foe. At your Tier, it has {_foe_hp(data, max(1, state.tier))['elite']} "
+            "[[hits|HP]], its "
             "attacks do more damage, and your moves against it have fewer chances to succeed."
         ],
     ),
@@ -243,7 +277,7 @@ WORDS: dict[str, tuple[str, Says]] = {
         ),
     ),
     "turn": ("Turn", _always("You make one move, then the foes attack. That is one turn.")),
-    "hits": ("Hits", _hits),
+    "hits": ("HP", _hits),
     "attack": ("Attack", _attack),
     "block": ("Block", _block),
     "full_hp": (
@@ -291,8 +325,8 @@ WORDS: dict[str, tuple[str, Says]] = {
     "strike": (
         "Strike",
         _always(
-            "A kind of skill: an [[attack|attack]] from close by. A foe that blocks still loses the full "
-            "hits from it. A skill's kind is shown with it.",
+            "A kind of skill: an [[attack|attack]] from close by. Its full damage also goes through to a "
+            "foe that blocks. A skill's kind is shown with it.",
         ),
     ),
     "block_skill": (
@@ -345,16 +379,17 @@ WORDS: dict[str, tuple[str, Says]] = {
         "Get a foe to give in",
         lambda state, data: [
             "A move in a fight. You talk to a foe, calm it or scare it until it stops fighting.",
-            "On a Triumph, the foe loses 2 [[hits|hits]]. On a Success or a Success at a cost, it loses 1. "
-            "On a Failure, it loses none. At 0 hits it gives in, and nobody is hurt.",
+            "On a Success or a Success at a cost, the foe loses [[hits|HP]] equal to the stat you roll"
+            f"{_and_level(state, data)}. On a Triumph, it loses twice as much. On a Failure, it loses "
+            "nothing. At 0 HP it gives in, and nobody is hurt.",
             "On a Triumph or a Success, that foe can't attack you this turn.",
         ],
     ),
     "good_hit": (
         "Good hit",
         _always(
-            "An attack of yours that rolls a Triumph or a Success and makes the foe lose at least 1 "
-            "[[hits|hit]]. If the foe is [[blocking|blocking]], many attacks do that only on a Triumph.",
+            "An attack of yours that rolls a Triumph or a Success and makes the foe lose [[hits|HP]]. "
+            "If the foe is [[blocking|blocking]], many attacks do that only on a Triumph.",
         ),
     ),
     "study": (

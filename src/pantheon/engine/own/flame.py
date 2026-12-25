@@ -126,7 +126,7 @@ def _add(sim: Simulation, row: OwnThing, foe: Foe, more: int, why: str = "") -> 
 def _jump(sim: Simulation, row: OwnThing) -> list[str]:
     """The embers of each foe that has fallen go to the first one standing. Returns the words."""
     fight, words = fight_of(sim.state), []
-    for foe in [f for f in fight.foes if not f.hits_left and f.own.get(EMBERS)] if fight.standing else []:
+    for foe in [f for f in fight.foes if not f.hp and f.own.get(EMBERS)] if fight.standing else []:
         left = foe.own[EMBERS]
         note(sim, EMBERS, None, foe)
         words.append(_add(sim, row, fight.standing[0], left, f"{foe.name}'s embers jump. "))
@@ -184,7 +184,7 @@ class Embers(Path):
         return {"embers": foe.own[EMBERS]} if foe.own.get(EMBERS) else {}
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
-        return [_add(sim, row, foe, 1)] if foe is not None and foe.hits_left else []
+        return [_add(sim, row, foe, 1)] if foe is not None and foe.hp else []
 
     def holds(self, state: GameState, row: OwnThing) -> bool:
         return on_foes(state, EMBERS)

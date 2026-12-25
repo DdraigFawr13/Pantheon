@@ -20,6 +20,8 @@ from tests.test_road_d223 import commit
 from tests.test_rules_cards import check_text, somebody
 from tests.test_session import SUGGEST, Game, _screen, ready_for_trial
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 RULES = rules(DATA)
 SCENE = "The bell rang over the salt.\n\n<<CHECK>>\n\nWren got to her feet."
 

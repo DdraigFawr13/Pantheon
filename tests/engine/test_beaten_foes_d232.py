@@ -13,6 +13,8 @@ from tests.engine.test_play_types import ward
 from tests.engine.test_play_types_2 import pair
 from tests.test_effects import armed
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 force = magic.force
 RAT = {**HOUND, "name": "Rift Rat", "threat": "minion"}
 AT_COST = Outcome.SUCCESS_AT_COST

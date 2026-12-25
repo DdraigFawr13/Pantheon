@@ -20,6 +20,8 @@ from tests.engine.test_combat import HOUND, RAT, fighting
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 from tests.engine.test_trust import deed, meet, next_day, who
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "companion"
 ELITE = {"name": "Toll Captain", "tier": 1, "threat": "elite", "person": True}
 WOLF = {"name": "the scarred wolf", "tier": 1, "threat": "standard", "creature": "wolf"}
@@ -207,9 +209,16 @@ def solo_fight() -> Simulation:
 
 def test_mf_s6_solo_fight_unchanged() -> None:
     """The event list was recorded at 3c710e2, before companions: with nobody along, nothing may move.
-    Only the HP its four blows cost changed since (D-222)."""
+    Only the HP its four blows cost changed since (D-222), and a foe's hits are HP now, 32 for each."""
     recorded = json.loads((FIXTURES / "solo_fight.json").read_text(encoding="utf-8"))
-    assert json.loads(json.dumps(solo_fight().events)) == recorded
+    played = json.loads(json.dumps(solo_fight().events))
+    for kind, p in played:
+        for foe in p["foes"] if kind == "fight_started" else ():
+            assert (foe.pop("hit_hp"), foe.pop("max_hp")) == (32, foe["hp"])
+            foe["hits_left"] = foe.pop("hp") / 32
+        if kind == "foe_hit":
+            assert p.pop("damage") == 32 * p["hits"] and p.pop("left") % 32 == 0
+    assert played == recorded
 
 
 @pytest.mark.parametrize(("style", "act"), [("blade", "strike"), ("shield", "cover"), ("mender", "tend")])
@@ -225,7 +234,7 @@ def test_mf_s6_companion_acts_each_exchange(style: str, act: str) -> None:
     hp = sim.state.hp
     result = resolve_exchange(sim, "attack", "f2", Outcome.FAILURE)
     assert [f.hits_left for f in now(sim).foes] == [2, 1, 2]  # At the player's target.
-    assert "Tam lands a hit on the scarred wolf" in result["summary"]
+    assert "Tam hits the scarred wolf for 32 HP" in result["summary"]
     healed = -(-sim.state.max_hp * 12 // 100) if style == "mender" else 0
     assert sim.state.hp == hp + healed
     if healed:
@@ -304,7 +313,7 @@ def test_mf_s6_a_downed_character_still_has_someone_fighting() -> None:
     sim.emit("downed", {"reason": "x"})
     rig(sim, 1)
     result = downed_exchange(sim)
-    assert "Tam lands a hit" in result["summary"] and sim.state.fight is None
+    assert "Tam hits the scarred wolf for 32 HP" in result["summary"] and sim.state.fight is None
     healed = [p for t, p in sim.events if t == "effect_applied" and p["source"] == "companion"]
     assert sim.state.downed and not healed  # They cannot tend the Downed.
 
@@ -335,7 +344,7 @@ def test_mf_s6_where_one_more_does_not_fit_each_foe_is_tougher(foes: list[Any], 
 def test_mf_s6_one_more_foe_pays_nothing() -> None:
     def paid(sim: Simulation) -> tuple[int, int, int]:
         for foe in now(sim).foes[:-1]:
-            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": foe.hits_left})
+            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": foe.hits_left, "damage": foe.hp})
         last = now(sim).foes[-1]
         last.hits_left = 1
         resolve_exchange(sim, "attack", last.id, Outcome.TRIUMPH)

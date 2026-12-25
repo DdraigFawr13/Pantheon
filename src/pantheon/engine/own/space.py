@@ -129,7 +129,7 @@ class Portal(Path):
         for foe in fight_of(sim.state).standing:
             if blows := foe.own.get(BEHIND):
                 note(sim, BEHIND, None, foe)
-                lose(sim, foe, row.params["hits"] * blows, "its own blow")
+                lose(sim, foe, row.params["hits"] * blows, "its own blow", foe.hit_hp)
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
         """One opened in the middle of a turn takes no blow in it, as any other."""

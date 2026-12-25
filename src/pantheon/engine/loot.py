@@ -90,7 +90,7 @@ def pay_kills(sim: Simulation) -> None:
     if state.fight is None or (state.level == 0 and not state.unwritten):  # Renown XP (D-119).
         return
     for foe in state.fight.foes:
-        if foe.hits_left <= 0 and not foe.xp_paid:
+        if foe.hp <= 0 and not foe.xp_paid:
             amount = foe_xp(state, data, foe)
             if not amount:
                 continue
@@ -181,7 +181,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
         return []
     data = sim.rules.data
     fallen = [  # One more foe pays nothing (D-170).
-        f for f in fight.foes if f.hits_left <= 0 and not f.extra and not f.settled
+        f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled
     ]
     paid = [roll_loot(sim, f"foe:{f.worth}", f.name) for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
     for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
