@@ -110,7 +110,9 @@ def test_d121_a_failure_pays_a_third_of_the_xp() -> None:
 
 def test_d121_crafting_is_refused_without_trade_level_or_materials() -> None:
     sim = alchemist(herbs=1)
-    assert "missing materials: 2 test_herb" in refused(sim, "craft", recipe="test_tonic", reason="x")
+    assert "missing materials: 1 test_herb (no town sells that)" in refused(
+        sim, "craft", recipe="test_tonic", reason="x"
+    )
     assert "level 5" in refused(sim, "craft", recipe="test_draught", reason="x")
     assert "no recipe" in refused(sim, "craft", recipe="nothing", reason="x")
     smith = turn(make(profession="smith", data=FIXTURE))

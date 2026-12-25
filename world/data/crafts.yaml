@@ -1,6 +1,8 @@
 # Professions at work (owner's form prof1, 2026-12-03, D-123; engine D-121). Canon: change only in `canon:`
 # commits (WLD-03). trades: the check each profession's crafting or gathering rolls. perks: one signature
 # perk each at level 1. recipes: level is the profession level needed; fine is what a triumph makes.
+# town_materials: what a town with a job board sells a crafter as they work, at list price (D-238).
+town_materials: [healing_herbs, iron_ore, silver_ore, raw_hide, game_meat, fresh_fish, linen, ink_vellum, stairglass]
 trades:
   herbalist:
     stat: resolve

@@ -34,6 +34,7 @@ from pantheon.engine import (
     own_paths,
     own_talents,
     past,
+    professions,
     rare_finds,
     rare_use,
     rifts,
@@ -61,7 +62,7 @@ from pantheon.memory import budget
 from pantheon.narrator.notices import scene_words
 from pantheon.sealed import trace
 from pantheon.world.loader import World
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, Recipe
 
 _CANON_CORE = ("overview", "power_tiers", "pantheon")
 _OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is retrieved (M3 S2).
@@ -159,6 +160,17 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     }
 
 
+def _recipe_now(state: GameState, data: GameData, recipe: Recipe) -> str:
+    """What `craft` would buy for a recipe here, or why it would be refused (D-238)."""
+    short = professions.lacking(state, recipe)
+    if not short:
+        return ""
+    if why := professions.cannot_get(state, data, recipe, state.purse_cp):
+        return f"; {why}"
+    named = ", ".join(f"{n} {i}" for i, n in short.items())
+    return f"; craft buys {named} here for {format_cp(professions.material_cost(data, short))}"
+
+
 def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
     """The recipes the character's profession knows at its level, and whether it gathers (D-120)."""
     crafts = data.crafts
@@ -169,7 +181,10 @@ def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
     ]
     view: dict[str, Any] = {
         "recipes": [
-            f"{r.id}: {r.output} from " + ", ".join(f"{n} {i}" for i, n in r.inputs.items()) for r in known
+            f"{r.id}: {r.output} from "
+            + ", ".join(f"{n} {i}" for i, n in r.inputs.items())
+            + _recipe_now(state, data, r)
+            for r in known
         ]
     }
     if (gathering := crafts.gathering_of(state.profession)) is not None:
@@ -458,7 +473,10 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             for i in world.data.items
             if not (i.oath_item or i.keepsake or i.tier > max(1, state.tier))
         )
-        lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
+        lines.append(
+            f"Item ids for adjust_inventory, with prices: {listed}. That is what they cost; a trader "
+            "pays the character half of it for goods and materials."
+        )
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
     lines += stories.lines(state, world.data, turn)

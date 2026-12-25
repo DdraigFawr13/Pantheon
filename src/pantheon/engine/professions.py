@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import gear, rifts, talents
+from pantheon.engine import gear, jobs, rifts, talents
 from pantheon.engine.checks import Outcome
+from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Gathering, Recipe, Trade
@@ -41,11 +42,47 @@ def trade_for(state: GameState, data: GameData, what: str) -> Trade:
 
 def plan_craft(sim: Simulation, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
     """Every refusal before anything is rolled or spent (ENG-02)."""
-    return recipe_for(sim.state, sim.rules.data, recipe_id, reach)
+    return recipe_for(sim.state, sim.rules.data, recipe_id, sim.state.purse_cp, reach)
 
 
-def recipe_for(state: GameState, data: GameData, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
-    """A recipe the character could make now, or why not."""
+def lacking(state: GameState, recipe: Recipe) -> dict[str, int]:
+    """What the pack lacks for one try at a recipe."""
+    return {i: n - held for i, n in recipe.inputs.items() if (held := state.inventory.get(i, 0)) < n}
+
+
+def material_cost(data: GameData, materials: dict[str, int]) -> int:
+    """List price, in copper."""
+    return sum(item.value_cp * n for i, n in materials.items() if (item := data.item_of(i)) is not None)
+
+
+def _named(materials: dict[str, int]) -> str:
+    return ", ".join(f"{n} {i}" for i, n in materials.items())
+
+
+def cannot_get(state: GameState, data: GameData, recipe: Recipe, funds: int | None) -> str:
+    """Why what the pack lacks can't be bought here, or nothing. `funds` None checks no coin."""
+    short = lacking(state, recipe)
+    if not short:
+        return ""
+    unsold = {i: n for i, n in short.items() if i not in data.crafts.town_materials}
+    buyable = {i: n for i, n in short.items() if i not in unsold}
+    price = format_cp(material_cost(data, buyable))
+    said = []
+    if unsold:
+        said.append(f"{_named(unsold)} (no town sells that)")
+    if buyable and jobs.town_of(state, data) is None:
+        said.append(f"{_named(buyable)} ({price} in a town with a job board)")
+    elif buyable and (unsold or (funds is not None and funds < material_cost(data, buyable))):
+        purse = "" if funds is None else f", and the character has {format_cp(max(0, funds))}"
+        said.append(f"{_named(buyable)} ({price} in this town{purse})")
+    return f"missing materials: {'; '.join(said)}" if said else ""
+
+
+def recipe_for(
+    state: GameState, data: GameData, recipe_id: str, funds: int | None, reach: int = 0
+) -> tuple[Recipe, Trade]:
+    """A recipe the character could make now, or why not. In a board town what the pack lacks may be bought
+    from `funds` (D-238); None checks no coin, for a week, which checks its whole sum at once."""
     trade = trade_for(state, data, "craft")
     recipe = data.crafts.recipe_of(recipe_id.strip().lower())
     if recipe is None:
@@ -57,10 +94,33 @@ def recipe_for(state: GameState, data: GameData, recipe_id: str, reach: int = 0)
         raise Rejected(f"{recipe.id} is a {recipe.profession}'s recipe")
     if max(state.profession_level, reach) < recipe.level:
         raise Rejected(f"{recipe.id} needs {recipe.profession} level {recipe.level}")
-    missing = [f"{n} {i}" for i, n in recipe.inputs.items() if state.inventory.get(i, 0) < n]
-    if missing:
-        raise Rejected(f"missing materials: {', '.join(missing)}")
+    if why := cannot_get(state, data, recipe, funds):
+        raise Rejected(why)
     return recipe, trade
+
+
+def buy_lacking(sim: Simulation, recipe: Recipe) -> str:
+    """Buy what the pack lacks for one try, at list price and in one payment, before the roll. Returns what
+    was bought and for how much, in words. `recipe_for` has checked it all."""
+    data, short = sim.rules.data, lacking(sim.state, recipe)
+    if not short:
+        return ""
+    cost = material_cost(data, short)
+    named = ", ".join(f"{n} {i.replace('_', ' ')}" for i, n in short.items())
+    sim.emit("currency_changed", {"delta_cp": -cost, "reason": f"bought {named}"})
+    for item, n in short.items():
+        sim.emit("item_changed", {"item": item, "quantity": n, "reason": f"bought to craft {recipe.id}"})
+    return f"{named}, {format_cp(cost)}"
+
+
+def _cheapest_first(data: GameData, recipe: Recipe) -> list[str]:
+    """A recipe's inputs in the order they are lost: the cheapest material first, a weapon or armour last."""
+
+    def order(item_id: str) -> tuple[bool, int]:
+        item = data.item_of(item_id)
+        return (False, 0) if item is None else (item.kind in ("weapon", "armour"), item.value_cp)
+
+    return sorted(recipe.inputs, key=order)
 
 
 def challenge_tier(sim: Simulation, item_id: str) -> int:
@@ -75,9 +135,10 @@ def finish_craft(
     profession XP."""
     state, terms = sim.state, sim.rules.data.rewards.profession
     spent = dict(recipe.inputs)
+    cheapest = _cheapest_first(sim.rules.data, recipe)
     made: str | None = None
     if outcome is Outcome.FAILURE:
-        units = [i for i, n in recipe.inputs.items() for _ in range(n)]
+        units = [i for i in cheapest for _ in range(recipe.inputs[i])]
         lost = max(1, len(units) * terms.failure_lose_percent // 100) if terms.failure_lose_percent else 0
         lost = 0 if talents.no_waste(state, sim.rules.data) else lost
         spent = {}
@@ -86,8 +147,8 @@ def finish_craft(
     else:
         fine = outcome is Outcome.TRIUMPH or (reach > 0 and outcome is Outcome.SUCCESS)
         made = recipe.fine if fine and recipe.fine else recipe.output
-        if outcome is Outcome.SUCCESS_AT_COST:  # One material more is wasted, if one is left to waste.
-            first = next(iter(recipe.inputs))
+        if outcome is Outcome.SUCCESS_AT_COST:  # One more of the cheapest is wasted, if there is one.
+            first = cheapest[0]
             if state.inventory.get(first, 0) > spent[first]:
                 spent[first] += 1
     sim.emit("crafted", {"recipe": recipe.id, "outcome": outcome.value, "made": made, "reason": reason})

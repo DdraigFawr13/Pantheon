@@ -154,12 +154,19 @@ def _material(state: GameState, data: GameData, item: Item) -> tuple[str, list[s
             if output.name.lower() not in names:
                 names.append(output.name.lower())
     if not makes:
-        return "A material. No profession uses it yet.", []
+        paid = coins(item.value_cp // 2)
+        return "A material to sell.", [f"No recipe needs it. In a town, a trader gives you {paid} for it."]
+    sold = item.id in data.crafts.town_materials
     return (
         "A material for making things.",
         [
-            f"With the profession {job.capitalize()}, you can use it to make {listed(names, 'or')}."
-            for job, names in sorted(makes.items())
+            *(
+                f"With the profession {job.capitalize()}, you can use it to make {listed(names, 'or')}."
+                for job, names in sorted(makes.items())
+            ),
+            "When you make something in a town with a job board, you buy what you lack of it there."
+            if sold
+            else "Towns don't sell it.",
         ],
     )
 
