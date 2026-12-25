@@ -250,7 +250,7 @@ Tone: warm and funny, with real losses. A bad ending stays in the world, and fai
 
 ## MF12: Fixes from the numbers and gear playtest
 
-Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread.
+Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread. **Closed 2026-12-25** (round `milestone-close-mf12-1`: not tedious; audit at phase end; D-237 "MF12 closed").
 
 - S1 rifts (`guardian`, `rift-facts`): a core whose floor is still clear counts its guardian as beaten, however often the character leaves and comes back; the narrator's brief gives every rift's number of floors and which one the character is on. **Built 2026-12-25** (D-237 "S1 as built").
 - S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Built 2026-12-25** (D-237 "S2 as built").
