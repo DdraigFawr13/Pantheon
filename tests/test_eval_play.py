@@ -73,6 +73,7 @@ def test_the_suite_is_the_twenty_six_scenes_of_five_turns() -> None:
         "passing",
         "answer",
         "doused",
+        "again",
         "trial",
         "duel",
         "trunk",

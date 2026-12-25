@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from pantheon.engine import (
     affinity,
+    answers,
     beasts,
     companion,
     home,
@@ -25,6 +26,7 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    rare_field,
     rare_finds,
     rare_story,
     stories,
@@ -103,6 +105,16 @@ FIGHT_REFEREE_PROMPT = (
 ON_TOP_PROMPT = (
     "[On top of the move: if the player also uses {skills}, call cast for it first, with purpose use and "
     "target self or the companion, then call fight_move for the move itself. It takes no turn.]"
+)
+SECOND_MOVE_PROMPT = (
+    "[That move leaves the character one more this turn, before any foe strikes. If the player's own words "
+    "already say what it is, call fight_move for it now. If they don't, reply with the single word NONE and "
+    "never choose for them: tell the move, stop before any foe strikes, and leave the next move to the "
+    "player.]"
+)
+MOVES_NOTE = (  # Each dice line goes where its own move is told (D-237 S4).
+    "[The character made {count} moves this turn, one after the other: tell them in that order, in one "
+    f"scene. {{rolled}}, so write {CHECK_MARKER} {{times}}.]"
 )
 FREE_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
@@ -441,6 +453,8 @@ class _Turn:
         self.log: list[str] = []
         self.outcomes: list[str] = []
         self.details: list[str] = []  # What each exchange did, from the engine (D-039).
+        self.moves: list[bool] = []  # Each fight move made this turn: whether it rolled dice (D-237 S4).
+        self.luck_asked: set[str] = set()  # Checks whose good roll the player was asked about (D-207).
         self.on_top: list[str] = []  # What was used in a fight on top of the turn's move (D-228).
         self.recent: list[str] = []
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
@@ -470,7 +484,9 @@ class _Turn:
                     "reason": "too many rejections; carry on without it",
                 }
             else:
-                if call.name in offered:
+                if call.name == "fight_move" and self.moves and not second_move_left(self.sim.state):
+                    result = ToolResult(call.name, False, reason="the character has no move left this turn")
+                elif call.name in offered:
                     result = self.apply(call.name, call.args)
                 else:
                     result = ToolResult(call.name, False, reason=f"{call.name} is not available right now")
@@ -478,6 +494,7 @@ class _Turn:
                 if result.accepted:
                     self.allowed |= numbers_in(result.data)
                     self.log.append(f"ok {call.name}")
+                    self.count_move(call.name, result.data)
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
@@ -497,6 +514,10 @@ class _Turn:
             results.append({"type": "tool_result", "tool_use_id": call.id, "content": json.dumps(payload)})
         return results
 
+    def count_move(self, name: str, data: dict[str, Any]) -> None:
+        if name == "fight_move" and "preview" not in data:
+            self.moves.append(data.get("check_id") is not None)
+
     def roll_chosen(self, messages: list[dict[str, Any]], check: dict[str, Any]) -> bool:
         """Roll the check the player saw on the option they picked (D-036). False if it no longer applies."""
         result = self.apply(check_tool(check), check)
@@ -505,6 +526,7 @@ class _Turn:
             return False
         self.allowed |= numbers_in(result.data)
         self.outcomes.append(result.data["outcome"])
+        self.count_move(check_tool(check), result.data)
         note = NARRATE_OUTCOME.format(outcomes=OUTCOME_MEANINGS[result.data["outcome"]])
         summary = f" {result.data['summary']}" if "summary" in result.data else ""
         messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{note}{summary}"}
@@ -556,8 +578,9 @@ class _Turn:
         """Saved Luck (D-207): a good roll may be put away before any prose. The call is made again from
         where it stood, so all that follows from the check follows from its failure."""
         check_id = keepable(self.sim)
-        if check_id is None or self.undo is None:
+        if check_id is None or self.undo is None or check_id in self.luck_asked:
             return
+        self.luck_asked.add(check_id)
         name = talents.label(self.sim.state, self.sim.rules.data)
         if not ask(f"A good roll. Put it away with {name}, so that this check fails?"):
             return
@@ -631,23 +654,45 @@ class _Turn:
             results = self.run_tools(reply, offered)
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
-                note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
-                note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
-                told = NARRATE_OUTCOME if self.outcomes else NARRATE_DONE
-                messages += [
-                    {"role": "assistant", "content": reply.blocks()},
-                    {
-                        "role": "user",
-                        "content": [
-                            *results,
-                            {"type": "text", "text": told.format(outcomes=note)},
-                        ],
-                    },
-                ]
+                self.tell(messages, reply, results)
                 return
         if self.on_top:  # Used, and no move followed it (D-228).
             told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
             messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
+
+    def tell(self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]) -> None:
+        """Keep the call that settled something, and what the engine decided so far, for the prose."""
+        note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
+        note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
+        told = (NARRATE_OUTCOME if self.outcomes else NARRATE_DONE).format(outcomes=note)
+        told = "\n\n".join(filter(None, [told, moves_note(self.moves)]))
+        messages += [
+            {"role": "assistant", "content": reply.blocks()},
+            {"role": "user", "content": [*results, {"type": "text", "text": told}]},
+        ]
+
+    def more_moves(self, messages: list[dict[str, Any]], ask: Callable[[str], bool] | None) -> None:
+        """The second move a skill gave, in the same turn, when the player's words name it (D-237 S4)."""
+        while self.moves and second_move_left(self.sim.state):
+            if ask is not None:
+                self.offer_luck(messages, ask)
+            if not self.move_again(messages):
+                return
+
+    def move_again(self, messages: list[dict[str, Any]]) -> bool:
+        asked = messages[:]
+        self.add_note(asked, SECOND_MOVE_PROMPT)
+        for _ in range(self.max_retries + 1):
+            reply = self.call(asked, self.tools, fast=True)
+            if not reply.tool_calls:
+                return False
+            made = len(self.moves)
+            results = self.run_tools(reply, {"fight_move"})
+            if len(self.moves) > made:
+                self.tell(messages, reply, results)
+                return True
+            asked += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
+        return False
 
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
@@ -739,8 +784,31 @@ class _Turn:
             self.run_tools(reply, {"suggest_actions"})
 
 
-def referee_prompt(state: GameState, player_input: str) -> str:
-    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other."""
+def moves_note(rolled: list[bool]) -> str:
+    """Which of the turn's moves rolled dice; empty for a turn of one move that rolled, or of none."""
+    if rolled in ([], [True]):
+        return ""
+    if len(rolled) == 1:
+        return f"[No dice were rolled for that move, so write no {CHECK_MARKER}.]"
+    dice = [str(n) for n, r in enumerate(rolled, 1) if r]
+    said = f"Dice were rolled for move {' and move '.join(dice)} only" if dice else "No dice were rolled"
+    if len(dice) == len(rolled):
+        said = "Dice were rolled for each"
+    times = {0: "nowhere", 1: "once, for that move"}.get(len(dice), f"{len(dice)} times, once for each roll")
+    return MOVES_NOTE.format(count=len(rolled), rolled=said, times=times)
+
+
+def second_move_left(state: GameState) -> bool:
+    """Whether the player may still move this turn after a move: a second one is left, and the character can
+    make it with nothing to answer first (D-237 S4)."""
+    return rare_field.move_left(state) and not state.downed and answers.asked(state) is None
+
+
+def referee_prompt(state: GameState, player_input: str, *, moved: bool = False) -> str:
+    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other.
+    `moved`: the turn's first move is made and leaves a second."""
+    if moved:
+        return SECOND_MOVE_PROMPT
     if state.fight is not None:
         extra = own.on_top(state)
         return " ".join(
@@ -763,7 +831,8 @@ def turn_tools(
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
     Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
-    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228);
+    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228), and `fight_move` again
+    after a move that leaves a second one (D-237 S4);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -771,8 +840,10 @@ def turn_tools(
     """
     if not narrated:
         talk = player_input.startswith("[")
-        if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
+        if not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
+        if rolled:
+            return ("fight_move",) if second_move_left(state) else ()
         if state.in_trial and state.fight is None:  # Only a step of it can roll (MF8.S10).
             return ("request_check",)
         if state.fight is not None:
@@ -897,6 +968,8 @@ def take_turn(
             rolled = run.roll_chosen(messages, chosen_check) or previewed  # Nothing unseen rolls (NAR-08).
         if turn_tools(state, player_input, rolled=rolled):
             run.referee(messages)
+        if run.preview is None:
+            run.more_moves(messages, reroll_ask)
         if run.preview is not None:
             tokens_in, tokens_cached, tokens_out = run.tokens
             return TurnOutcome(

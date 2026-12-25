@@ -167,6 +167,13 @@ def stood_still(sim: Simulation, block: int) -> None:
     sim.emit("rare_marked", {"set": marks, "block": max(block, fight.held_block)})
 
 
+def move_left(state: GameState) -> bool:
+    """Whether the move just made leaves another before the foes strike: a skill gave a second one, or time
+    stood still for it (D-237 S4)."""
+    fight = state.fight
+    return fight is not None and (fight.extra_move or fight.rare.get(MOVED) == fight.exchange)
+
+
 def next_move(sim: Simulation) -> str:
     """What the move just taken while time stood still leaves to do; empty for any other first move."""
     fight = sim.state.fight
