@@ -62,6 +62,7 @@ from pantheon.engine import (
     talent_days,
     talent_moves,
     talents,
+    threads,
     travel,
     trust,
     vows,
@@ -702,6 +703,11 @@ class ResolveHook(_Args):
         default=False,
         description="Only for trouble that came to the character's home, when a check failed this turn: true "
         "if it damaged the place. The engine picks the room it shuts.",
+    )
+    faded: bool = Field(
+        default=False,
+        description="True when it ended without the character: others settled it, its moment passed, or it "
+        "only leads on into a new hook. Such a thread pays no XP.",
     )
 
 
@@ -1736,6 +1742,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         raise Rejected("a foe gave in this turn and the engine sees to its XP; grant none for it")
     if grudges.talked_round(sim):
         raise Rejected("a grudge ends this turn and the engine pays its XP; grant none for it")
+    if any(t == "rift_closed" for t, _ in sim.events):
+        raise Rejected("a rift closed this turn and the engine paid its XP; grant none for it")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
@@ -2806,6 +2814,7 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         own_story.close_step(sim, hook, bool(args.kept), args.branch)
     if hook.hunt:
         rare_finds.close_step(sim, hook, bool(args.kept))
+    threads.note(sim, hook, args.kept, args.faded)
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 

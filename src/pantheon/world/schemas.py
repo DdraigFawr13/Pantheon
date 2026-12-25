@@ -1218,6 +1218,8 @@ class Rewards(_Strict):
     foe_xp: dict[str, int] = Field(default_factory=dict)  # Per foe brought down, by threat.
     foe_xp_above_percent: int = Field(default=50, ge=0)  # More per tier the foe stands above the character.
     foe_xp_below_percent: int = Field(default=25, ge=0, le=100)  # Kept per tier below: very little.
+    thread_xp: dict[int, str] = Field(default_factory=dict)  # Turns a story thread was open to its XP kind.
+    core_xp: dict[Literal["small", "written"], str] = Field(default_factory=dict)  # Closing a rift, by its kind.
     coin_gain_cp_per_turn: int = Field(default=360, ge=0)  # At Tier 1; scaled like XP.
     items_per_turn: int = Field(default=3, ge=0)
     loot: dict[str, LootTable] = Field(default_factory=dict)  # foe:<threat>, cache, bounty.
@@ -1237,6 +1239,9 @@ class Rewards(_Strict):
     def _training_xp_is_a_kind(self) -> Rewards:
         if self.training.xp not in self.xp:
             raise ValueError(f"training xp {self.training.xp} is not one of {sorted(self.xp)}")
+        for kind in (*self.thread_xp.values(), *self.core_xp.values()):
+            if kind not in self.xp:
+                raise ValueError(f"unknown XP kind {kind}")
         return self
 
 
