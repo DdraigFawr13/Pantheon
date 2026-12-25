@@ -22,9 +22,10 @@ from pantheon.engine import (
     rare_foes,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
-from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of
+from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of, skill_affinities, weak_to
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
+from pantheon.ui.cli.cards import plain
 from pantheon.world.schemas import GameData, Skill
 
 # What each stat does, for free-point picks (D-080 (17)). The pool lines are the formulas in
@@ -59,7 +60,28 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
     said = _move_rule(state, data, check, move, skill)
     if not check.get("long"):  # A long version always has a card, so no player reads this line of it.
         said = _in_hp(state, data, said, check.get("stat"))
+    weak = plain(weakness(state, data, check, skill))
+    said = " ".join(w for w in (said, weak) if w)
     return said + rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
+
+
+def weakness(state: GameState, data: GameData, check: dict[str, Any], skill: Skill | None) -> str:
+    """That the target of an attack is weak to it (D-237), as `magic.hits_after_modifiers` counts it."""
+    fight = state.fight
+    foe = next((f for f in fight.standing if f.id == check.get("target")), None) if fight else None
+    if foe is None or skill is None:
+        return ""
+    if check.get("long") == "finish" and skill.long is not None:
+        if not skill.long.lands.hits + skill.long.lands.aimed:
+            return ""
+    elif check.get("long") or skill.form not in effects.HIT_FORMS:
+        return ""
+    weak = [a for a in skill_affinities(state, data, skill) if a in weak_to(data, foe)]
+    if not weak:
+        return ""
+    return (
+        f"{foe.name} is [[weakness|weak to]] {data.affinities.label(weak[0])}, so this takes more HP from it."
+    )
 
 
 _LATER = r"(?= back\b| on the first foe each exchange| when you are hurt)"

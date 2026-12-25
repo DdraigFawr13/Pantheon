@@ -110,9 +110,25 @@ The last row reverses a rule of the first voices, which told the narrator to sho
 
 **Limits.** One Primal Hunter chapter was read, through a summarising tool; other chapters, and all of The Path of Ascension, are closed to it, so that series is known only from reviews. No published human narration was among the blind stories. The marks were copied by hand from the readers' replies. The first round's readers misjudged the owner's taste, so these may too. Cost, measured as agent tokens: 614,783 for the runs and 525,215 for the readers.
 
+### One rewrite against the dry one-liners
+
+The three voice texts were rewritten at the source (`voices/lit-2.md`, `mid-2.md`, `grit-2.md`): a paragraph stops on something that happened or was worked out, humour stays in talk and plans, and no sample ends on a quip. Same save and moves, 13 turns each, no fallbacks. Four new blind readers compared them with the earlier straight and in between voices, counted the paragraphs that end on a quip, and quoted every line that sounds like AI (`scores-third-check.json`):
+
+| Voice | Places | Quips a scene | AI-sounding lines per 1,000 words | Reads like LitRPG | Good human author | Next scene | Clear |
+|---|---|---|---|---|---|---|---|
+| straight | 3, 4, 3, 2 | 1.5 | 4.9 | 7.2 | 6.2 | 7.5 | 8.0 |
+| in between | 5, 5, 5, 5 | 2.1 | 5.9 | 5.0 | 4.8 | 6.8 | 7.0 |
+| straight, rewritten | 4, 1, 2, 4 | 1.1 | 3.2 | 6.2 | 7.2 | 7.5 | 8.2 |
+| in between, rewritten | 1, 2, 1, 1 | 1.2 | 3.4 | 6.8 | 7.8 | 8.0 | 8.5 |
+| with grit, rewritten | 2, 3, 4, 3 | 1.6 | 4.5 | 5.5 | 7.2 | 7.5 | 6.8 |
+
+**Result: fewer, not gone.** Quips fell 28 % in the straight voice and 42 % in between; AI-sounding lines fell 35 % and 42 %. About one quip a scene is left, so the owner's page keeps the earlier passages and says so. The counts are the readers' own, from reading. The earlier grit voice was not in this check, so its change is unknown. The rewritten in between voice came first with three of four and the rewritten straight voice with one, so those two are close; the straight one lost some of its LitRPG feel (7.2 to 6.2). A menu of choices is still in 7 of 13 straight scenes and 12 and 13 of the others. The build should start from the rewritten text of the voice the owner picks, count quips in code, and give levels and new skills more room.
+
+An official sample of The Path of Ascension was looked for again: the publisher's page has no excerpt, and the shop's sample refuses our tools. Cost in agent tokens: 654,559 for the runs and 517,700 for the readers.
+
 ## Inputs
 
-- `docs/research/narrator-voice/`: the five voice texts tested, `scores.json` and `tally.py`.
+- `docs/research/narrator-voice/`: the voice texts tested, the three score files and `tally.py`.
 - Outside the repo, in the project's files under `pantheon-plan/tools/narrator-voice/`: the harness, briefs and transcripts. The transcripts hold story threads the owner hasn't reached, so don't show them.
 
 ## Not searched

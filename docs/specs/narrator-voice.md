@@ -25,7 +25,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 | File | Holds | For |
 |---|---|---|
 | `SKILL.md` | when to use it, how to write and check a scene, a pointer to each file | any story |
-| `voice.md` | the voice **(form)**, from the voice the owner picks; suggested `docs/research/narrator-voice/voices/lit.md`, with fewer dry one-liners: principles said as what to do, and three samples (talk, fight, quiet) | any story |
+| `voice.md` | the voice **(form)**, from the voice the owner picks; suggested `docs/research/narrator-voice/voices/lit-2.md`, with still fewer dry one-liners: principles said as what to do, and three samples (talk, fight, quiet) | any story |
 | `craft.md` | word choice (plain words to reach for, worn ones and what to use in their place); rhythm; how scenes open and close; how a fight, a talk, a journey and a sad moment each sound; more samples | any story |
 | `habits.md` | what wears thin, a cure for each, and the drift check | any story |
 | `pantheon.md` | how odds, the Ledger and skills enter prose; scene length **(form)**; how choices are told **(form)**; a way of talking for each god and important person | this game only |
