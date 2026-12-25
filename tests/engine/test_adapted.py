@@ -272,7 +272,7 @@ def test_a_use_outside_a_fight_never_rolls(monkeypatch: pytest.MonkeyPatch) -> N
     assert "once a day" in no(sim, "cast", **args, target="a cat")
     rest(sim)
     assert "cat" not in sim.state.skill_notes["t_skill"]
-    assert "no use of this kind" in no(sim, "cast", **(args | {"skill": OLD}), target="x")
+    assert "no use without a roll" in no(sim, "cast", **(args | {"skill": OLD}), target="x")
 
 
 def test_a_rule_needs_the_affinity_rules(monkeypatch: pytest.MonkeyPatch) -> None:

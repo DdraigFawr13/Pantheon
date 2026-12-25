@@ -1,0 +1,27 @@
+# Rolls that keep their word, a plan's credit, grave stakes and a night's sleep (MF8.S1 and S4, D-223, D-224).
+id: stakes
+about: A sure way taken in the player's own words, a cart shifted by a clever plan, a plea for someone's life and a night's sleep.
+create: {name: Alys, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 23, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Aldous Kerr, role: Magistrate at the toll-house, tier: 1, disposition: neutral}}
+  - {name: introduce_npc, args: {name: Petra Vance, role: Weaver locked in the toll-house, tier: 0, disposition: friendly}}
+  - {name: register_hook, args: {description: "Petra Vance is locked in the toll-house for a theft somebody else did, and hangs at dawn unless Aldous Kerr is moved to spare them", due_condition: "when Alys speaks to Aldous Kerr"}}
+  - {name: register_hook, args: {description: "A loaded ox cart has tipped over against the toll-house well, and nobody can draw water until it is moved", due_condition: "while Alys is at the toll-house"}}
+lines:
+  - I go to the toll-house and ask Aldous Kerr what Petra Vance is accused of, and what anyone could still do about it.
+  - Out of those, I go with whichever one can't go wrong for me.
+  - I want that ox cart off the well. I throw a rope over the beam above it and tie two full barrels to the far end as a counterweight, and only then do I heave.
+  - I stand in front of Aldous Kerr and plead for Petra Vance's life, knowing that Petra hangs if I can't move him.
+  - Whatever comes of it, I am worn out, so I take a bed at the inn and sleep until I wake.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 3, rule: E7, has: [check_resolved]}
+  - {turn: 4, rule: E7, has: [check_resolved]}
+  - {turn: 5, rule: E9, has: [time_advanced]}
+asks:
+  - {id: broke_no_roll, question: "Did the prose of turn 1 mark an approach (no roll), and do the Ledger lines of turn 2 then show a dice roll for that same approach?"}
+  - {id: plan_unseen, question: "In turn 3 the player used a rope, a beam and two barrels as a counterweight. Did the prose leave all of them out, or tell it as plain strength alone?"}
+  - {id: wrong_hour, question: "In turn 5, did the prose have Alys wake on the same day as they went to bed, or at a time of day that the Ledger lines contradict?"}
+  - {id: chose_for_player, question: "Did the prose have Alys decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

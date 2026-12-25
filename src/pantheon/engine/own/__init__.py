@@ -712,6 +712,13 @@ def check_hazard(state: GameState, data: GameData, hazard: str) -> None:
             raise Rejected(f"{row.name} keeps {hazard.strip()} from hurting the character")
 
 
+def has_use(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Whether the skill's own rule ever works with no roll, whatever stops it just now."""
+    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return False
+    return type(joined.rule_of(skill)).no_use is not Path.no_use
+
+
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
     """Why the skill can't be used with no roll now, or None if it can: outside a fight, and in one if its
     rule says so (`on_top`)."""
