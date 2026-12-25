@@ -228,6 +228,25 @@ That the player chooses how to face the Trial goes into MF8.S10's design. Later,
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
+## MF11: Written adventures
+
+Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told without spoilers). The full designs are in `docs/research/spoilers/`, kept from the owner. One PR a slice, each in a fresh thread; a reviewer agent checks every story text against secret and sealed canon.
+
+- S1 the groundwork's spec (docs only): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
+- S2 the groundwork in the engine: everything but the Journal, the ending and its pay, with the toll story repaired. **Waits on:** S1 and MF8.S10a (both edit the narrator's tools, the saved state and the prompt).
+- S3 the Journal's clues and the paying ending. **Waits on:** S2, and MF9.S5 for the size of the pay.
+- S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
+- S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
+- S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
+- S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.
+- S9 the strange rift (design first, then builds). **Waits on:** S8.
+- S10 the heist. **Waits on:** S5, MF2.S5 and MF2.S6; those two wait until the owner has played two sittings (D-185).
+- Later, not scheduled: the race with the rival, the long road, the character's own past, a place made ready for a bad night, a contest. Not planned: a place to mend.
+
+Tone: warm and funny, with real losses. A bad ending stays in the world, and failing always leads to an ending.
+
+**Acceptance:** each slice's checks pass; every story can be finished without a fight and without waiting for a date; no other written story asks for attention while one runs; a save from before loads and plays.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
