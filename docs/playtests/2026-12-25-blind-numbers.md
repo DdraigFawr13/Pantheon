@@ -4,7 +4,7 @@
 
 **Played on commit 3698f49, before MF8, MF9 and MF10.** Every note was then checked against `main` at e532081, where MF8.S1 to S9, MF9.S1 to S4 and MF10 are built. The table says what is still true there.
 
-**What to fix is the owner's choice:** round `review-playtest-numbers-1` on the form inbox. It asks only about what the first two rounds did not.
+**What to fix is the owner's choice:** round `review-playtest-numbers-1` on the form inbox. It asked only about what the first two rounds did not. The owner kept every row on 2026-12-25 (D-237); the slices are in `docs/roadmap.md` MF12.
 
 **Read with care**
 
