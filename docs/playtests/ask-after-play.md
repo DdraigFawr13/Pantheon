@@ -51,10 +51,21 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Is it clear when a skill asks you something after its roll?
   - Does Final Mercy missing an elite feel fair?
   - Are Ember Mantle, Barkskin and Returned in Kind still worth using, now that they work one turn and wait three? Do you miss them against a crowd? Plain Flame, Growth and Binding win 62 to 69 % of simulated fights against three standard foes, from about 96.
+- **MF8 the playtest's fixes** (D-223 to D-226, D-233):
+  - Does the Trial feel like the high point of the climb? Which way did you take, and did the cards tell you enough to choose?
+  - After a near miss, does the second Trial feel earned, with the foe at 65 % HP or a step kept?
+  - Does ending a story thread pay enough to feel it (69 XP from 5 turns, 161 from 20)?
+  - Do threads you leave alone rest at the right moment? Did you miss one that went quiet?
+  - Does the grave stakes card come up when it should, and never when it should not?
 - **MF10 the fighter playtest's fixes** (D-232):
   - Is one choice in a fight clearly worth picking for what the foe is about to do, or does it give the answer away?
   - Does weakening a foe before the fight feel worth the turns, now that it pays in full?
   - Do you use "Learn none", and do the skills offered at a rest fit the character better?
+- **MF9 growth** (D-222, D-230):
+  - Did you feel stronger from level to level, and when did you first notice it?
+  - Did better weapons and armour turn up often enough, and did they feel worth putting on?
+  - Did Tier 2 feel hard again when you reached it, or too easy with the gear you had?
+  - Do a foe's HP bar and the damage beside an attack help you choose?
 
 ## Check in the saves, not with the owner
 

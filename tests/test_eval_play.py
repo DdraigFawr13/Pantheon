@@ -59,7 +59,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_twenty_five_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_twenty_seven_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {
@@ -73,7 +73,9 @@ def test_the_suite_is_the_twenty_five_scenes_of_five_turns() -> None:
         "passing",
         "answer",
         "doused",
+        "again",
         "trial",
+        "duel",
         "trunk",
         "asking",
     }
@@ -163,6 +165,19 @@ def test_a_trial_in_a_scene_is_the_players_own_command(tmp_path: Path, capsys: A
     assert "word for word" in table("play", "trial", "begin", "trial")[1]
     code, out = table("play", "trial", "trial")
     assert code == 0 and "Preview: Ascension Trial." in out, out
+
+
+def test_a_trials_fight_in_a_scene_is_the_players_own_command_too(tmp_path: Path, capsys: Any) -> None:
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    assert table("start", "duel")[0] == 0
+    with Database.open(table.save("duel")) as db:
+        tid = db.latest_timeline() or ""
+        for turn in (1, 2):
+            db.commit_turn(tid, TurnRecord(turn, "x", "x"), [], db.rng_state(tid), db.load_state(tid))
+    assert table("next", "duel")[1].strip() == "eval play duel trial fight"
+    assert "word for word" in table("play", "duel", "trial")[1]
+    assert "word for word" in table("play", "duel", "begin", "trial fight")[1]
+    assert "no Trial is on" in table("play", "duel", "trial", "fight")[1]  # The scene's save has none open.
 
 
 def test_the_player_of_a_scene_may_change_paths_after_a_rest(tmp_path: Path, capsys: Any) -> None:

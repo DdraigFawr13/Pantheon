@@ -174,7 +174,7 @@ def test_whose_fall_it_was(force: Any) -> None:
     """Your wolf's, or a bleeding you left: yours. The companion's: not."""
     for source, yours in (("body", True), ("own", True), ("bleeding", True), ("companion", False)):
         sim = facing(*HUNGER, foes=TWO, hits=1)
-        sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 32, "source": source})
+        sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 35, "source": source})
         beast._find_prey(sim)
         assert ("A fallen foe to eat" in own.chips(sim.state, DATA)) == yours, source
 

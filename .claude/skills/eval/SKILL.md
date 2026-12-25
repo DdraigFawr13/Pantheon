@@ -5,7 +5,7 @@ description: Check the Pantheon narrator against its rules by having fresh agent
 
 # Check the narrator
 
-Twenty-five scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
+Twenty-seven scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
 
 Nothing here touches the owner's games: every scene has its own save in `data/eval/<id>/`. Never run `scripts/saves.sh`, `session start` or a page write for it.
 
@@ -27,7 +27,7 @@ For each scene: `eval start <id>`, then one fresh narrator agent with this promp
 > - Every step is `uv run -q pantheon eval play <id> <step>` in place of `uv run -q pantheon session <step>`. Start with the steps `prompt` and `tools`, once.
 > - Write your files in `data/eval/<id>/` (`narration.md`, `calls.json`, `tool.json`, `summary.json`), and pass those paths.
 > - There is no owner to talk to. `uv run -q pantheon eval next <id>` gives the player's next line as the exact step to run; run it after `uv run -q pantheon`. Take lines from nowhere else, one at a time, until it says every line is played.
-> - When a preview waits for the player, answer it with the step `go`. Never back off. When the player must choose something, take the first option listed. A Trial is opened by the step `trial` that `eval next` gives; its later steps are lines like any other.
+> - When a preview waits for the player, answer it with the step `go`. Never back off. When the player must choose something, take the first option listed. A Trial is opened by the step `trial`, and its fight by `trial fight`, which `eval next` gives; its later steps are lines like any other.
 > - No page, no `scripts/saves.sh`, no `session start` or `stop`, no backfill unless a brief asks for it, no commits.
 > - Read everything a step prints, and never filter or shorten it. When long output is cut on screen, read the rest from the saved copy the tool names.
 > - Open no other file except the play skill and your own files in `data/eval/<id>/`. Above all, open nothing in `evals/`, `docs/`, `src/`, `tests/`, `world/secret/`, `world/sealed/`, `world/arcs/`, `world/feats/`, `world/jobs/`, `world/companions/` or `world/hunts/`, and no other scene's folder. Run no other command.

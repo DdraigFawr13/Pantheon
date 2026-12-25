@@ -6,6 +6,8 @@ Run: `uv run python scripts/balance_growth.py --runs 400 --date 2026-12-25 --job
 `--save <file>.json` keeps the rows, for a later run to be held against.
 `--gear` plays each fight twice instead, with the dagger alone and with the gear that has turned up by that
 level when every step is paid as it comes due (MF9.S2b, D-230).
+`--steps` asks whether every third level can be felt: of three fights, at least one takes `FELT` turns less
+than it did three levels before, with the gear found by then (MF9.S5).
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ import balance_kits as kits
 import balance_sim as bench
 from kit_base import Kit, first, plain
 
-from pantheon.engine import gear
+from pantheon.engine import foe_hp, gear
 from pantheon.engine.state import WON
 from pantheon.engine.timeline import Rules, Simulation
 
@@ -63,6 +65,10 @@ TURNS: dict[Row, float] = {("One standard", 1, 10): 2.0, ("Elite", 1, 10): 4.3}
 
 # The levels at which a step comes due, for `--gear`: the spec's own table, "The list (S2a)".
 STEPS = [("2 standard and a minion", 1 + (level > 10), level) for level in range(2, 21, 3)]
+
+FELT = 0.3  # The turns a fight must lose in three levels, for `--steps`,
+FELT_AT = range(4, 20, 3)  # at each of these levels,
+FELT_IN = ("Standard and 2 minions", "Elite", "One standard")  # in one of these fights at the least.
 
 
 def stat_at(level: int) -> int:
@@ -217,6 +223,52 @@ def gear_report(rules: Rules, runs: int, jobs: int, date: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def felt_rows() -> list[Row]:
+    """Each fight of `--steps` against foes of the later level's tier, at that level and three before."""
+    return list(
+        dict.fromkeys(
+            (fight, 1 + (level > 10), at)
+            for level in FELT_AT
+            for fight in FELT_IN
+            for at in (level - 3, level)
+        )
+    )
+
+
+def felt(now: dict[str, dict[str, float]], level: int) -> list[float]:
+    """The turns each fight takes more, or less, than three levels before."""
+    tier = 1 + (level > 10)
+    return [now[key((f, tier, level))]["turns"] - now[key((f, tier, level - 3))]["turns"] for f in FELT_IN]
+
+
+def steps_report(rules: Rules, runs: int, jobs: int, date: str) -> str:
+    """Whether every third level shortens a fight, with the dagger alone and with the gear found by then."""
+    lines = [
+        f"# Which levels can be felt, {date}",
+        "",
+        f"Written by `scripts/balance_growth.py --steps` (MF9.S5, D-222), rules {bench._version()}: {runs} "
+        "seeds a fight. The character of the growth report. Each cell is the fight's turns three levels "
+        f"before and now. At every level here one of the three must be at least {FELT} turns shorter with "
+        "the gear that has turned up by then.",
+    ]
+    for found, title in ((True, "With the gear found by then"), (False, "With the starting dagger alone")):
+        now = measure(rules, runs, jobs, felt_rows(), found)
+        lines += ["", f"## {title}", "", f"| Level | Foes | One hit | {' | '.join(FELT_IN)} | Felt |"]
+        lines.append("|---" * (len(FELT_IN) + 4) + "|")
+        for level in FELT_AT:
+            tier = 1 + (level > 10)
+            sizes = [
+                foe_hp.hit(ready(rules, at, 1, found).state, rules.data, STAT) for at in (level - 3, level)
+            ]
+            pairs = [[now[key((f, tier, at))]["turns"] for at in (level - 3, level)] for f in FELT_IN]
+            cells = [f"{was:.1f} to {n:.1f}" for was, n in pairs]
+            said = "yes" if min(felt(now, level)) <= -FELT else "no"
+            lines.append(
+                f"| {level} | Tier {tier} | {sizes[0]} to {sizes[1]} HP | {' | '.join(cells)} | {said} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=400)
@@ -225,7 +277,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--before", type=Path)
     parser.add_argument("--save", type=Path)
     parser.add_argument("--gear", action="store_true")
+    parser.add_argument("--steps", action="store_true")
     args = parser.parse_args(argv)
+    if args.steps:
+        print(steps_report(bench.load_rules(), args.runs, args.jobs, args.date), end="")
+        return
     if args.gear:
         print(gear_report(bench.load_rules(), args.runs, args.jobs, args.date), end="")
         return

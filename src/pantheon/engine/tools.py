@@ -73,6 +73,7 @@ from pantheon.engine import (
 )
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
+    REST_MINUTES,
     SEASON_DAYS,
     SHORT_REST_MINUTES,
     clock_value,
@@ -131,7 +132,17 @@ from pantheon.engine.progression import (
     settle_levels,
 )
 from pantheon.engine.rare import RareUse
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, Action, Foe, GameState, Hook, Shard
+from pantheon.engine.state import (
+    CP_PER_SP,
+    START_SHRINE,
+    STATS,
+    Action,
+    Foe,
+    GameState,
+    Hook,
+    Shard,
+    TrialFoe,
+)
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -793,7 +804,8 @@ class CureInjury(_Args):
     skill: str = Field(default="", description="The skill on the sheet that heals; leave empty for a healer.")
     healer: Literal["shrine_priest", "physician"] | None = Field(
         default=None,
-        description="A healer the character pays instead of a skill: the engine sets price and days.",
+        description="A healer the character pays instead of a skill: the engine sets price and days, and the "
+        "last night is a full rest, so call no rest for it.",
     )
     injury: int = Field(default=0, ge=0, description="Which Injury, counting from 0 in the sheet's order.")
     reason: str
@@ -1279,6 +1291,13 @@ class SuggestActions(_Args):
     actions: list[SuggestedAction]
 
 
+class TrialFoeArg(_Args):
+    name: str = Field(description="Their name, with no digits.")
+    person: bool = Field(default=False, description="true for a person.")
+    creature: str = Field(default="", description="For a creature: its sort in the plain singular.")
+    affinity: str | None = Field(default=None, description="Its affinity, if it plainly has one.")
+
+
 class SetTrial(_Args):
     """Say who judges the Trial that opens, where, and what they ask, from the character's own story."""
 
@@ -1289,6 +1308,10 @@ class SetTrial(_Args):
     place: str = Field(description="Where it is faced, in a few words.")
     asks: str = Field(
         description="What the Witness asks the character to show, in at most 25 words with no digits."
+    )
+    foe: TrialFoeArg = Field(
+        description="The one champion the player may fight instead, from the same story: an equal match for "
+        "this character a Tier up."
     )
 
 
@@ -1634,7 +1657,11 @@ def _trial_step(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
 
 
 def _set_trial(sim: Simulation, args: SetTrial) -> dict[str, Any]:
-    return trials.open_as(sim, args.witness, args.witness_kind, args.place, args.asks)
+    sort = args.foe.creature.strip() or None
+    if args.foe.person == (sort is not None):
+        raise Rejected(f"say what creature {args.foe.name} is (creature), or person: true for a person")
+    foe = TrialFoe(name=args.foe.name, creature=sort, affinity=args.foe.affinity)
+    return trials.open_as(sim, args.witness, args.witness_kind, args.place, args.asks, foe)
 
 
 def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
@@ -1755,6 +1782,14 @@ def full_rest(sim: Simulation, reason: str) -> None:
     else:
         _sleep(sim, reason)
     record_shrine(sim)
+
+
+def days_in_bed(sim: Simulation, days: int, reason: str) -> None:
+    """Days that end on the morning of the last one's date, their last night a full rest."""
+    awake = (sim.state.day + days) * MINUTES_PER_DAY - REST_MINUTES - sim.state.minutes
+    if awake > 0:  # One day, begun late at night, is only the sleep.
+        pass_time(sim, awake, "days", reason)
+    full_rest(sim, reason)
 
 
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
@@ -2536,9 +2571,15 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
     if state.purse_cp < cost:
         raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
     pay_healer(sim, healer, cost)
-    pass_time(sim, data.rewards.healer_cure.days * MINUTES_PER_DAY, "days", args.reason)
+    days = data.rewards.healer_cure.days
+    if sim.rested:  # One full rest a turn: the days still pass.
+        pass_time(sim, days * MINUTES_PER_DAY, "days", args.reason)
+        return {**finish_cure(sim, args, healer, cost), "paid": format_cp(cost)}
+    days_in_bed(sim, days, args.reason)  # They count as a full rest, for a Trial too (D-237).
     cured = finish_cure(sim, args, healer, cost)
-    return {**cured, "paid": format_cp(cost)}
+    offered = rested(sim)
+    own.rested(sim)
+    return {**cured, "paid": format_cp(cost), **offered}
 
 
 def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict[str, Any]:
@@ -2962,6 +3003,10 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     ):
         raise Rejected("HP is full; there is nothing to mend")
     difficulty, tier = move_terms(state, data, args.move, args.target, used)
+    if fight.trial and args.move == "study":
+        raise Rejected("the fight of a Trial teaches nothing about its foe")
+    if fight.trial and args.move == "flee" and not effects.is_step(data, used):
+        raise Rejected("nobody runs from a Trial; the player may yield it instead")
     if args.move == "study":
         bestiary.check_study_foe(state, foe_of(fight, args.target))
     trait = trait_of(state, data)
@@ -4174,7 +4219,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if waits := answers.asked(sim.state):  # MF7: each answer to the roll, and nothing else.
         answers.check_offers(sim.state, sim.rules.data, [a.fight for a in actions], waits)
         minimum = len(actions)
-    if in_trial := sim.state.in_trial:
+    if in_trial := sim.state.in_trial and not sim.state.in_trial_fight:
         trials.check_offers(sim.state, actions)
         minimum = len(actions)
     if not minimum <= len(actions) <= 4:
@@ -4472,7 +4517,8 @@ def _shut_by_trial(sim: Simulation, name: str, args: _Args) -> bool:
         return False
     if isinstance(args, AdvanceTime):
         return args.span != "minutes"
-    return name not in trials.OPEN_TOOLS and name != "set_trial"
+    open_now = trials.FIGHT_TOOLS if sim.state.in_trial_fight else trials.OPEN_TOOLS
+    return name not in open_now and name != "set_trial"
 
 
 def refusal_words(exc: Exception) -> str:
@@ -4490,6 +4536,7 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     if name not in _TOOLS:
         return ToolResult(name, False, reason=f"unknown tool {name}; use only the tools listed")
     schema, handler = _TOOLS[name]
+    tried = sim.state.in_trial_fight
     try:
         parsed = schema.model_validate(args)
     except ValidationError as exc:
@@ -4498,11 +4545,19 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
         if _week_paid(sim.state, sim.turn, name, parsed):
             raise Rejected("the week this turn tells has settled that already")
         if _shut_by_trial(sim, name, parsed):
-            raise Rejected(f"a {trials.name(sim.state)} is on, and only its own steps go ahead until it ends")
+            own_moves = "moves" if tried else "steps"
+            raise Rejected(
+                f"a {trials.name(sim.state)} is on, and only its own {own_moves} go ahead until it ends"
+            )
         data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))
     step = isinstance(parsed, RequestCheck) and parsed.trial  # Settled at its roll: nothing turns it.
+    if tried:  # A roll in a Trial's fight is good for nothing else, and a fall ends both.
+        sim.checks.pop(data.get("check_id", ""), None)
+        if ended := trials.settle_fight(sim):
+            step = True
+            data = {**data, "summary": " ".join(filter(None, [data.get("summary"), ended]))}
     sim.last_check = data["check_id"] if name == "request_check" and not step else None  # For a reroll.
     sim.last_roll = None if step else data.get("check_id")
     return ToolResult(name, True, data)

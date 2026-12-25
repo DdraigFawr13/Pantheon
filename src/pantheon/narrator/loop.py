@@ -13,10 +13,11 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
 from pantheon.engine import (
     affinity,
+    answers,
     beasts,
     companion,
     home,
@@ -25,12 +26,14 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    rare_field,
     rare_finds,
     rare_story,
     stories,
     talents,
     threads,
     titles,
+    trial_fight,
     trials,
     vows,
     wayback,
@@ -103,6 +106,16 @@ ON_TOP_PROMPT = (
     "[On top of the move: if the player also uses {skills}, call cast for it first, with purpose use and "
     "target self or the companion, then call fight_move for the move itself. It takes no turn.]"
 )
+SECOND_MOVE_PROMPT = (
+    "[That move leaves the character one more this turn, before any foe strikes. If the player's own words "
+    "already say what it is, call fight_move for it now. If they don't, reply with the single word NONE and "
+    "never choose for them: tell the move, stop before any foe strikes, and leave the next move to the "
+    "player.]"
+)
+MOVES_NOTE = (  # Each dice line goes where its own move is told (D-237 S4).
+    "[The character made {count} moves this turn, one after the other: tell them in that order, in one "
+    f"scene. {{rolled}}, so write {CHECK_MARKER} {{times}}.]"
+)
 FREE_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
     "happens as offered, and people still answer as they would. Only if the move uses a skill whose own text "
@@ -128,14 +141,31 @@ OUTCOME_MEANINGS = {
     "failure": "a failure: the attempt does not work and things get worse",
 }
 TRIAL_OPENING = (  # Before any prose: who judges, where, and what they ask (MF8.S10, D-233).
-    "[The player faces their {name}. Before any prose, call set_trial: who judges it, where, and what they "
-    "ask the character to show. Make it from the character's own story, so that it could be nobody else's:\n"
-    "{material}\nA god who judges is one they serve, crossed or met; a rift is one they know. "
-    "Nothing rolls this turn.]"
+    "[The player faces their {name}. Before any prose, call set_trial: who judges it, where, and what "
+    "they ask the character to show. Name the one foe who stands ready too, should the player rather "
+    "fight: foe has their name, and either person: true or a creature (its sort), never both. Give each "
+    "at most twenty-five words, with no digits. Make all of it from the character's own story, so that it"
+    " could be nobody else's:\n{material}\n{judges} Nothing rolls this turn.]"
+)
+JUDGES = (  # Whether of a Trial or of a Crossing (MF8.S10b: narrators named a person, twice).
+    "The Witness is a god they serve, crossed or met, a Sovereign, or a rift they know (witness_kind god, "
+    "sovereign or rift), never a person: people from their life may look on, or be what is asked about.",
+    "People judge a Crossing (witness_kind people), never a god, a Sovereign or a rift.",
 )
 NARRATE_OPENING = (
-    "[The {name} opens. Witness: {witness}. Place: {place}. What is asked: {asks}. Tell how the character "
-    "comes there, the Witness, and what is asked in the Witness's own way. Nothing is tried or decided yet.]"
+    "[The {name} opens. Witness: {witness}. Place: {place}. What is asked: {asks}. Ready to fight: {foe}. "
+    "Tell how the character comes there, the Witness, what is asked in the Witness's own way, and in a line "
+    "the foe, whom the player may fight instead. Nothing is tried or decided yet.]"
+)
+NARRATE_FIGHT = (  # The fight way opens (MF8.S10b).
+    "[The player takes the {name} as a fight against {foe}. Tell how the two face each other before the "
+    "Witness, up to the foe's first move. Nobody has moved yet.]"
+)
+NARRATE_FIGHT_END = (
+    "[The fight ended, and the {name} with it. Let nothing before the "
+    f"{CHECK_MARKER} line give the result away, not even that a blow lands. After it, say plainly how the "
+    "fight ended and what that does to the character, as the engine told it. Nobody dies of a Trial: the foe "
+    "yields, breaks off or is stopped, and a character who fell gets up again. End as any other scene.]"
 )
 NARRATE_STEP = (  # The player has read none of it yet: the scene comes before the result (D-223).
     "[That was a step of the {name}. Tell the step first, as a scene, and let nothing before the "
@@ -159,6 +189,14 @@ TRIAL_REFEREE_PROMPT = (
     "leans on one thing of theirs from the due material, or on a plan they typed (kind plan, name their "
     "exact words). If the move only fits {last}, or if they only ask, look or talk, "
     "reply with the single word NONE.]"
+)
+TRIAL_FIGHT_SCRIBE_PROMPT = (
+    "[Scribe step, no more story. The fight of a {name} is on: nothing pays, rests, travels or starts until "
+    "it ends. Record at most a new person or place that will matter later. Then call suggest_actions with "
+    "three or four moves, each one brief plain line of at most twelve words with no digits and a fight "
+    "(move, target, stat; skill if one applies). Offer attack, guard and settle, never flee or study. Make "
+    "one the best answer to what the foe shows next, one non-violent, and give one a visible cost or risk "
+    "in its cost field.]"
 )
 TRIAL_SCRIBE_PROMPT = (
     "[Scribe step, no more story. A {name} is on: nothing pays, rests, travels or starts until it ends. "
@@ -320,6 +358,7 @@ def _trial_words(state: GameState, data: GameData | None = None) -> dict[str, An
         "tier": state.tier + 1,
         "not_again": f", never {last} again now" if last else "",
         "last": last or "no stat",
+        "foe": trials.foe_of(state).name,
         "helps": ", ".join(h.name for h in trials.unused(state, data)) or "nothing" if data else "",
     }
 
@@ -330,7 +369,13 @@ def trial_notes(sim: Simulation) -> str:
     words = _trial_words(state, sim.rules.data)
     if any(t == "trial_step" for t, _ in sim.events):
         notes.append(NARRATE_STEP.format(**words, end="" if state.in_trial else TRIAL_ENDS))
-    if state.trial is not None and state.in_trial:
+    if any(t == "trial_resolved" and p.get("fought") for t, p in sim.events):
+        notes.append(NARRATE_FIGHT_END.format(**words))
+    if state.in_trial_fight:
+        if any(t == "trial_fight" for t, _ in sim.events):
+            notes.append(NARRATE_FIGHT.format(**words))
+        notes.append(f"[{trials.standing(state, sim.rules.data)}]")
+    elif state.trial is not None and state.in_trial:
         if any(t == "trial_opened" for t, _ in sim.events):
             run = state.trial
             told = {"witness": run.witness, "place": run.place, "asks": run.asks}
@@ -342,7 +387,8 @@ def trial_notes(sim: Simulation) -> str:
 def trial_opening(sim: Simulation) -> str:
     """The step before the prose in which the narrator says who judges a new Trial."""
     words = _trial_words(sim.state)
-    return TRIAL_OPENING.format(**words, material=trials.material(sim.state, sim.rules.data))
+    judges = JUDGES[sim.state.unwritten]
+    return TRIAL_OPENING.format(**words, judges=judges, material=trials.material(sim.state, sim.rules.data))
 
 
 def scribe_prompt(
@@ -356,7 +402,8 @@ def scribe_prompt(
     full = any(n not in ("suggest_actions", *SUMMARY_TOOLS) for n in names)
     prompt = SCRIBE_PROMPT if full else SUGGEST_PROMPT
     if trial is not None and trial.in_trial:
-        prompt = TRIAL_SCRIBE_PROMPT.format(**_trial_words(trial))
+        prompt = TRIAL_FIGHT_SCRIBE_PROMPT if trial.in_trial_fight else TRIAL_SCRIBE_PROMPT
+        prompt = prompt.format(**_trial_words(trial))
     if "propose_vow" in names:
         prompt = f"{prompt}\n\n{VOW_PROMPT}"
     if owed is not None and owed.tool in names:
@@ -412,6 +459,8 @@ class _Turn:
         self.log: list[str] = []
         self.outcomes: list[str] = []
         self.details: list[str] = []  # What each exchange did, from the engine (D-039).
+        self.moves: list[bool] = []  # Each fight move made this turn: whether it rolled dice (D-237 S4).
+        self.luck_asked: set[str] = set()  # Checks whose good roll the player was asked about (D-207).
         self.on_top: list[str] = []  # What was used in a fight on top of the turn's move (D-228).
         self.recent: list[str] = []
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
@@ -441,7 +490,9 @@ class _Turn:
                     "reason": "too many rejections; carry on without it",
                 }
             else:
-                if call.name in offered:
+                if call.name == "fight_move" and self.moves and not second_move_left(self.sim.state):
+                    result = ToolResult(call.name, False, reason="the character has no move left this turn")
+                elif call.name in offered:
                     result = self.apply(call.name, call.args)
                 else:
                     result = ToolResult(call.name, False, reason=f"{call.name} is not available right now")
@@ -449,6 +500,7 @@ class _Turn:
                 if result.accepted:
                     self.allowed |= numbers_in(result.data)
                     self.log.append(f"ok {call.name}")
+                    self.count_move(call.name, result.data)
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
@@ -468,6 +520,10 @@ class _Turn:
             results.append({"type": "tool_result", "tool_use_id": call.id, "content": json.dumps(payload)})
         return results
 
+    def count_move(self, name: str, data: dict[str, Any]) -> None:
+        if name == "fight_move" and "preview" not in data:
+            self.moves.append(data.get("check_id") is not None)
+
     def roll_chosen(self, messages: list[dict[str, Any]], check: dict[str, Any]) -> bool:
         """Roll the check the player saw on the option they picked (D-036). False if it no longer applies."""
         result = self.apply(check_tool(check), check)
@@ -476,6 +532,7 @@ class _Turn:
             return False
         self.allowed |= numbers_in(result.data)
         self.outcomes.append(result.data["outcome"])
+        self.count_move(check_tool(check), result.data)
         note = NARRATE_OUTCOME.format(outcomes=OUTCOME_MEANINGS[result.data["outcome"]])
         summary = f" {result.data['summary']}" if "summary" in result.data else ""
         messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{note}{summary}"}
@@ -527,8 +584,9 @@ class _Turn:
         """Saved Luck (D-207): a good roll may be put away before any prose. The call is made again from
         where it stood, so all that follows from the check follows from its failure."""
         check_id = keepable(self.sim)
-        if check_id is None or self.undo is None:
+        if check_id is None or self.undo is None or check_id in self.luck_asked:
             return
+        self.luck_asked.add(check_id)
         name = talents.label(self.sim.state, self.sim.rules.data)
         if not ask(f"A good roll. Put it away with {name}, so that this check fails?"):
             return
@@ -602,23 +660,45 @@ class _Turn:
             results = self.run_tools(reply, offered)
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
-                note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
-                note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
-                told = NARRATE_OUTCOME if self.outcomes else NARRATE_DONE
-                messages += [
-                    {"role": "assistant", "content": reply.blocks()},
-                    {
-                        "role": "user",
-                        "content": [
-                            *results,
-                            {"type": "text", "text": told.format(outcomes=note)},
-                        ],
-                    },
-                ]
+                self.tell(messages, reply, results)
                 return
         if self.on_top:  # Used, and no move followed it (D-228).
             told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
             messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
+
+    def tell(self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]) -> None:
+        """Keep the call that settled something, and what the engine decided so far, for the prose."""
+        note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
+        note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
+        told = (NARRATE_OUTCOME if self.outcomes else NARRATE_DONE).format(outcomes=note)
+        told = "\n\n".join(filter(None, [told, moves_note(self.moves)]))
+        messages += [
+            {"role": "assistant", "content": reply.blocks()},
+            {"role": "user", "content": [*results, {"type": "text", "text": told}]},
+        ]
+
+    def more_moves(self, messages: list[dict[str, Any]], ask: Callable[[str], bool] | None) -> None:
+        """The second move a skill gave, in the same turn, when the player's words name it (D-237 S4)."""
+        while self.moves and second_move_left(self.sim.state):
+            if ask is not None:
+                self.offer_luck(messages, ask)
+            if not self.move_again(messages):
+                return
+
+    def move_again(self, messages: list[dict[str, Any]]) -> bool:
+        asked = messages[:]
+        self.add_note(asked, SECOND_MOVE_PROMPT)
+        for _ in range(self.max_retries + 1):
+            reply = self.call(asked, self.tools, fast=True)
+            if not reply.tool_calls:
+                return False
+            made = len(self.moves)
+            results = self.run_tools(reply, {"fight_move"})
+            if len(self.moves) > made:
+                self.tell(messages, reply, results)
+                return True
+            asked += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
+        return False
 
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
@@ -710,8 +790,31 @@ class _Turn:
             self.run_tools(reply, {"suggest_actions"})
 
 
-def referee_prompt(state: GameState, player_input: str) -> str:
-    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other."""
+def moves_note(rolled: list[bool]) -> str:
+    """Which of the turn's moves rolled dice; empty for a turn of one move that rolled, or of none."""
+    if rolled in ([], [True]):
+        return ""
+    if len(rolled) == 1:
+        return f"[No dice were rolled for that move, so write no {CHECK_MARKER}.]"
+    dice = [str(n) for n, r in enumerate(rolled, 1) if r]
+    said = f"Dice were rolled for move {' and move '.join(dice)} only" if dice else "No dice were rolled"
+    if len(dice) == len(rolled):
+        said = "Dice were rolled for each"
+    times = {0: "nowhere", 1: "once, for that move"}.get(len(dice), f"{len(dice)} times, once for each roll")
+    return MOVES_NOTE.format(count=len(rolled), rolled=said, times=times)
+
+
+def second_move_left(state: GameState) -> bool:
+    """Whether the player may still move this turn after a move: a second one is left, and the character can
+    make it with nothing to answer first (D-237 S4)."""
+    return rare_field.move_left(state) and not state.downed and answers.asked(state) is None
+
+
+def referee_prompt(state: GameState, player_input: str, *, moved: bool = False) -> str:
+    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other.
+    `moved`: the turn's first move is made and leaves a second."""
+    if moved:
+        return SECOND_MOVE_PROMPT
     if state.fight is not None:
         extra = own.on_top(state)
         return " ".join(
@@ -734,7 +837,8 @@ def turn_tools(
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
     Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
-    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228);
+    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228), and `fight_move` again
+    after a move that leaves a second one (D-237 S4);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -742,9 +846,11 @@ def turn_tools(
     """
     if not narrated:
         talk = player_input.startswith("[")
-        if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
+        if not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
-        if state.in_trial:  # Only a step of it can roll (MF8.S10).
+        if rolled:
+            return ("fight_move",) if second_move_left(state) else ()
+        if state.in_trial and state.fight is None:  # Only a step of it can roll (MF8.S10).
             return ("request_check",)
         if state.fight is not None:
             return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
@@ -810,7 +916,7 @@ def take_turn(
     owed: Owed | None = None,
     memory: Memory | None = None,
     max_input: int = budget.MAX_INPUT,
-    trial: bool = False,
+    trial: Literal["", "open", "fight"] = "",
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -825,7 +931,8 @@ def take_turn(
     with `recent` it is trimmed to `max_input` estimated tokens before the first call, and a turn still over
     is sent anyway and logs `over_budget` (S3).
     With `trial` the turn opens the Trial or Crossing that is due, or one the player left (MF8.S10): the
-    narrator says who judges it before any prose, and nothing rolls.
+    narrator says who judges it before any prose, and nothing rolls. With "fight" the player takes the fight
+    way of the one that is on, and nothing rolls either (MF8.S10b).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
@@ -855,7 +962,7 @@ def take_turn(
     if breaks is not None:
         apply_breaking_choice(sim, breaks)
     if trial:
-        trials.begin(sim)
+        (trials.fight if trial == "fight" else trials.begin)(sim)
     try:
         rolled = False
         if sim.trial_opens:
@@ -867,6 +974,8 @@ def take_turn(
             rolled = run.roll_chosen(messages, chosen_check) or previewed  # Nothing unseen rolls (NAR-08).
         if turn_tools(state, player_input, rolled=rolled):
             run.referee(messages)
+        if run.preview is None:
+            run.more_moves(messages, reroll_ask)
         if run.preview is not None:
             tokens_in, tokens_cached, tokens_out = run.tokens
             return TurnOutcome(
@@ -904,6 +1013,7 @@ def take_turn(
     engine_wrote = narration is None
     if engine_wrote or not sim.suggested:
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
+        trial_fight.ensure(sim)
         if trials.ensure(sim):  # And a Trial its approaches, with their odds (MF8.S10).
             told = strip_markers(narration) if narration is not None else fallback.render(sim)
             narration = f"{told}\n\n{trials.offer_lines(sim.state)}"

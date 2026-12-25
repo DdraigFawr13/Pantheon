@@ -179,7 +179,7 @@ A player who buys nothing is paid seven steps. W2, W5 and A5 are for those who b
 - **J2** A level-up shows HP before and after and a strike's cost. **Check:** a card test.
 - **J2b** A Tier 2 elite's heavy blow leaves a full-HP Level 1 character standing. **Check:** an engine test.
 - **J3** A player who settles every elite and pays bounties from Level 1 to 10 is paid three gear steps (Levels 2, 5 and 8). **Check:** a simulated run that counts only the steps that were due.
-- **J4** The same attack does 40 at Level 1 and 80 at Level 10. **Check:** `test_a_hit_grows_with_stat_weapon_and_level`.
+- **J4** The same attack does 42 at Level 1 and 100 at Level 10 (40 and 80 before S5). **Check:** `test_a_hit_grows_with_stat_weapon_and_level`.
 - **J5** A save made before S3 in the middle of a fight loads, replays and goes on, with each foe's share of HP kept. **Check:** a fixture save made on the commit before S3.
 - **J6** From Level 5 up, S1's wins are within 5 points of its column above, and Level 1 stays within 3 of today. For S3 the turns tell: one standard Tier 1 foe takes at most 2.0 turns at Level 10 (today 2.5), an elite at most 4.3 (today and S1 5.5). **Check:** `scripts/balance_growth.py`, made in S1 from `g2.py` and `grow.py` with their setup, and its report in `docs/playtests/`. It also reports a Tier 2 elite against Levels 1, 5 and 10.
 - **J7** Execute fells a foe with 2 hits left when the character's hit is small, and Touch of the Grave never fells one when it is large. **Check:** engine tests.
@@ -217,6 +217,7 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 - Skill, Talent and class text that still says hits, in the words of `docs/specs/ability-text.md`; a test over the shown cards that finds no "N hit(s)" counted against a foe. **Waits on:** S3.
 
 ### MF9.S5 Rebalance
+- **Built** 2026-12-25 (D-222 "S5 as built"; `docs/playtests/steps-2026-12-25.md`). Its numbers replace the first guesses above: `hit_hp` 35, 98 and 182, and 4, 7 or 10 a level by tier.
 - Every kit, Talent and rare skill run again at Levels 1, 5, 10, 15 and 20, by the lines the balance reports use now, and the outliers tuned. **Check:** of the three fights in the table, at least one takes 0.3 turns less than three levels before, at every third level from 4 to 19; where none does, tune `hit_hp`, the 2 a level, or both.
 - **Waits on:** S2b, S3 and MF8's level gift; can run beside S4.
 

@@ -38,7 +38,7 @@ def test_eng12_a_fight_shows_intents_and_an_attack_runs_one_exchange(tmp_path: P
     out = capsys.readouterr().out
     assert "A fight begins" in out
     assert "Exchange 1" in out
-    assert "Ash Hound (Tier 1, 32/32 HP) shows" in out
+    assert "Ash Hound (Tier 1, 35/35 HP) shows" in out
     with Database.open(tmp_path / "game.db") as db:
         types = [e["type"] for e in db.events(tid)]
     assert "check_resolved" in types

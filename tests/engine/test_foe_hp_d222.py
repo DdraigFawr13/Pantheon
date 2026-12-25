@@ -51,30 +51,32 @@ def hp(sim: Simulation) -> list[int]:
 
 
 def test_eng12_a_hit_grows_with_stat_weapon_and_level(force: Any) -> None:
-    """J4, the spec's worked case: Presence 33, a dagger and Level 1 do 40; 55 at Level 10 does 80."""
+    """J4, the spec's worked case in S5's numbers: Presence 33, a dagger and Level 1 do 42; 55 at Level 10
+    does 100. A level of Tier 2 adds more than one of Tier 1."""
     sim = fight(character(), "strike", "strike", foes=(HOUND, BOAR))
-    assert sized(sim) == 40 and sized(sim, value=55, level=10) == 80
-    assert sized(sim, value=18, weapon="") == 20  # The worst case: an off stat and no weapon.
+    assert sized(sim) == 42 and sized(sim, value=55, level=10) == 100
+    assert [sized(sim, value=55, level=n) for n in (11, 20, 21)] == [107, 170, 180]
+    assert sized(sim, value=18, weapon="") == 22  # The worst case: an off stat and no weapon.
     size = sized(sim)
     force(Outcome.SUCCESS)
     (hit,) = of(move(sim, move="attack", target="f1", stat="presence")["events"], "foe_hit")
-    assert (hit["hits"], hit["damage"], hit["left"]) == (1, size, 64 - size) and hp(sim) == [24, 96]
+    assert (hit["hits"], hit["damage"], hit["left"]) == (1, size, 70 - size) and hp(sim) == [28, 105]
     armed = foe_hp.weapon(sim.state, DATA)
     assert armed == next(i for i in DATA.items if i.id == "dagger").damage > 0
 
 
 def test_eng12_a_foe_has_its_threats_hits_in_hp_by_its_tier() -> None:
-    for tier, size in ((1, 32), (2, 72), (3, 112), (4, 152), (5, 192)):
+    for tier, size in ((1, 35), (2, 98), (3, 182), (4, 282), (5, 382)):
         assert DATA.combat.hit_hp_at(tier) == size
     row = [{**f, "tier": 2} for f in (RAT, HOUND, BOAR)]
     sim = fight(character(), foes=tuple(row))
-    assert hp(sim) == [72, 144, 216]
+    assert hp(sim) == [98, 196, 294]
     assert sim.state.fight is not None and [f.hits_left for f in sim.state.fight.foes] == [1, 2, 3]
 
 
 def test_eng12_a_blow_with_no_roll_behind_it_is_of_the_best_stat(force: Any) -> None:
     sim = fight(character(), "guard", "guard", foes=(BOAR, HOUND))
-    best = max(sim.state.stats.values()) + foe_hp.weapon(sim.state, DATA) + 2
+    best = max(sim.state.stats.values()) + foe_hp.weapon(sim.state, DATA) + 4
     sim.emit("condition_applied", {"foe": "f1", "condition": "burning", "exchanges": 2})
     force(Outcome.FAILURE)
     burned = of(move(sim, move="guard", stat="vigor")["events"], "foe_hit")
@@ -89,21 +91,21 @@ def test_eng12_a_triumph_does_two_hits_and_what_one_leaves_over_goes_on(force: A
     size = sized(sim)
     force(Outcome.TRIUMPH)
     first, second = of(move(sim, move="attack", target="f1", stat="presence")["events"], "foe_hit")
-    assert (first["damage"], first["overkill"]) == (32, 1)  # Never more than it has.
-    assert (second["source"], second["damage"]) == ("carry", size) and hp(sim) == [0, 64 - size]
+    assert (first["damage"], first["overkill"]) == (35, 1)  # Never more than it has.
+    assert (second["source"], second["damage"]) == ("carry", size) and hp(sim) == [0, 70 - size]
 
 
 def test_eng12_a_weak_hit_needs_both_hits_of_a_triumph_and_carries_none(force: Any) -> None:
     sim = fight(character(), "strike", "strike", foes=(RAT, HOUND))
-    assert sized(sim, value=18, weapon="") == 20
+    assert sized(sim, value=18, weapon="") == 22
     force(Outcome.TRIUMPH)
     (hit,) = of(move(sim, move="attack", target="f1", stat="presence")["events"], "foe_hit")
-    assert (hit["hits"], hit["damage"]) == (2, 32) and hp(sim) == [0, 64]
+    assert (hit["hits"], hit["damage"]) == (2, 35) and hp(sim) == [0, 70]
 
 
 def test_eng12_1_hp_is_still_standing(force: Any) -> None:
     sim = fight(character(), "strike", foes=(RAT,))
-    assert sized(sim, value=24) == 31
+    assert sized(sim, value=25) == 34
     force(Outcome.SUCCESS_AT_COST)
     done = move(sim, move="attack", target="f1", stat="presence")
     assert hp(sim) == [1] and not done["result"].get("fight_over") and magic.damage(done["events"]) > 0
@@ -115,19 +117,21 @@ def test_eng12_talking_takes_the_stat_and_the_level_but_never_less_than_a_hit_wa
     sized(sim, value=40, level=5)
     force(Outcome.SUCCESS)
     (row,) = of(move(sim, move="settle", target="f1", stat="presence")["events"], "foe_settled")
-    assert (row["hits"], row["damage"], row["left"]) == (1, 50, 46)  # No weapon helps to talk.
+    assert (row["hits"], row["damage"], row["left"]) == (1, 60, 45)  # No weapon helps to talk.
     sized(sim, value=10)
     (row,) = of(move(sim, move="settle", target="f1", stat="presence")["events"], "foe_settled")
-    assert (row["damage"], row["left"]) == (32, 14)
+    assert (row["damage"], row["left"]) == (35, 10)
 
 
 def test_eng12_a_companions_hit_grows_with_the_characters_levels_in_its_tier() -> None:
     state = GameState(level=1)
-    assert foe_hp.companion_hit(state, DATA, 1) == 32
+    assert foe_hp.companion_hit(state, DATA, 1) == 35
     state.level = 10
-    assert foe_hp.companion_hit(state, DATA, 1) == 50
+    assert foe_hp.companion_hit(state, DATA, 1) == 71
     state.level = 11
-    assert foe_hp.companion_hit(state, DATA, 2) == 72
+    assert foe_hp.companion_hit(state, DATA, 2) == 98
+    state.level = 20
+    assert foe_hp.companion_hit(state, DATA, 2) == 161
 
 
 def test_eng12_a_preview_says_what_the_commit_does(force: Any) -> None:
@@ -140,15 +144,15 @@ def test_eng12_a_preview_says_what_the_commit_does(force: Any) -> None:
     after, _ = foretell(sim.state, sim.rules, "f1", Outcome.SUCCESS, None, "presence")
     force(Outcome.SUCCESS)
     move(sim, **check)
-    assert hp(sim)[0] == 96 - size == after.fight.foes[0].hp  # type: ignore[union-attr]
-    assert f"Old Boar loses {size} HP ({96 - size} left)" in said
+    assert hp(sim)[0] == 105 - size == after.fight.foes[0].hp  # type: ignore[union-attr]
+    assert f"Old Boar loses {size} HP ({105 - size} left)" in said
     assert promise.short == f"{size} damage"
     assert promise.full == (
-        f"Damage: Presence 33 + Dagger 5 + 2 for Level 1 = {size}. A Triumph does {2 * size}. If {size} is "
+        f"Damage: Presence 33 + Dagger 5 + 4 for Level 1 = {size}. A Triumph does {2 * size}. If {size} is "
         f"enough to beat the foe, the other {size} goes to the next foe."
     )
     talk = foe_lines.promise(sim.state, sim.rules, {**check, "move": "settle"})
-    assert talk.short == "takes 35 HP" and "Presence 33 + 2 for Level 1 = 35. A Triumph takes 70" in talk.full
+    assert talk.short == "takes 37 HP" and "Presence 33 + 4 for Level 1 = 37. A Triumph takes 74" in talk.full
 
 
 def test_eng12_the_damage_beside_the_odds_is_whole_when_the_foe_has_less_left(force: Any) -> None:
@@ -185,7 +189,7 @@ def test_eng12_touch_of_the_grave_fells_none_however_big_the_hit(force: Any) -> 
     sim.state.stats = dict.fromkeys(sim.state.stats, 500)
     force(Outcome.TRIUMPH)
     use_grave(sim, "touch_of_the_grave")
-    assert sim.state.fight is not None and sim.state.fight.foes[0].hp == 32
+    assert sim.state.fight is not None and sim.state.fight.foes[0].hp == 35
 
 
 def test_eng12_final_mercy_reads_hp_and_takes_it_all() -> None:
@@ -234,11 +238,11 @@ def test_eng06_a_save_from_before_foes_had_hp_goes_on_with_each_foes_share(
         shown = foe_hp.current(state, DATA)  # What the page draws before the next turn.
         sim = Simulation(state, RngStreams.from_seed(7), rules_for(WORLD), 1)
         assert sim.events[0][0] == "foes_grown" and shown == sim.state
-        assert [(f.hp, f.max_hp) for f in sim.state.fight.foes] == [(64, 96), (32, 64), (0, 32)]  # type: ignore[union-attr]
+        assert [(f.hp, f.max_hp) for f in sim.state.fight.foes] == [(70, 105), (35, 70), (0, 35)]  # type: ignore[union-attr]
         size = foe_hp.hit(sim.state, DATA, "vigor")
         force(Outcome.SUCCESS)
         move(sim, move="attack", target="f1", stat="vigor")
-        assert hp(sim)[0] == 64 - size
+        assert hp(sim)[0] == 70 - size
         db.commit_events(tid, 1, sim.events, sim.rng.state())
         assert db.load_state(tid).fight == sim.state.fight  # The old turns and the new one replay as played.
         again = Simulation(db.load_state(tid), RngStreams.from_seed(7), rules_for(WORLD), 2)
@@ -283,14 +287,14 @@ def test_eng12_the_page_keeps_a_foe_that_fell_for_one_turn(force: Any) -> None:
     assert sim.state.fight is not None
     rat, hound = sim.state.fight.foes
     lost = foe_lines.last_losses(sim.state.fight, last)
-    assert foe_lines.fell_now(last, rat) and lost == {"f1": 32}
+    assert foe_lines.fell_now(last, rat) and lost == {"f1": 35}
     row = foe_lines.hp_row(sim.state, DATA, rat, lost["f1"])
-    assert row == {"hp": 0, "max_hp": 32, "lost": 32, "down": "Out of the fight"}
+    assert row == {"hp": 0, "max_hp": 35, "lost": 35, "down": "Out of the fight"}
     row = foe_lines.hp_row(sim.state, DATA, hound, 0)
-    assert row["hp"] == 64 and row["blow"] == {"strike": 9, "heavy": 18}.get(hound.intent, 0)
+    assert row["hp"] == 70 and row["blow"] == {"strike": 9, "heavy": 18}.get(hound.intent, 0)
     last = move(sim, move="settle", target="f2", stat="presence")["events"]
     assert not foe_lines.fell_now(last, rat)
-    assert foe_lines.last_losses(sim.state.fight, last) == {"f2": 35}
+    assert foe_lines.last_losses(sim.state.fight, last) == {"f2": 37}
     last = move(sim, move="settle", target="f2", stat="presence")["events"] if sim.state.fight else last
     assert (
         foe_lines.hp_row(sim.state, DATA, hound.model_copy(update={"hp": 0, "settled": True}), 29)["down"]
@@ -303,8 +307,8 @@ def test_eng12_the_words_for_hp_give_the_characters_own_numbers() -> None:
     size = sized(sim)
     said = plain(" ".join(glossary.WORDS["hits"][1](sim.state, DATA)))
     assert glossary.WORDS["hits"][0] == "HP"
-    assert "At Tier 1, a minion has 32 HP, a standard foe 64 and an elite 96." in said
-    assert "the stat you roll, plus 5 for your Dagger, plus 2 for Level 1 (2 for each level)" in said
+    assert "At Tier 1, a minion has 35 HP, a standard foe 70 and an elite 105." in said
+    assert "the stat you roll, plus 5 for your Dagger, plus 4 for Level 1 (4 more each level)" in said
     assert f"are for Presence, your best stat: with it, a plain attack does {size}." in said
 
 
@@ -322,4 +326,4 @@ def test_eng05_a_level_says_what_the_attack_does_now() -> None:
 def test_eng12_needs_counts_hits_of_a_size() -> None:
     sim = fight(character(), foes=(BOAR,))
     foe = sim.state.fight.foes[0]  # type: ignore[union-attr]
-    assert [foe_hp.needs(foe, n) for n in (31, 32, 48, 96, 200)] == [4, 3, 2, 1, 1]
+    assert [foe_hp.needs(foe, n) for n in (34, 35, 53, 105, 200)] == [4, 3, 2, 1, 1]

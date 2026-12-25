@@ -1534,12 +1534,15 @@ class HomeRules(_Strict):
 
 
 class TrialRules(_Strict):
-    """An Ascension Trial or a Crossing as a scene in steps (`trial.yaml`, MF8.S10, D-233)."""
+    """An Ascension Trial or a Crossing, as a scene in steps or a fight (`trial.yaml`, MF8.S10, D-233)."""
 
     steps: int = Field(default=3, gt=0)
     passes: int = Field(default=2, gt=0)
     help: int = Field(default=10, ge=0)
     xp_percent: int = Field(default=25, ge=0, le=100)
+    foe_threat: str = "elite"
+    near_percent: int = Field(default=50, ge=0, lt=100)
+    kept_foe_percent: int = Field(default=75, gt=0, le=100)
 
     @property
     def fails(self) -> int:
@@ -1867,7 +1870,7 @@ class Combat(_Strict):
     blow_cap_percent: int = Field(gt=0, le=100)
     hit_hp: dict[int, int]
     hit_hp_more: int = Field(ge=0)
-    hit_per_level: int = Field(ge=0)
+    hit_per_level: dict[int, int]
     max_foes: int = Field(gt=0)
     max_tier_above: int = Field(ge=0)
     attack_hits: dict[str, int]
@@ -1904,7 +1907,17 @@ class Combat(_Strict):
     def _hit_hp_has_every_tier(self) -> Combat:
         if sorted(self.hit_hp) != list(range(1, len(self.hit_hp) + 1)) or min(self.hit_hp.values()) < 2:
             raise ValueError("hit_hp names every tier from 1 up, each with 2 HP or more")
+        if sorted(self.hit_per_level) != list(range(1, len(self.hit_per_level) + 1)):
+            raise ValueError("hit_per_level names every tier from 1 up")
         return self
+
+    def hit_per_level_at(self, tier: int) -> int:
+        """What one level or Renown step of this tier adds to a hit (MF9.S5)."""
+        return self.hit_per_level[min(max(1, tier), max(self.hit_per_level))]
+
+    def hit_grown(self, steps: int) -> int:
+        """What this many levels or Renown steps add to a hit, each by the tier it is in."""
+        return sum(self.hit_per_level_at((step + 9) // 10) for step in range(1, steps + 1))
 
     def hit_hp_at(self, tier: int) -> int:
         """The HP a foe of this tier has for each of its threat's hits (MF9.S3)."""

@@ -165,7 +165,7 @@ def test_the_preview_says_what_the_commit_does(force: Any) -> None:
     sim = rack("strike", icicles=2)
     assert "Icicles +1 on you when cast" in move_rule(sim.state, DATA, grows)
     shown = move_rule(sim.state, DATA, throws)
-    assert "Launch Icicles: +32 HP for each of up to 3 icicles on a clean hit" in shown
+    assert "Launch Icicles: +35 HP for each of up to 3 icicles on a clean hit" in shown
     assert "A success now spends 2 icicles." in shown
     assert "Icicles +1" in skill_words(sim.state, DATA, "grow_a_fang")
     for held, intent, words in (
@@ -487,8 +487,8 @@ def test_lungful_drowns_and_the_words_say_so(force: Any) -> None:
         (1, None),
         (1, "drowning"),
     ]
-    assert "Titan loses 32 HP from drowning and has 32 left." in done["result"]["summary"]
-    assert "Titan loses 32 HP (drowning), 32 left" in ledger_lines(done["events"], DATA)
+    assert "Titan loses 35 HP from drowning and has 35 left." in done["result"]["summary"]
+    assert "Titan loses 35 HP (drowning), 35 left" in ledger_lines(done["events"], DATA)
     sim = stood("lungful", hits=2)
     assert "Titan drowns and is down." in hit(sim, "lungful")["result"]["summary"]
 

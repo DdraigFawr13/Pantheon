@@ -9,7 +9,6 @@ Run: `uv run python scripts/balance_sim.py --kits --runs 200 --date 2026-12-22 -
 
 from __future__ import annotations
 
-import pickle
 import statistics
 import sys
 from collections.abc import Callable, Iterator
@@ -34,7 +33,9 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.timeline import Rules, Simulation
 
-LEVEL = 2  # From Level 5 a Tier 1 fight is nearly always won (D-222), which tells no two kits apart.
+# From Level 5 a Tier 1 fight is nearly always won, which tells no two kits apart. The reports since MF9.S5
+# are run with BALANCE_LEVEL=1, where the lines mean what they did before MF9 (D-222).
+LEVEL = bench.level_of(2)
 FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)
@@ -1099,20 +1100,6 @@ def build(rules: Rules, kit: Kit, seed: int, level: int = LEVEL) -> Simulation:
     return sim
 
 
-def _fresh(built: Simulation) -> Callable[[], Simulation]:
-    """Gives the character `build` made as often as asked, each one unplayed and its own to change. The rules
-    never change, so all share them."""
-    rules, built.rules = built.rules, None  # type: ignore[assignment]
-    saved = pickle.dumps(built)
-
-    def one() -> Simulation:
-        sim: Simulation = pickle.loads(saved)
-        sim.rules = rules
-        return sim
-
-    return one
-
-
 @contextmanager
 def _apart(kit: Kit) -> Iterator[None]:
     """Play a kit marked `apart` with its affinity's two paths side by side, as if they never met."""
@@ -1149,7 +1136,7 @@ def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
     for seed in range(1, runs + 1):
-        fresh = _fresh(build(rules, kit, seed))
+        fresh = bench.fresh_copies(build(rules, kit, seed))
         for scenario in fights:
             got = bench.fight_once(fresh(), scenario, kit.stat, policy)
             wins[scenario.id].append(got["win"])

@@ -171,7 +171,7 @@ def test_a_path_out_of_its_band_is_named(kits: Any) -> None:
     ]
     assert kits.problems(kit, {**far, "offense": 0.8, "elite": 0.975}, {**today, "elite": 0.98}) == []
     assert kits.problems(kit, {**better, "control": 0.6}, today) == [
-        "control 0.60, over twice the class bar of 0.2678, which today is not"
+        "control 0.60, over twice the class bar of 0.22, which today is not"
     ]
     assert kits.problems(kit, {**better, "control": 0.6}, {**today, "control": 0.55}) == []
     named = replace(kit, point=("control",))

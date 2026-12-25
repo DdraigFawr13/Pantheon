@@ -189,7 +189,7 @@ Approved 2026-12-24 (D-216; spec `docs/specs/pathfinder.md`): 111 abilities adap
 
 ## MF8: Fixes from the playtest to Tier 2
 
-Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24-blind-tier2.md`). One PR a slice. Growth (D-222) is MF9; the order between the two was agreed with its thread.
+Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24-blind-tier2.md`). One PR a slice. **Closed 2026-12-25** (round `milestone-close-mf8-1`: not tedious; audit at phase end). Growth (D-222) is MF9; the order between the two was agreed with its thread.
 
 - S1 the date (built, D-223 "S1 as built"): a night ends the next morning, the narrator is told the hour, and a deadline shows its date (`nights`). Edits the rest line in `world/power_tiers.md`.
 - S2 the page: a sent move survives a reload, a new turn opens at its first line, a free point can wait (`sent`, `scroll`, `point`). **Built** 2026-12-25 (D-223 "S2 as built").
@@ -200,17 +200,17 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
-- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way after MF9.S5.
+- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way: **Built** 2026-12-25 (D-233 "S10b as built"); it is the last slice of MF8.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
 ## MF9: Growth you can feel
 
-Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
+**Closed 2026-12-25** (round `milestone-close-mf9-1`, D-222 "MF9 closed"). Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
 
 - S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
 - S2a the gear list (a form, **approved** 2026-12-25). S2b better gear turns up. **Built** 2026-12-25 (D-230 "S2b as built"); it frees S3 and MF10.S4.
-- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance.
+- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance. **Built** 2026-12-25 (D-222 "S5 as built"); it is the last slice, and it frees MF8.S10b and MF12.S4, S5 and S6a.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
 
@@ -234,7 +234,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
-- S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing.
+- S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
 - S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
 - S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
@@ -256,9 +256,10 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Built 2026-12-25** (D-237 "S2 as built").
 - S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. **Approved 2026-12-25**, round `mockup-approval-odds-number-1`: https://claude.ai/artifact/2SwxWnjkPXJxUtmMsWpePx (D-237 "S3a").
 - S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
-- S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Waits on:** MF8.S10a (the same turn steps and Trial state) and MF9.S5 (fight numbers).
-- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Waits on:** nothing; it takes its gear steps from D-230. S5 builds it. **Waits on:** S5a's approval and MF9.S5.
-- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
+- S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Built 2026-12-25** (D-237 "S4 as built").
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** nothing; S5c on S5b.
+- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Approved 2026-12-25** with one change (D-239, `docs/specs/outside-odds.md`).
+- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. Moves RULES_VERSION. **Waits on:** nothing.
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
 

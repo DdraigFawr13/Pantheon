@@ -51,12 +51,12 @@ def test_whom_a_foe_attacks_is_named_before_and_after_the_roll(force: Any) -> No
     the(sim).foes[1].name = "Wolf"
     the(sim).foes[0].conditions["bleeding"] = 5
     before = choice(sim, "attack", "pull_the_strings")
-    assert "It attacks itself: Brute loses 64 HP" in before
-    assert "It attacks Wolf:" in before and "Wolf loses 64 HP" in before and "It falls:" in before
+    assert "It attacks itself: Brute loses 70 HP" in before
+    assert "It attacks Wolf:" in before and "Wolf loses 70 HP" in before and "It falls:" in before
     force(HIT)
     attack(sim, "pull_the_strings")
     after = choice(sim, "attack", "pull_the_strings", choice="attack f2")
-    assert "You have rolled already: Success." in after and "Wolf loses 64 HP" in after
+    assert "You have rolled already: Success." in after and "Wolf loses 70 HP" in after
     assert "Brute loses no HP" in after
 
 

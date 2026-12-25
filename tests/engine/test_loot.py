@@ -79,6 +79,7 @@ def test_eng09_foe_xp_is_more_above_the_characters_tier_and_very_little_below() 
     assert foe_xp(state, DATA, at.model_copy(update={"tier": 0})) == base * 25 // 100
 
 
+@pytest.mark.usefixtures("even_hits")
 def test_eng09_a_won_fight_pays_xp_for_each_foe_and_searches_the_bodies() -> None:
     sim = sworn()
     assert apply_tool(sim, "start_fight", {"foes": [RAT], "reason": "it bites"}).accepted
@@ -90,6 +91,7 @@ def test_eng09_a_won_fight_pays_xp_for_each_foe_and_searches_the_bodies() -> Non
     assert sim.state.level >= 1 and sim.state.xp + 100 * (sim.state.level - 1) >= 0
 
 
+@pytest.mark.usefixtures("even_hits")
 def test_eng09_fleeing_pays_for_foes_already_down_but_no_loot() -> None:
     sim = sworn()
     assert apply_tool(sim, "start_fight", {"foes": [RAT, RAT], "reason": "they bite"}).accepted
@@ -100,6 +102,7 @@ def test_eng09_fleeing_pays_for_foes_already_down_but_no_loot() -> None:
     assert events(sim, "xp_gained")[-1]["amount"] == DATA.rewards.foe_xp["minion"]
 
 
+@pytest.mark.usefixtures("even_hits")
 def test_eng09_a_fight_ended_for_story_reasons_pays_for_foes_down() -> None:
     sim = sworn()
     assert apply_tool(sim, "start_fight", {"foes": [RAT, RAT], "reason": "they bite"}).accepted

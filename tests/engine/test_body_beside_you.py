@@ -206,7 +206,7 @@ def test_its_strike_passes_a_guard_and_can_end_the_fight(force: Any) -> None:
     xp = sim.state.xp
     done = swing(sim, "guard")
     assert "Titan is down." in done["result"]["summary"] and done["result"]["fight_over"]
-    assert "Titan loses 32 HP (your wolf) and is out of the fight" in lines(done)
+    assert "Titan loses 35 HP (your wolf) and is out of the fight" in lines(done)
     assert sim.state.fight is None and sim.state.xp > xp
 
 
@@ -330,7 +330,7 @@ def test_the_rod_blows_up_for_two_more(
     assert taken(done) == took and gone != kept
     if outcome is Outcome.SUCCESS:
         assert (
-            "A success now keeps your rod." if kept else "A success now gives up your rod: 64 more HP."
+            "A success now keeps your rod." if kept else "A success now gives up your rod: 70 more HP."
         ) in (rule)
 
 
@@ -352,7 +352,7 @@ def test_a_burst_corpse_costs_every_other_foe(force: Any) -> None:
     done = hit(sim, "corpse_burst")  # An Uncommon Bolt reaches Birch too.
     assert left(sim) == [29, 28, 0, 30] and body(sim) is None
     assert "Cedar is down." in done["result"]["summary"]
-    assert "Cedar loses 32 HP (Corpse Burst) and is out of the fight" in lines(done)
+    assert "Cedar loses 35 HP (Corpse Burst) and is out of the fight" in lines(done)
     alone = beside(stood("corpse_burst"), "raise_the_dead")
     assert taken(hit(armed(alone, "strike"), "corpse_burst")) == 1 and body(alone) is not None
 

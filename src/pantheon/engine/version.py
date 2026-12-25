@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.161"  # D-236: a written story starts by asking, holds its place and ends
+RULES_VERSION = "2026.12.164"  # D-233 S10b: a Trial can be fought, against one elite foe a Tier up
 SCHEMA_VERSION = 4

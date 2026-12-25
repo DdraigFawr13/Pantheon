@@ -28,6 +28,7 @@ import balance_kits as kits
 import balance_sim as bench
 from kit_base import first
 from own_kits import KITS as OWN_KITS
+from own_kits.adapted_rares import answer_asked
 
 from pantheon.engine import (
     adapted_talents,
@@ -495,6 +496,13 @@ def _own_kit(row: Row) -> kits.Kit:
     return replace(kit, skills=(*kit.skills, *more), policy=own_policy(kit, row.other))
 
 
+def _answering(policy: Policy) -> Policy:
+    """A lent skill may ask something once its roll is in, or leave no foe to hit for a turn (Pull Them
+    Under); the kit's own moves do neither, so this answers the one and guards in the other."""
+    guard = lambda stat: {"move": "guard", "stat": stat}  # noqa: E731
+    return lambda sim, stat, mode: answer_asked(sim, stat) or [*policy(sim, stat, mode), guard(stat)]
+
+
 def _a_night(sim: Simulation, pick: str) -> None:
     """What a full rest lends; with `attack`, night after night until it is an attack skill."""
     forms = {s.id: s.form for s in sim.rules.data.skills}
@@ -526,7 +534,8 @@ def _a_beast(sim: Simulation, trick: str) -> None:
     """The beast the Talent brings, bonded and taught its one trick."""
     beasts.offer(sim, "marsh wolf", "hide")
     beasts.answer(sim, yes=True)
-    beasts.teach(sim, trick)
+    if beasts.picks_left(sim.state, sim.rules.data):  # Its first comes at Level 3.
+        beasts.teach(sim, trick)
 
 
 def verdict(added: float, best: float) -> str:
@@ -580,6 +589,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             policy = _taking_back(kit.policy) if row.talent == "take_it_back" else kit.policy
+            if row.talent == "morning_gift":
+                policy = _answering(policy)
             if row.rare and row.talent is not None:
                 policy = _with_rare(row.talent, kit.policy)
             got = bench.fight_once(sim, scenario, kit.stat, policy)
@@ -659,7 +670,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
         f"# {'Rarer abilities' if only == 'rare' else 'Fight Talents'}, {date}",
         "",
         f"Written by `scripts/balance_talents.py` (MT.S2, D-197), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
+        f"fight, a level-{kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "
+        "skills. The best older Talent "
         f"adds {best:+.1%} wins; a new one wins too much past {best + MARGIN:+.1%}. A win that leaves the "
         "character Downed is not counted. A kit that wins nearly every fight cannot show "
         "a gain, so most rows use the weakest kit.",
