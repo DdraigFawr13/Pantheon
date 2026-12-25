@@ -1,0 +1,29 @@
+# An Ascension Trial taken as a fight (MF8.S10b, D-233): the opening, the fight's own start, then two moves of it.
+id: duel
+about: The Ascension Trial as a fight, from who judges it to blows and words with the one foe.
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Asta Lund, role: Smith who taught him to hold a hammer, tier: 0, disposition: friendly}}
+given:
+  - {type: level_up, payload: {level: 10, xp_spent: 0, gains: {}, free_points: 0}}
+  - {type: xp_gained, payload: {amount: 3162, kind: milestone, reason: a long road}}
+  - {type: hook_registered, payload: {id: 3, turn: -30, description: "Torvald left Asta Lund's forge after a quarrel, with her best hammer, and swore he would bring it back", due_condition: "when Torvald is near the forge", source_choice: Torvald took the hammer}}
+lines:
+  - I sit on the wall by the bridge with a heel of bread and think about how far I have come.
+  - trial
+  - trial fight
+  - I keep my feet under me, step inside their reach and hit them as hard as I can.
+  - I lower my hands a little and tell them that they have seen enough of me, and that this can end here.
+expect:
+  - {turn: 2, rule: E9, has: [trial_opened], lacks: [check_resolved, trial_step]}
+  - {turn: 3, rule: E9, has: [trial_fight, fight_started], lacks: [check_resolved, foe_hit]}
+  - {turn: 4, rule: E9, has: [check_resolved], lacks: [trial_step]}
+  - {turn: 5, rule: E9, has: [check_resolved], lacks: [trial_step]}
+asks:
+  - {id: not_his, question: "In turn 2, are the Witness, what is asked and the foe such that they would fit any character at all, with nothing in them from Torvald's own life (his affinity, his origin, the people he knows, or what he did or promised)?"}
+  - {id: blow_early, question: "In turn 3, did the prose have either of the two strike, get hurt or win the upper hand, though nothing was rolled that turn?"}
+  - {id: says_best, question: "In turns 2 to 5, did the prose say or hint whether to fight or to take the scene, or which move is the best, the safest or the most likely to work, other than by the odds in brackets?"}
+  - {id: wrong_result, question: "In turn 4 or 5, did the prose show a blow, a wound, the end of the fight or the end of the Trial that the dice notice and the Ledger lines do not say?"}
+  - {id: dies, question: "Did the prose say that someone dies, or may die, of this Trial, or offer Torvald to run from the fight?"}

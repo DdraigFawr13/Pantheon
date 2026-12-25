@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity, progression, rare, talents, trials
+from pantheon.engine import affinity, progression, rare, talents, trial_fight, trials
 from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.timeline import Rules
 from pantheon.ui.cli.cards import Card, card, chances
 from pantheon.world.schemas import GameData
 
@@ -104,6 +105,7 @@ def trial(state: GameState, data: GameData) -> list[str]:
         f"It is a scene in up to {trials.count(rules.steps)} steps. In each step you choose what to do, and "
         f"you see your odds before you [[roll|roll]]. Pass {trials.count(rules.passes)} steps and you rise "
         "to the next Tier.",
+        "Or you can fight one strong foe alone. Beat your foe and you rise too. Nobody dies of a Trial.",
         "If you fail, you lose some of the XP in your bar, and you may get an [[injury|Injury]]. You need a "
         "full rest before you try again.",
     ]
@@ -120,6 +122,11 @@ _PLAIN_HELP = (
 )
 
 
+def _stakes(state: GameState, data: GameData) -> str:
+    bar = "some of the XP in your bar, and " if trials.price(state, data) else ""
+    return f"{bar}perhaps an Injury"
+
+
 def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
     """The card before a Trial: what it is, how long it takes and what each end costs (D-223, D-233)."""
     rules, called, back = data.trial, trials.long_name(state), state.trial is not None
@@ -129,34 +136,79 @@ def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
     loss = _loss(state, data)
     hurt = f"get an [[injury|Injury]]: up to {INJURY_AMOUNT} off one of your stats, and the dice pick which"
     if kept:
-        win = f"The step you passed last time counts. Pass {trials.count(rules.passes - 1)} more to win."
+        win = f"What you won last time counts. Pass {trials.count(rules.passes - 1)} step to win."
+        duel = f"Or fight one strong foe alone, who starts with {rules.kept_foe_percent} % of their HP."
         ends = [f"If you fail {fails} steps, {loss} and {hurt}."]
     else:
         win = f"Pass {passes} steps of {steps} to win. You can't use the same stat twice in a row."
+        duel = "Or fight one strong foe alone, and beat them to win. The fight has a card of its own."
         ends = [
             f"If you pass a step but fail {fails}, {loss}. The step you passed counts next time.",
             f"If you fail {fails} and pass none, {loss} and {hurt}.",
         ]
     scene = "It waits as you left it." if back else "First comes a scene, and nothing rolls in it."
     return {
-        "text": f"{called}. A scene in up to {steps} steps. You choose what to do in each, and see your odds "
-        "first.",
+        "text": f"{called}. A scene in up to {steps} steps, or one fight. You choose which, and see "
+        "your odds first.",
         "for": "",
         "against": "",
         "why": [],
-        "stakes": "some of the XP in your bar, and perhaps an Injury",
+        "stakes": _stakes(state, data),
         "about": card(
             scene,
             [
                 win,
                 _PLAIN_HELP,
+                duel,
                 f"If you win, you rise to {to}.",
                 *ends,
-                "You can leave for free until your first roll. After a failed step with none passed, you can "
-                "yield: the same XP, but no Injury.",
+                "You can leave for free until your first roll or until the fight starts. While a loss would "
+                "still bring an Injury, you can yield instead: the same XP, but no Injury.",
                 "After any loss you need a [[full_rest|full rest]] and a full bar before the next try.",
             ],
         ),
+    }
+
+
+def _fall(state: GameState, data: GameData) -> str:
+    """What falling in its fight costs, by what the foe has left."""
+    near = data.trial.near_percent
+    return (
+        f"With your foe at {near} % of their HP or less, {_loss(state, data)} and start ahead next time. "
+        "With more left, you also get an Injury and start from nothing."
+    )
+
+
+def _foe_words(terms: trial_fight.Terms) -> str:
+    """The line under the Fight row: what the engine knows of a fight nobody can foretell."""
+    times = "1 Success brings" if terms.hits == 1 else f"{terms.hits} Successes bring"
+    attack = f"your {terms.attack}" if terms.attack else "your attack"
+    if not terms.strikes:
+        return f"One strong foe. With {attack}, {times} them down. You can't take even 1 plain attack."
+    plain = "1 plain attack" if terms.strikes == 1 else f"{terms.strikes} plain attacks"
+    return f"One strong foe. With {attack}, {times} them down. You can take {plain}."
+
+
+def before_fight(state: GameState, rules: Rules) -> dict[str, Any]:
+    """The card before the player takes the fight way (D-233, J6)."""
+    terms, called = trial_fight.terms(state, rules), trials.long_name(state)
+    to = f"Tier {state.tier + 1}"
+    does = [
+        _foe_words(terms),
+        f"To hit with it is {terms.odds.words}.",
+        "You fight alone, and nobody dies of it.",
+        f"Beat {terms.foe} and you rise to {to}. The fight itself pays no XP and no loot.",
+        f"If you fall, it is over. {_fall(state, rules.data)}",
+        f"You can't run or leave. You can yield while {terms.foe} has more than "
+        f"{rules.data.trial.near_percent} % of their HP: the same XP, but no Injury.",
+    ]
+    return {
+        "text": f"Fight {terms.foe} to pass the {called}. The scene is then no longer a way to win it.",
+        "stakes": _stakes(state, rules.data),
+        "for": "",
+        "against": "",
+        "why": [],
+        "about": card(f"A foe of {to}.", does),
     }
 
 
@@ -179,14 +231,17 @@ def trial_row(state: GameState) -> dict[str, str]:
     return {"label": f"{again} the {trials.long_name(state)}", "odds": ""}
 
 
-def trial_now(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """A Trial that is on, for the page: where it stands and the ways out of it that are open now."""
+def trial_now(state: GameState, rules: Rules) -> dict[str, Any] | None:
+    """A Trial that is on, for the page: where it stands, the fight if it is still open, and the ways out."""
     if not state.in_trial:
         return None
-    ways = []
+    data, ways = rules.data, []
     if trials.can_leave(state):
+        terms = trial_fight.terms(state, rules)
+        rule = _foe_words(terms)
+        ways.append({"id": "fight", "label": f"Fight {terms.foe}", "odds": terms.odds.words, "rule": rule})
         ways.append({"id": "leave", "label": f"Leave the {trials.long_name(state)}", "odds": "free"})
-    if trials.can_yield(state):
+    if trials.can_yield(state, data):
         lost = trials.price(state, data)
         cost = f"costs {lost:,} XP" if lost else "costs no XP"
         ways.append({"id": "yield", "label": f"Yield the {trials.long_name(state)}", "odds": cost})
@@ -212,7 +267,11 @@ def after_trial(
     if hurt is not None:
         said.append(f"You have an Injury: -{hurt['amount']} {str(hurt['stat']).capitalize()}.")
     if ended.get("kept"):
-        said.append("The step you passed counts next time.")
+        said.append(
+            "What you won in the fight counts next time."
+            if ended.get("fought")
+            else "The step you passed counts next time."
+        )
     full = "" if state.trial_ready else ", once your XP bar is full"
     said.append(f"You can try again after a full rest{full}.")
     return {"label": label, "title": f"You are still Tier {state.tier}", "say": " ".join(filter(None, said))}

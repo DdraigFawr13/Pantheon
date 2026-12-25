@@ -11,7 +11,7 @@ import sys
 from collections.abc import Callable
 from functools import cache, partial
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from rich.console import Console
 from rich.markdown import Markdown
@@ -142,6 +142,7 @@ _BARE_COMMANDS = {
     "?": "/help",
     "quit": "/quit",
     "trial": "/trial",
+    "trial fight": "/trial fight",
     "trial leave": "/trial leave",
     "trial yield": "/trial yield",
 }
@@ -182,6 +183,7 @@ _RETIRED = "This story has ended. `pantheon play` asks whether to pick it up aga
 _FIGHT_ENDS = {
     "victory": "no foe is left standing",
     "settled": "nobody is left who wants to fight",
+    "trial": "you beat your foe",
     "fled": "you got away",
     "story": "it broke off",
     "reckoning": "you died",
@@ -1233,6 +1235,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"-{p['amount']} XP ({p['reason']})")
             case "trial_step":
                 lines.append(f"Trial step {'passed' if p['passed'] else 'failed'}")
+            case "trial_fight":
+                lines.append(f"You fight {escape(p['foe'])} for your Trial.")
             case "trial_left":
                 lines.append("You leave the Trial. Nothing is lost, and it waits for you.")
             case "trial_resolved":
@@ -1877,10 +1881,12 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     assert world.data is not None
     console.print(status_line(state))
     show_fight(state, world, console)
-    if (now := tier_cards.trial_now(state, world.data)) is not None:
+    if (now := tier_cards.trial_now(state, rules_for(world))) is not None:
         console.print(f"[bold]{now['line']}[/bold]")
         for row in now["ways"]:
             console.print(f"  {row['label']} ({row['odds']}): type [bold]trial {row['id']}[/bold]")
+            if row.get("rule"):
+                console.print(f"     [dim]{escape(row['rule'])}[/dim]")
     elif state.trial_ready and state.trial_recovery:
         console.print(recovery_line(state))
     elif state.trial_ready and state.fight is None:  # Never in a fight, where it is refused (D-223).
@@ -2233,7 +2239,7 @@ class Game:
         chosen_check: dict[str, Any] | None,
         previewed: bool,
         breaks: str | None = None,
-        trial: bool = False,
+        trial: Literal["", "open", "fight"] = "",
     ) -> TurnOutcome:
         with self.console.status("The world answers..."):
             return take_turn(
@@ -2297,7 +2303,7 @@ class Game:
         chosen_check: dict[str, Any] | None = None,
         breaks: str | None = None,
         *,
-        trial: bool = False,
+        trial: Literal["", "open", "fight"] = "",
     ) -> None:
         turn = self.db.last_turn(self.tid) + 1
         if self.locks_turn != turn:
@@ -2515,7 +2521,22 @@ class Game:
         if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
             self.console.print("You back off. Nothing was rolled or saved.")
             return
-        self.turn(f"[I face the {trial_name(self.state)}.]", trial=True)
+        self.turn(f"[I face the {trial_name(self.state)}.]", trial="open")
+
+    def _fight_trial(self) -> None:
+        """`trial fight`: its terms first, then the turn that opens the fight (D-233)."""
+        try:
+            trials.fight(self._command_sim())  # On a copy, so that a refusal comes before the question.
+        except Rejected as exc:
+            self.console.print(f"[yellow]{exc}[/yellow]")
+            return
+        shown = tier_cards.before_fight(self.state, self.rules)
+        for line in [shown["text"], *map(plain, shown["about"]["does"])]:
+            self.console.print(f"  {escape(line)}")
+        if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
+            self.turn("[I take the fight.]", trial="fight")
+        else:
+            self.console.print("You back off. Nothing was rolled or saved.")
 
     def _leave_trial(self, way: str) -> None:
         """`trial leave` or `trial yield`: what it costs first, and no turn of the story (D-233)."""
@@ -2549,6 +2570,8 @@ class Game:
             case "/trial":
                 if rest.strip().lower() in ("leave", "yield"):
                     self._leave_trial(rest.strip().lower())
+                elif rest.strip().lower() == "fight":
+                    self._fight_trial()
                 else:
                     self._face_trial()
             case "/hooks":

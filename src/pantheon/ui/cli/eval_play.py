@@ -32,7 +32,8 @@ from pantheon.world.arcs import arc_problems
 from pantheon.world.loader import World, load_world
 
 FIRST = "first"  # Takes the first option offered, so a changed offer list does not break a scene.
-TRIAL = "trial"  # A line that is this word is the player's own command, not something they type (D-223).
+TRIAL = "trial"  # A line that is one of these is the player's own command, not something they type (D-223).
+OWN_STEPS = (TRIAL, "trial fight")
 # What a narrator needs for its turns. Everything else is the player's, or reaches another save.
 STEPS = frozenset(
     {
@@ -235,8 +236,8 @@ def next_line(scenario: Scenario, config: Config) -> str:
     line = _due_line(scenario, path)
     if line is None:
         return "Done. Every line is played."
-    if line == TRIAL:
-        return f"eval play {scenario.id} {TRIAL}"
+    if line in OWN_STEPS:
+        return f"eval play {scenario.id} {line}"
     return f"eval play {scenario.id} begin" + (f' "{line}"' if line else "")
 
 
@@ -252,9 +253,9 @@ def play(scenario: Scenario, rest: list[str], config: Config, config_file: str |
         line = _due_line(scenario, path)
         if line is None:
             raise ScenarioError("Every line is played.")
-        if (args.step == TRIAL) != (line == TRIAL) or (
-            args.step == "begin" and (args.option is not None or args.text != line)
-        ):
+        own = line in OWN_STEPS
+        typed = args.step == "begin" and args.option is None and args.text == line
+        if (" ".join(rest) != line) if own else not typed:
             raise ScenarioError(f"Take the line from `pantheon eval next {scenario.id}`, word for word.")
     return session.run(args, Console(soft_wrap=True, highlight=False), scene_world(scenario, config))
 

@@ -32,7 +32,7 @@ from pantheon.ui.cli.app import (
 )
 from pantheon.world.schemas import Evolution, Skill
 from tests.conftest import WORLD as SHARED_WORLD
-from tests.trial_scene import approaches
+from tests.trial_scene import FIGHT_ON, FOE, approaches
 
 WORLD = SHARED_WORLD
 PROSE = "The dark presses close."
@@ -349,6 +349,7 @@ def trial_turn(*stats: str, opens: bool = False, rolls: str | None = None) -> li
             "witness_kind": "rift",
             "place": "the gate",
             "asks": "to stand",
+            "foe": FOE,
         }
         first = [LLMReply(tool_calls=(ToolCall("t", "set_trial", judge),))]
     if rolls is not None:
@@ -398,6 +399,20 @@ def test_d233_leave_and_yield_are_commands_of_the_game(tmp_path: Path, capsys: A
     out = capsys.readouterr().out
     assert "only after a failed step" in out and "Nothing changed." in out and "Nothing is lost" in out
     assert state.trial is not None and state.trial.away and state.trial_ready
+
+
+def test_d233_the_fight_is_a_command_of_the_game(tmp_path: Path, capsys: Any) -> None:
+    """`trial fight` shows its terms and asks; then the narrator tells the start, and nothing has rolled."""
+    ready_for_trial(tmp_path)
+    offers = LLMReply(tool_calls=(ToolCall("s", "suggest_actions", json.loads(FIGHT_ON)),))
+    script = [*trial_turn("vigor", "agility", opens=True), LLMReply("Edda Marsh salutes you."), offers]
+    lines = [*MISSED_PICKS, "trial fight", "trial", "y", "1", "trial fight", "n", "trial fight", "y", "/quit"]
+    _code, state, _ = play(tmp_path, lines, script)
+    out = capsys.readouterr().out
+    assert "no Trial is on" in out
+    assert "You fight alone, and nobody dies of it." in out and "You back off." in out
+    assert "You fight Edda Marsh for your Trial." in out and "salutes you" in out
+    assert state.in_trial_fight and state.checks_made == 0 and state.suggested[0].label == "Go for the ribs"
 
 
 def test_d037_no_trial_is_available_early(tmp_path: Path, capsys: Any) -> None:

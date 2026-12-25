@@ -200,7 +200,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
-- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way after MF9.S5.
+- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way: **Built** 2026-12-25 (D-233 "S10b as built"); it is the last slice of MF8.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 

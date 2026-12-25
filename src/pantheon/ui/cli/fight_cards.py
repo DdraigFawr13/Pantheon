@@ -602,7 +602,9 @@ def _settle(state: GameState, data: GameData, foe: Foe, stat: str | None) -> Car
         rolls[o.value] = f"{foe.name} {listed(does)}. {_still(others if good or out else attackers, state)}"
     pays = (  # One more foe, for a companion's sake, pays nothing (D-170).
         "This foe pays no experience and no loot. It is here only because a companion fights beside you."
-        if foe.extra
+        if foe.extra and not state.in_trial_fight
+        else "Then you have passed. A Trial's fight pays no experience and no loot."
+        if state.in_trial_fight
         else "You get as much experience as for beating it, but there is no body to search."
     )
     why = (

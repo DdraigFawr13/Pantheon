@@ -58,7 +58,7 @@ def test_d223_the_odds_come_first_then_the_scene_then_the_result(game: Game, tmp
     assert game("trial")[0] == 0
     asked = _screen(game, tmp_path)
     assert "see your odds first" in asked["preview"]["text"]
-    assert len(asked["preview"]["about"]["does"]) == 7
+    assert len(asked["preview"]["about"]["does"]) == 8
     assert not asked["trial_ready"] and asked["version"] != before["version"]
     assert "injury" in asked["words"]
 
