@@ -1096,7 +1096,7 @@ def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_p
     assert code == 0 and "Salt Luck:" in out, out
     state, _ = game.state()
     assert state.forgotten == [options[0]] and options[0] not in state.skills and not state.downed
-    assert state.hp == -(-state.max_hp * 15 // 100)
+    assert state.hp == -(-state.max_hp * 10 // 100)
 
 
 def test_d207_session_swear_off_takes_no_turn(game: Game) -> None:

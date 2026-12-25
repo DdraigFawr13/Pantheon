@@ -159,7 +159,7 @@ def measure(rules: Rules, spell: str, runs: int, ways: Sequence[Way] = WAYS) -> 
     kit = kits.Kit(spell, affinity or "", skills, lambda *_: [], "", stat=stat)
     got: dict[str, dict[str, list[dict[str, float]]]] = {w.name: {f: [] for f in FIGHTS} for w in ways}
     for seed in range(1, runs + 1):
-        fresh = kits._fresh(kits.build(rules, kit, seed))
+        fresh = bench.fresh_copies(kits.build(rules, kit, seed))
         for way in ways:
             for name, threats in FIGHTS.items():
                 got[way.name][name].append(play(fresh(), threats, spell, stat, way))
@@ -203,7 +203,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
         f"# Spells cast over two turns, {date}",
         "",
         f"Written by `scripts/balance_casting.py` (MF5, D-210), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. Wins; a win that "
+        f"fight, a level-{kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "
+        "skills. Wins; a win that "
         "leaves the character Downed is not counted. `When worth it` begins the long version with two foes "
         "or more and no heavy blow shown, and else uses the short one. "
         + _rules_of_use(names)

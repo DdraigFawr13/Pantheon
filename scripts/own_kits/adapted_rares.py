@@ -130,7 +130,7 @@ def _ancestor(sim: Simulation) -> bool:
     return "ancestor" not in _fight(sim).own_words and (_threatened(sim) or _fight(sim).exchange <= 2)
 
 
-def _answer(sim: Simulation, stat: str) -> list[Move]:
+def answer_asked(sim: Simulation, stat: str) -> list[Move]:
     """What Breathe Fire does, or whom a foe that is led attacks, once the roll is in."""
     held = answers.asked(sim.state)
     if held is None:
@@ -148,7 +148,7 @@ def _rare(base: Kit, skill: str, new: New, name: str = "", spared: str = "") -> 
     of a foe that needs no more hits."""
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
-        if answer := _answer(sim, stat):
+        if answer := answer_asked(sim, stat):
             return answer
         foes = _fight(sim).reachable
         first_moves = [m for m in new(sim, stat) if mode != "defend" or m["move"] == "guard"]

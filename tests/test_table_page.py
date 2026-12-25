@@ -68,7 +68,7 @@ def test_eng12_a_beaten_foe_stays_on_the_page_for_its_last_turn_only(game: Game,
     tool.write_text(json.dumps({"foes": foes, "reason": "they lunge"}), encoding="utf-8")
     assert "Rejected" not in game("tool", "start_fight", "--file", str(tool))[1]
     assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0 and game("commit")[0] == 0
-    hit = {"foe": "f2", "name": "Bank Rat", "hits": 1, "damage": 32, "left": 0}
+    hit = {"foe": "f2", "name": "Bank Rat", "hits": 1, "damage": 35, "left": 0}
     rows = []
     for events in ([("foe_hit", hit)], []):
         with Database.open(game.db) as db:
@@ -82,8 +82,8 @@ def test_eng12_a_beaten_foe_stays_on_the_page_for_its_last_turn_only(game: Game,
         assert game("screen", str(tmp_path / "s.json"))[0] == 0
         rows.append(json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["fight"]["foes"])
     assert [(f["name"], f["hp"], f["lost"], f.get("down")) for f in rows[0]] == [
-        ("Rift Rat", 32, 0, None),
-        ("Bank Rat", 0, 32, "Out of the fight"),
+        ("Rift Rat", 35, 0, None),
+        ("Bank Rat", 0, 35, "Out of the fight"),
     ]
     assert [f["name"] for f in rows[1]] == ["Rift Rat"]
 

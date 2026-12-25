@@ -35,7 +35,7 @@ def best_stat(state: GameState) -> str:
 
 def for_level(state: GameState, data: GameData) -> int:
     """What levels, or Renown steps, add to a hit."""
-    return data.combat.hit_per_level * state.steps
+    return data.combat.hit_grown(state.steps)
 
 
 def weapon(state: GameState, data: GameData) -> int:
@@ -53,7 +53,7 @@ def hit(state: GameState, data: GameData, stat: str | None = None) -> int:
 def next_hit(state: GameState, data: GameData, gains: Mapping[Any, int]) -> list[int]:
     """One hit of the character's best stat now, and once they have one more step and these stats."""
     best = max(state.stats.get(s, 0) + gains.get(s, 0) for s in STATS)
-    return [hit(state, data), best + weapon(state, data) + data.combat.hit_per_level * (state.steps + 1)]
+    return [hit(state, data), best + weapon(state, data) + data.combat.hit_grown(state.steps + 1)]
 
 
 def talk(state: GameState, data: GameData, foe: Foe, stat: str | None = None) -> int:
@@ -64,7 +64,8 @@ def talk(state: GameState, data: GameData, foe: Foe, stat: str | None = None) ->
 def companion_hit(state: GameState, data: GameData, tier: int) -> int:
     """The HP a hit of a companion of this tier takes. It grows with the character's levels above the tier's
     first."""
-    return data.combat.hit_hp_at(tier) + data.combat.hit_per_level * max(0, state.steps - 10 * (tier - 1) - 1)
+    table, first = data.combat, 10 * (tier - 1) + 1
+    return table.hit_hp_at(tier) + max(0, table.hit_grown(state.steps) - table.hit_grown(first))
 
 
 def needs(foe: Foe, size: int) -> int:

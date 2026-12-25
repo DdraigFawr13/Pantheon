@@ -21,7 +21,7 @@ from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.loader import CanonError, load_data
 from pantheon.world.schemas import Branch
 from tests.engine import test_magic
-from tests.engine.test_magic import DATA, FIXTURES, RULES, _skill, fight, move, of
+from tests.engine.test_magic import DATA, FIXTURES, HOUND, RULES, _skill, fight, move, of
 from tests.trial_scene import face
 
 force = test_magic.force  # The S1 tests' fixture that fixes the next checks' outcomes.
@@ -68,7 +68,7 @@ def test_d056_branch_offer_order_and_effect(force: Any) -> None:
     assert sim.events[start:] == [("branch_chosen", {"branch": "thunder", "affinity": "storm"})]
     assert sim.state.branch == "thunder" and sim.state.branch_offers == []
 
-    fight(sim, "strike", "strike")
+    fight(sim, "strike", "strike", foes=({**HOUND, "tier": 2}, {**HOUND, "tier": 2}))
     force(Outcome.SUCCESS)
     spark = of(move(sim, move="attack", target="f1", skill="spark_bolt")["events"], "form_applied")
     assert spark[0]["size"] == "uncommon"  # Spark Bolt is Common; Thunder reads it one row up.

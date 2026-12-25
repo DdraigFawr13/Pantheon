@@ -17,7 +17,7 @@
 | Unbreakable Deal | Once a week, make a deal nobody can break. The other person does exactly what was said, no more. If you break your side, it counts as a betrayal and the Talent is silent for 30 days. | outside |
 | Take It Back | Once a day, undo the turn you just took. You remember it; the dice fall anew. Not once you are Downed. | anywhere |
 | Foes Become Friends | A foe you talk down, calm or scare off and let live stands with you in your next fight. It takes half of each of the first two blows that hurt you, then goes its way. | fights |
-| A Skill for a Life | Once a fight, when a blow would Down you, you may forget one fight skill for good. You stay up at 15 % HP and can never learn it again. | fights |
+| A Skill for a Life | Once a fight, when a blow would Down you, you may forget one fight skill for good. You stay up at 10 % HP (15 until MF9.S5) and can never learn it again. | fights |
 
 ## Second set: agreed
 

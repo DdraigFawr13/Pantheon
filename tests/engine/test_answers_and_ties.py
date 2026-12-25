@@ -45,8 +45,8 @@ def foes(sim: Simulation, *hits: int, intents: tuple[str, ...] = ()) -> Simulati
             update={
                 "id": f"f{n + 1}",
                 "name": names[n],
-                "hp": left * 32,
-                "max_hp": left * 32,
+                "hp": left * 35,
+                "max_hp": left * 35,
                 "conditions": {},
             },
             deep=True,
@@ -136,8 +136,8 @@ def test_a_parry_drops_one_blow_and_costs_that_foe(force: Any) -> None:
     done = ward_as_shown(foes(sim, 30, 30, 30, intents=("strike", "heavy", "heavy")), "heavy_parry")
     assert left(sim) == [30, 29, 30]  # The first heavy blow, not the first blow.
     assert 0 < damage(done["events"]) <= plain
-    assert "Heavy Parry: Birch's blow lands on nothing. Birch loses 32 HP" in done["result"]["summary"]
-    assert "Birch loses 32 HP (Heavy Parry), 928 left" in lines(done)
+    assert "Heavy Parry: Birch's blow lands on nothing. Birch loses 35 HP" in done["result"]["summary"]
+    assert "Birch loses 35 HP (Heavy Parry), 1015 left" in lines(done)
 
 
 @pytest.mark.parametrize(
@@ -236,7 +236,7 @@ def test_a_tie_costs_the_other_foe_a_hit(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = hit(sim, "tie_together")
     assert knot(sim) == ("f1", "f2") and left(sim) == [29, 29, 30]  # No guard helps the second.
-    assert "Birch loses 32 HP (Tie Together), 928 left" in lines(done)
+    assert "Birch loses 35 HP (Tie Together), 1015 left" in lines(done)
     assert "Tie Together: Ash and Birch are tied; a clean hit on one costs the other 1 hit" in lines(done)
     armed(sim)
     sim.state.wounds = 0
@@ -516,8 +516,8 @@ def test_the_preview_says_what_the_turn_does(force: Any) -> None:
     assert "It answers Ash now." in said("perfect_parry", how="guard")
     assert "It answers" not in said("think_ahead", how="guard")
     assert "if it is about to land a heavy blow" in said("counter_shock", "f2")
-    assert "A success ties it to Birch. A success also costs Birch 32 HP." in said("tie_together")
-    assert "A success ties it to Birch and Cedar. A success also costs Birch and Cedar 32 HP each." in said(
+    assert "A success ties it to Birch. A success also costs Birch 35 HP." in said("tie_together")
+    assert "A success ties it to Birch and Cedar. A success also costs Birch and Cedar 35 HP each." in said(
         "tie_them_all"
     )
     assert "A success ties it to Ash." in said("link_minds", "f3") and "also costs" not in said("link_minds")
@@ -526,7 +526,7 @@ def test_the_preview_says_what_the_turn_does(force: Any) -> None:
     force(Outcome.SUCCESS)
     hit(sim, "tie_together")
     armed(sim)
-    assert "A success also costs Ash 32 HP." in said(None, "f2") and "also costs" not in said(None, "f3")
+    assert "A success also costs Ash 35 HP." in said(None, "f2") and "also costs" not in said(None, "f3")
     assert _panel(sim.state)["effects"] == [
         "Tie Together: Ash and Birch are tied; a clean hit on one costs the other 1 hit"
     ]
