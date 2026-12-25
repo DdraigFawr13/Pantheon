@@ -130,9 +130,10 @@ def _validate(request: CheckRequest) -> None:
         raise ValueError(f"stat must not be negative, got {request.stat}")
 
 
-def shown_chance(chance: int) -> int:
-    """A raw chance as a player sees it: low rolls always succeed, and the d100 stops at 100."""
-    return max(ALWAYS_SUCCEEDS, min(100, chance))
+def shown_chance(chance: int, second: int = 0) -> int:
+    """A raw chance as a player sees it: low rolls always succeed, and the d100 stops at 100. `second` is
+    what a second roll adds to it (MF7)."""
+    return min(100, max(ALWAYS_SUCCEEDS, min(100, chance)) + second)
 
 
 # D-080 (18), with "fair" from D-188.
@@ -143,8 +144,13 @@ _LEAST_REASON, _MOST_REASONS = 3, 3
 
 
 def odds_band(percent: int) -> str:
-    """The odds as a player reads them: a word, never a percentage (D-080 (18)). The engine rolls d100."""
+    """The word for a chance (D-080 (18)). The engine rolls d100."""
     return next(word for floor, word in ODDS_BANDS if percent >= floor)
+
+
+def odds_words(percent: int) -> str:
+    """The odds as a player reads them: the word with its number, "fair 59%" (D-237)."""
+    return f"{odds_band(percent)} {percent}%"
 
 
 def risk_band(percent: int) -> str:
@@ -178,8 +184,15 @@ class CheckOdds:
 
     @property
     def shown(self) -> int | None:
-        """The chance as a player sees it: low rolls always succeed, and the d100 stops at 100."""
-        return None if self.chance is None else min(100, shown_chance(self.chance) + self.more)
+        """The chance as a player sees it, with what a second roll adds."""
+        return None if self.chance is None else shown_chance(self.chance, self.more)
+
+    @property
+    def words(self) -> str:
+        """The odds everywhere the player reads them. What the tier gap settles has no number (D-237)."""
+        if self.shown is not None:
+            return odds_words(self.shown)
+        return "no chance" if self.outcome is Outcome.FAILURE else "certain"
 
 
 def second_roll(chance: int, twice: bool) -> int:

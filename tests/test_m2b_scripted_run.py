@@ -29,8 +29,8 @@ BAD_STANDING = {"entity": "kaul", "kind": "enormous", "direction": "+", "reason"
 BAD_PROSE = "Wren counted 12 coins in the dark."  # A number the engine never returned (NAR-04).
 _NOTICE = re.compile(r"\*\*\*.*?\*\*\*")
 _ODDS = re.compile(
-    r"\((?:\w+ (?:unlikely|possible|fair|likely|certain|no chance)|no roll)\)"
-)  # D-080 (18), D-188
+    r"\((?:\w+ (?:(?:unlikely|possible|fair|likely|certain) \d+%|certain|no chance)|no roll)\)"
+)  # D-080 (18), D-188, D-237
 _SCENES = itertools.cycle(
     (
         "The rail was wet, and the wind off the ford pulled at her coat.",

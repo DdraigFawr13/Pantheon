@@ -394,6 +394,11 @@ def luck(state: GameState, data: GameData, check: Check, kind: str) -> tuple[Pat
     return next((f for f in _paths(state, data) if f[0].luck(state, data, f[1], check) == kind), None)
 
 
+def second_rolls(state: GameState, data: GameData) -> bool:
+    """Whether a rule the character has can give a roll a second one (MF7)."""
+    return any(type(rule).luck is not Path.luck for rule, _ in _paths(state, data))
+
+
 def rolled(sim: Simulation, check: Check) -> None:
     for p, row in _acting(sim):
         p.rolled(sim, row, check)
