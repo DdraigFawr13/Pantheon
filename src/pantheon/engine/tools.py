@@ -834,8 +834,10 @@ _MASTER = (
 
 
 class Craft(_Args):
-    """The character works their crafting profession on one of its recipes. The engine checks the level and
-    materials, rolls the check, takes the hours and pays the item and profession XP."""
+    """The character works their crafting profession on one of its recipes: always this tool, never
+    request_check with the pack changed by hand. The engine checks the level and materials, rolls the check,
+    takes the hours and pays the item and profession XP. In a town with a job board it also buys the common
+    materials the pack lacks, at list price, so never buy them first."""
 
     recipe: str = Field(description="A recipe id of the character's own profession.")
     talent: bool = Field(default=False, description=_MASTER)
@@ -2633,7 +2635,8 @@ def work_check(
 
 
 def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str, reach: int = 0) -> dict[str, Any]:
-    """One try at a recipe: the check and what comes of it, with no time passed."""
+    """One try at a recipe: what it lacks bought, the check and what comes of it, with no time passed."""
+    bought = professions.buy_lacking(sim, recipe)
     outcome, check = work_check(
         sim,
         trade,
@@ -2644,7 +2647,8 @@ def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str, reach
         reach,
     )
     paid = professions.finish_craft(sim, recipe, outcome, reason, reach)
-    return {"check_id": check["check_id"], "outcome": outcome.value, **paid}
+    said = {"bought": bought} if bought else {}
+    return {"check_id": check["check_id"], "outcome": outcome.value, **said, **paid}
 
 
 def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:

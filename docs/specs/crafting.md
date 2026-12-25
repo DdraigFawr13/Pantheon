@@ -154,6 +154,7 @@ Words only: no new control on the page, so no mock-up.
 ## Slices
 
 ### MF12.S5b Make something in any town
+- **Built** 2026-12-25 (D-238 "S5b as built").
 - **Tries:** make something in a town with an empty pack.
 - **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** nothing.
 

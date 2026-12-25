@@ -221,6 +221,7 @@ def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe]
     does = [
         "Outside a fight, you can make things from materials you find or buy. It takes "
         f"{min(r.hours for r in recipes)} to {max(r.hours for r in recipes)} hours to make one.",
+        "In a town with a job board, you buy the common materials you don't have as you work.",
         f"At first you can make {listed(list(dict.fromkeys(_one(data, r.output) for r in ready)))}. "
         f"{one.capitalize()} {takes} {needs}. {it} {_does(state, data, made, it)}.",
         *perk,
@@ -235,8 +236,8 @@ def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe]
         "triumph": "You make a [[fine|fine]] one"
         + ("" if all(r.fine for r in recipes) else ", if the thing has a fine version"),
         "success": "You make it",
-        "success_at_cost": "You make it, but use up 1 more of a material if you have it",
-        "failure": f"You make nothing and lose about {share} of the materials",
+        "success_at_cost": "You make it, but use up 1 more of the cheapest material if you have it",
+        "failure": f"You make nothing and lose about {share} of the materials, the cheapest first",
     }
     facts = [
         ("Later", " ".join(f"From level {lvl}: {listed(names)}." for lvl, names in sorted(later.items())))
