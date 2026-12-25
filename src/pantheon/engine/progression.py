@@ -426,10 +426,15 @@ def absorb_shard(sim: Simulation, index: int) -> None:
     sim.emit("shard_used", {"index": index})
 
 
+def fragments_needed(state: GameState, data: GameData) -> int:
+    """How many fragments of a kind make a shard for this character."""
+    current = data.class_of(state.class_id)
+    return current.fragments_to_fuse if current else _DEFAULT_FRAGMENTS
+
+
 def fuse_fragments(sim: Simulation, kind: str, target: str) -> None:
     state = sim.state
-    current = sim.rules.data.class_of(state.class_id)
-    needed = current.fragments_to_fuse if current else _DEFAULT_FRAGMENTS
+    needed = fragments_needed(state, sim.rules.data)
     matches = [i for i, s in enumerate(state.shards) if s.fragment and s.kind == kind and s.target == target]
     if len(matches) < needed:
         raise Rejected(f"fusing takes {needed} fragments of a kind")

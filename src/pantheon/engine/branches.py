@@ -65,7 +65,7 @@ def branch_rule(branch: Branch, data: GameData) -> str:
     """The branch's rule in words, for offers and the Ledger."""
     form, element = branch.favours.capitalize(), data.affinities.label(branch.affinity)
     if branch.modifier == "size_up":
-        return f"{element} {form} skills work one size larger"
+        return f"{element} {form} skills work as if their rarity were one step higher"
     return f"clean {element} {form} hits leave the foe {branch.condition}"
 
 
