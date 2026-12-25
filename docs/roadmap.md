@@ -204,6 +204,14 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
+## MF9: Growth you can feel
+
+Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
+
+- S1 your HP counts. S2a the gear list (a form), S2b better gear turns up. S3a the fight page with HP (a mock-up), S3 monster HP. S4 hand-written text. S5 the rebalance.
+
+**Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
+
 ## Deferred (not scheduled)
 
 Embedding retrieval, image generation, multi-character parties, multiplayer, voice.
