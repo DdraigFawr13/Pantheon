@@ -659,7 +659,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
         f"# {'Rarer abilities' if only == 'rare' else 'Fight Talents'}, {date}",
         "",
         f"Written by `scripts/balance_talents.py` (MT.S2, D-197), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
+        f"fight, a level-{kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "
+        "skills. The best older Talent "
         f"adds {best:+.1%} wins; a new one wins too much past {best + MARGIN:+.1%}. A win that leaves the "
         "character Downed is not counted. A kit that wins nearly every fight cannot show "
         "a gain, so most rows use the weakest kit.",

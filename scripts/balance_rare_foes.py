@@ -114,7 +114,7 @@ def _use(sim: Simulation, skill: str, asked: Asked) -> None:
 def play(sim: Simulation, scenario: bench.Scenario, kit: kits.Kit, row: str | None) -> tuple[bool, float]:
     if scenario.id == MIXED:
         foes = [
-            {"name": n, "tier": 1, "threat": t, "affinity": None, "person": True}
+            {"name": n, "tier": max(1, sim.state.tier), "threat": t, "affinity": None, "person": True}
             for n, t in (("Foe 1", "minion"), ("Foe 2", "minion"), ("Foe 3", "elite"))
         ]
     else:
@@ -191,7 +191,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int) -> str:
         f"# Rare skills that act on foes, {date}",
         "",
         f"Written by `scripts/balance_rare_foes.py` (MF4.S2, D-208), rules {bench._version()}: {runs} seeds "
-        "a fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. Each skill is used "
+        f"a fight, a level-{kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "
+        "skills. Each skill is used "
         f"once in every fight. One adds too much past {LINE:+.1%} wins over the four fights; the fight of an "
         "elite with two minions is shown beside them and not counted.",
         "",

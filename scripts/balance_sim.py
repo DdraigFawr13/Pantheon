@@ -5,6 +5,7 @@ For each base class and each of its 3 paths it builds a fresh level-5 character,
 follow one fixed policy, printed at the top of the report. Prints one row per class, path and scenario, and
 writes the same as Markdown to `docs/playtests/balance-<date>.md`. The date comes from `--date`; the script
 reads no clock (GAME-01). It is not in CI; run it on demand.
+`BALANCE_LEVEL=15` before a command plays any balance report at that level, with foes of its tier (MF9.S5).
 Run: `uv run python scripts/balance_sim.py --runs 200 --date 2026-12-02`.
 
 `--grade` (D-110) grades each class and path by role instead: Offense, Defense, Control, Sustain and Utility,
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 from collections.abc import Callable, Sequence
@@ -51,7 +53,14 @@ from pantheon.world.lookup import row_of
 from pantheon.world.schemas import BaseClass, GameData, Skill
 
 ROOT = Path(__file__).resolve().parents[1]
-LEVEL = 5
+
+
+def level_of(own: int) -> int:
+    """The level a report plays at: its own, or the one asked for, which its worker processes see too."""
+    return int(os.environ.get("BALANCE_LEVEL", own))
+
+
+LEVEL = level_of(5)
 EXCHANGE_CAP = 40  # A fight this long is not a win.
 MEND_BELOW_PERCENT = 40
 FIGHT_FORMS = ("bolt", "strike", "ward", "guard", "wall", "mend", "bind", "move")
@@ -69,7 +78,7 @@ ROLES = ("offense", "defense", "control", "sustain", "utility")
 OFFENSE_EXCHANGES = 6  # D-110 (3): exchanges measured against the sturdy foes.
 OFFENSE_FOES = ({"threat": "elite", "gap": 0}, {"threat": "elite", "gap": 0})
 DEFENSE_CAP = 30  # D-110 (3): a fight this long, still on its feet, scores the cap.
-DEFENSE_FOES = ({"threat": "standard", "gap": 2},)
+DEFENSE_FOES = ({"threat": "standard", "gap": 1},)  # Two tiers up, every blow is capped (D-222 S5).
 SUSTAIN_AT = 12  # The "long fight": the HP left after this many exchanges of the defence fight.
 CONTROL_EFFECTS = ("no_blow", "half_blow", "slowed", "weakened")
 BARS = ROOT / "docs" / "playtests" / "role-bars.yaml"  # D-113: the fixed pass bar per role.
@@ -335,7 +344,7 @@ def _foes(
         return [
             {
                 "name": f"Foe {n}",
-                "tier": 1,
+                "tier": max(1, sim.state.tier),
                 "threat": scenario.threat,
                 "affinity": scenario.affinity,
                 "person": True,
@@ -398,7 +407,7 @@ def offense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> float:
 
 
 def defense_fight(sim: Simulation, stat: str, policy: str | KitPolicy) -> dict[str, float]:
-    """Defend against one standard foe two tiers up, who is never attacked, until Downed or DEFENSE_CAP
+    """Defend against one standard foe a tier up, who is never attacked, until Downed or DEFENSE_CAP
     exchanges (D-110 (3)); a foe that falls anyway (Thorns) is replaced by a fresh one, and `xp` is set far
     below zero as in the offense fight (D-111). Also the long fight Sustain reads: HP healed per exchange, and
     HP left after SUSTAIN_AT exchanges (0 if Downed before)."""
@@ -697,7 +706,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "**Measures.** "
         f"Offense: foe hits removed per exchange over {OFFENSE_EXCHANGES} exchanges against two elite "
         "foes that cannot kill the character (HP reset each exchange). "
-        f"Defense: exchanges survived defending against one standard foe two tiers up, cap {DEFENSE_CAP}. "
+        f"Defense: exchanges survived defending against one standard foe a tier up, cap {DEFENSE_CAP}. "
         "Control: foe blows stopped or cut per exchange across the standard fights (held, strays, "
         "half-blow, slowed, weakened, slipped). "
         f"Sustain: HP healed per exchange in the Defense fight plus HP left after {SUSTAIN_AT} "

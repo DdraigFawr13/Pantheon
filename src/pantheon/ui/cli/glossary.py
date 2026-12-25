@@ -61,8 +61,9 @@ def _hits(state: GameState, data: GameData) -> list[str]:
     tier, stat, held = max(1, state.tier), foe_hp.best_stat(state), foe_hp.weapon(state, data)
     low, mid, top = _foe_hp(data, tier).values()
     worn, grown = data.item_of(state.equipped.get("weapon", "")), foe_hp.for_level(state, data)
-    each = data.combat.hit_per_level
-    step = f"Level {state.level} ({each} for each level)" if state.level else f"your Renown ({each} a step)"
+    each = data.combat.hit_per_level_at(tier)  # Of the levels in this tier; the ones before it gave less.
+    own, unit = (f"Level {state.level}", "level") if state.level else ("your Renown", "step")
+    step = f"{own} ({each} more each {unit})"
     more = [f"plus {held} for your {worn.name}"] if held and worn is not None else []
     more += [f"plus {grown} for {step}"] if grown else []
     talk = f", plus {grown} for {step.split(' (')[0]}" if grown else ""

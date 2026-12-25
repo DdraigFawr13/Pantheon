@@ -189,7 +189,7 @@ def test_beast_fights_by_the_companion_rules(way: str, act: str, hits: int) -> N
     intents(sim, "guard", "guard", "guard")
     rig(sim, 1)
     said = resolve_exchange(sim, "attack", "f2", Outcome.FAILURE)["summary"]
-    assert "Marsh Wolf hits the scarred wolf for 32 HP" in said and now(sim).foes[1].hits_left == 1
+    assert "Marsh Wolf hits the scarred wolf for 35 HP" in said and now(sim).foes[1].hits_left == 1
     call(sim, "fight_move", move="guard", stat="vigor", order="back")
     assert ally.act == "back"
     companion.order(sim, "strike")

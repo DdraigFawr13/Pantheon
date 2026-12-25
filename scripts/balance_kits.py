@@ -34,7 +34,9 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.timeline import Rules, Simulation
 
-LEVEL = 2  # From Level 5 a Tier 1 fight is nearly always won (D-222), which tells no two kits apart.
+LEVEL = bench.level_of(
+    2
+)  # From Level 5 a Tier 1 fight is nearly always won (D-222), which tells no two kits apart.
 FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)

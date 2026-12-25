@@ -521,7 +521,7 @@ def test_eng01_mf_s9_sparing_people_counts_only_once_they_are_worn_down() -> Non
     sim = fight(sim, MARA, fall=0)  # Talk before a blow landed.
     assert only(sim).done == 0
     call(sim, "start_fight", foes=[MARA], reason="x")
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 35})
     call(sim, "end_fight", reason="she yields")
     sim = commit(sim)
     assert only(sim).done == 1
@@ -650,7 +650,7 @@ def test_eng01_mf_s9_nothing_before_swearing_counts() -> None:
     sim = commit(sim)
     call(sim, "start_fight", foes=[WOLF, WOLF], reason="x")
     assert sim.state.fight is not None
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 35})
     _end_exchange(sim, None)
     with pytest.raises(Rejected, match="finish the fight"):
         vows.answer(sim, True)
@@ -709,7 +709,7 @@ def test_mf_s9_a_reckoning_leaves_vows_open() -> None:
     beat(sim)
     sim = swear(commit(sim), "I vow to clear the wolves", kind="foes", target="wolf")
     call(sim, "start_fight", foes=[WOLF, WOLF], reason="x")
-    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 32})
+    sim.emit("foe_hit", {"foe": "f1", "hits": 1, "damage": 35})
     beat(sim)
     assert [v.done for v in commit(sim).state.vows] == [0, 1]  # What fell before it still counts.
 

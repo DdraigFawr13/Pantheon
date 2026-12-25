@@ -80,7 +80,7 @@ def test_burning_costs_the_striker_its_hit_at_once_and_can_end_the_fight(force: 
     sim = stood("wickskin", hits=2)
     force(Outcome.FAILURE)
     done = ward(sim, "wickskin")
-    assert taken(done) == 1 and "loses 32 HP from burning and has 32 left" in done["result"]["summary"]
+    assert taken(done) == 1 and "loses 35 HP from burning and has 35 left" in done["result"]["summary"]
     done = move(armed(sim), move="attack", target="f1")
     assert sim.state.fight is None and done["result"]["fight_over"]
     assert "burns and is down" in done["result"]["summary"]

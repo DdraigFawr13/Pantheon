@@ -203,7 +203,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
         f"# Spells cast over two turns, {date}",
         "",
         f"Written by `scripts/balance_casting.py` (MF5, D-210), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. Wins; a win that "
+        f"fight, a level-{kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "
+        "skills. Wins; a win that "
         "leaves the character Downed is not counted. `When worth it` begins the long version with two foes "
         "or more and no heavy blow shown, and else uses the short one. "
         + _rules_of_use(names)
