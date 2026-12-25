@@ -10,7 +10,7 @@ Pages were read through a summarising fetch tool, so quotes are as it returned t
 
 **Use the in between voice as rewritten after the owner's answers: `narrator-voice/voices/mid-4.md` (see "After the owner's answers").** The owner liked none of the first voices. The first answer, superseded, was: use one voice, "plain and close" (`narrator-voice/voices/plain.md`): third person, past tense, a straightforward storyteller standing beside the character, clear on one reading, with the warmth and jokes in the talk. It came first with five of six blind readers in round 2 and second with the sixth. Put it in the prompt as a short positive guide with three samples and a short reminder at the end, take out the list of don'ts, and catch worn habits in code.
 
-The owner picked in between on form round `questions-voice-2`; the rewritten voice waits for their yes. Page https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
+The owner picked in between on form round `questions-voice-2`; they approved the rewritten one to build on. Page https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
 
 ## Findings: our own narration
 

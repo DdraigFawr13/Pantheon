@@ -1,6 +1,6 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Proposed (D-235). The owner answered round `questions-voice-2` on 2026-12-25 and picked in between; the voice was rewritten to those answers and waits for the owner's yes to build on it. Not built.
+- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. Not built.
 - **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
@@ -47,7 +47,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 
 ## Slices
 
-One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start once the owner says yes to the rewritten voice.
+One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start; it doesn't run beside another slice that edits the narrator prompt.
 
 - **S1 the skill and the prompt:** the five files, the loader, the reminder, the play skill, person cards for the gods. Off by default behind a setting, so the owner's runs keep the old voice until S3.
 - **S2 the habits check and the choices:** 4 to 6 above. Tests run on the saved scenes of the blind playtests, not only on built ones.
