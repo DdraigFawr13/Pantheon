@@ -29,6 +29,7 @@ from pantheon.engine import (
     casting,
     companion,
     foe_hp,
+    gear,
     home,
     lasting,
     legend_back,
@@ -115,7 +116,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, standing_text, tier_cards
+from pantheon.ui.cli import foe_lines, improve_words, standing_text, tier_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
@@ -550,13 +551,14 @@ def sheet(state: GameState, world: World) -> Panel:
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.inventory:
-        names = {i.id: i.name for i in world.data.items}
+        carried = {k: gear.carried_as(state, i) for k in state.inventory if (i := world.data.item_of(k))}
         worn = set(state.equipped.values())
         lines.append(
             "Gear: "
             + ", ".join(
-                f"{names.get(k, k)}{' x' + str(n) if n > 1 else ''}{' (in use)' if k in worn else ''}"
-                for k, n in state.inventory.items()
+                f"{escape(name)}{' x' + str(n) if n > 1 else ''}{' (in use)' if k in worn else ''}"
+                for k, held in state.inventory.items()
+                for name, n in [carried.get(k, (k, held))]
             )
         )
     if state.shards:
@@ -914,10 +916,28 @@ def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
         return f"takes {gives['less_hp']} HP off each attack on you"
 
     weapon, used = "chance" in p["gives"], p["in_use"]
-    now = f"Your {name(used['item'])} {does(used['gives'])}" if used else ""
+    now = f"Your {used.get('called') or name(used['item'])} {does(used['gives'])}" if used else ""
     now = now or f"You {'use no weapon' if weapon else 'wear no armour'} now"
     found = f"[bold]Better gear:[/bold] {name(p['item'])} ({_found_on(p['reason'])})"
     return f"{found}. It {does(p['gives'])}. {now}. It is in your pack: put it on to use it."
+
+
+def _piece(p: dict[str, Any]) -> str:
+    return escape(p.get("called") or p["item"].replace("_", " "))
+
+
+def _improved(p: dict[str, Any]) -> str:
+    """A crafter's work on a piece of gear, done or not (D-238)."""
+    how = p["outcome"].replace("_", " ")
+    if p["to"] is None:
+        safe = f"and your {p['piece']} are" if p["piece"] else "is"
+        return f"[bold]Not improved[/bold] ({how}). The rare part {escape(safe)} safe."
+    said = improve_words.change(p["was"], p["now"])
+    if p["piece"] is None:
+        made = f"[bold]Made:[/bold] {escape(p['name'])} ({how}): {said}"
+        return f"{made}. It is in your pack: put it on to use it."
+    new = f", now called {escape(p['name'])}" if p["name"] != p["piece"] else ""
+    return f"[bold]Improved:[/bold] your {escape(p['piece'])}{new} ({how}): {said}"
 
 
 def _found_on(source: str) -> str:
@@ -1345,13 +1365,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
             case "item_changed" if "gives" in p:
                 lines.append(_better_gear(p, data))
+            case "item_changed" if "improves" in p:
+                found = f"[bold]Rare part[/bold] ({_found_on(p['reason'])})"
+                lines.append(f"{found}. With it you can {escape(improve_words.can(p['improves']))}.")
+            case "gear_improved":
+                lines.append(_improved(p))
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
-                lines.append(
-                    f"{sign}{p['quantity']} {p['item'].replace('_', ' ')} ({_found_on(p['reason'])})"
-                )
+                lines.append(f"{sign}{p['quantity']} {_piece(p)} ({_found_on(p['reason'])})")
             case "item_equipped":
-                lines.append(f"Equipped: {p['item'].replace('_', ' ')} ({p['slot']})")
+                lines.append(f"Equipped: {_piece(p)} ({p['slot']})")
             case "item_unequipped":
                 lines.append(f"Took off the {p['slot']}")
             case "attuned":
@@ -2020,8 +2043,9 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
         boon = next((g for g in oath.gifts.sworn if g.kind == "item"), None)
         if boon is not None:
             moved = {
-                slot: f"; your {getattr(data.item_of(held), 'name', held)} goes to the pack"
+                slot: f"; your {gear.called(state, item)} goes to the pack"
                 for slot, held in state.equipped.items()
+                if (item := data.item_of(held)) is not None
             }
             for pick, slot in (
                 ("weapon", "equipped now" + moved.get("weapon", "")),

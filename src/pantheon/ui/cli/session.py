@@ -38,6 +38,7 @@ from pantheon.engine import (
     changes,
     companion,
     foe_hp,
+    gear,
     home,
     lasting,
     legend_back,
@@ -2520,15 +2521,16 @@ class Session:
             "gear": [
                 {
                     "id": k,
-                    "name": item.name if item else k,
+                    "name": name,
                     "kind": item.kind if item else "",
-                    "count": n,
+                    "count": n,  # Of that name: beside a named copy, the name counts the others.
                     "in_use": k in state.equipped.values(),
                     "about": item_card(state, data, item) if item else None,
                     "bound": bool(item and item.oath_item),
                 }
-                for k, n in state.inventory.items()
+                for k, held in state.inventory.items()
                 for item in [data.item_of(k)]
+                for name, n in [gear.carried_as(state, item) if item else (k, held)]
             ],
             "coin": state.coin,
             "stats": {s: state.stats[s] for s in STATS},
@@ -3237,8 +3239,8 @@ def add_parser(sub: Any) -> None:
         ("equip", "wield or wear an item"),
         ("unequip", "take off a slot"),
     ):
-        gear = steps.add_parser(verb, help=about)
-        gear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour, charm)")
+        wear = steps.add_parser(verb, help=about)
+        wear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour, charm)")
     for verb, about, args_help in (
         ("fuse", "fuse fragments into a shard", "kind (skill or affinity) and element"),
         ("pick", "pick the skill fused skill fragments offer", "the skill id"),

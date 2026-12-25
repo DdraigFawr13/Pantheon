@@ -3,10 +3,14 @@
 Two ladders, weapons and armour, in `rewards.yaml` `gear`. A step is due three levels after the last one; the
 next elite beaten or settled, rift floor cleared or bounty paid then finds it. The item goes in the pack: only
 the player puts it on. The one state kept is `GameState.gear_step`, the level of the last step.
+
+For the four trades that improve gear, a step comes two levels after the last one, as a rare part in place of
+a find (MF12.S5c, D-238; docs/specs/crafting.md). `improve.py` says what they do with it.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine.oaths import boon_growth
@@ -27,11 +31,16 @@ def _ladder(data: GameData, kind: str) -> list[Item]:
     return [item for i in ids if (item := data.item_of(i)) is not None]
 
 
-def _place(state: GameState, data: GameData, kind: str) -> int:
+def place(state: GameState, data: GameData, kind: str) -> int:
     """How many steps the best item owned equals or beats, also one that is no step itself."""
     owned = (data.item_of(i) for i in state.inventory)
     best = max((number(state, data, i) for i in owned if i is not None and i.kind == kind), default=0)
     return _steps_met(data, kind, best)
+
+
+def step_number(data: GameData, step: Item) -> int:
+    """Where a step stands in its ladder, from 1."""
+    return [s.id for s in _ladder(data, step.kind)].index(step.id) + 1
 
 
 def _steps_met(data: GameData, kind: str, best: int) -> int:
@@ -45,33 +54,69 @@ def _no_armour(state: GameState, data: GameData) -> bool:
     return (trait is not None and bool(trait.defence_stats)) or any(s in state.skills for s in skills)
 
 
-def _above(state: GameState, data: GameData, kind: str) -> Item | None:
+def above(state: GameState, data: GameData, kind: str) -> Item | None:
     """The step after the character's place, never below their tier's first and never above their tier."""
     ladder, tier = _ladder(data, kind), max(1, state.tier)
     first = next((n for n, s in enumerate(ladder) if s.tier == tier), len(ladder))
-    at = max(_place(state, data, kind), first)
+    at = max(place(state, data, kind), first)
     return ladder[at] if at < len(ladder) and ladder[at].tier <= tier else None
 
 
+def works(state: GameState, data: GameData) -> tuple[str, ...]:
+    """The kinds the character's trade can improve."""
+    trade = data.crafts.trades.get(state.profession or "")
+    return tuple(trade.works) if trade is not None and data.crafts.improve is not None else ()
+
+
+def _by_part(state: GameState, data: GameData) -> tuple[str, ...]:
+    """The kinds whose steps come to this character as rare parts, never as a find."""
+    bare = _no_armour(state, data)
+    return tuple(k for k in works(state, data) if not (bare and k == "armour"))
+
+
 def next_step(state: GameState, data: GameData) -> Item | None:
-    """What a due step pays: the ladder where the character stands lower, a tie to armour, else the other."""
-    weapon_first = _no_armour(state, data) or _place(state, data, "weapon") < _place(state, data, "armour")
-    order = ("weapon", "armour") if weapon_first else ("armour", "weapon")
-    return next((s for kind in order if (s := _above(state, data, kind)) is not None), None)
+    """What a due step pays: the ladder where the character stands lower, a tie to armour, else the other. A
+    kind that parts pay for is passed over; who goes without armour still finds none before their weapons."""
+    bare, by_part = _no_armour(state, data), _by_part(state, data)
+    weapon_first = bare or place(state, data, "weapon") < place(state, data, "armour")
+    for kind in ("weapon", "armour") if weapon_first else ("armour", "weapon"):
+        if (step := above(state, data, kind)) is None:
+            continue
+        if kind not in by_part:
+            return step
+        if bare:
+            return None
+    return None
+
+
+def part_due(state: GameState, data: GameData) -> bool:
+    """Whether the next deed pays a rare part: none is held, it is time, and it could improve something."""
+    terms, improve = data.rewards.gear, data.crafts.improve
+    if terms is None or improve is None or state.dead or state.inventory.get(improve.part):
+        return False
+    if not _time(state, terms.first_level, terms.part_every_levels):
+        return False
+    return any(above(state, data, kind) is not None for kind in _by_part(state, data))
+
+
+def _time(state: GameState, first: int, every: int) -> bool:
+    if state.gear_step is None:  # Also a save from before this rule: one is due at once.
+        return state.steps >= first
+    return state.steps - state.gear_step >= every
 
 
 def due(state: GameState, data: GameData) -> bool:
     terms = data.rewards.gear
     if terms is None or state.dead:
         return False
-    if state.gear_step is None:  # Also a save from before this rule: one is due at once.
-        return state.steps >= terms.first_level
-    return state.steps - state.gear_step >= terms.every_levels
+    return _time(state, terms.first_level, terms.every_levels)
 
 
 def find(sim: Simulation, source: str) -> dict[str, Any]:
     """Pay the step that is due, if any. Returns it for a tool's result, so the narrator can tell of it."""
     state, data = sim.state, sim.rules.data
+    if part_due(state, data):
+        return _find_part(sim, source)
     item = next_step(state, data) if due(state, data) else None
     if item is None:
         return {}
@@ -84,10 +129,66 @@ def find(sim: Simulation, source: str) -> dict[str, Any]:
             "reason": source,
             "step": state.steps,
             "gives": gives(state, data, item),
-            "in_use": {"item": worn.id, "gives": gives(state, data, worn)} if worn is not None else None,
+            "in_use": {"item": worn.id, "called": called(state, worn), "gives": gives(state, data, worn)}
+            if worn is not None
+            else None,
         },
     )
     return {"better_gear": f"{item.name}, now in the pack"}
+
+
+def _find_part(sim: Simulation, source: str) -> dict[str, Any]:
+    state, data = sim.state, sim.rules.data
+    assert data.crafts.improve is not None  # `part_due` checked it.
+    part = data.crafts.improve.part
+    use = {"improves": [vars(o) for o in offers(state, data)]}
+    sim.emit("item_changed", {"item": part, "quantity": 1, "reason": source, "step": state.steps, **use})
+    return {"rare_part": _part_told(use["improves"])}
+
+
+@dataclass(frozen=True)
+class Offer:
+    """What a rare part would do for one kind: the piece that becomes the step, or none if one is made new."""
+
+    kind: str
+    piece: str | None  # As the player calls it.
+    was: dict[str, int] | None
+    step: str
+    now: dict[str, int]
+
+
+def piece(state: GameState, data: GameData, kind: str) -> Item | None:
+    """What an improvement works on: the one in use, else the best one carried, never an Oath's."""
+    owned = [i for k in state.inventory if (i := data.item_of(k)) is not None]
+    owned = [i for i in owned if i.kind == kind and not i.oath_item]
+    in_use = next((i for i in owned if i.id == state.equipped.get(kind)), None)
+    return in_use or max(owned, key=lambda i: number(state, data, i), default=None)
+
+
+def offers(state: GameState, data: GameData) -> list[Offer]:
+    """Everything the character's trade could improve with a rare part, in the trade's order."""
+    found = []
+    for kind in works(state, data):
+        if (step := above(state, data, kind)) is None:
+            continue
+        old = piece(state, data, kind)
+        was = None if old is None else gives(state, data, old)
+        name = None if old is None else called(state, old)
+        found.append(Offer(kind, name, was, step.name, gives(state, data, step)))
+    return found
+
+
+def called(state: GameState, item: Item) -> str:
+    """An item's name as the player knows it: the one they gave or kept, or the item's own."""
+    return state.own_names.get(item.id, item.name)
+
+
+def carried_as(state: GameState, item: Item) -> tuple[str, int]:
+    """The name and count of a line in the pack. Beside a named copy, any others keep the item's own name."""
+    n = state.inventory.get(item.id, 0)
+    if item.id not in state.own_names or n < 2:
+        return called(state, item), n
+    return f"{called(state, item)} and {n - 1} {item.name}", 1
 
 
 def gives(state: GameState, data: GameData, item: Item) -> dict[str, int]:
@@ -117,16 +218,25 @@ def counted(state: GameState, data: GameData, item: Item) -> dict[str, int]:
     """For an item bought, given or made: it counts as the last step when it lifts the character's place."""
     if item.kind not in ("weapon", "armour"):
         return {}
-    better = _steps_met(data, item.kind, number(state, data, item)) > _place(state, data, item.kind)
+    better = _steps_met(data, item.kind, number(state, data, item)) > place(state, data, item.kind)
     return {"step": state.steps} if better else {}
 
 
 def told(events: list[tuple[str, dict[str, Any]]], data: GameData) -> list[str]:
     """What a fight's end found, for the narrator."""
     found = [p for t, p in events if t == "item_changed" and "gives" in p]
+    parts = [p for t, p in events if t == "item_changed" and "improves" in p]
     names = [(item.name if (item := data.item_of(p["item"])) else p["item"], p["reason"]) for p in found]
     return [
         f"Better gear comes to the character from {who}, taken or handed over: {name}. It is in the pack, "
         "not in use."
         for name, who in names
-    ]
+    ] + [f"From {p['reason']}: {_part_told(p['improves'])}" for p in parts]
+
+
+def _part_told(improves: list[dict[str, Any]]) -> str:
+    can = " or ".join(f"their {o['piece']}" if o["piece"] else f"a new {o['kind']}" for o in improves)
+    return (
+        "a rare part, now in the pack. Say what it is as a thing (a claw, a buckled plate). With it the "
+        f"character's own trade can improve {can}, with `craft`."
+    )

@@ -37,6 +37,7 @@ from pantheon.engine import (
     gear,
     grudges,
     home,
+    improve,
     jobs,
     lasting,
     legend_fights,
@@ -834,12 +835,24 @@ _MASTER = (
 
 
 class Craft(_Args):
-    """The character works their crafting profession on one of its recipes: always this tool, never
-    request_check with the pack changed by hand. The engine checks the level and materials, rolls the check,
-    takes the hours and pays the item and profession XP. In a town with a job board it also buys the common
-    materials the pack lacks, at list price, so never buy them first."""
+    """The character works their crafting profession on one of its recipes, or improves a piece of gear they
+    carry: always this tool, never request_check with the pack changed by hand. The engine checks the level
+    and materials, rolls the check, takes the hours and pays the item and profession XP. In a town with a job
+    board it also buys the common materials the pack lacks, at list price, so never buy them first."""
 
-    recipe: str = Field(description="A recipe id of the character's own profession.")
+    recipe: str = Field(
+        description="A recipe id of the character's own profession. With a rare part, a smith, "
+        "leatherworker, tailor or enchanter improves the weapon or armour they carry: improve_weapon or "
+        "improve_armour. It keeps its name."
+    )
+    salvage: bool = Field(
+        default=False,
+        description="For a tonic, draught or meal: adds salvage, so that a success makes the fine version.",
+    )
+    name: str | None = Field(
+        default=None,
+        description="Only when improving, and only if the player typed a new name for it: those words.",
+    )
     talent: bool = Field(default=False, description=_MASTER)
     reason: str
 
@@ -2634,30 +2647,42 @@ def work_check(
     return Outcome(result["outcome"]), result
 
 
-def craft_once(sim: Simulation, recipe: Recipe, trade: Trade, reason: str, reach: int = 0) -> dict[str, Any]:
+def craft_once(
+    sim: Simulation, recipe: Recipe, trade: Trade, reason: str, reach: int = 0, name: str | None = None
+) -> dict[str, Any]:
     """One try at a recipe: what it lacks bought, the check and what comes of it, with no time passed."""
+    improves = recipe.id in improve.KINDS
+    work = professions.doing(sim.state, sim.rules.data, recipe)
     bought = professions.buy_lacking(sim, recipe)
     outcome, check = work_check(
         sim,
         trade,
         recipe.difficulty,
         professions.challenge_tier(sim, recipe.output),
-        f"crafting {recipe.id}",
+        work if improves else f"crafting {recipe.id}",
         "craft",
         reach,
     )
-    paid = professions.finish_craft(sim, recipe, outcome, reason, reach)
+    if improves:
+        paid = professions.finish_improve(sim, recipe, outcome, reason, name)
+    else:
+        paid = professions.finish_craft(sim, recipe, outcome, reason, reach)
     said = {"bought": bought} if bought else {}
     return {"check_id": check["check_id"], "outcome": outcome.value, **said, **paid}
 
 
 def _craft(sim: Simulation, args: Craft) -> dict[str, Any]:
     reach = legend_rolls.master_level(sim.state, sim.rules.data, args.recipe) if args.talent else 0
-    recipe, trade = professions.plan_craft(sim, args.recipe, reach)
+    if args.talent and args.salvage:
+        raise Rejected("Master for a Day already makes a success the fine version; leave salvage out")
+    recipe, trade = professions.plan_craft(sim, args.recipe, reach, args.salvage)
+    if args.name is not None and recipe.id not in improve.KINDS:
+        raise Rejected("only a piece the character improves takes a name")
+    name = None if args.name is None else improve.checked_name(sim.said, args.name)
     _count(sim, "craft", 1, "crafting happens once a turn")
     if args.talent:
         legend_rolls.begin_mastery(sim)
-    result = craft_once(sim, recipe, trade, args.reason, reach)
+    result = craft_once(sim, recipe, trade, args.reason, reach, name)
     pass_time(sim, recipe.hours * 60, "crafting", args.reason)
     return result
 
@@ -4035,7 +4060,7 @@ def equip_item(sim: Simulation, item_id: str) -> None:
     if state.fight is not None:
         raise Rejected("there is no time to change gear in a fight")
     if state.equipped.get(item.kind) == item.id:
-        raise Rejected(f"{item.name} is already in use")
+        raise Rejected(f"{gear.called(state, item)} is already in use")
     sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
 
 
@@ -4074,7 +4099,7 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
     if item.keepsake:
         raise Rejected(f"{item.name} comes only from a past character's grave, and is never sold")
     if args.quantity < 0 and state.inventory.get(item.id, 0) < -args.quantity:
-        raise Rejected(f"the character does not carry {-args.quantity} {item.name}")
+        raise Rejected(f"the character does not carry {-args.quantity} {gear.called(state, item)}")
     if args.quantity > 0:
         if item.tier > max(1, state.tier) or item.rarity not in ("common", "uncommon"):
             raise Rejected(f"{item.name} is beyond what the story can simply hand over; it must be looted")

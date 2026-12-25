@@ -164,6 +164,8 @@ class Simulation:
             payload = {**payload, "changed": True}
         if self.by is not None and type_ in _LEFT:
             payload = {"by": self.by, **payload}
+        if (called := self._called(type_, payload)) is not None:
+            payload = {**payload, "called": called}
         apply_event(self.state, type_, payload)
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
@@ -180,6 +182,14 @@ class Simulation:
     def done_by(self, skill: str | None) -> _DoneBy:
         """What happens in here is this skill's doing; with None, no skill's."""
         return _DoneBy(self, skill)
+
+    def _called(self, type_: str, payload: dict[str, Any]) -> str | None:
+        """What the player calls a piece they improved, on a line that puts it on or gives it up (D-238)."""
+        if type_ not in ("item_equipped", "item_changed"):
+            return None
+        item = payload["item"]
+        left = self.state.inventory.get(item, 0) + payload.get("quantity", 0)
+        return self.state.own_names.get(item) if type_ == "item_equipped" or left <= 0 else None
 
     def _learned_changed(self, skill: str) -> bool:
         """Whether this skill is new to the character and has other rules on the affinity rules (MF7)."""
