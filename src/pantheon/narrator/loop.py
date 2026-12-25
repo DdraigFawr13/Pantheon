@@ -186,6 +186,8 @@ VOW_PROMPT = (
     "call propose_vow with their exact words. If it would only come with time, call nothing for it.]"
 )
 # Before the prose, outside a fight (D-121).
+# The longest words a first step adds to the assembled input, as the budget counts them.
+STEP_ROOM = max(budget.estimate(p) for p in (REFEREE_PROMPT, FIGHT_REFEREE_PROMPT, FREE_REFEREE_PROMPT))
 REFEREE_TOOLS = ("request_check", "cast", "craft", "gather", "use_rare_skill")
 SCRIBE_TOOLS = (
     "grant_xp",
@@ -701,18 +703,19 @@ def take_turn(
     wayback.begin(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
+    cap = max_input - STEP_ROOM  # The step's words are added after the trim, and are input too (MEM-04).
     fitted = budget.fit(
         recent,
         memory or Memory(),
         latest_rest(state, world, player_input, violence, recent, turn=turn),
-        max_input,
+        cap,
     )
     recent = fitted.recent
     system, messages = assemble(state, world, recent, player_input, violence, memory=fitted.memory, turn=turn)
     run = _Turn(client, sim, max_retries, system)
     run.log += fitted.trimmed
     if fitted.over:
-        run.log.append(f"over_budget: input estimate {fitted.estimate} tokens, cap {max_input}")
+        run.log.append(f"over_budget: input estimate {fitted.estimate} tokens, cap {cap}")
     run.recent = [narration for _, narration in recent]
     run.locks = locks
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
