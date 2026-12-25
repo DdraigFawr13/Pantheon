@@ -134,11 +134,29 @@ def _insight_cast(
     used = skill_data(state, data, skill)
     level = state.insight.get(used.id, 0) if used is not None else 0
     purpose = data.purpose_of(move) if move else None
-    if used is None or not level or purpose is None or not purpose.serves(used):
-        return []
-    if used.effects and used.form not in ("sense", "shape"):
+    if used is None or not level or purpose is None or not purpose.serves(used) or not _insight_casts(used):
         return []
     return [("Insight", INSIGHT_CAST * level)]
+
+
+def _insight_casts(skill: Skill) -> bool:
+    """Whether insight helps this skill's casts outside fights, not the numbers of its effects."""
+    return not skill.effects or skill.form in ("sense", "shape")
+
+
+def insight_counts(data: GameData, skill: Skill) -> bool:
+    """Whether a level of insight changes anything for a skill: its casts outside fights, or a number of an
+    effect that `grows`. For the rest the count is kept, but the player is told nothing (D-223)."""
+    if _insight_casts(skill) and any(p.serves(skill) for p in data.purposes):
+        return True
+    rows = [e for e in map(data.effect_of, skill.effects or ()) if e is not None]
+    return any(isinstance(e.params.get(key), int) and step for e in rows for key, step in e.grows.items())
+
+
+def shown_insight(state: GameState, data: GameData, skill_id: str) -> int:
+    """A skill's insight as the player sees it: 0 where it changes nothing."""
+    skill = skill_data(state, data, skill_id)
+    return state.insight.get(skill_id, 0) if skill is not None and insight_counts(data, skill) else 0
 
 
 def _talent_bonuses(
@@ -639,9 +657,10 @@ def grant_insight(sim: Simulation, skill: Skill) -> None:
     if table is None:
         return
     uses, level = state.skill_clean_uses.get(skill.id, 0), state.insight.get(skill.id, 0)
+    quiet = {} if insight_counts(sim.rules.data, skill) else {"quiet": True}  # It changes nothing (D-223).
     while level < table.cap(state.tier) and uses >= table.uses_for(level + 1):
         level += 1
-        sim.emit("insight_gained", {"skill": skill.id, "level": level})
+        sim.emit("insight_gained", {"skill": skill.id, "level": level, **quiet})
 
 
 def maybe_offer_discovery(sim: Simulation) -> None:

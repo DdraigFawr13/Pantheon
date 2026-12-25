@@ -62,7 +62,7 @@ from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.leftoff import dated
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
-from pantheon.engine.magic import DECLINE, choose_discovery
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight
 from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
@@ -427,7 +427,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     lines = ["Skills:"]
     for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
-        level = f" · Insight {state.insight[skill_id]}" if state.insight.get(skill_id) else ""
+        insight = shown_insight(state, world.data, skill_id)
+        level = f" · Insight {insight}" if insight else ""
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
@@ -1054,7 +1055,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
-            case "insight_gained":
+            case "insight_gained" if not p.get("quiet"):
                 lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
             case "skill_invented":
                 made = p["skill"]
