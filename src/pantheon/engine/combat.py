@@ -1670,7 +1670,10 @@ def _die(sim: Simulation) -> None:
     if state.xp:
         sim.emit("xp_lost", {"amount": state.xp, "reason": f"Reckoning {count}"})
     if count >= 2:
+        improve = sim.rules.data.crafts.improve
         for item_id, held in list(state.inventory.items()):  # Carried gear is lost; what is worn stays.
+            if improve is not None and item_id == improve.part:
+                continue  # The step it stands for is already spent (D-238).
             keep = 1 if item_id in state.equipped.values() else 0
             if held > keep:
                 sim.emit(

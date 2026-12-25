@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
 
-from pantheon.engine import affinity, talent_limits, talents
+from pantheon.engine import affinity, improve, talent_limits, talents
 from pantheon.engine.checks import ODDS_BANDS, CheckResult, Outcome
 from pantheon.engine.magic import CLEAN, DECLINE
 from pantheon.engine.state import Foe, GameState
@@ -173,7 +173,9 @@ def master_level(state: GameState, data: GameData, recipe_id: str | None = None)
     Refused when it would change nothing, so the week's use is not wasted."""
     if why := talents.refusal(state, data, "master_day"):
         raise Rejected(why)
-    if recipe_id is not None:
+    if recipe_id is not None and recipe_id.strip().lower() in improve.KINDS:
+        level, gains = 0, False  # No profession level is needed, and no finer version made (D-238).
+    elif recipe_id is not None:
         recipe = data.crafts.recipe_of(recipe_id.strip().lower())
         level, gains = (recipe.level, recipe.fine is not None) if recipe else (0, True)  # Refused later.
     else:

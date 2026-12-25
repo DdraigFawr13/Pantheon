@@ -19,6 +19,7 @@ from pantheon.engine import (
     companion,
     grudges,
     home,
+    improve,
     jobs,
     legend_people,
     own,
@@ -216,7 +217,9 @@ def _check_trade(state: GameState, data: GameData, target: str, days: int, funds
         professions.gathering_for(state, data)
         return Choice("trade")
     recipe, _ = professions.recipe_for(state, data, target, funds)
-    return Choice("trade", recipe.id, professions.material_cost(data, professions.lacking(state, recipe)))
+    return Choice(
+        "trade", recipe.id, professions.material_cost(data, professions.lacking(state, data, recipe))
+    )
 
 
 def _beside(state: GameState, data: GameData, person: Npc) -> bool:
@@ -308,7 +311,8 @@ def _candidates(state: GameState, data: GameData, pick: str) -> list[str]:
             everyday = [s for s in data.everyday_ids() if s not in state.skills]
             return [*state.skills, *state.specialities, *taught, *everyday]
         case "trade":
-            return [r.id for r in data.crafts.recipes if r.profession == state.profession]
+            own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
+            return own + improve.ids(state, data)
         case "person":
             return [n.id for n in state.npcs]
         case "thread":
@@ -362,10 +366,12 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
             rank, then, _ = tools.training_gain(state, data, skill, days)
             return f"{name}: rank {rank}, would reach rank {then}" if then > rank else name
         case "trade":
-            recipe = data.crafts.recipe_of(target)
+            recipe = professions.named_recipe(state, data, target)
             assert recipe is not None
-            cost = professions.material_cost(data, professions.lacking(state, recipe))
-            name = _item_name(data, recipe.output)
+            cost = professions.material_cost(data, professions.lacking(state, data, recipe))
+            kind = improve.KINDS.get(target)
+            name = improve.label(state, data, kind) if kind else _item_name(data, recipe.output)
+            name = name[:1].upper() + name[1:]
             return f"{name} ({format_cp(cost)} for materials)" if cost else name
         case "person":
             return next(n.name for n in state.npcs if n.id == target)
@@ -630,6 +636,7 @@ def _trade(sim: Simulation, choice: Choice, tries: int, reason: str) -> str:
                 result = tools.craft_once(sim, recipe, trade, reason)
                 bought = f"bought {result['bought']}, and " if "bought" in result else ""
                 made = f"made {_item_name(data, result['made'])}" if result["made"] else "a failed try"
+                made = f"improved your {result['called']}" if "called" in result else made
                 done.append(bought + made)
             else:
                 gathering, trade = professions.gathering_for(state, data)

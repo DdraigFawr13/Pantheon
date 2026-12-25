@@ -37,6 +37,7 @@ rift_skill_fragment_percent: 50  # Inside a rift every table's fragments are hal
 gear:
   first_level: 2
   every_levels: 3
+  part_every_levels: 2  # For who improves gear, a step comes as a rare part instead (D-238).
   weapons: [sword, keen_sword, longsword, rune_sword, core_glass_sword]
   armour: [padded_jerkin, chain_shirt, breastplate, plate_armour, rune_plate]
   no_armour_skills: [x_fistsworn_iron_body]

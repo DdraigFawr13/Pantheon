@@ -207,7 +207,15 @@ def test_j3_no_material_says_that_nobody_uses_it() -> None:
     for item in (i for i in DATA.items if i.kind == "material"):
         text = cards.as_text(item_card(state, DATA, item))
         assert "No profession uses it" not in text
-        used = any(item.id in r.inputs for r in DATA.crafts.recipes)
+        improves = DATA.crafts.improve
+        assert improves is not None
+        if item.id in improves.counts_as_salvage:  # Used, and still worth selling (S5c).
+            assert "counts as 1 salvage" in text and "a trader gives you" in text
+            continue
+        if item.id == improves.part:
+            assert "Towns don't sell rare parts" in text
+            continue
+        used = item.id == improves.salvage or any(item.id in r.inputs for r in DATA.crafts.recipes)
         assert ("a trader gives you" in text) is not used, item.id
         assert ("you buy what you lack" in text) is (item.id in DATA.crafts.town_materials), item.id
         assert ("Towns don't sell it" in text) is (used and item.id not in DATA.crafts.town_materials)

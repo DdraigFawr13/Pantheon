@@ -8,6 +8,8 @@ Run: `uv run python scripts/balance_growth.py --runs 400 --date 2026-12-25 --job
 level when every step is paid as it comes due (MF9.S2b, D-230).
 `--steps` asks whether every third level can be felt: of three fights, at least one takes `FELT` turns less
 than it did three levels before, with the gear found by then (MF9.S5).
+`--crafter` sets a smith, who improves a piece every two levels, beside a finder (MF12.S5c, D-238): whether
+their best plan leads by more than `LEAD` points at any level.
 """
 
 from __future__ import annotations
@@ -70,6 +72,15 @@ FELT = 0.3  # The turns a fight must lose in three levels, for `--steps`,
 FELT_AT = range(4, 20, 3)  # at each of these levels,
 FELT_IN = ("Standard and 2 minions", "Elite", "One standard")  # in one of these fights at the least.
 
+LEAD = 15.0  # The most points of wins a crafter may lead a finder by, for `--crafter` (D-238),
+CRAFTER_FIGHTS = ("2 standard and a minion", "Elite")  # in these fights,
+CRAFTER_AT = (2, 4, 6, 8, 11, 13, 15, 17, 20)  # at these levels.
+PLANS = {  # What a crafter spends each part on, while a step of that kind is left.
+    "Crafter": None,  # The lower ladder, a tie to armour, as a find goes.
+    "Armour first": ("armour", "weapon"),
+    "Weapon first": ("weapon", "armour"),
+}
+
 
 def stat_at(level: int) -> int:
     """The playtest's own growth: 33 at Level 1, 57 at Level 11."""
@@ -99,6 +110,72 @@ def found_by(sim: Simulation, level: int) -> dict[str, str]:
             assert row is not None
             worn[row.kind] = item
     return worn
+
+
+def made_by(sim: Simulation, level: int, first_kind: tuple[str, ...] | None) -> dict[str, str]:
+    """The engine's own rare parts on the way to this level, each made into a step at once."""
+    state, data = sim.state, sim.rules.data
+    assert data.crafts.improve is not None
+    state.profession = "smith"
+    worn: dict[str, str] = {}
+    for state.level in range(1, level + 1):
+        gear.find(sim, "a deed")
+        if not state.inventory.pop(data.crafts.improve.part, 0):
+            continue
+        low = sorted(("armour", "weapon"), key=lambda kind: gear.place(state, data, kind))
+        steps = [s for kind in first_kind or low if (s := gear.above(state, data, kind)) is not None]
+        worn[steps[0].kind] = steps[0].id
+        state.inventory[steps[0].id] = 1
+    return worn
+
+
+def _crafter_part(args: tuple[Rules, Row, Sequence[int], str]) -> list[dict[str, float]]:
+    rules, (group, tier, level), seeds, plan = args
+    got = []
+    for seed in seeds:
+        sim = ready(rules, level, seed, plan == "Finder")
+        if plan != "Finder":
+            sim.state.equipped |= made_by(sim, level, PLANS[plan])
+        got.append(fight(sim, GROUPS[group], tier))
+    return got
+
+
+def crafter_report(rules: Rules, runs: int, jobs: int, date: str) -> str:
+    """A smith's gear against a finder's in the same fights, for each way to spend the parts."""
+    rows = [(f, 1 + (level > 10), level) for f in CRAFTER_FIGHTS for level in CRAFTER_AT]
+    plans, split = ("Finder", *PLANS), range(1, min(jobs, runs) + 1)
+    parts = [(rules, row, range(n, runs + 1, jobs), plan) for row in rows for plan in plans for n in split]
+    with ProcessPoolExecutor(jobs) as pool:
+        done = list(pool.map(_crafter_part, parts))
+    cells: dict[tuple[Row, str], list[dict[str, float]]] = {}
+    for (_, row, _, plan), got in zip(parts, done, strict=True):
+        cells.setdefault((row, plan), []).extend(got)
+    lines = [
+        f"# A crafter's gear against a finder's, {date}",
+        "",
+        f"Written by `scripts/balance_growth.py --crafter` (MF12.S5c, D-238), rules {bench._version()}: "
+        f"{runs} seeds a fight, a standard error of up to 2.5 points at 400. The character of the growth "
+        "report; the finder puts on every find as it comes due, the smith makes every rare part into a step "
+        "at once. Each cell is wins and turns.",
+    ]
+    ahead = []
+    for group in CRAFTER_FIGHTS:
+        lines += ["", f"## {group}", "", f"| Level | {' | '.join(plans)} |", "|---" * (len(plans) + 1) + "|"]
+        for row in (r for r in rows if r[0] == group):
+            wins, turns = (
+                {p: statistics.fmean(one[k] for one in cells[row, p]) for p in plans}
+                for k in ("wins", "turns")
+            )
+            said = [f"{wins[p]:.1f} % ({turns[p]:.1f})" for p in plans]
+            lines.append(f"| {row[2]} | {' | '.join(said)} |")
+            ahead.append((max(wins[p] for p in PLANS) - wins["Finder"], key(row)))
+    most, where = max(ahead)
+    held = "as asked" if most <= LEAD else "NOT as asked"
+    lines += [
+        "",
+        f"The best plan leads by at most {most:.1f} points ({where}); {LEAD:.0f} are allowed: {held}.",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def fight(sim: Simulation, threats: Sequence[str], tier: int) -> dict[str, float]:
@@ -278,7 +355,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--save", type=Path)
     parser.add_argument("--gear", action="store_true")
     parser.add_argument("--steps", action="store_true")
+    parser.add_argument("--crafter", action="store_true")
     args = parser.parse_args(argv)
+    if args.crafter:
+        print(crafter_report(bench.load_rules(), args.runs, args.jobs, args.date), end="")
+        return
     if args.steps:
         print(steps_report(bench.load_rules(), args.runs, args.jobs, args.date), end="")
         return

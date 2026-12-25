@@ -6,8 +6,9 @@ The writing standard is in docs/specs/ability-text.md. Every number is read from
 
 from __future__ import annotations
 
-from pantheon.engine import gear, oaths
+from pantheon.engine import gear, oaths, professions
 from pantheon.engine.state import GameState, Injury
+from pantheon.ui.cli import improve_words
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.ui.cli.sheet_cards import CHECK_WHEN
@@ -71,11 +72,10 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
     if worn is None:
         return ["You use no weapon now." if item.kind == "weapon" else "You wear no armour now."]
     does = gear.gives(state, data, worn)
+    name = gear.called(state, worn)
     if item.kind == "weapon":
-        return [
-            f"The one you use now, {worn.name}, gives {chances(does['chance'])} and {does['damage']} damage."
-        ]
-    return [f"What you wear now, {worn.name}, takes about {does['less_hp']} HP off."]
+        return [f"The one you use now, {name}, gives {chances(does['chance'])} and {does['damage']} damage."]
+    return [f"What you wear now, {name}, takes about {does['less_hp']} HP off."]
 
 
 _SLOT = {"weapon": "weapon", "armour": "piece of armour", "charm": "charm"}
@@ -146,6 +146,11 @@ def _consumable(state: GameState, data: GameData, item: Item) -> tuple[str, list
 
 
 def _material(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
+    terms = data.crafts.improve
+    if terms is not None and item.id == terms.part:
+        return _rare_part(state, data)
+    if terms is not None and item.id in (terms.salvage, *terms.counts_as_salvage):
+        return _salvage(state, data, item)
     makes: dict[str, list[str]] = {}
     for recipe in data.crafts.recipes:
         output = data.item_of(recipe.output)
@@ -169,6 +174,39 @@ def _material(state: GameState, data: GameData, item: Item) -> tuple[str, list[s
             else "Towns don't sell it.",
         ],
     )
+
+
+def _rare_part(state: GameState, data: GameData) -> tuple[str, list[str]]:
+    lead = "A rare part from a great deed. It makes one piece of your gear better."
+    who = listed(improve_words.trades(data), "or")
+    if not gear.works(state, data):
+        return lead, [f"Only a {who} can use it."]
+    if not (now := improve_words.now(state, data)):
+        return lead, [f"Your gear is as good as it gets at Tier {max(1, state.tier)}. Keep it for later."]
+    does = [f"With it you can {now}. To do it, say so in the story."]
+    return lead, [
+        *does,
+        *improve_words.needs(state, data),
+        "A piece you improve keeps its name. Towns don't sell rare parts.",
+    ]
+
+
+def _salvage(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
+    terms = data.crafts.improve
+    assert terms is not None  # `_material` checked it.
+    have = f"You have {professions.salvage_held(state, data)} salvage in all."
+    by_tier = listed([f"{n} for Tier {tier} gear" for tier, n in sorted(terms.salvage_by_tier.items())])
+    uses = [
+        f"With a rare part, a {listed(improve_words.trades(data), 'or')} uses it to improve gear: {by_tier}.",
+        f"{listed(improve_words.makers(data), 'or').capitalize()}: add {terms.fine_salvage} to a tonic, "
+        "draught or meal, and a [[roll|Success]] makes the [[fine|fine]] one.",
+    ]
+    if item.id != terms.salvage:
+        paid = coins(item.value_cp // 2)
+        sells = f"In a town, a trader gives you {paid} for it."
+        return "A material. It counts as 1 salvage.", [*uses, have, sells]
+    sold = "When you make something in a town with a job board, you buy what you lack of it there."
+    return "Useful pieces of beaten foes: hide, shell, bone or metal.", [*uses, have, sold]
 
 
 def _gear(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
