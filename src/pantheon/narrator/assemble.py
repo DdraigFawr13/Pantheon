@@ -64,6 +64,7 @@ from pantheon.engine.traits import skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
 from pantheon.narrator.notices import scene_words
+from pantheon.narrator.voice import Voice, fill, gods_line
 from pantheon.sealed import trace
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData, Recipe
@@ -98,12 +99,28 @@ REMINDER = (
 )
 
 
-def reminder(recent: Sequence[tuple[str, str]]) -> str:
+def _voiced_reminder(voice: Voice) -> str:
+    """`REMINDER` for the skill's voice, which it names in the skill's own one sentence (D-235)."""
+    return (
+        f"[Narrator: write the scene once: {SCENE_LENGTH}, the choices included, so aim for about "
+        f"{SCENE_AIM}; {voice.line}. Sound like the samples in your instructions, from the first line to the "
+        "last. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings "
+        "and no injury the result did not give. Move the scene forward with something new, in another shape "
+        "than the last scene, and never reuse an image or phrase from earlier turns. Work in what could be "
+        "done next and what each choice would cost, and end on something that happens or is said. No lists "
+        "or headings. The character does only what the player typed: no other deed, choice, promise or "
+        "answer. When someone asks one of them, leave it open for "
+        "the player.]"
+    )
+
+
+def reminder(recent: Sequence[tuple[str, str]], voice: Voice | None = None) -> str:
     """`REMINDER`, with the last scene's real length: a narrator cannot count its own words (D-175)."""
+    told = REMINDER if voice is None else _voiced_reminder(voice)
     if not recent:
-        return REMINDER
+        return told
     words = scene_words(recent[-1][1])
-    return f"{REMINDER}\n[The last scene ran {words} words. Bring this one in near {SCENE_AIM}.]"
+    return f"{told}\n[The last scene ran {words} words. Bring this one in near {SCENE_AIM}.]"
 
 
 def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
@@ -648,15 +665,17 @@ def assemble(
     *,
     memory: str = "",
     turn: int | None = None,
+    voice: Voice | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
 
     `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn, already
     trimmed to the budget with `recent` (`pantheon.memory.budget.fit`). They change from turn to turn, so
     they go in the latest message, after the recent turns, and the system blocks stay cached (D-086).
-    `violence` is the config's level, for a save that holds none (ENG-14).
+    `violence` is the config's level, for a save that holds none (ENG-14). `voice` is the narration skill's,
+    and None keeps the voice the prompt had before it (D-235).
     """
-    template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
+    template = fill(_PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip(), voice)
     template = template.replace("{{scene_length}}", SCENE_LENGTH).replace("{{scene_aim}}", SCENE_AIM)
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
@@ -669,7 +688,7 @@ def assemble(
     messages: list[dict[str, Any]] = []
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
-    latest = latest_rest(state, world, player_input, violence, recent, turn=turn)
+    latest = latest_rest(state, world, player_input, violence, recent, turn=turn, voice=voice)
     messages.append({"role": "user", "content": budget.latest(memory, latest)})
     return system, messages
 
@@ -695,6 +714,11 @@ def offers_line(state: GameState, player_input: str) -> str:
     )
 
 
+def gods_talk(voice: Voice | None, due: str, player_input: str, recent: Sequence[tuple[str, str]]) -> str:
+    """How the gods who may speak this turn talk: those the due material, the move or the last scene names."""
+    return gods_line(voice, (due, player_input, recent[-1][1] if recent else ""))
+
+
 def latest_rest(
     state: GameState,
     world: World,
@@ -703,6 +727,7 @@ def latest_rest(
     recent: Sequence[tuple[str, str]] = (),
     *,
     turn: int | None = None,
+    voice: Voice | None = None,
 ) -> str:
     """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
 
@@ -713,5 +738,7 @@ def latest_rest(
     told = violence_line(state, violence)
     if offered := offers_line(state, player_input):
         told = f"{told}\n{offered}"
-    asked = f"The player: {player_input}\n\n{reminder(recent)}"
+    if talk := gods_talk(voice, due, player_input, recent):
+        told = f"{told}\n{talk}"
+    asked = f"The player: {player_input}\n\n{reminder(recent, voice)}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

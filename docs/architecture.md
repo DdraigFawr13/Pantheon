@@ -73,7 +73,7 @@ In words: the referee step may only roll (`request_check`, or `fight_move` in a 
 
 | # | Layer | Source | Cached | Where | Budget (ceiling) |
 |---|---|---|---|---|---|
-| 1 | Narrator rules | `prompts/narrator.md` | Yes | system | 2,500 tokens |
+| 1 | Narrator rules | `prompts/narrator.md`, with the voice from the `adventure-narration` skill when it is on (D-235) | Yes | system | 2,500 tokens |
 | 2 | Canon core | `world/00_overview.md`, `power_tiers.md`, `pantheon.md` | Yes | system | 9,000 tokens |
 | 3 | Character state | Engine snapshot (JSON), sent in the latest message (D-031) | No | messages | 1,500 tokens |
 | 4 | Chronicle | Story so far: the newest chapter summary and the open chapter's scenes (`memory.budget.chronicle`, D-086) | No | messages | 3,000 tokens |

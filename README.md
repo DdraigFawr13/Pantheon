@@ -22,6 +22,7 @@ An open-ended, AI-narrated LitRPG. The player controls one life in a medieval fa
 | `docs/roadmap.md` | Milestones M0 to M6 with acceptance criteria |
 | `docs/BUILD_PLAN.md` | Ordered tasks from M0 to the first playable version (M3.5) |
 | `prompts/narrator.md` | Runtime system prompt template for the in-game narrator |
+| `.claude/skills/adventure-narration/` | The narrator's voice, read into that prompt when `adventure_voice` is on (D-235) |
 | `world/` | Canon: world bible (public lore) |
 | `world/secret/` | Canon: narrator-only lore, released through reveal gates |
 | `world/sealed/` | Sealed canon the owner does not read (WLD-04) |

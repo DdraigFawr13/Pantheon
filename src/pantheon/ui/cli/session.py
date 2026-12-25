@@ -19,6 +19,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -167,6 +168,7 @@ from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
     due_material,
+    gods_talk,
     latest_rest,
     offers_line,
     reminder,
@@ -191,6 +193,7 @@ from pantheon.narrator.loop import (
 )
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
+from pantheon.narrator.voice import Voice, VoiceError, load_voice
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
@@ -444,6 +447,15 @@ class Session:
         self.config = config
         self.console = console
         self.rules = rules_for(world, config.permadeath)
+
+    @cached_property
+    def voice(self) -> Voice | None:
+        """The narration skill's voice when the config has it on (D-235). Read when a step first needs it, so
+        a broken file stops the steps that narrate and no other."""
+        try:
+            return load_voice() if self.config.adventure_voice else None
+        except VoiceError as exc:
+            raise SessionError(str(exc)) from exc
 
     # Files beside the database.
 
@@ -827,6 +839,7 @@ class Session:
         self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
     ) -> None:
         self.no_pending()
+        _ = self.voice  # A voice that cannot be read stops the turn before anything is saved or rolled.
         if order is not None:  # The page sends an order with the player's next move (MF.S6).
             self.companion_step(order)
         tid = self.timeline()
@@ -922,11 +935,14 @@ class Session:
         if backlog > 1:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
-        out(f"[Due: {escape(due_material(state, self.world, pending.turn))}]")
+        due = due_material(state, self.world, pending.turn)
+        out(f"[Due: {escape(due)}]")
         out(escape(violence_line(state, self.config.violence)))
         if offered := offers_line(state, pending.player_input):
             out(escape(offered))
-        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
+        if talk := gods_talk(self.voice, due, pending.player_input, fitted.recent):
+            out(escape(talk))
+        out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent, self.voice))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
             cap = self.config.max_input_tokens_per_turn
@@ -942,7 +958,13 @@ class Session:
         recent = self.db.recent_turns(pending.timeline, _RECENT_SHOWN)
         layers = memory.layers(state, self.world, self.db, pending.timeline, pending.player_input)
         rest = latest_rest(
-            state, self.world, pending.player_input, self.config.violence, recent, turn=pending.turn
+            state,
+            self.world,
+            pending.player_input,
+            self.config.violence,
+            recent,
+            turn=pending.turn,
+            voice=self.voice,
         )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
@@ -1012,7 +1034,7 @@ class Session:
             out("Step: `session tool set_trial --file data/tool.json`, then the prose.")
             return
         if pending.narration is None:
-            if notes := trial_notes(run.sim):
+            if notes := trial_notes(run.sim, self.voice):
                 out(escape(notes))
             if names:
                 referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
@@ -1708,6 +1730,7 @@ class Session:
         pending = self.need_pending()
         if not pending.waiting:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
+        _ = self.voice  # As in `begin`.
         if pending.trial_out:
             self.trial_way_out(pending.trial_out)
             return
@@ -2307,6 +2330,7 @@ class Session:
     def open_trial(self, pending: Pending, state: GameState) -> None:
         """A turn that waits for the player's go on its card, and is then told as any other."""
         self.ready_state(pending.timeline, state)
+        _ = self.voice  # As in `begin`.
         pending.turn = self.db.last_turn(pending.timeline) + 1
         run = self.replay(pending)
         self.save_pending(pending)
@@ -3047,7 +3071,7 @@ class Session:
     # The canon prefix and tool fields, read once per session.
 
     def prompt(self) -> None:
-        system, _ = assemble(self.state(), self.world, [], "")
+        system, _ = assemble(self.state(), self.world, [], "", voice=self.voice)
         for block in system:
             self.console.print(escape(block["text"]), soft_wrap=True)
 

@@ -114,6 +114,7 @@ from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
+from pantheon.narrator.voice import VoiceError, load_voice
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards, tier_cards
@@ -2254,6 +2255,7 @@ class Game:
         self.state = db.load_state(tid)
         self.locks: dict[str, dict[str, Any]] = {}  # This turn's stat locks (D-050), in memory only.
         self.locks_turn = 0
+        self.voice = load_voice() if config.adventure_voice else None  # D-235.
 
     def _command_sim(self) -> Simulation:
         rng = RngStreams.from_state(self.db.rng_state(self.tid), self.db.seed(self.tid))
@@ -2311,6 +2313,7 @@ class Game:
                 memory=memory.layers(self.state, self.world, self.db, self.tid, player_input),
                 max_input=self.config.max_input_tokens_per_turn,
                 trial=trial,
+                voice=self.voice,
             )
 
     def show_preview(self, check: dict[str, Any], state: GameState | None = None) -> None:
@@ -2975,7 +2978,7 @@ def main(argv: list[str] | None = None, ask: Ask | None = None, client: LLMClien
         if args.command == "chronicle":
             return _chronicle(args, console)
         return _play(args, console, ask or console.input, client)
-    except (SaveError, ConfigError) as exc:
+    except (SaveError, ConfigError, VoiceError) as exc:
         console.print(f"[red]{escape(str(exc))}[/red]")
         return 1
 

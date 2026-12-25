@@ -1,6 +1,6 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. Not built.
+- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 is built (D-235 "S1 as built"), off by default.
 - **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
@@ -36,7 +36,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 
 ## Changes to the narrator
 
-1. **Prompt.** Take out the don'ts and the old sample; keep the rules that are not about voice (belongings, dice, gods, violence, content limits). The voice text adds about 600 tokens (estimated) to the fixed part of the prompt, not to a turn's 20,000.
+1. **Prompt.** Take out the don'ts and the old sample; keep the rules that are not about voice (belongings, dice, gods, violence, content limits). The voice text adds about 2,000 tokens (the game's own estimate, S1) to the fixed part of the prompt, not to a turn's 20,000.
 2. **Reminder.** `REMINDER` in `assemble.py` says the voice in one sentence, read from `voice.md`.
 3. **Play skill.** The check before `finish` becomes: read the scene beside the samples and fix what sounds like someone else. It drops its own description of the old voice.
 4. **Choices (owner).** Spread through the scene, in a different way each time, always clear. Asking alone did not do it (a list of choices in 13 of 13 scenes of the last run), so the engine helps: it tells the narrator how the last three scenes gave their choices and names another way for this one.
@@ -50,7 +50,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start; it doesn't run beside another slice that edits the narrator prompt.
 
 - **S1 the skill and the prompt:** the five files, the loader, the reminder, the play skill, person cards for the gods. Off by default behind a setting, so the owner's runs keep the old voice until S3.
-- **S2 the habits check and the choices:** 4 to 6 above. Tests run on the saved scenes of the blind playtests, not only on built ones.
+- **S2 the habits check and the choices:** 4 to 6 above, and from 7 the line for each person met twice (S1 did the gods). Tests run on the saved scenes of the blind playtests, not only on built ones.
 - **S3 the long test, then on:** below. The new voice becomes the default only if it passes.
 - **S4 the owner's copy:** the general skill, offered in chat to save.
 
