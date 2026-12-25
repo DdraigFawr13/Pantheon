@@ -198,6 +198,7 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 - Up to twelve Tier 1 and Tier 2 steps with numbers, prices and where they turn up, on the form inbox, measured with the scripts above, which already hold S1's and S3's rules. It also writes the ladder order into this spec. Names by `docs/names.md`. **Waits on:** nothing; can run beside S1.
 
 ### MF9.S2b Better gear turns up
+- **Built** 2026-12-25 (D-230 "S2b as built"; `docs/playtests/gear-2026-12-25.md`).
 - **Tries:** from Level 2, win or settle an elite, clear a rift floor or finish a bounty, and get the first step.
 - **Checks:** J3. **Waits on:** S1, S2a's answers, and MF8's deed experience (it sets how fast levels come). `canon:` commit for the new items.
 

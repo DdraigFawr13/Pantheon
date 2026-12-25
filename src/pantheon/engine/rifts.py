@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pantheon.engine import affinity, jobs, rare, small_rifts, vows
+from pantheon.engine import affinity, gear, jobs, rare, small_rifts, vows
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled_xp
 from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
@@ -104,7 +104,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         raise Rejected(f"floor {floor.n} has filled again; win a new fight on it first")  # One pay per win.
     sim.emit("rift_floor_cleared", {**_floor_payload(rift, floor), "day": state.day, "reason": reason})
     affinity.rift_floor(sim, rift.affinity)  # The affinity ruleset only (MA.S5).
-    paid: dict[str, Any] = {}
+    paid: dict[str, Any] = gear.find(sim, floor.name)  # Before the XP: a step due only after it waits.
     if state.level > 0 or state.unwritten:  # The Unwritten earn Renown XP (D-119).
         amount = scaled_xp(data.rewards.xp[rift.floor_xp], state, data)
         gain_xp(sim, amount, rift.floor_xp, f"cleared {rift.name} floor {floor.n}")

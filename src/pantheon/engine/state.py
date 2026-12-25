@@ -940,6 +940,7 @@ class GameState(BaseModel):
     coin_cp: int = 0  # Copper beyond the silver, 0 to 99 (100 cp = 1 sp, D-150).
     inventory: dict[str, int] = Field(default_factory=dict)  # Item id to count.
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
+    gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
     wounds: int = 0
     downed: bool = False
     opening_gods: list[str] = Field(default_factory=list)
@@ -1639,6 +1640,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             else:
                 state.inventory.pop(payload["item"], None)
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
+            state.gear_step = payload.get("step", state.gear_step)
         case "item_equipped":
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":

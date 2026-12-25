@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import rifts, talents
+from pantheon.engine import gear, rifts, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -94,7 +94,9 @@ def finish_craft(
     for item, n in spent.items():
         sim.emit("item_changed", {"item": item, "quantity": -n, "reason": f"used crafting {recipe.id}"})
     if made is not None:
-        sim.emit("item_changed", {"item": made, "quantity": 1, "reason": f"crafted ({recipe.id})"})
+        item_made = sim.rules.data.item_of(made)
+        step = gear.counted(state, sim.rules.data, item_made) if item_made is not None else {}
+        sim.emit("item_changed", {"item": made, "quantity": 1, "reason": f"crafted ({recipe.id})", **step})
     xp = terms.xp_base + terms.xp_per_level * recipe.level
     if outcome is Outcome.FAILURE:
         xp = xp * terms.failure_xp_percent // 100

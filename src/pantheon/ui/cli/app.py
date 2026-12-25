@@ -108,7 +108,7 @@ from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import tier_cards
-from pantheon.ui.cli.cards import plain
+from pantheon.ui.cli.cards import chances, plain
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.lookup import names_of
@@ -858,6 +858,25 @@ def _tougher(p: dict[str, Any]) -> list[str]:
     return [f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."]
 
 
+def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
+    """A weapon or armour that turned up, beside what is in use (D-230)."""
+
+    def name(item_id: str) -> str:
+        item = data.item_of(item_id) if data is not None else None
+        return item.name if item is not None else item_id.replace("_", " ")
+
+    def does(gives: dict[str, int]) -> str:
+        if "chance" in gives:
+            return f"gives your attacks {chances(gives['chance'])}"
+        return f"takes {gives['less_hp']} HP off each attack on you"
+
+    weapon, used = "chance" in p["gives"], p["in_use"]
+    now = f"Your {name(used['item'])} {does(used['gives'])}" if used else ""
+    now = now or f"You {'use no weapon' if weapon else 'wear no armour'} now"
+    found = f"[bold]Better gear:[/bold] {name(p['item'])} ({_found_on(p['reason'])})"
+    return f"{found}. It {does(p['gives'])}. {now}. It is in your pack: put it on to use it."
+
+
 def _found_on(source: str) -> str:
     """Where loot came from, in the player's words. A turn saved before MF8.S6 holds a rift's id, or calls
     everyone who fell "remains", also one who lives."""
@@ -1252,6 +1271,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
                 lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
+            case "item_changed" if "gives" in p:
+                lines.append(_better_gear(p, data))
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
                 lines.append(
