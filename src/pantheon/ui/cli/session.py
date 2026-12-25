@@ -71,7 +71,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
 )
 from pantheon.engine.due import mark_due
-from pantheon.engine.leftoff import left_off
+from pantheon.engine.leftoff import dated, left_off
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.legend_rolls import (
     LESSON_TITLE,
@@ -2276,7 +2276,7 @@ class Session:
                 for t in [next((t for t in data.titles if t.id == key), None)]
             ],
             "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
-            "hooks": [h.shown for h in state.hooks if h.shown and not h.resolved],
+            "hooks": [dated(h) for h in state.hooks if h.shown and not h.resolved],
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],

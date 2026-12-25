@@ -35,6 +35,14 @@ class LeftOff:
     more: int  # Open threads the card does not show; the Journal lists them all.
 
 
+def dated(hook: Hook) -> str:
+    """A thread as the player reads it, with the date it must be done by when it has one (D-223)."""
+    if not hook.shown or not hook.deadline_day:
+        return hook.shown
+    date = day_and_month(hook.deadline_day)
+    return hook.shown if date in hook.shown else f"{hook.shown} (by {date})"
+
+
 def _who(hook: Hook, data: GameData) -> str:
     if hook.bounty:
         bounty = next((b for b in data.bounties if b.id == hook.bounty), None)

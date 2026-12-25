@@ -471,7 +471,8 @@ def _hook_warning(state: GameState, data: GameData, hook: Hook) -> str:
         return f"{hook.description}, by {date}. You would miss it."
     if hook.petition_god:
         return f"{god} waits until {date}: {hook.description}. You would miss it."
-    return f"{hook.description}. It closes after {date}; you would miss it."
+    text = hook.shown or "Something you agreed to"
+    return f"{text.rstrip('.')}. It closes after {date}; you would miss it."
 
 
 def warnings(state: GameState, data: GameData, days: int) -> list[str]:
@@ -714,8 +715,10 @@ def spend(sim: Simulation, text: str) -> None:
         lines["trade"] = _trade(sim, by_pick["trade"], tries, reason)
     if "thread" in by_pick:
         lines["thread"] = _follow(sim, by_pick["thread"])
-    # The days pass once, the last of them a full rest, so the total is exact.
-    pass_time(sim, days * MINUTES_PER_DAY - REST_MINUTES, "days", reason)
+    # The days pass once, the last of them a full rest, so the week ends on the morning of its last date.
+    awake = (state.day + days) * MINUTES_PER_DAY - REST_MINUTES - state.minutes
+    if awake > 0:  # One day, begun late at night, is only the sleep.
+        pass_time(sim, awake, "days", reason)
     tools.full_rest(sim, reason)
     if "train" in by_pick:
         lines["train"] = _train(sim, by_pick["train"], days, reason)

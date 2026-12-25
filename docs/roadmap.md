@@ -191,7 +191,7 @@ Approved 2026-12-24 (D-216; spec `docs/specs/pathfinder.md`): 111 abilities adap
 
 Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24-blind-tier2.md`). One PR a slice. Growth (D-222) is MF9; the order between the two was agreed with its thread.
 
-- S1 the date: a night ends the next morning, the narrator is told the hour, and a deadline shows its date (`nights`). Edits the rest line in `world/power_tiers.md`.
+- S1 the date (built, D-223 "S1 as built"): a night ends the next morning, the narrator is told the hour, and a deadline shows its date (`nights`). Edits the rest line in `world/power_tiers.md`.
 - S2 the page: a sent move survives a reload, a new turn opens at its first line, a free point can wait (`sent`, `scroll`, `point`). **Built** 2026-12-25 (D-223 "S2 as built").
 - S3 the road to Tier 2: where it starts, the last bar, what Tier 2 changes; how a skill gains rank; Insight hidden where it does nothing (`road`, `rank-help`, `insight`). After S2, same page file.
 - S4 rolls that keep their word: "(no roll)" holds, a plan's credit is shown, the warning card for grave stakes (`no-roll`, `plans`).

@@ -217,7 +217,8 @@ def test_mf_s5_a_promise_past_its_day_is_broken() -> None:
 def test_mf_s5_a_promise_needs_a_known_person_and_no_digits() -> None:
     assert "introduce_npc" in refused(make(), "register_hook", **PROMISE)
     assert "no digits" in refused(meet(), "register_hook", **{**PROMISE, "promise": "bring 2 ropes"})
-    assert "goes with a promise" in refused(meet(), "register_hook", **{**PROMISE, "promise": ""}, days=2)
+    plain = {"description": "It is close.", "due_condition": "soon"}
+    assert "a deadline the character knows" in refused(meet(), "register_hook", **plain, days=2)
 
 
 # Unasked visits.
@@ -245,6 +246,7 @@ def test_mf_s5_one_visit_at_a_time_a_week_apart_and_turn_about() -> None:
     sim = next_day(sim)
     assert "Unasked: Ode" in due_material(sim.state, WORLD)  # The strongest feeling first.
     assert "only Ode" in refused(sim, "register_hook", **VISIT)
+    assert "never for a visit" in refused(sim, "register_hook", **{**VISIT, "who": "Ode"}, days=2)
     hook_id = call(sim, "register_hook", **{**VISIT, "who": "Ode"})["hook_id"]
     assert sim.state.hooks[-1].visit == "trouble"
     sim = next_day(sim, 10)
