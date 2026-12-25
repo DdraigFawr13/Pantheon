@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import trust
+from pantheon.engine import offers, trust
 from pantheon.engine.checks import odds_band, reason_words, stat_edge
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
@@ -26,14 +26,15 @@ _LOCKED = ("difficulty", "challenge_tier")
 
 def needs_preview(check: dict[str, Any]) -> bool:
     """Only Hard checks or harder wait for the player to go ahead; Routine ones roll at once (D-051).
-    A weave always waits: its price is shown first (MA.S4)."""
-    return bool(check.get("weave")) or check.get("difficulty") != "routine"
+    A weave always waits: its price is shown first (MA.S4). So does a check with something grave at stake,
+    and one on top of a move offered with no roll (MF8.S4)."""
+    return bool(check.get("weave")) or offers.asks_first(check) or check.get("difficulty") != "routine"
 
 
 def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
     """A cast's difficulty is its purpose's, whatever the call said (magic S5), so the preview shows it."""
     purpose = data.purpose_of(str(check.get("purpose", "")).lower()) if "purpose" in check else None
-    return {**check, "difficulty": purpose.difficulty} if purpose is not None else check
+    return offers.by_purpose(check, purpose.difficulty) if purpose is not None else check
 
 
 def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, Any]:
@@ -44,7 +45,7 @@ def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, An
     """
     stat = str(check.get("stat", ""))
     if stat in seen:
-        return {**check, **{k: seen[stat][k] for k in _LOCKED if k in seen[stat]}}
+        return offers.keep_terms(check, {k: seen[stat][k] for k in _LOCKED if k in seen[stat]})
     seen[stat] = check
     return check
 
@@ -58,9 +59,13 @@ def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
-    if check.get("weave"):
-        return weave_text(state, data, check)  # Price, odds and the backlash risk, as words (MA.S4).
-    return f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
+    if check.get("weave"):  # Price, odds and the backlash risk, as words (MA.S4).
+        odds = weave_text(state, data, check)
+    else:
+        odds = f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
+    if kept := offers.same_try(check):
+        odds = f"{odds}. {kept}"
+    return " ".join(part for part in (offers.card_words(check), odds) if part)
 
 
 _TIER_WORDS = ("below your tier", "above your tier", "easier than it looks", "harder than it looks")
@@ -122,7 +127,11 @@ def reasons(state: GameState, data: GameData, check: dict[str, Any]) -> Reasons:
         if terms.odds.outcome in CLEAN:
             return Reasons(reason_words(gap, helps=True), "")
         return Reasons("", f"{reason_words(gap, helps=False)}, too much to force")
-    return Reasons(reason_words(found, helps=True) or NOTHING_YET, reason_words(found, helps=False))
+    helps = [reason_words(found, helps=True)]
+    args = terms.args
+    if args is not None and args.plan and args.without_plan is not None:  # The plan's credit (MF8.S4).
+        helps.insert(0, offers.plan_words(args.plan, args.difficulty.value, args.without_plan.value))
+    return Reasons(", ".join(h for h in helps if h) or NOTHING_YET, reason_words(found, helps=False))
 
 
 def reason_lines(state: GameState, data: GameData, check: dict[str, Any], *, bare: bool = True) -> list[str]:

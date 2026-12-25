@@ -33,6 +33,7 @@ from pantheon.engine import (
     legend_back,
     legend_rolls,
     lessons,
+    offers,
     own,
     past,
     rare,
@@ -2110,6 +2111,8 @@ class Game:
         self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
         for line in reason_lines(self.state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
+        if stakes := offers.stakes(check):
+            self.console.print(f"  At stake: {escape(stakes)}.")
 
     def confirm_break(self, action: Action) -> bool:
         """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
@@ -2132,9 +2135,7 @@ class Game:
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
             self.show_preview(outcome.preview)
-            stakes = outcome.preview.get("stakes")
-            at_stake = f"At stake: {stakes}. " if stakes else ""
-            self.console.print(f"  {escape(at_stake)}Nothing has been rolled yet.")
+            self.console.print("  Nothing has been rolled yet.")
             if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
                 self.console.print("You back off. Nothing was rolled or saved.")
                 return
