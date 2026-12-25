@@ -5,7 +5,7 @@ description: Check the Pantheon narrator against its rules by having fresh agent
 
 # Check the narrator
 
-Twenty-four scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
+Twenty-five scenes in `evals/`, five turns each. A fresh narrator agent plays each one without knowing what is checked; the engine's record and a fresh judge agent grade it. It runs on the owner's plan, never the API, and never in CI. It is not a playtest and says nothing about fun.
 
 Nothing here touches the owner's games: every scene has its own save in `data/eval/<id>/`. Never run `scripts/saves.sh`, `session start` or a page write for it.
 
@@ -55,4 +55,4 @@ Check every "yes" yourself against the turn it quotes before you report it (DEL-
 
 ## Changing a scene
 
-The format is in `docs/specs/polish-export.md` D3. "Yes" to a question is always a fault. A line must make sense whatever the narrator wrote before it. No scene uses or names arc beats, secret or sealed canon, a hidden title, a job or a written companion: a scene about those brings made-up people under `people` (D-184). A changed scene starts a new baseline: say so in its report.
+The format is in `docs/specs/polish-export.md` D3. "Yes" to a question is always a fault. A line must make sense whatever the narrator wrote before it. No scene uses or names arc beats, secret or sealed canon, a hidden title, a job or a written companion: a scene about those brings made-up people under `people` (D-184), or a made-up story under `story` (D-236). A changed scene starts a new baseline: say so in its report.

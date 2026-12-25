@@ -40,6 +40,7 @@ from pantheon.engine import (
     rare,
     rare_field,
     rare_foes,
+    stories,
     talents,
     titles,
     trials,
@@ -672,6 +673,23 @@ def _housemate_lines(type_: str, p: dict[str, Any]) -> list[str]:
     return [f"[bold]{name} moves out:[/bold] {why}"]
 
 
+def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
+    """The Ledger lines of a written story (MF11.S2, D-236): its name, and how it ended."""
+    match type_:
+        case "story_begun" if not p["adopted"]:
+            return [f"[bold]Story begun:[/bold] {p['name']}"]
+        case "beat_recorded" if p["outcome"] == "done":
+            return [f"{p['name']} moves on"]
+        case "beat_recorded" if p["outcome"] == "failed":
+            return [f"{p['name']} takes a bad turn"]
+        case "story_ended" if p["left"]:
+            return [f"You let {p['name']} go"]
+        case "story_ended" if p["ending"] and data is not None and (arc := data.arc_of(p["story"])):
+            shown = next((e.shown for e in arc.endings if e.id == p["ending"]), "")
+            return [f"[bold]Story over:[/bold] {p['name']}. {shown}".rstrip()]
+    return []  # A step missed happened off-screen; its rumour, if any, carries the news.
+
+
 def _beast_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """The beast's own Ledger lines (MF.S6c); fights, hurt and searches are a companion's."""
     match type_:
@@ -985,10 +1003,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
                 )
-            case "beat_recorded" if p.get("arc") and p["outcome"] == "missed":
-                pass  # It happened off-screen (M4.S2); its rumour, if any, carries the news.
             case "beat_recorded" if p.get("arc"):
-                lines.append(f"[bold]Story {p['outcome']}:[/bold] {p['name']}")
+                lines += _story_lines(type_, p, data)
             case "beat_recorded" if "job" in p:
                 lines.append(f"[bold]Job {p['outcome']}:[/bold] {p['name']} (rank {p['rank']})")
             case "job_progressed":
@@ -1019,6 +1035,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines += _vow_lines(type_, p)
             case str() if type_.startswith("housemate_"):
                 lines += _housemate_lines(type_, p)
+            case str() if type_.startswith("story_"):
+                lines += _story_lines(type_, p, data)
             case str() if type_.startswith("beast_"):
                 lines += _beast_lines(type_, p, data)
             case "ally_part":
@@ -1944,7 +1962,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
     offers gods make on notice (D-059), then someone's offer to come along (MF.S6) or move in (MF.S8). Ids
     carry no spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`,
-    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `vow:<swear|leave|finish|carry>`."""
+    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `story:<yes|no>`, `vow:<swear|leave|finish|carry>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1970,6 +1988,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
     choices += [(i, label) for i, label, _ in home.offer_choices(state, world.data)]
     choices += [(i, label) for i, label, _ in beasts.offer_choices(state, world.data)]
+    choices += [(i, label) for i, label, _ in stories.offer_choices(state, world.data)]
     vow = vows.card(state, world.data)  # The player's own vow, once nothing else waits (MF.S9).
     choices += [(f"vow:{c['id']}", c["label"]) for c in vow["choices"]] if vow else []
     return choices
@@ -2012,6 +2031,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
     terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
     terms |= {i: text for i, _, text in home.offer_choices(state, data)}
     terms |= {i: text for i, _, text in beasts.offer_choices(state, data)}
+    terms |= {i: text for i, _, text in stories.offer_choices(state, data)}
     vow = vows.card(state, data)
     if vow is not None:
         yes, no = (f"vow:{c['id']}" for c in vow["choices"])
@@ -2052,6 +2072,8 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     if choice.startswith("beast:"):
         word = choice.removeprefix("beast:")
         return tell_beast(sim, [word] if word in ("yes", "no") else ["trick", word])
+    if choice.startswith("story:"):
+        return stories.answer(sim, choice == "story:yes")
     if choice in ("vow:swear", "vow:leave"):
         vows.answer(sim, choice == "vow:swear")
         return ""  # The scene that holds the vow is already told.
@@ -2192,6 +2214,7 @@ class Game:
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
         titles.settle(sim, award=False)
+        stories.settle(sim, story=False)
         mark_due(sim)
         release(sim)
         if sim.events:

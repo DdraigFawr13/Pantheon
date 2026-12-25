@@ -1,25 +1,32 @@
-"""Story arcs from `world/arcs/*.yaml` (M4.S2, D-135, spec `docs/specs/branching.md` D1).
+"""Written stories from `world/arcs/*.yaml` (M4.S2, D-135; MF11.S2, D-236, `docs/specs/written-stories.md`).
 
-Arc files are kept from the owner like sealed canon (WLD-04, D-135 (1)). The loader checks each beat's `when`
-against the M4 precondition language (the reveal-gate language widened by M4.S1) and each effect against
-canon, so a bad arc fails at load, never in play. A beat's `when` may not read `hook.<id>`: hook ids belong to
-one timeline, never to authored canon.
+Story files are kept from the owner like sealed canon (WLD-04, D-135 (1)), so no problem named here quotes a
+word of them: ids and paths only. The loader checks each condition against the M4 precondition language and
+each effect against canon, so a bad story fails at load, never in play. A start may read what the character is
+and where; a step or an ending only what its own story did, a clock or a Standing. Nothing reads the day: a
+story waits for the player, never for a date.
 """
 
 from __future__ import annotations
 
 import re
+from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
 import yaml
 from pydantic import ValidationError
 
+from pantheon.world.companions import place_of
 from pantheon.world.gates import GateError, parse
-from pantheon.world.schemas import Arc, BeatEffects, GameData
+from pantheon.world.names import name_words, same_name
+from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData, StoryEnding
 from pantheon.world.yamlio import read_yaml
 
-_PLAIN = ("tier", "level", "day", "place", "region")
+_START_PLAIN = ("tier", "town", "steps", "place", "region")
 _STORY_FLAG = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
+MAX_SHEET_WORDS = 450  # With its people (R16).
+MAX_PEOPLE = 7
 
 
 class ArcError(ValueError):
@@ -32,42 +39,122 @@ def load_arcs(folder: Path, data: GameData, registered_flags: set[str]) -> tuple
     for path in sorted(folder.glob("*.yaml")):
         try:
             arcs.append(Arc.model_validate(read_yaml(path.read_text(encoding="utf-8"))))
-        except (OSError, yaml.YAMLError, ValidationError) as exc:
-            raise ArcError(f"{path}: {exc}") from exc
+        except ValidationError as exc:  # Only where and what kind: the words are kept from the owner.
+            found = "; ".join(f"{place_of(e)}: {e['type']}" for e in exc.errors())
+            raise ArcError(f"{path}: {found}") from None
+        except (OSError, yaml.YAMLError) as exc:
+            mark = getattr(exc, "problem_mark", None)
+            where = f" at line {mark.line + 1}" if mark else ""
+            raise ArcError(f"{path}: cannot be read{where} ({type(exc).__name__})") from None
     problems = arc_problems(tuple(arcs), data, registered_flags)
     if problems:
         raise ArcError(f"{folder}: " + "; ".join(problems))
     return tuple(arcs)
 
 
+def _twice(ids: Iterable[str]) -> list[str]:
+    return sorted(i for i, n in Counter(ids).items() if n > 1)
+
+
 def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[str]) -> list[str]:
     beat_ids = [b.id for a in arcs for b in a.beats]
     others = {b.id for b in data.bounties} | ({s.id for s in data.rival.scenes} if data.rival else set())
-    problems = [f"beat {i}: id used twice" for i in sorted({i for i in beat_ids if beat_ids.count(i) > 1})]
+    problems = [f"beat {i}: id used twice" for i in _twice(beat_ids)]
     problems += [f"beat {i}: id is also a bounty or rival scene" for i in sorted(set(beat_ids) & others)]
-    arc_ids = [a.id for a in arcs]
-    problems += [f"arc {i}: id used twice" for i in sorted({i for i in arc_ids if arc_ids.count(i) > 1})]
+    problems += [f"arc {i}: id used twice" for i in _twice(a.id for a in arcs)]
     known_beats = set(beat_ids) | others
     with_ways = {b.id for a in arcs for b in a.beats if b.ways}
-    regions = {r.id for r in data.regions.regions}
+    taken = _names_in_use(data)
     for arc in arcs:
-        if arc.region not in regions:
+        if data.regions.region_of(arc.region) is None:
             problems.append(f"arc {arc.id}: unknown region {arc.region}")
+        start = _when_problems(arc.start.when, data, known_beats, with_ways, plain=_START_PLAIN)
+        problems += [f"arc {arc.id} start: {p}" for p in start]
+        problems += [f"arc {arc.id}: {p}" for p in (*_sheet_problems(arc, data, taken), *_truth_problems(arc))]
         for beat in arc.beats:
-            problems += [f"beat {beat.id}: {p}" for p in _when_problems(beat.when, data, known_beats, with_ways)]
-            way_ids = [w.id for w in beat.ways]
-            problems += [f"beat {beat.id}: way {i} used twice" for i in sorted({i for i in way_ids if way_ids.count(i) > 1})]
-            if len(way_ids) == 1:
-                problems.append(f"beat {beat.id}: one way is no choice; give two or more, or none")
-            for taken in beat.ways:
-                problems += [f"beat {beat.id} way {taken.id}: {p}" for p in _effect_problems(taken.effects, data, registered_flags)]
-            named = (("on_done", beat.on_done), ("on_failed", beat.on_failed), ("on_missed", beat.on_missed))
-            for name, effects in named:
-                if effects is not None:
-                    problems += [
-                        f"beat {beat.id} {name}: {p}"
-                        for p in _effect_problems(effects, data, registered_flags)
-                    ]
+            problems += _beat_problems(arc, beat, data, registered_flags)
+        problems += [f"arc {arc.id} {p}" for p in _ending_problems(arc, data, registered_flags)]
+    return problems
+
+
+def _names_in_use(data: GameData) -> list[list[str]]:
+    names = [g.name for g in data.gods] + [p.name for p in data.written_people]
+    names += [data.rival.name] if data.rival is not None else []
+    return [name_words(n) for n in names]
+
+
+def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[str]:
+    """The sheet's length and its people, each told by their place in the list. `taken` gains the new names,
+    so no two stories make up the same person."""
+    texts = [arc.sheet, *(t for p in arc.people for t in (p.name, p.role, p.knows, p.wants, p.voice))]
+    words = sum(len(text.split()) for text in texts)
+    problems = [f"sheet and people take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
+    if len(arc.people) > MAX_PEOPLE:
+        problems.append(f"{len(arc.people)} people, over {MAX_PEOPLE}")
+    notables = [n.name for n in data.regions.notables]
+    seen: list[list[str]] = []
+    for n, person in enumerate(arc.people, 1):
+        words_ = name_words(person.name)
+        if not words_ or any(same_name(words_, other) for other in seen):
+            problems.append(f"person {n}: a name like another's in this story")
+        seen.append(words_)
+        if person.name in notables:
+            continue
+        if any(same_name(words_, other) for other in (*taken, *map(name_words, notables))):
+            problems.append(f"person {n}: the name is taken")
+        taken.append(words_)
+    return problems
+
+
+def _truth_problems(arc: Arc) -> list[str]:
+    known = {t.id for t in arc.truths}
+    problems = [f"truth {i} used twice" for i in _twice(t.id for t in arc.truths)]
+    for beat in arc.beats:
+        for way in beat.ways:
+            problems += [f"beat {beat.id} way {way.id}: unknown truth {t}" for t in way.needs if t not in known]
+        if beat.ways and all(w.needs for w in beat.ways):
+            problems.append(f"beat {beat.id}: every way needs a truth; leave one open")
+    return problems
+
+
+def _beat_problems(arc: Arc, beat: Beat, data: GameData, registered_flags: set[str]) -> list[str]:
+    problems = _own_when_problems(arc, beat.when, data) if beat.when else []
+    ways = [w.id for w in beat.ways]
+    problems += [f"way {i} used twice" for i in _twice(ways)]
+    if len(ways) == 1:
+        problems.append("one way is no choice; give two or more, or none")
+    if beat.proof == "happens" and ways:
+        problems.append("a step that happens has no ways")
+    named = [("on_done", beat.on_done), ("on_failed", beat.on_failed), ("on_missed", beat.on_missed)]
+    named += [(f"way {w.id}", w.effects) for w in beat.ways]
+    for name, effects in named:
+        if effects is not None:
+            problems += [f"{name}: {p}" for p in _effect_problems(effects, data, registered_flags)]
+    return [f"beat {beat.id}: {p}" for p in problems]
+
+
+def _ending_problems(arc: Arc, data: GameData, registered_flags: set[str]) -> list[str]:
+    problems = [f"ending {i} used twice" for i in _twice(e.id for e in arc.endings)]
+    for ending in arc.endings:
+        problems += [f"ending {ending.id}: {p}" for p in _one_ending(arc, ending, data, registered_flags)]
+    problems += [f"left: {p}" for p in _effect_problems(arc.left.effects, data, registered_flags)]
+    return problems
+
+
+def _one_ending(arc: Arc, ending: StoryEnding, data: GameData, registered_flags: set[str]) -> list[str]:
+    last = ending is arc.endings[-1]
+    problems = _own_when_problems(arc, ending.when, data) if ending.when else []
+    if last and ending.when:
+        problems.append("the last ending has no condition")
+    if not last and not ending.when:
+        problems.append("only the last ending has no condition")
+    problems += _effect_problems(ending.effects, data, registered_flags)
+    if data.regions.place_of(ending.place.id) is None:
+        problems.append(f"unknown place {ending.place.id}")
+    if ending.pays.item is not None and data.item_of(ending.pays.item) is None:
+        problems.append(f"unknown item {ending.pays.item}")
+    if ending.pays.title is not None and ending.pays.title not in {t.id for t in data.titles}:
+        problems.append(f"unknown title {ending.pays.title}")
     return problems
 
 
@@ -84,30 +171,50 @@ def clock_problems(data: GameData, registered_flags: set[str]) -> list[str]:
     return problems
 
 
-def _when_problems(text: str, data: GameData, beats: set[str], with_ways: set[str]) -> list[str]:
+def _own_when_problems(arc: Arc, text: str, data: GameData) -> list[str]:
+    """A step or an ending reads its own story, a clock or a Standing."""
+    beats, with_ways = {b.id for b in arc.beats}, {b.id for b in arc.beats if b.ways}
+    truths = {t.id for t in arc.truths}
+    return _when_problems(text, data, beats, with_ways, truths=truths, flags=_flags_set(arc))
+
+
+def _flags_set(arc: Arc) -> set[str]:
+    effects = [e.effects for e in arc.endings]
+    for beat in arc.beats:
+        effects += [e for e in (beat.on_done, beat.on_failed, beat.on_missed) if e is not None]
+        effects += [w.effects for w in beat.ways]
+    return {key for e in effects for key in e.flags}
+
+
+def _when_problems(
+    text: str,
+    data: GameData,
+    beats: set[str],
+    with_ways: set[str],
+    *,
+    plain: tuple[str, ...] = (),
+    truths: set[str] | None = None,
+    flags: set[str] | None = None,
+) -> list[str]:
+    """What a condition reads that it may not. With `flags` None, any flag may be read."""
     try:
         node = parse(text)
-    except GateError as exc:
-        return [f"when does not parse: {exc}"]
+    except GateError:  # Its message quotes the condition.
+        return ["when does not parse"]
     problems = []
     for path in sorted(node.paths()):
         head, _, rest = path.partition(".")
-        if head in _PLAIN and not rest:
+        known = {
+            "flags": bool(rest) if flags is None else rest in flags,
+            "standing": rest in data.god_ids() or rest in data.faction_ids(),
+            "clock": rest in {c.id for c in data.clocks},
+            "beat": rest in beats,
+            "way": rest in with_ways,
+            "truth": rest in (truths or ()),
+        }
+        if (path in plain) or known.get(head, False):
             continue
-        if head == "flags" and rest:
-            continue
-        if head == "standing" and (rest in data.god_ids() or rest in data.faction_ids()):
-            continue
-        if head == "clock" and rest in {c.id for c in data.clocks}:
-            continue
-        if head == "beat" and rest in beats:
-            continue
-        if head == "way" and rest in with_ways:
-            continue
-        problems.append(
-            f"when reads {path}, which is not tier, level, day, place, region, flags.<key>, a known "
-            "standing.<id>, clock.<id>, beat.<id> or way.<id> of a beat with ways"
-        )
+        problems.append(f"when reads {path}, which it may not; see docs/specs/written-stories.md")
     return problems
 
 

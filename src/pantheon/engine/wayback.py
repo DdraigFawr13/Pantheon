@@ -1,11 +1,12 @@
 """One way back every turn (M4.S3, D-135, D-145, spec `docs/specs/branching.md` D4).
 
-While something is due, the engine picks the most urgent open thread: a due arc beat (nearest expiry first,
-`arcs.due_beats`), then a hook the engine marked due (earliest first), then a filled clock, then the clock
-that has moved furthest. The narrator's material names it as `Way back:`; `suggest_actions` is accepted only
-if exactly one action carries `leads_to` with its id, and an engine-written turn (NAR-07) adds a template
-action that leads there. This replaces D-048's prompt-only rule. Nothing applies in a fight, before the
-Dual Offer is answered, in a Trial (MF8.S10), or after death: those menus are not the player's open road.
+While something is due, the engine picks the most urgent open thread: the written story under way while a step
+of it is open, or one that was near for long and nobody asked about (D-236); then a hook the engine marked due
+(earliest first), then a filled clock, then the clock that has moved furthest. The narrator's material names
+it as `Way back:`; `suggest_actions` is accepted only if exactly one action carries `leads_to` with its id,
+and an engine-written turn (NAR-07) adds a template action that leads there. This replaces D-048's prompt-only
+rule. Nothing applies in a fight, before the Dual Offer is answered, in a Trial (MF8.S10), or after death:
+those menus are not the player's open road.
 
 A thread the player leaves alone on `MAX_PASSED` menus in a row rests (MF8.S5, D-225): the next most urgent
 one is asked for, or none. It wakes when the character comes back to its region, a clock when it moves, and
@@ -31,7 +32,7 @@ _DIGITS = re.compile(r"\d")
 
 @dataclass(frozen=True)
 class WayBack:
-    id: str  # The `leads_to` value: `beat:<id>`, `hook:<n>` or `clock:<id>`.
+    id: str  # The `leads_to` value: `story:<id>`, `hook:<n>` or `clock:<id>`.
     line: str  # What the thread is, for the narrator's material.
     label: str  # The template action an engine-written turn offers.
 
@@ -47,10 +48,8 @@ def way_back(state: GameState, data: GameData) -> WayBack | None:
     road."""
     if not state.offer_resolved or state.fight is not None or state.dead or state.in_trial:
         return None
-    beats = [(a, b) for a, b in arcs.due_beats(state, data) if f"beat:{b.id}" not in state.way_rests]
-    if beats:
-        arc, beat = beats[0]
-        return WayBack(f"beat:{beat.id}", f"{arc.name}: {beat.brief}", _label("Turn back to", arc.name))
+    if (story := _story(state, data)) is not None and story.id not in state.way_rests:
+        return story
     hooks = sorted(
         (
             h
@@ -78,6 +77,20 @@ def way_back(state: GameState, data: GameData) -> WayBack | None:
     return None
 
 
+def _story(state: GameState, data: GameData) -> WayBack | None:
+    """The one written story: its most urgent open step, or the asking that nobody has brought up yet."""
+    if steps := arcs.due_beats(state, data):
+        arc, beat = steps[0]
+        return WayBack(f"story:{arc.id}", f"{arc.name}: {beat.brief}", _label("Turn back to", arc.name))
+    near = state.story_near
+    if near is None or not near.waits or state.story_offer is not None or state.rift is not None:
+        return None
+    asked = data.arc_of(near.id)
+    if asked is None:
+        return None
+    return WayBack(f"story:{asked.id}", f"{asked.name}: {asked.start.asks}", "See who is asking for help")
+
+
 def _led_to(state: GameState) -> Action | None:
     """The approach on the menu that leads to a due thread."""
     return next((a for a in state.suggested if a.leads_to is not None), None)
@@ -86,9 +99,9 @@ def _led_to(state: GameState) -> Action | None:
 def _home(state: GameState, data: GameData, thread: str) -> str:
     """The region that wakes a resting thread: an arc's own, or where the character met the hook."""
     kind, _, key = thread.partition(":")
-    if kind == "beat":
-        found = data.beat_of(key)
-        return found[0].region if found is not None else ""
+    if kind == "story":
+        arc = data.arc_of(key)
+        return arc.region if arc is not None else ""
     if kind == "hook":
         return next((h.region for h in state.hooks if str(h.id) == key), "")
     return ""
@@ -100,7 +113,8 @@ def begin(sim: Simulation) -> None:
     sim.told_way = thread.id if thread is not None else ""
     led = _led_to(sim.state)
     if led is not None and offers.says(led.label, sim.said):
-        sim.emit("way_taken", {"thread": led.leads_to})
+        turn = {"turn": sim.turn} if str(led.leads_to).startswith("story:") else {}
+        sim.emit("way_taken", {"thread": led.leads_to, **turn})
 
 
 def settle(sim: Simulation) -> None:

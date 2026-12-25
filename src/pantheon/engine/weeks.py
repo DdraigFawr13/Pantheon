@@ -15,6 +15,7 @@ from typing import Any, cast
 
 from pantheon.engine import (
     affinity,
+    arcs,
     companion,
     grudges,
     home,
@@ -504,11 +505,9 @@ def warnings(state: GameState, data: GameData, days: int) -> list[str]:
             out.append(f"{side.name} can be found until {until}. You would be too late.")
     named, hidden = _clock_warnings(state, data, days)
     out += named
-    for arc in data.arcs:
-        for beat in arc.beats:
-            due = state.beats_due.get(beat.id)
-            if due is not None and beat.id not in state.beats and beat.expires is not None:
-                hidden = hidden or due + beat.expires < end
+    for _, beat in arcs.due_beats(state, data):
+        left = arcs.days_left(state, beat)
+        hidden = hidden or (left is not None and left < days)
     return [*out, HIDDEN] if hidden else out
 
 

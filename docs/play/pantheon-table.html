@@ -912,7 +912,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved). Its card says what it gives (D-232).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.about ? w.price : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }
-    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
+    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast|story):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
       const row = choiceRow({ label: s.week.label, tag: "WEEK", odds: s.week.hint, n: null }, "week");
       const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);

@@ -14,7 +14,6 @@ from pantheon.engine import (
     adapted_talents,
     affinity,
     ally_parts,
-    arcs,
     beasts,
     bestiary,
     casting,
@@ -40,6 +39,7 @@ from pantheon.engine import (
     rifts,
     rival,
     small_rifts,
+    stories,
     talent_limits,
     talents,
     titles,
@@ -280,27 +280,6 @@ def _beat_line(world: World, beat_id: str) -> str:
     )
 
 
-def _beat_lines(state: GameState, data: GameData) -> list[str]:
-    """Due arc beats, most urgent first (M4.S2, spec branching.md D2). Offered, never forced."""
-    found = arcs.due_beats(state, data)
-    if not found:
-        return []
-    lines = [
-        "Story beats due, most urgent first. Offer each when the scene allows and never force one; the "
-        "player may walk away. When one plays out, call record_beat with its id: done after a check that "
-        "paid off or a won fight this turn, with the way the player took when it lists ways, or failed. "
-        "One left past its time happens off-screen."
-    ]
-    for arc, beat in found:
-        left = arcs.days_left(state, beat)
-        when = "no end" if left is None else {0: "last day", 1: "1 day left"}.get(left, f"{left} days left")
-        rests = _rests(state, f"beat:{beat.id}")
-        lines.append(f"- Beat {beat.id} ({arc.name}, DUE, {when}){rests}: {beat.brief}")
-        if beat.ways:
-            lines.append("  Ways through: " + "; ".join(f"{w.id} ({w.text})" for w in beat.ways))
-    return lines
-
-
 def _trust_lines(state: GameState, data: GameData) -> list[str]:
     """People who wait on the character but are not in the People list, and who may act unasked (MF.S5)."""
     lines = []
@@ -345,7 +324,8 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
         f"talks {found.voice}; wants {found.wants}. "
         f"They cannot be brought down before Tier {found.protected_below_tier}."
     ]
-    scene = rival.due_scene(state, data)
+    waits = state.story_holds  # A written story under way goes first (D-236).
+    scene = None if waits else rival.due_scene(state, data)
     if scene is not None:
         lines.append(
             f"A rival scene is due ({scene.id}); stage it when the scene allows, never announce it, and keep "
@@ -481,7 +461,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
-    lines += _beat_lines(state, world.data)
+    lines += stories.lines(state, world.data, turn)
     thread = way_back(state, world.data)
     if thread is not None:  # The engine checks that one action leads here (M4.S3, D-145).
         lines.append(

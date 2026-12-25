@@ -213,6 +213,8 @@ def settle(sim: Simulation) -> None:
     state, data, who = sim.state, sim.rules.data, sim.state.past
     if who is None or data.past is None or who.hook is not None or sim.turn < data.past.word_turn:
         return
+    if state.story_holds:  # A written story goes first (D-236).
+        return
     if _busy(state) or state.dead or not state.offer_resolved or not _reached(state, data, who):
         return
     town, role = _town_name(data, who.town), _calling(who, data)
