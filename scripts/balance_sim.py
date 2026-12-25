@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pickle
 import statistics
 import sys
 from collections.abc import Callable, Sequence
@@ -507,6 +508,20 @@ def utility_of(data: GameData, loadout: Loadout) -> dict[str, Any]:
     return {"purposes": purposes, "story": stories, "score": len(purposes) + len(stories)}
 
 
+def fresh_copies(built: Simulation) -> Callable[[], Simulation]:
+    """Gives the character `build` made as often as asked, each one unplayed and its own to change. The rules
+    never change, so all share them."""
+    rules, built.rules = built.rules, None  # type: ignore[assignment]
+    saved = pickle.dumps(built)
+
+    def one() -> Simulation:
+        sim: Simulation = pickle.loads(saved)
+        sim.rules = rules
+        return sim
+
+    return one
+
+
 def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
     """One loadout over seeds 1 to `runs`: raw means for every role, and the win rate per scenario."""
     rules, loadout, runs, chosen = args
@@ -518,14 +533,15 @@ def grade_loadout(args: tuple[Rules, Loadout, int, str]) -> dict[str, Any]:
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
     for seed in range(1, runs + 1):
+        fresh = fresh_copies(build(rules, loadout, seed))
         for sc in scenarios:
-            got = fight_once(build(rules, loadout, seed), sc, stat, policy)
+            got = fight_once(fresh(), sc, stat, policy)
             wins[sc.id].append(got["win"])
             if control != policy:
-                got = fight_once(build(rules, loadout, seed), sc, stat, control)
+                got = fight_once(fresh(), sc, stat, control)
             cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
-        offense.append(offense_fight(build(rules, loadout, seed), stat, policy))
-        long = defense_fight(build(rules, loadout, seed), stat, policy)
+        offense.append(offense_fight(fresh(), stat, policy))
+        long = defense_fight(fresh(), stat, policy)
         survived.append(long["survived"])
         healed.append(long["healed"])
         left.append(long["left"])

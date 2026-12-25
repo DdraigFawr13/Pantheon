@@ -28,6 +28,7 @@ import balance_kits as kits
 import balance_sim as bench
 from kit_base import first
 from own_kits import KITS as OWN_KITS
+from own_kits.adapted_rares import answer_asked
 
 from pantheon.engine import (
     adapted_talents,
@@ -495,6 +496,11 @@ def _own_kit(row: Row) -> kits.Kit:
     return replace(kit, skills=(*kit.skills, *more), policy=own_policy(kit, row.other))
 
 
+def _answering(policy: Policy) -> Policy:
+    """A lent skill may ask something once its roll is in, which the kit's own moves don't answer."""
+    return lambda sim, stat, mode: answer_asked(sim, stat) or policy(sim, stat, mode)
+
+
 def _a_night(sim: Simulation, pick: str) -> None:
     """What a full rest lends; with `attack`, night after night until it is an attack skill."""
     forms = {s.id: s.form for s in sim.rules.data.skills}
@@ -526,7 +532,8 @@ def _a_beast(sim: Simulation, trick: str) -> None:
     """The beast the Talent brings, bonded and taught its one trick."""
     beasts.offer(sim, "marsh wolf", "hide")
     beasts.answer(sim, yes=True)
-    beasts.teach(sim, trick)
+    if beasts.picks_left(sim.state, sim.rules.data):  # Its first comes at Level 3.
+        beasts.teach(sim, trick)
 
 
 def verdict(added: float, best: float) -> str:
@@ -580,6 +587,8 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
             if row.talent == "spell_in_hand":
                 talent_days.hold(sim, SKILLS[row.kit][0])
             policy = _taking_back(kit.policy) if row.talent == "take_it_back" else kit.policy
+            if row.talent == "morning_gift":
+                policy = _answering(policy)
             if row.rare and row.talent is not None:
                 policy = _with_rare(row.talent, kit.policy)
             got = bench.fight_once(sim, scenario, kit.stat, policy)

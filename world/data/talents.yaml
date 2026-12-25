@@ -144,7 +144,7 @@ talents:
   - {id: morning_gift, name: Morning Gift, rarity: legendary, kind: morning_gift, params: {}}
   - {id: late_wounds, name: Late Wounds, rarity: legendary, kind: late_wounds, params: {}}
   - {id: never_twice, name: Never Twice, rarity: legendary, kind: never_twice, params: {new: 10, used: -5}}
-  - {id: a_skill_for_a_life, name: A Skill for a Life, rarity: legendary, kind: skill_for_life, params: {uses: 1, hp_percent: 15}}
+  - {id: a_skill_for_a_life, name: A Skill for a Life, rarity: legendary, kind: skill_for_life, params: {uses: 1, hp_percent: 10}}
   - {id: all_or_nothing, name: All or Nothing, rarity: legendary, kind: all_or_nothing, params: {times: 2, worse: 50}}
   - {id: no_wasted_blow, name: No Wasted Blow, rarity: legendary, kind: no_wasted_blow, params: {most: 2}}
   - {id: who_is_next, name: Who Is Next, rarity: legendary, kind: who_is_next, params: {}}

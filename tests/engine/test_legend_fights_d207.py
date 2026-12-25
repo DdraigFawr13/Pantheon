@@ -161,12 +161,12 @@ def test_d207_a_skill_for_a_life_gives_one_up_and_stays_up(force: Any) -> None:
 
     sim = _falling(answer, force)
     done = move(sim, move="guard")
-    assert not sim.state.downed and sim.state.hp == math.ceil(sim.state.max_hp * 15 / 100)
+    assert not sim.state.downed and sim.state.hp == math.ceil(sim.state.max_hp * 10 / 100)
     assert set(KIT) <= set(asked[0]) and "streetwise" not in asked[0]  # Fight skills only.
     assert "ember_mantle" not in sim.state.skills and sim.state.forgotten == ["ember_mantle"]
     assert "is forgotten for good" in done["result"]["summary"]
     assert any("forgotten for good" in line for line in ledger_lines(sim.events, DATA))
-    hurt(sim, 14)
+    hurt(sim, 5)
     struck(sim, "heavy", "heavy")
     move(sim, move="guard")
     assert sim.state.downed and len(asked) == 1  # Once a fight.

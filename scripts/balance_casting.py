@@ -159,7 +159,7 @@ def measure(rules: Rules, spell: str, runs: int, ways: Sequence[Way] = WAYS) -> 
     kit = kits.Kit(spell, affinity or "", skills, lambda *_: [], "", stat=stat)
     got: dict[str, dict[str, list[dict[str, float]]]] = {w.name: {f: [] for f in FIGHTS} for w in ways}
     for seed in range(1, runs + 1):
-        fresh = kits._fresh(kits.build(rules, kit, seed))
+        fresh = bench.fresh_copies(kits.build(rules, kit, seed))
         for way in ways:
             for name, threats in FIGHTS.items():
                 got[way.name][name].append(play(fresh(), threats, spell, stat, way))

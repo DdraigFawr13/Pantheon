@@ -98,7 +98,7 @@ def _wins(rules: Rules, kit: Kit, seeds: Sequence[int], fights: Sequence[str], a
         built = kits.build(rules, kit, seed)
         if affinity is not None:  # What Take Its Shape can turn into.
             built.state.creatures["shape"] = Creature(name="Shape", tier=1, affinity=affinity, down=1, met=1)
-        fresh = kits._fresh(built)
+        fresh = bench.fresh_copies(built)
         for fight in fights:
             row[fight] += won(fresh(), kit, FIGHTS[fight], affinity)
     return row
