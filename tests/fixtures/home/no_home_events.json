@@ -180,7 +180,7 @@
 [
 "time_advanced",
 {
-"minutes": 360,
+"minutes": 1440,
 "span": "rest",
 "reason": "x"
 }
@@ -218,7 +218,7 @@
 [
 "time_advanced",
 {
-"minutes": 360,
+"minutes": 1440,
 "span": "rest",
 "reason": "x"
 }
@@ -349,7 +349,7 @@
 [
 "rival_rumoured",
 {
-"day": 10,
+"day": 12,
 "text": "Word in the Drowned Lantern: Sorrel Calloway is Level 2 now, sworn to no god yet."
 }
 ],
@@ -567,7 +567,7 @@
 [
 "time_advanced",
 {
-"minutes": 360,
+"minutes": 1440,
 "span": "rest",
 "reason": "x"
 }
@@ -605,7 +605,7 @@
 [
 "time_advanced",
 {
-"minutes": 360,
+"minutes": 1440,
 "span": "rest",
 "reason": "x"
 }
@@ -720,7 +720,7 @@
 [
 "rival_rumoured",
 {
-"day": 10,
+"day": 12,
 "text": "Word in the Drowned Lantern: Sorrel Calloway is Level 2 now, sworn to no god yet."
 }
 ],

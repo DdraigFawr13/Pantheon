@@ -240,7 +240,7 @@ WORDS: dict[str, tuple[str, Says]] = {
     "stamina": ("Stamina", _pool("stamina", "skills of the body, such as a sword cut")),
     "full_rest": (
         "Full rest",
-        _always("About 6 hours of rest somewhere safe. You get back all your HP, mana and stamina."),
+        _always("A night's sleep somewhere safe. The next morning you have all your HP, mana and stamina."),
     ),
     "tier": (
         "Tier",

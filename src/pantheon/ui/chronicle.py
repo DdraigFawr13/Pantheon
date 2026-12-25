@@ -19,6 +19,7 @@ from rich.text import Text
 
 from pantheon.engine import own_story, written
 from pantheon.engine.calendar import date_of, format_date
+from pantheon.engine.leftoff import dated
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import WON, GameState
 from pantheon.storage.db import Database
@@ -85,7 +86,7 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
         subtitle=_subtitle(state, world),
         prologue=by_turn.get(0, []),
         entries=entries,
-        open_threads=[h.shown for h in state.hooks if h.shown and not h.resolved],
+        open_threads=[dated(h) for h in state.hooks if h.shown and not h.resolved],
         settled_threads=[
             h.shown
             for h in state.hooks
