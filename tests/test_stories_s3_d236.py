@@ -318,10 +318,10 @@ def test_d236_where_you_left_off_starts_with_the_story() -> None:
     assert [w.who for w in without.waiting] == ["P5", "P4", "P3"] and without.more == 2
 
 
-def test_d236_a_level_waits_for_the_end_card() -> None:
+def test_d240_only_a_trials_end_tells_the_level_itself() -> None:
     events = [("story_paid", {}), ("level_up", {})]
     assert phone.big_moment(events) == "level"
-    assert phone.big_moment(events, card=True) is None
+    assert phone.big_moment(events, trial=True) is None
 
 
 def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
@@ -340,7 +340,7 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     # The fixture's first step is open by now too: it goes wrong, and the story has no step left.
     fails = {"beat_id": "test_toll", "outcome": "failed", "reason": "it went wrong"}
     out += play(ferry, "I walk away from the crew", "They shouted after him.", ("record_beat", fails))
-    near = _screen(ferry, tmp_path)["xp_next"] - 1  # The pay brings a Level, which waits for the end card.
+    near = _screen(ferry, tmp_path)["xp_next"] - 1  # The pay brings a Level.
     put(ferry, "xp_gained", {"amount": near, "kind": "story", "reason": "test"})
     for step in (  # Its thread is gone once the last step closes, so no approach leads there.
         ("begin", "I look at the ashes"),
@@ -357,9 +357,11 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     assert over["story_now"] is None and over["story_end"]["shown"] == "The test ferry is gone."
     assert over["stories_done"] == [{"name": FERRY.name, "line": "The test ferry is gone."}]
     assert over["level"] == known["level"] + 1
-    assert over["moment"] is None and over["moment_more"] == {}
+    assert over["moment"] == "level"  # Its card stands below the story's end (D-240).
+    assert over["moment_more"]["grown"] == f"Max HP {known['max_hp']} to {over['max_hp']}."
     play(ferry, "I walk on", "The road was dry.")
-    assert _screen(ferry, tmp_path)["story_end"] is None
+    after = _screen(ferry, tmp_path)
+    assert after["story_end"] is None and after["moment"] is None
     assert "PLANTED" not in out + json.dumps([first, known, over])
 
 
@@ -368,7 +370,7 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     [
         "renderStoryEnd(s.story_end);",
         'holdHeader(box); box.after($("waits"));',
-        'screen.trial_end || screen.story_end ? ["story"]',
+        '[...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"])',
         'keep(hooks, rows, "Threads", "")',  # The card shows when only a story is in it.
         '"trialend", "storyend"',
     ],

@@ -223,10 +223,11 @@ def scene() -> tuple[Simulation, str]:
 def test_d188_each_printed_mark_carries_its_own_reasons() -> None:
     sim, prose = scene()
     rows = shown_odds(prose, sim.state, DATA)
-    assert [r["label"] for r in rows] == ["Ask Tam", "Climb", "Ask Tam"]
-    assert rows[0]["for"] == "Tam is friendly (a little)" and "Tam" not in rows[1]["for"]
+    assert [(r["n"], r["label"]) for r in rows] == [(3, "Ask Tam"), (1, "Wait"), (2, "Climb"), (3, "Ask Tam")]
+    assert rows[0]["for"] == rows[3]["for"] == "Tam is friendly (a little)"
+    assert (rows[1]["for"], rows[1]["text"]) == ("", "No roll needed") and "Tam" not in rows[2]["for"]
     assert all(f"({r['mark']})" in prose for r in rows)
-    assert rows[1]["text"].startswith("Agility check, hard: ")
+    assert rows[2]["text"].startswith("Agility check, hard: ")
 
 
 def test_d188_old_scenes_and_mismatched_marks_show_no_reasons() -> None:

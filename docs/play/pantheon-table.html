@@ -31,7 +31,7 @@ header .wrap { padding-block: 12px 0; display: grid; gap: 10px; }
 .who button { font: 600 .78rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: .74rem/1.2 var(--mono); color: var(--muted); }
 .meta span { white-space: nowrap; }
-.bar.held .chip, .bar.held .bars { visibility: hidden; } /* A Trial's new Level would tell its end (D-223). */
+.bar.held .chip, .bar.held .bars { visibility: hidden; } /* A new Level waits for its card below the scene (D-223, D-240). */
 .meta .chip { font: 700 .74rem var(--display); letter-spacing: .06em; color: var(--brass); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); background: var(--brass-soft); border-radius: 999px; padding: 2px 10px; }
 .meta .sep { opacity: .5; }
 .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
@@ -180,7 +180,7 @@ div.pick { cursor: pointer; gap: 6px; }
 .locked .choice:not(.chosen), .due.locked .pick:not(.on), .due.locked .unfold, .due.locked .left, .due.locked .reset { display: none; }
 .due.locked .pick { cursor: default; }
 .preview.locked button:not(.chosen) { display: none; }
-.preview button.chosen:disabled { opacity: 1; }
+.preview button.chosen:disabled, .dothis.chosen:disabled { opacity: 1; }
 .choice.chosen button:disabled, .due.locked .pick:disabled, .due.locked .choose:disabled, .due.locked .confirm:disabled { opacity: 1; }
 .choice.oath { border-color: var(--brass); }
 .detail { grid-column: 1 / -1; font: .78rem/1.45 var(--mono); color: var(--muted); border-top: 1px dashed var(--line); padding: 8px 12px; white-space: pre-line; }
@@ -196,6 +196,8 @@ div.pick { cursor: pointer; gap: 6px; }
 .story button.mark { font: inherit; color: var(--brass); background: none; border: 0; padding: 9px 2px; margin: -9px -2px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; }
 .story .whybox { border-left: 3px solid var(--brass); background: var(--brass-soft); border-radius: 0 6px 6px 0; padding: 9px 12px; margin: 0 0 1em; }
 .story .whybox .wlabel { font: 1rem/1.4 var(--prose); }
+.story .whybox .dothis { min-height: 44px; min-width: 104px; margin-top: 9px; }
+.story .whybox .first { font: .95rem/1.45 var(--prose); color: var(--muted); margin-top: 6px; }
 .story .whybox .wtext { font: 600 .86rem/1.4 var(--mono); }
 .choice .fwhy { font: .86rem/1.4 var(--prose); color: var(--stam); }
 .choice .fwhy.down { color: var(--blood); }
@@ -549,6 +551,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
+  <section class="moment" id="levelup" hidden aria-label="The Ledger records it"></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
@@ -617,7 +620,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     });
     return box;
   }
-  let oddsOpen = null;
+  // D-240: `held` while something below the scene must be answered before a move.
+  let oddsOpen = null, held = false;
+  // The idea can be done from its box, outside a fight, exactly as it was offered (`--option N`). One that is no
+  // longer open has no number, and in the middle of a turn the narrator's question is answered in words.
+  function doThis(o) {
+    if (!o.n || screen.fight || screen.retired || screen.dead) return null;
+    if (held || screen.preview) return el("div", "first", "First answer what waits below.");
+    if (screen.in_progress) return null;
+    const act = el("button", "primary dothis", "Do this"); act.type = "button";
+    act.dataset.msg = `Pantheon move: ${o.n}. ${o.label}`;
+    act.addEventListener("click", () => send(act.dataset.msg, act, o.label));
+    return act;
+  }
   function markOdds(story, list) {
     let i = 0;
     story.querySelectorAll("p").forEach((p) => {
@@ -630,8 +645,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
             const was = oddsOpen && oddsOpen.b === b;
             if (oddsOpen) { oddsOpen.box.remove(); oddsOpen.b.setAttribute("aria-expanded", "false"); oddsOpen = null; }
             if (was) return;
-            const box = el("div", "whybox"); box.append(el("div", "wlabel", o.label), el("div", "wtext", o.text), whyLines(o));
+            const box = el("div", "whybox"); box.append(el("div", "wlabel", o.label), el("div", "wtext", o.text), whyLines(o), ...[doThis(o)].filter(Boolean));
             p.after(box); b.setAttribute("aria-expanded", "true"); oddsOpen = { b, box };
+            status(); // Whether the button may be pressed, or was.
           });
           node.before(b);
         }
@@ -700,7 +716,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.created && screen.turn ? (screen.trial_end || screen.story_end ? ["story"] : ["waits", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"]).map($).find((n) => !n.hidden) : null;
+    const first = screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   function noteTurn(s) {
@@ -749,6 +765,18 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (e.after.length) { const ul = el("ul"); e.after.forEach((t) => ul.append(el("li", null, t))); box.append(ul); }
     box.append(el("p", "came", e.shown), about({ does: [], facts: e.facts }));
   }
+  // D-240: the story first. The card a level, a Tier, a class or an Oath brings stands below the scene, and below
+  // a Trial's or a story's end, with the free point under it. The header waits for it, as after a Trial.
+  function renderLevelUp(s) {
+    const box = $("levelup"); box.replaceChildren(); box.hidden = !s.moment;
+    if (!s.moment) return;
+    holdHeader(box); box.after($("waits"));
+    box.append(...momentCard(s));
+    // A pick that passes no turn (a class) has no new scene to open at, so the page goes to its card, once.
+    const key = `${s.timeline}:${s.turn}:${s.moment}`;
+    if (shownTurn === turnOf(s) && !seen("moment", key) && tab === "story") setTimeout(() => box.scrollIntoView({ block: "center" }));
+    mark("moment", key);
+  }
   function renderWaits(g) {
     const box = $("waits"); box.replaceChildren(); box.hidden = !g;
     if (!g) return;
@@ -766,14 +794,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "waits", "roll", "trialend", "storyend", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
     namingBox.hidden = true; namingBox.replaceChildren(); $("sent").after(namingBox); // It may sit on the Character tab (D-157).
     delete $("earlier").dataset.key; delete $("roll").dataset.key;
     $("actions").hidden = true; $("own").hidden = true; delete $("own").dataset.sentHid;
-    picks = {}; pointOpen = false; weekOpen = false; weekPicks = []; weekFor = {}; momentOn = null;
+    picks = {}; pointOpen = false; weekOpen = false; weekPicks = []; weekFor = {};
     ["character", "journal", "codex"].forEach((t) => { $("tab-" + t).hidden = true; }); // The chosen tab is kept for the next screen.
     $("tab-story").style.display = "grid";
   }
@@ -830,7 +858,6 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const revealing = renderRoll(s);
     renderLeftOff(s);
     story.classList.toggle("waiting", revealing);
-    if (revealing) setTimeout(() => openMoment(screen), REVEAL_MS); else openMoment(s);
 
     const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
     $("ledgerbox").hidden = !(s.ledger || []).length;
@@ -839,7 +866,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     const waits = s.in_progress || s.dead ? null : all.find((g) => g.waits) || null; // Placed between turns only.
     if (!waits) pointOpen = false;
-    renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end);
+    renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
     const groups = all.filter((g) => !g.waits || (waits && pointOpen));
     // A pick stands only while its own option is on offer: the next offer may be of the same kind (D-223).
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
@@ -972,7 +999,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       row.append(go, back); preview.append(row);
     }
     preview.hidden = !s.preview;
-    $("own").hidden = blocked || naming; delete $("own").dataset.sentHid;
+    held = blocked || naming;
+    $("own").hidden = held; delete $("own").dataset.sentHid;
     status(); noteTurn(s); showNote();
   }
 
@@ -1487,35 +1515,24 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     return true;
   }
 
-  let momentOn = null, drawBars = false;
-  function openMoment(s) {
-    if (!s || !s.moment) return;
-    const key = `${s.timeline}:${s.turn}:${s.moment}`;
-    if (seen("moment", key)) return;
-    mark("moment", key);
-    momentOn = key; drawBars = !calm();
-    renderCharacter(s); renderGear(s); showTab("character");
-    window.scrollTo(0, 0);
-  }
-
+  let drawBars = false;
   function momentCard(s) {
     const level = (s.ledger || []).find((l) => /^Level \d+!/.test(l));
     const oath = (s.oath_list || [])[(s.oath_list || []).length - 1], more = s.moment_more || {}; // D-223: the last bar, or a new Tier.
     const [title, sub] = {
       tier: [`Tier ${s.tier}`, ""],
-      level: [`Level ${s.level}`, level ? `${level.replace(/^Level \d+!\s*/, "")}. The bars show where you stand now.` : "The bars show where you stand now."],
+      level: [`Level ${s.level}`, level ? `${level.replace(/^Level \d+!\s*/, "")}.` : ""],
       class: [`You are ${/^[AEIO]/.test(s.class) ? "an" : "a"} ${s.class}`, s.class_card ? s.class_card.about.lead : ""],
       oath: [oath ? `Sworn to ${oath.god}` : "Oath sworn", oath ? `${oath.name}. Its gifts are on the Journal tab.` : ""],
     }[s.moment];
-    const c = el("section", "moment");
-    c.append(el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", more.title || title));
-    if (sub) c.append(el("div", "msub", more.title && s.moment === "level" ? `${title}. ${sub}` : sub));
-    if (more.say) c.append(el("div", "msub", more.say));
-    if (more.about) c.append(about(more.about));
-    const back = el("button", "back", "Back to the story"); back.type = "button";
-    back.addEventListener("click", () => { momentOn = null; renderCharacter(screen); renderGear(screen); turnToOpen = true; showTab("story"); });
-    c.append(back);
-    return c;
+    const card = [el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", more.title || title)];
+    if (sub) card.push(el("div", "msub", more.title && s.moment === "level" ? `${title}. ${sub}` : sub));
+    if (s.moment === "level" && more.grown) card.push(el("div", "msub", more.grown));
+    if (more.say) card.push(el("div", "msub", more.say));
+    if (more.about) card.push(about(more.about));
+    const see = el("button", "back", "See your character"); see.type = "button";
+    see.addEventListener("click", () => { drawBars = !calm(); renderCharacter(screen); renderGear(screen); showTab("character"); window.scrollTo(0, 0); });
+    return [...card, see];
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
@@ -1530,7 +1547,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     renderUnsent();
     const st = $("state");
     const waiting = busy();
-    document.querySelectorAll("button.go, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
@@ -1570,6 +1587,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     $("preview").classList.toggle("locked", !!answer);
     $("preview").querySelectorAll("button").forEach((b) => { b.classList.toggle("chosen", b === answer); if (answer) b.disabled = true; });
     if (answer) answer.textContent = sentMsg === "Pantheon go" ? "Sent ✓ Rolling" : "Sent ✓ Backing off";
+    document.querySelectorAll(".dothis").forEach((b) => { const mine = on && b.dataset.msg === sentMsg; b.classList.toggle("chosen", mine); b.textContent = mine ? "Sent ✓" : "Do this"; });
     $("pathbox").classList.toggle("sentaway", on && sentMsg.startsWith("Pantheon paths:"));
     const own = $("own");
     if (on && !own.hidden) { own.hidden = true; own.dataset.sentHid = "1"; }
@@ -1884,20 +1902,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (s.talent.now) talent.append(el("div", "sub", s.talent.now));
       if (s.talent.next && !s.talent.about) talent.append(el("div", "sub", s.talent.next));
     }
-    const big = momentOn && s.moment && momentOn === `${s.timeline}:${s.turn}:${s.moment}` ? momentCard(s) : null;
     // Spells cast outside a fight that still wait or still hold (MP.S3).
     const lasting = (s.lasting || []).length ? card("Spells still with you", "", "These spells still work. They stop when you take a full rest or a new day starts.") : null;
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
-    box.append(...[big, who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
+    box.append(...[who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     if (named) placeNaming();
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),
       ...(!(s.titles || []).length ? [["Titles", ""]] : []),
     ];
     box.classList.toggle("draw", drawBars);
-    drawBars = false; // The bars grow once, on the render that opened the sheet.
+    drawBars = false; // The bars grow once, when the level's card opened the sheet.
   }
 
   function renderJournal(s) {

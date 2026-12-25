@@ -357,15 +357,23 @@ def risen(events: list[tuple[str, dict[str, Any]]]) -> bool:
 
 
 def moment(state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
-    """What the page's big card adds to a level-up: the skill to pick, the last bar, or on a new Tier what
-    it changed."""
+    """What the page's card adds to a level-up: how max HP grew, the skill to pick, the last bar, or on a new
+    Tier what it changed."""
+    grown = _grown(events)
     if risen(events):
         about: Card = card("Here is what is different now.", changes(state, data, state.tier))
-        return {"title": f"You are Tier {state.tier}", "about": about}
+        return {"title": f"You are Tier {state.tier}", "about": about, **grown}
     if not any(t == "level_up" for t, _ in events):
         return {}
     said = " ".join(filter(None, (_new_skill(state, events), last_bar(state))))
-    return {"say": said} if said else {}
+    return {**grown, **({"say": said} if said else {})}
+
+
+def _grown(events: list[tuple[str, dict[str, Any]]]) -> dict[str, str]:
+    """The card's max HP line, over every level these events hold. None for an event from before the game
+    kept it (D-222)."""
+    steps = [p["max_hp"] for t, p in events if t == "level_up" and p.get("max_hp")]
+    return {"grown": f"Max HP {steps[0][0]} to {steps[-1][1]}."} if steps else {}
 
 
 def _new_skill(state: GameState, events: list[tuple[str, dict[str, Any]]]) -> str:

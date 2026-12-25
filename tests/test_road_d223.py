@@ -153,7 +153,7 @@ def test_d223_a_level_with_a_skill_to_pick_says_so() -> None:
         said[sim.state.level] = tier_cards.moment(sim.state, DATA, sim.events[mark:]).get("say", "")
         if sim.state.skill_offers:
             progression.pick_skill(sim, sim.state.skill_offers[0][0])
-            assert tier_cards.moment(sim.state, DATA, sim.events[mark:]) == {}  # Picked: nothing is left.
+            assert set(tier_cards.moment(sim.state, DATA, sim.events[mark:])) == {"grown"}  # Picked.
     assert [n for n, text in said.items() if text] == [3, 5, 7, 9]
     assert said[3] == "This level brings a new skill for you to pick."
 
@@ -187,6 +187,6 @@ def test_d223_the_page_draws_the_road() -> None:
         'replaceWith(rich("dd", null, s.tier_row))',
         "s.skills_help ||",
         "[[insight|Insight ${k.insight}]]",
-        "if (more.about) c.append(about(more.about));",
+        "if (more.about) card.push(about(more.about));",
     ):
         assert part in html, part
