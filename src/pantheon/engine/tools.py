@@ -60,6 +60,7 @@ from pantheon.engine import (
     rifts,
     rival,
     settle,
+    stories,
     talent_days,
     talent_moves,
     talents,
@@ -130,7 +131,7 @@ from pantheon.engine.progression import (
     settle_levels,
 )
 from pantheon.engine.rare import RareUse
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, Foe, GameState, Hook, Shard
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, Action, Foe, GameState, Hook, Shard
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -939,6 +940,20 @@ class RecordBeat(_Args):
     way: str | None = Field(
         default=None, description="For a story beat done that lists ways through: the id of the way taken."
     )
+    chosen: str = Field(
+        default="",
+        max_length=200,
+        description="For a story's step that a choice closes, when no roll settled it: the piece of the "
+        "player's own move that did, word for word. An approach they picked counts.",
+    )
+
+
+class OfferStory(_Args):
+    """Somebody in the scene has asked the character to take up the story the due material says may start
+    here, or, with leave, the player says they are done with the one under way. The game asks the player."""
+
+    story: str = Field(description="The story's id from the due material.")
+    leave: bool = Field(default=False, description="True when the player wants to let the story go.")
 
 
 class FoeArg(_Args):
@@ -2056,16 +2071,12 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
     return {"hook_id": hook_id, "days": bounty.days}
 
 
-def _paid_off(sim: Simulation) -> bool:
-    """A check this turn that did not fail, or a won fight: the evidence a bounty or a beat is done."""
-    won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
-    return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
-
-
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
     if args.way is not None and sim.rules.data.beat_of(args.beat_id) is None:
         raise Rejected("only a story beat that lists ways through takes a way")
+    if args.chosen and sim.rules.data.beat_of(args.beat_id) is None:
+        raise Rejected("only a story's step takes chosen")
     if rival.is_scene(sim.rules.data, args.beat_id):
         if state.fight is not None:
             raise Rejected("end the fight first")
@@ -2074,12 +2085,8 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         trace.check(sim, args.outcome)
         sim.count_call("record_beat", 1)
         return trace.record(sim)
-    if sim.rules.data.beat_of(args.beat_id) is not None:  # An arc beat (M4.S2): same evidence as a bounty.
-        if state.fight is not None:
-            raise Rejected("end the fight first")
-        if args.outcome == "done" and not _paid_off(sim):
-            raise Rejected("a beat is done only after a check that paid off or a won fight this turn")
-        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way)
+    if sim.rules.data.beat_of(args.beat_id) is not None:  # A story's step says itself what closes it.
+        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way, args.chosen)
     job = jobs.held(state, args.beat_id)
     if job is not None:
         if state.fight is not None:
@@ -2093,7 +2100,7 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty or a held job")
     if state.fight is not None:
         raise Rejected("end the fight first")
-    if args.outcome == "done" and not _paid_off(sim):
+    if args.outcome == "done" and not arcs.paid_off(sim):
         raise Rejected("a bounty is done only after a check that paid off or a won fight this turn")
     sim.count_call("record_beat", 1)
     bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)
@@ -2251,6 +2258,10 @@ def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
 
 def _offer_beast(sim: Simulation, args: OfferBeast) -> dict[str, Any]:
     return beasts.offer(sim, args.kind, args.way)
+
+
+def _offer_story(sim: Simulation, args: OfferStory) -> dict[str, Any]:
+    return stories.offer(sim, args.story, args.leave)
 
 
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
@@ -4377,6 +4388,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_companion": (OfferCompanion, _offer_companion),
     "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
+    "offer_story": (OfferStory, _offer_story),
     "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (

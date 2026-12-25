@@ -27,6 +27,7 @@ from pantheon.engine import (
     past,
     rare_finds,
     rare_story,
+    stories,
     talents,
     threads,
     titles,
@@ -200,9 +201,11 @@ SCRIBE_PROMPT = (
     "be kept here, outside fights: the player then keeps one. engage_clock if a tested deed touched a "
     "global clock's threads; advance_clock "
     "only for a witnessed Standing change this turn with a god or faction the clock turns on, or "
-    "beat:<clock> after a bounty tied to it failed. take_bounty when the character takes one from the "
-    "Tallyhouse board, bounty or job; record_beat when a taken bounty is done or failed, or when a due beat "
-    "happens in the story, or at a board when the due material says a held job is proved (the engine pays "
+    "beat:<clock> after a bounty tied to it failed. offer_story once somebody has asked the character to "
+    "take up the story that may start here, never before. take_bounty when the character takes one from the "
+    "Tallyhouse board, bounty or job; record_beat when a taken bounty is done or failed, when an open step "
+    "of the story under way closes (once the player has chosen, not when the scene leans that way), or at a "
+    "board when the due material says a held job is proved (the engine pays "
     "both; never pay one yourself, and never call a job done before that). start_fight "
     "when foes attack or the player attacks them (give a foe that is plainly of an element its "
     "affinity; name each creature's sort in creature, or person: true for people; was, with the next "
@@ -254,6 +257,7 @@ SCRIBE_TOOLS = (
     "offer_companion",
     "offer_beast",
     "offer_housemate",
+    "offer_story",
     "meet_past_character",
     "introduce_location",
     "set_flag",
@@ -764,6 +768,8 @@ def turn_tools(
         state
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
         names = tuple(n for n in names if n != "meet_past_character")
+    if state.story is None and state.story_near is None:  # Only while a written story may be asked (D-236).
+        names = tuple(n for n in names if n != "offer_story")
     names = tuple(
         n
         for n in names
@@ -915,6 +921,7 @@ def take_turn(
     legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
+    stories.settle(sim)  # A written story starts, moves on, ends or asks (MF11.S2).
     threads.settle(sim)  # XP for a thread the character ended, if nothing else paid (MF8.S7).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     past.settle(sim)  # Word of a past character (MF.S11).

@@ -47,7 +47,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 
 ## Slices
 
-One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2, so S1 does not run beside it. MF8.S10a is merged.
+One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start once the owner has picked.
 
 - **S1 the skill and the prompt:** the five files, the loader, the reminder, the play skill, person cards for the gods. Off by default behind a setting, so the owner's runs keep the old voice until S3.
 - **S2 the habits check and the choices:** 4 to 6 above. Tests run on the saved scenes of the blind playtests, not only on built ones.
