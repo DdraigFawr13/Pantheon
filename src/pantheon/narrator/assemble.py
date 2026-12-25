@@ -53,7 +53,7 @@ from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
-from pantheon.engine.tools import known_weave_rows, weavable
+from pantheon.engine.tools import known_weave_rows, outside_uses, weavable
 from pantheon.engine.traits import skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
@@ -287,7 +287,8 @@ def _beat_lines(state: GameState, data: GameData) -> list[str]:
     for arc, beat in found:
         left = arcs.days_left(state, beat)
         when = "no end" if left is None else {0: "last day", 1: "1 day left"}.get(left, f"{left} days left")
-        lines.append(f"- Beat {beat.id} ({arc.name}, DUE, {when}): {beat.brief}")
+        rests = _rests(state, f"beat:{beat.id}")
+        lines.append(f"- Beat {beat.id} ({arc.name}, DUE, {when}){rests}: {beat.brief}")
         if beat.ways:
             lines.append("  Ways through: " + "; ".join(f"{w.id} ({w.text})" for w in beat.ways))
     return lines
@@ -352,6 +353,15 @@ def _by(hook: Hook) -> str:
     return f", by {day_and_month(hook.deadline_day)}" if hook.deadline_day else ""
 
 
+def _pays(hook: Hook) -> str:
+    """How a taken bounty is closed: nothing else in the lists gives its id (D-225)."""
+    return f" Once it is done or failed, record_beat with beat_id {hook.bounty}." if hook.bounty else ""
+
+
+def _rests(state: GameState, thread: str) -> str:
+    return " (resting)" if thread in state.way_rests else ""
+
+
 def _lead(hook: Hook) -> str:
     """The lead a week left on a thread and the character has not used (MF.S10)."""
     if not hook.lead:
@@ -368,14 +378,19 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
         if skill is None or not skill.fx:
             continue
         rule = data.form_rule(skill.form)
-        move = "" if rule is None else " (outside fights)" if rule.move == "none" else f" ({rule.move})"
+        uses = outside_uses(state, data, skill)
+        ways: list[str] = ["no fight move" if rule is None or rule.move == "none" else rule.move]
+        ways += [f"cast: {', '.join(uses)}"] if uses else []
+        move = f" ({'; '.join(ways)})"
         long = f". {casting.sheet_words(skill).rstrip('.')}" if skill.long is not None else ""
         found.append(f"{i} is {skill.name}{move}: {skill.fx.rstrip('.')}{long}")
     if not found:
         return []
     lines = [
-        "The character's skills, by the id tools take: name (fight move): what it does. Call each by its "
-        f"name in prose, show it do this, and never state its numbers. {'. '.join(found)}."
+        "The character's skills, by the id tools take: name (its fight move; the purposes cast takes it for "
+        "outside a fight): what it does. A cast for any other purpose is refused: for that, request_check "
+        "with the skill named if the move could fail, or tell it. Call each by its name in prose, show it do "
+        f"this, and never state its numbers. {'. '.join(found)}."
     ]
     if affinity.on(state) and (paths := own_paths.started(state, data)):
         up = {t.id for t in own_paths.carried(state, data)}
@@ -463,7 +478,14 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     if thread is not None:  # The engine checks that one action leads here (M4.S3, D-145).
         lines.append(
             f"Way back: {thread.id}, {thread.line}. Exactly one suggested action leads toward it in the "
-            f"scene's own terms, with leads_to {thread.id}; the player may ignore it."
+            f"scene's own terms, with leads_to {thread.id}; the player may ignore it. If this turn's calls "
+            "start a fight, or settle that thread, leave leads_to out."
+        )
+    if state.way_rests:
+        lines.append(
+            "A thread marked (resting) was offered three times running and the player went another way. "
+            "Don't offer it or weigh it in the closing thought unless they turn to it or the scene "
+            "is about it."
         )
     lines += weeks.lines(state, world.data, turn)
     open_hooks = [
@@ -472,11 +494,12 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
-        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}"
+        f"- Hook {h.id} (turn {h.turn}, DUE){_rests(state, f'hook:{h.id}')}: {h.description}. "
+        f"Due: {h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}"
         for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
     ]
     lines += [
-        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}"
+        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}"
         for h in shown
         if h.due_day is None
     ]
@@ -517,7 +540,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
     lines += [f"In effect, {row['name']}: {row['does']}" for row in own.lasting(state, world.data)]
-    lines += vows.lines(state, world.data)
+    lines += vows.lines(state, world.data, turn)
     if state.fight is None:
         lines += grudges.lines(state)
     if state.locations:
@@ -536,6 +559,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     lines += past.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
+    lines += rifts.lines(state, world.data)
     for clock in world.data.clocks:
         value = clock_value(state, world.data, clock.id)
         if value >= clock.segments:
