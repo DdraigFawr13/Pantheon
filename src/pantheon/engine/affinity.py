@@ -7,6 +7,7 @@ Engine rules branch on `on(state)`; the ruleset is compared by name only here an
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Literal, cast
 
 from pantheon.engine import mixes, own_paths, talent_limits
@@ -477,6 +478,12 @@ def weave_refusal(state: GameState, data: GameData, skill: Skill, ids: list[str]
         most = "one" if terms.max_bonus_kind == 1 else str(terms.max_bonus_kind)
         return f"a weave takes at most {most} boost (bonus kind)"
     return None
+
+
+def knows_weave(state: GameState, skill: str | None, ids: Iterable[str]) -> bool:
+    """Whether the character has cast this very weave before, so no price is asked first (D-232)."""
+    kept = ((skill or "").lower(), sorted(ids))
+    return any((w.skill, w.effects) == kept for w in state.known_weaves)
 
 
 def weave_extra(rules: AffinityRules, cost: int, changes: int) -> int:

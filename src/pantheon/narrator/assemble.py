@@ -53,7 +53,7 @@ from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
-from pantheon.engine.tools import known_weave_rows, outside_uses, weavable
+from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
 from pantheon.engine.traits import skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
@@ -180,10 +180,15 @@ def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
 
 def _weave_view(state: GameState, data: GameData) -> dict[str, Any]:
     """What a weave may add, per awake affinity, and the weaves already cast (MA.S4): the ids `fight_move`
-    and `cast` take in `weave`. A skill weaves only its own affinity's changes, up to that affinity's rank."""
+    and `cast` take in `weave`. A skill weaves only its own affinity's changes, up to that affinity's rank.
+    Each change ends with the skills on the sheet that take it (D-232)."""
+
+    def on(effect_id: str) -> str:
+        return ", ".join(s.id for s in weave_takers(state, data, effect_id)) or "none"
+
     return {
         "weaves": {
-            label: {i: f"{name}: {rule}" for i, name, rule in rows}
+            label: {i: f"{rule}. Skills: {on(i)}" for i, _, rule in rows}
             for label, rows in weavable(state, data).items()
         },
         "known_weaves": [row["label"] for row in known_weave_rows(state, data)],

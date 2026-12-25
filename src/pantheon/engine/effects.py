@@ -483,9 +483,18 @@ def rule_words(effect: Effect) -> str:
     """A change's rule on its own, as the sheet and the page list the weaves: the short words and what must be
     true of the foe for it to work (D-227)."""
     params: dict[str, Any] = dict(effect.params)
-    when = _when_words(params) if effect.kind in WHEN_KINDS else ""
+    when = _needs(effect.kind, params)
     foe = "the foe's affinity is" if "foe_element" in (params.get("when") or {}) else "the foe is"
     return tag(effect, params) + when.replace("it is", foe)
+
+
+def _needs(kind: str, params: dict[str, Any]) -> str:
+    """What must be true for an effect of this kind to work, after its short words; empty if nothing must."""
+    if kind == "chain":  # As `chain_targets` picks them.
+        return ", if another foe has a condition"
+    if kind == "spread":
+        return f", if it is {params['condition']}"
+    return _when_words(params) if kind in WHEN_KINDS else ""
 
 
 def _when_words(params: dict[str, Any]) -> str:
@@ -508,8 +517,16 @@ def carries(skill: Skill, kind: str) -> bool:
 
 
 def _carries(skill: Skill, kind: str) -> bool:
-    """Whether a skill's form acts on a signature of this kind (the others have no fight effect)."""
-    form = skill.form
+    return form_carries(skill.form, kind)
+
+
+def forms_for(kind: str) -> list[str]:
+    """The forms that take a signature of this kind, in the order the player meets them (D-232)."""
+    return [f for f in (*HIT_FORMS, *SELF_FORMS, "mend", "bind") if form_carries(f, kind)]
+
+
+def form_carries(form: str | None, kind: str) -> bool:
+    """Whether a form acts on a signature of this kind (the others have no fight effect)."""
     if kind == "overdrive":
         return form in (*HIT_FORMS, *SELF_FORMS, "mend", "bind", "sense")
     if kind == "blood_price":
@@ -618,7 +635,7 @@ def preview(state: GameState, data: GameData, skill: Skill | None) -> list[tuple
         if a.kind in ("hasten", "pass_debt") and state.fight is not None:
             found.append((_ready_words(state.fight, a), _where(skill, a)))
             continue
-        found.append((a.tag, _where(skill, a) + (_when_words(a.params) if a.kind in WHEN_KINDS else "")))
+        found.append((a.tag, _where(skill, a) + _needs(a.kind, a.params)))
     return found
 
 
