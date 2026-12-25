@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from pantheon.engine.state import GameState, apply_event
-from pantheon.world.schemas import WrittenPerson
+from pantheon.world.schemas import Arc, WrittenPerson
 from pantheon.world.yamlio import read_yaml
 
 # Characters a shell reads inside double quotes.
@@ -79,6 +79,9 @@ class Ask(_Strict):
     question: str
 
 
+OfferAnswer = Annotated[str, Field(pattern=r"^(companion|beast|story) (yes|no)$")]
+
+
 class Scenario(_Strict):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     about: str
@@ -87,8 +90,10 @@ class Scenario(_Strict):
     setup: tuple[ToolStep, ...] = ()  # Tool calls applied at turn 0.
     given: tuple[Given, ...] = ()  # Events folded in at turn 0, after `setup`.
     people: tuple[WrittenPerson, ...] = ()  # Made up, in place of canon's, which are kept from the owner.
+    story: Arc | None = None  # Made up too, in place of canon's written stories (D-236).
     opening: bool = False  # Turn 1 is the game's own opening, and the lines start at turn 2.
     lines: tuple[str, ...] = Field(min_length=1)
+    answers: dict[int, OfferAnswer] = {}  # What the player says to an offer that waits after this turn.
     expect: tuple[Expect, ...] = ()
     asks: tuple[Ask, ...] = ()
 
@@ -99,9 +104,11 @@ class Scenario(_Strict):
 
     @model_validator(mode="after")
     def _fits_together(self) -> Self:
-        late = [e.turn for e in self.expect if e.turn > self.turns]
+        late = [t for t in (*(e.turn for e in self.expect), *self.answers) if t > self.turns]
         if late:
-            raise ValueError(f"expect names turn {late[0]}, but the scenario has {self.turns} turns")
+            raise ValueError(
+                f"expect or answers names turn {late[0]}, but the scenario has {self.turns} turns"
+            )
         if len({a.id for a in self.asks}) != len(self.asks):
             raise ValueError("two asks share an id")
         odd = [line for line in self.lines if not line.strip() or set(line) & _SHELL]

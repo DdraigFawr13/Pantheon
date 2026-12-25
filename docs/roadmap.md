@@ -233,7 +233,7 @@ That the player chooses how to face the Trial goes into MF8.S10's design. Later,
 Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told without spoilers). The full designs are in `docs/research/spoilers/`, kept from the owner. One PR a slice, each in a fresh thread; a reviewer agent checks every story text against secret and sealed canon.
 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
-- S2 the groundwork in the engine: everything but the Journal, the ending and its pay, with the toll story repaired (J1 to J9 in the spec). **Waits on:** MF8.S10a (both edit the narrator's tools, the saved state and the prompt).
+- S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing.
 - S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
 - S4 the slow mystery. **Waits on:** S3 and the new narrator voice.

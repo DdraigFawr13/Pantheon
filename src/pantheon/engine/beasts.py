@@ -80,7 +80,8 @@ def offer(sim: Simulation, kind: str, way: str) -> dict[str, Any]:
         raise Rejected(f"{state.beast.called} is already bonded to the character; one beast at a time")
     _check_quiet(state)
     others = (state.beast_offer, state.companion_offer, state.housemate_offer, state.vow_offer, state.clash)
-    if any(o is not None for o in others) or state.offered_on or not state.offer_resolved:
+    waits = any(o is not None for o in others) or state.story_offer is not None
+    if waits or state.offered_on or not state.offer_resolved:
         raise Rejected("another offer waits for the player's answer first")
     if _too_soon(state, data):
         raise Rejected("too soon: another beast may come on a later day")

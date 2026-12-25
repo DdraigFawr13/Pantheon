@@ -25,7 +25,7 @@ from tests.narrator.test_skill_lines import played
 from tests.test_m4_arcs import ARC_WORLD, DATA, _due_toll, _sim
 from tests.test_session import Game
 
-TOLL = "beat:test_toll"
+TOLL = "story:test_ferry"
 LED = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": TOLL}]
 
 
@@ -58,7 +58,7 @@ def test_a_thread_left_alone_on_three_menus_rests_until_the_player_is_back_in_it
     home = DATA.beat_of("test_toll")[0].region  # type: ignore[index]
     assert sim.state.way_rests == {TOLL: home} and wayback.way_back(sim.state, DATA) is None
     due = due_material(sim.state, ARC_WORLD)
-    assert "Way back:" not in due and "(resting): " in due and "Beat test_toll" in due  # Still listed as due.
+    assert "Way back:" not in due and "(resting)." in due and "Step test_toll" in due  # Still listed as due.
     sim = next_turn(sim)
     assert offer(sim, ACTIONS) == ""
     wayback.settle(sim)

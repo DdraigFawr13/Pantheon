@@ -64,6 +64,8 @@ def go_on(sim: Simulation, person: Npc, held: Companion) -> None:
     state, rules = sim.state, sim.rules.data.companions
     if state.fight is not None or state.downed or not person.cares:
         return
+    if state.story_holds:  # A written story goes first (D-236).
+        return
     assert rules is not None and held.since_turn is not None  # `companion.settle` set the clock.
     if sim.turn - held.since_turn < rules.story_after_turns:
         return
