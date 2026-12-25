@@ -59,7 +59,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_twenty_four_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_twenty_five_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {
@@ -75,6 +75,7 @@ def test_the_suite_is_the_twenty_four_scenes_of_five_turns() -> None:
         "doused",
         "trial",
         "trunk",
+        "asking",
     }
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
@@ -185,6 +186,18 @@ def test_a_scenes_made_up_people_stand_in_for_the_hidden_ones(tmp_path: Path, ca
     table("start", "kin")
     code, out = table("play", "kin", "begin", suite["kin"].lines[0])
     assert code == 0 and "own story, step 3 of 5" in out and "Word of someone: Ivo Sallow" in out
+
+
+def test_d236_a_scene_brings_its_own_story(tmp_path: Path, capsys: Any) -> None:
+    """MF11.S2: the made-up story is the only one there, and the player's yes shows on the judge's page."""
+    suite = {s.id: s for s in load_suite(ROOT / "evals")}
+    scene = suite["asking"]
+    data = scene_world(scene, Config(data_dir=tmp_path)).data
+    assert data is not None and data.arcs == (scene.story,)
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    table("start", "asking")
+    code, out = table("play", "asking", "begin", scene.lines[0])
+    assert code == 0 and "A story may start here: The Wheel That Stops" in out
 
 
 @pytest.mark.parametrize(("answer", "said"), [("finish", "yes"), ("carry", "no"), (None, None)])

@@ -159,12 +159,6 @@ def load_world(root: Path) -> World:
                 world.flags[flag.key] = flag
     if world.data is not None and (problems := clock_problems(world.data, set(world.flags))):
         raise CanonError(f"{root / 'data' / 'clocks.yaml'}: " + "; ".join(problems))
-    if world.data is not None and (root / "arcs").is_dir():  # M4.S2: kept from the owner (D-135).
-        try:
-            arcs = load_arcs(root / "arcs", world.data, set(world.flags))
-        except ArcError as exc:
-            raise CanonError(str(exc)) from exc
-        world.data = world.data.model_copy(update={"arcs": arcs})
     if world.data is not None and (root / "feats").is_dir():  # MF.S1: kept from the owner (D-163).
         try:
             feats = load_feats(root / "feats", world.data)
@@ -190,6 +184,12 @@ def load_world(root: Path) -> World:
         except HuntError as exc:
             raise CanonError(str(exc)) from exc
         world.data = world.data.model_copy(update={"rare_deeds": deeds, "rare_hunts": hunts})
+    if world.data is not None and (root / "arcs").is_dir():  # Last: a story names no one else's person (D-236).
+        try:
+            arcs = load_arcs(root / "arcs", world.data, set(world.flags))
+        except ArcError as exc:
+            raise CanonError(str(exc)) from exc
+        world.data = world.data.model_copy(update={"arcs": arcs})
     return world
 
 
@@ -268,6 +268,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
+    "stories",
 )
 
 

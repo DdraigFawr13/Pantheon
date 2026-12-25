@@ -1,0 +1,6 @@
+# When written stories come near and ask (MF11.S2, D-236, docs/specs/written-stories.md). All in turns; first guesses.
+first_turn: 15     # No story comes near before this turn.
+gap_turns: 15      # From one story's end, or its being let go, to the next.
+again_turns: 60    # Before a refused story may come back.
+unasked_turns: 8   # Near this long with no card opened: it becomes the way back.
+quiet_turns: 40    # A running story that did not move for this long asks whether to go on.

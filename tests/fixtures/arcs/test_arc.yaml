@@ -1,12 +1,25 @@
-# A test arc for M4.S2 (spec branching.md D1, D2). Not canon: the first real arc lands in world/arcs/ in M4.S6.
+# A made-up story for the tests (M4.S2, MF11.S2; docs/specs/written-stories.md). Not canon.
 id: test_ferry
 name: Trouble at the test ferry
 region: ford_reaches
+length: about one sitting
+offer: The test ferry's crew want somebody to settle a raised toll.
+start:
+  when: town == "cinder_ford" and steps >= 1
+  asks: The test ferry's cook looks for somebody with a level head.
+sheet: PLANTED the test cook raised the toll to buy back her boat.
+people:
+  - {name: Test Quill, role: PLANTED cook and culprit, knows: all of it, wants: her boat, voice: quick}
+truths:
+  - id: who
+    shown: The test cook raised the toll.
+    clues: [PLANTED a wet purse, PLANTED a new rope, PLANTED she says so]
 beats:
   - id: test_toll
-    when: day >= 1
+    when: ""
     expires: 2
-    brief: The test ferry crew argue over a raised toll.
+    proof: choice
+    brief: PLANTED the test ferry crew argue over a raised toll.
     on_done:
       flags: {story.test_toll_settled: true}
       standing: {tallyhouse: "+notable"}
@@ -19,8 +32,27 @@ beats:
       hook: The test ferry's ashes
   - id: test_road
     when: beat.test_toll == "done"
-    brief: The test road opens.
+    proof: roll
+    brief: PLANTED the test road opens.
+    ways:
+      - {id: walk, text: PLANTED walk it in the open, after: You walked the test road.}
+      - {id: creep, text: PLANTED creep along it, after: You crept along the test road., needs: [who]}
   - id: test_ashes
     when: beat.test_toll == "missed" or beat.test_toll == "failed"
     expires: 5
-    brief: The test ferry's ashes are still warm.
+    proof: happens
+    brief: PLANTED the test ferry's ashes are still warm.
+endings:
+  - id: walked
+    when: way.test_road == "walk"
+    effects: {flags: {story.test_walked: true}}
+    shown: The test road is open again.
+    place: {id: cinder_ford, text: The test road starts at the landing.}
+    pays: {xp: major, item: healing_tonic}
+  - id: burnt
+    effects: {flags: {story.test_burnt: true}}
+    shown: The test ferry is gone.
+    place: {id: cinder_ford, text: Only the test ferry's posts still stand.}
+    pays: {xp: minor}
+left:
+  effects: {flags: {story.test_left: true}, rumour: The test ferry waits for somebody else.}

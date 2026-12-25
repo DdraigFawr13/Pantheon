@@ -16,7 +16,7 @@ from pantheon.engine.state import GameState, Hook
 from pantheon.world.schemas import GameData
 
 SHOWN = 3
-_HIDDEN_SOURCES = ("beat:", "clock:")  # `arcs.run_effects` causes: kept from the owner (D-135).
+_HIDDEN_SOURCES = ("beat:", "clock:", "story:")  # `arcs.run_effects` causes: kept from the owner (D-135).
 _CREATION = "character creation"
 _ENGINE_SOURCES = (*_HIDDEN_SOURCES, _CREATION, "first Oath sworn", "Dual Offer:")
 

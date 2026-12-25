@@ -1,33 +1,23 @@
-"""Arcs and the beat scheduler (M4.S2, D-135, spec `docs/specs/branching.md` D1 and D2).
+"""The steps of a written story, and what they do to the world (M4.S2, D-135; MF11.S2, D-236).
 
-After every commit `due.mark_due` asks `mark_beats_due` to check each unfired arc beat's `when`; a beat that
-holds becomes due (`beat_due`, dated). A beat never forces a scene: the narrator sees it in the due material,
-most urgent first, and `record_beat` closes it done or failed with the bounty evidence rules. A due beat left
-past `expires` is missed when time passes: its `on_missed` effects run off-screen and the world moves on.
+`engine/stories.py` starts a story, opens its steps and ends it. This module lists the open steps, closes one
+(`record_beat`, or time running out for the few that say so) and runs its written effects. A step never forces
+a scene: the narrator sees it in the due material. Every step says in `proof` what closes it as done.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine import offers
+from pantheon.engine.checks import Outcome
 from pantheon.engine.hooks import add_engine_hook
-from pantheon.engine.state import GameState
+from pantheon.engine.state import WON, GameState
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
-from pantheon.world.gates import evaluate, parse
 from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData
 
 _NEVER = 10**9  # Sorts a beat that never expires after every one that does.
-
-
-def mark_beats_due(sim: Simulation, view: dict[str, Any]) -> None:
-    """Emit `beat_due` for each arc beat not yet due or recorded whose `when` holds in `view`."""
-    state = sim.state
-    for arc in sim.rules.data.arcs:
-        for beat in arc.beats:
-            if beat.id in state.beats or beat.id in state.beats_due:
-                continue
-            if evaluate(parse(beat.when), view):
-                sim.emit("beat_due", {"beat": beat.id, "arc": arc.id, "day": state.day})
+_MIN_CHOSEN_WORDS = 3  # Of the player's own move, unless all of it is shorter (D-236, R8).
 
 
 def days_left(state: GameState, beat: Beat) -> int | None:
@@ -38,36 +28,76 @@ def days_left(state: GameState, beat: Beat) -> int | None:
 
 
 def due_beats(state: GameState, data: GameData) -> list[tuple[Arc, Beat]]:
-    """Open due beats, most urgent first: nearest expiry, then arc order, then beat order."""
-    found = [
-        (left if (left := days_left(state, beat)) is not None else _NEVER, a, b, arc, beat)
-        for a, arc in enumerate(data.arcs)
-        for b, beat in enumerate(arc.beats)
-        if beat.id in state.beats_due and beat.id not in state.beats
-    ]
-    return [(arc, beat) for *_, arc, beat in sorted(found, key=lambda f: f[:3])]
+    """The open steps of the story under way, most urgent first: nearest expiry, then the file's order."""
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    if arc is None or state.story is None:
+        return []
+    opened = state.story.opened
+    found = [b for b in arc.beats if b.id in opened and b.id not in state.beats]
+    by_time = {b.id: _NEVER if (left := days_left(state, b)) is None else left for b in found}
+    return [(arc, b) for b in sorted(found, key=lambda b: by_time[b.id])]
+
+
+def paid_off(sim: Simulation) -> bool:
+    """A check this turn that did not fail, or a won fight: the evidence a bounty or a step is done."""
+    won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
+    return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
+
+
+def _check_chosen(sim: Simulation, chosen: str) -> None:
+    """The words that settled a step are the player's own, this turn (D-236, R8 and R9)."""
+    if sim.checks and all(o is Outcome.FAILURE for o in sim.checks.values()):
+        raise Rejected("words don't undo a failed roll: leave chosen out, or record the step failed")
+    said = "" if sim.said.lstrip().startswith("[") else offers.plain(sim.said)  # In brackets: the engine's.
+    words = offers.plain(chosen)
+    if not words or f" {words} " not in f" {said} ":
+        raise Rejected("chosen must quote the player's own words of this turn, exactly as they typed them")
+    if len(words.split()) < _MIN_CHOSEN_WORDS and words != said:
+        raise Rejected(
+            f"chosen quotes at least {_MIN_CHOSEN_WORDS} of the player's words, or their whole move"
+        )
+
+
+def _check_proof(sim: Simulation, beat: Beat, chosen: str) -> None:
+    if chosen and beat.proof != "choice":
+        raise Rejected(f"{beat.id} is not closed by a choice alone; leave chosen out")
+    if beat.proof == "happens":
+        return
+    if beat.proof == "choice" and chosen:
+        _check_chosen(sim, chosen)
+    elif not paid_off(sim):
+        ask = ", or with chosen: the player's own words that settled it" if beat.proof == "choice" else ""
+        raise Rejected(f"{beat.id} is done only after a check that paid off or a won fight this turn{ask}")
 
 
 def record(
-    sim: Simulation, beat_id: str, outcome: str, reason: str, way: str | None = None
+    sim: Simulation, beat_id: str, outcome: str, reason: str, way: str | None = None, chosen: str = ""
 ) -> dict[str, Any]:
-    """`record_beat` for an arc beat: only a due, open one; done names one of its ways when it has them
-    (M4.S6). The caller checks the fight and the evidence first; the call counts last, so a rejected one
-    spends none of the turn's limit."""
+    """`record_beat` for a story's step: only an open one, and not on the turn it opened; done needs its
+    proof, and one of its ways when it has them (M4.S6). The call counts last, so a rejected one spends none
+    of the turn's limit."""
     found = sim.rules.data.beat_of(beat_id)
     assert found is not None
     arc, beat = found
+    if sim.state.fight is not None:
+        raise Rejected("end the fight first")
     if beat_id in sim.state.beats:
         raise Rejected(f"{beat_id} is already recorded {sim.state.beats[beat_id]}")
-    if beat_id not in sim.state.beats_due:
+    if sim.state.story is None or sim.state.story.id != arc.id or beat_id not in sim.state.story.opened:
         raise Rejected(f"{beat_id} is not due")
+    if sim.state.story.opened[beat_id] >= sim.turn:
+        raise Rejected(f"{beat_id} opens this turn, so it can close on the next one at the soonest")
+    if outcome == "failed" and beat.proof == "happens":
+        raise Rejected(f"{beat_id} happens, so it cannot fail; record it done once the scene took place")
     ways = [w.id for w in beat.ways]
     if way is not None and (outcome != "done" or way not in ways):
         raise Rejected(
             f"{beat_id} has no way {way} for {outcome}; ways when done: {', '.join(ways) or 'none'}"
         )
-    if outcome == "done" and ways and way is None:
-        raise Rejected(f"say which way {beat_id} was done: {', '.join(ways)}")
+    if outcome == "done":
+        _check_proof(sim, beat, chosen)
+        if ways and way is None:
+            raise Rejected(f"say which way {beat_id} was done: {', '.join(ways)}")
     sim.count_call("record_beat", 1)
     close(sim, arc, beat, outcome, reason, way)
     result: dict[str, Any] = {"beat": beat_id, "outcome": outcome}
@@ -77,7 +107,7 @@ def record(
 
 
 def lapse(sim: Simulation) -> None:
-    """After time passes: each due beat past its expiry is missed, and its `on_missed` effects run."""
+    """After time passes: each open step past its expiry is missed, and its `on_missed` effects run."""
     state = sim.state
     for arc, beat in due_beats(state, sim.rules.data):
         left = days_left(state, beat)
@@ -94,6 +124,7 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str, way:
         "name": arc.name,
         "outcome": outcome,
         "reason": reason,
+        "turn": sim.turn,
     }
     if way is not None:
         payload["way"] = way
@@ -111,8 +142,8 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str, way:
 
 
 def run_effects(sim: Simulation, effects: BeatEffects, cause: str, reason: str, *, witnessed: bool) -> None:
-    """Run written effects: a beat's outcome (cause `beat:<id>`) or a filled clock's (`clock:<id>`, M4.S4).
-    A filled clock stays full (D-135 (3)): an effect never moves it again."""
+    """Run written effects, by cause: a step's outcome (`beat:<id>`), a story's end (`story:<id>`) or a filled
+    clock (`clock:<id>`, M4.S4). A filled clock stays full (D-135 (3)): an effect never moves it again."""
     state, data = sim.state, sim.rules.data
     for key, value in effects.flags.items():
         sim.emit("flag_set", {"key": key, "value": value, "reason": cause})

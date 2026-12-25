@@ -1,4 +1,5 @@
-"""M4.S6 (D-135, D-148, owner round questions-arc-1): the first canon arc and ways through a beat.
+"""M4.S6 (D-135, D-148, owner round questions-arc-1), as MF11.S2 changed it (D-236): the first canon story and
+ways through a step.
 
 The arc's text is kept from the owner (AGENTS.md, D-135 (1)): these tests read ids, counts and effects only.
 """
@@ -9,6 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
+from pantheon.engine import stories
 from pantheon.engine.calendar import pass_time
 from pantheon.engine.checks import Outcome
 from pantheon.engine.due import mark_due
@@ -33,12 +35,21 @@ def _next(sim: Simulation) -> Simulation:
 
 
 def _days(sim: Simulation, days: int) -> Simulation:
-    """Let `days` pass one at a time, checking what is due after each, as play does after every commit."""
+    """Let `days` pass one at a time, settling after each, as play does before every commit."""
     for _ in range(days):
         pass_time(sim, DAY, "day", "a day elsewhere")
+        stories.settle(sim)
         mark_due(sim)
         sim = _next(sim)
     return sim
+
+
+def _begun() -> Simulation:
+    """The turn after the player took the story up."""
+    sim = sworn()
+    sim.emit("story_begun", {"story": "rooks_toll", "name": "x", "adopted": False, "turn": sim.turn})
+    stories.settle(sim)
+    return _next(sim)
 
 
 def test_canon_has_the_approved_outline() -> None:
@@ -50,13 +61,14 @@ def test_canon_has_the_approved_outline() -> None:
         e for b in arc.beats for e in (b.on_done, b.on_failed, b.on_missed, *(w.effects for w in b.ways)) if e
     ]
     assert {k for e in effects for k in e.standing} == {"veshra", "kaul", "hale", "ironmarch", "tallyhouse"}
+    effects += [e.effects for e in (*arc.endings, arc.left)]
     assert {k for e in effects for k in e.clocks} == {"grain_war"}
     assert all(k.startswith("story.rooks_") for e in effects for k in e.flags)
 
 
 def test_every_beat_has_two_ways_through_that_differ_and_the_world_moves_unasked() -> None:
-    """D-135 (2): at least two ways through each beat, with different lasting effects; an ignored beat still
-    changes the world, and at least one beat comes due on the calendar alone."""
+    """D-135 (2): at least two ways through each beat, with different lasting effects; a failed one still
+    changes the world. No step waits for a date or runs out, and the story asks from Level 3 (D-236)."""
     [arc] = CANON.arcs
     for beat in arc.beats:
         assert len(beat.ways) >= 2, beat.id
@@ -65,37 +77,44 @@ def test_every_beat_has_two_ways_through_that_differ_and_the_world_moves_unasked
         assert all(w.effects.flags for w in beat.ways), beat.id  # Each way leaves a lasting mark.
         missed = beat.on_missed
         assert missed.rumour and (missed.clocks or missed.flags), beat.id
-    assert any(b.when.startswith("day >=") and " and " not in b.when for b in arc.beats)
+        assert beat.on_failed is not None or missed, beat.id
+    assert all("day" not in b.when and b.expires is None and b.proof == "choice" for b in arc.beats)
+    assert arc.beats[0].when == "" and "steps >= 3" in arc.start.when
 
 
-def test_the_first_beat_comes_due_early_in_cinder_ford() -> None:
-    """Owner's answer: early, within the first few days."""
-    sim = sworn()
-    assert sim.state.region == "ford_reaches"
-    sim = _days(sim, 2)
-    assert "rt_landing" in sim.state.beats_due and sim.state.beats_due["rt_landing"] == 2
-    material = due_material(sim.state, WORLD)
-    assert "- Beat rt_landing (The Rooks' Toll, DUE, 5 days left)" in material
+def test_the_first_step_opens_with_the_players_yes_in_cinder_ford() -> None:
+    """Owner's answer: early. It opens as soon as the player takes the story up, on any day."""
+    sim = _begun()
+    assert sim.state.region == "ford_reaches" and sim.state.day == 0
+    assert set(sim.state.beats_due) == {"rt_landing"}
+    material = due_material(sim.state, WORLD, sim.turn)
+    assert "- Step rt_landing (" in material
     assert "Ways through: expose (" in material and "; settle (" in material
-    assert "Way back: beat:rt_landing" in material
+    assert "Way back: story:rooks_toll" in material
 
 
-def test_an_ignored_arc_ends_in_the_toll_war() -> None:
-    """Nobody takes part: each beat runs out off-screen, the Toll War clock fills and its written effects run
-    (D-146, D-147)."""
-    sim = _days(sworn(), 40)
+def test_a_story_that_goes_wrong_at_every_step_ends_in_the_toll_war() -> None:
+    """Every step fails: the Toll War clock fills, the story ends with it in the same turn, and the clock's
+    written effects run after (D-146, D-147, D-236). Left alone, the same story moves nothing."""
+    alone = _days(sworn(), 40).state  # Nobody took it up: only the season moves the clock, as before.
+    assert not alone.beats and not alone.beats_due and "grain_war" not in alone.clocks_filled
+    sim = _begun()
+    for step in ("rt_landing", "rt_copyist", "rt_riders", "rt_burned_wagon", "rt_hearing"):
+        assert sim.state.story is not None and step in sim.state.story.opened
+        args = {"beat_id": step, "outcome": "failed", "reason": "r"}
+        assert apply_tool(sim, "record_beat", args).accepted
+        stories.settle(sim)
+        mark_due(sim)
+        sim = _next(sim)
     state = sim.state
-    assert {
-        b: state.beats.get(b) for b in ("rt_landing", "rt_copyist", "rt_riders", "rt_hearing")
-    } == dict.fromkeys(("rt_landing", "rt_copyist", "rt_riders", "rt_hearing"), "missed")
-    assert state.flags.get("story.rooks_hale_post") is True
+    assert state.story is None and state.stories["rooks_toll"].ending == "war"
+    assert state.flags.get("story.rooks_hale_post") is True and state.day == 0
     assert "grain_war" in state.clocks_filled and state.flags.get("story.toll_war") is True
-    assert state.beats.get("rt_burned_wagon") == "missed"  # On the calendar alone, before the hearing.
     assert "rt_iron_answer" not in state.beats_due  # The war is Kaulgard's answer: the envoy never comes.
 
 
 def _due_landing() -> Simulation:
-    sim = _days(sworn(), 2)
+    sim = _begun()
     sim.checks["insight"] = Outcome.SUCCESS
     return sim
 
@@ -142,7 +161,7 @@ def test_a_later_beat_reads_the_way_taken() -> None:
     )
     data = CANON.model_copy(update={"arcs": (Arc.model_validate(raw),)})
     sim = Simulation(sim.state, sim.rng, sim.rules.__class__(data, sim.rules.flag_setters), sim.turn + 1)
-    mark_due(sim)
+    stories.settle(sim)
     assert "rt_copyist" in sim.state.beats_due
 
 

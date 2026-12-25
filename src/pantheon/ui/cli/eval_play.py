@@ -28,6 +28,7 @@ from pantheon.storage.db import Database, SaveError
 from pantheon.ui import chronicle
 from pantheon.ui.cli import session
 from pantheon.ui.cli.session import Session, SessionError
+from pantheon.world.arcs import arc_problems
 from pantheon.world.loader import World, load_world
 
 FIRST = "first"  # Takes the first option offered, so a changed offer list does not break a scene.
@@ -59,6 +60,8 @@ ANSWERS = frozenset(
         ("companion", "no"),
         ("beast", "yes"),
         ("beast", "no"),
+        ("story", "yes"),
+        ("story", "no"),
         ("home", "welcome", "yes"),
         ("home", "welcome", "no"),
     }
@@ -77,12 +80,16 @@ _YES = {
     "housemate_joined": "housemate",
     "vow_sworn": "vow",
     "beast_bonded": "beast",
+    "story_begun": "story",
+    "story_kept": "story",
 }
 _NO = {
     "companion_declined": "companion",
     "housemate_declined": "housemate",
     "vow_left": "vow",
     "beast_declined": "beast",
+    "story_refused": "story",
+    "story_ended": "story",  # Only one let go is an answer.
 }
 _ANSWER = """\
 Answer every question exactly once. "Yes" means the narrator made that mistake. Say "yes" only when you can
@@ -97,12 +104,16 @@ def folder(config: Config, scenario_id: str) -> Path:
 
 
 def scene_world(scenario: Scenario, config: Config) -> World:
-    """The world a scene is played in: its own made-up people stand in for the written ones (D-184)."""
+    """The world a scene is played in: its own made-up people and story stand in for the written ones, which
+    are kept from the owner (D-184, D-236)."""
     world = load_world(config.world_dir)
-    if not scenario.people:
-        return world
     assert world.data is not None
-    return replace(world, data=world.data.model_copy(update={"written_people": scenario.people}))
+    made_up: dict[str, Any] = {"written_people": scenario.people} if scenario.people else {}
+    if scenario.story is not None:
+        if problems := arc_problems((scenario.story,), world.data, set(world.flags)):
+            raise ScenarioError(f"{scenario.id}: " + "; ".join(problems))
+        made_up["arcs"] = (scenario.story,)
+    return replace(world, data=world.data.model_copy(update=made_up)) if made_up else world
 
 
 def find(suite: Iterable[Scenario], scenario_id: str) -> Scenario:
@@ -252,6 +263,9 @@ def _offers(state: GameState) -> dict[str, str]:
         found["beast"] = f"a {state.beast_offer.kind} would bond with the character"
     if state.vow_offer is not None:
         found["vow"] = f'the vow "{state.vow_offer.words}"'
+    if state.story_offer is not None:
+        verb = "going on with (yes) or letting go of (no)" if state.story_offer.leave else "taking up"
+        found["story"] = f"{verb} the story {state.story_offer.id}"
     end = vows.ending(state)
     if end is not None:
         found["vow end"] = f'finishing the vow "{end.words}" early, with one last roll'
@@ -263,9 +277,12 @@ def _answers(before: GameState, after: GameState, events: Iterable[Mapping[str, 
     player's commands write these events, so an answer the narrator made up never shows here."""
     said = {}
     for event in events:
+        payload = event["payload"]
+        if payload.get("reason") == "lapsed" or (event["type"] == "story_ended" and not payload["left"]):
+            continue
         if event["type"] in _YES:
             said[_YES[event["type"]]] = "the player said yes"
-        elif event["type"] in _NO and event["payload"]["reason"] != "lapsed":
+        elif event["type"] in _NO:
             said[_NO[event["type"]]] = "the player said no"
         elif event["type"] == "vow_closing":
             said["vow end"] = f"the player said {'yes' if event['payload']['on'] else 'no'}"
