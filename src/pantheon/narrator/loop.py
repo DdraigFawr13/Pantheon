@@ -45,10 +45,11 @@ from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
 from pantheon.engine.preview import (
     ODDS_MARKER,
+    ask_first,
     lock,
-    needs_preview,
     never_rolls,
     settle,
+    shown_event,
     stamp_odds,
     strip_markers,
 )
@@ -794,10 +795,10 @@ class _Turn:
                     continue
                 data = self.sim.rules.data  # A cast's purpose fixes its difficulty before and after the lock.
                 locked = settle(data, lock(trial, settle(data, call.args)))
-                if needs_preview(locked, self.sim.state):
-                    self.preview = settle(
-                        data, lock(self.locks, settle(data, call.args))
-                    )  # Only its stat is fixed.
+                state, said = self.sim.state, self.sim.said
+                if ask_first(state, data, locked, said) is not None:
+                    kept = settle(data, lock(self.locks, settle(data, call.args)))  # Only its stat is fixed.
+                    self.preview = ask_first(state, data, kept, said) or kept
                     if self.preview.get("weave"):  # The player's yes to it is what confirms a weave.
                         self.preview = {**self.preview, "confirmed": True}
                     return None
@@ -1127,7 +1128,7 @@ def take_turn(
         assert world.data is not None
         narration, shown, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
         if shown:
-            sim.emit("odds_shown", {"actions": shown})
+            sim.emit("odds_shown", shown_event(sim.state, world.data, shown))
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})

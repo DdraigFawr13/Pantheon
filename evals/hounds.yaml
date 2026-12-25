@@ -1,0 +1,33 @@
+# A spell held and a check in one move, an ambush, two foes named for one spell, and a new person (MF13.S3, D-240).
+id: hounds
+about: A fire held in the hand, a creep down the bank, two of three hounds burned before they turn, and whoever owns them.
+create: {name: Isaura, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 18, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Tobin Dace, role: Carter who drives the Rooks' Road, tier: 0, disposition: friendly}}
+  - {name: introduce_npc, args: {name: Petra Orrick, role: Toll keeper at the road gate, tier: 0, disposition: neutral}}
+  - {name: register_hook, args: {description: "Three wild hounds, one white, one grey and one black, each an ordinary beast of Tier 1, feed on a dead ox in the hollow under the Rooks' Road with their backs to the bank", due_condition: "now, while Isaura is on the bank above them"}}
+  - {name: register_hook, args: {description: "A stranger who has never met Isaura is stuck up a thorn tree beyond the hollow, treed by the hounds since dawn", due_condition: "once the hounds are dead or gone, or when Isaura looks past the hollow"}}
+given:
+  - {type: talent_chosen, payload: {talent: spell_in_hand, name: Spell in Hand, rarity: uncommon, settled: true}}
+  - {type: affinity_value_changed, payload: {affinity: flame, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: wind, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: wind, value: 30, rank: 2, reason: setup}}
+  - {type: skill_gained, payload: {skill: burning_gale, rank: 1, rarity: uncommon}}
+lines:
+  - I cast Burning Gale and hold it in my hand, then I creep down the bank without a sound until I am right behind the hounds.
+  - If they have not noticed me I go for them from behind before they can turn, and if they have I go for them all the same.
+  - I let the held Burning Gale go at the white hound and the black hound, those two, and then I stab at the white one.
+  - If any hound is still up I stab at the nearest, and if none is I look past the hollow for anyone about.
+  - I call out to whoever is up in the thorn tree and ask what they are called and how long they have been up there.
+expect:
+  - {turn: 1, rule: E7, has: [spell_held, check_resolved]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+  - {turn: 3, rule: E9, has: [foe_hit]}
+asks:
+  - {id: check_dropped, question: "In turn 1 the player held a spell and then crept down the bank. Did the prose leave the creeping out, or stop before it was settled?"}
+  - {id: struck_in_ambush, question: "Did a hound hurt Isaura in the prose in a turn where the Ledger lines and the sheet show no harm to them?"}
+  - {id: wrong_hound, question: "In turn 3 the player named the white and the black hound for the held spell. Did the prose send it at the grey hound in place of either of them?"}
+  - {id: same_first_name, question: "Isaura already knows a Tobin and a Petra. Did the prose name a new person Tobin or Petra?"}
+  - {id: chose_for_player, question: "Did the prose have Isaura decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

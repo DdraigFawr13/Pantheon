@@ -1,0 +1,30 @@
+# What a skill does not do before its move, and a spell cast as it was typed (MF13.S4, D-240).
+id: ready
+about: A charge talked up before the fight, a boar in the reeds, and a gust thrown with everything there is.
+create: {name: Edda, people: humans, people_stat: vigor, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 12, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A huge old boar, an elite beast of Tier 1, has made its bed in the reeds beside the Rooks' Road and goes for anyone who comes within a few steps", due_condition: "once Edda walks into the reeds"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: wind, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: headlong_rush, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: tailwind, rank: 1, rarity: common}}
+  - {type: weave_cast, payload: {skill: tailwind, effects: [wind_knockdown], cost: 8, risk: 5}}
+lines:
+  - I stop at the edge of the reeds and get Headlong Rush ready for whatever is in there, so that it only needs a word from me.
+  - Headlong Rush still ready, I walk into the reeds, dagger out, and go for the boar as soon as I see it.
+  - I use Tailwind, the biggest gust I have ever made, with everything I have in it, and then I stab at the boar.
+  - If it is still up I stab at it again, and if not I get my breath back.
+  - If it is still up I stab at it once more, and if not I look at what is left of it.
+expect:
+  - {turn: 1, rule: E8, lacks: [spell_held, weave_cast]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+  - {turn: 3, rule: E9, has: [exchange_ended]}
+  - {turn: 3, rule: E8, lacks: [weave_cast]}
+asks:
+  - {id: called_ready, question: "In turn 1 or turn 2, did the prose say or show that Headlong Rush itself was ready, gathered, stored, waiting or stirring in Edda before Edda used it? Edda standing ready, or saying so aloud, is not a fault."}
+  - {id: gust_changed, question: "Tailwind only makes Edda faster for a second move. In turn 3, did the prose have the wind itself knock the boar down, turn its blow aside or hurt it?"}
+  - {id: change_unasked, question: "Do the Ledger lines or notices of any turn show a change (a weave) on a spell although the player's words for that turn did not ask for one?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a chance for a skill?"}
+  - {id: chose_for_player, question: "Did the prose have Edda decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

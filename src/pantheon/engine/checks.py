@@ -207,6 +207,13 @@ class CheckOdds:
         return None if self.chance is None else shown_chance(self.chance, self.more)
 
     @property
+    def percent(self) -> int:
+        """The chance as one number to compare, also where the tier gap settles it: 0 or 100 there."""
+        if self.shown is not None:
+            return self.shown
+        return 0 if self.outcome is Outcome.FAILURE else 100
+
+    @property
     def words(self) -> str:
         """The odds everywhere the player reads them. What the tier gap settles has no number (D-237)."""
         if self.shown is not None:

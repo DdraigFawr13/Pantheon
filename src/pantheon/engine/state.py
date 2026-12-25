@@ -1085,6 +1085,7 @@ class GameState(BaseModel):
     rumours: list[str] = Field(default_factory=list)
     suggested: list[Action] = Field(default_factory=list)
     odds_shown: list[int] = Field(default_factory=list)  # The `suggested` the scene gave odds for (D-188).
+    odds_seen: dict[int, int] = Field(default_factory=dict)  # Their chances as the player read them (D-240).
     # The way back (`engine/wayback.py`, D-225): the menus in a row that led to a thread nobody took, and the
     # threads that rest, each with the region that wakes it ("" for a clock, which wakes when it moves).
     way_shown: dict[str, int] = Field(default_factory=dict)
@@ -2646,7 +2647,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "location_introduced":
             state.locations.append(Location(**payload))
         case "actions_suggested":
-            state.suggested, state.odds_shown = [Action(**a) for a in payload["actions"]], []
+            state.suggested = [Action(**a) for a in payload["actions"]]
+            state.odds_shown, state.odds_seen = [], {}
         case "way_shown":
             state.way_shown = {payload["thread"]: payload["menus"]}
             if "rests" in payload:
@@ -2659,6 +2661,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.story.moved = payload.get("turn", state.story.moved)
         case "odds_shown":
             state.odds_shown = list(payload["actions"])
+            state.odds_seen = {n: chance for n, chance in payload.get("seen", [])}
         case "tool_call_dropped" | "refusals_counted":  # A record of the narrator's misses, not state.
             pass
         case "secret_released":

@@ -33,6 +33,41 @@ def needs_preview(check: dict[str, Any], state: GameState | None = None) -> bool
     return new_weave(check, state) or asked or check.get("difficulty") != "routine"
 
 
+def ask_first(state: GameState, data: GameData, check: dict[str, Any], said: str) -> dict[str, Any] | None:
+    """The check as its card shows it when it waits for the player's go, or None when it rolls at once: what
+    `needs_preview` names, one that could lose a job, and one at worse odds than the last scene showed
+    (D-240). `said` is the player's move."""
+    if (seen := worse_than(state, data, check, said)) is not None:
+        return {**check, offers.SEEN: seen}
+    waits = needs_preview(check, state) or jobs.last_chance(state, data, check)
+    return check if waits else None
+
+
+def worse_than(state: GameState, data: GameData, check: dict[str, Any], said: str) -> int | None:
+    """The chance the player last read for this move, when it now rolls at a lower one (D-240). Which approach
+    of the scene the move is: the one it names, or else those on the same stat, or else any of them. Of
+    several the lowest counts, so a card never complains of odds the player did read."""
+    if state.fight is not None:
+        return None
+    seen = {n: (state.suggested[n - 1], c) for n, c in state.odds_seen.items() if n <= len(state.suggested)}
+    named = [c for action, c in seen.values() if offers.says(action.label, said)]
+    on_stat = [c for action, c in seen.values() if action.check and action.check["stat"] == check["stat"]]
+    shown = named or on_stat or [c for _, c in seen.values()]
+    if not shown or check_preview(state, data, check).percent >= min(shown):
+        return None
+    return min(shown)
+
+
+def shown_event(state: GameState, data: GameData, shown: list[int]) -> dict[str, Any]:
+    """What `odds_shown` records: the approaches a scene printed odds for, in the order they stand, and the
+    chance beside each that rolls."""
+    rolls = {n: check for n in shown if (check := state.suggested[n - 1].check) is not None}
+    return {
+        "actions": shown,
+        "seen": [[n, check_preview(state, data, check).percent] for n, check in rolls.items()],
+    }
+
+
 def new_weave(check: dict[str, Any], state: GameState | None) -> bool:
     """Whether a check has a weave the character has not cast before, so its price is asked for (D-232)."""
     ids = check.get("weave") or []
