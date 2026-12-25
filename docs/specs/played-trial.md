@@ -1,6 +1,6 @@
 # A Trial you play (MF8.S10)
 
-- **Status:** Approved by the owner 2026-12-25 (round `spec-approval-played-trial-1`): every recommendation picked, no veto. S10a is built (D-233 "S10a as built"); S10b is not.
+- **Status:** Approved by the owner 2026-12-25 (round `spec-approval-played-trial-1`): every recommendation picked, no veto. Both slices are built (D-233 "S10a as built", "S10b as built", which moved one number: a foe met again after a near miss starts at 65 % of its HP, not 75 %).
 - **Planned in:** D-223 (2) and D-232 ("For MF8.S10"); findings F236, F239 (`docs/playtests/2026-12-24-blind-tier2.md`) and F75, F79 (`docs/playtests/2026-12-25-blind-fighter.md`). **Decisions:** D-233.
 - **(form)** marks what the owner picked there, **(default)** what stood on its veto list and was kept. Every number is a first guess (Assumed), kept in data.
 

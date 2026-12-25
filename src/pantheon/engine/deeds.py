@@ -64,6 +64,7 @@ def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     _tally(sim, type_, payload)
     # A fight already under way when the tally began was only half seen: it earns nothing.
     unseen = type_ == "fight_ended" and sim.deeds.fight is None
+    unseen = unseen or sim.state.in_trial_fight  # Nothing done in a Trial's fight earns a title (D-233).
     asked = [] if unseen else hidden.get(type_, [])
     known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims} if asked else set()
     candidates = [t for t in asked if t.id not in known]
@@ -101,6 +102,8 @@ def note_cast(sim: Simulation, skill: Skill | None, clean: bool) -> None:
 def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     state, deeds, fight = sim.state, sim.deeds, sim.deeds.fight
     match type_:
+        case "fight_started" if payload.get("trial"):
+            deeds.fight = None
         case "fight_started":
             foes = [f for f in payload["foes"] if not f.get("extra")]  # As it would be alone (D-170).
             elites = [f for f in foes if f["threat"] == "elite"]

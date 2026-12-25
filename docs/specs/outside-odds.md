@@ -30,7 +30,7 @@
 ## Non-goals
 
 - Fights, and talking a foe down inside one (`settle`): their numbers were just tuned (D-222 S5).
-- Trials, Crossings and a god's Trial: approved odds (D-233), and MF8.S10b is being built beside them.
+- Trials, Crossings and a god's Trial: approved odds, and the scene and the fight were sized side by side (D-233).
 - What a level gives in stats, what a skill's rank or an everyday skill adds, and the sizes of the difficulties.
 
 ## Design

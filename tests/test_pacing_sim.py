@@ -7,6 +7,9 @@ import random
 import statistics
 import sys
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 from pantheon.world.loader import load_data
 
@@ -46,13 +49,28 @@ def test_d134_pacing_sim_tier_two_takes_one_and_a_half_times_tier_one_with_no_ea
     assert first > 0.8 * late  # Level 11 no longer comes about twice as fast as Levels 8 to 10 (D-134).
 
 
-def test_d233_trial_sim_keeps_the_scene_way_in_its_bounds() -> None:
-    """J9: no help passes 50 to 60 in 100, and help on two steps 60 to 70."""
-    pacing = _sim()  # trial_sim imports pacing_sim by name.
+def _trial_sim(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """It imports the other scripts by name."""
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     spec = importlib.util.spec_from_file_location("trial_sim", ROOT / "scripts" / "trial_sim.py")
     assert spec is not None and spec.loader is not None
     sim = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sim)
+    return sim
+
+
+@pytest.mark.usefixtures("uncounted")
+def test_d233_trial_sim_plays_the_fight_way(monkeypatch: pytest.MonkeyPatch) -> None:
+    """J9: every fight ends the Trial, in few turns. Its odds are measured by the script, at 400 fights."""
+    sim = _trial_sim(monkeypatch)
+    ends = sim.fought(True, False, range(1, 25))
+    assert len(ends) == 24 and {e for e, _ in ends} <= {"ascend", "setback", "breaking"}
+    assert "ascend" in {e for e, _ in ends} and 3 <= statistics.fmean(t for _, t in ends) <= 9
+
+
+def test_d233_trial_sim_keeps_the_scene_way_in_its_bounds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """J9: no help passes 50 to 60 in 100, and help on two steps 60 to 70."""
+    pacing, sim = _sim(), _trial_sim(monkeypatch)
     rules = load_data(ROOT / "world" / "data").trial
     for two in sim.BEST.values():
         plain = pacing.trial_ends(rules, sim.chances(two, 0, 0, 0))

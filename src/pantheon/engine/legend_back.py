@@ -19,7 +19,9 @@ KIND = "take_back"
 BEGAN = "turn_began"
 BACK = "turn_taken_back"
 MARK = "[Taken back: this turn never happened, and only the character remembers it]"  # Before what was said.
-_TRIAL = frozenset({"trial_opened", "trial_step", "trial_resolved"})  # Faced, it stands (D-233).
+_TRIAL = frozenset(
+    {"trial_opened", "trial_step", "trial_fight", "trial_resolved"}
+)  # Faced, it stands (D-233).
 _DOWN = frozenset({"downed", "reckoning", "died"})
 # What a player command after the turn may do that is no part of it: time, dice and words given for good.
 _SINCE = frozenset(

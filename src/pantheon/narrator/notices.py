@@ -57,8 +57,8 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
 
 def trial_result(events: list[EventRecord]) -> str | None:
     """How a Trial of one roll ended (saves from before MF8.S10), or None: today a roll is one step of
-    it, and says so itself (`step_result`)."""
-    if any(t == "trial_step" for t, _ in events):
+    it, and says so itself (`step_result`), or a move of its fight, which has its own result."""
+    if any(t == "trial_step" or (t == "trial_resolved" and p.get("fought")) for t, p in events):
         return None
     return next((str(p["result"]).capitalize() for t, p in events if t == "trial_resolved"), None)
 

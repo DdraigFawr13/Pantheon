@@ -27,7 +27,9 @@ def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> N
 
 
 def last_guardian(state: GameState, data: GameData) -> bool:
-    """The rift's last floor, whose guardian must be beaten (D-189)."""
+    """The rift's last floor, whose guardian must be beaten (D-189). The foe of a Trial is not it."""
+    if state.in_trial_fight:
+        return False
     here = rifts.current(state, data)
     return here is not None and here[1].n == here[0].floors[-1].n
 
@@ -68,7 +70,10 @@ def give_in(sim: Simulation, foe: Foe) -> None:
 
 def won_as(fight: Fight) -> str:
     """How a fight with nobody left standing ended. The one more foe a companion brings does not count
-    (D-170)."""
+    (D-170), and a Trial's foe beaten either way is `trial`, which is a win for nothing but the Trial (D-233).
+    """
+    if fight.trial:
+        return "trial"
     return "settled" if any(f.settled and not f.extra for f in fight.foes) else "victory"
 
 
