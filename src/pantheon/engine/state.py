@@ -260,6 +260,7 @@ class StoryRun(BaseModel):
     turn: int
     moved: int
     opened: dict[str, int] = Field(default_factory=dict)
+    truths: list[str] = Field(default_factory=list)  # Found, in order (MF11.S3).
 
 
 class StoryPast(BaseModel):
@@ -268,7 +269,7 @@ class StoryPast(BaseModel):
     result: Literal["refused", "ended", "left"]
     turn: int
     ending: str = ""
-    paid: bool = False  # MF11.S3 pays, once.
+    paid: bool = False  # An ending pays once (MF11.S3).
 
 
 class Beast(BaseModel):
@@ -1087,6 +1088,8 @@ class GameState(BaseModel):
     story_near: StoryNear | None = None
     story_offer: StoryOffer | None = None
     stories: dict[str, StoryPast] = Field(default_factory=dict)
+    # Place id to what ended stories changed there for good, oldest first, as `<story>.<ending>` (MF11.S3).
+    place_changes: dict[str, list[str]] = Field(default_factory=dict)
     fight: Fight | None = None
     mana_spent: int = 0
     stamina_spent: int = 0
@@ -2295,6 +2298,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stories[payload["story"]] = past
             state.story = state.story_offer = None
             _wake(state, payload["story"])
+        case "truth_found":
+            assert state.story is not None
+            state.story.truths.append(payload["truth"])
+            state.story.moved = payload["turn"]
+        case "story_paid":
+            state.stories[payload["story"]].paid = True
+            state.place_changes.setdefault(payload["place"], []).append(
+                f"{payload['story']}.{payload['ending']}"
+            )
         case "petition_resolved":
             closed = next(h for h in state.hooks if h.id == payload["hook_id"])
             closed.resolved, closed.closed_day = True, state.day

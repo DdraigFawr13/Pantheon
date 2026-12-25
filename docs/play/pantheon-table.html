@@ -464,6 +464,18 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .setting { display: grid; gap: 6px; font: .95rem/1.45 var(--prose); }
 .setting + .setting { border-top: 1px dashed var(--line); padding-top: 8px; }
 .setting p { margin: 0; }
+/* Written stories (MF11.S3): the running one first under Threads, the past ones folded, and the end card. */
+.tale-now { display: grid; gap: 4px; padding-bottom: 6px; }
+.tale-now .tname, .tale-done .tname { font: 700 1.05rem var(--display); }
+.tale-now .offerline { font: 1rem/1.5 var(--prose); margin: 0; }
+.tale-now .known { font: 700 .95rem var(--display); letter-spacing: .04em; color: var(--muted); margin-top: 4px; }
+.tale-now ul, .storyend ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; font: 1rem/1.5 var(--prose); }
+.tale-now ul li { border: 0; padding: 0; list-style: disc; }
+.tale-done summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; color: var(--brass); font: 600 .95rem var(--prose); }
+.tale-done summary::after { content: "Show"; }
+.tale-done details[open] summary::after { content: "Hide"; }
+.tale-done p { font: 1rem/1.5 var(--prose); margin: 0; }
+.storyend .came { font: 600 1.05rem/1.5 var(--prose); margin: 4px 0 0; }
 /* Your own vows (MF.S9): the card in the Journal. */
 .vow { display: grid; gap: 4px; }
 .vow .words { font: 1.05rem/1.45 var(--prose); }
@@ -536,6 +548,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="moment" id="trialend" hidden></section>
+  <section class="moment storyend" id="storyend" hidden></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
@@ -687,7 +700,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.created && screen.turn ? (screen.trial_end ? ["story"] : ["waits", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"]).map($).find((n) => !n.hidden) : null;
+    const first = screen.created && screen.turn ? (screen.trial_end || screen.story_end ? ["story"] : ["waits", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"]).map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   function noteTurn(s) {
@@ -727,6 +740,15 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(el("div", "msub", e.say));
     if (e.about) box.append(about(e.about));
   }
+  // A written story's end stands below its last scene, as a Trial's does. The two never come in one turn.
+  function renderStoryEnd(e) {
+    const box = $("storyend"); box.replaceChildren(); box.hidden = !e;
+    if (!e) return;
+    holdHeader(box); box.after($("waits"));
+    box.append(el("div", "mlabel", "Story over"), el("div", "mtitle", e.name));
+    if (e.after.length) { const ul = el("ul"); e.after.forEach((t) => ul.append(el("li", null, t))); box.append(ul); }
+    box.append(el("p", "came", e.shown), about({ does: [], facts: e.facts }));
+  }
   function renderWaits(g) {
     const box = $("waits"); box.replaceChildren(); box.hidden = !g;
     if (!g) return;
@@ -744,7 +766,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "waits", "roll", "trialend", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "earlier", "waits", "roll", "trialend", "storyend", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -817,7 +839,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     const waits = s.in_progress || s.dead ? null : all.find((g) => g.waits) || null; // Placed between turns only.
     if (!waits) pointOpen = false;
-    renderWaits(waits); renderTrialEnd(s.trial_end);
+    renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end);
     const groups = all.filter((g) => !g.waits || (waits && pointOpen));
     // A pick stands only while its own option is on offer: the next offer may be of the same kind (D-223).
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
@@ -1928,7 +1950,21 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       return li;
     }), ""));
     const hooks = card("Threads", "", "Things that are not finished, such as debts, promises and people who may come back.");
-    hooks.append(list(s.hooks || [], "Nothing owed yet."));
+    const now = s.story_now, done = s.stories_done || [], rows = [...(s.hooks || [])];
+    if (now) {
+      const li = el("li", "tale-now"), head = el("div");
+      head.append(el("span", "tname", now.name), el("span", "pill lvlpill", "Story"));
+      li.append(head, el("p", "offerline", now.offer));
+      if (now.truths.length) { const ul = el("ul"); now.truths.forEach((t) => ul.append(el("li", null, t))); li.append(el("div", "known", "What you know"), ul); }
+      rows.unshift(li);
+    }
+    if (done.length) {
+      const li = el("li", "tale-done"), d = el("details");
+      d.append(el("summary", null, `Past stories (${done.length})`));
+      done.forEach((x) => { const r = el("div"); r.append(el("span", "tname", x.name), el("p", null, x.line)); d.append(r); });
+      li.append(d); rows.push(li);
+    }
+    hooks.append(list(rows, "Nothing owed yet."));
     const people = card("People", "", "Everyone you have met, what they think of you, and why.");
     people.append(list((s.cast || []).map((n) => {
       const li = el("li", "person"), head = el("div"), deeds = n.why || [];
@@ -1981,7 +2017,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(...[
       keep(oaths, s.oath_list, "Oaths", s.oath_empty || ""),
       keep(vows, s.vows, "Your vows", "type one, such as \"I vow to\" and your goal"),
-      keep(hooks, s.hooks, "Threads", ""),
+      keep(hooks, rows, "Threads", ""),
       keep(people, s.cast, "People", ""),
       keep(places, s.places, "Places", ""),
       keep(standing, s.standing_list, "Standing", ""),

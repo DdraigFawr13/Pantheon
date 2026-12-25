@@ -1,0 +1,78 @@
+"""What the player reads of a written story: in the Journal, and on the card at its end (MF11.S3, D-236).
+
+Only the keys R18 names (`docs/specs/written-stories.md`) reach these: a story's name and offer, a truth's
+`shown`, a way's `after`, an ending's `shown` and `place`. Nothing says how many truths are left.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pantheon.engine import stories
+from pantheon.engine.state import GameState
+from pantheon.world.schemas import GameData
+
+
+def under_way(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """The first row of the Journal's Threads: what was asked, and what the character has found out."""
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    if arc is None or state.story is None:
+        return None
+    shown = {t.id: t.shown for t in arc.truths}
+    found = [shown[t] for t in state.story.truths if t in shown]
+    return {"name": arc.name, "offer": arc.offer, "truths": found}
+
+
+def past(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """The stories that are over, the newest first. One that an old save had lived out has no ending to
+    tell, so it is left out."""
+    rows = []
+    for story, was in sorted(state.stories.items(), key=lambda s: -s[1].turn):
+        arc, ending = data.arc_of(story), stories.ending_of(data, story, was.ending)
+        if arc is not None and was.result == "left":
+            rows.append({"name": arc.name, "line": f"You let {arc.name} go."})
+        elif arc is not None and ending is not None:
+            rows.append({"name": arc.name, "line": ending.shown})
+    return rows
+
+
+def end_card(
+    state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]
+) -> dict[str, Any] | None:
+    """The card below a story's last scene: what the player did, what came of it, what it paid and what
+    changed. None when these events hold no ending that paid."""
+    paid = next((p for t, p in events if t == "story_paid"), None)
+    if paid is None:
+        return None
+    arc, ending = data.arc_of(paid["story"]), stories.ending_of(data, paid["story"], paid["ending"])
+    if arc is None or ending is None:
+        return None
+    after = {b.id: {w.id: w.after for w in b.ways} for b in arc.beats}
+    did = [after[beat][way] for beat, way in state.beat_ways.items() if way in after.get(beat, {})]
+    place = data.regions.place_of(ending.place.id)
+    changed = place.name if place is not None else ending.place.id
+    return {
+        "name": arc.name,
+        "after": did,
+        "shown": ending.shown,
+        "facts": [["You get", _pay(paid, data)], [changed, ending.place.text]],
+    }
+
+
+def _pay(paid: dict[str, Any], data: GameData) -> str:
+    got = [f"{paid['xp']:,} XP"]
+    if item := data.item_of(paid["item"] or ""):
+        name = item.name[:1].lower() + item.name[1:]
+        got.append(f"{'an' if name[0] in 'aeiou' else 'a'} {name}")
+    if title := next((t for t in data.titles if t.id == paid["title"]), None):
+        got.append(f"the title {title.name}")
+    return " and ".join(filter(None, [", ".join(got[:-1]), got[-1]]))
+
+
+def end_lines(state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """The same card as plain lines, for `pantheon play`."""
+    card = end_card(state, data, events)
+    if card is None:
+        return []
+    facts = [f"{name}: {text}" for name, text in card["facts"]]
+    return [f"Story over: {card['name']}", *(f"- {did}" for did in card["after"]), card["shown"], *facts]

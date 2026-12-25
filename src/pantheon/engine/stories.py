@@ -5,21 +5,26 @@ and calls `offer_story`; a card asks the player, and only their yes makes it **r
 while it does not rest no other written thread opens (`GameState.story_holds`). Its steps open as their
 conditions come to hold and close by `arcs.record`. When none is open it **ends**, with the first ending
 whose condition holds, so no story can get stuck. Left alone it asks whether to go on, and never ends behind
-the player's back. Numbers are in `world/data/stories.yaml`.
+the player's back. The truths found on the way stand in the Journal (`find_truth`), and an ending pays once
+and changes a place for good (MF11.S3). Numbers are in `world/data/stories.yaml`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import arcs
+from pantheon.engine import arcs, gear
 from pantheon.engine.due import precondition_view
-from pantheon.engine.state import GameState, StoryPast
+from pantheon.engine.loot import scaled_xp
+from pantheon.engine.progression import gain_xp
+from pantheon.engine.state import START_SHRINE, GameState, StoryPast
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.gates import evaluate, parse
-from pantheon.world.schemas import Arc, Beat, GameData
+from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding
 
 _RESTS = " (resting)"
+_TRUTHS_A_TURN = 2  # R19.
+_CHANGES_TOLD = 3  # R15: the newest a place is described with.
 
 
 def _ready(state: GameState, arc: Arc, view: dict[str, Any]) -> list[Beat]:
@@ -39,7 +44,12 @@ def _other_offer(state: GameState) -> bool:
     return bool(waits) or not state.offer_resolved
 
 
-# The player's side.
+def ending_of(data: GameData, story: str, ending: str) -> StoryEnding | None:
+    arc = data.arc_of(story)
+    return next((e for e in arc.endings if e.id == ending), None) if arc is not None else None
+
+
+# The narrator's calls, and the player's answer.
 
 
 def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
@@ -58,6 +68,23 @@ def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
     sim.count_call("offer_story", 1)
     sim.emit("story_offered", {"story": story, "leave": leave, "turn": sim.turn})
     return {"story": story, "note": "The game asks the player; never answer for them."}
+
+
+def find_truth(sim: Simulation, truth: str, clue: int) -> dict[str, Any]:
+    """`find_truth`: the character has seen or heard one of the running story's truths (R19). `clue` says
+    which one showed it, 0 for another way; it is kept only so that a playtest can count."""
+    run = sim.state.story
+    arc = sim.rules.data.arc_of(run.id) if run is not None else None
+    if run is None or arc is None:
+        raise Rejected("no story is under way")
+    known = [t.id for t in arc.truths]
+    if truth not in known:
+        raise Rejected(f"{arc.id} has no truth {truth}; it has: {', '.join(known) or 'none'}")
+    if truth in run.truths:
+        raise Rejected(f"{truth} is already found")
+    sim.count_call("find_truth", _TRUTHS_A_TURN)
+    sim.emit("truth_found", {"story": arc.id, "truth": truth, "way": clue, "turn": sim.turn})
+    return {"truth": truth, "note": "It stands in the Journal now."}
 
 
 def answer(sim: Simulation, yes: bool) -> str:
@@ -127,6 +154,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         ending = next(e for e in running.endings if not e.when or evaluate(parse(e.when), view))
         _end(sim, running, ending.id, left=False)
         arcs.run_effects(sim, ending.effects, f"story:{running.id}", running.name, witnessed=True)
+    _pay(sim)
     _look_near(sim, view)
     _ask_quiet(sim)
 
@@ -151,6 +179,35 @@ def _end(sim: Simulation, arc: Arc, ending: str, *, left: bool) -> None:
         "story_ended",
         {"story": arc.id, "name": arc.name, "ending": ending, "left": left, "turn": sim.turn},
     )
+
+
+def _pay(sim: Simulation) -> None:
+    """An ending pays once and changes its place (R14, R15), also one reached before endings paid. A Trial's
+    turn has a card of its own below the scene, so the pay waits for the next."""
+    state, data = sim.state, sim.rules.data
+    if state.in_trial or any(type_.startswith("trial_") for type_, _ in sim.events):
+        return
+    owed = (
+        (story, ending)
+        for story, past in state.stories.items()
+        if past.result == "ended" and not past.paid and (ending := ending_of(data, story, past.ending))
+    )
+    story, ending = next(owed, ("", None))
+    if ending is None:
+        return
+    pays, arc = ending.pays, data.arc_of(story)
+    assert arc is not None
+    xp = scaled_xp(data.rewards.xp[pays.xp], state, data)
+    held = {*state.titles, *sim.deeds.waiting, *sim.claims}
+    title = pays.title if pays.title not in held else None
+    paid = {"story": story, "ending": ending.id, "place": ending.place.id, "xp": xp}
+    sim.emit("story_paid", {**paid, "item": pays.item, "title": title, "turn": sim.turn})
+    gain_xp(sim, xp, "story", f"story over: {arc.name}")
+    if item := data.item_of(pays.item or ""):
+        told = {"item": item.id, "quantity": 1, "reason": arc.name}
+        sim.emit("item_changed", {**told, **gear.counted(state, data, item)})
+    if title is not None:
+        sim.claims[title] = None  # `titles.settle` awards it, in its turn.
 
 
 def _refuse(sim: Simulation, story: str, reason: str) -> None:
@@ -230,7 +287,7 @@ def _ask_quiet(sim: Simulation) -> None:
 
 def lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
     """What the narrator is told of the near or the running story, and of one that has just ended."""
-    told = _ended_lines(state, data, turn)
+    told = _ended_lines(state, data, turn) + _place_lines(state, data)
     arc = data.arc_of(state.story.id) if state.story is not None else None
     if arc is not None:
         return told + _running_lines(state, data, arc, turn)
@@ -283,6 +340,7 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
     if not found:
         note = "  No step is open any more: this turn ends the story, so bring it to rest in the scene."
         return [*lines, note]
+    lines += _truth_lines(arc, state.story.truths)
     lines.append(
         "  Open steps, most urgent first. Offer them, never force one. Close one with record_beat when the "
         "player has chosen, not when the scene leans that way: one a turn, with the way they took when it "
@@ -296,7 +354,30 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         opens = ", opens this turn: it closes on a later one" if new else ""
         lines.append(f"- Step {beat.id} ({_PROOF[beat.proof]}{when}{opens}): {beat.brief.strip()}")
         if beat.ways:
-            lines.append("  Ways through: " + "; ".join(f"{w.id} ({w.text})" for w in beat.ways))
+            lines.append("  Ways through: " + "; ".join(_way(w, state.story.truths) for w in beat.ways))
+    return lines
+
+
+def _way(way: BeatWay, found: list[str]) -> str:
+    missing = ", ".join(t for t in way.needs if t not in found)
+    return f"{way.id} ({way.text}" + (f"; only once {missing} is found)" if missing else ")")
+
+
+def _truth_lines(arc: Arc, found: list[str]) -> list[str]:
+    """The truths with their clues, and which the character has found (R19)."""
+    if not arc.truths:
+        return []
+    lines = [
+        "  What the character can find out. Call find_truth in the turn a scene shows it to them, by one of "
+        "its clues or in another way; what earlier play already showed counts too. Never ask a roll for it, "
+        "and give a clue to a player who looks or asks. The Journal then shows the player its line."
+    ]
+    for truth in arc.truths:
+        if truth.id in found:
+            lines.append(f"  - {truth.id}, found: {truth.shown}")
+        else:
+            clues = "; ".join(f"{n} {clue}" for n, clue in enumerate(truth.clues, 1))
+            lines.append(f"  - {truth.id}, not found: {truth.shown} Clues: {clues}")
     return lines
 
 
@@ -318,6 +399,19 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
         elif ending is not None and past.turn == turn - 1:
             lines.append(
                 f"{arc.name} has just ended ({ending.id}): {ending.shown} Let this scene show it, and open "
-                "nothing new in that story."
+                "nothing new in that story. The game's own card tells the player what it paid."
             )
+    return lines
+
+
+def _place_lines(state: GameState, data: GameData) -> list[str]:
+    """What ended stories changed for good where the character is, or in the town around it (R15)."""
+    here = state.place or START_SHRINE
+    around = next((loc.within for loc in state.locations if loc.id == here), None)
+    lines = []
+    for place in dict.fromkeys(p for p in (here, around) if p):
+        for key in state.place_changes.get(place, [])[-_CHANGES_TOLD:]:
+            ending = ending_of(data, *key.split(".", 1))
+            if ending is not None:
+                lines.append(f"Changed here for good, by a story that ended: {ending.place.text}")
     return lines
