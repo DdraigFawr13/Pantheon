@@ -1,6 +1,7 @@
 """In-world time (ENG-11, world/00_overview.md). Time moves only through events, never the wall clock.
 
-The state counts minutes from the start of play. Dates, seasons and clocks are worked out from that count.
+The state counts minutes from the start of play, which is a dawn. A day runs from dawn to dawn (D-223). Dates,
+seasons, clocks and the hour are worked out from that count.
 """
 
 from __future__ import annotations
@@ -36,7 +37,8 @@ START_YEAR = 1140
 START_DAY_OF_YEAR = MONTHS.index("Seedtide") * DAYS_PER_MONTH  # Play begins on 1 Seedtide.
 SEASON_DAYS = 90
 MINUTES_PER_DAY = 1440
-REST_MINUTES = 6 * 60  # A full rest (world/power_tiers.md, Rest; G-15, D-064).
+REST_MINUTES = 6 * 60  # The least a full rest takes; it ends the next morning (world/power_tiers.md, D-223).
+DAWN_HOUR = 6
 SHORT_REST_MINUTES = 60
 
 
@@ -68,6 +70,35 @@ def day_and_month(day: int) -> str:
     """A day of play as the page shows it, without the year: `7 Seedtide`."""
     date = date_of(day)
     return format_date(date).removesuffix(f" {date.year:,} AS").rstrip(",")
+
+
+def night_minutes(minutes: int) -> int:
+    """How long a full rest begun now takes: to the next dawn, or 6 hours when dawn is nearer. Either way
+    it ends on the next day (D-223 (5))."""
+    return max(REST_MINUTES, MINUTES_PER_DAY - minutes % MINUTES_PER_DAY)
+
+
+_HOURS = ("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
+
+
+def hour_of(minutes: int) -> str:
+    """The time of day in words, for the narrator: `about three in the afternoon`. It has no digits, because a
+    digit the engine states is one the prose may use (NAR-04)."""
+    hour = (DAWN_HOUR + minutes % MINUTES_PER_DAY // 60) % 24
+    if hour in (0, 12):
+        return "about noon" if hour else "about midnight"
+    part = (
+        "at night, before dawn"
+        if hour < 5
+        else "in the morning"
+        if hour < 12
+        else "in the afternoon"
+        if hour < 18
+        else "in the evening"
+        if hour < 21
+        else "at night"
+    )
+    return f"about {_HOURS[hour % 12]} {part}"
 
 
 def counted_days(elapsed_days: int) -> int:

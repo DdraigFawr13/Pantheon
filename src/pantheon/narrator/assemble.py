@@ -47,7 +47,7 @@ from pantheon.engine import (
     weeks,
     written,
 )
-from pantheon.engine.calendar import clock_value, date_of
+from pantheon.engine.calendar import clock_value, date_of, day_and_month, hour_of
 from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
@@ -193,6 +193,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
         "date": date_of(state.day).view(),
+        "hour": hour_of(state.minutes),  # In words; a new date starts at dawn (D-223).
         "day_count": state.day,  # Days since play began: what a hook's `due` reads as `day` (M4.S1).
         "name": state.name,
         "people": state.people,
@@ -345,6 +346,11 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
     return lines
 
 
+def _by(hook: Hook) -> str:
+    """The last day of a thread with a deadline, as the player sees it (D-223)."""
+    return f", by {day_and_month(hook.deadline_day)}" if hook.deadline_day else ""
+
+
 def _lead(hook: Hook) -> str:
     """The lead a week left on a thread and the character has not used (MF.S10)."""
     if not hook.lead:
@@ -465,11 +471,11 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     shown = [h for n, h in enumerate(open_hooks) if h.lead or n >= len(open_hooks) - _MAX_HOOKS_SHOWN]
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
-        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}.{_lead(h)}"
+        f"- Hook {h.id} (turn {h.turn}, DUE): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}"
         for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
     ]
     lines += [
-        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}.{_lead(h)}"
+        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}"
         for h in shown
         if h.due_day is None
     ]

@@ -6,11 +6,14 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.leftoff import LeftOff, Waiting, left_off
+from pantheon.engine.leftoff import LeftOff, Waiting, dated, left_off
 from pantheon.engine.state import GameState, Hook
 from pantheon.engine.tools import apply_tool
+from pantheon.narrator.assemble import due_material
+from pantheon.ui.cli.app import hook_lines
 from pantheon.ui.cli.phone import left_off_card
 from pantheon.world.loader import World
+from tests.conftest import WORLD
 from tests.engine.test_tools import sworn
 from tests.test_session import SUGGEST, Game
 from tests.test_table_page import TABLE_PAGE
@@ -194,3 +197,26 @@ def test_mf_s2_the_page_shows_the_card_after_a_break_and_first_on_the_journal() 
     clear = html[html.index("function clearCharacter()") : html.index("function clearCreate()")]
     boxes = clear[clear.index('["leftoff"') :]
     assert "const box = $(id); box.hidden = true;" in boxes and "box.replaceChildren()" in boxes
+
+
+def test_a_thread_with_a_deadline_shows_its_date() -> None:
+    """A ship left "at the end of the week" and no screen gave the date (F79, D-223)."""
+    sim = sworn()
+    sim.emit("time_advanced", {"minutes": 3 * 1440, "span": "days", "reason": "the road"})
+    ship = {"description": "Hask sells her", "due_condition": "when the week ends"}
+    known = {"known": "A ship takes your mother away."}
+    assert apply_tool(sim, "register_hook", {**ship, **known, "days": 4}).accepted
+    hook = sim.state.hooks[-1]
+    line = "A ship takes your mother away. (by 8 Seedtide)"
+    assert hook.deadline_day == 7 and dated(hook) == line
+    assert line in hook_lines(sim.state)[-1]
+    assert "Due: when the week ends, by 8 Seedtide." in due_material(sim.state, WORLD, sim.turn)
+    assert dated(hook.model_copy(update={"known": "It sails on 8 Seedtide"})) == "It sails on 8 Seedtide"
+    assert dated(hook.model_copy(update={"deadline_day": 0})) == hook.shown
+    assert dated(hook.model_copy(update={"known": ""})) == ""  # Nothing known, so no date gives it away.
+    for refused in (ship, {**ship, **known, "tests_vow": 1}):
+        result = apply_tool(sim, "register_hook", {**refused, "description": "Other", "days": 2})
+        assert not result.accepted
+    surprise = {**ship, **known, "description": "An ambush", "due": "day >= 5"}
+    assert apply_tool(sim, "register_hook", surprise).accepted
+    assert dated(sim.state.hooks[-1]) == known["known"]  # The engine's own day is never told.

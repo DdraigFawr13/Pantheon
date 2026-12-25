@@ -60,13 +60,14 @@ from pantheon.engine import (
 )
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
-    REST_MINUTES,
     SEASON_DAYS,
     SHORT_REST_MINUTES,
     clock_value,
     close_bounty,
     counted_days,
     date_of,
+    hour_of,
+    night_minutes,
     pass_time,
 )
 from pantheon.engine.checks import (
@@ -158,7 +159,7 @@ HEALING_PROFESSIONS = ("physician",)  # Whose Rare Medicine cures an Injury (G-1
 _SPANS = {  # Minutes in one, and the most one call may ask for.
     "minutes": (1, 240),
     "hours": (60, 24),
-    "rest": (REST_MINUTES, 1),
+    "rest": (0, 1),  # To the next morning: `night_minutes`.
     "short_rest": (SHORT_REST_MINUTES, 1),
     "day": (MINUTES_PER_DAY, 1),
     "days": (MINUTES_PER_DAY, 90),
@@ -562,7 +563,12 @@ class RegisterHook(_Args):
         'a verb and with no digits, such as "bring back the tally-books". Kept or broken, it changes trust.',
     )
     days: int | None = Field(
-        default=None, ge=1, le=90, description="With promise: the days they gave, if a day was named."
+        default=None,
+        ge=1,
+        le=90,
+        description="When the character knows the day it must be done by: the days left from now (one is "
+        "tomorrow). The player sees the date, so leave it out for a surprise. With promise: the days "
+        "they gave.",
     )
     visit: bool = Field(
         default=False,
@@ -643,8 +649,9 @@ class ResolveHook(_Args):
 class AdvanceTime(_Args):
     """Move the calendar when time really passes: a walk, a journey, a night's sleep.
 
-    rest is a full rest, about six hours somewhere safe, and refills everything; short_rest is about an hour
-    anywhere not hostile and recovers a little. Nobody rests in a rift or on hostile ground.
+    rest is a night's sleep somewhere safe: it always ends the next morning, whatever the hour now, so add no
+    hours for the night, and it refills everything. short_rest is about an hour anywhere not hostile and
+    recovers a little; use it for a pause by day. Nobody rests in a rift or on hostile ground.
     """
 
     span: Literal["minutes", "hours", "rest", "short_rest", "day", "days"]
@@ -1563,9 +1570,9 @@ def _rest_helps(state: GameState) -> bool:
 
 
 def _sleep(sim: Simulation, reason: str) -> None:
-    """A full rest's hours, and what sleeping at home leaves (D-176)."""
+    """A full rest, to the next morning (D-223), and what sleeping at home leaves (D-176)."""
     sim.rested = True
-    pass_time(sim, REST_MINUTES, "rest", reason)
+    pass_time(sim, night_minutes(sim.state.minutes), "rest", reason)
     lasting.clear(sim, "rest")
     home.after_rest(sim)
     talent_days.after_rest(sim)
@@ -1804,7 +1811,7 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     date = date_of(state.day)
-    return {"date": date.view(), **more}
+    return {"date": date.view(), "hour": hour_of(state.minutes), **more}
 
 
 def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
@@ -2625,6 +2632,12 @@ def _register_hook(sim: Simulation, args: RegisterHook) -> dict[str, Any]:
             raise Rejected("a vow's test has no due, promise or visit; the player may turn it down")
         vows.check_test(sim, args.tests_vow)
         extra["tests_vow"] = args.tests_vow
+    if args.days is not None and not args.promise.strip():
+        if not (args.known.strip() or who) or args.visit or args.tests_vow is not None:
+            raise Rejected(
+                "days is a deadline the character knows: say it in known, never for a visit or a vow"
+            )
+        extra["deadline_day"] = sim.state.day + args.days
     asked = f"{extra.get('who', who)}: {wants}" if who else ""
     extra["known"] = args.known.strip() or asked or args.source_choice.strip()  # All three: player's words.
     hook_id = add_hook(sim, args.description, args.due_condition, args.source_choice, **extra)
@@ -2637,8 +2650,6 @@ def _hook_person(sim: Simulation, args: RegisterHook, who: str) -> dict[str, Any
     """A hook that is a promise to a known person, or a known person's unasked visit (MF.S5)."""
     state, data = sim.state, sim.rules.data
     promise = args.promise.strip().rstrip(".")
-    if args.days is not None and not promise:
-        raise Rejected("days goes with a promise")
     if promise and args.visit:
         raise Rejected("a hook is a promise or a visit, not both")
     if promise:
