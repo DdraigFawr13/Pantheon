@@ -16,9 +16,9 @@ from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import weavable, weave_takers, woven_cost
 from pantheon.engine.traits import skill_data
-from pantheon.ui.cli.cards import Card, as_text, card, listed
+from pantheon.ui.cli.cards import Card, as_text, card, listed, once
 from pantheon.ui.cli.skill_cards import ATTACKS, LINES, healing, in_use, span
-from pantheon.ui.cli.words import move_rule
+from pantheon.ui.cli.words import move_rule, weakness
 from pantheon.world.schemas import GameData, Skill
 
 NO_FIGHT_RULE = "it changes nothing in a fight. The story shows what it does."
@@ -120,7 +120,9 @@ def woven_card(state: GameState, data: GameData, check: dict[str, Any] | None) -
         cost = woven_cost(state, data, check)
     except (Rejected, ValueError):
         return None
-    return weave_card(state, data, check["skill"], sorted(check["weave"]), cost)
+    made = weave_card(state, data, check["skill"], sorted(check["weave"]), cost)
+    weak = weakness(state, data, check, skill_data(state, data, check["skill"]))
+    return once({**made, "does": [weak, *made["does"]]}) if made is not None and weak else made
 
 
 def woven_choice(state: GameState, data: GameData, check: dict[str, Any] | None) -> dict[str, Any]:

@@ -32,11 +32,11 @@ from pantheon.engine.magic import guarding, size_of
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rules, Simulation
-from pantheon.engine.traits import skill_data
+from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
-from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, listed, once
+from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once
 from pantheon.ui.cli.promise_cards import LEAVES
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.skill_cards import (
@@ -55,6 +55,7 @@ from pantheon.ui.cli.skill_cards import (
     span,
     written,
 )
+from pantheon.ui.cli.words import weakness
 from pantheon.world.schemas import GameData, Skill
 
 CLEAN = "On a Triumph or a Success, "
@@ -117,7 +118,8 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         return None
     if skill is not None and check.get("long"):
         long = _long(state, rules, skill, check)
-        return long and _with(long, _heeds(state, data, move, skill))
+        weak = weakness(state, data, check, skill)
+        return long and _with(long, [*_heeds(state, data, move, skill), *([weak] if weak else [])])
     if skill is not None and by_hand(state, data, skill):
         return None
     if answers.asked(state) is not None:
@@ -146,7 +148,16 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if made is None:
         return None
     first = [*_heeds(state, data, move, skill), *snowed(state), *_while_casting(state, move, skill)]
+    if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
+        first.append(weak)
     return _with(made, first, chosen)
+
+
+def resting(state: GameState, data: GameData) -> list[str]:
+    """The skills that can't be used yet, for the character's own row in the fight (D-237)."""
+    names = {s.id: s.name for s in known_skills(state, data).values()}
+    waits = sorted(state.cooldowns.items(), key=lambda kv: (kv[1], kv[0]))
+    return [f"{names[k]} is resting: {count(n, 'more turn')}" for k, n in waits if k in names]
 
 
 def _with(made: Card, first: Sequence[str], last: Sequence[str] = ()) -> Card:

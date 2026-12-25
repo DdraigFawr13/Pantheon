@@ -127,9 +127,16 @@ def test_mas2_affinity_shard_raises_awake_and_stops_at_tier_cap() -> None:
     assert state.affinity_values["flame"] == 28 and state.affinities["flame"] == 2  # Rank follows value.
     assert "Flame rises to 28." in ledger_lines(sim.events[before:], DATA)
     changed = [p for t, p in sim.events[before:] if t == "affinity_value_changed"]
-    assert changed == [
-        {"affinity": "flame", "value": 28, "tenths": 0, "rank": 2, "reason": "shard", "day": 0, "grown": 0}
-    ]
+    raised = {
+        "affinity": "flame",
+        "value": 28,
+        "tenths": 0,
+        "rank": 2,
+        "reason": "shard",
+        "day": 0,
+        "grown": 0,
+    }
+    assert changed == [{**raised, "from_rank": 1}]
     for _ in range(2):
         absorb_shard(sim, _shard(sim, "affinity", "flame"))
     assert state.affinity_values["flame"] == 48
