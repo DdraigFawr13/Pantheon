@@ -61,6 +61,11 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Is one choice in a fight clearly worth picking for what the foe is about to do, or does it give the answer away?
   - Does weakening a foe before the fight feel worth the turns, now that it pays in full?
   - Do you use "Learn none", and do the skills offered at a rest fit the character better?
+- **MF9 growth** (D-222, D-230):
+  - Did you feel stronger from level to level, and when did you first notice it?
+  - Did better weapons and armour turn up often enough, and did they feel worth putting on?
+  - Did Tier 2 feel hard again when you reached it, or too easy with the gear you had?
+  - Do a foe's HP bar and the damage beside an attack help you choose?
 
 ## Check in the saves, not with the owner
 
