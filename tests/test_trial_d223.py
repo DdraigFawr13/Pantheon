@@ -161,7 +161,7 @@ def test_d223_the_page_draws_the_trial_in_order() -> None:
         "renderTrialEnd(s.trial_end);",
         "    holdHeader(box);\n",  # The new Level at the top waits for the card.
         '(e ? box : $("earlier")).after($("waits"));',
-        'screen.trial_end ? ["story"]',
+        'screen.trial_end || screen.story_end ? ["story"]',
         "...s.trial_row",
         "if (s.preview.about) preview.append(about(s.preview.about));",
     ):

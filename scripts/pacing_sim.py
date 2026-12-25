@@ -7,6 +7,8 @@ Trial retries. It then plays on through the Trial (`trial.yaml`'s steps at estim
 costs a share of Level 10's XP and a rest, and a Setback's passed step counts at the next try, D-233) and
 Tier 2 to the Tier 3 Trial, with XP scaled per level as the engine does (D-134), on its own random stream so
 the Tier 1 numbers match earlier runs.
+`--story-every` adds a written story's end that often in Tier 1 (D-236, J13) and says what it changes, against
+the same runs without one, and what a story closed on choices alone pays a turn beside fights.
 It also estimates when a god first offers its Oath (D-059,
 `docs/specs/oaths.md` A1): witnessed deeds for the god the player courts raise Standing
 until a deed at the notice line. Deeds use their own random stream, so the XP numbers match runs made
@@ -58,6 +60,7 @@ def play(
 ) -> Run:
     run, level, xp, turn, standing = Run(), 1, 0, 0, 0
     deeds = deeds or random.Random(args.seed + 1)
+    story_at = args.story_every or 10**9  # The turn the next written story ends.
     threats = ("minion", "standard", "elite")
     mix = (args.minion, args.standard, args.elite)
     while turn < 5000:
@@ -80,6 +83,9 @@ def play(
                 standing += data.rewards.standing["grave" if deeds.random() < args.grave else "notable"]
                 if standing >= data.rewards.oath.notice_standing:  # A witnessed deed at the line: notice.
                     run.first_oath_turn = turn
+        while turn >= story_at:
+            gained += data.rewards.xp[args.story_pay]
+            story_at += args.story_every
         xp += gained
         while level < TIER_ONE_LEVELS and xp >= xp_to_next(level):
             xp -= xp_to_next(level)
@@ -333,6 +339,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="estimate: the chance on each step of a Trial (the talker of trial_sim.py, help on two steps)",
     )
     parser.add_argument(
+        "--story-every", type=int, default=0, help="turns from one written story's end to the next"
+    )
+    parser.add_argument("--story-pay", choices=("minor", "major", "milestone"), default="milestone")
+    parser.add_argument(
+        "--story-turns",
+        type=int,
+        default=10,
+        help="estimate: turns a one-sitting story takes, on choices alone",
+    )
+    parser.add_argument(
         "--no-tier-two", dest="tier_two", action="store_false", help="stop at the Tier 2 Trial"
     )
     return parser.parse_args(argv)
@@ -346,6 +362,33 @@ def oath_days(runs: list[Run], days_per_turn: float) -> tuple[float, float, floa
     first = statistics.median(firsts) * days_per_turn
     share = sum(r.first_oath_turn is not None for r in runs) / len(runs)
     return first, gate, share
+
+
+def fight_rate(data: GameData, args: argparse.Namespace, count: int = 4000) -> float:
+    """XP a turn earns while the character does nothing but fight, lost fights counted as nothing."""
+    rng, xp, turns = random.Random(args.seed + 3), 0.0, 0
+    for foes in _fight_sets(rng, args, count):
+        turns += _fight_length(data, foes, args, rng)
+        xp += args.win * sum(data.rewards.foe_xp[t] for t in foes)
+    return xp / turns
+
+
+def story_report(data: GameData, args: argparse.Namespace, runs: list[Run]) -> None:
+    """How far written stories move the end of Level 10, and what one pays beside fights (J13)."""
+    plain = argparse.Namespace(**{**vars(args), "story_every": 0, "tier_two": False})
+    rng = random.Random(args.seed)
+    without = statistics.mean(play(data, plain, rng).turns_to_gate for _ in range(args.runs))
+    with_ = statistics.mean(r.turns_to_gate for r in runs)
+    pay = data.rewards.xp[args.story_pay]
+    a_turn = pay / args.story_turns
+    print(
+        f"A story ending every {args.story_every} turns for {pay} XP ({args.story_pay}): Level 10 is "
+        f"full at a mean turn {with_:.1f}, not {without:.1f} ({with_ / without - 1:+.1%})."
+    )
+    print(
+        f"  Told in {args.story_turns} turns on choices alone it pays {a_turn:.0f} XP a turn; "
+        f"fights pay {fight_rate(data, args):.0f}."
+    )
 
 
 def main() -> None:
@@ -392,6 +435,8 @@ def main() -> None:
     print(f"  ({pace} is an estimate.) {share:.0%} of runs are offered an Oath in Tier 1.")
     if args.tier_two:
         tier_two_report(runs, args, per_session)
+    if args.story_every:
+        story_report(data, args, runs)
 
 
 def tier_two_report(runs: list[Run], args: argparse.Namespace, per_session: float) -> None:

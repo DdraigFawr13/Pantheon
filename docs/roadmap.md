@@ -235,8 +235,8 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
-- S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
-- S4 the slow mystery. **Waits on:** S3 and the new narrator voice (MV.S3).
+- S3 the Journal's clues and the paying ending (J10 to J13): **done** (D-236 "S3 as built").
+- S4 the slow mystery. **Waits on:** the new narrator voice (MV.S3).
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
 - S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.
@@ -261,7 +261,7 @@ Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, eac
 
 ## MF12: Fixes from the numbers and gear playtest
 
-Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread.
+Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread. **Closed 2026-12-25** (round `milestone-close-mf12-1`: not tedious; audit at phase end; D-237 "MF12 closed").
 
 - S1 rifts (`guardian`, `rift-facts`): a core whose floor is still clear counts its guardian as beaten, however often the character leaves and comes back; the narrator's brief gives every rift's number of floors and which one the character is on. **Built 2026-12-25** (D-237 "S1 as built").
 - S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Built 2026-12-25** (D-237 "S2 as built").
@@ -283,7 +283,7 @@ Approved 2026-12-25 (D-240; evidence for each note in `docs/playtests/2026-12-25
 - S1 say it on the page (`held-spell`, `odds-target`, `job-warning`, `trial-ready`, `tailwind`, `pick-count`, `small-words`): words and counts on cards that exist. No rule outcome changes. **Waits on:** nothing.
 - S2a a mock-up, for the owner's approval: the "Do this" button in the box that explains an idea's odds (`tap`), and the story before the level card (`level-card`). **Waits on:** nothing.
   **Done**, approved 2026-12-25 (D-240 "S2a"): https://claude.ai/artifact/MSCre2N9LNJ3hzdbr3VjZc
-- S2 builds it. **Waits on:** S1 (the same page file). For S2: `mockups/do-this-table.html` holds the page's edits, tried on the page of MF11.S3a too. The engine must send what the drawing made up: `shown_odds` gives each open idea its number `n` and a row for every "(no roll)" mark, a closed idea gets no `n`, and the level's card gets its max HP line (`grown`). Tests: a tap sends `Pantheon move: N. label` and `session begin --option N` takes it, for an idea with a roll and one without; a closed idea has no button; a turn with a level and a story's end shows both cards in order.
+- S2 builds it. **Waits on:** S1 (the same page file). For S2: `mockups/do-this-table.html` holds the page's edits, drawn on the page before MF11.S3 was built and tried on MF11.S3a's page too. As built, a story's end drops the level's card (`big_moment(card=...)` and `moment_more` in `session.py`): keep the card for a story's end and drop it only for a Trial's. The engine must send what the drawing made up: `shown_odds` gives each open idea its number `n` and a row for every "(no roll)" mark, a closed idea gets no `n`, and the level's card gets its max HP line (`grown`). Tests: a tap sends `Pantheon move: N. label` and `session begin --option N` takes it, for an idea with a roll and one without; a closed idea has no button; a turn with a level and a story's end shows both cards in order.
 - S3 rules that keep their word (`ambush`, `second-target`, `whole-move`, `names`): no strike in the first exchange after an ambush, both targets named by the player, a check still open after a spell with no roll, no first name twice. Moves RULES_VERSION. **Waits on:** nothing.
 - S4 the narrator (`narrator-habits`): three rules in the prompt and the play skill, and the odds shown again when they are worse than those last shown, with one eval run. **Waits on:** S3; not beside the voice build (D-235).
 - S5a measure (`danger`, `openings`, `villain-pay`): who turns up from about Level 5, 10 more chances in 100 against a helpless foe, and pay for a foe one Tier up, together, against HP lost in a fight, its length and the XP pace. A form only if the numbers speak against a recommendation. **Waits on:** S3 (an ambush changes the first exchange).

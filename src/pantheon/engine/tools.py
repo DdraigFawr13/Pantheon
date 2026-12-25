@@ -990,6 +990,14 @@ class OfferStory(_Args):
     leave: bool = Field(default=False, description="True when the player wants to let the story go.")
 
 
+class FindTruth(_Args):
+    """The character has seen, heard or worked out one of the truths that the due material lists for the story
+    under way. Never before a scene has shown it, and never for a roll."""
+
+    truth: str = Field(description="The truth's id from the due material.")
+    clue: int = Field(ge=0, le=3, description="Which of its clues showed it, 1 to 3, or 0 for another way.")
+
+
 class FoeArg(_Args):
     name: str
     tier: int = Field(ge=0, le=8)
@@ -2359,6 +2367,10 @@ def _offer_beast(sim: Simulation, args: OfferBeast) -> dict[str, Any]:
 
 def _offer_story(sim: Simulation, args: OfferStory) -> dict[str, Any]:
     return stories.offer(sim, args.story, args.leave)
+
+
+def _find_truth(sim: Simulation, args: FindTruth) -> dict[str, Any]:
+    return stories.find_truth(sim, args.truth, args.clue)
 
 
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
@@ -4510,6 +4522,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
     "offer_story": (OfferStory, _offer_story),
+    "find_truth": (FindTruth, _find_truth),
     "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (

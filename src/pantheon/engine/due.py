@@ -36,6 +36,8 @@ def precondition_view(state: GameState, data: GameData) -> dict[str, Any]:
         "hook": {str(h.id): {"resolved": h.resolved} for h in state.hooks},
         "beat": dict(state.beats),
         "way": dict(state.beat_ways),
+        # The running story's own; a hook may not read them, since it can outlive the story (D-236).
+        "truth": dict.fromkeys(state.story.truths if state.story is not None else (), True),
     }
 
 
