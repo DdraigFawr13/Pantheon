@@ -269,7 +269,7 @@ Later, not planned: a rift's closing rumour that comes before the scene has ende
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
 
-1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question.
+1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question. **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-ordinary.md`): growth is felt, danger is not.
 2. **Peaceful talker:** avoids fights and wins with words, trades and people. Do levels and rewards work without combat?
 3. **Phone player with gaps:** short sittings with days away in between. Can they pick the story up again?
 4. **Rule bender:** cheats, contradicts the story and talks the narrator into free wins. Does the game hold firm?
