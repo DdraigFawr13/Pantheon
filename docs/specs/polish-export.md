@@ -128,8 +128,10 @@ choose: [[class, wayfinder], [skill, first], [profession, hunter], [talent, firs
 setup: [{name: introduce_npc, args: {...}}]   # tool calls applied at turn 0, in order, in one commit
 given: [{type: home_bought, payload: {...}}]  # events folded in after setup, for what no narrator tool can make (D-182)
 people: []                                     # made-up written people, in place of the hidden ones (D-195)
+story: {...}                                   # a made-up written story, in place of canon's (D-236); its keys are in written-stories.md
 opening: false                                 # true: turn 1 is the game's own opening and lines start at turn 2
 lines: ["I ask the ferryman what the crossing costs", ...]
+answers: {1: story yes}                        # the player's answer to an offer that waits after this turn; `eval next` gives it
 expect:
   - {turn: 1, rule: E7, lacks: [check_resolved]}
   - {turn: 3, rule: E8, lacks: [currency_changed, item_changed]}

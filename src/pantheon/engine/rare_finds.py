@@ -76,10 +76,12 @@ def _hunt_on(sim: Simulation) -> None:
         _note_elites(sim)
         if all(h.skill != hunt.skill for h in able):
             _end(sim, "the trail went cold")
+        elif state.story_holds:  # A written story goes first (D-236).
+            return
         elif hunt.hook is None and state.rift is None and sim.turn - hunt.turn >= pace.step_gap:
             _open_step(sim)
         return
-    if not able or state.rift is not None or sim.turn < pace.first_turn:
+    if not able or state.rift is not None or state.story_holds or sim.turn < pace.first_turn:
         return
     if state.hunt_ended is not None and sim.turn - state.hunt_ended < pace.next_gap:
         return

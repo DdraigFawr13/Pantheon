@@ -180,7 +180,7 @@ def test_the_page_draws_the_home_card() -> None:
         "`Pantheon home: build ${r.id}`",
         '"Pantheon home: repair"',
         "`Pantheon home: welcome ${o.id.slice(10)}`",
-        "/^(companion|housemate|beast):/.test(o.id)",
+        "/^(companion|housemate|beast|story):/.test(o.id)",
     ):
         assert part in page
     skill = (root / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")

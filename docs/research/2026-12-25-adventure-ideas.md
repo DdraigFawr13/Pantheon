@@ -120,7 +120,7 @@ Nothing was copied: no text, names or settings. The ideas are ours, on shapes no
 ## Inputs
 
 - Saves: the three blind playtests, `docs/playtests/2026-12-24-blind-tier2.md`, `2026-12-25-blind-fighter.md`, and the numbers run (still being played, read at turn 194), all on commit 3698f49. Commit 35a1208 for the engine probe.
-- Scripts, `scripts/adventure_ideas/`: `measure_saves.py` (turns and days of written beats; the saves are in the project's files, `playtest-tier2/`, `playtest-fighter/` and `playtest-numbers/`) and `probe_arcs.py` with `arcs/mystery.yaml` (the engine test; 5 passed). Tester quotes marked "log" are in the same folders, `findings.jsonl` and `thoughts.jsonl`.
+- Scripts, `scripts/adventure_ideas/`: `measure_saves.py` (turns and days of written beats; the saves are in the project's files, `playtest-tier2/`, `playtest-fighter/` and `playtest-numbers/`); `probe_arcs.py` and its `arcs/mystery.yaml` (the engine test; 5 passed) went with MF11.S2, which changed what they found. Tester quotes marked "log" are in the same folders, `findings.jsonl` and `thoughts.jsonl`.
 - Repeats checked against `world/arcs/`, `world/jobs/`, `world/companions/` and `world/hunts/`. Two ideas changed because a job already had them, and three for canon.
 
 ## Not searched

@@ -1,4 +1,5 @@
-"""M4.S2 (D-135, D-144, spec branching.md D1, D2): arcs as data, the beat scheduler, due and missed beats."""
+"""M4.S2 (D-135, D-144), as MF11.S2 changed it (D-236): stories as data, and steps that open, close and are
+missed. How a story starts, holds its place and ends is in test_stories_d236.py."""
 
 import dataclasses
 from pathlib import Path
@@ -7,11 +8,10 @@ from typing import Any
 import pytest
 import yaml
 
-from pantheon.engine import arcs
+from pantheon.engine import arcs, stories
 from pantheon.engine.calendar import pass_time
 from pantheon.engine.checks import Outcome
-from pantheon.engine.due import mark_due
-from pantheon.engine.state import GameState, apply_event
+from pantheon.engine.state import GameState, StoryRun, apply_event
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import due_material
@@ -45,9 +45,10 @@ def _types(sim: Simulation) -> list[str]:
 
 
 def _due_toll() -> Simulation:
+    """The player has taken the story up, so its first step is open; now it is the turn after."""
     sim = _sim()
-    pass_time(sim, DAY, "day", "a day at the ford")
-    mark_due(sim)
+    sim.emit("story_begun", {"story": "test_ferry", "name": "x", "adopted": False, "turn": sim.turn})
+    stories.settle(sim)
     return _next(sim)
 
 
@@ -71,9 +72,10 @@ def _raw() -> dict[str, Any]:
         (lambda a: a.update(region="nowhere"), "unknown region nowhere"),
         (lambda a: a["beats"][0].update(when="day >="), "does not parse"),
         (lambda a: a["beats"][0].update(when="hook.1.resolved"), "reads hook.1.resolved"),
+        (lambda a: a["beats"][0].update(when="day >= 1"), "reads day"),
         (lambda a: a["beats"][0].update(when='weather == "rain"'), "reads weather"),
         (lambda a: a["beats"][1].update(when='beat.no_such == "done"'), "reads beat.no_such"),
-        (lambda a: a["beats"][1].update(id="test_toll"), "test_toll: id used twice"),
+        (lambda a: a["beats"][2].update(id="test_toll"), "test_toll: id used twice"),
         (lambda a: a["beats"][1].update(id="stair_mouth"), "also a bounty"),
         (lambda a: a["beats"][0]["on_done"].update(standing={"tallyhouse": "+lots"}), "not like +notable"),
         (lambda a: a["beats"][0]["on_done"].update(standing={"nobody": "+slight"}), "entity nobody"),
@@ -97,21 +99,19 @@ def test_a_bad_arc_file_fails_the_world_load(tmp_path: Path) -> None:
         load_arcs(tmp_path, DATA, FLAGS)
 
 
-def test_a_beat_comes_due_once_when_its_condition_holds() -> None:
+def test_a_step_opens_once_and_only_in_a_story_under_way() -> None:
     sim = _sim()
-    mark_due(sim)
-    assert "beat_due" not in _types(sim) and "Beat test_toll" not in due_material(sim.state, ARC_WORLD)
     pass_time(sim, DAY, "day", "a day at the ford")
-    mark_due(sim)
-    mark_due(sim)
+    stories.settle(sim)
+    assert "beat_due" not in _types(sim) and "Step test_toll" not in due_material(sim.state, ARC_WORLD)
+    sim.emit("story_begun", {"story": "test_ferry", "name": "x", "adopted": False, "turn": sim.turn})
+    stories.settle(sim)
+    stories.settle(sim)
     assert [p for t, p in sim.events if t == "beat_due"] == [
-        {"beat": "test_toll", "arc": "test_ferry", "day": 1}
+        {"beat": "test_toll", "arc": "test_ferry", "day": 1, "turn": sim.turn}
     ]
-    material = due_material(sim.state, ARC_WORLD)
-    assert (
-        "- Beat test_toll (Trouble at the test ferry, DUE, 2 days left): The test ferry crew argue"
-        in material
-    )
+    material = due_material(sim.state, ARC_WORLD, sim.turn + 1)
+    assert "- Step test_toll (done once the player has chosen" in material and ", 2 days left)" in material
 
 
 def test_done_needs_evidence_then_runs_on_done_and_opens_the_next_beat() -> None:
@@ -126,9 +126,9 @@ def test_done_needs_evidence_then_runs_on_done_and_opens_the_next_beat() -> None
     assert state.standing["tallyhouse"] == DATA.rewards.standing["notable"]
     assert "The test toll is settled." in state.rumours
     assert not apply_tool(sim, "record_beat", args).accepted  # Recorded once.
-    mark_due(sim)
+    stories.settle(sim)
     assert set(sim.state.beats_due) == {"test_toll", "test_road"}  # test_ashes waits on a miss or failure.
-    assert "Beat test_toll" not in due_material(sim.state, ARC_WORLD)
+    assert "Step test_toll" not in due_material(sim.state, ARC_WORLD)
 
 
 def test_failed_runs_on_failed_and_not_on_missed() -> None:
@@ -139,7 +139,7 @@ def test_failed_runs_on_failed_and_not_on_missed() -> None:
     assert apply_tool(sim, "record_beat", args).accepted
     assert sim.state.standing["tallyhouse"] == -DATA.rewards.standing["slight"]
     assert sim.state.clocks.get("grain_war", 2) == clock_before and len(sim.state.hooks) == hooks_before
-    mark_due(sim)
+    stories.settle(sim)
     assert "test_ashes" in sim.state.beats_due
 
 
@@ -153,7 +153,7 @@ def test_a_beat_not_yet_due_cannot_be_recorded() -> None:
 def test_an_ignored_beat_is_missed_off_screen_and_the_world_moves() -> None:
     sim = _due_toll()
     pass_time(sim, 2 * DAY, "day", "two days elsewhere")
-    assert "beat_recorded" not in _types(sim)  # Due day 1, expires 2: still open on day 3.
+    assert "beat_recorded" not in _types(sim)  # Open on day 0, expires 2: still open on day 2.
     pass_time(sim, DAY, "day", "one more")
     missed = [p for t, p in sim.events if t == "beat_recorded"]
     assert missed == [
@@ -163,6 +163,7 @@ def test_an_ignored_beat_is_missed_off_screen_and_the_world_moves() -> None:
             "name": "Trouble at the test ferry",
             "outcome": "missed",
             "reason": "left too long; it happened off-screen",
+            "turn": sim.turn,
         }
     ]
     state = sim.state
@@ -170,23 +171,23 @@ def test_an_ignored_beat_is_missed_off_screen_and_the_world_moves() -> None:
     assert "The test ferry burned while no one watched." in state.rumours
     assert state.hooks[-1].description.startswith("The test ferry's ashes")
     assert "tallyhouse" not in sim.standing_causes
-    assert not any("Story" in line for line in ledger_lines(sim.events, DATA))  # Off-screen: no line.
-    mark_due(sim)
+    told = ledger_lines(sim.events, DATA)
+    assert not any("test ferry moves" in t or "bad turn" in t for t in told)  # Off-screen: no line.
+    stories.settle(sim)
     assert "test_ashes" in sim.state.beats_due
 
 
 def test_due_beats_list_the_nearest_expiry_first() -> None:
-    state = GameState(minutes=4 * DAY, beats_due={"test_road": 1, "test_ashes": 0, "test_toll": 3})
+    opened = {"test_toll": 3, "test_road": 3, "test_ashes": 3}
+    state = GameState(
+        minutes=4 * DAY,
+        beats_due={"test_road": 1, "test_ashes": 0, "test_toll": 3},
+        story=StoryRun(id="test_ferry", turn=3, moved=3, opened=opened),
+    )
     assert [b.id for _, b in arcs.due_beats(state, DATA)] == ["test_toll", "test_ashes", "test_road"]
-    lines = [line for line in due_material_lines(state) if line.startswith("- Beat")]
-    assert "test_toll" in lines[0] and "1 day left" in lines[0]  # A tie on expiry keeps beat order.
-    assert "test_ashes" in lines[1] and "1 day left" in lines[1] and "no end" in lines[2]
-
-
-def due_material_lines(state: GameState) -> list[str]:
-    sim = _sim()
-    sim.state.minutes, sim.state.beats_due = state.minutes, state.beats_due
-    return due_material(sim.state, ARC_WORLD).splitlines()
+    lines = [line for line in stories.lines(state, DATA, 9) if line.startswith("- Step")]
+    assert "test_toll" in lines[0] and "1 day left" in lines[0]  # A tie on expiry keeps the file's order.
+    assert "test_ashes" in lines[1] and "1 day left" in lines[1] and "left)" not in lines[2]
 
 
 def test_beat_due_replays() -> None:

@@ -165,6 +165,8 @@ def offer(
     label = style_of(sim.rules.data, style).label
     if state.companion_offer is not None or state.beast_offer is not None:
         raise Rejected("an offer to come along is already open")
+    if state.story_offer is not None:
+        raise Rejected("a story's card waits for the player's answer first")
     if state.offered_on or state.clash is not None:
         raise Rejected("an Oath waits for the player's answer first")
     _check_offer(sim, person)

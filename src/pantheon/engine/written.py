@@ -142,6 +142,8 @@ def _hear(sim: Simulation) -> None:
         if sim.turn - open_word.turn >= rules.word_lasts_turns:
             _close(sim, open_word, "they moved on")
         return
+    if state.story_holds:  # A written story goes first (D-236).
+        return
     closed = state.word_closed_turn
     if sim.turn < rules.first_word_turn or (closed is not None and sim.turn - closed < rules.word_gap_turns):
         return

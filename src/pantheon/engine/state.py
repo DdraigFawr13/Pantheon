@@ -237,6 +237,40 @@ class CompanionOffer(BaseModel):
     turn: int
 
 
+class StoryNear(BaseModel):
+    """A written story that may start here (D-236). It `waits` once its card has stayed closed too long."""
+
+    id: str
+    turn: int
+    waits: bool = False
+
+
+class StoryOffer(BaseModel):
+    """The card that asks to take a story up or, with `leave`, to go on with it or let it go."""
+
+    id: str
+    turn: int
+    leave: bool = False
+
+
+class StoryRun(BaseModel):
+    """The written story under way: when it began, last moved, and opened each of its steps."""
+
+    id: str
+    turn: int
+    moved: int
+    opened: dict[str, int] = Field(default_factory=dict)
+
+
+class StoryPast(BaseModel):
+    """A story refused, ended or let go. `ending` is empty for one that an old save had already lived out."""
+
+    result: Literal["refused", "ended", "left"]
+    turn: int
+    ending: str = ""
+    paid: bool = False  # MF11.S3 pays, once.
+
+
 class Beast(BaseModel):
     """The animal bonded to the character (MF.S6c, D-181, `engine/beasts.py`). It has the companion's place
     while `Companion.beast` is set, and waits safely out of play otherwise."""
@@ -1032,6 +1066,10 @@ class GameState(BaseModel):
     beats: dict[str, str] = Field(default_factory=dict)  # Beat id to its outcome (M2d).
     beats_due: dict[str, int] = Field(default_factory=dict)  # Arc beat id to the day it came due (M4.S2).
     beat_ways: dict[str, str] = Field(default_factory=dict)  # Arc beat id to the way it was done (M4.S6).
+    story: StoryRun | None = None  # The written story under way (D-236); all four absent from older saves.
+    story_near: StoryNear | None = None
+    story_offer: StoryOffer | None = None
+    stories: dict[str, StoryPast] = Field(default_factory=dict)
     fight: Fight | None = None
     mana_spent: int = 0
     stamina_spent: int = 0
@@ -1265,6 +1303,11 @@ class GameState(BaseModel):
         """The debt the character began with, or empty once the story has settled its hook (D-183)."""
         settled = any(h.resolved and h.description == debt_hook(self.debt) for h in self.hooks)
         return "" if settled else self.debt
+
+    @property
+    def story_holds(self) -> bool:
+        """Whether a written story is under way and does not rest: nothing else written opens (D-236, R6)."""
+        return self.story is not None and f"story:{self.story.id}" not in self.way_rests
 
     @property
     def in_trial(self) -> bool:
@@ -2173,6 +2216,37 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             next(h for h in state.hooks if h.id == payload["hook_id"]).due_day = payload["day"]
         case "beat_due":
             state.beats_due[payload["beat"]] = payload["day"]
+            if state.story is not None and state.story.id == payload["arc"] and "turn" in payload:
+                state.story.opened[payload["beat"]] = payload["turn"]
+        case "story_near":
+            state.story_near = StoryNear(id=payload["story"], turn=payload["turn"])
+            _wake(state, payload["story"])
+        case "story_waits":
+            assert state.story_near is not None
+            state.story_near.waits = True
+        case "story_passed":
+            state.story_near = None
+            _wake(state, payload["story"])
+        case "story_offered":
+            state.story_offer = StoryOffer(**{**payload, "id": payload["story"]})
+        case "story_refused":
+            state.stories[payload["story"]] = StoryPast(result="refused", turn=payload["turn"])
+            state.story_near = state.story_offer = None
+            _wake(state, payload["story"])
+        case "story_begun":
+            state.story = StoryRun(id=payload["story"], turn=payload["turn"], moved=payload["turn"])
+            state.stories.pop(payload["story"], None)
+            state.story_near = state.story_offer = None
+            _wake(state, payload["story"])
+        case "story_kept":
+            assert state.story is not None
+            state.story.moved, state.story_offer = payload["turn"], None
+        case "story_ended":
+            result: Literal["left", "ended"] = "left" if payload["left"] else "ended"
+            past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"])
+            state.stories[payload["story"]] = past
+            state.story = state.story_offer = None
+            _wake(state, payload["story"])
         case "petition_resolved":
             closed = next(h for h in state.hooks if h.id == payload["hook_id"])
             closed.resolved, closed.closed_day = True, state.day
@@ -2228,6 +2302,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.beats[payload["beat"]] = payload["outcome"]
             if payload.get("way"):
                 state.beat_ways[payload["beat"]] = payload["way"]
+            if state.story is not None and state.story.id == payload.get("arc"):
+                state.story.moved = payload.get("turn", state.story.moved)
+                _wake(state, state.story.id)
             for hook in state.hooks:
                 if hook.id == payload.get("hook_id"):
                     hook.resolved = True
@@ -2502,6 +2579,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "way_taken":
             state.way_shown = {}
             state.way_rests.pop(payload["thread"], None)
+            if state.story is not None and payload["thread"] == f"story:{state.story.id}":
+                state.story.moved = payload.get("turn", state.story.moved)
         case "odds_shown":
             state.odds_shown = list(payload["actions"])
         case "tool_call_dropped" | "refusals_counted":  # A record of the narrator's misses, not state.
@@ -2513,6 +2592,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             rare_story_state.fold(state, type_, payload)
         case _:
             raise ValueError(f"unknown event type: {type_}")
+
+
+def _wake(state: GameState, story: str) -> None:
+    """A story that moved no longer rests, and its menus are counted afresh (D-236)."""
+    state.way_shown.pop(f"story:{story}", None)
+    state.way_rests.pop(f"story:{story}", None)
 
 
 def _enter_region(state: GameState, region: str) -> None:
