@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from copy import copy
 from dataclasses import dataclass, field
 from typing import Any
@@ -54,6 +53,21 @@ class SummaryDue:
         return f"summarize_{self.level}"
 
 
+class _DoneBy:
+    """`Simulation.done_by`: a fight opens about ten of these an exchange, so it is a plain class."""
+
+    __slots__ = ("sim", "skill", "was")
+
+    def __init__(self, sim: Simulation, skill: str | None) -> None:
+        self.sim, self.skill = sim, skill
+
+    def __enter__(self) -> None:
+        self.was, self.sim.by = self.sim.by, self.skill
+
+    def __exit__(self, *_: object) -> None:
+        self.sim.by = self.was
+
+
 class Simulation:
     def __init__(self, state: GameState, rng: RngStreams, rules: Rules, turn: int) -> None:
         self.state = own_copy(state)
@@ -74,7 +88,9 @@ class Simulation:
         self.flagged_check = False  # One search or wilds check a turn (D-060 A10).
         self.damaged_by: set[str] = set()
         self.xp_this_turn = 0
+        self.ended_threads: list[int] = []  # Hooks the character ended, for `threads.settle` (MF8.S7).
         self.suggested = False
+        self.told_way: str | None = None  # The way back the brief named, "" for none (`wayback.begin`).
         self.rested = False
         self.exempt_from_limits = False
         self.call_counts: Counter[str] = Counter()
@@ -102,7 +118,7 @@ class Simulation:
         if self.exempt_from_limits:
             return
         if self.call_counts[name] >= limit:
-            raise Rejected(f"{name} has reached its limit this turn")
+            raise Rejected(f"{name} has reached its limit this turn ({limit}); leave the rest out")
         self.call_counts[name] += 1
 
     def failed_plainly(self) -> bool:
@@ -131,14 +147,9 @@ class Simulation:
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
 
-    @contextmanager
-    def done_by(self, skill: str | None) -> Iterator[None]:
+    def done_by(self, skill: str | None) -> _DoneBy:
         """What happens in here is this skill's doing; with None, no skill's."""
-        was, self.by = self.by, skill
-        try:
-            yield
-        finally:
-            self.by = was
+        return _DoneBy(self, skill)
 
     def _learned_changed(self, skill: str) -> bool:
         """Whether this skill is new to the character and has other rules on the affinity rules (MF7)."""

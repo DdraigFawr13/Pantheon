@@ -7,7 +7,7 @@ from typing import Any
 from pantheon.engine import affinity
 from pantheon.engine.state import HP_PER_VIGOR, STATS, GameState
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, card, chances, listed
-from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.world.schemas import GameData, Gathering, Item, Recipe
 
 STEP = 5  # Points of a stat for 1 more chance in 100 (`checks.stat_edge`).
@@ -222,7 +222,7 @@ def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe]
         "Outside a fight, you can make things from materials you find or buy. It takes "
         f"{min(r.hours for r in recipes)} to {max(r.hours for r in recipes)} hours to make one.",
         f"At first you can make {listed(list(dict.fromkeys(_one(data, r.output) for r in ready)))}. "
-        f"{one.capitalize()} {takes} {needs}. {it} {_does(state, made, it)}.",
+        f"{one.capitalize()} {takes} {needs}. {it} {_does(state, data, made, it)}.",
         *perk,
         _level_line(data, name, "make things"),
     ]
@@ -249,14 +249,14 @@ def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe]
     )
 
 
-def _does(state: GameState, item: Item | None, it: str) -> str:
+def _does(state: GameState, data: GameData, item: Item | None, it: str) -> str:
     """What the first thing a crafter makes is good for."""
     assert item is not None  # The loader checks that a recipe makes a known item.
     s, them = ("", "them") if it == "They" else ("s", "it")
     if item.heal_percent:
         return f"heal{s} {hp(state, item.heal_percent)} HP when you use {them}"
     if item.block_percent:
-        less = f"about {hp(state, item.block_percent)} HP"
+        less = f"about {blow_hp(state, data, item.block_percent)} HP"
         return f"lower{s} the damage of each attack on you by {less} while you wear {them}"
     if item.attack_bonus:
         return f"give{s} your attacks {chances(item.attack_bonus)} while you use {them} as your weapon"

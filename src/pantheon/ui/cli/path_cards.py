@@ -16,7 +16,7 @@ from pantheon.engine import own_paths
 from pantheon.engine.own import light
 from pantheon.engine.own.parts import LOCK
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import Card, card, chances, count, hp, listed
+from pantheon.ui.cli.cards import Card, blow_hp, card, chances, count, hp, listed
 from pantheon.world.schemas import GameData, OwnThing
 
 HIT = "[[good_hit|good hit]]"
@@ -44,7 +44,7 @@ class Of:
         return hp(self.state, percent)
 
     def less(self, amount: int) -> str:
-        return f"about {self.hp(amount)} HP less damage"
+        return f"about {blow_hp(self.state, self.data, amount)} HP less damage"
 
     def effect(self, effect_id: str, key: str) -> int:
         return next(int(str(e.params[key])) for e in self.data.effects if e.id == effect_id)

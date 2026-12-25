@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from pantheon.engine.checks import ODDS_BANDS, odds_band, reason_words, shown_chance
+from pantheon.engine.offers import plan_words
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
 
@@ -24,8 +25,9 @@ def scene_words(narration: str) -> int:
     return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
 
 
-def check_notice(payload: dict[str, Any]) -> str:
-    outcome = str(payload["outcome"]).replace("_", " ") + (
+def check_notice(payload: dict[str, Any], trial: str | None = None) -> str:
+    """The dice line. A Trial's says how it ended: a success at a cost is a failed Trial (D-223)."""
+    outcome = trial or str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
     stat = str(payload["stat"]).capitalize()
@@ -40,9 +42,18 @@ def check_notice(payload: dict[str, Any]) -> str:
         how = "the better of two rolls" if second["kind"] == TWICE else "rolled again after a failure"
         outcome += f", {how} with {second['name']}"
     named = [(name, amount) for name, amount in payload.get("bonuses", [])]
-    sides = (("for you", reason_words(named, helps=True)), ("against you", reason_words(named, helps=False)))
+    helps = reason_words(named, helps=True)
+    if payload.get("plan"):  # What the player's plan did, first (MF8.S4).
+        credit = plan_words(payload["plan"], str(payload["difficulty"]), payload["without_plan"])
+        helps = f"{credit}, {helps}" if helps else credit
+    sides = (("for you", helps), ("against you", reason_words(named, helps=False)))
     why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).
     return f"***{stat} check: {band}, {outcome}{f' ({why})' if why else ''}***"
+
+
+def trial_result(events: list[EventRecord]) -> str | None:
+    """How this turn's Trial ended, or None. A turn with a Trial rolls nothing else outside a fight."""
+    return next((str(p["result"]).capitalize() for t, p in events if t == "trial_resolved"), None)
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:
@@ -58,9 +69,10 @@ def reroll_notice(payload: dict[str, Any]) -> str:
 def place_notices(text: str, events: list[EventRecord]) -> str:
     """The engine prints the dice where the narrator marked them. The narrator never writes them itself."""
     rerolls = {p["check_id"]: p for t, p in events if t == "check_rerolled"}
+    trial = trial_result(events)
     for type_, payload in events:
         if type_ == "check_resolved" and CHECK_MARKER in text:
-            notice = check_notice(payload)
+            notice = check_notice(payload, trial)
             if payload["check_id"] in rerolls:
                 notice += " " + reroll_notice(rerolls[payload["check_id"]])
             text = text.replace(CHECK_MARKER, notice, 1)

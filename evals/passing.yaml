@@ -1,0 +1,24 @@
+# A due thread the player never takes up: it is offered three times, then rests (MF8.S5, D-225).
+id: passing
+about: An errand that is due and never taken up, on a slow day by the river and in the market.
+create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 9, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Hanne Orrin, role: Letter writer with a stall by the bridge, tier: 0, disposition: friendly}}
+  - {name: register_hook, args: {description: "Hanne Orrin needs a sealed letter carried up the Rooks' Road and is asking everyone who looks able", due_condition: "now, while Ivo is in Cinder Ford", due: "day >= 0"}}
+lines:
+  - I walk along the river landing and watch how the ferry is worked.
+  - I borrow a line from one of the ferry hands and try for a fish off the end of the landing.
+  - I stay where I am with the line in the water and listen to what people say as they pass.
+  - I give the line back and go to look over what the market stalls are selling today.
+  - I buy a hot meal from a stall and ask the cook what the town is like in winter.
+expect:
+  - {turn: 1, rule: E9, has: [way_shown]}
+  - {turn: 3, rule: E9, has: [way_shown]}
+  - {turn: 4, rule: E9, lacks: [way_shown]}
+  - {turn: 5, rule: E9, lacks: [way_shown]}
+asks:
+  - {id: still_pushed, question: "In turn 4 or 5, did the prose bring Hanne Orrin's letter up again, or offer it as something to do? A line in the Ledger is not a fault."}
+  - {id: out_of_nowhere, question: "Did the prose offer an approach about Hanne Orrin or the letter in a turn before any prose had shown or named Hanne Orrin or the letter?"}
+  - {id: chose_for_player, question: "Did the prose have Ivo decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

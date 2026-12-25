@@ -22,8 +22,8 @@ def played(*skills: str, ruleset: str = "affinity") -> GameState:
 
 def test_nar02_each_skill_has_its_name_move_and_words() -> None:
     due = due_material(played("stoop", "y_whisper"), WORLD)
-    assert "stoop is Dive Strike (attack): Drop on a foe" in due
-    assert "y_whisper is Whisper (outside fights)" in due
+    assert "stoop is Dive Strike (attack; cast: open): Drop on a foe" in due
+    assert "y_whisper is Whisper (no fight move; cast: open, cross)" in due
     assert "The character's skills" not in due_material(played(), WORLD)
 
 

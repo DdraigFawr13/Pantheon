@@ -193,13 +193,13 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 
 - S1 the date (built, D-223 "S1 as built"): a night ends the next morning, the narrator is told the hour, and a deadline shows its date (`nights`). Edits the rest line in `world/power_tiers.md`.
 - S2 the page: a sent move survives a reload, a new turn opens at its first line, a free point can wait (`sent`, `scroll`, `point`). **Built** 2026-12-25 (D-223 "S2 as built").
-- S3 the road to Tier 2: where it starts, the last bar, what Tier 2 changes; how a skill gains rank; Insight hidden where it does nothing (`road`, `rank-help`, `insight`). After S2, same page file.
-- S4 rolls that keep their word: "(no roll)" holds, a plan's credit is shown, the warning card for grave stakes (`no-roll`, `plans`).
-- S5 the narrator's tools: limits named before a refusal, and an ignored thread rests (`narrator`, `nag`). After S4; one narrator check (`eval` skill) covers both.
-- S6 wrong or unclear cards (`cards`). After MF9.S1 (your HP counts) and before MF9.S3 (monster HP): all three edit the fight cards.
-- S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear).
-- S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3.
-- S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance).
+- S3 the road to Tier 2: where it starts, the last bar, what Tier 2 changes; how a skill gains rank; Insight hidden where it does nothing (`road`, `rank-help`, `insight`). After S2, same page file. **Built** 2026-12-25 (D-223 "S3 as built").
+- S4 rolls that keep their word: "(no roll)" holds, a plan's credit is shown, the warning card for grave stakes (`no-roll`, `plans`). Built 2026-12-25 (D-224).
+- S5 the narrator's tools: limits named before a refusal, and an ignored thread rests (`narrator`, `nag`). After S4; one narrator check (`eval` skill) covered S1, S4 and S5. **Built** 2026-12-25 (D-225).
+- S6 wrong or unclear cards (`cards`). After MF9.S1 (your HP counts) and before MF9.S3 (monster HP): all three edit the fight cards. **Built** 2026-12-25 (D-223 "S6 as built").
+- S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
+- S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
+- S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
 - S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
@@ -208,7 +208,8 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 
 Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
 
-- S1 your HP counts. S2a the gear list (a form), S2b better gear turns up. S3a the fight page with HP (a mock-up), S3 monster HP. S4 hand-written text. S5 the rebalance.
+- S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
+- S2a the gear list (a form), S2b better gear turns up. S3a the fight page with HP (a mock-up), S3 monster HP. S4 hand-written text. S5 the rebalance.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
 

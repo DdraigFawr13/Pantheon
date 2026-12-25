@@ -191,7 +191,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int) -> str:
         f"# Rare skills that act on foes, {date}",
         "",
         f"Written by `scripts/balance_rare_foes.py` (MF4.S2, D-208), rules {bench._version()}: {runs} seeds "
-        "a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. Each skill is used "
+        "a fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. Each skill is used "
         f"once in every fight. One adds too much past {LINE:+.1%} wins over the four fights; the fight of an "
         "elite with two minions is shown beside them and not counted.",
         "",

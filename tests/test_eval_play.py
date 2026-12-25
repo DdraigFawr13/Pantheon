@@ -59,7 +59,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_eighteen_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_twenty_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {
@@ -69,6 +69,8 @@ def test_the_suite_is_the_eighteen_scenes_of_five_turns() -> None:
         "early",
         "rare",
         "casting",
+        "stakes",
+        "passing",
     }
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"

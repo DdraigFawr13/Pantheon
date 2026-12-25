@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import trait_of
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
-from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.glossary import blow_hp
 from pantheon.ui.cli.item_cards import when
 from pantheon.world.schemas import BaseClass, Evolution, GameData, Trait
 
@@ -220,10 +220,9 @@ def _pay_in_hp(state: GameState, data: GameData, row: Trait) -> list[str]:
 def _curse(state: GameState, data: GameData, row: Trait) -> list[str]:
     if row.once_per_fight != "curse":
         return []
+    less = blow_hp(state, data, row.curse_damage_percent)
     weaker = (
-        f" Each of its attacks does about {hp(state, row.curse_damage_percent)} HP less damage to you."
-        if row.curse_damage_percent
-        else ""
+        f" Each of its attacks does about {less} HP less damage to you." if row.curse_damage_percent else ""
     )
     return [
         f"Once in each fight, when you [[attack|attack]] a foe, you can say that you use {row.name} on it.",

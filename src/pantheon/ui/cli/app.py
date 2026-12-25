@@ -33,6 +33,7 @@ from pantheon.engine import (
     legend_back,
     legend_rolls,
     lessons,
+    offers,
     own,
     past,
     rare,
@@ -61,7 +62,7 @@ from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.leftoff import dated
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
-from pantheon.engine.magic import DECLINE, choose_discovery
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight
 from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
@@ -90,17 +91,27 @@ from pantheon.engine.state import (
     xp_to_next,
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
+from pantheon.engine.tools import (
+    attempt_trial,
+    check_trial,
+    equip_item,
+    resolve_offer,
+    unequip_item,
+    use_item,
+)
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.llm.client import LLMClient
 from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
-from pantheon.narrator.notices import check_notice, reroll_notice
+from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
+from pantheon.ui.cli import tier_cards
+from pantheon.ui.cli.cards import plain
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
+from pantheon.world.lookup import names_of
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
 type Ask = Callable[[str], str]
@@ -426,7 +437,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     lines = ["Skills:"]
     for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
-        level = f" · Insight {state.insight[skill_id]}" if state.insight.get(skill_id) else ""
+        insight = shown_insight(state, world.data, skill_id)
+        level = f" · Insight {insight}" if insight else ""
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
@@ -835,6 +847,27 @@ def hook_lines(state: GameState) -> list[str]:
     ]
 
 
+def _tougher(p: dict[str, Any]) -> list[str]:
+    """What a level, a Renown step or a new tier does to the character's HP and to what a foe's strike takes
+    (D-222). None for an event from before the game kept it."""
+    if "strike" not in p:
+        return []
+    strike, grown = p["strike"], p.get("max_hp")
+    more = f"Max HP {grown[0]} to {grown[1]}. " if grown else ""
+    worn = " through your armour" if strike.get("armour") else ""
+    return [f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."]
+
+
+def _found_on(source: str) -> str:
+    """Where loot came from, in the player's words. A turn saved before MF8.S6 holds a rift's id, or calls
+    everyone who fell "remains", also one who lives."""
+    if source.startswith("rift_floor:"):
+        return f"floor {source.rsplit(':', 1)[1]} of the rift"
+    if source.startswith("bounty:"):
+        return f'the bounty "{source.removeprefix("bounty:")}"'
+    return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -848,7 +881,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
         names["god"] = {g.id: g.name for g in data.gods}
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
-    skills = {s.id: s.name for s in data.skills} if data is not None else {}
+    skills = dict(names_of(data.skills)) if data is not None else {}
     skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
 
     def skill(skill_id: str) -> str:
@@ -864,20 +897,23 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "check_rerolled":
                 lines.append(reroll_notice(p).strip("*"))
             case "check_resolved":
-                lines.append(check_notice(p).strip("*"))
+                lines.append(check_notice(p, trial_result(events)).strip("*"))
             case "xp_gained" if p["kind"] == "vow":
                 pass  # The vow's own line says it.
             case "xp_gained":
                 lines.append(f"+{p['amount']} XP ({p['reason']})")
             case "renown_gained":
                 lines.append(f"[bold]Renown {p['renown']}![/bold] +{p['free_points']} free point")
+                lines += _tougher(p)
             case "crossed":
                 lines.append(f"[bold]Crossed into Tier {p['tier']}[/bold]")
+                lines += _tougher(p)
             case "awakened" if "from_renown" in p:
                 lines.append(f"[bold]The Ledger opens: Level {p['level']}[/bold]")
             case "level_up":
                 gains = ", ".join(f"{s} +{g}" for s, g in p["gains"].items())
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
+                lines += _tougher(p)
             case "effect_applied":
                 sign = "-" if p["kind"] == "damage" else "+"
                 for_skill = p.get("source") in ("blood_price", "surge", "overdrive")  # The reason is its id.
@@ -1039,7 +1075,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
-            case "insight_gained":
+            case "insight_gained" if not p.get("quiet"):
                 lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
             case "skill_invented":
                 made = p["skill"]
@@ -1181,8 +1217,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
-                state = "[bold]has filled[/bold]" if p["filled"] else "moves"
-                lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}")
+                was = p.get("was")  # Not on a turn from before MF8.S6.
+                eased = was is not None and p["value"] < was
+                state = "[bold]has filled[/bold]" if p["filled"] else "eases" if eased else "moves"
+                before = f", was {was}" if was is not None else ""
+                lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}{before}")
             case "petition_resolved" if "trial_after" in p:
                 when = format_date(date_of(p["trial_after"]))
                 god = names["god"].get(str(p.get("god", "")), "The god")
@@ -1207,13 +1246,17 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "creature_learned" if p["how"] == "study":
                 lines.append(f"[bold]Studied:[/bold] {p['name']}")
             case "loot_granted":
-                lines.append(f"[bold]Loot[/bold] from {p['source']}:")
+                found = _found_on(p["source"])
+                found = f"the {found[4:]}" if found.startswith("The ") else found
+                lines.append(f"[bold]Loot[/bold] from {found}:")
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
-                lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({p['reason']})")
+                lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
-                lines.append(f"{sign}{p['quantity']} {p['item'].replace('_', ' ')} ({p['reason']})")
+                lines.append(
+                    f"{sign}{p['quantity']} {p['item'].replace('_', ' ')} ({_found_on(p['reason'])})"
+                )
             case "item_equipped":
                 lines.append(f"Equipped: {p['item'].replace('_', ' ')} ({p['slot']})")
             case "item_unequipped":
@@ -1736,7 +1779,7 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     show_fight(state, world, console)
     if state.trial_ready and state.trial_recovery:
         console.print(recovery_line(state))
-    elif state.trial_ready:
+    elif state.trial_ready and state.fight is None:  # Never in a fight, where it is refused (D-223).
         console.print(
             f"[bold]A {trial_name(state)} is ready.[/bold] "
             "Type [bold]trial[/bold] when you choose to face it."
@@ -2050,6 +2093,7 @@ class Game:
         self.state = db.load_state(tid)
         self.locks: dict[str, dict[str, Any]] = {}  # This turn's stat locks (D-050), in memory only.
         self.locks_turn = 0
+        self.after_scene: list[EventRecord] = []  # What a Trial did, told once its scene is read (D-223).
 
     def _command_sim(self) -> Simulation:
         rng = RngStreams.from_state(self.db.rng_state(self.tid), self.db.seed(self.tid))
@@ -2110,6 +2154,8 @@ class Game:
         self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
         for line in reason_lines(self.state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
+        if stakes := offers.stakes(check):
+            self.console.print(f"  At stake: {escape(stakes)}.")
 
     def confirm_break(self, action: Action) -> bool:
         """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
@@ -2132,9 +2178,7 @@ class Game:
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
             self.show_preview(outcome.preview)
-            stakes = outcome.preview.get("stakes")
-            at_stake = f"At stake: {stakes}. " if stakes else ""
-            self.console.print(f"  {escape(at_stake)}Nothing has been rolled yet.")
+            self.console.print("  Nothing has been rolled yet.")
             if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
                 self.console.print("You back off. Nothing was rolled or saved.")
                 return
@@ -2154,8 +2198,11 @@ class Game:
         )
         self.state = outcome.state
         _show(outcome, self.console, self.world.data)
+        after, self.after_scene = self.after_scene, []
+        for line in ledger_lines(after, self.world.data):
+            self.console.print(f"  {line}")
         self.player_choices()
-        if any(type_ in ("level_up", "renown_gained") for type_, _ in outcome.events):
+        if any(type_ in ("level_up", "renown_gained") for type_, _ in [*after, *outcome.events]):
             self.console.print(sheet(self.state, self.world))
 
     def _gear(self, verb: str, what: str) -> None:
@@ -2326,19 +2373,25 @@ class Game:
         return told
 
     def _attempt_trial(self) -> str | None:
+        """The odds first, then the roll, the scene and only then what came of it (D-223)."""
         sim = self._command_sim()
         name = trial_name(sim.state)
+        assert self.world.data is not None
         try:
-            result = attempt_trial(sim)
+            check_trial(sim.state, self.world.data)
         except Rejected as exc:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
-        self._commit_commands(sim)  # Saved before any prompt, so closing the game cannot undo the roll.
-        for line in ledger_lines(sim.events, self.world.data):
-            self.console.print(f"  {line}")
-        self.player_choices()
-        if result["result"] == "ascend":
-            self.console.print(sheet(self.state, self.world))
+        shown = tier_cards.before_trial(sim.state, self.world.data)
+        for line in [shown["text"], *shown["why"], *map(plain, shown["about"]["does"])]:
+            self.console.print(f"  {escape(line)}")
+        if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
+            self.console.print("You back off. Nothing was rolled or saved.")
+            return None
+        result = attempt_trial(sim)
+        events = list(sim.events)
+        self._commit_commands(sim)  # Saved before the scene, so closing the game cannot undo the roll.
+        self.after_scene = events
         return f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
 
     def _command(self, line: str) -> str | None:

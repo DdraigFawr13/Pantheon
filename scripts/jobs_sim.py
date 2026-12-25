@@ -74,7 +74,7 @@ def rift(
     odds, roll = terms.finds[rules.rank_of(1, hard).id], rng.randint(1, 100)
     if roll <= odds.very_rare + odds.rare:
         totals.finds["very rare" if roll <= odds.very_rare else "rare"] += 1
-    return xp
+    return xp + data.rewards.xp[data.rewards.core_xp["small"]]
 
 
 def play(data: GameData, args: argparse.Namespace, pattern: argparse.Namespace, rng: random.Random) -> Totals:

@@ -49,6 +49,7 @@ files = ["src/pantheon"]
 testpaths = ["tests"]
 addopts = "-q --dist=worksteal"  # An idle process takes tests from a busy one; does nothing without -n.
 filterwarnings = ["error"]
+tmp_path_retention_policy = "failed"  # Only a failed test keeps its files: clearing a run's 8,600 took 1 s.
 
 [tool.coverage.run]
 source = ["src/pantheon"]

@@ -72,4 +72,4 @@ def test_s4b_poison_and_dirge_cut_the_blow_by_ten(force: Any) -> None:  # Owner:
     assert "poisoned" in [a["condition"] for a in of(done["events"], "condition_applied")]
     force(Outcome.FAILURE)
     percent = 15 * 150 // 100 - 10  # A strike, elite: 15 % x 150 %, less the cut of 10.
-    assert damage(move(armed(sim), move="guard")["events"]) == -(-sim.state.max_hp * percent // 100)
+    assert damage(move(armed(sim), move="guard")["events"]) == DATA.combat.blow_cost(1, percent)

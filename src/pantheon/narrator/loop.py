@@ -22,10 +22,13 @@ from pantheon.engine import (
     home,
     legend_back,
     legend_people,
+    offers,
+    own,
     past,
     rare_finds,
     rare_story,
     talents,
+    threads,
     titles,
     vows,
     wayback,
@@ -34,13 +37,20 @@ from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
-from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, stamp_odds
+from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, never_rolls, settle, stamp_odds
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
+from pantheon.engine.tools import (
+    ToolResult,
+    apply_tool,
+    check_preview,
+    check_said,
+    check_tool,
+    tool_definitions,
+)
 from pantheon.engine.traits import skill_data
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
 from pantheon.memory import budget
@@ -64,7 +74,10 @@ REFEREE_PROMPT = (
     "check it needs), call request_check with job set to its id. If "
     "the player asks a known person for something they could refuse (a favour, a secret, a better deal) and "
     "it matters, call request_check with asks naming them. If the action names a stat in brackets, use that "
-    "stat. Asking a question, talking, looking around and walking somewhere safe are never checks: "
+    "stat. Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
+    "plan makes it easier, say so in plan and without_plan, and the player reads the credit. Set grave only "
+    "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
+    "Asking a question, talking, looking around and walking somewhere safe are never checks: "
     "for those, reply with the single word NONE.]"
 )
 FIGHT_REFEREE_PROMPT = (
@@ -74,6 +87,15 @@ FIGHT_REFEREE_PROMPT = (
     "with no skill); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
+)
+ON_TOP_PROMPT = (
+    "[On top of the move: if the player also uses {skills}, call cast for it first, with purpose use and "
+    "target self or the companion, then call fight_move for the move itself. It takes no turn.]"
+)
+FREE_REFEREE_PROMPT = (
+    "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
+    "happens as offered, and people still answer as they would. Only if the move uses a skill whose own text "
+    "works with no roll, call that skill now; otherwise reply with the single word NONE.]"
 )
 DOWNED_NOTE = (
     "[The character is Downed and cannot act; what the player typed is only what they try. The engine has "
@@ -94,6 +116,13 @@ OUTCOME_MEANINGS = {
     "success_at_cost": "success, but at a real and visible cost",
     "failure": "a failure: the attempt does not work and things get worse",
 }
+NARRATE_TRIAL = (  # The player has read none of it yet: the scene comes before the result (D-223).
+    "[The engine has decided the Trial: {result}. What it did: {told}. Ascend is passed; setback is a "
+    "narrow miss and breaking a failure, and after either the character stays in their Tier. Tell the Trial "
+    "itself first, as a scene the player has not read: where it is, who watches, what it asks. Put "
+    f"{CHECK_MARKER} on its own line where it is decided, and let nothing before that line give the result "
+    "away. After it, narrate exactly that result and what it does to the character. Write the prose now.]"
+)
 SCRIBE_PROMPT = (
     "[Scribe step, no more story. Record only what this scene really did; most turns need just one or two "
     "calls. grant_xp if a check was passed or survived, if offered, but never for a fight that ended this "
@@ -104,8 +133,10 @@ SCRIBE_PROMPT = (
     "known for what the character already knows (the player reads it, never the description), "
     "who and wants when someone now waits on the player, and promise when the character gave a known "
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
-    "kept for a promise or a companion's own story). offer_companion when a known person would now "
-    "travel with the character: someone Trusted, or Friendly after a passed check with asks; cares and "
+    "kept for a promise or a companion's own story, and faded when it ended without the character or only "
+    "leads into a new hook; the engine pays XP for ending a long one, so grant none for that). "
+    "offer_companion when a known person would now travel with the character: someone Trusted, or Friendly "
+    "after a passed check with asks; cares and "
     "cannot_stand come from who they are. offer_beast only when the due material says a beast may bond "
     "and an animal that fits the place has stayed by the character in the scene. offer_housemate only when "
     "the player asked "
@@ -143,11 +174,12 @@ SCRIBE_PROMPT = (
     "rests inside. adjust_inventory and adjust_currency when items or coin change hands in the story, at "
     "the economy list's prices; invent no item outside the item list. Always finish with suggest_actions: "
     "3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in its cost "
-    "field, no digits. Each label is one brief plain line. Give an uncertain action a check (stat, "
-    "difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only this "
-    "character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
+    "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
+    "a check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
+    "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
-    "is often settle.]"
+    "is often settle. The game refuses a longer label, a vow in one, a digit in a label or a cost, and "
+    "leads_to during a fight.]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
@@ -209,7 +241,8 @@ SCRIBE_TOOLS = (
     "suggest_actions",
 )
 SUGGEST_PROMPT = (
-    "[Now call suggest_actions with 3 to 4 next actions for the player, each one brief plain line. Include a "
+    "[Now call suggest_actions with 3 to 4 next actions for the player, each one brief plain line "
+    "of at most twelve words. Include a "
     "non-violent action and one with a visible cost or risk in its cost field. Give an uncertain action a "
     "check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
     "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
@@ -280,6 +313,7 @@ class _Turn:
         self.log: list[str] = []
         self.outcomes: list[str] = []
         self.details: list[str] = []  # What each exchange did, from the engine (D-039).
+        self.on_top: list[str] = []  # What was used in a fight on top of the turn's move (D-228).
         self.recent: list[str] = []
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
@@ -319,7 +353,9 @@ class _Turn:
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
-                    elif call.name in ("use_rare_skill", "fight_move") and "summary" in result.data:
+                    elif call.name == "cast" and self.sim.state.fight is not None:
+                        self.on_top.append(result.data["summary"])  # The turn's own move is still to come.
+                    elif call.name in ("use_rare_skill", "fight_move", "cast") and "summary" in result.data:
                         self.details.append(result.data["summary"])  # Nothing rolled, but it is settled.
                 elif call.name not in offered:  # Not this step's tool: refused, not counted (D-053).
                     self.log.append(f"rejected {call.name}: {result.reason}")
@@ -429,7 +465,7 @@ class _Turn:
     def referee(self, messages: list[dict[str, Any]]) -> None:
         """Roll before any prose exists, so the story has to follow the dice (ENG-02, ENG-04)."""
         in_fight = self.sim.state.fight is not None
-        prompt = FIGHT_REFEREE_PROMPT if in_fight else REFEREE_PROMPT
+        prompt = referee_prompt(self.sim.state, self.sim.said)
         trial = [
             *messages[:-1],
             {"role": "user", "content": f"{messages[-1]['content']}\n\n{prompt}"},
@@ -437,18 +473,18 @@ class _Turn:
         for _ in range(self.max_retries + 1):
             reply = self.call(trial, self.tools, fast=True)
             if not reply.tool_calls:
-                return
+                break
             if self.locks is not None and not in_fight:
                 gated = self.gate(reply)
                 if gated is None:
                     return  # A Hard check waits for the player before anything rolls (NAR-08).
                 reply = gated
-            offered = set(turn_tools(self.sim.state, ""))
+            offered = set(turn_tools(self.sim.state, self.sim.said))
             results = self.run_tools(reply, offered)
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
-                note = " ".join(w for w in [note, *self.details] if w)
+                note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
                 told = NARRATE_OUTCOME if self.outcomes else NARRATE_DONE
                 messages += [
                     {"role": "assistant", "content": reply.blocks()},
@@ -461,16 +497,25 @@ class _Turn:
                     },
                 ]
                 return
+        if self.on_top:  # Used, and no move followed it (D-228).
+            told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
+            messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
 
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
         assert self.locks is not None
+        used = tuple(
+            c for c in reply.tool_calls if c.name == "cast" and never_rolls(self.sim.rules.data, c.args)
+        )
+        if used:  # It never rolls, so it is the whole move; a check beside it waits for a later turn (D-227).
+            return replace(reply, tool_calls=used)
         trial = dict(self.locks)  # Kept only if nothing stops, so an unrolled check fixes no stat.
         calls = []
         for call in reply.tool_calls:
             if call.name in ("request_check", "cast"):
                 try:  # A refused check fixes nothing; `run_tools` rejects and counts it.
                     check_preview(self.sim.state, self.sim.rules.data, call.args)
+                    check_said(self.sim.state, self.sim.rules.data, self.sim.said, call.args)
                 except (Rejected, ValueError, KeyError, TypeError):
                     calls.append(call)
                     continue
@@ -543,6 +588,16 @@ class _Turn:
             self.run_tools(reply, {"suggest_actions"})
 
 
+def referee_prompt(state: GameState, player_input: str) -> str:
+    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other."""
+    if state.fight is not None:
+        extra = own.on_top(state)
+        return " ".join(
+            [FIGHT_REFEREE_PROMPT, *([ON_TOP_PROMPT.format(skills=" or ".join(extra))] if extra else [])]
+        )
+    return FREE_REFEREE_PROMPT if offers.picked(state, player_input) else REFEREE_PROMPT
+
+
 def turn_tools(
     state: GameState,
     player_input: str,
@@ -555,7 +610,7 @@ def turn_tools(
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
     Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
-    fight (D-039);
+    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -566,8 +621,11 @@ def turn_tools(
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
         if state.fight is not None:
-            return ("fight_move",)
-        return tuple(n for n in REFEREE_TOOLS if n != "use_rare_skill" or state.rare_known)
+            return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
+        tools: tuple[str, ...] = REFEREE_TOOLS
+        if offers.picked(state, player_input):  # Offered with no roll, so only what never rolls (MF8.S4).
+            tools = ("cast", "use_rare_skill")
+        return tuple(n for n in tools if n != "use_rare_skill" or state.rare_known)
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
         names = tuple(n for n in names if n != "use_rare_skill")
@@ -640,6 +698,7 @@ def take_turn(
     sim = Simulation(state, rng, rules, turn)
     sim.said = player_input
     legend_back.begin(sim)
+    wayback.begin(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
     fitted = budget.fit(
@@ -706,11 +765,13 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    wayback.settle(sim)  # A thread left alone on three menus rests (D-225).
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
     rare_story.settle(sim)  # A shadow back from its errand, a kin who turned away (D-208).
     legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
+    threads.settle(sim)  # XP for a thread the character ended, if nothing else paid (MF8.S7).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     past.settle(sim)  # Word of a past character (MF.S11).
     rare_finds.settle(sim)  # A deed or a hunt that earns a rarer ability (MF4.S5, D-208).

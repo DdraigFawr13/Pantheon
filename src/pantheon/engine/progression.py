@@ -7,13 +7,23 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from functools import partial
+from typing import Any
 
 from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
+from pantheon.engine.oaths import boon_growth
 from pantheon.engine.paths import offer_paths
-from pantheon.engine.state import GameState, first_offer_key, renown_cost, xp_to_next
+from pantheon.engine.state import (
+    HP_PER_STEP,
+    HP_PER_VIGOR,
+    GameState,
+    first_offer_key,
+    renown_cost,
+    tier_at,
+    xp_to_next,
+)
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.lookup import once
@@ -63,7 +73,7 @@ def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
 
 def offer_skills(sim: Simulation) -> None:
     """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll. On the
-    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 (MA.S2)."""
+    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 of a tier (MA.S2, D-223)."""
     if affinity.on(sim.state):
         _offer_affinity_skills(sim)
         return
@@ -72,11 +82,28 @@ def offer_skills(sim: Simulation) -> None:
     _offer_class_skills(sim)
 
 
+def skill_levels(state: GameState, data: GameData) -> list[int]:
+    """The levels of this tier that offer a character on the affinity rules a skill (D-223)."""
+    if not affinity.on(state) or not data.affinity_rules.ledger_offers:
+        return []
+    return [(state.tier - 1) * 10 + n for n in sorted(_OFFER_LEVELS - {1})]
+
+
+@once
+def _commons(rows: tuple[Skill, ...]) -> list[Skill]:
+    """All that `affinity.learnable` can say yes to, whoever asks: 490 of 1,206 skills (2026-12-25)."""
+    return [s for s in rows if s.rarity == "common"]
+
+
 def _offer_affinity_skills(sim: Simulation) -> None:
+    """One of 3 Common skills that a town would teach this character, less the everyday magic, which wins no
+    fights, and what another open offer holds."""
     state, data = sim.state, sim.rules.data
-    if not data.affinity_rules.ledger_offers or state.level % 10 not in _OFFER_LEVELS - {1}:
+    if state.level not in skill_levels(state, data):
         return
-    pool = [s.id for s in data.skills if affinity.learnable(state, data, s)]
+    out = {*data.everyday_magic(), *(s for offer in state.skill_offers for s in offer)}
+    rows = _commons(data.skills_on(True))
+    pool = [s.id for s in rows if s.id not in out and affinity.learnable(state, data, s)]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         sim.emit("skill_offered", {"level": state.level, "options": list(options)})
@@ -518,6 +545,24 @@ def settle_levels(sim: Simulation) -> bool:
     return leveled
 
 
+def plain_strike(state: GameState, data: GameData, tier: int) -> dict[str, Any]:
+    """What a standard foe's plain strike takes from the character once they are of this tier, through the
+    armour they wear, for the line a level-up shows (D-222)."""
+    table = data.combat
+    points = next(i.damage_percent for i in table.intents if i.damage_percent and not i.guards)
+    armour = data.item_of(state.equipped.get("armour", ""))
+    block = armour.block_percent + boon_growth(state, data, armour.id) if armour is not None else 0
+    found = {"tier": tier, "hp": table.blow_cost(tier, max(0, points - block))}
+    return {**found, "armour": True} if block else found
+
+
+def _tougher(sim: Simulation, tier: int, vigor: int = 0) -> dict[str, Any]:
+    """What one more step does to the character's HP, for the player to see (D-222)."""
+    was = sim.state.max_hp
+    grown = was + HP_PER_VIGOR * vigor + HP_PER_STEP
+    return {"max_hp": [was, grown], "strike": plain_strike(sim.state, sim.rules.data, tier)}
+
+
 def renown_up(sim: Simulation) -> None:
     """An Unwritten step: pools grow as for a level (through `steps`) and a free point, but no class gains
     and no class skills (D-119)."""
@@ -528,6 +573,7 @@ def renown_up(sim: Simulation) -> None:
             "renown": state.renown + 1,
             "xp_spent": renown_cost(state.renown),
             "free_points": sim.rules.data.rewards.level_gains.free_points,
+            **_tougher(sim, state.tier),
         },
     )
 
@@ -538,7 +584,8 @@ def cross(sim: Simulation) -> None:
     state = sim.state
     old_tier = state.tier
     first = state.renown_tier == 0
-    sim.emit("crossed", {"tier": old_tier + 1})
+    strike = plain_strike(state, sim.rules.data, old_tier + 1)
+    sim.emit("crossed", {"tier": old_tier + 1, "strike": strike})
     talents.gain_facets(sim, old_tier)
     if not first and state.xp >= renown_cost(state.renown):
         renown_up(sim)
@@ -562,6 +609,7 @@ def level_up(sim: Simulation) -> None:
             "xp_spent": xp_to_next(state.level),
             "gains": gains,
             "free_points": table.level_gains.free_points,
+            **_tougher(sim, tier_at(state.level + 1), gains.get("vigor", 0)),
             **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )

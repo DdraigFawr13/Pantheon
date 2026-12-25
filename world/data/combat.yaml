@@ -10,7 +10,13 @@ intents:
   - {id: strike, label: "a plain strike", weight: 5, damage_percent: 15}
   - {id: heavy, label: "a heavy blow, plain to see", weight: 2, damage_percent: 30}
   - {id: guard, label: "a guarded stance", weight: 2, damage_percent: 0, guards: true, then: heavy}
-tier_gap_damage_percent: 5
+# A blow's points are percents of `blow_hp` (D-222): the HP a character of a tier is taken to have, whatever they
+# have really. So a blow costs the same HP at every level of a tier. Tier 0 is a character before their first level or
+# Renown step; past the last tier here each one adds `blow_hp_more`. A foe's blow starts from its own tier's, and one
+# from a tier above the character's costs at most `blow_cap_percent` of their max HP.
+blow_hp: {0: 50, 1: 60, 2: 160, 3: 260}
+blow_hp_more: 100
+blow_cap_percent: 60
 max_foes: 4
 max_tier_above: 2
 attack_hits: {triumph: 2, success: 1, success_at_cost: 1, failure: 0}

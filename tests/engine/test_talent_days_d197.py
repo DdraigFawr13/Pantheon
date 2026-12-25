@@ -225,6 +225,7 @@ def test_d197_a_held_spell_goes_on_top_of_a_move(force: Any, monkeypatch: pytest
     sim = fight(sim, "strike", "strike")
     view = state_view(sim.state, DATA)["talent"]
     assert view["fight_uses"] == 1 and view["held_spell"] == BOLT
+    assert talents._now(sim.state, DATA) == " Held now: Icicle."  # As canon names `rime_dart`.
     before = sim.state.mana
     assert "name it as the skill" in refused(sim, move="attack", target="f1", talent=True)
     force(Outcome.FAILURE)

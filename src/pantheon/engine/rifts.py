@@ -6,7 +6,7 @@ again before the character goes deeper. Nobody rests inside a rift (`world/power
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pantheon.engine import affinity, jobs, rare, small_rifts, vows
 from pantheon.engine.checks import Outcome
@@ -111,7 +111,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         paid["xp"] = amount
     table = small_rifts.FLOOR_LOOT if small_rifts.find(state, rift.id) else FLOOR_LOOT
     if table in data.rewards.loot:
-        paid["loot"] = roll_loot(sim, table, f"rift_floor:{rift.id}:{floor.n}", rift.affinity)
+        paid["loot"] = roll_loot(sim, table, floor.name, rift.affinity)
     return {**_floor_payload(rift, floor), **paid}
 
 
@@ -139,7 +139,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     if not any(o is not Outcome.FAILURE for o in sim.checks.values()):
         raise Rejected("destroying the core takes a check that did not fail this turn")
     if small is not None:
-        paid_small = small_rifts.close(sim, small, reason)
+        paid_small = {**small_rifts.close(sim, small, reason), **_core_xp(sim, rift, "small")}
         rare.find(sim, "small_core")
         jobs.rift_closed(sim, rift.id)
         vows.rift_closed(sim, rift)
@@ -157,22 +157,62 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     for item in rift.core.items:
         sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{rift.name}'s core"})
     paid = (
-        roll_loot(sim, CORE_LOOT, f"rift_core:{rift.id}", rift.affinity)
+        roll_loot(sim, CORE_LOOT, f"{rift.name}'s core", rift.affinity)
         if CORE_LOOT in data.rewards.loot
         else {}
     )
     rarity = data.rewards.core_shard_rarity
     shard = random_skill_shard(sim, rift.affinity, rarity, f"{rift.name}'s core") if rarity else None
     rare.find(sim, "core")
+    xp = _core_xp(sim, rift, "written")
     vows.rift_closed(sim, rift)
     sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
     return {
         "rift": rift.id,
         "closed": True,
+        **xp,
         "title": rift.core.title,
         **({"loot": paid} if paid else {}),
         **({"shard": shard} if shard else {}),
     }
+
+
+def _core_xp(sim: Simulation, rift: Rift, size: Literal["small", "written"]) -> dict[str, Any]:
+    """XP for closing a rift (D-226), sized like its floors: by the character's level, not the rift's tier."""
+    state, data = sim.state, sim.rules.data
+    kind = data.rewards.core_xp.get(size)
+    if kind is None or (state.level == 0 and not state.unwritten):
+        return {}
+    amount = scaled_xp(data.rewards.xp[kind], state, data)
+    sim.xp_this_turn += amount
+    gain_xp(sim, amount, kind, f"closed {rift.name}")
+    return {"xp": amount}
+
+
+def foe_words(data: GameData, floor: RiftFloor) -> str:
+    """A floor's foes as `start_fight` takes them: each kind with its Tier and threat, and how many come."""
+    kinds = [k for f in floor.foes if (k := data.foe_of(f)) is not None]
+    listed = ", ".join(f"{k.id} ({k.name}, Tier {k.tier} {k.threat})" for k in kinds)
+    return f"{floor.group} at a time, each one of: {listed}" if floor.group is not None else listed
+
+
+def lines(state: GameState, data: GameData) -> list[str]:
+    """The foes of the floors the character may be on this turn, for the narrator: `enter_rift` or `descend`
+    and `start_fight` often go in one reply (D-225)."""
+    found = current(state, data)
+    if found is None:
+        near = [r for r in (*data.rifts, *(s.rift for s in state.small_rifts)) if r.place == state.place]
+        floors = [(r, r.floors[0]) for r in near if r.id not in state.closed_rifts]
+    else:
+        rift, floor = found
+        floors = [(rift, f) for f in (floor, rift.floor(floor.n + 1)) if f is not None]
+    if not floors:
+        return []
+    return [
+        "The only foes a rift's floor has (start_fight with kind; put no other in the story there, and never "
+        "settle a rift's last guardian):",
+        *(f"- {r.name}, floor {f.n}: {foe_words(data, f)}." for r, f in floors if f.foes),
+    ]
 
 
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:
@@ -183,10 +223,12 @@ def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> Non
         return
     rift, floor = found
     if floor.group is not None and len(kinds) != floor.group:
-        raise Rejected(f"on {rift.name} floor {floor.n} the foes come {floor.group} at a time")
+        raise Rejected(f"on {rift.name} floor {floor.n} the foes come {foe_words(data, floor)}")
     for kind in kinds:
         if kind not in floor.foes:
-            raise Rejected(f"on {rift.name} floor {floor.n} the foes are kinds from: {', '.join(floor.foes)}")
+            raise Rejected(
+                f"on {rift.name} floor {floor.n} the foes are kinds from: {foe_words(data, floor)}"
+            )
 
 
 def no_rest(state: GameState, what: str) -> None:

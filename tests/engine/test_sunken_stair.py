@@ -4,12 +4,11 @@ from dataclasses import replace
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import victory_loot
-from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import RequestCheck, _check_request
 from pantheon.world.loader import load_data
 from tests.conftest import WORLD_DIR
-from tests.engine.test_rest_skills_regions import DATA, call, make, refused, turn
+from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 
 STAIR = DATA.rift_of("sunken_stair")
 
@@ -51,8 +50,8 @@ def test_d117_a_fallen_foe_kind_leaves_one_of_its_drops() -> None:
         data=DATA.model_copy(update={"rewards": DATA.rewards.model_copy(update={"foe_drop_percent": 100})}),
     )
     victory_loot(sim)
-    dropped = [p for t, p in sim.events if t == "item_changed" and p["reason"] == "Rats's remains"]
-    assert {"item": "rat_pelt", "quantity": 1, "reason": "Rats's remains"} in dropped
+    dropped = [p for t, p in sim.events if t == "item_changed" and p["reason"] == "Rats"]
+    assert {"item": "rat_pelt", "quantity": 1, "reason": "Rats"} in dropped
 
 
 def _on_core_floor(won: bool = True) -> Simulation:
@@ -86,8 +85,8 @@ def test_d117_closing_the_core_closes_the_stair_for_good() -> None:
     assert state.flags["rifts_closed"] == 1 and "stairbreaker" in state.titles
     assert state.standing["tallyhouse"] == tallyhouse - 2 and state.standing["hale"] == hale + 5
     assert state.inventory.get("core_glass") == 1
-    assert ("loot_granted", {"source": "rift_core:sunken_stair"}) in sim.events
-    assert replay(sim.events).closed_rifts == ["sunken_stair"]
+    assert ("loot_granted", {"source": "The Sunken Stair's core"}) in sim.events
+    assert_replays(sim)  # The whole run, since closing it can bring a level (D-226).
     sim = turn(sim)
     assert "closed for good" in refused(sim, "enter_rift", rift="sunken_stair", reason="again")
 

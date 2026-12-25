@@ -10,6 +10,7 @@ from typing import Any
 
 from pantheon.engine.state import Foe
 from pantheon.engine.timeline import Simulation
+from pantheon.world.lookup import row_of
 
 Move = dict[str, Any]
 
@@ -61,7 +62,9 @@ def hit(sim: Simulation, stat: str, skill: str) -> Move:
 
 def step(sim: Simulation, stat: str, skill: str) -> Move:
     """A Move, a Ward or a Guard skill, as the move its form makes."""
-    form = next(s.form for s in sim.rules.data.skills if s.id == skill)
+    row = row_of(sim.rules.data.skills, skill)
+    assert row is not None
+    form = row.form
     return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}
 
 

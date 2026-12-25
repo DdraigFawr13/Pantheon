@@ -333,7 +333,7 @@ OWN: dict[str, Says] = {
         f"Every foe loses 1 hit for each {_path('embers', 'ember')} in it. The embers are then gone."
     ],
     "edge": _forge(lambda use, n: f"your attacks get {chances(n)}"),
-    "plate": _forge(lambda use, n: f"each attack does about {use.hp(n)} HP less damage to you"),
+    "plate": _forge(lambda use, n: f"each attack does about {use.blow_hp(n)} HP less damage to you"),
     "pull": lambda use, a: [
         f"If the foe is already {_path('magnet', 'magnetised')}, it loses "
         f"{count(_n(a, 'hits'), 'more hit')}.",
@@ -574,7 +574,7 @@ OWN: dict[str, Says] = {
     "temper": lambda use, a: [
         f"{_if(use, 'metal', ' and have metal')}this uses all of it. You lose {use.hp(a.params['pay'])} "
         f"HP. For each metal, your attacks get {chances(_n(a, 'each'))}, and each attack does about "
-        f"{use.hp(a.params['each'])} HP less damage to you, for the rest of the fight."
+        f"{use.blow_hp(a.params['each'])} HP less damage to you, for the rest of the fight."
     ],
     "truth": lambda use, a: [
         f"{_if(use, 'weak_spot', ' and the foe is tied')}you see the weak spot of every tied foe."

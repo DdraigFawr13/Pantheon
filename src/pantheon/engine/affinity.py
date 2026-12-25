@@ -12,7 +12,7 @@ from typing import Literal, cast
 from pantheon.engine import mixes, own_paths, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.world.schemas import AffinityRules, GameData, Rarity, Skill, Stat
+from pantheon.world.schemas import AffinityRules, Effect, GameData, Rarity, Skill, Stat
 
 AFFINITY = "affinity"
 Rite = Literal["usual", "wild", "twin"]  # A new character's rite: a wild one wakes three, all rolled (D-194);
@@ -402,10 +402,12 @@ def mapped_rank(state: GameState, data: GameData, skill: Skill) -> int | None:
 
 
 def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
-    """A Common skill of an awake affinity the character can learn now, for `ledger_offers`."""
+    """A Common skill that an awake affinity opens, its own or a weapon skill mapped to it, and that the
+    character can learn now: what towns teach (D-214) and what `ledger_offers` draws from (D-223)."""
     return (
         skill.rarity == "common"
-        and skill.affinity in state.affinities
+        and skill.tier <= max(1, state.tier)
+        and any(a in state.affinities for a in gating(data, skill))
         and skill.id not in state.skills
         and learn_refusal(state, data, skill, skill.rarity) is None
     )
@@ -415,6 +417,12 @@ def learnable(state: GameState, data: GameData, skill: Skill) -> bool:
 
 
 HIT_FORMS = ("bolt", "strike")
+
+
+def signature(effect: Effect) -> bool:
+    """A change a weave or an invented skill may carry, not a row that serves one skill (`own_`) or the long
+    version of one (`long_`, D-210)."""
+    return not effect.id.startswith(("own_", "long_"))
 
 
 def own_signatures(data: GameData, skill: Skill) -> tuple[str, ...]:
@@ -429,7 +437,7 @@ def own_signatures(data: GameData, skill: Skill) -> tuple[str, ...]:
             e.id
             for e in data.effects
             if e.affinity == skill.affinity
-            and not e.id.startswith("own_")
+            and signature(e)
             and e.kind == "condition"
             and e.params.get("condition") in plain
             and not e.params.get("when")
@@ -452,7 +460,7 @@ def weave_refusal(state: GameState, data: GameData, skill: Skill, ids: list[str]
     rows = []
     for effect_id in ids:
         row = data.effect_of(effect_id)
-        if row is None or effect_id.startswith("own_"):
+        if row is None or not signature(row):
             return f"{effect_id} is not a change {label} can weave"
         if row.affinity != skill.affinity:
             return (

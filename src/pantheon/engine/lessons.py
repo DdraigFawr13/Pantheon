@@ -11,7 +11,7 @@ from typing import Any
 
 from pantheon.engine import affinity, jobs
 from pantheon.engine.loot import format_cp
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, first_offer_key
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill
 
@@ -36,6 +36,8 @@ def first_pick(state: GameState, data: GameData) -> str | None:
     of = {skills[s].affinity for s in state.skill_offers[0] if s in skills}
     name = next(iter(of)) if len(of) == 1 else None
     held = {skills[s].affinity for s in state.skills if s in skills}
+    if name is None or first_offer_key(name) not in state.style_offered:
+        return None  # It woke since the last full rest, so this is a level's skill and its own is to come.
     return name if name in state.affinities and name not in held else None
 
 
@@ -52,13 +54,8 @@ def taught(state: GameState, data: GameData) -> dict[str, list[Skill]]:
     found: dict[str, list[Skill]] = {a: [] for a in awake}
     waiting = {s for offer in state.skill_offers for s in offer}
     for skill in data.skills_on(True):
-        if skill.rarity != "common" or skill.tier > max(1, state.tier):
-            continue
-        if skill.id in state.skills or skill.id in waiting:
-            continue
-        by = next((a for a in awake if a in affinity.gating(data, skill)), None)
-        if by is not None and affinity.learn_refusal(state, data, skill, "common") is None:
-            found[by].append(skill)
+        if skill.id not in waiting and affinity.learnable(state, data, skill):
+            found[next(a for a in awake if a in affinity.gating(data, skill))].append(skill)
     return {a: sorted(row, key=lambda s: (price(data, s), s.name)) for a, row in found.items() if row}
 
 

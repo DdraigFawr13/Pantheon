@@ -43,6 +43,7 @@ from pantheon.engine import (
     lessons,
     limits,
     mixes,
+    offers,
     own,
     past,
     rare,
@@ -51,6 +52,7 @@ from pantheon.engine import (
     rare_foes,
     rare_story,
     talents,
+    threads,
     titles,
     vows,
     wayback,
@@ -82,7 +84,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -99,6 +101,7 @@ from pantheon.engine.preview import (
     chance,
     lock,
     needs_preview,
+    never_rolls,
     preview_text,
     reason_lines,
     reasons,
@@ -106,6 +109,7 @@ from pantheon.engine.preview import (
     stamp_odds,
     strip_markers,
 )
+from pantheon.engine.preview import trial as trial_preview
 from pantheon.engine.progression import (
     absorb_shard,
     carry_paths,
@@ -127,7 +131,9 @@ from pantheon.engine.tools import (
     apply_tool,
     attempt_trial,
     check_preview,
+    check_said,
     check_tool,
+    check_trial,
     equip_item,
     known_weave_rows,
     refusal_words,
@@ -145,6 +151,7 @@ from pantheon.narrator.assemble import (
     assemble,
     due_material,
     latest_rest,
+    offers_line,
     reminder,
     state_view,
     violence_line,
@@ -152,13 +159,13 @@ from pantheon.narrator.assemble import (
 from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
-    FIGHT_REFEREE_PROMPT,
     NARRATE_OUTCOME,
+    NARRATE_TRIAL,
     OUTCOME_MEANINGS,
-    REFEREE_PROMPT,
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
     numbers_in,
+    referee_prompt,
     scribe_prompt,
     turn_tools,
 )
@@ -166,7 +173,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls
+from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls, tier_cards
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
@@ -204,9 +211,10 @@ from pantheon.ui.cli.app import (
     trial_name,
     week_step,
 )
+from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import fight_card
+from pantheon.ui.cli.fight_cards import option_card
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -348,11 +356,17 @@ class Pending:
     put_away: list[str] = field(default_factory=list)  # Check ids whose good roll Saved Luck kept (D-207).
     breaks: str | None = None  # The Oath the picked action breaks; the Breach is recorded on `go` (Oath S5).
     break_go: bool = False  # The player saw the price and went ahead.
+    trial: bool = False  # The turn is an Ascension Trial or a Crossing (D-223).
+    trial_go: bool = False  # The player saw its odds and went ahead, so it rolls.
 
     @property
     def waiting(self) -> bool:
-        """A preview or a breaking choice's price waits for the player's `go`."""
-        return self.preview is not None or (self.breaks is not None and not self.break_go)
+        """A preview, a breaking choice's price or a Trial's odds wait for the player's `go`."""
+        return (
+            self.preview is not None
+            or (self.breaks is not None and not self.break_go)
+            or (self.trial and not self.trial_go)
+        )
 
     def dropped_names(self) -> set[str]:
         return {str(call["name"]) for call in self.dropped}
@@ -573,6 +587,7 @@ class Session:
         )
         sim.said = pending.player_input
         legend_back.begin(sim)
+        wayback.begin(sim)
         could_forget: list[str] = []
 
         def forget(skills: list[str]) -> str | None:
@@ -602,6 +617,15 @@ class Session:
             exchange = downed_exchange(sim)  # The Downed cannot act; the foes press on (D-039).
             allowed |= numbers_in(exchange)
             summaries.append(exchange["summary"])
+        elif pending.trial:
+            if pending.trial_go:
+                try:
+                    allowed |= numbers_in(attempt_trial(sim))
+                except Rejected as exc:
+                    raise SessionError(f"The Trial can't go on ({exc}). Run `session abandon`.") from exc
+                allowed |= numbers_in(state_view(sim.state, self.world.data))
+                allowed |= numbers_in([p for _, p in sim.events])
+                outcomes += [p["result"] for t, p in sim.events if t == "trial_resolved"]
         elif pending.chosen_check is not None:
             chosen = apply_tool(sim, check_tool(pending.chosen_check), pending.chosen_check)
             if chosen.accepted:
@@ -734,6 +758,15 @@ class Session:
         if due and state.created and not state.retired and not state.dead:
             self.make_offers(state)
 
+    def ready_state(self, tid: str, state: GameState) -> GameState:
+        """The state a turn begins from, once every offer owed is made; refused while a choice is open."""
+        state = self.make_offers(self.trim_start(tid, state))
+        if due := self.choices_due(state):
+            raise SessionError(
+                "The player must choose first (`session choose <kind> <id>`): " + "; ".join(due)
+            )
+        return state
+
     def begin(
         self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
     ) -> None:
@@ -746,12 +779,7 @@ class Session:
             raise SessionError("Create the character first with `session create`.")
         self.alive(state)
         data = self.world.data
-        state = self.make_offers(self.trim_start(tid, state))
-        due = self.choices_due(state)
-        if due:
-            raise SessionError(
-                "The player must choose first (`session choose <kind> <id>`): " + "; ".join(due)
-            )
+        state = self.ready_state(tid, state)
         chosen = None
         breaks = None
         preview_only = False
@@ -773,10 +801,19 @@ class Session:
             if (
                 chosen is not None
                 and state.fight is None
-                and option not in self._side(self.shown_path, tid, last).get("shown", [])
+                and (
+                    option not in self._side(self.shown_path, tid, last).get("shown", [])
+                    or offers.asks_first(chosen)
+                )
             ):
-                preview_only = True  # Its odds were never on screen, so the player sees them before it rolls.
+                preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
             breaks = action.breaks
+            if player_input and option in dict(offers.free(state)):
+                raise SessionError(
+                    "This approach was offered with no roll, and --option keeps only its label. If the "
+                    "player's words add nothing, leave them out; if they add something, begin with the words "
+                    "alone."
+                )
             player_input = f"{action.label} ({action.tag})" if action.tag and not chosen else action.label
         if not player_input:
             player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
@@ -821,6 +858,8 @@ class Session:
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
         out(f"[Due: {escape(due_material(state, self.world, pending.turn))}]")
         out(escape(violence_line(state, self.config.violence)))
+        if offered := offers_line(state, pending.player_input):
+            out(escape(offered))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(reminder(fitted.recent))}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -845,7 +884,10 @@ class Session:
         """What to do now. `scribe` adds the scribe step's words before the prose, once a turn, so the
         prose and every call can go in together with `finish`."""
         out = self.console.print
-        if pending.narration is None:
+        if pending.narration is None and pending.trial_go:
+            told = "; ".join(Text.from_markup(n).plain for n in ledger_lines(run.sim.events, self.world.data))
+            out(escape(NARRATE_TRIAL.format(result=run.outcomes[0], told=told)))
+        elif pending.narration is None:
             for type_, payload in run.sim.events:
                 if type_ in ("check_resolved", "check_rerolled"):
                     word = "check" if type_ == "check_resolved" else "reroll"
@@ -895,16 +937,9 @@ class Session:
             return
         names = self.offered(pending, run)
         if pending.narration is None:
-            referee = {"fight_move": FIGHT_REFEREE_PROMPT, "request_check": REFEREE_PROMPT}
             if names:
-                # request_check may be dropped, leaving only cast, craft and gather.
-                out(
-                    escape(
-                        referee.get(names[0], REFEREE_PROMPT).replace(
-                            "reply with the single word NONE", "write the prose"
-                        )
-                    )
-                )
+                referee = referee_prompt(run.sim.state, pending.player_input)
+                out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
             after = self.offered(pending, run, scribe=True)
@@ -958,15 +993,18 @@ class Session:
         if name in ("fight_move", "cast") and isinstance(args, dict) and args.get("weave"):
             self.weave_tool(pending, run, name, args)  # The price waits for the player's go (MA.S4).
             return
+        assert self.world.data is not None
         if (
             name in ("request_check", "cast")
             and not run.fighting
-            and pending.chosen_check is None
-            and not pending.calls
+            and not run.outcomes
+            and not (
+                name == "cast" and never_rolls(self.world.data, args)
+            )  # It runs below, as a call of its own (D-227).
         ):
-            assert self.world.data is not None
             try:  # Validate before locking, so a refused check fixes nothing.
                 check_preview(run.sim.state, self.world.data, args)
+                check_said(run.sim.state, self.world.data, pending.player_input, args)
                 locked = self._locked(pending, args)
                 check_preview(run.sim.state, self.world.data, locked)
             except (Rejected, ValueError, KeyError, TypeError) as exc:
@@ -977,7 +1015,7 @@ class Session:
             if self.needs_preview(locked):
                 pending.preview = locked
             else:
-                pending.chosen_check = locked  # A Routine check rolls at once, odds in its notice (D-051).
+                self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
                 run = self.replay(pending)
             self.save_pending(pending)
             self.next_step(pending, run)
@@ -1010,6 +1048,12 @@ class Session:
         if reason is None:
             seen = apply_tool(run.sim, name, args)  # Unconfirmed: validated and priced, nothing emitted.
             reason = None if seen.accepted else seen.reason
+        if reason is None and name == "cast":
+            assert self.world.data is not None
+            try:
+                check_said(run.sim.state, self.world.data, pending.player_input, args)
+            except Rejected as exc:
+                reason = str(exc)
         if reason is not None:
             self.console.print(f"[yellow]{escape(self.reject(pending, name, reason, args))}[/yellow]")
             return
@@ -1145,11 +1189,13 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
+        wayback.settle(run.sim)  # A thread left alone on three menus rests (D-225).
         beasts.settle(run.sim)
         legend_people.settle(run.sim)
         rare_story.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
+        threads.settle(run.sim)  # After all that pays by itself (D-226).
         home.settle(run.sim)
         past.settle(run.sim)
         rare_finds.settle(run.sim)
@@ -1285,6 +1331,8 @@ class Session:
                 put_away=pending.put_away,
                 breaks=pending.breaks if pending.break_go else None,
                 break_go=pending.break_go,
+                trial=pending.trial,
+                trial_go=pending.trial_go,
             )
             run = self.replay(kept)
         except SessionError:
@@ -1315,22 +1363,29 @@ class Session:
         return preview_text(state, self.world.data, check)
 
     def show_preview(self, pending: Pending) -> None:
-        state = self.db.load_state(pending.timeline)
+        state = self.preview_state(pending)
         if pending.breaks is not None:
             assert self.world.data is not None
             self.console.print(
                 f"[red bold]{escape(breaking_price(self.world.data, pending.breaks))}[/red bold]"
             )
+        if pending.trial:
+            assert self.world.data is not None
+            shown = tier_cards.before_trial(state, self.world.data)
+            self.console.print(f"Preview: {escape(shown['text'])}")
+            for line in [*shown["why"], *map(unmarked, shown["about"]["does"])]:
+                self.console.print(f"  {escape(line)}")
+            return
         if pending.preview is None:
             self.console.print("  Nothing happens until the player goes ahead.")
             return
-        stakes = pending.preview.get("stakes")
+        stakes = offers.stakes(pending.preview)
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         assert self.world.data is not None
         for line in reason_lines(state, self.world.data, pending.preview):
             self.console.print(f"  {escape(line)}")
         if stakes:
-            self.console.print(f"  At stake: {escape(str(stakes))}. Nothing has been rolled yet.")
+            self.console.print(f"  At stake: {escape(stakes)}. Nothing has been rolled yet.")
 
     @property
     def screen_path(self) -> Path:
@@ -1368,8 +1423,11 @@ class Session:
         pending = self.load_pending()
         if pending is None or not pending.waiting:
             return None
-        state = self.db.load_state(pending.timeline)
+        state = self.preview_state(pending)
         assert self.world.data is not None
+        if pending.trial:
+            shown = tier_cards.before_trial(state, self.world.data)
+            return {k: shown[k] for k in ("text", "stakes", "for", "against", "about")}
         price = breaking_price(self.world.data, pending.breaks) if pending.breaks else ""
         if pending.preview is None:
             return {"text": price, "stakes": "", "for": "", "against": ""}
@@ -1377,7 +1435,7 @@ class Session:
         why = reasons(state, self.world.data, pending.preview)
         return {
             "text": f"{price}. {text}" if price else text,
-            "stakes": pending.preview.get("stakes", ""),
+            "stakes": offers.stakes(pending.preview),
             "for": why.for_you,
             "against": why.against,
         }
@@ -1476,7 +1534,9 @@ class Session:
         """Spend Early: the next check gets a bonus, called for before anything rolls (MP3.S13), or Saved
         Luck's roll decides it (D-207). It takes no turn, and may come while a preview waits for its `go`."""
         pending = self.load_pending()
-        if pending is not None and (pending.narration is not None or self.replay(pending).sim.checks):
+        if pending is not None and (
+            pending.narration is not None or (run := self.replay(pending)).sim.checks or run.outcomes
+        ):
             raise SessionError("The dice have rolled; it is called for before the roll.")
         sim = self.command_sim()
         try:
@@ -1512,11 +1572,25 @@ class Session:
         pending = self.need_pending()
         if not pending.waiting:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
-        pending.break_go = pending.breaks is not None
-        pending.chosen_check, pending.preview = pending.preview, None
+        pending.break_go, pending.trial_go = pending.breaks is not None, pending.trial
+        check, pending.preview = pending.preview, None
+        if check is not None:
+            self.roll(pending, check)
         run = self.replay(pending)
         self.save_pending(pending)
         self.next_step(pending, run)
+
+    @staticmethod
+    def roll(pending: Pending, check: dict[str, Any]) -> None:
+        """Set the turn's check to roll: first in the turn, or after what was used with no roll (D-227)."""
+        if pending.calls:
+            pending.calls.append({"name": check_tool(check), "args": check})
+        else:
+            pending.chosen_check = check
+
+    def preview_state(self, pending: Pending) -> GameState:
+        """The state a waiting check will roll from: the save, and what was used with no roll before it."""
+        return self.replay(pending).sim.state if pending.calls else self.db.load_state(pending.timeline)
 
     def stamp_odds(self, narration: str, state: GameState) -> tuple[str, list[int]]:
         """Print each marked approach's odds where the narrator put it, by the same sum as the roll."""
@@ -1730,7 +1804,7 @@ class Session:
         show_fight(state, self.world, self.console)
         if state.trial_ready and state.trial_recovery:
             out(recovery_line(state))
-        elif state.trial_ready:
+        elif state.trial_ready and state.fight is None:  # Never in a fight, where it is refused (D-223).
             out(f"[bold]A {trial_name(state)} is ready.[/bold] The player may face it (`session trial`).")
         if state.fight is not None:  # A fight's moves stay on the menu beside the foes' intents (D-039).
             for number, action in enumerate(state.suggested, 1):
@@ -2021,20 +2095,23 @@ class Session:
             self.console.print(f"  {line}")
 
     def trial(self) -> None:
+        """`session trial`: open the turn in which the character faces it (D-223). The odds show first and
+        nothing rolls until `go`; the result is saved with its scene, so the player reads the scene first."""
         self.no_pending()
-        sim = self.command_sim()
-        name = trial_name(sim.state)
+        tid = self.timeline()
+        state = self.db.load_state(tid)
+        self.alive(state)
+        assert self.world.data is not None
         try:
-            result = attempt_trial(sim)
+            check_trial(state, self.world.data)
         except Rejected as exc:
             raise SessionError(str(exc)) from exc
-        self.commit_commands(sim)  # Saved before any prose, so the roll stands.
-        for line in ledger_lines(sim.events, self.world.data):
-            self.console.print(f"  {line}")
-        if result["result"] == "ascend":
-            self.console.print(sheet(sim.state, self.world), soft_wrap=False)
-        text = f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
-        self.console.print(f'Next: `session begin "{text}"`')
+        state = self.ready_state(tid, state)
+        said = f"[I face the {trial_name(state)}.]"
+        pending = Pending(tid, self.db.last_turn(tid) + 1, said, trial=True)
+        run = self.replay(pending)
+        self.save_pending(pending)
+        self.brief(pending, run)
 
     def screen(self) -> dict[str, Any]:
         """Everything the game page shows, as plain data (D-041). The page renders it; it decides nothing."""
@@ -2064,7 +2141,7 @@ class Session:
         options, rules = [], rules_for(self.world)
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
             odds = odds_text(state, self.world, action).strip()
-            now = fight_card(state, rules, action.check)
+            now = option_card(state, rules, action)
             options.append(
                 {
                     "n": number,
@@ -2093,6 +2170,15 @@ class Session:
         origin = next((o for o in data.origins.origins if o.id == state.origin), None)
         people = next((p for p in data.peoples if p.id == state.people), None)
         fight = self.fight_data(state)
+        # Not in a fight, before a full rest after a failure, or while a turn is open (D-223).
+        trial_open = (
+            state.trial_ready
+            and not state.trial_recovery
+            and state.fight is None
+            and not self.pending_path.exists()
+        )
+        trial_seen = trial_preview(state, data) if trial_open else None
+        ended = tier_cards.after_trial(state, data, events)
         clocks = []
         for clock in data.clocks:
             value = clock_value(state, data, clock.id)
@@ -2121,7 +2207,7 @@ class Session:
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
-                    "insight": state.insight.get(k, 0),
+                    "insight": shown_insight(state, data, k),
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
                 }
@@ -2210,6 +2296,8 @@ class Session:
             if state.profession
             else None,
             "tier": state.tier,
+            "tier_row": tier_cards.row(state),
+            "skills_help": tier_cards.skills_help(state, data),
             "level": state.level,
             "unwritten": state.unwritten,
             "renown": state.renown,
@@ -2282,7 +2370,10 @@ class Session:
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
             "roll": phone.roll_moment(events),
-            "moment": phone.big_moment(events),
+            # A Trial's own card waits below its scene, so nothing opens before the scene is read (D-223).
+            "trial_end": ended,
+            "moment": phone.big_moment(events, trial=ended is not None),
+            "moment_more": tier_cards.moment(state, data, events) if ended is None else {},
             "options": options,
             "offers": offers,
             "oath_clash": (
@@ -2293,7 +2384,10 @@ class Session:
             "choices_due": self.choices_due(state),
             "choice_groups": self.choice_groups(state),
             "rolled": rolls.card(state, data, begun=bool(rows)),
-            "trial_ready": state.trial_ready and not state.trial_recovery,  # Refused until a full rest.
+            "trial_ready": trial_open,
+            "trial_row": {"label": f"Face the {trial_name(state)}", "odds": trial_seen[1]}
+            if trial_seen is not None
+            else None,
             "foresee": self.foresee_options(state),
             "affinity_room": self.affinity_room(state),
             "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
@@ -2307,6 +2401,11 @@ class Session:
         # What each marked word on those cards means, once for all of them (D-211).
         foes = fight["foes"] if fight is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
+        lines += [
+            shown["tier_row"],
+            shown["skills_help"],
+            "[[insight|Insight]]",
+        ]  # Words outside a card (D-223).
         return {**shown, "words": glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])}
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
@@ -2543,6 +2642,8 @@ class Session:
         notes += adapted_talents.foe_notes(state, data, foe)
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
+        if foe.extra:  # D-170.
+            notes.append("here because of your companion: it pays no experience or loot")
         if notes:
             shown["intent_note"] = "; ".join(notes)
         return shown
@@ -2722,7 +2823,7 @@ class Session:
 
     def tools(self) -> None:
         pending = self.load_pending()
-        names: tuple[str, ...] = ("request_check", *SCRIBE_TOOLS)
+        names: tuple[str, ...] = tuple(dict.fromkeys((*REFEREE_TOOLS, "fight_move", *SCRIBE_TOOLS)))
         if pending is not None:  # Before the prose, the roll's tools and those that go in with it (D-183).
             run = self.replay(pending)
             names = tuple(

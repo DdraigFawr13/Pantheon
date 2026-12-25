@@ -19,6 +19,7 @@ STANDING_MIN, STANDING_MAX = -100, 100
 START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
 START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
 HP_PER_VIGOR = 2
+HP_PER_STEP = 10  # Max HP for a level, or an Unwritten's Renown step (D-119).
 CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silver, gold, large gold (D-150).
 
 type EventRecord = tuple[str, dict[str, Any]]
@@ -37,6 +38,10 @@ def own_copy[M: BaseModel](model: M) -> M:
 
 
 WON = ("victory", "settled")  # Fight results that count as won: a settled one had foes give in (D-189).
+
+
+def tier_at(level: int) -> int:
+    return math.ceil(level / 10)
 
 
 def xp_to_next(level: int) -> int:
@@ -87,6 +92,7 @@ class Hook(BaseModel):
     miracle: str | None = None  # What a god asks back for a miracle, by the Oath it was asked on (D-208).
     hunt: str | None = None  # A step of the hunt for this Legendary (MF4.S5, `engine/rare_finds.py`).
     deal: int | None = None  # One side of an unbreakable deal, by the id of the other person's side (D-207).
+    region: str = ""  # Where the character was when it was registered: its home, once it rests (D-225).
 
     @property
     def shown(self) -> str:
@@ -318,6 +324,7 @@ class Action(BaseModel):
     check: dict[str, Any] | None = None
     breaks: str | None = None  # The sworn Oath this action breaks; picking it is a Breach (Oath S5).
     leads_to: str | None = None  # The due thread this action leads back to (M4.S3, `engine/wayback.py`).
+    rare: str | None = None  # The rarer ability that is this action's whole fight move, which never rolls.
 
 
 class Shard(BaseModel):
@@ -942,6 +949,10 @@ class GameState(BaseModel):
     rumours: list[str] = Field(default_factory=list)
     suggested: list[Action] = Field(default_factory=list)
     odds_shown: list[int] = Field(default_factory=list)  # The `suggested` the scene gave odds for (D-188).
+    # The way back (`engine/wayback.py`, D-225): the menus in a row that led to a thread nobody took, and the
+    # threads that rest, each with the region that wakes it ("" for a clock, which wakes when it moves).
+    way_shown: dict[str, int] = Field(default_factory=dict)
+    way_rests: dict[str, str] = Field(default_factory=dict)
     checks_made: int = 0
     minutes: int = 0
     clocks: dict[str, int] = Field(default_factory=dict)
@@ -1122,11 +1133,11 @@ class GameState(BaseModel):
 
     @property
     def tier(self) -> int:
-        return math.ceil(self.level / 10) if self.level else self.renown_tier
+        return tier_at(self.level) if self.level else self.renown_tier
 
     @property
     def max_hp(self) -> int:
-        return HP_PER_VIGOR * self.stats.get("vigor", 0) + 10 * self.steps
+        return HP_PER_VIGOR * self.stats.get("vigor", 0) + HP_PER_STEP * self.steps
 
     @property
     def max_mana(self) -> int:
@@ -1987,7 +1998,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "reckoning":
             state.reckonings = payload["count"]
             if "place" in payload:  # Reckonings before G-45 named no place.
-                state.place, state.region = payload["place"], payload["region"]
+                _enter_region(state, payload["region"])
+                state.place = payload["place"]
             state.wounds = state.mana_spent = state.stamina_spent = state.last_breath = 0
             state.downed = False
         case "died":
@@ -2023,7 +2035,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "flag_set":
             state.flags[payload["key"]] = payload["value"]
         case "hook_registered":
-            state.hooks.append(Hook(**payload))
+            state.hooks.append(Hook(**{"region": state.region, **payload}))
             if payload.get("burden_test"):  # The next test is due test_every_days from here (Oath S5).
                 state.tested_on[payload["burden_test"]] = state.day
         case "week_spent":
@@ -2065,7 +2077,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.downed = False
                 state.last_breath = 0
         case "arrived":
-            state.region = payload["region"]
+            _enter_region(state, payload["region"])
             state.place = payload["place"]
         case "trained":
             if payload["progress"]:
@@ -2084,6 +2096,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stats[payload["stat"]] += payload["amount"]
         case "clock_advanced":
             state.clocks[payload["clock"]] = payload["value"]
+            state.way_rests.pop(f"clock:{payload['clock']}", None)
             if payload.get("story"):
                 state.clocks_story_advanced[payload["clock"]] = payload["counted_day"]
         case "beat_recorded":
@@ -2354,6 +2367,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.locations.append(Location(**payload))
         case "actions_suggested":
             state.suggested, state.odds_shown = [Action(**a) for a in payload["actions"]], []
+        case "way_shown":
+            state.way_shown = {payload["thread"]: payload["menus"]}
+            if "rests" in payload:
+                state.way_shown = {}
+                state.way_rests[payload["thread"]] = payload["rests"]
+        case "way_taken":
+            state.way_shown = {}
+            state.way_rests.pop(payload["thread"], None)
         case "odds_shown":
             state.odds_shown = list(payload["actions"])
         case "tool_call_dropped" | "refusals_counted":  # A record of the narrator's misses, not state.
@@ -2365,6 +2386,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             rare_story_state.fold(state, type_, payload)
         case _:
             raise ValueError(f"unknown event type: {type_}")
+
+
+def _enter_region(state: GameState, region: str) -> None:
+    """Coming back to a region wakes the threads that rested until then (D-225)."""
+    if region != state.region:
+        state.way_rests = {t: home for t, home in state.way_rests.items() if home != region}
+    state.region = region
 
 
 def _drop_uses(state: GameState) -> None:

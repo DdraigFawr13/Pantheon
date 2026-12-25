@@ -12,11 +12,13 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pantheon.engine.combat import INJURY_AMOUNT
+from pantheon.engine.magic import INSIGHT_CAST
 from pantheon.engine.own import CAP
 from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
-from pantheon.ui.cli import path_cards
+from pantheon.ui.cli import path_cards, tier_cards
 from pantheon.ui.cli.cards import Card, chances, count, marked
+from pantheon.ui.cli.cards import blow_hp as blow_hp
 from pantheon.ui.cli.cards import hp as hp  # Its first home: others import it from here.
 from pantheon.world.schemas import Condition, GameData, GroundMark, OwnThing
 
@@ -79,7 +81,7 @@ def _condition(row: Condition) -> Says:
     """A condition's meaning, from its rule."""
 
     def says(state: GameState, data: GameData) -> list[str]:
-        cut = f"Each of its attacks does about {hp(state, row.blow_cut)} HP less damage to you."
+        cut = f"Each of its attacks does about {blow_hp(state, data, row.blow_cut)} HP less damage to you."
         surer = f"Your moves against it get {chances(row.check_bonus)}."
         lines = {
             "no_blow": ["The foe can't attack or block."],
@@ -127,6 +129,19 @@ def _count(kind: str) -> Says:
     return says
 
 
+def _insight(state: GameState, data: GameData) -> list[str]:
+    """The level a skill earns by being used, for the skills it makes stronger (D-104, D-223)."""
+    table = data.insight
+    assert table is not None
+    return [
+        "How well you know one skill. Each level makes what the skill does stronger. If the skill is only "
+        f"for use outside fights, each level gives {chances(INSIGHT_CAST)} instead.",
+        f"You gain it by using the skill. A Triumph or a Success counts: level 1 takes {table.uses_for(1)}, "
+        f"and level 2 takes {table.uses_for(2)} in all.",
+        f"At [[tier|Tier]] {state.tier}, the highest is level {table.cap(state.tier)}.",
+    ]
+
+
 def _ground(kind: str) -> Says:
     """What the ground does in a fight, from its row."""
 
@@ -163,7 +178,7 @@ def _ground(kind: str) -> Says:
         if row.guard_heals:
             found.append(f"Each turn you block, you heal {hp(state, row.guard_heals)} HP.")
         if row.guard_defence:
-            less = hp(state, row.guard_defence)
+            less = blow_hp(state, data, row.guard_defence)
             found.append(f"Each turn you block, each attack does about {less} HP less damage to you.")
         if row.strikers:
             found.append(
@@ -242,12 +257,10 @@ WORDS: dict[str, tuple[str, Says]] = {
         "Full rest",
         _always("A night's sleep somewhere safe. The next morning you have all your HP, mana and stamina."),
     ),
-    "tier": (
-        "Tier",
-        lambda state, data: [
-            f"Your character's rank. You are Tier {state.tier}. You rise to the next one as you gain levels.",
-        ],
-    ),
+    "tier": ("Tier", lambda state, data: tier_cards.road(state)),
+    "next_tier": ("The next Tier", tier_cards.next_tier),
+    "trial": ("Ascension Trial", tier_cards.trial),
+    "insight": ("Insight", _insight),
     "rarity": (
         "Rarity",
         _always("How strong a skill is, from weakest: Common, Uncommon, Rare, Epic, Legendary."),
