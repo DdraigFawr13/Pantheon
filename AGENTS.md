@@ -38,6 +38,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - Job and small rift pieces (`world/jobs/`) are kept from the owner too: give only counts and ranks; no test names one; a reviewer agent checks changes (D-166).
 - Companion stories (`world/companions/`) are kept from the owner too: give only their count; no test names one; a reviewer agent checks changes (D-170).
 - The deeds and hunts that lead to rarer abilities (`world/hunts/`, `tests/engine/test_hunts_canon.py`) are kept from the owner too: give only their count; a reviewer agent checks changes (D-208).
+- Adventure designs in `docs/research/spoilers/` are kept from the owner too: tell an adventure only by its shape, mood and length (D-234).
 - No model identifier or API key in source; they come from `config.toml` or the environment (OPS-02).
 - Write the failing test first for every ENG requirement and put the requirement ID in the test name and commit message.
 - `docs/SPEC.md` and `docs/roadmap.md` are approved scope: build them without asking, and record each assumption in `docs/DECISIONS.md` with Status "Assumed". Anything outside them follows WS-02.

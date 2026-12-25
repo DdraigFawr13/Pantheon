@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+
+# Kept from the owner (D-234): GitHub folds these in a diff.
+docs/research/spoilers/** linguist-generated
