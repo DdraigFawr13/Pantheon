@@ -93,7 +93,6 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
-    odds_band,
     resolve_check,
     risk_band,
     second_roll,
@@ -1533,19 +1532,22 @@ def _roll(
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The roll, with a second one where a skill gives it: twice and the better counts, or again after a
     failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
-    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
+    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill, and
+    say what the second roll added to the odds even when it was not needed, as the odds did (D-237)."""
     result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
     lucky = _luck(sim.state, sim.rules.data, args, move, target)
     if lucky is None or result.automatic:
         return result, {}
     kind, rule, row = lucky
+    odds = check_odds(request)
+    adds = {} if odds.chance is None else {"second_adds": second_roll(odds.chance, twice=kind == own.TWICE)}
     if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
-        return result, {}
+        return result, adds
     other = resolve_check(sim.rng, request)
     rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
     order = [*Outcome]  # Worst first.
     best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
-    return best, {"second": {"name": row.name, "kind": kind}}
+    return best, {"second": {"name": row.name, "kind": kind}, **adds}
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
@@ -3236,13 +3238,6 @@ def _weave_skill(state: GameState, data: GameData, name: str | None, ids: list[s
     return skill
 
 
-def _odds_word(odds: CheckOdds) -> str:
-    """The odds as the player sees them (D-080 (18)), as `preview.chance` words them."""
-    if odds.shown is not None:
-        return odds_band(odds.shown)
-    return "certain" if odds.outcome in magic.CLEAN else "no chance"
-
-
 def asks_price(state: GameState, args: FightMove | Cast) -> bool:
     """A weave shows its price and waits, but only the first time it is used (D-232)."""
     return bool(args.weave) and not args.confirmed and not affinity.knows_weave(state, args.skill, args.weave)
@@ -3292,7 +3287,7 @@ def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> s
     return (
         f"{skill.name} + {names}: {cost or 'no cost'}. "
         f"{request.stat.capitalize()} check, {request.difficulty.value}: "
-        f"{_odds_word(odds)}. Light backlash: {risk_band(risk)}."
+        f"{odds.words}. Light backlash: {risk_band(risk)}."
     )
 
 
@@ -3379,7 +3374,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
             try:
                 move = FightMove.model_validate(weave_move(state, data, n))
                 cost = _woven_cost(state, data, skill, move)
-                odds = _odds_word(check_preview(state, data, move.model_dump()))
+                odds = check_preview(state, data, move.model_dump()).words
             except (Rejected, ValueError):
                 odds = ""
         price = f"{cost} · backlash {risk}" if cost else f"backlash {risk}"

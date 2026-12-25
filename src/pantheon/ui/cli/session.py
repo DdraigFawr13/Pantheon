@@ -2521,7 +2521,7 @@ class Session:
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
-            "roll": phone.roll_moment(events),
+            "roll": phone.roll_moment(events, state.fight is not None),
             # A Trial's own card waits below its scene, so nothing opens before the scene is read (D-223).
             "trial_end": ended,
             "moment": phone.big_moment(events, trial=ended is not None),

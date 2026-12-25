@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import ODDS_BANDS, odds_band, reason_words, shown_chance
+from pantheon.engine.checks import ODDS_BANDS, odds_words, reason_words, shown_chance
 from pantheon.engine.offers import plan_words
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
@@ -13,9 +13,10 @@ from pantheon.engine.state import STATS, EventRecord
 CHECK_MARKER = "<<CHECK>>"
 _LEFTOVER = re.compile(r"[ \t]*" + re.escape(CHECK_MARKER) + r"[ \t]*\n*")
 _STAT = "(?:" + "|".join(stat.capitalize() for stat in STATS) + ")"
-_BAND = "(?:" + "|".join([word for _, word in ODDS_BANDS] + ["no chance", r"\d+%"]) + ")"
-# What the engine prints into the prose, in today's wording and the older one with numbers (before D-080):
-# a dice line, and an approach's odds. The novel cuts both (MEM-05).
+_WORD = "(?:" + "|".join(word for _, word in ODDS_BANDS) + ")"
+_BAND = rf"(?:{_WORD}(?: \d+%)?|no chance|\d+%)"
+# What the engine prints into the prose, in today's wording ("fair 59%"), the word alone (before D-237) and
+# the number alone (before D-080): a dice line, and an approach's odds. The novel cuts both (MEM-05).
 NOTICE = re.compile(rf"\*\*\*(?:{_STAT} check\b|Rerolled:)[^*\n]*\*\*\*")
 ODDS_MARK = re.compile(rf"\((?:no roll|{_STAT} {_BAND})\)")
 
@@ -36,7 +37,8 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
     if payload.get("automatic"):
         band = "certain" if payload["outcome"] != "failure" else "no chance"
         return f"***{stat} check: {band}, {outcome}, decided by the tier gap***"
-    band = odds_band(shown_chance(int(payload["chance"])))  # The band and outcome, not the roll (D-080).
+    # The odds as they stood before it, and the outcome; never the roll (D-080, D-237).
+    band = odds_words(shown_chance(int(payload["chance"]), int(payload.get("second_adds", 0))))
     if payload.get("put_away") or payload.get("kept_used"):  # Saved Luck (D-207).
         kept = "the roll put away" if payload.get("put_away") else "the roll you kept"
         outcome += f", {kept} with {payload.get('put_away') or payload['kept_used']}"

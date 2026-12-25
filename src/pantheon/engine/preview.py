@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import affinity, offers, trust
-from pantheon.engine.checks import CheckOdds, odds_band, reason_words, stat_edge
+from pantheon.engine.checks import reason_words, stat_edge
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
 from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
@@ -69,14 +69,9 @@ def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, An
 
 
 def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
-    """The odds as the player sees them, a word from the same calculation as the roll (D-036, D-080 (18))."""
-    return _band(check_preview(state, data, check))
-
-
-def _band(odds: CheckOdds) -> str:
-    if odds.shown is not None:
-        return odds_band(odds.shown)
-    return "certain" if odds.outcome in CLEAN else "no chance"
+    """The odds as the player sees them, a word and its number from the same calculation as the roll (D-036,
+    D-237)."""
+    return check_preview(state, data, check).words
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
