@@ -73,6 +73,7 @@ from pantheon.engine import (
 )
 from pantheon.engine.calendar import (
     MINUTES_PER_DAY,
+    REST_MINUTES,
     SEASON_DAYS,
     SHORT_REST_MINUTES,
     clock_value,
@@ -793,7 +794,8 @@ class CureInjury(_Args):
     skill: str = Field(default="", description="The skill on the sheet that heals; leave empty for a healer.")
     healer: Literal["shrine_priest", "physician"] | None = Field(
         default=None,
-        description="A healer the character pays instead of a skill: the engine sets price and days.",
+        description="A healer the character pays instead of a skill: the engine sets price and days, and the "
+        "last night is a full rest, so call no rest for it.",
     )
     injury: int = Field(default=0, ge=0, description="Which Injury, counting from 0 in the sheet's order.")
     reason: str
@@ -1757,6 +1759,14 @@ def full_rest(sim: Simulation, reason: str) -> None:
     record_shrine(sim)
 
 
+def days_in_bed(sim: Simulation, days: int, reason: str) -> None:
+    """Days that end on the morning of the last one's date, their last night a full rest."""
+    awake = (sim.state.day + days) * MINUTES_PER_DAY - REST_MINUTES - sim.state.minutes
+    if awake > 0:  # One day, begun late at night, is only the sleep.
+        pass_time(sim, awake, "days", reason)
+    full_rest(sim, reason)
+
+
 def _apply_effect(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
     done = _change_hp(sim, args)
     if args.source == "rest":  # A full rest called this way ends with the offers it owes too.
@@ -2536,9 +2546,15 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
     if state.purse_cp < cost:
         raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
     pay_healer(sim, healer, cost)
-    pass_time(sim, data.rewards.healer_cure.days * MINUTES_PER_DAY, "days", args.reason)
+    days = data.rewards.healer_cure.days
+    if sim.rested:  # One full rest a turn: the days still pass.
+        pass_time(sim, days * MINUTES_PER_DAY, "days", args.reason)
+        return {**finish_cure(sim, args, healer, cost), "paid": format_cp(cost)}
+    days_in_bed(sim, days, args.reason)  # They count as a full rest, for a Trial too (D-237).
     cured = finish_cure(sim, args, healer, cost)
-    return {**cured, "paid": format_cp(cost)}
+    offered = rested(sim)
+    own.rested(sim)
+    return {**cured, "paid": format_cp(cost), **offered}
 
 
 def _emit_cure(sim: Simulation, args: CureInjury, extra: dict[str, Any]) -> dict[str, Any]:

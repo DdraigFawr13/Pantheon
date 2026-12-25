@@ -44,15 +44,17 @@ def _in_fight(events: list[tuple[str, dict[str, Any]]], at: int, fight_on: bool)
 def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dict[str, Any] | None:
     """The turn's first check at Hard or harder that is no fight move, for the page's result card (D-069 (2)).
     It shows the odds and the outcome, never the roll (D-080 (18)). A fight move's check is followed by its
-    `exchange_ended` before any other check, and gets no card: the move list already showed its odds.
+    `exchange_ended`, or by the second move it leaves, before any other check, and gets no card: the move
+    list already showed its odds.
     A Fair Wager reroll's outcome is the one that binds (D-059). `in_fight` keeps the card above the scene;
     any other stands below it, also when the roll started a fight (D-237)."""
     rerolls = {p.get("check_id"): p for t, p in events if t == "check_rerolled"}
     for i, (type_, payload) in enumerate(events):
         if type_ != "check_resolved" or payload.get("difficulty") == "routine" or payload.get("automatic"):
             continue
-        after = [t for t, _ in events[i + 1 :] if t in ("check_resolved", "exchange_ended")]
-        if after and after[0] == "exchange_ended":
+        ends = ("exchange_ended", "extra_move_granted")
+        after = [t for t, _ in events[i + 1 :] if t in ("check_resolved", *ends)]
+        if after and after[0] in ends:
             continue
         final = rerolls.get(payload.get("check_id"), payload)
         outcome = str(final["outcome"]).replace("_", " ") + (

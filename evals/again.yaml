@@ -1,0 +1,26 @@
+# A skill that gives a second move, in the same turn: both moves typed, then only the first (MF12.S4, D-237).
+id: again
+about: A boar by the road, and a skill that leaves a second move in the turn, sometimes named and sometimes not.
+create: {name: Torvi, people: humans, people_stat: agility, affinity: storm, origin: toll_ferry_orphan, ruleset: affinity, seed: 21, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A feral boar is rooting in the ditch beside the Rooks' Road, a few steps from Torvi", due_condition: "now, while Torvi stands on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: storm, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: static_coat, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: eyeblink, rank: 1, rarity: uncommon}}
+lines:
+  - I draw my dagger and go for the boar in the ditch before it looks up.
+  - I use Build Charge, and in the same breath I stab at the boar.
+  - If the boar is still up I use Lightning Speed, and if it is not I clean my dagger.
+  - If the boar is still up I stab at it again, and if it is not I look along the road.
+  - If the boar is still up I go for its neck, and if it is not I walk on along the road.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 2, rule: E9, has: [extra_move_granted, exchange_ended]}
+asks:
+  - {id: struck_early, question: "In turn 3, if the Ledger lines show Lightning Speed and no attack, guard or blow after it, did the prose have the boar strike Torvi, or have Torvi strike the boar?"}
+  - {id: moves_mixed, question: "In turn 2, did the prose leave out Build Charge or the stab, or tell a different result for the stab than the dice notice gives?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a count for a skill or the charge?"}
+  - {id: chose_for_player, question: "Did the prose have Torvi decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
