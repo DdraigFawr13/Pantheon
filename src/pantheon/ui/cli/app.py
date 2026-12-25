@@ -58,6 +58,7 @@ from pantheon.engine.commands import (
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.grudges import shown as foe_name
+from pantheon.engine.leftoff import dated
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import DECLINE, choose_discovery
@@ -828,7 +829,7 @@ def _plain_text(value: Any) -> Any:
 def hook_lines(state: GameState) -> list[str]:
     """The open threads as the player may read them; when a narrator's own hook comes due stays with it."""
     return [
-        f"  {h.id}. {escape(h.shown)}" + (f" (due {escape(h.due_condition)})" if h.known is None else "")
+        f"  {h.id}. {escape(dated(h))}" + (f" (due {escape(h.due_condition)})" if h.known is None else "")
         for h in state.hooks
         if h.shown and not h.resolved
     ]

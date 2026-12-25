@@ -70,7 +70,7 @@ Five stats: **Vigor**, **Agility**, **Intellect**, **Resolve**, **Presence**. Ea
 
 Spells cost mana; martial skills cost stamina. Pools refill fully after a rest and by 5 % of their maximum each combat exchange.
 
-**Rest.** A **full rest** is about 6 hours somewhere safe (an inn bed, a guarded camp, a shrine). It refills HP, mana and stamina and clears cooldowns. Nobody rests inside a rift or on hostile ground. A **short rest** is about 1 hour anywhere not hostile: it recovers 25 % of maximum mana and stamina and 10 % of maximum HP, at most twice between full rests. Only a full rest counts as "a rest" for anything that lasts until the next rest or is counted between rests; a short rest ends none of them.
+**Rest.** A **full rest** is a night's sleep somewhere safe (an inn bed, a guarded camp, a shrine). It ends the next morning, whatever the hour it began. It refills HP, mana and stamina and clears cooldowns. Nobody rests inside a rift or on hostile ground. A **short rest** is about 1 hour anywhere not hostile: it recovers 25 % of maximum mana and stamina and 10 % of maximum HP, at most twice between full rests. Only a full rest counts as "a rest" for anything that lasts until the next rest or is counted between rests; a short rest ends none of them.
 
 **Shrines.** Every town has a shrine to the Hands; Greywater Shrine is the Ford Reaches' great shrine. A character returns at the last shrine where they rested or prayed; Cinder Ford's shrine counts from the start. The shrines are in Cinder Ford, Halewick, Kaulgard, Saltmere, Halcyr and Sorrowfield, and Greywater Shrine itself.
 

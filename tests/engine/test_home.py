@@ -95,6 +95,13 @@ def rest(sim: Simulation) -> Simulation:
     return sim
 
 
+def counted_already(sim: Simulation) -> Simulation:
+    """As in a save from before D-223, where a second rest could end on a day that already had one."""
+    assert sim.state.home is not None
+    sim.state.home.rested_day = sim.state.home.tonic_day = sim.state.day + 1
+    return sim
+
+
 def says(sim: Simulation, step: Any, *args: Any) -> str:
     """A refused command's reason; it changed nothing."""
     before = len(sim.events)
@@ -223,7 +230,9 @@ def test_eng04_rested_counts_once_in_odds_and_roll() -> None:
     plain = check_preview(sim.state, DATA, CHECK).chance
     rest(sim)
     sim = turn(sim)
-    assert sim.state.rested and sim.state.home is not None and sim.state.home.rested_day == 0
+    assert (
+        sim.state.rested and sim.state.home is not None and sim.state.home.rested_day == 1
+    )  # The next morning.
     assert check_preview(sim.state, DATA, CHECK).chance == plain + HOME.rested_bonus
     call(sim, "request_check", **CHECK)
     rolled = of(sim, "check_resolved")[0]
@@ -237,7 +246,7 @@ def test_eng04_rested_comes_once_a_day_and_waits() -> None:
     sim = turn(rest(housed()))
     call(sim, "request_check", **CHECK)
     sim = turn(sim)
-    assert not rest(sim).state.rested  # The second rest of day 0.
+    assert not rest(counted_already(sim)).state.rested  # The second rest of one day.
     sim = turn(sim)
     call(sim, "advance_time", span="day", reason="x")
     sim = turn(rest(turn(sim)))
@@ -322,16 +331,16 @@ def test_eng09_herb_bed_once_a_day_and_never_past_three() -> None:
     carry(sim, 1)
     assert tonics(rest(sim)) == 2
     assert any("herb bed" in line for line in ledger_lines(sim.events, DATA))
+    assert_replays(sim)
     sim = turn(sim)
-    assert tonics(rest(sim)) == 2  # Once a day.
+    assert tonics(rest(counted_already(sim))) == 2  # Once a day.
     for held, after in ((2, 3), (3, 3), (5, 5)):
         sim = turn(sim)
         call(sim, "advance_time", span="day", reason="x")
         sim = turn(sim)
         carry(sim, held)
         assert tonics(rest(sim)) == after
-    assert sim.state.home is not None and sim.state.home.tonic_day == 1  # A full pack uses up no day.
-    assert_replays(sim)
+    assert sim.state.home is not None and sim.state.home.tonic_day == 4  # A full pack uses up no day.
 
 
 @pytest.mark.parametrize(("days", "more"), [(2, 0), (3, 1), (5, 1), (6, 2), (7, 2)])
