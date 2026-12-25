@@ -62,6 +62,7 @@ _PATTERNS: Mapping[str, re.Pattern[str]] = {
 _ITALIC = re.compile(r"(?<![*\w])\*(?![*\s])([^*\n]+?)(?<!\s)\*(?![*\w])|(?<!\w)_(?!\s)([^_\n]+?)_(?!\w)")
 _STAT = re.compile(r"\b(?:" + "|".join(s.capitalize() for s in STATS) + r")\b")
 _QUIP_WORDS = 7
+_JUST_SAID = re.compile(r'[.,!?]" ?[^.!?"\n]{0,60}$')  # `"Go round," said Tam (no roll).` is Tam's way.
 
 
 def _prose(scene: str) -> str:
@@ -165,7 +166,7 @@ def given(scene: str) -> Given | None:
         return None
     speech = [m.span() for m in _SPEECH.finditer(text)]
     at = [text.count("\n\n", 0, m) for m in marks]
-    said = sum(any(a <= m < b for a, b in speech) for m in marks)
+    said = sum(any(a <= m < b for a, b in speech) or bool(_JUST_SAID.search(text[:m])) for m in marks)
     whole = len(text.split())
     return Given(
         late=len(text[: marks[0]].split()) >= whole * 0.6,
@@ -185,8 +186,8 @@ WAYS: tuple[tuple[Given, str], ...] = (
     ),
     (
         Given(late=False, together=True, said=True),
-        "somebody argues for one way in the first half of the scene and gets an answer, or another view, "
-        "from somebody else; then the scene goes on and something else happens",
+        "somebody argues for one way in the first half of the scene, and the character sees the other ways "
+        "then and there; then the scene goes on and something else happens",
     ),
     (
         Given(late=False, together=False, said=True),
@@ -226,7 +227,8 @@ def choices_line(scenes: Sequence[str], turn: int, *, fight: bool = False) -> st
     moves, so the way is only for a turn that ends it."""
     way = (
         f"{way_for(scenes, turn)}. If that cannot fit what the player typed, find another way, but no run of "
-        "choices near the end. Each way stays clear, with its price and its mark"
+        "choices near the end. Each way is one short sentence of its own with its mark at the end, and its "
+        "price is the next short sentence, said outright, never a tail with though, if, unless, but or which"
     )
     if fight:
         return f"[If this turn ended the fight, the scene has choices again: {way}.]"
