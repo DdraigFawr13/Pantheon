@@ -48,7 +48,7 @@ In the blind playtest (254 turns, Level 1 to 11) Presence went from 33 to 57 and
 
 ## Non-goals
 
-- What else a level gives, deeds paying experience, and wrong or unclear cards: the playtest's fixes, a separate milestone (**MF8**, D-223, written by its own thread in its own PR).
+- What else a level gives, deeds paying experience, and wrong or unclear cards: the playtest's fixes, a separate milestone (**MF8**, D-223, `docs/roadmap.md`). Here "MF8's deed experience" is MF8.S7, its "card fixes" MF8.S6 and its "level gift" MF8.S9.
 - The chance on a roll, healing as a share of max HP, Trials, and harm outside exchanges (hazards, backlash, what a skill costs its user): all stay as they are.
 - Foes with a Level. They show a Tier, as now.
 
