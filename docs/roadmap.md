@@ -265,6 +265,22 @@ Later, not planned: a rift's closing rumour that comes before the scene has ende
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
+## MF13: Fixes from the ordinary fighter's playtest
+
+Approved 2026-12-25 (D-240; evidence for each note in `docs/playtests/2026-12-25-blind-ordinary.md`). One PR a slice, each in a fresh thread.
+
+- S1 say it on the page (`held-spell`, `odds-target`, `job-warning`, `trial-ready`, `tailwind`, `pick-count`, `small-words`): words and counts on cards that exist. No rule outcome changes. **Waits on:** nothing.
+- S2a a mock-up, for the owner's approval: the "Do this" button in the box that explains an idea's odds (`tap`), and the story before the level card (`level-card`). **Waits on:** nothing.
+- S2 builds it. **Waits on:** S2a's approval, and S1 (the same page file).
+- S3 rules that keep their word (`ambush`, `second-target`, `whole-move`, `names`): no strike in the first exchange after an ambush, both targets named by the player, a check still open after a spell with no roll, no first name twice. Moves RULES_VERSION. **Waits on:** nothing.
+- S4 the narrator (`narrator-habits`): three rules in the prompt and the play skill, and the odds shown again when they are worse than those last shown, with one eval run. **Waits on:** S3; not beside the voice build (D-235).
+- S5a measure (`danger`, `openings`, `villain-pay`): who turns up from about Level 5, 10 more chances in 100 against a helpless foe, and pay for a foe one Tier up, together, against HP lost in a fight, its length and the XP pace. A form only if the numbers speak against a recommendation. **Waits on:** S3 (an ambush changes the first exchange).
+- S5 builds it. Moves RULES_VERSION. **Waits on:** S5a.
+
+Later, not planned: a Trial fight that ends in one blow (seen once; watch it in the next playtests).
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, a save from before loads and plays, and S5's simulated fights at Levels 6 to 10 cost more than the 7.1 % of max HP the playtest measured, with their length reported beside the runs of D-222.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
