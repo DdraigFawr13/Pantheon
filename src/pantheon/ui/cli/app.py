@@ -116,7 +116,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, improve_words, standing_text, tier_cards
+from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards, tier_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
@@ -1854,6 +1854,8 @@ def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) 
     for line in ledger_lines(outcome.events, data):
         if line not in outcome.narration:  # A check the narrator placed in the story is already on screen.
             console.print(f"  {line}")
+    for line in story_cards.end_lines(outcome.state, data, outcome.events) if data is not None else []:
+        console.print(line, markup=False, highlight=False)
 
 
 def promised(state: GameState, world: World, action: Action) -> str:

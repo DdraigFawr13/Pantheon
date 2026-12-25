@@ -126,6 +126,9 @@ def test_done_needs_a_way_and_runs_on_done_then_the_way() -> None:
     assert not refused.accepted and "say which way rt_landing was done: expose, settle" in refused.reason
     refused = apply_tool(sim, "record_beat", {**args, "way": "bribe"})
     assert not refused.accepted and "has no way bribe" in refused.reason
+    refused = apply_tool(sim, "record_beat", {**args, "way": "expose"})
+    assert not refused.accepted and "expose needs short_scales" in refused.reason  # D-236 (MF11.S3).
+    assert apply_tool(sim, "find_truth", {"truth": "short_scales", "clue": 1}).accepted
     before = dict(sim.state.standing)
     assert apply_tool(sim, "record_beat", {**args, "way": "expose"}).accepted
     state, notable, slight = sim.state, CANON.rewards.standing["notable"], CANON.rewards.standing["slight"]

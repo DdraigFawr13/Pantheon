@@ -37,6 +37,25 @@ people:
   - {name: Osk Fenn, role: toll-clerk, knows: the scales and his debt, wants: to sleep again, voice: "talks too much, then stops"}
   - {name: Ansa Reed, role: Tallyhouse copyist, knows: who carries her copies, wants: her brother paid fairly, voice: "quick, proud, ink on her sleeves"}
   - {name: Dagna Holt, role: envoy of the Anvil Court, knows: only what Kaulgard was told, wants: a fair answer to take home, voice: "slow, weighs each word"}
+truths:  # What a step turns on (MF11.S3). None waits for a roll.
+  - id: short_scales
+    shown: The landing scales weigh short because Osk Fenn, the toll-clerk, shaves them.
+    clues:
+      - "a known weight comes up short, and only Osk ever handles the weights, which are freshly filed"
+      - "bright filings by Osk's stool, and fresh file marks on the weights"
+      - Osk says so himself, if he is treated kindly
+  - id: the_copyist
+    shown: Ansa Reed, a copyist at the Tallyhouse, sells copies of the toll books.
+    clues:
+      - "the copies are in Ansa's hand, and the coin in her drawer is what they sold for"
+      - "one of Varga's drivers says where the copies come from: his sister Ansa, at the Tallyhouse, sells them"
+      - Ansa says so herself, if she is asked without a threat
+  - id: the_purse
+    shown: "Corwin Lusk, the ferry-boss, was behind the burning of the toll-wagon."
+    clues:
+      - one of the thieves names the ferry-boss as the one who paid, for mercy or for coin
+      - "Lusk lets slip that he paid men to lose the wagon, and that nobody was meant to die"
+      - one of Lusk's own ferry hands saw him pay the thieves
 beats:
   - id: rt_landing
     when: ""
@@ -49,6 +68,7 @@ beats:
     ways:
       - id: expose
         text: prove the weights false in front of both sides, clerk and all
+        needs: [short_scales]
         after: "You proved the landing scales false in front of both sides."
         effects:
           flags: {story.rooks_weights_exposed: true}
@@ -72,6 +92,7 @@ beats:
     ways:
       - id: unmask
         text: bring the copyist before Pell, and the Tallyhouse keeps its name for neutrality
+        needs: [the_copyist]
         after: "You brought the copyist before the Registrar."
         effects:
           flags: {story.rooks_copyist_caught: true}
@@ -126,7 +147,8 @@ beats:
       ruts, too neat to be true. A few hired road-thieves did it for a purse; who paid them is the question.
     ways:
       - id: trace
-        text: follow the trail to the burners and lay the proof before both sides
+        text: follow the trail to the burners and to whoever paid them, and lay the proof before both sides
+        needs: [the_purse]
         after: "You found who burned the toll-wagon and laid the proof before both sides."
         effects:
           flags: {story.rooks_wagon_traced: true}

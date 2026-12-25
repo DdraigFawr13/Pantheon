@@ -252,8 +252,10 @@ SCRIBE_PROMPT = (
     "global clock's threads; advance_clock "
     "only for a witnessed Standing change this turn with a god or faction the clock turns on, or "
     "beat:<clock> after a bounty tied to it failed. offer_story once somebody has asked the character to "
-    "take up the story that may start here, never before. take_bounty when the character takes one from the "
-    "Tallyhouse board, bounty or job; record_beat when a taken bounty is done or failed, when an open step "
+    "take up the story that may start here, never before. find_truth in the turn a scene shows the character "
+    "one of the truths listed for the story under way, before a step that needs it. "
+    "take_bounty when the character takes one from the Tallyhouse board, bounty or job; record_beat when a "
+    "taken bounty is done or failed, when an open step "
     "of the story under way closes (once the player has chosen, not when the scene leans that way), or at a "
     "board when the due material says a held job is proved (the engine pays "
     "both; never pay one yourself, and never call a job done before that). start_fight "
@@ -309,6 +311,7 @@ SCRIBE_TOOLS = (
     "offer_beast",
     "offer_housemate",
     "offer_story",
+    "find_truth",
     "meet_past_character",
     "introduce_location",
     "set_flag",
@@ -944,6 +947,8 @@ def turn_tools(
         names = tuple(n for n in names if n != "meet_past_character")
     if state.story is None and state.story_near is None:  # Only while a written story may be asked (D-236).
         names = tuple(n for n in names if n != "offer_story")
+    if state.story is None:
+        names = tuple(n for n in names if n != "find_truth")
     names = tuple(
         n
         for n in names

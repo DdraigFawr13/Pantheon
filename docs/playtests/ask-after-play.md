@@ -66,6 +66,9 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Did better weapons and armour turn up often enough, and did they feel worth putting on?
   - Did Tier 2 feel hard again when you reached it, or too easy with the gear you had?
   - Do a foe's HP bar and the damage beside an attack help you choose?
+- **MF12 the numbers playtest's other fixes** (D-237):
+  - Does the number beside the odds help you choose, and is the result below the scene easy to find?
+  - Do two moves in one turn feel right, or do you want to see the first one's result before the second?
 - **MF12.S5 crafting** (D-238), for a character with a crafting trade: did you make anything between fights? Does a better piece every two levels come often enough, and does it matter that it stays the same piece?
 - **MF12 high stats outside fights** (D-239):
   - Does your best stat now show in the odds outside fights, and does anything still go wrong often enough to matter?

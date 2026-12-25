@@ -94,6 +94,12 @@ def record(
         raise Rejected(
             f"{beat_id} has no way {way} for {outcome}; ways when done: {', '.join(ways) or 'none'}"
         )
+    needs = next((w.needs for w in beat.ways if w.id == way), ())
+    if unknown := [t for t in needs if t not in sim.state.story.truths]:
+        raise Rejected(
+            f"{way} needs {', '.join(unknown)}, which the character has not found out; if a scene has shown "
+            "it, call find_truth first"
+        )
     if outcome == "done":
         _check_proof(sim, beat, chosen)
         if ways and way is None:
