@@ -1,0 +1,179 @@
+"""The road to the next Tier, for the player: where it starts, what is left, and what it changes (D-223).
+
+Every number is the engine's own, read for this character as they are and as they would be one Tier on, so a
+line can't drift from the rule it tells of.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pantheon.engine import affinity, progression, rare, talents
+from pantheon.engine.branches import BRANCH_LEVEL
+from pantheon.engine.checks import Difficulty, base_chance, par
+from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.ui.cli.cards import Card, card, chances
+from pantheon.world.schemas import GameData
+
+LEVELS_A_TIER = 10
+TOP = 7  # The highest Tier a person reaches; Tier 8 is the gods' (`world/power_tiers.md`).
+
+
+def _trial(state: GameState) -> str:
+    return "Crossing" if state.unwritten else "Ascension Trial"
+
+
+def _gate(state: GameState) -> int:
+    """The Level, or for the Unwritten the Renown, at which the Trial to the next Tier waits."""
+    if state.unwritten:
+        return state.renown_cap if state.tier else 1
+    return state.tier * LEVELS_A_TIER
+
+
+def starts(state: GameState) -> str:
+    """Where the next Tier starts, in a few words; empty at the top."""
+    if state.tier >= TOP:
+        return ""
+    to = f"Tier {state.tier + 1} starts"
+    if state.unwritten:
+        return f"{to} after a Crossing at Renown {_gate(state)}"
+    return f"{to} at Level {_gate(state) + 1}"
+
+
+def row(state: GameState) -> str:
+    """The Tier row of the Character tab: one button that opens the whole road."""
+    said = f"{state.tier} · {where}" if (where := starts(state)) else str(state.tier)
+    return f"[[tier|{said}]]"
+
+
+def xp_left(state: GameState) -> int:
+    """XP still to earn before the Trial to the next Tier can be faced."""
+    if state.unwritten:
+        if not state.tier:
+            return sum(renown_cost(r) for r in range(state.renown, _gate(state))) - state.xp
+        return max(0, sum(renown_cost(r) for r in range(state.renown, _gate(state) + 1)) - state.xp)
+    return max(0, sum(xp_to_next(n) for n in range(state.level, _gate(state) + 1)) - state.xp)
+
+
+def road(state: GameState) -> list[str]:
+    """The lines behind the word Tier."""
+    lines = [f"Your character's rank. You are Tier {state.tier}."]
+    if not state.level and not state.unwritten:
+        return [*lines, f"{starts(state)}."]
+    if not (where := starts(state)):
+        return [*lines, "No person can rise higher."]
+    name = _trial(state)
+    if state.unwritten:
+        lines.append(f"{where}. A [[trial|Crossing]] is a test that you must pass.")
+    else:
+        lines.append(f"{where}. First you must pass an [[trial|{name}]] at Level {_gate(state)}.")
+    if state.trial_ready:
+        lines.append(
+            f"You can try the {name} again after a full rest."
+            if state.trial_recovery
+            else f"Your {name} is ready. You choose when to face it, on the Story tab."
+        )
+    else:
+        lines.append(f"You need {xp_left(state):,} more XP before you can face it.")
+    return [*lines, f"[[next_tier|What Tier {state.tier + 1} changes]]"]
+
+
+def last_bar(state: GameState) -> str:
+    """What the Level 10 card adds: one bar is left, and then the Trial (Level 20 and so on alike)."""
+    if not state.level or state.level % LEVELS_A_TIER or not starts(state):
+        return ""
+    then = "It is full already: your" if state.trial_ready else "Fill it, and your"
+    return f"This is your last bar at Tier {state.tier}. {then} Ascension Trial is ready. {starts(state)}."
+
+
+def trial(state: GameState, data: GameData) -> list[str]:
+    """The lines behind the words Ascension Trial or Crossing, as `tools.attempt_trial` runs it."""
+    return [
+        "The test between two Tiers. You face it when the bar of Level 10, 20 and so on is full. Someone "
+        "with no Level faces a Crossing instead.",
+        "You choose when to face it, but not during a fight.",
+        "If you pass, you rise to the next Tier. If you fail, you lose the XP in your bar or get an "
+        "[[injury|Injury]], and you need a full rest before you try again.",
+    ]
+
+
+def _at(state: GameState, tier: int) -> GameState:
+    """The character as they are, on the first step of a Tier: only for reading what the rules allow there."""
+    if state.unwritten:
+        return state.model_copy(update={"renown_tier": tier})
+    return state.model_copy(update={"level": (tier - 1) * LEVELS_A_TIER + 1})
+
+
+def changes(state: GameState, data: GameData, tier: int) -> list[str]:
+    """What rising to this Tier changes for this character, a line each. Only what the engine does."""
+    was, now = _at(state, tier - 1), _at(state, tier)
+    stat, easy = par(tier), Difficulty.ROUTINE
+    more = base_chance(easy, stat, 0, tier, 0) - base_chance(easy, stat, 0, tier - 1, -1)
+    lines = [
+        f"Your rolls against the same people and dangers get {chances(more)}.",
+        "The same foes take a smaller part of your HP. Foes of a lower Tier than yours pay less XP."
+        if tier > 1
+        else "The same foes take a smaller part of your HP.",
+    ]
+    rank_was, rank_now = (progression.skill_rank_cap(s, None) for s in (was, now))
+    if rank_now > rank_was:
+        lines.append(f"Your skills can reach rank {rank_now}, not {rank_was}.")
+    if affinity.on(state):
+        rules = data.affinity_rules
+        cap_was, cap_now = (affinity.value_cap(s, rules) for s in (was, now))
+        if cap_now > cap_was:
+            lines.append(f"Your affinities can grow to {cap_now}, not {cap_was}.")
+        awake_was, awake_now = (affinity.awake_cap(s, rules) for s in (was, now))
+        if awake_now > awake_was:
+            lines.append(f"You can have {awake_now} affinities awake, not {awake_was}.")
+        epic_was, epic_now = (rare.slots(s, data, "epic") for s in (was, now))
+        if epic_now > epic_was:
+            lines.append(f"You can have {epic_now} Epic skills ready, not {epic_was}.")
+    else:
+        rank_was, rank_now = (progression.affinity_cap(s) for s in (was, now))
+        if rank_now > rank_was:
+            lines.append(f"Your affinities can reach rank {rank_now}, not {rank_was}.")
+    if now.level == BRANCH_LEVEL:
+        lines.append("You choose a branch of your main affinity. It makes one kind of its skills stronger.")
+    if tier in state.talent_facets or (talents.next_facet(state, data) or "").startswith(f"At Tier {tier}:"):
+        lines.append("Your Talent gets stronger.")
+    return lines
+
+
+def next_tier(state: GameState, data: GameData) -> list[str]:
+    """The lines behind "What Tier 2 changes"."""
+    if state.tier >= TOP:
+        return ["No person can rise higher."]
+    return [f"When you reach Tier {state.tier + 1}:", *changes(state, data, state.tier + 1)]
+
+
+def risen(events: list[tuple[str, dict[str, Any]]]) -> bool:
+    """Whether these events took the character into a new Tier."""
+    return any(
+        t == "crossed" or (t == "level_up" and p["level"] > 1 and p["level"] % LEVELS_A_TIER == 1)
+        for t, p in events
+    )
+
+
+def moment(state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    """What the page's big card adds to a level-up: the last bar, or on a new Tier what it changed."""
+    if risen(events):
+        about: Card = card("Here is what is different now.", changes(state, data, state.tier))
+        return {"title": f"You are Tier {state.tier}", "about": about}
+    if any(t == "level_up" for t, _ in events) and (said := last_bar(state)):
+        return {"say": said}
+    return {}
+
+
+def skills_help(state: GameState, data: GameData) -> str:
+    """The Skills help: what a rank gives and how a skill gains one."""
+    easy = Difficulty.ROUTINE
+    more = base_chance(easy, 0, 1, 1, 0) - base_chance(easy, 0, 0, 1, 0)
+    days, cap = data.rewards.training.points_per_rank * 2, progression.skill_rank_cap(state, None)
+    top = f" At [[tier|Tier]] {state.tier}, the highest is rank {cap}." if state.level else ""
+    return (
+        "What you have learned to do. A spell is a skill that belongs to an affinity, such as Water. "
+        f"Each rank gives {chances(more)}. To raise a rank, train the skill when you spend a week (rank 2 "
+        f"takes {days} days), or use a skill shard of the same skill and rarity.{top} "
+        "A spell's rank can't be higher than its affinity's."
+    )
