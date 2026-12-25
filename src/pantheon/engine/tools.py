@@ -3255,7 +3255,7 @@ def weavable(state: GameState, data: GameData) -> dict[str, list[tuple[str, str,
     for name in affinity.awake(state):
         rows = [e for e in data.effects if e.affinity == name and not e.id.startswith("own_")]
         if rows:
-            found[data.affinities.label(name)] = [(e.id, e.name, effects.tag(e, e.params)) for e in rows]
+            found[data.affinities.label(name)] = [(e.id, e.name, effects.rule_words(e)) for e in rows]
     return found
 
 
@@ -3293,9 +3293,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
         skill = skill_data(state, data, woven.skill)
         if skill is None or woven.skill not in state.skills:
             continue
-        names = [
-            (row.name, effects.tag(row, row.params)) for i in woven.effects if (row := data.effect_of(i))
-        ]
+        names = [(row.name, effects.rule_words(row)) for i in woven.effects if (row := data.effect_of(i))]
         risk = risk_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
         base = skill_cost(state, data, skill) if skill.pool else 0
         cost = base + affinity.weave_extra(data.affinity_rules, base, len(woven.effects))

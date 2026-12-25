@@ -479,6 +479,15 @@ def holds(params: dict[str, Any], seen: Facts) -> bool:
     return not ("foe_element" in when and seen.element not in when["foe_element"])
 
 
+def rule_words(effect: Effect) -> str:
+    """A change's rule on its own, as the sheet and the page list the weaves: the short words and what must be
+    true of the foe for it to work (D-226)."""
+    params: dict[str, Any] = dict(effect.params)
+    when = _when_words(params) if effect.kind in WHEN_KINDS else ""
+    foe = "the foe's affinity is" if "foe_element" in (params.get("when") or {}) else "the foe is"
+    return tag(effect, params) + when.replace("it is", foe)
+
+
 def _when_words(params: dict[str, Any]) -> str:
     when = params.get("when") or {}
     said = [

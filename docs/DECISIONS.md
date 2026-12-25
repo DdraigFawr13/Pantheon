@@ -1795,3 +1795,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** over the 254 turns of the blind playtest's save, played again through the new rule, menus that had to lead to a thread fall from 104 to 22. The longest run was one hook offered 46 times.
 - **Checked:** the narrator check for S1, S4 and S5 together, `docs/playtests/eval-2026-12-25.md`.
 - **Why:** the playtest's player was offered the same errand for most of three sittings, and the narrator lost calls to limits nobody had told it: 18 refused menus and 10 refused casts in the save.
+
+## D-226 A use with no roll never waits at a preview, and a weave's rule names its condition
+
+- **Status:** Assumed in a bug fix from the numbers playtest (2026-12-25). Amends D-050 and D-216. No rule of the game changes, so RULES_VERSION stays.
+- **Decision:** (1) A `cast` with purpose `use` or `hold` has no difficulty and no odds, so it shows no "Before you act" card: it runs at once, as an ordinary call of the turn. (2) A check in the same turn after such a use still waits for the player when it is Hard, and rolls after the use, from the state the use left. In `pantheon play`, where a reply can hold both, the use is done and the check waits for a later turn. (3) The list of weaves and the known weaves say what must be true of the foe ("Feed: heal 5 % per hit, if the foe is bleeding"), in the words the fight preview already used.
+- **Not changed:** the Odd Gift and Always Another Way name a real purpose, so they keep their card before they are spent. In a fight only `fight_move` is offered, so Healing Berries can't be eaten there though its text says so; left for its own fix.
+- **Why:** all 32 skills with a `use` crashed the session's preview (`KeyError: 'difficulty'`), and only `session abandon` cleared it. The engine tests called the tool directly and never went through the session. Eight of the weaves left their condition out.
