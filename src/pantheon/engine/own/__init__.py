@@ -719,6 +719,13 @@ def has_use(state: GameState, data: GameData, skill: Skill) -> bool:
     return type(joined.rule_of(skill)).no_use is not Path.no_use
 
 
+def on_top(state: GameState) -> list[str]:
+    """The character's skills whose `use` also works in a fight, on top of the turn's move (MF7, D-228)."""
+    if state.fight is None or not affinity_on(state):
+        return []
+    return [s for s in state.usable_skills if (rule := joined.RULES.get(s)) is not None and rule.on_top]
+
+
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
     """Why the skill can't be used with no roll now, or None if it can: outside a fight, and in one if its
     rule says so (`on_top`)."""

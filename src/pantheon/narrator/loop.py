@@ -23,6 +23,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     offers,
+    own,
     past,
     rare_finds,
     rare_story,
@@ -86,6 +87,10 @@ FIGHT_REFEREE_PROMPT = (
     "with no skill); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
+)
+ON_TOP_PROMPT = (
+    "[On top of the move: if the player also uses {skills}, call cast for it first, with purpose use and "
+    "target self or the companion, then call fight_move for the move itself. It takes no turn.]"
 )
 FREE_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
@@ -308,6 +313,7 @@ class _Turn:
         self.log: list[str] = []
         self.outcomes: list[str] = []
         self.details: list[str] = []  # What each exchange did, from the engine (D-039).
+        self.on_top: list[str] = []  # What was used in a fight on top of the turn's move (D-228).
         self.recent: list[str] = []
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
@@ -347,6 +353,8 @@ class _Turn:
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
+                    elif call.name == "cast" and self.sim.state.fight is not None:
+                        self.on_top.append(result.data["summary"])  # The turn's own move is still to come.
                     elif call.name in ("use_rare_skill", "fight_move", "cast") and "summary" in result.data:
                         self.details.append(result.data["summary"])  # Nothing rolled, but it is settled.
                 elif call.name not in offered:  # Not this step's tool: refused, not counted (D-053).
@@ -465,7 +473,7 @@ class _Turn:
         for _ in range(self.max_retries + 1):
             reply = self.call(trial, self.tools, fast=True)
             if not reply.tool_calls:
-                return
+                break
             if self.locks is not None and not in_fight:
                 gated = self.gate(reply)
                 if gated is None:
@@ -476,7 +484,7 @@ class _Turn:
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in self.outcomes)
-                note = " ".join(w for w in [note, *self.details] if w)
+                note = " ".join(w for w in [note, *self.on_top, *self.details] if w)
                 told = NARRATE_OUTCOME if self.outcomes else NARRATE_DONE
                 messages += [
                     {"role": "assistant", "content": reply.blocks()},
@@ -489,6 +497,9 @@ class _Turn:
                     },
                 ]
                 return
+        if self.on_top:  # Used, and no move followed it (D-228).
+            told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
+            messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
 
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
@@ -580,7 +591,10 @@ class _Turn:
 def referee_prompt(state: GameState, player_input: str) -> str:
     """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other."""
     if state.fight is not None:
-        return FIGHT_REFEREE_PROMPT
+        extra = own.on_top(state)
+        return " ".join(
+            [FIGHT_REFEREE_PROMPT, *([ON_TOP_PROMPT.format(skills=" or ".join(extra))] if extra else [])]
+        )
     return FREE_REFEREE_PROMPT if offers.picked(state, player_input) else REFEREE_PROMPT
 
 
@@ -596,7 +610,7 @@ def turn_tools(
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
     Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
-    fight (D-039);
+    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -607,7 +621,7 @@ def turn_tools(
         if rolled or not state.offer_resolved or talk or (state.fight is not None and state.downed):
             return ()
         if state.fight is not None:
-            return ("fight_move",)
+            return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
         tools: tuple[str, ...] = REFEREE_TOOLS
         if offers.picked(state, player_input):  # Offered with no roll, so only what never rolls (MF8.S4).
             tools = ("cast", "use_rare_skill")
