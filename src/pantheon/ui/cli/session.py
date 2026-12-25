@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import time
@@ -60,7 +61,7 @@ from pantheon.engine import (
     written,
 )
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
-from pantheon.engine.branches import branch_of, branch_rule, choose_branch
+from pantheon.engine.branches import branch_of, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
@@ -175,7 +176,16 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls, tier_cards
+from pantheon.ui.cli import (
+    branch_cards,
+    glossary,
+    past_games,
+    path_cards,
+    phone,
+    rolls,
+    shard_cards,
+    tier_cards,
+)
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
@@ -202,7 +212,6 @@ from pantheon.ui.cli.app import (
     retire_step,
     rules_for,
     settle_offer,
-    shard_label,
     sheet,
     show_fight,
     skill_names,
@@ -1439,6 +1448,16 @@ class Session:
         if pending is None or pending.waiting:  # Otherwise the narrator is mid-turn: nothing to show yet.
             self.console.print(f"Page: {self.screen_path.name} is ready to send.")
 
+    def note(self, words: str) -> None:
+        """A question or a refusal for the player, on the page (D-232). The version changes each time, also
+        for the same words, so the page takes it as an answer; the next step's screen has no note."""
+        if not words.strip():
+            raise SessionError("a note needs words")
+        shown = self.screen()
+        shown |= {"note": words.strip(), "version": f"{shown['version']}:note-{secrets.token_hex(4)}"}
+        self.screen_path.write_text(json.dumps(shown, indent=1), encoding="utf-8")
+        self.console.print(f"Page: {self.screen_path.name} is ready to send.")
+
     def screen_version(self, tid: str, events: int) -> str:
         """Changes whenever the player's screen does, so the page knows its move was taken (D-082 (9)).
 
@@ -1773,8 +1792,10 @@ class Session:
             group(
                 "branch",
                 "Your affinity branches",
-                [(b.id, b.name, branch_rule(b, data)) for b in branch_list],
+                [(b.id, b.name, "") for b in branch_list],
             )
+            for option, branch in zip(groups[-1]["options"], branch_list, strict=True):
+                option["about"] = branch_cards.branch_card(state, data, branch)
         if state.path_offers:
             group(
                 "path",
@@ -2283,7 +2304,7 @@ class Session:
             "lasting": lasting.rows(state, data) + own.lasting(state, data),
             "vow_offer": vows.card(state, data),
             "vows": vows.rows(state, data),
-            "shards": [f"{shard_label(s, self.world.data)} ({s.rarity})" for s in state.shards],
+            "shards": shard_cards.rows(state, data),
             "rumours": list(state.rumours),
             "cast": [
                 *([pet] if (pet := beasts.card(state, data)) else []),
@@ -2347,6 +2368,7 @@ class Session:
             else renown_cost(state.renown)
             if state.unwritten
             else 0,
+            "xp_full": tier_cards.past_full(state),
             "hp": state.hp,
             "max_hp": state.max_hp,
             "max_mana": state.max_mana,
@@ -3093,6 +3115,8 @@ def add_parser(sub: Any) -> None:
         "ended", help="list the ended characters of other saves; scripts/saves.sh runs it"
     )
     came.add_argument("folder", help="a folder of saves as text, one <run>.sql each")
+    said = steps.add_parser("note", help="a question or a refusal on the page, which unlocks it (D-232)")
+    said.add_argument("words")
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -3247,6 +3271,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.retire(args.what)
         case "fuse" | "pick" | "absorb":
             session.shard_step(args.step, args.what)
+        case "note":
+            session.note(args.words)
         case "sheet":
             session.console.print(sheet(session.state(), session.world), soft_wrap=False)
         case "invented":

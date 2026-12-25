@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import affinity, effects, lessons, talents
+from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
@@ -792,7 +793,8 @@ def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
     build = {"mend": _mend_card, "bind": bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
     made = (written(state, skill) or form)(use)
-    return {**made, "does": [*made["does"], *long_lines(state, data, skill)]}
+    branch = _from_branch(use, made["does"])  # An attack with a card of its own has not said this.
+    return {**made, "does": [*made["does"], *branch, *long_lines(state, data, skill)]}
 
 
 def in_own_hp(state: GameState, data: GameData, text: str) -> str:
@@ -841,6 +843,16 @@ def _others(use: Use) -> int:
     )
 
 
+def _from_branch(use: Use, said: Sequence[str]) -> list[str]:
+    """What the Tier 2 branch adds to a good hit, as `combat._attack` puts it on (D-232), if the lines `said`
+    don't have it: the skill may do the same by itself."""
+    if (name := added_condition(use.state, use.data, use.skill)) is None:
+        return []
+    turns = use.longer(size_of(use.state, use.data, use.skill.id)["condition_exchanges"])
+    line = f"The foe is {condition_word(use.data, name)} {span(turns)}."
+    return [] if plain(line) in map(plain, said) else [line]
+
+
 def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     """An attack's card. `own` are lines for a rule of its own, which works on a Triumph or a Success."""
     state, data, skill = use.state, use.data, use.skill
@@ -849,13 +861,14 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     strong = 1 if skill.form == "strike" and size["rarity"] != "common" else 0
     hits = table["success"] + strong + sum(int(a.params["hits"]) for a in always)
     through = skill.form == "strike" or use.has("ignore_guard")
-    others = _others(use)
+    others, mine = _others(use), lines(use)
     more = [
         *(
             f"The foe is {condition_word(data, c)} {span(use.longer(hit_length(data, c)))}."
             for c in hit_conditions(state, data, skill)
         ),
-        *lines(use),
+        *_from_branch(use, mine),
+        *mine,
         *(
             [f"{others} other foes lose 1 hit each." if others > 1 else "One other foe loses 1 hit."]
             * bool(others)
@@ -1140,7 +1153,7 @@ def _with_story(use: Use, made: Card) -> Card:
     facts, rolls = [(k, v) for k, v in made.get("facts", [])], None
     does = list(made["does"])
     if "rolls" in made:
-        rolls = (made["rolls"]["say"], _unmerged(made["rolls"]["rows"]))
+        rolls = (made["rolls"]["say"], unmerged(made["rolls"]["rows"]))
     lead, *more = _story(use) or [made["lead"]]
     if use.skill.id in SAYS:
         does = [*more, *(f"In a fight: {line[0].lower()}{line[1:]}" for line in does)]
@@ -1149,7 +1162,7 @@ def _with_story(use: Use, made: Card) -> Card:
     return card(lead, does, rolls, [*facts])
 
 
-def _unmerged(rows: Sequence[Sequence[str]]) -> dict[str, str]:
+def unmerged(rows: Sequence[Sequence[str]]) -> dict[str, str]:
     """A card's results, one for each outcome again."""
     return {o: text for names, text in rows for o, name in OUTCOME_NAMES.items() if name in _split(names)}
 

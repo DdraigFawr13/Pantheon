@@ -44,7 +44,7 @@ const READABLE = [/^prompts\/[^/]+$/, /^world\/[^/]+\.md$/, /^data\//, /^\.claud
 // `invented` lists skills for a canon PR, which is code work. A test checks every step is here or named as refused.
 const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "begin", "tool", "narrate",
   "finish", "commit", "backfill", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "home", "sheet", "hooks",
-  "screen", "inspect", "foresee", "reroll", "toll", "early", "luck", "way", "forget", "swear-off", "talent", "take-back", "fuse", "pick", "absorb", "fork", "timelines", "set", "companion", "beast", "carry", "learn", "ready", "vow", "retire", "week"]);
+  "screen", "inspect", "foresee", "reroll", "toll", "early", "luck", "way", "forget", "swear-off", "talent", "take-back", "fuse", "pick", "absorb", "fork", "timelines", "set", "companion", "beast", "carry", "learn", "ready", "vow", "retire", "week", "note"]);
 // Tools that read or write no project file.
 const HARMLESS = new Set(["ArtifactComments", "AskUserQuestion", "ToolSearch", "TodoWrite", "TaskCreate", "TaskUpdate",
   "TaskList", "TaskGet", "ReadNotifications"]);
@@ -91,7 +91,7 @@ function bashAllowed(command) {
   const w = words(command.trim());
   if (!w || w.length === 0) return false;
   // The player's own words may say "a secret door"; anywhere else the words can only be a path.
-  const spoken = w.some((x, n) => x === "session" && (w[n + 1] === "begin" || w[n + 1] === "create"));
+  const spoken = w.some((x, n) => x === "session" && (w[n + 1] === "begin" || w[n + 1] === "create" || w[n + 1] === "note"));
   if (!spoken && /secret|sealed/i.test(command)) return false;
   if (w[0] === "scripts/saves.sh") {
     // `pull` and `push` may name a run (D-149), `delete` and `restore` must (D-192); `list` takes nothing.

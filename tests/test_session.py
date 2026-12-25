@@ -1468,11 +1468,9 @@ def test_d056_session_choose_branch_asks_and_records_it(game: Game, tmp_path: Pa
     group = next(
         g for g in json.loads(out.read_text(encoding="utf-8"))["choice_groups"] if g["kind"] == "branch"
     )
-    assert group["options"][0] == {
-        "id": "thunder",
-        "name": "Thunder",
-        "detail": "Storm Bolt skills work one size larger",
-    }
+    first = group["options"][0]
+    assert (first["id"], first["name"]) == ("thunder", "Thunder")
+    assert first["about"]["lead"] == "Your Storm Bolt skills get stronger."  # Its card: D-232.
     code, text = game("choose", "branch", "wildfire")
     assert code != 0 and "choose thunder or static" in text
     code, text = game("choose", "branch", "thunder")

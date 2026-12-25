@@ -87,6 +87,16 @@ def last_bar(state: GameState) -> str:
     return f"This is your last bar at Tier {state.tier}. {then} Ascension Trial is ready. {starts(state)}."
 
 
+def past_full(state: GameState) -> str:
+    """What the page says under a full XP bar: the XP past it is not lost (D-232). A Level-up takes only its
+    own XP (`level_up`), so the rest waits for the Level after the Trial."""
+    if not state.level or not state.trial_ready or not starts(state):
+        return ""
+    over, up = state.xp - xp_to_next(state.level), state.level + 1
+    more = f"The {over:,} XP past it is kept" if over else "Any XP you earn now is kept"
+    return f"Your XP bar is full. {more}, and counts once you pass your {_trial(state)} and reach Level {up}."
+
+
 def trial(state: GameState, data: GameData) -> list[str]:
     """The lines behind the words Ascension Trial or Crossing, as `tools.attempt_trial` runs it."""
     return [

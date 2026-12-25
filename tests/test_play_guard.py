@@ -116,6 +116,7 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session backfill",  # M3 (D-086 (4)).
         "uv run -q pantheon session backfill --file data/summary.json",
         'uv run -q pantheon session begin "I look for a secret door in the sealed hall"',  # D-158.
+        'uv run -q pantheon session note "Which one: the secret door or the stair?"',  # D-232.
         'uv run -q pantheon session create --name Wren --debt "A secret"',
         "uv run -q pantheon session tool request_check --file=data/tool.json",
         "uv run -q pantheon session finish data/narration.md data/calls.json",  # D-160.

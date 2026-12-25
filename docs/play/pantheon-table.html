@@ -39,6 +39,7 @@ header .wrap { padding-block: 12px 0; display: grid; gap: 10px; }
 .meter > span:first-child { grid-area: label; font: 700 .72rem var(--display); letter-spacing: .1em; text-transform: uppercase; }
 .meter > span:last-child { grid-area: value; color: var(--ink); }
 .meter .track { grid-area: track; }
+.bars .full { grid-column: 1 / -1; font: .78rem/1.4 var(--prose); color: var(--muted); }
 .meter .track { height: 8px; background: color-mix(in srgb, var(--line) 80%, transparent); border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 2px rgb(0 0 0 / .25); }
 .meter .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--brass)) 70%, black), var(--c, var(--brass))); box-shadow: 0 0 8px color-mix(in srgb, var(--c, var(--brass)) 45%, transparent); transition: width .4s ease; }
 main { padding-block: 18px 40px; display: grid; gap: 18px; }
@@ -629,16 +630,21 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // return shows "Sent ✓" again instead of asking for the same Go or move twice. The narrator may also write the
   // screen again in the middle of the turn: the same turn in progress still belongs to that move (D-223).
   const SENT_KEY = "pantheon-sent", SENT_MS = 600000;
+  // A note from the narrator answers what was sent, whatever else is on the screen, so it always ends the wait
+  // (D-232). The same words written again carry a new version.
+  const noteKey = (s) => (s && s.note ? `${s.version}|${s.note}` : "");
+  const newNote = (s, was) => noteKey(s) !== "" && noteKey(s) !== (was || "");
+  let sentNote = "", noteAnswers = null;
   function keepSent() {
-    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, turn: sentTurn, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, note: sentNote, turn: sentTurn, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
   }
   function restoreSent(s) {
     if (sentAt !== null) return;
     let kept = null;
     try { kept = JSON.parse(sessionStorage.getItem(SENT_KEY) || "null"); } catch {}
-    if (!kept || kept.path !== screenPath || Date.now() - kept.at > SENT_MS) return;
+    if (!kept || kept.path !== screenPath || Date.now() - kept.at > SENT_MS || newNote(s, kept.note)) return;
     if (kept.version !== s.version && !(kept.turn === turnOf(s) && s.in_progress && !s.preview)) return;
-    sentAt = kept.version; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true;
+    sentAt = kept.version; sentNote = kept.note || ""; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true;
     setTimeout(() => { if (sentAt === kept.version) { sentAt = null; status(); } }, kept.at + SENT_MS - Date.now());
     moveDone(); // Deleted or brought back while this page was away.
   }
@@ -649,6 +655,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if ((sentMsg || "").startsWith("Pantheon choose:")) picks = {};
     pointOpen = false; sentAt = null;
     try { sessionStorage.removeItem(SENT_KEY); } catch {}
+  }
+
+  // The note that ended a wait stands where the player typed; any other stands above the tabs' content.
+  function heardBack(s) {
+    if (sentAt === null || !newNote(s, sentNote)) return false;
+    noteAnswers = / run: /.test(sentMsg || "") ? null : noteKey(s); // The run list is at the top of the page.
+    endSent();
+    return true;
+  }
+  function placeNote() {
+    const here = screen && noteAnswers !== null && noteAnswers === noteKey(screen);
+    const at = !here ? $("unsent") : !screen.created ? $("create") : tab === "story" ? $("sent") : $("unsent");
+    if ($("note").previousElementSibling !== at) at.after($("note"));
   }
 
   // A new turn opens at its first line, wherever the last move was sent from (D-223). A screen of the same turn
@@ -732,10 +751,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
+    const sameTurn = shownTurn === turnOf(s), heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
     else if (s.retired) { note.append(el("strong", null, "Retired"), document.createTextNode(`${s.name}'s story has ended. To pick it up again, open Settings on the Character tab.`)); }
     note.hidden = !s.note && !s.retired;
+    // Drawn last, once everything else has its height. A new turn opens at its own first line instead.
+    const showNote = () => { placeNote(); if (heard && sameTurn) note.scrollIntoView({ block: "center" }); };
     if (!s.created) {
       clearCharacter();
       showTab("story"); // The opening is read there, whichever tab the last character was on.
@@ -743,7 +765,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       $("meta").textContent = "A new life";
       renderCreate(s.setup || { peoples: [], origins: [], stats: [], stat_array: [], flaws: [] });
       if (sentAt !== null && s.version !== sentAt) endSent();
-      status(); noteTurn(s);
+      status(); noteTurn(s); showNote();
       return;
     }
     // A new screen ends the wait once the turn is done, or when a preview now waits for the player (D-082 (9)).
@@ -762,6 +784,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       ...(s.level ? [meter("XP", s.xp, s.xp_next, "var(--brass)")] : []),
     );
     bars.classList.toggle("three", !s.level);
+    if (s.xp_full) bars.append(el("div", "full", s.xp_full)); // D-232
     renderFight(s.fight);
 
     const story = $("story"); story.replaceChildren();
@@ -913,7 +936,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     }
     preview.hidden = !s.preview;
     $("own").hidden = blocked || naming; delete $("own").dataset.sentHid;
-    status(); noteTurn(s);
+    status(); noteTurn(s); showNote();
   }
 
   // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
@@ -1454,7 +1477,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
-  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview); }
+  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note); }
 
   function status(note) {
     showSent();
@@ -1521,6 +1544,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
+    sentNote = noteKey(screen);
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     keepUnsent(null);
     status("Sending…");
@@ -1626,6 +1650,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (t === "story") panel.style.display = name === "story" ? "grid" : "none";
       else panel.hidden = name !== t;
     });
+    placeNote();
     openTurn();
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -2008,8 +2033,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       }
       return li;
     }), "Nothing carried yet. Loot comes from won fights, caches and bounties."));
-    const shards = (s.shards || []).length ? card("Shards", "", "Use a shard to make a skill or an affinity stronger. Three pieces of the same kind make one whole shard.") : null;
-    if (shards) shards.append(list(s.shards, ""));
+    const shards = (s.shards || []).length ? card("Shards", "", "Use a shard to make a skill or an affinity stronger. Fragments of the same kind make a whole shard.") : null;
+    if (shards) shards.append(list(s.shards.map((x) => { const li = el("li", null, x.name); if (x.about) li.append(el("div", "sub", x.about)); return li; }), ""));
     const empty = [...charEmpty, ...(shards ? [] : [["Shards", "use one to make a skill or an affinity stronger"]])];
     box.append(...[purse, home, items, shards, notYet(empty), s.settings ? settingsCard(s) : null].filter(Boolean));
   }
@@ -2506,7 +2531,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     runsOpen = false;
     if (name === runIndex.current) { stay(); watchScreen(`game/${name}`); status(); return; }
     if (screen) runInfo[away || runIndex.current] = runLine(screen);
-    const note = away ? null : (screen && screen.note) || "";
+    const note = away ? null : noteKey(screen);
     away = name; awaySays = "";
     if (screenPath !== `game/${name}`) watchScreen(`game/${name}`);
     window.scrollTo({ top: 0 });
@@ -2531,7 +2556,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     setTimeout(() => { if (id === switchId) { endSwitch(); awaySays = "The narrator has not answered yet."; status(); } }, Math.max(0, at + SWITCH_MS - Date.now()));
     const stop = database.doc(`game/${runIndex.current}`).onSnapshot((snap) => {
       if (id !== switchId) return;
-      const says = (snap.exists && snap.data().note) || "";
+      const says = snap.exists ? noteKey(snap.data()) : "";
       if (note === null || !says) { note = says; return; }
       if (says === note) return;
       stay(); watchScreen(`game/${runIndex.current}`); status(); // Its note says why.
