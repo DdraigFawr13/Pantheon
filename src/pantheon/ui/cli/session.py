@@ -52,6 +52,7 @@ from pantheon.engine import (
     rare_foes,
     rare_story,
     talents,
+    threads,
     titles,
     vows,
     wayback,
@@ -1191,6 +1192,7 @@ class Session:
         rare_story.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
+        threads.settle(run.sim)  # After all that pays by itself (D-226).
         home.settle(run.sim)
         past.settle(run.sim)
         rare_finds.settle(run.sim)

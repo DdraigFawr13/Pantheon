@@ -197,7 +197,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S4 rolls that keep their word: "(no roll)" holds, a plan's credit is shown, the warning card for grave stakes (`no-roll`, `plans`). Built 2026-12-25 (D-224).
 - S5 the narrator's tools: limits named before a refusal, and an ignored thread rests (`narrator`, `nag`). After S4; one narrator check (`eval` skill) covered S1, S4 and S5. **Built** 2026-12-25 (D-225).
 - S6 wrong or unclear cards (`cards`). After MF9.S1 (your HP counts) and before MF9.S3 (monster HP): all three edit the fight cards.
-- S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear).
+- S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance).
 - S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3.

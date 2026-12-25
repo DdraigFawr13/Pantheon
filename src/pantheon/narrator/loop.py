@@ -27,6 +27,7 @@ from pantheon.engine import (
     rare_finds,
     rare_story,
     talents,
+    threads,
     titles,
     vows,
     wayback,
@@ -127,8 +128,10 @@ SCRIBE_PROMPT = (
     "known for what the character already knows (the player reads it, never the description), "
     "who and wants when someone now waits on the player, and promise when the character gave a known "
     "person their word; resolve_hook once the story has settled a hook, so it stops coming back (with "
-    "kept for a promise or a companion's own story). offer_companion when a known person would now "
-    "travel with the character: someone Trusted, or Friendly after a passed check with asks; cares and "
+    "kept for a promise or a companion's own story, and faded when it ended without the character or only "
+    "leads into a new hook; the engine pays XP for ending a long one, so grant none for that). "
+    "offer_companion when a known person would now travel with the character: someone Trusted, or Friendly "
+    "after a passed check with asks; cares and "
     "cannot_stand come from who they are. offer_beast only when the due material says a beast may bond "
     "and an animal that fits the place has stayed by the character in the scene. offer_housemate only when "
     "the player asked "
@@ -749,6 +752,7 @@ def take_turn(
     legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).
     companion.settle(sim)  # A search, a warning or a parting (MF.S6).
     vows.settle(sim)  # Rolls made for a vow, once no reroll can change them (MF.S9).
+    threads.settle(sim)  # XP for a thread the character ended, if nothing else paid (MF8.S7).
     home.settle(sim)  # An old offer to move in, or a housemate moving out (MF.S8).
     past.settle(sim)  # Word of a past character (MF.S11).
     rare_finds.settle(sim)  # A deed or a hunt that earns a rarer ability (MF4.S5, D-208).

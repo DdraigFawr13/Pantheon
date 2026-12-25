@@ -70,13 +70,7 @@ def play(
                 for threat in foes:
                     _loot(data, f"foe:{threat}", run, rng, turn)
         else:
-            roll = rng.random()
-            if roll < args.milestone:
-                gained += data.rewards.xp["milestone"]
-            elif roll < args.milestone + args.major:
-                gained += data.rewards.xp["major"]
-            elif roll < args.milestone + args.major + args.minor:
-                gained += data.rewards.xp["minor"]
+            gained += _story_xp(data, args, rng)
             if rng.random() < args.cache:
                 _loot(data, "cache", run, rng, turn)
             if run.first_oath_turn is None and deeds.random() < args.deed:
@@ -139,8 +133,10 @@ def tier_two(data: GameData, args: argparse.Namespace, rng: random.Random, run: 
 
 
 def _story_xp(data: GameData, args: argparse.Namespace, rng: random.Random) -> int:
+    """One turn outside a fight: what a check earns or, on a turn with none, a story thread's end (D-226)."""
     roll = rng.random()
-    for kind, share in (("milestone", args.milestone), ("major", args.major), ("minor", args.minor)):
+    checks = [("milestone", args.milestone), ("major", args.major), ("minor", args.minor)]
+    for kind, share in (*checks, ("major", args.thread_major), ("minor", args.thread_minor)):
         if roll < share:
             return data.rewards.xp[kind]
         roll -= share
@@ -250,6 +246,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--minor", type=float, default=0.45, help="share of other turns that earn minor XP")
     parser.add_argument("--major", type=float, default=0.15)
     parser.add_argument("--milestone", type=float, default=0.03)
+    for kind in ("minor", "major"):  # Counted in three playtest saves (D-226): 33 ends in 208 unpaid turns.
+        parser.add_argument(
+            f"--thread-{kind}",
+            type=float,
+            default=0.03,
+            help=f"other turns where a thread's end pays {kind} XP",
+        )
     parser.add_argument("--cache", type=float, default=0.08, help="share of other turns that find a cache")
     parser.add_argument(
         "--deed",

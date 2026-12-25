@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.150"  # D-225: a thread left alone three times rests, limits are told first
+RULES_VERSION = "2026.12.151"  # D-226: ending a story thread and closing a rift pay XP
 SCHEMA_VERSION = 4
