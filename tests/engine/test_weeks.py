@@ -159,11 +159,17 @@ def test_a_week_waits_for_a_fight_and_an_open_choice() -> None:
     )
     assert "fight" in says(sim, "train lore; work")
     sim = ready()
-    sim.state.free_points = 1
+    sim.state.lesson_offer = ["spark_bolt"]
     assert "choice" in says(sim, "train lore; work")
     sim = ready()
     sim.state.level = 0
     assert "Level 1" in says(sim, "train lore; work")
+
+
+def test_d223_a_free_point_does_not_hold_up_a_week() -> None:
+    sim = ready()
+    sim.state.free_points = 1
+    assert weeks.refusal(sim.state, sim.rules.data, sim.turn) == ""
 
 
 def test_two_different_picks() -> None:

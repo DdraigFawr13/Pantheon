@@ -110,6 +110,36 @@ def test_d155_a_sent_move_survives_leaving_the_page() -> None:
     assert "kept.version !== s.version" in html[restore : restore + 500]  # A new screen ends it.
 
 
+def test_d223_a_sent_move_survives_a_reload_in_the_middle_of_its_turn() -> None:
+    """The narrator may write the same turn again, in progress, so its version alone does not end the wait."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "turn: sentTurn" in _page_function(html, "keepSent")
+    restore = _page_function(html, "restoreSent")
+    assert "kept.turn === turnOf(s) && s.in_progress && !s.preview" in restore
+    assert "sessionStorage.removeItem(SENT_KEY)" in _page_function(html, "endSent")
+    render = _page_function(html, "render")
+    assert render.index("restoreSent(s);") < render.index("(!s.in_progress || s.preview)) endSent();")
+
+
+def test_d223_a_new_turn_opens_at_its_first_line() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    render = _page_function(html, "render")
+    assert render.count("status(); noteTurn(s);") == 2  # Drawn first, then moved; the new-character form too.
+    assert "shownTurn !== turnOf(s)" in _page_function(html, "noteTurn")  # The same turn moves nothing.
+    assert 'tab !== "story"' in _page_function(html, "openTurn")
+    assert "openTurn();" in _page_function(html, "showTab")  # Another tab: when the player comes back.
+    assert "shownTurn = null" in _page_function(html, "watchScreen")  # Another run is not a new turn.
+
+
+def test_d223_a_free_point_is_a_line_that_blocks_nothing() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert html.index('id="earlier"') < html.index('id="waits"') < html.index('id="story"')
+    render = _page_function(html, "render")
+    assert "const blocked = groups.some((g) => !g.waits) ||" in render
+    assert "all.filter((g) => !g.waits || (waits && pointOpen))" in render
+    assert '"waits"' in _page_function(html, "clearCharacter")
+
+
 def test_d155_an_optional_talent_rename_can_be_kept_and_put_away() -> None:
     """D-155: the optional rename card (D-080 (11)) has a Keep this name button the page remembers."""
     html = TABLE_PAGE.read_text(encoding="utf-8")
@@ -487,7 +517,19 @@ def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
     clear = _page_function(html, "clearCharacter")
     boxes = ["name", "bars", "tabs", "tab-character", "tab-journal", "story", "choices", "ledger"]
-    boxes += ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox"]
+    boxes += [
+        "leftoff",
+        "earlier",
+        "waits",
+        "roll",
+        "fight",
+        "due",
+        "preview",
+        "offer",
+        "clash",
+        "week",
+        "pathbox",
+    ]
     assert [b for b in boxes if f'"{b}"' not in clear] == []
     watch = _page_function(html, "watchScreen")  # Before the new run's screen is asked for.
     assert watch.index("clearCharacter(); clearCreate();") < watch.index("listenScreen(path);")
