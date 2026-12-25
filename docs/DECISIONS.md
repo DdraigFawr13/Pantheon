@@ -1917,6 +1917,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Kept from the owner:** `docs/research/spoilers/`, as `world/arcs/` is (D-135). The owner is told an adventure only by shape, mood and length.
 - **Why:** `docs/research/2026-12-25-adventure-ideas.md`. The one written story opens over 22 days and no tester could finish it (day 7 to 15 in 132 to 254 turns), and the engine closes a step only on a passed roll or a won fight. A fresh reviewer ranked the ideas on its own; its order and sizes changed the list.
 
+## D-236 Written stories: how one starts, holds its place and ends (MF11.S1)
+
+- **Status:** Accepted in what D-234 settles (owner, 2026-12-25). Assumed in (6). Not built: `docs/specs/written-stories.md`, slices MF11.S2 and S3. Takes effect in the game when they merge.
+- **Decision:** (1) A story starts from a place, a level or a deed, never a date, and only when the player says yes on a card; no costs nothing. (2) One written story runs at a time, and the other written threads wait while it runs. (3) The narrator holds the whole hidden sheet from the moment a story is near. (4) A step closes on the player's own quoted words, a passed check or a won fight; each step says which it takes. (5) When no step is open the story ends, whatever failed. The ending pays once and changes a place. The toll story gets the same repair, and old saves go on from where they are.
+  (6) **Assumed:** a refused story comes back after 60 turns at the soonest; a near one becomes the way back after 8 turns and counts as refused after three menus; 40 quiet turns before the game asks whether to go on; no answer means go on, never let go; 15 turns between two stories; a sheet of 450 words at most; the Journal never shows how many truths are left; the sizes of the pay (sized again after MF9.S5); a story can be finished and paid on choices alone.
+- **Amends, once built:** D-135 (2) and (4) and D-148 (a story not taken up changes nothing, no step waits for a date, and a step runs out only if somebody in the story named the day); D-144 (2) and (4) (`beat_due` can be written again for an old save; words can close a step); D-145 (1) (a story's thread is `story:<id>`, and a near story comes before hooks); D-225 (1) (a closed step wakes a resting story). The Toll War's clock still moves with the seasons and by deeds.
+- **Why:** D-234, and a trace of three testers' saves: the steps they closed took 3 to 36 turns, and one save stands with nothing to do until a date comes. With dates gone, each of the three has a step open, and every order of outcomes reached an ending in the probe.
+
 ## D-237 The fixes from the numbers and gear playtest (milestone MF12)
 
 - **Status:** Accepted (owner, 2026-12-25, round `review-playtest-numbers-1`, "Form done" in chat). All ten rows Keep, all three choices as recommended, all four findings Agree. No notes.
