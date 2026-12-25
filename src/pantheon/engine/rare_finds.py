@@ -110,7 +110,11 @@ def _note_elites(sim: Simulation) -> None:
 
 def elite_beaten(sim: Simulation) -> bool:
     won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
-    return won and sim.state.rift is None and any(b.threat == "elite" for b in sim.state.wonders.beaten)
+    return (
+        won
+        and sim.state.rift is None
+        and any((b.was or b.threat) == "elite" for b in sim.state.wonders.beaten)
+    )
 
 
 def _step(data: GameData, state: GameState) -> HuntStep | None:

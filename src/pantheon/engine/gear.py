@@ -101,7 +101,7 @@ def gives(state: GameState, data: GameData, item: Item) -> dict[str, int]:
 def _earns(state: GameState, foe: Foe) -> bool:
     """An elite brought down or settled. One that paid no experience does not count: a companion's extra foe,
     one a wave carried off, a person settled with before."""
-    if foe.threat != "elite" or foe.hits_left > 0 or foe.extra or foe.swept:
+    if foe.worth != "elite" or foe.hits_left > 0 or foe.extra or foe.swept:
         return False
     return not (foe.settled and foe.creature is None and settled_before(state, foe.name))
 

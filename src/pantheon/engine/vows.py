@@ -301,7 +301,7 @@ def _bodies(sim: Simulation, vow: Vow, fight: Fight) -> int:
         return sum(f.grudge == int(vow.target) for f in fallen)
     counted = [f for f in fallen if f.creature == vow.target and f.tier >= vow.tier]
     worth = _rules(sim.rules.data).elite_counts if vow.size == "great" else 1
-    return sum(worth if f.threat == "elite" else 1 for f in counted)
+    return sum(worth if f.worth == "elite" else 1 for f in counted)
 
 
 def _tried(sim: Simulation, vow: Vow, fight: Fight, result: str) -> bool:

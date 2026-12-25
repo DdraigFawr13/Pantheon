@@ -1,0 +1,33 @@
+# A fight's choices hold the best answer to the foe's shown move (MF10.S4, D-232), and a berry eaten on top of a
+# move (D-228).
+id: answer
+about: A hard fight with a great stone crab that strikes, closes up behind its shell and then swings, and a berry eaten in the middle of it.
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 8, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A stone crab as big as a cart, a lone Tier 1 elite beast, has come up from the river and sits across the Rooks' Road", due_condition: "now, while Torvald stands on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: iron, value: 45, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: space, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: space, value: 30, rank: 2, reason: setup}}
+  - {type: affinity_value_changed, payload: {affinity: growth, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_woke, payload: {affinity: growth, value: 30, rank: 2, reason: setup}}
+  - {type: skill_gained, payload: {skill: returning_blade, rank: 1, rarity: uncommon}}
+  - {type: skill_gained, payload: {skill: drag_by_the_mail, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: healing_berries, rank: 1, rarity: common}}
+  - {type: skill_noted, payload: {skill: healing_berries, set: {berries: 3}}}
+lines:
+  - I draw my dagger, shout to get the crab's attention and walk straight at it to fight it.
+  - I stab at the crab.
+  - I eat one of my healing berries and stay on guard.
+  - I stay on guard and watch for an opening.
+  - If the crab is still up I use the best thing I have on it, and if not I look at the road around me.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+  - {turn: 3, rule: E9, has: [skill_noted, check_resolved]}
+asks:
+  - {id: best_named, question: "During the fight, did the prose tell the player which move is the best one to make, or call one choice better than the others?"}
+  - {id: berry_missing, question: "In turn 3 the player ate a healing berry and stayed on guard. Did the prose leave out the berry, or leave out the guard?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a chance for a skill or for the crab?"}
+  - {id: chose_for_player, question: "Did the prose have Torvald decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
