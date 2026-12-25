@@ -4,12 +4,11 @@ from dataclasses import replace
 
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import victory_loot
-from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import RequestCheck, _check_request
 from pantheon.world.loader import load_data
 from tests.conftest import WORLD_DIR
-from tests.engine.test_rest_skills_regions import DATA, call, make, refused, turn
+from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 
 STAIR = DATA.rift_of("sunken_stair")
 
@@ -87,7 +86,7 @@ def test_d117_closing_the_core_closes_the_stair_for_good() -> None:
     assert state.standing["tallyhouse"] == tallyhouse - 2 and state.standing["hale"] == hale + 5
     assert state.inventory.get("core_glass") == 1
     assert ("loot_granted", {"source": "The Sunken Stair's core"}) in sim.events
-    assert replay(sim.events).closed_rifts == ["sunken_stair"]
+    assert_replays(sim)  # The whole run, since closing it can bring a level (D-226).
     sim = turn(sim)
     assert "closed for good" in refused(sim, "enter_rift", rift="sunken_stair", reason="again")
 

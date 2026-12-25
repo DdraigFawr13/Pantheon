@@ -1797,6 +1797,23 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Checked:** the narrator check for S1, S4 and S5 together, `docs/playtests/eval-2026-12-25.md`.
 - **Why:** the playtest's player was offered the same errand for most of three sittings, and the narrator lost calls to limits nobody had told it: 18 refused menus and 10 refused casts in the save.
 
+## D-226 MF8.S7: ending a story thread and closing a rift pay experience
+
+- **Status:** That both pay, and the cap (once for each thread, one thread a turn, at most a major), Accepted (D-223, rows `deed-xp` and `rift-pay`). The sizes and (2) to (5) Assumed in the build. RULES_VERSION 2026.12.152.
+- **Decision:** (1) **A thread the character ended pays with no roll.** The engine sizes it by the turns the thread was open: under 5 nothing, from 5 a minor (69 XP), from 20 a major (161), more at higher Tiers like every reward (`thread_xp` in `world/data/rewards.yaml`). The narrator names no size, so it cannot be too generous. (2) It pays at the end of the turn, and only when the turn paid no other XP; when several threads end together, the one open the longest pays. (3) A thread pays nothing when it ended without the character or only leads into a new one (the narrator says so with `faded`), when a promise or a companion's or hunt's step went badly, when it was the other person's side of a deal, or when it tested a vow. Jobs, bounties, grudges, petitions and word of someone close through their own tools and pay as before. (4) **Closing a rift pays**: a small one a major, a written one a milestone (403), sized by the character's level like its floors (`core_xp`). `grant_xp` is refused later in that turn. (5) The Ledger line gives the thread in the player's words, cut at 70 letters; a companion's or a hunt's step is never quoted.
+- **Measured** on the three blind playtests' saves, by the rule in (1) and (2); nobody marked `faded` then, so these are the most it could have paid:
+
+  | Save | Turns | XP earned | Threads paid | XP added |
+  |---|---|---|---|---|
+  | To Tier 2 | 254 | 14,592 | 25 | 2,829 (19 %) |
+  | Fighter | 63 | 8,289 | 5 | 621 (7 %) |
+  | Numbers | 48 | 3,686 | 3 | 391 (11 %) |
+
+  Paying every thread, short ones too, would have added 7,475 XP to the first (51 %): most hooks there live one scene.
+- **Pacing simulation** (2,000 runs; thread ends at the rate counted in those saves, an estimate for other players): Tier 1 takes a median 9.2 hours, 9.6 before; Tier 2 takes 13.9, 14.5 before, still about 1.5 times Tier 1. With jobs and small rifts too, Level 10 ends at turn 178, 191 before; nothing but small rifts takes 203, 225 before, so it is still no shortcut.
+- **Left:** a big deed in a thread under 5 turns old still pays nothing without a roll (F102). The narrator check has not been run on `faded`.
+- **Why:** the end of a whole story paid nothing while a carter's tip paid 161 (F158, F217), and a closed rift paid 0 XP though canon says it pays (F213).
+
 ## D-227 A use with no roll never waits at a preview, and a weave's rule names its condition
 
 - **Status:** Assumed in a bug fix from the numbers playtest (2026-12-25). Amends D-050 and D-216. No rule of the game changes, so RULES_VERSION stays.

@@ -74,6 +74,7 @@ class Simulation:
         self.flagged_check = False  # One search or wilds check a turn (D-060 A10).
         self.damaged_by: set[str] = set()
         self.xp_this_turn = 0
+        self.ended_threads: list[int] = []  # Hooks the character ended, for `threads.settle` (MF8.S7).
         self.suggested = False
         self.told_way: str | None = None  # The way back the brief named, "" for none (`wayback.begin`).
         self.rested = False

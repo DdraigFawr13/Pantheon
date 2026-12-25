@@ -6,7 +6,7 @@ again before the character goes deeper. Nobody rests inside a rift (`world/power
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pantheon.engine import affinity, jobs, rare, small_rifts, vows
 from pantheon.engine.checks import Outcome
@@ -139,7 +139,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     if not any(o is not Outcome.FAILURE for o in sim.checks.values()):
         raise Rejected("destroying the core takes a check that did not fail this turn")
     if small is not None:
-        paid_small = small_rifts.close(sim, small, reason)
+        paid_small = {**small_rifts.close(sim, small, reason), **_core_xp(sim, rift, "small")}
         rare.find(sim, "small_core")
         jobs.rift_closed(sim, rift.id)
         vows.rift_closed(sim, rift)
@@ -164,15 +164,29 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     rarity = data.rewards.core_shard_rarity
     shard = random_skill_shard(sim, rift.affinity, rarity, f"{rift.name}'s core") if rarity else None
     rare.find(sim, "core")
+    xp = _core_xp(sim, rift, "written")
     vows.rift_closed(sim, rift)
     sim.emit("rift_left", {"rift": rift.id, "from_floor": floor.n, "reason": "the rift closes"})
     return {
         "rift": rift.id,
         "closed": True,
+        **xp,
         "title": rift.core.title,
         **({"loot": paid} if paid else {}),
         **({"shard": shard} if shard else {}),
     }
+
+
+def _core_xp(sim: Simulation, rift: Rift, size: Literal["small", "written"]) -> dict[str, Any]:
+    """XP for closing a rift (D-226), sized like its floors: by the character's level, not the rift's tier."""
+    state, data = sim.state, sim.rules.data
+    kind = data.rewards.core_xp.get(size)
+    if kind is None or (state.level == 0 and not state.unwritten):
+        return {}
+    amount = scaled_xp(data.rewards.xp[kind], state, data)
+    sim.xp_this_turn += amount
+    gain_xp(sim, amount, kind, f"closed {rift.name}")
+    return {"xp": amount}
 
 
 def foe_words(data: GameData, floor: RiftFloor) -> str:
