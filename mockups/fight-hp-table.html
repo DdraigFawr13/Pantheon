@@ -385,6 +385,11 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .roll .rlabel { font: 600 .8rem/1.3 var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink); }
 .roll .rchance { font: .76rem/1.3 var(--mono); color: var(--muted); }
 .roll .rresult { font-size: 1.05rem; }
+/* D-223: a free point waits as one line above the scene, and a new turn opens under the header. */
+.waits { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: .95rem/1.4 var(--prose); border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; }
+.waits[hidden] { display: none; }
+.waits button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 700 .92rem var(--display); cursor: pointer; }
+#waits, #roll, #story, #due { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
 form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
@@ -523,6 +528,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <div id="tab-story" class="panel" style="display:grid;gap:18px">
   <section class="card leftoff" id="leftoff" hidden></section>
   <details class="earlier" id="earlier" hidden></details>
+  <div class="waits" id="waits" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
@@ -626,18 +632,57 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
 
   // D-155: a sent move outlives leaving the page. Until the narrator writes a new screen, a reload or a
-  // return shows "Sent ✓" again instead of asking for the same Go or move twice.
-  const SENT_KEY = "pantheon-sent";
+  // return shows "Sent ✓" again instead of asking for the same Go or move twice. The narrator may also write the
+  // screen again in the middle of the turn: the same turn in progress still belongs to that move (D-223).
+  const SENT_KEY = "pantheon-sent", SENT_MS = 600000;
   function keepSent() {
-    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, turn: sentTurn, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
   }
   function restoreSent(s) {
     if (sentAt !== null) return;
     let kept = null;
     try { kept = JSON.parse(sessionStorage.getItem(SENT_KEY) || "null"); } catch {}
-    if (!kept || kept.path !== screenPath || kept.version !== s.version || Date.now() - kept.at > 600000) return;
-    sentAt = kept.version; sentMsg = kept.msg; sentLabel = kept.label || "";
+    if (!kept || kept.path !== screenPath || Date.now() - kept.at > SENT_MS) return;
+    if (kept.version !== s.version && !(kept.turn === turnOf(s) && s.in_progress && !s.preview)) return;
+    sentAt = kept.version; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true;
+    setTimeout(() => { if (sentAt === kept.version) { sentAt = null; status(); } }, kept.at + SENT_MS - Date.now());
     moveDone(); // Deleted or brought back while this page was away.
+  }
+
+  const turnOf = (s) => (s && s.created ? `${s.timeline}:${s.turn}` : "form");
+  // The wait is over: what was picked for that message is used up, and a reload must not show it again.
+  function endSent() {
+    if ((sentMsg || "").startsWith("Pantheon choose:")) picks = {};
+    pointOpen = false; sentAt = null;
+    try { sessionStorage.removeItem(SENT_KEY); } catch {}
+  }
+
+  // A new turn opens at its first line, wherever the last move was sent from (D-223). A screen of the same turn
+  // (a preview, a pick, a setting) moves nothing. On another tab it waits until the player is back on the story.
+  let shownTurn = null, turnToOpen = false, sentBack = false;
+  function openTurn() {
+    if (!turnToOpen || tab !== "story" || !screen) return;
+    turnToOpen = false;
+    const first = screen.created && screen.turn ? ["waits", "roll", "story"].map($).find((n) => !n.hidden) : null;
+    if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+  }
+  function noteTurn(s) {
+    if (shownTurn !== null && shownTurn !== turnOf(s)) turnToOpen = true;
+    shownTurn = turnOf(s);
+    openTurn();
+    if (sentBack && tab === "story" && !$("sent").hidden) $("sent").scrollIntoView({ block: "center" }); // A reload opens at the top, far from it.
+    sentBack = false;
+  }
+
+  // A free point waits while the player moves (D-223): one line above the scene opens its card.
+  let pointOpen = false;
+  function renderWaits(g) {
+    const box = $("waits"); box.replaceChildren(); box.hidden = !g;
+    if (!g) return;
+    const b = el("button", null, pointOpen ? "Not now" : g.count > 1 ? "Place them" : "Place it"); b.type = "button";
+    b.setAttribute("aria-expanded", String(pointOpen)); b.setAttribute("aria-controls", "due");
+    b.addEventListener("click", () => { pointOpen = !pointOpen; delete picks[g.kind]; render(); if (pointOpen) $("due").scrollIntoView({ block: "start" }); });
+    box.append(el("span", null, g.count > 1 ? `${g.count} free points can wait.` : "A free point can wait."), b);
   }
 
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
@@ -647,14 +692,14 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("tabs").hidden = true;
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "earlier", "waits", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
     namingBox.hidden = true; namingBox.replaceChildren(); $("sent").after(namingBox); // It may sit on the Character tab (D-157).
     delete $("earlier").dataset.key; delete $("roll").dataset.key;
     $("actions").hidden = true; $("own").hidden = true; delete $("own").dataset.sentHid;
-    picks = {}; weekOpen = false; weekPicks = []; weekFor = {}; momentOn = null;
+    picks = {}; pointOpen = false; weekOpen = false; weekPicks = []; weekFor = {}; momentOn = null;
     ["character", "journal", "codex"].forEach((t) => { $("tab-" + t).hidden = true; }); // The chosen tab is kept for the next screen.
     $("tab-story").style.display = "grid";
   }
@@ -675,10 +720,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       $("tab-story").style.display = "none";
       $("meta").textContent = "A new life";
       renderCreate(s.setup || { peoples: [], origins: [], stats: [], stat_array: [], flaws: [] });
-      if (sentAt !== null && s.version !== sentAt) sentAt = null;
-      status();
+      if (sentAt !== null && s.version !== sentAt) endSent();
+      status(); noteTurn(s);
       return;
     }
+    // A new screen ends the wait once the turn is done, or when a preview now waits for the player (D-082 (9)).
+    if (sentAt !== null && s.version !== sentAt && (!s.in_progress || s.preview)) endSent();
     clearCreate(); $("tabs").hidden = false;
     renderCharacter(s); renderJournal(s); renderGear(s); renderCodex(s); showTab(tab);
     $("name").textContent = s.name || "Pantheon";
@@ -711,7 +758,11 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
-    const groups = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
+    const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
+    const waits = s.in_progress || s.dead ? null : all.find((g) => g.waits) || null; // Placed between turns only.
+    if (!waits) pointOpen = false;
+    renderWaits(waits);
+    const groups = all.filter((g) => !g.waits || (waits && pointOpen));
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
     const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
@@ -729,7 +780,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       due.append(el("h2", null, g.title));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
-      const long = !many && g.options.length > 5;
+      const long = !many && (g.options.length > 5 || g.waits);
       g.options.forEach((o) => {
         const n = many ? chosen.filter((id) => id === o.id).length : 0, on = many ? n > 0 : picks[g.kind] === o.id;
         const key = `${g.kind}:${o.id}`, folded = o.about && (many ? !cardsOpen.has(key) : long && !on);
@@ -778,13 +829,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       }
     });
     if (groups.length && !reading) {
-      const done = (g) => ((g.count || 1) > 1 ? (picks[g.kind] || []).length === g.count : !!picks[g.kind]);
-      const ready = groups.every(done);
+      const taken = (g) => (picks[g.kind] ? [].concat(picks[g.kind]) : []);
+      const ready = groups.every((g) => g.waits || taken(g).length === (g.count || 1)) && groups.some((g) => taken(g).length); // Some points may be placed and the rest wait.
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
-      confirm.type = "button"; confirm.disabled = !ready;
+      confirm.type = "button"; confirm.dataset.off = ready ? "" : "1"; // status() draws it.
       confirm.addEventListener("click", () => {
-        const msg = groups.flatMap((g) => [].concat(picks[g.kind]).map((id) => `${g.kind} ${id}`)).join("; ");
-        const names = groups.flatMap((g) => [].concat(picks[g.kind]).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
+        const msg = groups.flatMap((g) => taken(g).map((id) => `${g.kind} ${id}`)).join("; ");
+        const names = groups.flatMap((g) => taken(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
         send("Pantheon choose: " + msg, confirm, names.join(", "));
       });
       due.append(confirm);
@@ -792,7 +843,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     due.hidden = !groups.length;
 
     const choices = $("choices"); choices.replaceChildren();
-    const blocked = groups.length > 0 || !!s.oath_clash || !!s.retired; // M4.S5: a clash blocks every other move.
+    const blocked = groups.some((g) => !g.waits) || !!s.oath_clash || !!s.retired; // M4.S5: a clash blocks every other move.
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
@@ -817,7 +868,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       choices.append(row);
     }
     renderOffer(s.oath_offer || s.vow_offer, blocked); // MF.S9: the player's own vow waits behind a god's offer.
-    renderClash(s.oath_clash, groups.length > 0 || !!s.retired);
+    renderClash(s.oath_clash, groups.some((g) => !g.waits) || !!s.retired);
     const mustName = s.talent_naming && !s.talent_naming.optional, toName = mustName ? s.talent_naming : s.beast_naming || s.talent_naming;
     const naming = renderNaming(toName, blocked) && mustName; // Only a Talent's first name holds up play.
     $("actions").hidden = blocked || naming || !choices.children.length;
@@ -838,9 +889,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     }
     preview.hidden = !s.preview;
     $("own").hidden = blocked || naming; delete $("own").dataset.sentHid;
-    // A new screen ends the wait once the turn is done, or when a preview now waits for the player (D-082 (9)).
-    if (sentAt !== null && s.version !== sentAt && (!s.in_progress || s.preview)) sentAt = null;
-    status();
+    status(); noteTurn(s);
   }
 
   // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
@@ -1372,7 +1421,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     c.append(el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", title));
     if (sub) c.append(el("div", "msub", sub));
     const back = el("button", "back", "Back to the story"); back.type = "button";
-    back.addEventListener("click", () => { momentOn = null; renderCharacter(screen); renderGear(screen); showTab("story"); });
+    back.addEventListener("click", () => { momentOn = null; renderCharacter(screen); renderGear(screen); turnToOpen = true; showTab("story"); });
     c.append(back);
     return c;
   }
@@ -1389,7 +1438,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     renderUnsent();
     const st = $("state");
     const waiting = busy();
-    document.querySelectorAll("button.go, #ownBtn").forEach((b) => { b.disabled = waiting || sendState !== "available" || (b.id === "carryGo" && b.dataset.off === "1"); });
+    document.querySelectorAll("button.go, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
@@ -1413,7 +1462,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
 
   // What was last sent, so every redraw can keep showing it until the next turn (sentMsg is cleared with sentAt).
-  let sentMsg = null, sentLabel = "";
+  let sentMsg = null, sentLabel = "", sentTurn = null;
   function showSent() {
     if (sentAt === null) sentMsg = null;
     const on = sentMsg !== null;
@@ -1435,7 +1484,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn):/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|choose: point)\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {
@@ -1445,10 +1494,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
-    sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
+    sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     keepUnsent(null);
     status("Sending…");
-    setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, 600000); // Never stuck for good.
+    setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, SENT_MS); // Never stuck for good.
     try {
       await post(text);
       if (sentAt === mine) keepSent();
@@ -1550,6 +1599,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       if (t === "story") panel.style.display = name === "story" ? "grid" : "none";
       else panel.hidden = name !== t;
     });
+    openTurn();
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -2267,7 +2317,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // One subscription at a time: a switch drops the old run's screen before it shows the new one.
   function watchScreen(path) {
     if (typeof stopScreen === "function") stopScreen();
-    screenPath = path; screen = null; sentAt = null;
+    screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false;
     clearCharacter(); clearCreate();
     $("note").hidden = true; $("meta").textContent = "Loading this run…";
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
@@ -2479,7 +2529,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   function renderAway() {
     const box = $("away"); box.hidden = away === null; box.replaceChildren();
-    ["fight", "due", "preview", "offer", "clash", "week", "pathbox", "naming", "actions"].forEach((id) => { $(id).inert = away !== null; });
+    ["waits", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "naming", "actions"].forEach((id) => { $(id).inert = away !== null; });
     if (away === null) return;
     const ready = comments && sendState === "available";
     box.append(el("strong", null, switching ? `Opening ${away}` : `Reading ${away}`), document.createTextNode(
