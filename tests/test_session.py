@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.engine.checks import odds_words, shown_chance
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import xp_to_next
 from pantheon.engine.timeline import Simulation
@@ -697,7 +697,9 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     game("begin", "I climb the slick wall")
     code, out = game("tool", "request_check", CLIMB)
     assert code == 0
-    assert "Preview" in out and "Agility check, hard: " in out and "%" not in out  # Odds as words (D-080).
+    assert (
+        "Preview" in out and "Agility check, hard: " in out and "fair 59%" in out
+    )  # The word and its number (D-237).
     shown = out.split("Agility check, hard: ")[1].split("\n")[0]
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
@@ -706,7 +708,7 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     code, out = game("go")
     assert code == 0
     engine = json.loads(out.split("Engine check: ")[1].split("\n")[0])
-    assert odds_band(shown_chance(engine["chance"])) == shown  # The roll uses the previewed odds (D-036).
+    assert odds_words(shown_chance(engine["chance"])) == shown  # The roll uses the previewed odds (D-036).
 
 
 def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game) -> None:
@@ -1560,9 +1562,10 @@ def test_m25_screen_roll_for_hard_checks_only(game: Game, tmp_path: Path) -> Non
     roll = _screen(game, tmp_path)["roll"]
     assert roll == {
         "label": "Hard Agility check",
-        "chance": odds_band(shown_chance(check["chance"])),
+        "chance": odds_words(shown_chance(check["chance"])),
         "result": check["outcome"].replace("_", " ") + (" + complication" if check["complication"] else ""),
         "rerolled": "",
+        "in_fight": False,
     }
     game("begin", "I step over the low fence")
     easy = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a trip"})
@@ -1580,13 +1583,14 @@ def test_m25_roll_moment_skips_fight_moves_and_takes_the_reroll() -> None:
         ("foe_hit", {}),
         ("exchange_ended", {}),
     ]
-    assert phone.roll_moment(fight) is None  # The move list showed its odds already.
+    assert phone.roll_moment(fight, True) is None  # The move list showed its odds already.
     rerolled = [("check_resolved", hard), ("check_rerolled", {"check_id": "c1", "outcome": "success"})]
-    assert phone.roll_moment(rerolled) == {
+    assert phone.roll_moment(rerolled, False) == {
         "label": "Hard Vigor check",
-        "chance": "fair",
+        "chance": "fair 50%",
         "result": "success",
         "rerolled": "yes",
+        "in_fight": False,
     }
 
 
@@ -1748,7 +1752,7 @@ def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -
     assert (
         row["n"] == 1 and row["label"] == "Douse + Undertow" and row["price"] == "8 mana · backlash unlikely"
     )
-    assert row["odds"] in ("unlikely", "possible", "likely", "certain")
+    assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
     capsys.readouterr()
     assert main([*base, "begin", "weave 2"]) == 1
     assert "no known weave 2" in capsys.readouterr().out
