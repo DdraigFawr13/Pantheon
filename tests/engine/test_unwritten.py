@@ -9,8 +9,9 @@ from pantheon.engine.progression import affinity_cap, missed_skill_offers, pick_
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import apply_tool, attempt_trial
+from pantheon.engine.tools import apply_tool
 from tests.conftest import WORLD
+from tests.trial_scene import face, open_trial
 
 assert WORLD.data is not None
 DATA = WORLD.data
@@ -108,10 +109,10 @@ def test_d119_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> No
     assert sim.state.renown == 1 and sim.state.trial_ready
     for seed in range(1, 60):
         trial = Simulation(sim.state.model_copy(deep=True), RngStreams.from_seed(seed), RULES, sim.turn + 1)
-        result = attempt_trial(trial)
+        result = face(trial)
         check = next(p for t, p in trial.events if t == "check_resolved")
         assert check["stat"] == "vigor" and check["challenge_tier"] == 1  # Vigor 30 is the best stat.
-        if result["result"] == "ascend":
+        if result == "ascend":
             assert trial.state.tier == 1 and trial.state.renown_tier == 1 and trial.state.renown == 1
             assert not trial.state.trial_ready and trial.state.level == 0
             assert ("crossed", {"tier": 1, "strike": {"tier": 1, "hp": 9}}) in trial.events
@@ -130,7 +131,7 @@ def test_d119_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch()
     assert sim.state.renown == 10 and sim.state.trial_ready
     for seed in range(1, 80):
         trial = Simulation(sim.state.model_copy(deep=True), RngStreams.from_seed(seed), RULES, sim.turn + 1)
-        if attempt_trial(trial)["result"] == "ascend":
+        if face(trial) == "ascend":
             state = trial.state
             assert state.tier == 2 and state.renown == 11 and state.level == 0
             assert 2 in state.talent_facets and state.branch_offers == []
@@ -174,4 +175,4 @@ def test_d119_a_later_oath_ends_the_unwritten_path() -> None:
 def test_d119_the_unwritten_cannot_attempt_a_crossing_in_a_fight_or_without_one_due() -> None:
     sim = unwritten()
     with pytest.raises(Rejected, match="no Crossing is due"):
-        attempt_trial(sim)
+        open_trial(sim)

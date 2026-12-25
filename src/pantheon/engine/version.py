@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.158"  # D-222 S3: foes have HP, and a hit does damage
+RULES_VERSION = "2026.12.160"  # D-237: a rift's guardian stays beaten while its floor is clear
 SCHEMA_VERSION = 4

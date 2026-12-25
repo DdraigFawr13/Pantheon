@@ -8,9 +8,9 @@ Pages were read through a summarising fetch tool, so quotes are as it returned t
 
 ## Answer
 
-**Use one voice, "plain and close"** (`narrator-voice/voices/plain.md`): third person, past tense, a straightforward storyteller standing beside the character, clear on one reading, with the warmth and jokes in the talk. It came first with five of six blind readers in round 2 and second with the sixth. Put it in the prompt as a short positive guide with three samples and a short reminder at the end, take out the list of don'ts, and catch worn habits in code.
+**Superseded the same day by "Second try" below: the owner liked none of the first voices.** The first answer was: use one voice, "plain and close" (`narrator-voice/voices/plain.md`): third person, past tense, a straightforward storyteller standing beside the character, clear on one reading, with the warmth and jokes in the talk. It came first with five of six blind readers in round 2 and second with the sixth. Put it in the prompt as a short positive guide with three samples and a short reminder at the end, take out the list of don'ts, and catch worn habits in code.
 
-The owner has not picked yet: form round `questions-voice-1`. Side by side: https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
+The owner has not picked yet: form round `questions-voice-2`, page https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
 
 ## Findings: our own narration
 
@@ -80,6 +80,36 @@ In round 1 the last three readers, who knew the owner's taste, put today's clear
 - Plain was written after reading round 1, though its readers were new. It has two runs and the others have one. The taste readers were given D-083's words, which today's prompt was written from, so round 1 leans its way with them.
 - Marks compare stories read side by side: the same "today" text got 8.2 for consistency in round 1 and 6.8 in round 2.
 
+## Second try
+
+The owner on the first voices: "They all have things I don't like too much"; "Some of the metaphors were dead giveaways of ai and some of them were too flowery while some lacked any engaging level of description and other things in between"; and "I like joe Abercrombie I think is my favourite author but I'd like a writing style more similar to top litrpg series like path of ascension, and primal hinter" (read as The Primal Hunter).
+
+**Traits taken, in our own words.** Counts are a summarising tool's estimates, not ours.
+
+| Trait | Source |
+|---|---|
+| Close third person; thinking folded in; feelings named outright 15 to 20 times in about 2,600 words, shown by the body 3 to 5 times; 2 to 4 figures of speech per 1,000 words; fights step by step | [The Primal Hunter, chapter 4](https://www.royalroad.com/fiction/36049/the-primal-hunter/chapter/557914/chapter-4-first-battle) |
+| Readers like clear fights and progress; they complain of repeated stat tables, padding and talk that is summarised | [Goodreads](https://www.goodreads.com/book/show/60111529), [FanFiAddict](https://fanfiaddict.com/review-the-primal-hunter-by-zogarth/) |
+| Readers like clean prose without flourish, banter and a world that explains itself; they skip long power sums | The Path of Ascension on [Royal Road](https://www.royalroad.com/fiction/40920/the-path-of-ascension) and [Goodreads](https://www.goodreads.com/book/show/97458422) |
+| The telling takes on the character's words and grudges; blunt, clumsy violence; comparisons from ordinary life; talk that dodges the question; flat last lines | Joe Abercrombie, [The Devils, chapters 1 to 3](https://reactormag.com/excerpt-the-devils-by-joe-abercrombie-chapters-1-3/) and [7 to 9](https://reactormag.com/excerpt-the-devils-by-joe-abercrombie-chapters-7-9/), [Red Country, chapter 1](https://www.hachette.co.uk/extract/2012/10/15/red-country-chapter-one/) |
+| AI stories show emotion through the body 81 % of the time against 38 % for human ones, and name it 8 % against 29 % | [arXiv 2604.03136](https://arxiv.org/abs/2604.03136) |
+
+The last row reverses a rule of the first voices, which told the narrator to show feelings only in deeds.
+
+**Runs.** Same save and moves as before, 13 turns each, no fallbacks: straight (`voices/lit.md`), in between (`voices/mid.md`), with grit (`voices/grit.md`). **Readers:** four fresh agents on this session's model, given the owner's words, five stories without labels (the first 13 turns of "today" and of one "plain and close" run were the other two), and asked to list every line that sounds like AI. Marks out of 10, lower is better for "flowery" and "thin" (`scores-second-try.json`):
+
+| Voice | Places | Reads like LitRPG | Good human author | Flowery | Thin | Next scene | Clear |
+|---|---|---|---|---|---|---|---|
+| **straight LitRPG** | 1, 1, 1, 2 | 7.0 | 7.0 | 1.2 | 2.2 | 7.8 | 9.0 |
+| in between | 2, 2, 3, 1 | 5.8 | 6.8 | 2.2 | 2.2 | 7.8 | 7.8 |
+| today | 4, 3, 2, 3 | 6.5 | 6.0 | 2.2 | 2.5 | 6.5 | 8.5 |
+| with grit | 3, 5, 4, 4 | 4.5 | 6.5 | 2.8 | 3.0 | 6.8 | 6.5 |
+| plain and close | 5, 4, 5, 5 | 2.5 | 6.0 | 3.8 | 3.2 | 6.0 | 6.0 |
+
+**What didn't hold up.** Dry one-liners at the end of paragraphs, which every reader called a sign of AI, worst with grit and still there in the straight voice. The same short "He was delighted." each time. A menu of choices in 10 of 13 straight scenes. Scenes of 291 to 307 words against 250 asked. New skills named but hardly used.
+
+**Limits.** One Primal Hunter chapter was read, through a summarising tool; other chapters, and all of The Path of Ascension, are closed to it, so that series is known only from reviews. No published human narration was among the blind stories. The marks were copied by hand from the readers' replies. The first round's readers misjudged the owner's taste, so these may too. Cost, measured as agent tokens: 614,783 for the runs and 525,215 for the readers.
+
 ## Inputs
 
 - `docs/research/narrator-voice/`: the five voice texts tested, `scores.json` and `tally.py`.
@@ -87,7 +117,7 @@ In round 1 the last three readers, who knew the owner's taste, put today's clear
 
 ## Not searched
 
-- The Path of Ascension, Cradle or any novel's text; only what readers say about them.
+- Cradle's text, and The Path of Ascension's (closed to the tool); only what readers say about them.
 - Reddit (blocked), NovelAI and KoboldAI guides, Matt Colville, Dimension 20, tie-in novels, the Choice of Games style guide.
 - Controlled studies of attention to read-aloud text: none found with the searches made. "Players stop after two or three sentences" is hearsay.
 - Other models as the narrator. A cheaper or local one may hold the voice less well.

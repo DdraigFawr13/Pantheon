@@ -200,7 +200,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
-- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. Next S10a the scene way, and S10b the fight way after MF9.S5.
+- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232). **Designed** 2026-12-25 (D-233, `docs/specs/played-trial.md`), approved the same day. S10a the scene way: **Built** 2026-12-25 (D-233 "S10a as built"). S10b the fight way after MF9.S5.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
@@ -232,9 +232,10 @@ That the player chooses how to face the Trial goes into MF8.S10's design. Later,
 
 Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told without spoilers). The full designs are in `docs/research/spoilers/`, kept from the owner. One PR a slice, each in a fresh thread; a reviewer agent checks every story text against secret and sealed canon.
 
-- S1 the groundwork's spec (docs only): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
-- S2 the groundwork in the engine: everything but the Journal, the ending and its pay, with the toll story repaired. **Waits on:** S1 and MF8.S10a (both edit the narrator's tools, the saved state and the prompt).
-- S3 the Journal's clues and the paying ending. **Waits on:** S2, and MF9.S5 for the size of the pay.
+- S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
+- S2 the groundwork in the engine: everything but the Journal, the ending and its pay, with the toll story repaired (J1 to J9 in the spec). **Waits on:** MF8.S10a (both edit the narrator's tools, the saved state and the prompt).
+- S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing.
+- S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
 - S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
@@ -246,6 +247,21 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 Tone: warm and funny, with real losses. A bad ending stays in the world, and failing always leads to an ending.
 
 **Acceptance:** each slice's checks pass; every story can be finished without a fight and without waiting for a date; no other written story asks for attention while one runs; a save from before loads and plays.
+
+## MF12: Fixes from the numbers and gear playtest
+
+Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread.
+
+- S1 rifts (`guardian`, `rift-facts`): a core whose floor is still clear counts its guardian as beaten, however often the character leaves and comes back; the narrator's brief gives every rift's number of floors and which one the character is on. **Built 2026-12-25** (D-237 "S1 as built").
+- S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Waits on:** MF8.S10a (both edit `app.py`, `session.py` and the Table page file).
+- S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. S3 builds it. **Waits on:** S3a's approval and S2 (the same page).
+- S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Waits on:** MF8.S10a (the same turn steps and Trial state) and MF9.S5 (fight numbers).
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Waits on:** nothing; it takes its gear steps from D-230. S5 builds it. **Waits on:** S5a's approval and MF9.S5.
+- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
+
+Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
 ## Next playtests
 

@@ -43,6 +43,7 @@ from pantheon.engine import (
     talent_limits,
     talents,
     titles,
+    trials,
     trust,
     vows,
     weeks,
@@ -144,13 +145,14 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     return {
         "rift": {
             "name": rift.name,
-            **({"rank": small.rank, "floors": len(rift.floors)} if small else {}),
+            **({"rank": small.rank} if small else {}),
+            "floors": len(rift.floors),
             "floor": floor.n,
             "floor_name": floor.name,
             "tier": floor.tier,
             **({"feature": floor.feature} if floor.feature else {}),
             "clear": rifts.is_clear(state, rift, floor.n),
-            "fight_won": state.rift is not None and state.rift.won,
+            "fight_won": rifts.beaten(state, data),
             "foe_kinds": [f"{k.id}: {k.name}, Tier {k.tier} {k.threat}" for k in kinds if k],
             **({"foes_per_fight": floor.group} if floor.group is not None else {}),
         }
@@ -424,6 +426,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             "the player a menu for swearing or refusing, so never present that choice in prose or in "
             "suggest_actions; suggest questions, bargains and reactions instead."
         )
+    lines += trials.due_lines(state, world.data, turn)
     if state.fight is not None:
         lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
         lines += [

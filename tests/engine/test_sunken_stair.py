@@ -2,10 +2,12 @@
 
 from dataclasses import replace
 
+from pantheon.engine import rifts
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import victory_loot
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import RequestCheck, _check_request
+from pantheon.narrator.assemble import state_view
 from pantheon.world.loader import load_data
 from tests.conftest import WORLD_DIR
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
@@ -73,6 +75,45 @@ def test_d117_closing_the_core_needs_the_guardian_down_and_a_passed_check() -> N
     sim = at_stair()
     sim.checks["c1"] = Outcome.SUCCESS
     assert "the core is on floor 6" in refused(sim, "close_core", reason="too soon")
+
+
+def _back_on_core_floor(days: int) -> Simulation:
+    """The guardian fell and its floor was cleared; the character left and came down again `days` later."""
+    sim = _on_core_floor()
+    call(sim, "clear_floor", reason="search")
+    call(sim, "leave_rift", reason="up")
+    sim = turn(sim)
+    call(sim, "advance_time", span="days", count=days, reason="the town")
+    sim = turn(sim)
+    call(sim, "enter_rift", rift="sunken_stair", reason="back")
+    for n in range(1, 6):  # The floors above were cleared again on the way.
+        sim.emit("rift_floor_cleared", {"rift": "sunken_stair", "floor": n, "day": sim.state.day})
+        call(sim, "descend", reason="down")
+    sim.checks["c1"] = Outcome.SUCCESS
+    return sim
+
+
+def test_eng02_d237_a_beaten_guardian_stays_beaten_while_its_floor_is_clear() -> None:
+    sim = _back_on_core_floor(days=4)
+    assert sim.state.rift is not None and not sim.state.rift.won  # As a save from before D-237 holds it.
+    assert state_view(sim.state, DATA)["rift"]["fight_won"] is True
+    assert call(sim, "close_core", reason="strike the column")["closed"]
+    assert_replays(sim)
+
+
+def test_eng02_d237_a_guardian_is_back_once_its_floor_fills_again() -> None:
+    sim = _back_on_core_floor(days=7)
+    assert state_view(sim.state, DATA)["rift"]["fight_won"] is False
+    assert "guardian still stands" in refused(sim, "close_core", reason="strike the column")
+
+
+def test_nar05_d237_the_narrator_is_told_how_deep_a_rift_is() -> None:
+    sim = _on_core_floor()
+    view = state_view(sim.state, DATA)["rift"]
+    assert (view["floor"], view["floors"]) == (6, 6)
+    call(sim, "leave_rift", reason="up")
+    [near] = [line for line in rifts.lines(sim.state, DATA) if "floor 1: " in line]
+    assert "(6 floors)" in near and "Still clear" in near  # Before they go in, too.
 
 
 def test_d117_closing_the_core_closes_the_stair_for_good() -> None:

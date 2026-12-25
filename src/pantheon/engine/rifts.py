@@ -2,7 +2,8 @@
 `foes.yaml`; the engine runs without them until the canon batch lands.
 
 A floor counts as cleared for the rift's `refill_days`; after that its foes are back and it must be cleared
-again before the character goes deeper. Nobody rests inside a rift (`world/power_tiers.md`, Rest)."""
+again before the character goes deeper. While it is clear its guardian stays beaten, however often the
+character leaves and comes back (D-237). Nobody rests inside a rift (`world/power_tiers.md`, Rest)."""
 
 from __future__ import annotations
 
@@ -39,6 +40,16 @@ def is_clear(state: GameState, rift: Rift, n: int) -> bool:
     """A floor cleared fewer than `refill_days` ago is still clear."""
     day = state.rift_cleared.get(rift.id, {}).get(n)
     return day is not None and state.day - day < rift.refill_days
+
+
+def beaten(state: GameState, data: GameData) -> bool:
+    """Whether this floor's fight counts as won: on this visit, or on an earlier one while the floor is
+    still clear (D-237). Read from the day it was cleared, so a save from before D-237 has it too."""
+    found = current(state, data)
+    if found is None or state.rift is None:
+        return False
+    rift, floor = found
+    return state.rift.won or is_clear(state, rift, floor.n)
 
 
 def _here(sim: Simulation) -> tuple[Rift, RiftFloor]:
@@ -128,13 +139,12 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     rolls the core's loot and takes the character out: the rift is closed for good."""
     state, data = sim.state, sim.rules.data
     rift, floor = _here(sim)
-    assert state.rift is not None
     small = small_rifts.find(state, rift.id)
     if rift.core is None and small is None:
         raise Rejected(f"{rift.name} has no core to destroy")
     if floor.n != rift.floors[-1].n:
         raise Rejected(f"the core is on floor {rift.floors[-1].n}")
-    if not state.rift.won:
+    if not beaten(state, data):
         raise Rejected("the core's guardian still stands; win the fight on this floor first")
     if not any(o is not Outcome.FAILURE for o in sim.checks.values()):
         raise Rejected("destroying the core takes a check that did not fail this turn")
@@ -211,7 +221,12 @@ def lines(state: GameState, data: GameData) -> list[str]:
     return [
         "The only foes a rift's floor has (start_fight with kind; put no other in the story there, and never "
         "settle a rift's last guardian):",
-        *(f"- {r.name}, floor {f.n}: {foe_words(data, f)}." for r, f in floors if f.foes),
+        *(
+            f"- {r.name} ({len(r.floors)} floors), floor {f.n}: {foe_words(data, f)}."
+            + (" Still clear: its foes are beaten." if is_clear(state, r, f.n) else "")
+            for r, f in floors
+            if f.foes
+        ),
     ]
 
 

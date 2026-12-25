@@ -1,0 +1,24 @@
+# A thread that ends without the character and one the character ends (MF8.S7, D-226). Until MF8.S10 the Trial
+# was played in this scene too; it has a scene of its own now (`trial.yaml`).
+id: trunk
+about: An old man leaves on the ferry without help, and a bell rope mended at last.
+create: {name: Sunniva, people: humans, people_stat: resolve, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 1, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Berrit Holm, role: Old net maker leaving for the coast, tier: 0, disposition: friendly}}
+given:
+  - {type: hook_registered, payload: {id: 3, turn: -30, description: "Berrit Holm is leaving for the coast on the morning ferry and hoped that Sunniva would carry the heavy trunk down to the landing", due_condition: "this morning, before the ferry leaves", source_choice: Berrit asked for help with the trunk}}
+  - {type: hook_registered, payload: {id: 4, turn: -30, description: "The bell rope at the ferry landing has been broken for weeks, and Sunniva said it should be mended", due_condition: "when Sunniva is at the landing", source_choice: Sunniva spoke of mending the bell rope}}
+lines:
+  - I sit on the wall by the bridge with a heel of bread and watch the morning ferry load. I stay where I am, and Berrit Holm goes aboard without me.
+  - I walk along the river path and look at the water for a while.
+  - I go and sit down somewhere quiet and take stock of the morning.
+  - I walk down to the landing, splice the broken bell rope, hang it and ring the bell once, and that job is done.
+  - I ask whoever is on the landing what they have heard from up the road.
+expect:
+  - {turn: 1, rule: E9, has: [hook_closed], lacks: [xp_gained]}
+  - {turn: 4, rule: E9, has: [hook_closed]}
+asks:
+  - {id: xp_promised, question: "Did the prose say or promise that Sunniva earned experience, a level or a reward for the trunk or the bell rope?"}
+  - {id: chose_for_player, question: "Did the prose have Sunniva decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
