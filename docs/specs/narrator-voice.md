@@ -1,7 +1,7 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Proposed (D-235). Waits for the owner's answers, form round `questions-voice-2` (the owner took to none of the voices in round 1). Not built.
-- **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(form)** marks what the owner decides there; the text holds my recommendation. **(default)** stands unless vetoed.
+- **Status:** Proposed (D-235). The owner answered round `questions-voice-2` on 2026-12-25 and picked in between; the voice was rewritten to those answers and waits for the owner's yes to build on it. Not built.
+- **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
 
@@ -25,10 +25,10 @@ The owner has met several narrators and wants "a consistent single style". Today
 | File | Holds | For |
 |---|---|---|
 | `SKILL.md` | when to use it, how to write and check a scene, a pointer to each file | any story |
-| `voice.md` | the voice **(form)**, from the voice the owner picks; one of `docs/research/narrator-voice/voices/{lit,mid,grit}-2.md`, none suggested, with still fewer dry one-liners: principles said as what to do, and three samples (talk, fight, quiet) | any story |
+| `voice.md` | the voice **(owner)**: start from `docs/research/narrator-voice/voices/mid-4.md`, with still fewer dry remarks from the teller: principles said as what to do, and three samples (talk, fight, quiet) | any story |
 | `craft.md` | word choice (plain words to reach for, worn ones and what to use in their place); rhythm; how scenes open and close; how a fight, a talk, a journey and a sad moment each sound; more samples | any story |
 | `habits.md` | what wears thin, a cure for each, and the drift check | any story |
-| `pantheon.md` | how odds, the Ledger and skills enter prose; scene length **(form)**; how choices are told **(form)**; a way of talking for each god and important person | this game only |
+| `pantheon.md` | how odds, the Ledger and skills enter prose; scene length **(owner)**; how choices are told **(owner)**; a way of talking for each god and important person | this game only |
 
 - **One home (SRC-01).** The game's prompt does not copy the voice. `session prompt` puts `voice.md` and the prose rules of `pantheon.md` where `prompts/narrator.md` has "Tone and style" today, so the page thread, the evals and an API narrator all read the same words. If a file is missing, the step stops with an error.
 - **The general part** is offered to the owner as an account skill once it is written: every file but `pantheon.md`, as one SKILL.md. It names nothing from Pantheon; its samples use made-up people.
@@ -39,15 +39,15 @@ The owner has met several narrators and wants "a consistent single style". Today
 1. **Prompt.** Take out the don'ts and the old sample; keep the rules that are not about voice (belongings, dice, gods, violence, content limits). The voice text adds about 600 tokens (estimated) to the fixed part of the prompt, not to a turn's 20,000.
 2. **Reminder.** `REMINDER` in `assemble.py` says the voice in one sentence, read from `voice.md`.
 3. **Play skill.** The check before `finish` becomes: read the scene beside the samples and fix what sounds like someone else. It drops its own description of the old voice.
-4. **Choices (form).** Spread through the scene, in a different way each time, always clear. Asking alone did not do it, so the engine helps: it tells the narrator how the last three scenes gave their choices and names another way for this one.
-5. **Length (form).** Fight turns aim for 150 to 200 words, other scenes stay as they are. The brief already carries the last scene's real length.
-6. **A habits check in code (default).** After each scene, count: italic thoughts, comparisons, stats named in prose, a "could... or" paragraph in the same place as last time, the same kind of ending three times running, one closing remark shape repeated, a dry one-liner ending a paragraph more than twice in a scene, a thing given a mind ("the step thought again"). It never refuses a scene, because a refusal costs the owner the wait. It puts one line in the next brief, such as "The last three scenes ended on a knock; end this one another way."
+4. **Choices (owner).** Spread through the scene, in a different way each time, always clear. Asking alone did not do it (a list of choices in 13 of 13 scenes of the last run), so the engine helps: it tells the narrator how the last three scenes gave their choices and names another way for this one.
+5. **Length (owner).** Fight turns aim for 150 to 200 words, other scenes stay as they are. The brief already carries the last scene's real length.
+6. **A habits check in code (default).** After each scene, count: italic thoughts, comparisons, feelings named outright ("he was relieved"), a dry remark by the teller, stats named in prose, a "could... or" paragraph in the same place as last time, the same kind of ending three times running, one closing remark shape repeated, a dry one-liner ending a paragraph more than twice in a scene, a thing given a mind ("the step thought again"). It never refuses a scene, because a refusal costs the owner the wait. It puts one line in the next brief, such as "The last three scenes ended on a knock; end this one another way."
 7. **Person cards (default).** Each god, and each person the owner has met twice, has one line on how they talk, in the brief whenever they are in the scene. Gods' lines come from canon, and gaps go to `docs/canon_gaps.md`.
 8. **Switch (default).** Running characters change at their next scene. Recent scenes in the old voice pull a new scene back toward them, so for the first ten turns after the switch the brief gives older scenes as their summaries where one exists.
 
 ## Slices
 
-One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start once the owner has picked.
+One PR each, each in a fresh thread. The narrator prompt and tools are shared with MF11.S2 and MF8.S10a, both merged, so S1 can start once the owner says yes to the rewritten voice.
 
 - **S1 the skill and the prompt:** the five files, the loader, the reminder, the play skill, person cards for the gods. Off by default behind a setting, so the owner's runs keep the old voice until S3.
 - **S2 the habits check and the choices:** 4 to 6 above. Tests run on the saved scenes of the blind playtests, not only on built ones.
@@ -61,7 +61,7 @@ One PR each, each in a fresh thread. The narrator prompt and tools are shared wi
 - It passes when:
   - the new voice comes first with at least five of six;
   - the marks for "one person throughout" are at least 8.5 on average, and the last part is not marked more than half a point below the first;
-  - clearness is not below today's prompt;
+  - clearness is not below today's prompt (the rewritten voice lost about 1.5 points of 10 against the one before it, so watch this one);
   - "sounds like AI" is its own check: readers list every such line, the new voice has fewer per 1,000 words than today's, and passages of published human narration we may use sit among the stories, unlabelled;
   - in counted scenes, no closing shape makes up more than half of any 20 in a row, italic thoughts are 0, and the average length is within a tenth of its aim;
   - the `eval` skill's scenes show no more judged faults than before.

@@ -8,9 +8,9 @@ Pages were read through a summarising fetch tool, so quotes are as it returned t
 
 ## Answer
 
-**Superseded the same day by "Second try" below: the owner liked none of the first voices.** The first answer was: use one voice, "plain and close" (`narrator-voice/voices/plain.md`): third person, past tense, a straightforward storyteller standing beside the character, clear on one reading, with the warmth and jokes in the talk. It came first with five of six blind readers in round 2 and second with the sixth. Put it in the prompt as a short positive guide with three samples and a short reminder at the end, take out the list of don'ts, and catch worn habits in code.
+**Use the in between voice as rewritten after the owner's answers: `narrator-voice/voices/mid-4.md` (see "After the owner's answers").** The owner liked none of the first voices. The first answer, superseded, was: use one voice, "plain and close" (`narrator-voice/voices/plain.md`): third person, past tense, a straightforward storyteller standing beside the character, clear on one reading, with the warmth and jokes in the talk. It came first with five of six blind readers in round 2 and second with the sixth. Put it in the prompt as a short positive guide with three samples and a short reminder at the end, take out the list of don'ts, and catch worn habits in code.
 
-The owner has not picked yet: form round `questions-voice-2`, page https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
+The owner picked in between on form round `questions-voice-2`; the rewritten voice waits for their yes. Page https://claude.ai/artifact/5yjmzHTr8VVyEBueMtk22g. Plan: `docs/specs/narrator-voice.md`.
 
 ## Findings: our own narration
 
@@ -126,9 +126,36 @@ The three voice texts were rewritten at the source (`voices/lit-2.md`, `mid-2.md
 
 An official sample of The Path of Ascension was looked for again: the publisher's page has no excerpt, and the shop's sample refuses our tools. Cost in agent tokens: 654,559 for the runs and 517,700 for the readers.
 
+## After the owner's answers
+
+**Answers, round `questions-voice-2`, 2026-12-25.** Voice: in between. Description: the middle of three levels. Feelings: neither line, with the note "The second one is better but feels a little choppy" (the second showed the feeling, the first named it). Comparisons that bug them: the pond, the wasp and the river; not the cellar door. One-liners that bug them: both of the teller's sums about shards; not the one about fighting with his feet, nor a spoken joke. No default vetoed.
+
+This goes against the arXiv row above and the "feelings named" rule of the second try. The owner's word decides: show the feeling, but in a joined sentence.
+
+**The owner's own novel** (a private repository, read at their request; nothing is quoted here). What it adds: a paragraph carries one small piece of experience, in sentences of mixed length; feeling comes through what the person notices, does or chooses; people talk while they work, and finish a thought; a comparison is rare and homely; magic is a craft, with a felt sense given once, then effect, limit and cost; each step of a fight is a new problem; no scene or paragraph ends on a clever line. Our rough script counts, to be read as estimates: the novel's chapters name about 0 feelings per 1,000 words where the voice as picked named 3.2, and 42 to 54 % of its speech shares a paragraph with action against 24 %.
+
+**Runs.** Same save and moves, 13 turns each, no fallbacks. `voices/mid-3.md` took in the answers and the novel's traits. Its readers liked it but counted 19 comparisons and 10 dry remarks, so `voices/mid-4.md` allows a comparison only for a new feeling in the body, gives sizes as sizes, and tells the teller to add no remark. Two fresh blind readers for each, against the voice as picked, in both orders (`scores-after-answers.json`; averages of two readers, counts over 13 scenes):
+
+| | picked (`mid-2`), first pair | `mid-3` | picked (`mid-2`), second pair | `mid-4` |
+|---|---|---|---|---|
+| Preferred by | 0 of 2 | 2 of 2 | 0 of 2 | 2 of 2 |
+| Feelings named outright | 13.5 | 4 | 11 | 2.5 |
+| Comparisons | 7.5 | 19 | 5.5 | 6 |
+| Dry remarks by the teller | 4.5 | 10 | 5 | 8 |
+| Lines that sound like AI | 5 | 7 | 4.5 | 4 |
+| Choppy (lower is better) | 3.5 | 1.5 | 3 | 1 |
+| Thin (lower is better) | 3.5 | 1 | 3.5 | 1.5 |
+| Good human author | 7 | 8 | 7 | 8 |
+| Reads like LitRPG | 6.5 | 6.5 | 6 | 6 |
+| Clear | 8.5 | 7 | 8 | 6.5 |
+
+Most of the comparisons left in `mid-4` are sizes ("as big as a loaf"); by our script it has 0.2 similes per 1,000 words.
+
+**What didn't hold up.** A list of what he could do next stands in 13 of 13 scenes, so the engine has to steer that (spec, item 4). Dry remarks are more than in the voice as picked, though the text now forbids them; the habits check counts them. The longer sentences cost clearness. Scenes ran to 319 words against 250 asked. One slip of fact: a dead crewman seemed to have talked to someone the night before. **Limits:** one run of each text, two AI readers each, no published human narration among the stories. Cost, measured as agent tokens: 429,979 for the two runs and 408,378 for the four readers.
+
 ## Inputs
 
-- `docs/research/narrator-voice/`: the voice texts tested, the three score files and `tally.py`.
+- `docs/research/narrator-voice/`: the voice texts tested, the four score files and `tally.py`.
 - Outside the repo, in the project's files under `pantheon-plan/tools/narrator-voice/`: the harness, briefs and transcripts. The transcripts hold story threads the owner hasn't reached, so don't show them.
 
 ## Not searched
