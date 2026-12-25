@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity, progression, rare, talents
+from pantheon.engine import affinity, preview, progression, rare, talents
 from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
+from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.state import GameState, renown_cost, xp_to_next
 from pantheon.ui.cli.cards import Card, card, chances
 from pantheon.world.schemas import GameData
@@ -94,7 +95,66 @@ def trial(state: GameState, data: GameData) -> list[str]:
         "You choose when to face it, but not during a fight.",
         "If you pass, you rise to the next Tier. If you fail, you lose the XP in your bar or get an "
         "[[injury|Injury]], and you need a full rest before you try again.",
+        *_odds_now(state, data),
     ]
+
+
+def _odds_now(state: GameState, data: GameData) -> list[str]:
+    seen = preview.trial(state, data) if state.tier < TOP and (state.level or state.unwritten) else None
+    if seen is None:
+        return []
+    stat, odds, _ = seen
+    return [f"It is one [[roll|roll]] with {stat}. Your odds today: {odds}."]
+
+
+def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
+    """The card before a Trial: its odds, why, and what each result does (D-223)."""
+    seen = preview.trial(state, data)
+    assert seen is not None  # `check_trial` has refused anyone with no stat to roll.
+    stat, odds, why = seen
+    to = f"Tier {state.tier + 1}" if state.unwritten else f"Level {state.level + 1} and Tier {state.tier + 1}"
+    return {
+        "text": f"{_trial(state)}. One {stat} roll against Tier {state.tier + 1}: {odds}.",
+        "for": why.for_you,
+        "against": why.against,
+        "why": why.lines(),
+        "stakes": "the XP in your bar, or an Injury",
+        "about": card(
+            "What can happen.",
+            [
+                f"If you pass, you rise to {to}.",
+                f"If you only just miss, you lose the {state.xp:,} XP in your bar.",
+                f"If you fail, you get an [[injury|Injury]]: you lose up to {INJURY_AMOUNT} from one of your "
+                "stats, and the dice pick which.",
+                "After a miss or a failure you need a [[full_rest|full rest]] before you try again.",
+                "Once you go, the result stands. You can also wait and come back stronger.",
+            ],
+        ),
+    }
+
+
+def after_trial(
+    state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]
+) -> dict[str, Any] | None:
+    """The card below a Trial's scene: how it ended (D-223). None when these events hold no Trial."""
+    ended = next((p for t, p in events if t == "trial_resolved"), None)
+    if ended is None:
+        return None
+    label = f"{_trial(state)}: {str(ended['result']).capitalize()}"
+    if ended["result"] == "ascend":
+        level = "" if ended.get("crossing") else f" You are Level {state.level}."
+        return {"label": label, "say": f"You passed.{level}", **moment(state, data, events)}
+    lost = next((p["amount"] for t, p in events if t == "xp_lost"), None)
+    hurt = next((p for t, p in events if t == "injury_gained"), None)
+    cost = f"You lost {lost:,} XP." if lost is not None else ""
+    if hurt is not None:
+        cost = f"You have an Injury: -{hurt['amount']} {str(hurt['stat']).capitalize()}."
+    return {
+        "label": label,
+        "title": f"You are still Tier {state.tier}",
+        "say": f"{'You only just missed.' if lost is not None else 'You failed.'} {cost} "
+        "You can try again after a full rest.",
+    }
 
 
 def _at(state: GameState, tier: int) -> GameState:

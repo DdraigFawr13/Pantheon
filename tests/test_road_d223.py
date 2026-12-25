@@ -144,7 +144,7 @@ def test_d223_the_level_10_card_says_one_last_bar(game: Game, tmp_path: Path) ->
 
 def test_d223_the_trials_end_lists_what_tier_2_changes(game: Game, tmp_path: Path) -> None:
     ready_for_trial(game)
-    assert game("trial")[0] == 0 and game.state()[0].level == 11
+    commit(game, ("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0}))
     more = _screen(game, tmp_path)["moment_more"]
     assert more["title"] == "You are Tier 2"
     assert more["about"]["does"] == tier_cards.changes(game.state()[0], DATA, 2)

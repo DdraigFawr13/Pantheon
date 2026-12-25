@@ -1357,6 +1357,7 @@ class CheckTerms:
     person: str | None = None  # Whom a request or a persuading cast is aimed at.
     in_fight: bool = False  # A fight move, whose tier is a foe's; a plain check suggested mid-fight is not.
     sure: str = ""
+    open_tier: bool = False  # A Trial's tier, which the player knows (D-223).
 
 
 def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> CheckTerms:
@@ -1758,54 +1759,55 @@ _TRIAL_RESULTS = {
 }
 
 
-def attempt_trial(sim: Simulation) -> dict[str, Any]:
-    """The Ascension Trial, a player's choice (D-037). Set at the next tier, on the class's primary stat.
-    The Unwritten take a Crossing instead (D-119)."""
-    state = sim.state
-    if state.unwritten:
-        return attempt_crossing(sim)
-    if state.fight is not None:
-        raise Rejected("a Trial cannot start in a fight")
-    if not state.trial_ready:
-        raise Rejected("no Ascension Trial is due")
-    if state.trial_recovery:
-        raise Rejected("the character must recover before trying again")
-    cls = sim.rules.data.class_of(state.class_id)
-    stat = cls.primary if cls is not None else None
-    if affinity.on(state):  # No class: the strongest affinity's stat (MA.S1).
-        stat = affinity.primary_stat(state, sim.rules.data)
+def trial_check(state: GameState, data: GameData) -> RequestCheck | None:
+    """The one check of an Ascension Trial, or of the Unwritten's Crossing (D-037, D-119), at the next tier:
+    on the class's primary stat, the strongest affinity's with no class (MA.S1), or the Unwritten's best.
+    None for someone with none of those."""
+    stat: Stat | None
+    if state.unwritten:  # Ties go to the first in STATS order.
+        stat = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))
+    elif affinity.on(state):
+        stat = affinity.primary_stat(state, data)
+    else:
+        cls = data.class_of(state.class_id)
+        stat = cls.primary if cls is not None else None
     if stat is None:
-        raise Rejected("a character needs a class to attempt a Trial")
-    checked = roll_check(
-        sim,
-        RequestCheck(
-            stat=stat,
-            difficulty=Difficulty.ROUTINE,
-            challenge_tier=state.tier + 1,
-            stakes="the Ascension Trial",
-        ),
+        return None
+    return RequestCheck(
+        stat=stat,
+        difficulty=Difficulty.ROUTINE,
+        challenge_tier=state.tier + 1,
+        stakes="the Crossing" if state.unwritten else "the Ascension Trial",
     )
-    result = _TRIAL_RESULTS[Outcome(checked["outcome"])]
-    return _trial_result(sim, result, checked)
 
 
-def attempt_crossing(sim: Simulation) -> dict[str, Any]:
-    """The Unwritten's Crossing (D-119): their Ascension Trial, witnessed by people, on their best stat at the
-    next tier. Same outcomes; an Ascend raises their tier, not a level."""
-    state = sim.state
+def trial_terms(state: GameState, data: GameData) -> CheckTerms | None:
+    """The Trial's check as it would roll now, for the odds the player sees first (D-223)."""
+    args = trial_check(state, data)
+    return replace(_rolled_terms(state, data, args), open_tier=True) if args is not None else None
+
+
+def check_trial(state: GameState, data: GameData) -> RequestCheck:
+    """The Trial's check, or why it can't be faced now."""
+    name = "Crossing" if state.unwritten else "Trial"
     if state.fight is not None:
-        raise Rejected("a Crossing cannot start in a fight")
+        raise Rejected(f"a {name} cannot start in a fight")
     if not state.trial_ready:
-        raise Rejected("no Crossing is due")
+        raise Rejected(f"no {'Crossing' if state.unwritten else 'Ascension Trial'} is due")
     if state.trial_recovery:
         raise Rejected("the character must recover before trying again")
-    best = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))  # Ties go to the first in STATS order.
-    checked = roll_check(
-        sim,
-        RequestCheck(
-            stat=best, difficulty=Difficulty.ROUTINE, challenge_tier=state.tier + 1, stakes="the Crossing"
-        ),
-    )
+    check = trial_check(state, data)
+    if check is None:
+        raise Rejected("a character needs a class to attempt a Trial")
+    return check
+
+
+def attempt_trial(sim: Simulation) -> dict[str, Any]:
+    """The Ascension Trial, a player's choice (D-037), or the Unwritten's Crossing, witnessed by people, which
+    has the same outcomes and raises their tier, not a level (D-119). Nothing else in the turn may hang on
+    its roll, so no harm, XP or closed core can cite it: what it does, it does here (D-223)."""
+    checked = roll_check(sim, check_trial(sim.state, sim.rules.data))
+    del sim.checks[checked["check_id"]]
     return _trial_result(sim, _TRIAL_RESULTS[Outcome(checked["outcome"])], checked)
 
 

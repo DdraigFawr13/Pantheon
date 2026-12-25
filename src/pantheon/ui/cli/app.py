@@ -91,15 +91,24 @@ from pantheon.engine.state import (
     xp_to_next,
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import attempt_trial, equip_item, resolve_offer, unequip_item, use_item
+from pantheon.engine.tools import (
+    attempt_trial,
+    check_trial,
+    equip_item,
+    resolve_offer,
+    unequip_item,
+    use_item,
+)
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.llm.client import LLMClient
 from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
-from pantheon.narrator.notices import check_notice, reroll_notice
+from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
+from pantheon.ui.cli import tier_cards
+from pantheon.ui.cli.cards import plain
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import OATH_LEVELS, GameData, Item
@@ -887,7 +896,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "check_rerolled":
                 lines.append(reroll_notice(p).strip("*"))
             case "check_resolved":
-                lines.append(check_notice(p).strip("*"))
+                lines.append(check_notice(p, trial_result(events)).strip("*"))
             case "xp_gained" if p["kind"] == "vow":
                 pass  # The vow's own line says it.
             case "xp_gained":
@@ -1769,7 +1778,7 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     show_fight(state, world, console)
     if state.trial_ready and state.trial_recovery:
         console.print(recovery_line(state))
-    elif state.trial_ready:
+    elif state.trial_ready and state.fight is None:  # Never in a fight, where it is refused (D-223).
         console.print(
             f"[bold]A {trial_name(state)} is ready.[/bold] "
             "Type [bold]trial[/bold] when you choose to face it."
@@ -2083,6 +2092,7 @@ class Game:
         self.state = db.load_state(tid)
         self.locks: dict[str, dict[str, Any]] = {}  # This turn's stat locks (D-050), in memory only.
         self.locks_turn = 0
+        self.after_scene: list[EventRecord] = []  # What a Trial did, told once its scene is read (D-223).
 
     def _command_sim(self) -> Simulation:
         rng = RngStreams.from_state(self.db.rng_state(self.tid), self.db.seed(self.tid))
@@ -2187,8 +2197,11 @@ class Game:
         )
         self.state = outcome.state
         _show(outcome, self.console, self.world.data)
+        after, self.after_scene = self.after_scene, []
+        for line in ledger_lines(after, self.world.data):
+            self.console.print(f"  {line}")
         self.player_choices()
-        if any(type_ in ("level_up", "renown_gained") for type_, _ in outcome.events):
+        if any(type_ in ("level_up", "renown_gained") for type_, _ in [*after, *outcome.events]):
             self.console.print(sheet(self.state, self.world))
 
     def _gear(self, verb: str, what: str) -> None:
@@ -2359,19 +2372,25 @@ class Game:
         return told
 
     def _attempt_trial(self) -> str | None:
+        """The odds first, then the roll, the scene and only then what came of it (D-223)."""
         sim = self._command_sim()
         name = trial_name(sim.state)
+        assert self.world.data is not None
         try:
-            result = attempt_trial(sim)
+            check_trial(sim.state, self.world.data)
         except Rejected as exc:
             self.console.print(f"[yellow]{exc}[/yellow]")
             return None
-        self._commit_commands(sim)  # Saved before any prompt, so closing the game cannot undo the roll.
-        for line in ledger_lines(sim.events, self.world.data):
-            self.console.print(f"  {line}")
-        self.player_choices()
-        if result["result"] == "ascend":
-            self.console.print(sheet(self.state, self.world))
+        shown = tier_cards.before_trial(sim.state, self.world.data)
+        for line in [shown["text"], *shown["why"], *map(plain, shown["about"]["does"])]:
+            self.console.print(f"  {escape(line)}")
+        if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
+            self.console.print("You back off. Nothing was rolled or saved.")
+            return None
+        result = attempt_trial(sim)
+        events = list(sim.events)
+        self._commit_commands(sim)  # Saved before the scene, so closing the game cannot undo the roll.
+        self.after_scene = events
         return f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
 
     def _command(self, line: str) -> str | None:

@@ -25,8 +25,9 @@ def scene_words(narration: str) -> int:
     return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
 
 
-def check_notice(payload: dict[str, Any]) -> str:
-    outcome = str(payload["outcome"]).replace("_", " ") + (
+def check_notice(payload: dict[str, Any], trial: str | None = None) -> str:
+    """The dice line. A Trial's says how it ended: a success at a cost is a failed Trial (D-223)."""
+    outcome = trial or str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
     stat = str(payload["stat"]).capitalize()
@@ -50,6 +51,11 @@ def check_notice(payload: dict[str, Any]) -> str:
     return f"***{stat} check: {band}, {outcome}{f' ({why})' if why else ''}***"
 
 
+def trial_result(events: list[EventRecord]) -> str | None:
+    """How this turn's Trial ended, or None. A turn with a Trial rolls nothing else outside a fight."""
+    return next((str(p["result"]).capitalize() for t, p in events if t == "trial_resolved"), None)
+
+
 def reroll_notice(payload: dict[str, Any]) -> str:
     """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080).
     A `toll` Talent's bought success says the Talent's name instead (D-197), as does another way's (D-207)."""
@@ -63,9 +69,10 @@ def reroll_notice(payload: dict[str, Any]) -> str:
 def place_notices(text: str, events: list[EventRecord]) -> str:
     """The engine prints the dice where the narrator marked them. The narrator never writes them itself."""
     rerolls = {p["check_id"]: p for t, p in events if t == "check_rerolled"}
+    trial = trial_result(events)
     for type_, payload in events:
         if type_ == "check_resolved" and CHECK_MARKER in text:
-            notice = check_notice(payload)
+            notice = check_notice(payload, trial)
             if payload["check_id"] in rerolls:
                 notice += " " + reroll_notice(rerolls[payload["check_id"]])
             text = text.replace(CHECK_MARKER, notice, 1)
