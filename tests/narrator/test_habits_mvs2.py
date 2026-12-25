@@ -167,6 +167,16 @@ def test_mvs2_where_the_marks_stand() -> None:
     assert given(f"{way}\n\n{text}\n\n{text}\n\n{way}") == Given(late=False, together=False, said=False)
     said = '"Go round (no roll), or through (Vigor fair 60%)," said Tam.'
     assert given(f"{said}\n\n{text}\n\n{text}") == Given(late=False, together=True, said=True)
+    after = '"Go round," said Tam (no roll). "Or go through." (Vigor fair 60%)'  # The mark behind the speech.
+    assert given(f"{after}\n\n{text}\n\n{text}") == Given(late=False, together=True, said=True)
+    told = '"No," said Tam. He could go round (no roll). He could go through (no roll).'
+    assert given(f"{told}\n\n{text}\n\n{text}") == Given(late=False, together=True, said=False)
+
+
+def test_mvs3_the_brief_asks_for_a_short_way_and_its_price_apart() -> None:
+    """Six blind readers marked the voice less clear: 4 choices in 10 had a tail (MV.S3, long test)."""
+    for line in (choices_line([], 0), choices_line([PLAIN], 0, fight=True)):
+        assert "one short sentence of its own with its mark at the end" in line and "its price" in line
 
 
 def test_mvs2_the_next_way_is_one_the_last_scenes_did_not_use() -> None:
