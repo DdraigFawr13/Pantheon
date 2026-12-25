@@ -16,6 +16,7 @@ AUTO_FAIL_GAP = -3
 OVERCOME_GAP = -2
 DIVINE_FAVOR_STANDING = 60
 ALWAYS_SUCCEEDS = 5
+OUTSIDE_MOST = 30  # The most a high stat adds outside a fight (D-239).
 
 
 class Difficulty(StrEnum):
@@ -81,6 +82,14 @@ class CheckRequest:
     approach: Approach
     overcome: OvercomeClaim | None = None
     bonus: int = 0  # Class traits and the like, added after the formula (D-045).
+    outside: bool = False  # Outside fights and Trials a high stat counts for more (D-239).
+    sure: bool = False  # A basic task for someone good at it: it succeeds with no roll (D-239).
+    no_failure: bool = False  # A basic task for anyone else: something it costs, at worst (D-239).
+
+    @property
+    def edge(self) -> int:
+        """What the stat adds to the chance."""
+        return (outside_edge if self.outside else stat_edge)(self.stat, self.actor_tier)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +113,18 @@ def stat_edge(stat: int, actor_tier: int) -> int:
     return (stat - par(actor_tier)) // 5
 
 
-def base_chance(difficulty: Difficulty, stat: int, skill_rank: int, actor_tier: int, tier_gap: int) -> int:
-    return DIFFICULTY_VALUES[difficulty] + stat_edge(stat, actor_tier) + 5 * skill_rank + 20 * tier_gap
+def outside_edge(stat: int, actor_tier: int) -> int:
+    """The edge outside fights and Trials (D-239): above par every 2 points count, up to a most; below it, as
+    in a fight."""
+    above = stat - par(actor_tier)
+    return max(stat_edge(stat, actor_tier), min(OUTSIDE_MOST, above // 2)) if above > 0 else above // 5
+
+
+def base_chance(
+    difficulty: Difficulty, stat: int, skill_rank: int, actor_tier: int, tier_gap: int, outside: bool = False
+) -> int:
+    edge = (outside_edge if outside else stat_edge)(stat, actor_tier)
+    return DIFFICULTY_VALUES[difficulty] + edge + 5 * skill_rank + 20 * tier_gap
 
 
 def outcome_for(chance: int, roll: int) -> Outcome:
@@ -203,13 +222,18 @@ def second_roll(chance: int, twice: bool) -> int:
     return left * p // 100
 
 
+def second_adds(request: CheckRequest, chance: int, twice: bool) -> int:
+    """What a second roll adds to this check. One after a failure adds nothing where nothing can fail."""
+    return second_roll(chance, twice) if twice or not request.no_failure else 0
+
+
 def check_odds(request: CheckRequest) -> CheckOdds:
     """The one calculation behind both the odds on screen and the roll (GAME-02)."""
     _validate(request)
     tier_gap = request.actor_tier - request.challenge_tier
     overcome_applied = False
 
-    if tier_gap >= AUTO_SUCCESS_GAP:
+    if tier_gap >= AUTO_SUCCESS_GAP or request.sure:
         return CheckOdds(Outcome.SUCCESS, tier_gap, False, None)
     if tier_gap <= AUTO_FAIL_GAP:
         met = request.overcome is not None and request.overcome.satisfied(request.challenge_tier)
@@ -219,7 +243,7 @@ def check_odds(request: CheckRequest) -> CheckOdds:
         elif request.approach is Approach.FORCE:
             return CheckOdds(Outcome.FAILURE, tier_gap, False, None)
 
-    chance = base_chance(request.difficulty, request.stat, request.skill_rank, request.actor_tier, tier_gap)
+    chance = DIFFICULTY_VALUES[request.difficulty] + request.edge + 5 * request.skill_rank + 20 * tier_gap
     chance += request.bonus
     return CheckOdds(None, tier_gap, overcome_applied, chance)
 
@@ -233,6 +257,8 @@ def resolve_check(rng: RngStreams, request: CheckRequest, kept: int | None = Non
         return CheckResult(odds.outcome, True, odds.tier_gap, False, None, None, False)
     roll = rng.roll("checks", 100) if kept is None else kept
     outcome = outcome_for(odds.chance, roll)
+    if request.no_failure and outcome is Outcome.FAILURE:
+        outcome = Outcome.SUCCESS_AT_COST
     return CheckResult(outcome, False, odds.tier_gap, odds.overcome_applied, odds.chance, roll, roll >= 96)
 
 

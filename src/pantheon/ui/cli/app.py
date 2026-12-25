@@ -2757,6 +2757,7 @@ def _roll(args: argparse.Namespace, console: Console) -> int:
         challenge_tier=args.challenge,
         approach=Approach(args.approach),
         bonus=args.bonus,
+        outside=args.outside,
     )
     try:
         odds = check_odds(request)
@@ -2873,6 +2874,7 @@ def _parser() -> argparse.ArgumentParser:
     roll.add_argument("--skill", type=int, default=0, help="the skill's rank")
     roll.add_argument("--approach", choices=[a.value for a in Approach], default="other")
     roll.add_argument("--bonus", type=int, default=0, help="a trait or gear bonus")
+    roll.add_argument("--outside", action="store_true", help="outside a fight, where a high stat adds more")
     roll.add_argument("--count", type=int, default=1, help="how many rolls")
     roll.add_argument("--seed", type=int, default=1)
     sheet = sub.add_parser("sheet", help="show a timeline's character sheet")

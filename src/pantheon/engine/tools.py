@@ -94,9 +94,10 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
+    par,
     resolve_check,
     risk_band,
-    second_roll,
+    second_adds,
 )
 from pantheon.engine.combat import (
     foe_of,
@@ -256,12 +257,18 @@ class TrialHelp(_Args):
     )
 
 
+_CHALLENGE = (  # An anchor of its own: narrators gave a town's ordinary gate Tier 0 (D-239).
+    "Tier of the opposition or obstacle, 0 to 8. An ordinary lock, gate or climb is 1, whatever the "
+    "character's level; 0 is only what hardly holds."
+)
+
+
 class RequestCheck(_Warned):
     """Roll a check when an action has an uncertain outcome and real stakes, before narrating the result."""
 
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     difficulty: Difficulty
-    challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
+    challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
     approach: Approach = Field(default=Approach.OTHER, description="force for direct force, else other.")
     skill: str | None = Field(default=None, description="A skill on the sheet that applies, if any.")
     category: str | None = Field(
@@ -1210,7 +1217,7 @@ class Cast(_Warned):
         "endure (cold), who or what to get past for pass (the gate guards), else the thing."
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
-    challenge_tier: int = Field(ge=0, le=8, description="Tier of the opposition or obstacle, 0 to 8.")
+    challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
     pay_with_stamina: bool = Field(
         default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
     )
@@ -1354,7 +1361,11 @@ def _check_request(
     target: str | None = None,
     activating: bool = False,
     extra: tuple[tuple[str, int], ...] = (),
+    in_fight: bool = False,
+    rolls: bool = False,
 ) -> CheckRequest:
+    """`in_fight` is for a fight move alone: a cast hands its purpose on as `move`, and a plain approach can
+    be shown while a fight is on. `rolls`: how well it goes decides what it gives, so it always rolls."""
     trials.check_step(state, data, args)
     offers.check_plan(args)
     legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
@@ -1383,6 +1394,8 @@ def _check_request(
         vows.check_terms(state, data, args.vow, args.difficulty, args.challenge_tier)
     if args.grudge is not None:
         grudges.check_talk(state, args.grudge, args.difficulty, args.challenge_tier)
+    outside = not in_fight and not args.trial and args.trial_hook is None
+    sure, no_failure = _basic(state, data, args, rolls or move is not None) if outside else (False, False)
     return CheckRequest(
         difficulty=args.difficulty,
         stat=state.stats[args.stat],
@@ -1392,7 +1405,34 @@ def _check_request(
         approach=args.approach,
         overcome=overcome,
         bonus=sum(amount for _, amount in found),
+        outside=outside,
+        sure=sure,
+        no_failure=no_failure,
     )
+
+
+def _basic(state: GameState, data: GameData, args: RequestCheck, rolls: bool) -> tuple[bool, bool]:
+    """Whether a check outside a fight succeeds with no roll, or can't fail: a Routine one on a thing below
+    the character's Tier (D-239). Whoever is good at it just does it; for anyone else it costs something at
+    worst, and so it does for a cast or a craft (`rolls`). Not where a check pays or sets its own terms, and
+    not where a person is asked, who may say no."""
+    own_terms = (args.trial_hook, args.job, args.vow, args.grudge, args.study, args.asks)
+    if args.trial or args.find_companion or any(term is not None for term in own_terms):
+        return False, False
+    if args.difficulty is not Difficulty.ROUTINE or args.challenge_tier >= state.tier:
+        return False, False
+    good = not rolls and _good_at(state, data, args)
+    return good, not good
+
+
+def _good_at(state: GameState, data: GameData, args: RequestCheck) -> bool:
+    """At the Tier's usual stat or above, or trained: a named skill, or this kind of check's own skill, its
+    speciality, or a trait, title, charm or profession that adds to it."""
+    category, skills = _category(data, args), state.usable_skills
+    trained = any(skills.get((name or "").lower(), 0) for name in (args.skill, category))
+    adds = bonuses(state, data, args.stat, None, category=category)
+    adds += _speciality_bonus(state, data, args, category)
+    return state.stats[args.stat] >= par(state.tier) or trained or sum(n for _, n in adds) > 0
 
 
 def _lead_bonus(state: GameState, data: GameData, args: RequestCheck) -> list[tuple[str, int]]:
@@ -1481,7 +1521,7 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             said = f"{talents.label(state, data)}: the third affinity in three turns"
             return _never_rolls(Outcome.TRIUMPH, args, said)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
-        return replace(_rolled_terms(state, data, args, move.move, move.target, activating), in_fight=True)
+        return _rolled_terms(state, data, args, move.move, move.target, activating, in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
         return _never_rolls(Outcome.SUCCESS, None, "your Odd Gift never fails")
@@ -1525,15 +1565,16 @@ def _rolled_terms(
     activating: bool = False,
     extra: tuple[tuple[str, int], ...] = (),
     person: str | None = None,
+    in_fight: bool = False,
 ) -> CheckTerms:
-    request = _check_request(state, data, args, move, target, activating, extra)
+    request = _check_request(state, data, args, move, target, activating, extra, in_fight)
     found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
     odds = check_odds(request)
     lucky = _luck(state, data, args, move, target)
     if lucky is not None and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
-        more = second_roll(odds.chance, twice=lucky[0] == own.TWICE)
+        more = second_adds(request, odds.chance, twice=lucky[0] == own.TWICE)
         odds, found = replace(odds, more=more), (*found, (lucky[2].name, more))
-    return CheckTerms(odds, args, request, found, person)
+    return CheckTerms(odds, args, request, found, person, in_fight)
 
 
 def _luck(
@@ -1565,7 +1606,11 @@ def _roll(
         return result, {}
     kind, rule, row = lucky
     odds = check_odds(request)
-    adds = {} if odds.chance is None else {"second_adds": second_roll(odds.chance, twice=kind == own.TWICE)}
+    adds = (
+        {}
+        if odds.chance is None
+        else {"second_adds": second_adds(request, odds.chance, twice=kind == own.TWICE)}
+    )
     if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
         return result, adds
     other = resolve_check(sim.rng, request)
@@ -1621,7 +1666,7 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     rested = _rested(sim.state, sim.rules.data, args)
     result = roll_check(sim, args, extra=rested)
     sim.plain_checks.add(result["check_id"])
-    if rested:
+    if rested and not result["automatic"]:  # What never rolls had no use for it.
         sim.emit("rested_spent", {})
     if args.uses is not None:
         lasting.spend(sim, args.uses, "check")
@@ -1692,10 +1737,12 @@ def roll_check(
     move: str | None = None,
     target: str | None = None,
     extra: tuple[tuple[str, int], ...] = (),
+    in_fight: bool = False,
+    rolls: bool = False,
 ) -> dict[str, Any]:
-    state = sim.state
+    state, data = sim.state, sim.rules.data
     offers.refuse_roll(state, sim.said)
-    request = _check_request(state, sim.rules.data, args, move, target, extra=extra)
+    request = _check_request(state, data, args, move, target, extra=extra, in_fight=in_fight, rolls=rolls)
     category = _category(sim.rules.data, args)
     found = _named_bonuses(state, sim.rules.data, args, move, target, extra=extra)
     skill_rank = request.skill_rank
@@ -2630,7 +2677,7 @@ def work_check(
     extra = [professions.level_bonus(sim.state, sim.rules.data, reach)]
     extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
     extra += home.work_bonus(sim.state, sim.rules.data)
-    result = roll_check(sim, args, extra=tuple(extra))
+    result = roll_check(sim, args, extra=tuple(extra), rolls=True)
     return Outcome(result["outcome"]), result
 
 
@@ -3582,7 +3629,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         mix_talents.lands(sim)
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
-        checked = roll_check(sim, request, args.move, args.target)
+        checked = roll_check(sim, request, args.move, args.target, in_fight=True)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
     mix_talents.noted(sim, plain)
@@ -3647,7 +3694,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
             mix_talents.lands(sim)
             checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
         else:
-            checked = roll_check(sim, request, args.move, args.target)
+            checked = roll_check(sim, request, args.move, args.target, in_fight=True)
         outcome = Outcome(str(checked["outcome"]))
         mix_talents.noted(sim, skill)
         wait = _wait(skill) if long == "finish" else 0

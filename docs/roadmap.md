@@ -259,7 +259,7 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Built 2026-12-25** (D-237 "S4 as built").
 - S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town (**built 2026-12-25**, D-238 "S5b as built"), S5c rare parts and improving a piece. **Waits on:** nothing.
 - S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Approved 2026-12-25** with one change (D-239, `docs/specs/outside-odds.md`).
-- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. Moves RULES_VERSION. **Waits on:** nothing.
+- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. **Built 2026-12-25** (D-239 "S6 as built").
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
 
