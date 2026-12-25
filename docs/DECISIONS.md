@@ -1916,3 +1916,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Order (Assumed):** the rift and the heist come after the recommended five. The heist still waits for MF2.S5 and S6, which D-185 holds until the owner has played two sittings; the form said so. Slices: `docs/roadmap.md` MF11.
 - **Kept from the owner:** `docs/research/spoilers/`, as `world/arcs/` is (D-135). The owner is told an adventure only by shape, mood and length.
 - **Why:** `docs/research/2026-12-25-adventure-ideas.md`. The one written story opens over 22 days and no tester could finish it (day 7 to 15 in 132 to 254 turns), and the engine closes a step only on a passed roll or a won fight. A fresh reviewer ranked the ideas on its own; its order and sizes changed the list.
+
+## D-237 The fixes from the numbers and gear playtest (milestone MF12)
+
+- **Status:** Accepted (owner, 2026-12-25, round `review-playtest-numbers-1`, "Form done" in chat). All ten rows Keep, all three choices as recommended, all four findings Agree. No notes.
+- **Decision:** (1) A rift guardian stays beaten while its floor is still clear, so the core can be closed after leaving and coming back. Amends D-116, where the win lasted only for the visit. (2) A shard shows what it sells for. (3) An affinity's new rank is announced, also when it comes from use. (4) The fight page shows which skills are resting. (5) A choice says when the foe is weak to it. (6) Days in bed with a healer count as the full rest a second Trial asks for. (7) A Standing line says who it is with and what it changes. (8) A skill that gives a second move gives it in the same turn. (9) The narrator is told how deep every rift is. (10) Crafting trades get a short spec of their own, which the owner approves before it is built.
+- **Odds:** the word, with the number beside it. Amends D-080 (18), D-188 and what follows them. The number is the chance. The rolled number still does not show (Assumed; the form did not ask).
+- **Result:** outside fights a roll's result shows after the story; in a fight it stays above. The Trial already tells the story first (D-223).
+- **Outside fights:** a high stat should count for more. The owner sees the numbers first; nothing changes before that answer.
+- **Why:** `docs/playtests/2026-12-25-blind-numbers.md`. The slices, and what each waits on, are in `docs/roadmap.md` MF12. A mock-up comes before the page change, because it changes a screen's layout (`ui-mockups`).

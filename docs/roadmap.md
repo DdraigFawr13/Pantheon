@@ -247,6 +247,21 @@ Tone: warm and funny, with real losses. A bad ending stays in the world, and fai
 
 **Acceptance:** each slice's checks pass; every story can be finished without a fight and without waiting for a date; no other written story asks for attention while one runs; a save from before loads and plays.
 
+## MF12: Fixes from the numbers and gear playtest
+
+Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread.
+
+- S1 rifts (`guardian`, `rift-facts`): a core whose floor is still clear counts its guardian as beaten, however often the character leaves and comes back; the narrator's brief gives every rift's number of floors and which one the character is on. Moves RULES_VERSION. **Waits on:** nothing.
+- S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Waits on:** MF8.S10a (both edit `app.py`, `session.py` and the Table page file).
+- S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. S3 builds it. **Waits on:** S3a's approval and S2 (the same page).
+- S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Waits on:** MF8.S10a (the same turn steps and Trial state) and MF9.S5 (fight numbers).
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Waits on:** nothing; it takes its gear steps from D-230. S5 builds it. **Waits on:** S5a's approval and MF9.S5.
+- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
+
+Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
