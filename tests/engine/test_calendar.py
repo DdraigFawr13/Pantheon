@@ -141,7 +141,7 @@ def test_eng11_time_moves_only_through_events() -> None:
 
 
 @pytest.mark.parametrize(
-    ("span", "count"), [("days", 91), ("hours", 25), ("minutes", 241), ("days", 0), ("rest", 2), ("day", 2)]
+    ("span", "count"), [("days", 91), ("hours", 25), ("minutes", 241), ("days", 0), ("rest", 2), ("day", 91)]
 )
 def test_eng02_time_spans_have_bounds(span: str, count: int) -> None:
     sim = sworn()

@@ -324,7 +324,7 @@ def test_nothing_comes_back_while_the_cold_is_in_you(force: Any) -> None:
     force(Outcome.FAILURE)
     ward(sim, "hold_your_breath")
     sim.state.wounds = 0
-    move(armed(sim), move="attack", target="f1")
+    move(armed(sim, "heavy"), move="attack", target="f1")  # A plain strike does not get past the cold.
     lost = sim.state.wounds
     move(armed(sim, "guard"), move="guard", skill="turn_back_time")
     assert lost > 0 and sim.state.wounds == lost

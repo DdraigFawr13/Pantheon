@@ -62,6 +62,7 @@ from pantheon.engine import (
     talent_days,
     talent_moves,
     talents,
+    threads,
     travel,
     trust,
     vows,
@@ -170,7 +171,7 @@ _SPANS = {  # Minutes in one, and the most one call may ask for.
     "hours": (60, 24),
     "rest": (0, 1),  # To the next morning: `night_minutes`.
     "short_rest": (SHORT_REST_MINUTES, 1),
-    "day": (MINUTES_PER_DAY, 1),
+    "day": (MINUTES_PER_DAY, 90),  # "Two days on the cart" is a count of either (D-225).
     "days": (MINUTES_PER_DAY, 90),
 }
 _FLAG_KEY = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
@@ -371,7 +372,8 @@ Describing = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 
 
 class IntroduceNpc(_Args):
-    """Register a person the story invented, the first time they matter. Reuse a known person instead."""
+    """Register a person the story invented, the first time they matter, at most 2 a turn. Reuse a known
+    person instead."""
 
     name: Short
     role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
@@ -387,7 +389,7 @@ class IntroduceNpc(_Args):
 class RememberDeed(_Args):
     """A known person learns of something the character did that they care about, and remembers it. The engine
     sets how much their trust moves. Only for a person who saw it, was told in the story, or had it done to
-    them. One call per deed, not for small talk."""
+    them. One call per deed, one deed a person and 3 a turn, not for small talk."""
 
     npc: str = Field(description="The person's name, as in the known people.")
     kind: Literal["kindness", "help", "amends", "slight", "harm", "betrayal"] = Field(
@@ -573,7 +575,8 @@ class IntroduceLocation(_Args):
 
 
 class RegisterHook(_Args):
-    """Record a consequence that should come back later. Call it for every significant choice."""
+    """Record a consequence that should come back later. Call it for every significant choice, at most 2 a
+    turn: keep the two that matter most."""
 
     description: str = Field(
         description="What it is, for you alone: the player never reads it, so a surprise is safe here."
@@ -608,7 +611,8 @@ class RegisterHook(_Args):
         description=(
             "Optional: when the engine should mark it due, as a condition it can read, e.g. day >= 12, "
             'place == "cinder_ford", clock.rift_tide >= 5, hook.3.resolved, beat.<id>, level >= 4. '
-            "day counts days since play began (day_count in the sheet). Text values in quotes; join with "
+            "day counts days since play began: write day, and find today's as day_count in the sheet. Text "
+            "values in quotes; join with "
             "and, or, not."
         ),
     )
@@ -700,10 +704,15 @@ class ResolveHook(_Args):
         description="Only for trouble that came to the character's home, when a check failed this turn: true "
         "if it damaged the place. The engine picks the room it shuts.",
     )
+    faded: bool = Field(
+        default=False,
+        description="True when it ended without the character: others settled it, its moment passed, or it "
+        "only leads on into a new hook. Such a thread pays no XP.",
+    )
 
 
 class AdvanceTime(_Args):
-    """Move the calendar when time really passes: a walk, a journey, a night's sleep.
+    """Move the calendar when time really passes: a walk, a journey, a night's sleep. At most 2 calls a turn.
 
     rest is a night's sleep somewhere safe: it always ends the next morning, whatever the hour now, so add no
     hours for the night, and it refills everything. short_rest is about an hour anywhere not hostile and
@@ -711,12 +720,17 @@ class AdvanceTime(_Args):
     """
 
     span: Literal["minutes", "hours", "rest", "short_rest", "day", "days"]
-    count: int = Field(default=1, ge=1, description="How many of that span; rests and day are always 1.")
+    count: int = Field(
+        default=1,
+        ge=1,
+        description="How many of that span: at most 240 minutes, 24 hours or 90 days; a rest is always 1.",
+    )
     reason: str
 
 
 class TravelTo(_Args):
-    """The character arrives at a known place: a canon place or one introduced earlier. Time is separate."""
+    """The character arrives at a known place: a canon place or one introduced earlier, once a turn. Time
+    is separate."""
 
     place: str = Field(description="A place id or name.")
     reason: str
@@ -777,7 +791,8 @@ class InventSkill(_Args):
     affinity: str = Field(description="An affinity the character has at rank 1 or more.")
     form: Form
     effects: list[str] = Field(
-        default_factory=list, description="1 or 2 signature ids of that affinity (never an `own_` one)."
+        default_factory=list,
+        description="1 or 2 signature ids of that affinity (never an `own_` or `long_` one).",
     )
     fx: str = Field(description="One line of what it does, in the words of its signatures and form.")
     blurb: str = Field(default="", description="One line of flavour.")
@@ -1182,7 +1197,9 @@ class SuggestedAction(_Args):
     check: RequestCheck | None = Field(
         default=None,
         description="The check this action would roll, if it is uncertain; the game shows the odds and rolls "
-        "exactly this when picked. Omit it for talking, asking and looking, which never roll.",
+        "exactly this when picked. Omit it for talking, asking and looking, which never roll. When a skill "
+        "opens, finds, crosses or persuades, give the difficulty its cast has (hard), or the odds shown are "
+        "better than the move's.",
     )
     fight: FightMove | None = Field(default=None, description="During a fight: the move this action makes.")
     breaks: str | None = Field(
@@ -1346,6 +1363,7 @@ class CheckTerms:
     person: str | None = None  # Whom a request or a persuading cast is aimed at.
     in_fight: bool = False  # A fight move, whose tier is a foe's; a plain check suggested mid-fight is not.
     sure: str = ""
+    open_tier: bool = False  # A Trial's tier, which the player knows (D-223).
 
 
 def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> CheckTerms:
@@ -1724,6 +1742,8 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         raise Rejected("a foe gave in this turn and the engine sees to its XP; grant none for it")
     if grudges.talked_round(sim):
         raise Rejected("a grudge ends this turn and the engine pays its XP; grant none for it")
+    if any(t == "rift_closed" for t, _ in sim.events):
+        raise Rejected("a rift closed this turn and the engine paid its XP; grant none for it")
     if any(t == "fight_ended" for t, _ in sim.events):
         raise Rejected("a fight ended this turn and its foes already paid their XP; grant none for the fight")
     amount = scaled_xp(table.xp[args.kind], state, sim.rules.data)  # Larger at higher tiers (D-014, D-134).
@@ -1747,54 +1767,55 @@ _TRIAL_RESULTS = {
 }
 
 
-def attempt_trial(sim: Simulation) -> dict[str, Any]:
-    """The Ascension Trial, a player's choice (D-037). Set at the next tier, on the class's primary stat.
-    The Unwritten take a Crossing instead (D-119)."""
-    state = sim.state
-    if state.unwritten:
-        return attempt_crossing(sim)
-    if state.fight is not None:
-        raise Rejected("a Trial cannot start in a fight")
-    if not state.trial_ready:
-        raise Rejected("no Ascension Trial is due")
-    if state.trial_recovery:
-        raise Rejected("the character must recover before trying again")
-    cls = sim.rules.data.class_of(state.class_id)
-    stat = cls.primary if cls is not None else None
-    if affinity.on(state):  # No class: the strongest affinity's stat (MA.S1).
-        stat = affinity.primary_stat(state, sim.rules.data)
+def trial_check(state: GameState, data: GameData) -> RequestCheck | None:
+    """The one check of an Ascension Trial, or of the Unwritten's Crossing (D-037, D-119), at the next tier:
+    on the class's primary stat, the strongest affinity's with no class (MA.S1), or the Unwritten's best.
+    None for someone with none of those."""
+    stat: Stat | None
+    if state.unwritten:  # Ties go to the first in STATS order.
+        stat = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))
+    elif affinity.on(state):
+        stat = affinity.primary_stat(state, data)
+    else:
+        cls = data.class_of(state.class_id)
+        stat = cls.primary if cls is not None else None
     if stat is None:
-        raise Rejected("a character needs a class to attempt a Trial")
-    checked = roll_check(
-        sim,
-        RequestCheck(
-            stat=stat,
-            difficulty=Difficulty.ROUTINE,
-            challenge_tier=state.tier + 1,
-            stakes="the Ascension Trial",
-        ),
+        return None
+    return RequestCheck(
+        stat=stat,
+        difficulty=Difficulty.ROUTINE,
+        challenge_tier=state.tier + 1,
+        stakes="the Crossing" if state.unwritten else "the Ascension Trial",
     )
-    result = _TRIAL_RESULTS[Outcome(checked["outcome"])]
-    return _trial_result(sim, result, checked)
 
 
-def attempt_crossing(sim: Simulation) -> dict[str, Any]:
-    """The Unwritten's Crossing (D-119): their Ascension Trial, witnessed by people, on their best stat at the
-    next tier. Same outcomes; an Ascend raises their tier, not a level."""
-    state = sim.state
+def trial_terms(state: GameState, data: GameData) -> CheckTerms | None:
+    """The Trial's check as it would roll now, for the odds the player sees first (D-223)."""
+    args = trial_check(state, data)
+    return replace(_rolled_terms(state, data, args), open_tier=True) if args is not None else None
+
+
+def check_trial(state: GameState, data: GameData) -> RequestCheck:
+    """The Trial's check, or why it can't be faced now."""
+    name = "Crossing" if state.unwritten else "Trial"
     if state.fight is not None:
-        raise Rejected("a Crossing cannot start in a fight")
+        raise Rejected(f"a {name} cannot start in a fight")
     if not state.trial_ready:
-        raise Rejected("no Crossing is due")
+        raise Rejected(f"no {'Crossing' if state.unwritten else 'Ascension Trial'} is due")
     if state.trial_recovery:
         raise Rejected("the character must recover before trying again")
-    best = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))  # Ties go to the first in STATS order.
-    checked = roll_check(
-        sim,
-        RequestCheck(
-            stat=best, difficulty=Difficulty.ROUTINE, challenge_tier=state.tier + 1, stakes="the Crossing"
-        ),
-    )
+    check = trial_check(state, data)
+    if check is None:
+        raise Rejected("a character needs a class to attempt a Trial")
+    return check
+
+
+def attempt_trial(sim: Simulation) -> dict[str, Any]:
+    """The Ascension Trial, a player's choice (D-037), or the Unwritten's Crossing, witnessed by people, which
+    has the same outcomes and raises their tier, not a level (D-119). Nothing else in the turn may hang on
+    its roll, so no harm, XP or closed core can cite it: what it does, it does here (D-223)."""
+    checked = roll_check(sim, check_trial(sim.state, sim.rules.data))
+    del sim.checks[checked["check_id"]]
     return _trial_result(sim, _TRIAL_RESULTS[Outcome(checked["outcome"])], checked)
 
 
@@ -2128,6 +2149,7 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
         {
             "clock": clock.id,
             "name": clock.name,
+            "was": value,
             "value": new_value,
             "segments": clock.segments,
             "neglected": False,
@@ -2792,6 +2814,7 @@ def _resolve_hook(sim: Simulation, args: ResolveHook) -> dict[str, Any]:
         own_story.close_step(sim, hook, bool(args.kept), args.branch)
     if hook.hunt:
         rare_finds.close_step(sim, hook, bool(args.kept))
+    threads.note(sim, hook, args.kept, args.faded)
     harmed = {"home_harmed": home.harm(sim)} if args.home_harmed else {}
     return {"hook_id": hook.id, "closed": True, **harmed}
 
@@ -2826,6 +2849,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
             [back.creature],
             back,
         )
+    rifts.check_foes(sim.state, data, [f.kind for f in args.foes])  # First: it names the floor's kinds.
     affinities = []
     creatures: list[str | None] = []
     for foe in args.foes:
@@ -2841,7 +2865,6 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if not named and not foe.person:
             raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
         creatures.append(named or None)
-    rifts.check_foes(sim.state, data, [f.kind for f in args.foes])
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
     rare_story.check_fight(sim, [f.name for f in args.foes])
@@ -3241,9 +3264,9 @@ def weavable(state: GameState, data: GameData) -> dict[str, list[tuple[str, str,
         return {}
     found: dict[str, list[tuple[str, str, str]]] = {}
     for name in affinity.awake(state):
-        rows = [e for e in data.effects if e.affinity == name and not e.id.startswith("own_")]
+        rows = [e for e in data.effects if e.affinity == name and affinity.signature(e)]
         if rows:
-            found[data.affinities.label(name)] = [(e.id, e.name, effects.tag(e, e.params)) for e in rows]
+            found[data.affinities.label(name)] = [(e.id, e.name, effects.rule_words(e)) for e in rows]
     return found
 
 
@@ -3281,9 +3304,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
         skill = skill_data(state, data, woven.skill)
         if skill is None or woven.skill not in state.skills:
             continue
-        names = [
-            (row.name, effects.tag(row, row.params)) for i in woven.effects if (row := data.effect_of(i))
-        ]
+        names = [(row.name, effects.rule_words(row)) for i in woven.effects if (row := data.effect_of(i))]
         risk = risk_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
         base = skill_cost(state, data, skill) if skill.pool else 0
         cost = base + affinity.weave_extra(data.affinity_rules, base, len(woven.effects))
@@ -3322,12 +3343,9 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
     """A rarer ability in a fight (D-208): the whole move, or on top of one that then goes on as usual."""
     if sim.state.fight is None:
         raise Rejected("there is no fight")
-    row = rare_use.check(sim.state, sim.rules.data, used)
+    row = rare_use.check_move(sim.state, sim.rules.data, args.move, used)
     plain = args.model_copy(update={"rare": None})
     whole = args.move == "rare"
-    if whole != (row.takes == "move"):
-        how = "is the whole move: use move rare" if row.takes == "move" else "goes on top of a move: name one"
-        raise Rejected(f"{row.name} {how}")
     if whole:
         if args.weave:
             raise Rejected("a rarer ability takes no weave")
@@ -3543,9 +3561,13 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
     skill = skill_data(state, data, name)
-    if skill is None or not purpose.serves(skill):
+    if skill is None:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    if not purpose.serves(skill):
         needs = purpose.needs if purpose.skills else f"a {purpose.needs} skill"
-        raise Rejected(f"{args.skill} cannot serve {purpose.id}; that needs {needs}")
+        raise Rejected(
+            f"{args.skill} cannot serve {purpose.id}; that needs {needs}{_serves(state, data, skill)}"
+        )
     if why := own.forbidden(state, data, skill):  # D-218.
         raise Rejected(why)
     if purpose.skills:
@@ -3582,6 +3604,19 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         grave=args.grave,
     )
     return request, skill, purpose
+
+
+def outside_uses(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The purposes `cast` takes this skill for, `use` among them when its own rule works with no roll."""
+    uses = [p.id for p in data.purposes if p.serves(skill)]
+    return [*uses, *([USE] if own.has_use(state, data, skill) else [])]
+
+
+def _serves(state: GameState, data: GameData, skill: Skill) -> str:
+    """What a refused cast could be instead (D-225)."""
+    if uses := outside_uses(state, data, skill):
+        return f". cast takes {skill.name} for: {', '.join(uses)}; for anything else, request_check with it"
+    return f". cast takes {skill.name} for nothing: request_check with it if the move could fail"
 
 
 def _cast_cost(state: GameState, data: GameData, skill: Skill, args: Cast) -> int:
@@ -3674,6 +3709,8 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if not own.has_use(state, data, skill):
+        raise Rejected(f"{skill.name} has no use without a roll{_serves(state, data, skill)}")
     if why := own.no_use(state, data, skill, args.target) or own.forbidden(state, data, skill):
         raise Rejected(why)
     limits.check(state, skill, None)
@@ -3950,7 +3987,7 @@ def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return args.model_dump(mode="json")
     request = _fight_terms(sim.state, sim.rules.data, args)
     if args.rare is not None:
-        rare_use.check(sim.state, sim.rules.data, args.rare)
+        rare_use.check_move(sim.state, sim.rules.data, args.move, args.rare)  # As the move will be (D-225).
     return {**args.model_dump(mode="json"), **request.model_dump(mode="json")}
 
 
@@ -4007,9 +4044,13 @@ def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
     thread = way_back(sim.state, sim.rules.data)
     leads = [a.leads_to for a in actions if a.leads_to is not None]
     if thread is None:
+        if leads and sim.state.fight is not None:
+            raise Rejected("a fight is on, so no action takes leads_to until it is over; leave it out")
         if leads:
             raise Rejected("nothing is due, so no action takes leads_to")
         return
+    if sim.told_way not in (None, thread.id) and not leads:
+        return  # This turn's own calls brought it up, and the brief never named it (D-225).
     if leads != [thread.id]:
         raise Rejected(
             f"one action, and only one, must lead back to the due thread ({thread.line}) in the scene's own "
@@ -4082,7 +4123,16 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         moves = rolls and not sim.state.downed
         fight_check = _fight_check_dict(sim, suggested.fight) if moves and suggested.fight else None
         base = suggested.model_copy(update={"fight": None})
-        settled.append(_settled_action(base, sim.state, tags, fight_check))
+        action = _settled_action(base, sim.state, tags, fight_check)
+        if (
+            suggested.fight
+            and suggested.fight.move == "rare"
+            and suggested.fight.rare
+            and not sim.state.downed
+        ):
+            row = rare_use.check_move(sim.state, sim.rules.data, "rare", suggested.fight.rare)
+            action = action.model_copy(update={"rare": row.id})  # So the choice can show its card.
+        settled.append(action)
     for action in settled:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
@@ -4180,11 +4230,14 @@ _STAMINA_FORMS = ("strike", "guard", "move")
 _INVENT_COST = {"common": 5, "uncommon": 8}
 
 
-def _signatures(data: GameData, affinity: str) -> str:
+_is_signature = affinity.signature  # `_invent_skill` has an `affinity` of its own.
+
+
+def _signatures(data: GameData, element: str) -> str:
     """The signature ids an invented skill of this affinity may use, for a refusal: the narrator sees no other
     list of them on the class rules."""
-    ids = [e.id for e in data.effects if e.affinity == affinity and not e.id.startswith("own_")]
-    return f"; {affinity} has: {', '.join(ids)}" if ids else ""
+    ids = [e.id for e in data.effects if e.affinity == element and affinity.signature(e)]
+    return f"; {element} has: {', '.join(ids)}" if ids else ""
 
 
 def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
@@ -4211,7 +4264,8 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
     if not 1 <= len(ids) <= 2 or len(set(ids)) != len(ids):  # Spec: 1 or 2 effects, all of the affinity.
         raise Rejected(f"an invented skill has 1 or 2 different effects{_signatures(data, affinity)}")
     for effect_id in ids:
-        effect = None if effect_id.startswith("own_") else data.effect_of(effect_id)
+        effect = data.effect_of(effect_id)
+        effect = effect if effect is not None and _is_signature(effect) else None
         if effect is None:
             raise Rejected(
                 f"{effect_id} is not an element signature (own effects belong to one skill)"

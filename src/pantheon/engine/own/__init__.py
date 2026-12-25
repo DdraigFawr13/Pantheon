@@ -364,7 +364,8 @@ def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[s
 
     if skill is None or not affinity_on(state) or not slips(skill):
         return []
-    return [s.id for s in data.skills if s.id != skill.id and s.id in state.usable_skills and slips(s)]
+    usable = state.usable_skills  # Built anew at each reading.
+    return [s.id for s in data.skills if s.id != skill.id and s.id in usable and slips(s)]
 
 
 def heals_past_full(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -710,6 +711,20 @@ def check_hazard(state: GameState, data: GameData, hazard: str) -> None:
     for p, row in _paths(state, data):
         if p.keeps_off(row, hazard):
             raise Rejected(f"{row.name} keeps {hazard.strip()} from hurting the character")
+
+
+def has_use(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Whether the skill's own rule ever works with no roll, whatever stops it just now."""
+    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return False
+    return type(joined.rule_of(skill)).no_use is not Path.no_use
+
+
+def on_top(state: GameState) -> list[str]:
+    """The character's skills whose `use` also works in a fight, on top of the turn's move (MF7, D-228)."""
+    if state.fight is None or not affinity_on(state):
+        return []
+    return [s for s in state.usable_skills if (rule := joined.RULES.get(s)) is not None and rule.on_top]
 
 
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:

@@ -12,10 +12,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import offers, trust
-from pantheon.engine.checks import odds_band, reason_words, stat_edge
+from pantheon.engine.checks import CheckOdds, odds_band, reason_words, stat_edge
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
-from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
+from pantheon.engine.tools import CheckTerms, check_preview, check_terms, trial_terms, weave_text
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData
 
@@ -29,6 +29,16 @@ def needs_preview(check: dict[str, Any]) -> bool:
     A weave always waits: its price is shown first (MA.S4). So does a check with something grave at stake,
     and one on top of a move offered with no roll (MF8.S4)."""
     return bool(check.get("weave")) or offers.asks_first(check) or check.get("difficulty") != "routine"
+
+
+def never_rolls(data: GameData, check: Any) -> bool:
+    """A cast for what is no check at all, `use` or `hold`: it has no difficulty and no odds, so nothing waits
+    for the player and it runs as an ordinary call (MF7, D-227)."""
+    return (
+        isinstance(check, dict)
+        and "purpose" in check
+        and data.purpose_of(str(check["purpose"]).lower()) is None
+    )
 
 
 def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
@@ -52,7 +62,10 @@ def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, An
 
 def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     """The odds as the player sees them, a word from the same calculation as the roll (D-036, D-080 (18))."""
-    odds = check_preview(state, data, check)
+    return _band(check_preview(state, data, check))
+
+
+def _band(odds: CheckOdds) -> str:
     if odds.shown is not None:
         return odds_band(odds.shown)
     return "certain" if odds.outcome in CLEAN else "no chance"
@@ -111,14 +124,17 @@ def parts(state: GameState, data: GameData, terms: CheckTerms) -> list[tuple[str
 def tier_in_sight(state: GameState, terms: CheckTerms) -> bool:
     """Whether the player can already see the tier a check is against: a foe's in a fight, a Trial's, or that
     of the person asked, as the People list shows it. Any other tier stays unexplained (D-188)."""
-    if terms.args is None or terms.in_fight or terms.args.trial_hook is not None:
+    if terms.args is None or terms.in_fight or terms.open_tier or terms.args.trial_hook is not None:
         return True
     return terms.person is not None and trust.known(state, terms.person).tier == terms.args.challenge_tier
 
 
 def reasons(state: GameState, data: GameData, check: dict[str, Any]) -> Reasons:
     """The reasons beside a check's odds, from the sum it rolls with, never from the narrator (D-188)."""
-    terms = check_terms(state, data, check)
+    return _why(state, data, check_terms(state, data, check))
+
+
+def _why(state: GameState, data: GameData, terms: CheckTerms) -> Reasons:
     if terms.sure:
         return Reasons(terms.sure, "")
     found = parts(state, data, terms)
@@ -132,6 +148,14 @@ def reasons(state: GameState, data: GameData, check: dict[str, Any]) -> Reasons:
     if args is not None and args.plan and args.without_plan is not None:  # The plan's credit (MF8.S4).
         helps.insert(0, offers.plan_words(args.plan, args.difficulty.value, args.without_plan.value))
     return Reasons(", ".join(h for h in helps if h) or NOTHING_YET, reason_words(found, helps=False))
+
+
+def trial(state: GameState, data: GameData) -> tuple[str, str, Reasons] | None:
+    """A Trial's stat, its odds as a word and the reasons for them, from the sum it rolls with (D-223)."""
+    terms = trial_terms(state, data)
+    if terms is None or terms.args is None:
+        return None
+    return terms.args.stat.capitalize(), _band(terms.odds), _why(state, data, terms)
 
 
 def reason_lines(state: GameState, data: GameData, check: dict[str, Any], *, bare: bool = True) -> list[str]:

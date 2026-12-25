@@ -70,12 +70,12 @@ def _due_hook() -> tuple[GameState, dict[str, Any], str]:
     return outcome.state, outcome.rng_state, f"hook:{due.id}"
 
 
-def test_m4_five_turns_off_thread_still_offer_way_back() -> None:
-    """Roadmap M4: after five turns spent off the planned threads, each turn still offers one way back to the
-    most urgent due thread, and the engine refuses a menu without it."""
+def test_m4_turns_off_thread_still_offer_way_back() -> None:
+    """Roadmap M4: turns spent off the planned threads still offer one way back to the most urgent due thread,
+    and the engine refuses a menu without it, until the thread rests (D-225)."""
     state, rng, thread = _due_hook()
     led = [*ACTIONS[:2], {"label": "Go and find the ferryman", "leads_to": thread}]
-    for turn in range(3, 8):  # Five turns spent on other things.
+    for turn in range(3, 5):  # Turns spent on other things.
         material = due_material(state, HOOK_WORLD)
         assert f"Way back: {thread}" in material
         outcome = _play(
@@ -89,10 +89,16 @@ def test_m4_five_turns_off_thread_still_offer_way_back() -> None:
         state, rng = outcome.state, outcome.rng_state
         assert [a.leads_to for a in state.suggested].count(thread) == 1
         assert [a.label for a in state.suggested] == [a["label"] for a in led]
-    # A sixth turn whose model never offers it: the old menu no longer fits, so the engine offers its own.
-    outcome = _play(state, rng, 8, *(tools(call("suggest_actions", 8, actions=ACTIONS)) for _ in range(4)))
+    # A third turn whose model never offers it: the old menu no longer fits, so the engine offers its own.
+    outcome = _play(state, rng, 5, *(tools(call("suggest_actions", 5, actions=ACTIONS)) for _ in range(4)))
     assert [a.leads_to for a in outcome.state.suggested] == [thread]
     assert outcome.state.suggested[0].label.startswith("Follow up:")
+    # Three menus in a row, and nobody took it: it rests, and a menu without it stands (D-225).
+    state = outcome.state
+    material = due_material(state, HOOK_WORLD)
+    assert "Way back:" not in material and "DUE) (resting): The ferryman sends word again" in material
+    rested = _play(state, outcome.rng_state, 6, tools(call("suggest_actions", 6, actions=ACTIONS)))
+    assert not rested.is_fallback and [a.leads_to for a in rested.state.suggested] == [None] * len(ACTIONS)
 
 
 def test_an_outage_keeps_the_old_menu_and_adds_the_way_back() -> None:

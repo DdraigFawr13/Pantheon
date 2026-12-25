@@ -217,7 +217,7 @@ LOW = "Low Water: defence +10, attack \u221210, gathers water"
 HIGH = "High Water: attack +5, each clean hit spends 1 gathered water for 1 more hit"
 BEAR = "Bear: defence +15, attack +5, no skill that costs mana"
 THIEF = "Thief: attack +10, a flight that cannot fail, no guarding"
-TITAN = {"name": "Titan", "tier": 2, "threat": "elite", "person": True}
+TITAN = {"name": "Titan", "tier": 1, "threat": "elite", "person": True}
 
 
 def stood(*skills: str, water: int = 0, intent: str = "strike", hits: int = 30) -> Simulation:

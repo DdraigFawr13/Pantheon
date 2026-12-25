@@ -76,7 +76,12 @@ def lost(done: dict[str, Any]) -> int:
 
 
 def cost(sim: Simulation, percent: int) -> int:
-    return math.ceil(sim.state.max_hp * percent / 100)
+    return DATA.combat.blow_cost(sim.state.tier, percent)
+
+
+def breach(sim: Simulation) -> int:
+    """What breaking their own One Law costs the character: a part of their own max HP, not a blow (D-222)."""
+    return math.ceil(sim.state.max_hp * 30 / 100)
 
 
 def dice(sim: Simulation, monkeypatch: pytest.MonkeyPatch, roll: int) -> None:
@@ -268,7 +273,7 @@ def test_d208_one_law_hurts_the_first_foe_that_breaks_it_each_turn(force: Any) -
     assert "costs you" in move_rule(sim.state, DATA, {"move": "attack", "stat": "vigor", "target": "f3"})
     assert "costs you" not in move_rule(sim.state, DATA, {"move": "guard", "stat": "vigor"})
     done = move(sim, move="attack", target="f3")
-    assert lost(done) == cost(sim, HEAVY)  # The character struck: the law binds them too.
+    assert lost(done) == breach(sim)  # The character struck: the law binds them too.
     assert "The law is lifted" in " ".join(ledger_lines(done["events"], DATA))
     show(sim, "guard", "guard", "guard")
     assert lost(move(sim, move="attack", target="f3")) == 0
@@ -281,14 +286,14 @@ def test_d208_one_law_against_guarding_and_running(force: Any) -> None:
     assert [foe(sim, n).hits_left for n in (1, 2)] == [1, 2]
     show(sim, "heavy", "heavy")
     force(SUCCESS)
-    assert lost(move(sim, move="guard")) == cost(sim, HEAVY)
+    assert lost(move(sim, move="guard")) == breach(sim)
     sim = fight(made(3), "guard", "guard")
     go(sim, "one_law", choice="running")
     ended = apply_tool(sim, "end_fight", {"reason": "they break off", "got_away": True})
     assert not ended.accepted and "forbids running" in (ended.reason or "")
     show(sim, "guard", "guard")
     force(FAILURE)
-    assert lost(move(sim, move="flee")) == cost(sim, HEAVY)
+    assert lost(move(sim, move="flee")) == breach(sim)
     assert apply_tool(sim, "end_fight", {"reason": "they break off", "got_away": True}).accepted
 
 

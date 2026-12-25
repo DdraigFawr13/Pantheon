@@ -8,7 +8,7 @@ the seven fights of `FIGHTS`. A verdict is `balance_kits.py`'s own (D-199). The 
 its affinities, and then also those skills of MF7 that help it, each used when that skill's own kit would. One
 stat serves for all, that of the affinity whose attack is the best.
 
-A level-5 character, rank 1 skills, no armour. A Rare needs an affinity of 50, which nobody has at level 5, so
+A level-2 character, rank 1 skills, no armour. A Rare needs an affinity of 50, which nobody has at Level 2, so
 its row says what it adds and not what is met there. Each part prints its section:
 `uv run python scripts/balance_adapted.py S2 --runs 200 --jobs 4`, and so on.
 """

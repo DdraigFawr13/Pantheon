@@ -102,7 +102,7 @@ All from the two rounds unless marked Assumed; the reasons go into D-136 when th
 
 ## Risks
 
-- Progress too slow without level offers → MA.S6 measures turns to Level 10; the knobs are in `affinity_rules.yaml` and `rewards.yaml`, and `ledger_offers: false` there is a switch that, set true, offers one Common skill of an awake affinity at Levels 3, 5, 7 and 9 (built in MA.S2, off by default).
+- Progress too slow without level offers → MA.S6 measures turns to Level 10; the knobs are in `affinity_rules.yaml` and `rewards.yaml`, and `ledger_offers: false` there is a switch that, set true, offers one Common skill of an awake affinity at Levels 3, 5, 7 and 9 (built in MA.S2; on since 2026-12-25, D-223).
 - The narrator maps words to signatures badly → the tool description lists the skill's signatures by id, name and `fx`; the engine refuses anything else; the narrator says plainly when nothing fits.
 - Hidden values leak → they sit only in `affinity_values_set` and state; the narrator sees state through `assemble`'s sheet, not raw events, and J2 asserts on that sheet, the screen and the Ledger line.
 - Weave preview adds a turn per cast on the phone → one-tap reuse from the cast-weave list is shown already priced and sent with `confirmed: true`.
@@ -164,7 +164,7 @@ Schema: `AffinityRules` in `world/schemas.py`, loaded by `world/loader.py` as a 
 - `raise_value` adds tenths, moves whole points to the value up to the tier cap, emits `affinity_value_changed` (with the new rank if the affinity is awake), then calls `maybe_wake`. `maybe_wake`: every hidden value at `awake_at` or more wakes, lowest id first, while the awake count is under the cap; the rest wait. Built in MA.S2; MA.S5 adds the other callers.
 - Teachers: the narrator tool `name_teacher(npc, skills, reason)`, added to `_TOOLS` in `engine/tools.py` and to `SCRIBE_TOOLS` in `narrator/loop.py`. Once per NPC (a second call is refused); 1 to `max_skills` ids; each a learnable skill (above) of rarity at most `max_rarity_by_npc_tier[npc.tier]`; the NPC must be in `state.npcs`. The engine checks every id (ENG-02).
 - `Train` gains `teacher: str | None`. With a teacher who knows the skill, the skill may start from nothing if the gate is met; each day charges `fee_silver_per_day[rarity]`, all days paid up front, refused if the coin is short (coin is silver plus copper, as `adjust_currency` keeps it). Rank progress uses today's `points_per_rank` rule.
-- `ledger_offers`: when true, `offer_skills` on the affinity ruleset offers 3 Common skills of awake affinities at Levels 3, 5, 7 and 9.
+- `ledger_offers`: when true, `offer_skills` on the affinity ruleset offers 3 Common skills of awake affinities at Levels 3, 5, 7 and 9. On since 2026-12-25; what it draws from is in D-223 "S9 as built".
 - Martial (MA.S3): `world/data/martial_affinities.yaml` is `{skill_id: [affinity, affinity?]}` for the 121 Strike, Guard and Move skills with no affinity (counted 2026-12-13, excluding `cut`). The loader checks every key is such a skill and every value a named affinity. On the affinity ruleset a mapped skill passes the gate on any mapped affinity, its rank cap uses the highest mapped awake rank, and its growth (MA.S5) goes to the highest mapped awake affinity. Affinities left with fewer than 3 Common martial skills get new rows in `skills.yaml` built as `invent_skill` builds them (`tools.py` `_invent_skill`: forms, signatures, pool and cost rules), with `classes: []`; names and mapping go to Morgan on a spoiler-light content form first.
 
 ### Weaves (MA.S4)

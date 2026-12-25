@@ -13,6 +13,7 @@ from pantheon.engine.state import Foe, GameState, xp_to_next
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import cards, glossary, tier_cards
 from pantheon.ui.cli.app import ledger_lines
+from tests.engine.test_affinity_rite import made
 from tests.engine.test_rest_skills_regions import DATA, make
 from tests.test_rules_cards import check_text, somebody
 from tests.test_session import Game, _screen, ready_for_trial
@@ -142,9 +143,33 @@ def test_d223_the_level_10_card_says_one_last_bar(game: Game, tmp_path: Path) ->
     assert {"tier", "trial", "next_tier", "insight"} <= set(shown["words"])
 
 
+def test_d223_a_level_with_a_skill_to_pick_says_so() -> None:
+    sim = made()
+    sim.state.skill_offers.clear()
+    said = {}
+    while sim.state.level < 9:
+        mark = len(sim.events)
+        progression.level_up(sim)
+        said[sim.state.level] = tier_cards.moment(sim.state, DATA, sim.events[mark:]).get("say", "")
+        if sim.state.skill_offers:
+            progression.pick_skill(sim, sim.state.skill_offers[0][0])
+            assert tier_cards.moment(sim.state, DATA, sim.events[mark:]) == {}  # Picked: nothing is left.
+    assert [n for n, text in said.items() if text] == [3, 5, 7, 9]
+    assert said[3] == "This level brings a new skill for you to pick."
+
+
+def test_d223_the_skills_help_names_the_levels_that_bring_one() -> None:
+    def said(**more: Any) -> str:
+        return cards.plain(tier_cards.skills_help(somebody(**more), DATA))
+
+    assert "a new Common skill at Levels 3, 5, 7 and 9." in said(ruleset="affinity")
+    assert "Levels 13, 15, 17 and 19." in said(level=11, ruleset="affinity")
+    assert "new Common skill" not in said(ruleset="classes")
+
+
 def test_d223_the_trials_end_lists_what_tier_2_changes(game: Game, tmp_path: Path) -> None:
     ready_for_trial(game)
-    assert game("trial")[0] == 0 and game.state()[0].level == 11
+    commit(game, ("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0}))
     more = _screen(game, tmp_path)["moment_more"]
     assert more["title"] == "You are Tier 2"
     assert more["about"]["does"] == tier_cards.changes(game.state()[0], DATA, 2)

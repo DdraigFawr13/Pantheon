@@ -343,14 +343,14 @@ def test_whoever_strikes_a_guard_on_broken_ground_falls(force: Any) -> None:
     assert marks(swing(sim)) == []  # Only while guarding.
     sim = lay(foes(pair(), 30), "broken")
     bare = damage(guard(foes(pair(), 30))["events"])
-    assert bare - first == pytest.approx(sim.state.max_hp * 5 / 100, abs=1)  # 5 percent points off the blow.
+    assert bare - first == pytest.approx(DATA.combat.blow_cost(1, 5), abs=1)  # 5 percent points off the blow.
     assert damage(swing(lay(stood(), "broken"))["events"]) == damage(swing(stood())["events"])
 
 
 def test_the_defence_comes_off_each_blow(force: Any) -> None:
     force(MISS)
     two, one = damage(guard(pair())["events"]), damage(guard(lay(pair(), "broken"))["events"])
-    assert two - one == pytest.approx(pair().state.max_hp * 10 / 100, abs=1)
+    assert two - one == pytest.approx(DATA.combat.blow_cost(1, 10), abs=1)
 
 
 def test_a_wet_skill_guard_counts_as_a_guard_and_a_step_does_not(force: Any) -> None:

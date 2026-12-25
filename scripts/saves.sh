@@ -56,6 +56,13 @@ usage() {
 
 # Returns 0 when fetched, 1 when the remote has no saves branch, 3 when the remote could not be reached.
 fetch() {
+  local code=0
+  fetch_branch || code=$?
+  list_files
+  return "$code"
+}
+
+fetch_branch() {
   local code
   for wait in 2 4 8 16; do
     git fetch -q origin "+refs/heads/saves:refs/remotes/origin/saves" 2>/dev/null && return 0
@@ -65,6 +72,12 @@ fetch() {
     sleep "$wait"
   done
   return 3
+}
+
+# Every file on the branch as last fetched, one a line, kept in FILES: each step asks for it many times, and in
+# a cloud container each read of git takes about 30 ms (D-229). Call this again when the branch here moves.
+list_files() {
+  FILES=$(git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null) || FILES=""
 }
 
 # The branch path of a run's save (.sql) or page link (.url).
@@ -80,7 +93,7 @@ main_first() {
 # Every run's name, and the run named here even before its first push. Run names never need JSON escaping.
 run_names() {
   {
-    git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' |
+    grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' <<< "$FILES" |
       sed -e 's#^runs/##' -e 's#\.sql$##' -e 's#^pantheon$#main#' || true
     echo "$1"
   } | main_first
@@ -88,7 +101,7 @@ run_names() {
 
 # Every deleted run's name.
 deleted_names() {
-  { git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null | grep -E '^deleted/[A-Za-z0-9-]+\.sql$' |
+  { grep -E '^deleted/[A-Za-z0-9-]+\.sql$' <<< "$FILES" |
     sed -e 's#^deleted/##' -e 's#\.sql$##' || true; } | main_first
 }
 
@@ -103,7 +116,7 @@ write_runs() {
 }
 
 on_branch() {
-  git cat-file -e "refs/remotes/origin/saves:$1" 2>/dev/null
+  grep -qxF -- "$1" <<< "$FILES"
 }
 
 # The name as it is spelled on the branch, whatever capitals $1 has; a name not there yet comes back as given.
@@ -166,6 +179,7 @@ move_run() {
     commit=$(git commit-tree "$tree" -p "$parent" -m "$2 $1: $(date -u +%Y-%m-%dT%H:%MZ)")
     if git push -q origin "$commit:refs/heads/saves" 2>/dev/null; then
       git update-ref refs/remotes/origin/saves "$commit"
+      list_files
       echo "$done run $1."
       return 0
     fi
@@ -343,7 +357,7 @@ case "$step" in
     fetch || status=$?
     [ "$status" = 3 ] && { echo "Could not reach the saves branch." >&2; exit 1; }
     [ "$status" = 1 ] && { echo "No saves yet."; exit 0; }
-    git ls-tree -r --name-only refs/remotes/origin/saves | grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' | while read -r file; do
+    grep -E '^(pantheon|runs/[A-Za-z0-9-]+)\.sql$' <<< "$FILES" | while read -r file; do
       name="${file%.sql}"
       name="${name#runs/}"
       [ "$name" = pantheon ] && name=main

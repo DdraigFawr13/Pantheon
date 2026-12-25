@@ -134,6 +134,7 @@ def _season_turns(sim: Simulation, season_end: int) -> None:
                 {
                     "clock": clock.id,
                     "name": clock.name,
+                    "was": value,
                     "value": new_value,
                     "segments": clock.segments,
                     "neglected": neglected,

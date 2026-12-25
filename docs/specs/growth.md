@@ -121,6 +121,7 @@ In the blind playtest (254 turns, Level 1 to 11) Presence went from 33 to 57 and
 One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times the full run (90 s).
 
 ### MF9.S1 Your HP counts
+- **Built** 2026-12-25 (D-222 "S1 as built"; `docs/playtests/growth-2026-12-25.md`).
 - **Tries:** level up and see that a strike takes a smaller part of your HP.
 - **Checks:** J1, J2, J2b, J6. **Waits on:** nothing.
 - **Files:** `combat.yaml`, `world/schemas.py`, `engine/combat.py`, `engine/legend_fights.py`, `ui/cli/cards.py` and every card that quotes a blow or a cut to one (`fight_cards.py`, `class_cards.py`, `glossary.py`, `skill_cards.py`, `own_lines.py`, `item_cards.py`, `sheet_cards.py`, `oath_cards.py`, `talent_cards_more.py`, `path_cards.py`), `engine/rare_story.py`, the level-up card, and the balance script.
@@ -151,5 +152,5 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 ## Risks
 
 - A Tier 2 foe is more dangerous to a low level (68.8 % at Level 5 against one, today 89.0). S1 alone gives 83.0. That is what a tier should mean, and the fight screen shows each blow in HP.
-- Healing and shells are a share of the character's max HP, so they grow against fixed blows. S5 looks at them first.
+- Healing and shells are a share of the character's max HP, so they grow against fixed blows. S5 looks at them first. Of the balance benches, the kit one now plays at Level 2 (S1), and the defence fights of the kit and role benches meet a Tier 3 foe, whose blows are capped, so their bars need setting again.
 - Two playtests run on today's rules. They stay on their own checkout until they finish; updating in the middle would mix two sets of numbers in one report.

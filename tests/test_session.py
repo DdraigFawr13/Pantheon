@@ -552,9 +552,10 @@ def test_session_screen_codex_lists_knowledge_and_foes_met(game: Game, tmp_path:
 TRIAL_SEED = 1  # A seed whose Trial roll ascends, so the free-point path runs.
 
 
-def ready_for_trial(game: Game) -> None:
-    """Level 10 with full XP, committed to the save as the engine would (as in test_play)."""
-    game.started(TRIAL_SEED)
+def ready_for_trial(game: Game, seed: int = TRIAL_SEED) -> None:
+    """Level 10 with full XP, committed to the save as the engine would (as in test_play), and the picks
+    missed on the way made."""
+    game.started(seed)
     events: list[EventRecord] = [
         ("level_up", {"level": 10, "xp_spent": 0, "gains": {}, "free_points": 0}),
         ("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "a long road"}),
@@ -563,18 +564,26 @@ def ready_for_trial(game: Game) -> None:
         tid = db.latest_timeline()
         assert tid is not None
         db.commit_events(tid, db.last_turn(tid) + 1, events, db.rng_state(tid))
+    while (code_out := game("begin", "[Nothing yet.]"))[0]:  # Refused while a pick is open.
+        kind, options = code_out[1].split("): ", 1)[1].split(": ", 1)
+        assert game("choose", kind, re.split(r"[ ,;\n]", options)[0])[0] == 0, code_out[1]
+    assert game("abandon")[0] == 0
 
 
-def test_d031_session_trial_is_saved_before_any_prose_and_then_the_point_is_placed(game: Game) -> None:
+def test_d223_a_trial_is_a_turn_and_then_the_point_is_placed(game: Game) -> None:
+    """Was D-031: the roll was saved before any prose, so its result was read before its scene."""
     ready_for_trial(game)
     turn_before = game.state()[1]
     code, out = game("trial")
-    assert code == 0, out
+    assert code == 0 and "Preview: Ascension Trial." in out, out
+    assert game("go")[0] == 0
+    assert game.state()[0].checks_made == 0  # Not saved, so nothing can show it before the scene.
+    assert game.narrate("The bell rang.\n\n<<CHECK>>\n\nWren stood.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0 and "Ascension Trial: Ascend" in out, out
     state, turn = game.state()
-    assert state.checks_made == 1  # The roll stands, saved before the narrator wrote a word.
-    assert turn == turn_before  # A command spends no narrated turn.
-    assert not game.db.with_name("game.turn.json").exists()
-    assert "Ascension Trial" in out and "Next: `session begin" in out
+    assert state.checks_made == 1 and turn == turn_before + 1
     assert state.level == 11 and state.free_points > 0
     assert "Can wait: point (" in game("status")[1]  # The free point waits for the player (D-223).
     stat = "resolve"

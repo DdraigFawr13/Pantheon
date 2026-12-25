@@ -14,10 +14,12 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pantheon.engine.state import GameState
+from pantheon.world.schemas import GameData
 
 type Card = dict[str, Any]
 
 LINK = re.compile(r"\[\[([a-z0-9_]+)\|([^\[\]|]+)\]\]")
+_HOLDERS = (dict, list, tuple)  # What screen data may keep more data in; it is what becomes JSON.
 OUTCOME_NAMES = {  # Best to worst.
     "triumph": "Triumph",
     "success": "Success",
@@ -38,8 +40,14 @@ def chances(n: int) -> str:
 
 
 def hp(state: GameState, percent: int) -> int:
-    """HP for a percent of the character's full HP, rounded up as the engine rounds it."""
+    """HP for a percent of the character's full HP, rounded up as the engine rounds it: what they heal, pay or
+    are shielded by. For a foe's blow, or what cuts one, it is `blow_hp`."""
     return math.ceil(state.max_hp * percent / 100)
+
+
+def blow_hp(state: GameState, data: GameData, points: int) -> int:
+    """HP for the points of a foe's blow, or of what cuts one (D-222): the same at every level of a tier."""
+    return data.combat.blow_cost(state.tier, points)
 
 
 def count(n: int, one: str, many: str | None = None) -> str:
@@ -106,16 +114,38 @@ def marked(made: Any) -> list[str]:
     """The ids of the words marked in a card, or in any part of one, in the order they are met."""
     if isinstance(made, str):
         return [m[1] for m in LINK.finditer(made)]
-    parts = made.values() if isinstance(made, Mapping) else made
-    return list(dict.fromkeys(word for part in parts for word in marked(part)))
+    met: dict[str, None] = {}
+    _mark_words(made, met)
+    return list(met)
+
+
+def _mark_words(made: Any, met: dict[str, None]) -> None:
+    """Adds the ids of the words marked in some part of a card to `met`, each where it is first met."""
+    for part in made.values() if isinstance(made, Mapping) else made:
+        if not isinstance(part, str):
+            _mark_words(part, met)
+        elif "[" in part:  # Every mark has one, and most lines have none.
+            met.update(dict.fromkeys(m[1] for m in LINK.finditer(part)))
 
 
 def shown_in(screen: Any) -> list[Card]:
     """Every card in some screen data: what is kept under `about`, at any depth."""
-    if isinstance(screen, Mapping):
-        here = [screen["about"]] if isinstance(screen.get("about"), Mapping) else []
-        return here + [c for k, v in screen.items() if k != "about" for c in shown_in(v)]
-    return [c for v in screen for c in shown_in(v)] if isinstance(screen, list | tuple) else []
+    found: list[Card] = []
+    _gather(screen, found)
+    return found
+
+
+def _gather(screen: Any, found: list[Card]) -> None:
+    if isinstance(screen, dict):
+        if isinstance(about := screen.get("about"), dict):
+            found.append(about)
+        for key, value in screen.items():
+            if key != "about" and isinstance(value, _HOLDERS):
+                _gather(value, found)
+    elif isinstance(screen, list | tuple):
+        for value in screen:
+            if isinstance(value, _HOLDERS):
+                _gather(value, found)
 
 
 def as_text(made: Card) -> str:

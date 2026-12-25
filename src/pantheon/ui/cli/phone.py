@@ -104,10 +104,11 @@ def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:
     }
 
 
-def big_moment(events: list[tuple[str, dict[str, Any]]]) -> str | None:
+def big_moment(events: list[tuple[str, dict[str, Any]]], trial: bool = False) -> str | None:
     """`level`, `tier`, `class` or `oath` when the turn holds a level-up, a Crossing, a class choice or a
-    sworn Oath (in that order), so the page opens the Character tab once (D-069 (2), D-033)."""
-    kinds = {t for t, _ in events}
+    sworn Oath (in that order), so the page opens the Character tab once (D-069 (2), D-033).
+    After a `trial` its level or Tier opens nothing: that card stands below the scene (D-223)."""
+    kinds = {t for t, _ in events} - ({"level_up", "crossed"} if trial else set())
     return next((name for event, name in MOMENTS if event in kinds), None)
 
 

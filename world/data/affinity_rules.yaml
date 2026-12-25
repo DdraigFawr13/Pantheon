@@ -27,7 +27,7 @@ aptitude_percent_per_start_point: 2   # growth x (1 + start x 2 %): start 30 giv
 growth: {tenths_per_clean_use: 10, daily_cap_tenths: 30}
 shard_points: 10
 rift_floor_points: 2
-ledger_offers: false                  # true: one Common skill offer of an awake affinity at Levels 3, 5, 7, 9
+ledger_offers: true                   # one Common skill offer of an awake affinity at Levels 3, 5, 7, 9 (D-223)
 stat_of: {stone: vigor, iron: vigor, beast: vigor, blood: vigor,
           wind: agility, storm: agility, shadow: agility, space: agility,
           flame: intellect, frost: intellect, tide: intellect, mind: intellect, binding: intellect,

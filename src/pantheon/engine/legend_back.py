@@ -62,6 +62,8 @@ def find(state: GameState, data: GameData, events: Sequence[dict[str, Any]], tur
     own = [e for e in events if e["seq"] >= began]
     if state.downed or any(e["type"] in _DOWN for e in own):
         raise Rejected("it does not work once the character is Downed")
+    if any(e["type"] == "trial_resolved" for e in own):
+        raise Rejected("a Trial, once faced, stands")
     if said.startswith("["):
         raise Rejected("the last turn only told of something that had already happened")
     if any(e["type"] in _SINCE for e in own if e["turn"] > turn):

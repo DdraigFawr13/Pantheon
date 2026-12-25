@@ -1,5 +1,6 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import os
 import pickle
 from collections.abc import Callable, Iterator
 from functools import cache
@@ -9,6 +10,11 @@ from typing import Any
 import coverage
 import pytest
 from hypothesis import settings
+
+if "PYTEST_XDIST_WORKER" in os.environ and (_spare := coverage.Coverage.current()) is not None:
+    # pytest-cov starts a recorder in each process of `-n auto` before it knows it is one, and never reads
+    # it (D-229). The one that counts starts after this file.
+    _spare.stop()
 
 from pantheon.evals import calibration, scenario
 from pantheon.world import arcs, companions, feats, jobs, loader, yamlio
@@ -49,8 +55,8 @@ def world() -> World:
 def uncounted() -> Iterator[None]:
     """Run the test in full without counting the lines it runs, for simulated fights (D-204).
 
-    Counting made each fight about three times slower on Python 3.13. pytest-cov's own `no_cover` stops one
-    recorder, and a process of `-n auto` has two, one on top of the other: the lower one then goes on."""
+    Counting made each fight about three times slower on Python 3.13. A loop, as pytest-cov's own
+    `no_cover` stops one recorder, and there may be two, one on top of the other: the lower then goes on."""
     stopped = []
     while (recorder := coverage.Coverage.current()) is not None:
         recorder.stop()

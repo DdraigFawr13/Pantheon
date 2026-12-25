@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, mixes
-from pantheon.engine.progression import absorb_shard, level_up, offer_skills
-from pantheon.engine.state import CP_PER_SP, GameState, xp_to_next
+from pantheon.engine import affinity, lessons, mixes
+from pantheon.engine.progression import absorb_shard, level_up, pick_skill
+from pantheon.engine.state import CP_PER_SP, GameState, first_offer_key, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.narrator.loop import SCRIBE_TOOLS
 from pantheon.storage.db import Database
@@ -234,7 +234,7 @@ def test_mas2_name_teacher_is_a_scribe_tool() -> None:
     assert "name_teacher" in SCRIBE_TOOLS
 
 
-# `ledger_offers`: off by default; on, Levels 3, 5, 7 and 9 offer Common skills of awake affinities.
+# `ledger_offers`: Levels 3, 5, 7 and 9 of a tier offer Common skills of awake affinities (D-223, MF8.S9).
 
 
 def _to_level(sim: Simulation, level: int) -> None:
@@ -243,21 +243,57 @@ def _to_level(sim: Simulation, level: int) -> None:
         level_up(sim)
 
 
-def test_mas2_ledger_offers_switch() -> None:
+def test_mas2_ledger_offers_can_be_switched_off() -> None:
     sim = made()
     sim.state.skill_offers.clear()
-    _to_level(sim, 3)
+    rules = DATA.affinity_rules.model_copy(update={"ledger_offers": False})
+    sim.rules = Rules(DATA.model_copy(update={"affinity_rules": rules}), sim.rules.flag_roles)
+    _to_level(sim, 9)
     assert sim.state.skill_offers == []
-    rules = DATA.affinity_rules.model_copy(update={"ledger_offers": True})
-    on = Rules(DATA.model_copy(update={"affinity_rules": rules}), sim.rules.flag_roles)
-    sim = Simulation(sim.state, sim.rng, on, sim.turn)
-    offer_skills(sim)
-    (offer,) = sim.state.skill_offers
-    assert len(offer) == 3
-    for skill_id in offer:
-        skill = SKILLS[skill_id]
-        assert skill.rarity == "common" and skill.affinity in sim.state.affinities
-        assert skill_id not in sim.state.skills
+
+
+def test_eng07_d223_levels_3_5_7_and_9_offer_a_common_skill_the_character_can_learn() -> None:
+    everyday, offered = DATA.everyday_magic(), set()
+    for seed in range(1, 9):  # Real starts: no affinity may leave a level with nothing to pick.
+        sim = made(seed)
+        while sim.state.skill_offers:
+            pick_skill(sim, sim.state.skill_offers[0][0])
+        came = []
+        for level in range(2, 20):
+            _to_level(sim, level)
+            for offer in sim.state.skill_offers:
+                came.append(level)
+                offered |= set(offer)
+                assert len(set(offer)) == 3 and not everyday & set(offer)
+                assert all(affinity.learnable(sim.state, DATA, SKILLS[s]) for s in offer)
+                assert all(SKILLS[s].rarity == "common" for s in offer)
+                assert all(set(affinity.gating(DATA, SKILLS[s])) & set(sim.state.affinities) for s in offer)
+            for offer in list(sim.state.skill_offers):
+                pick_skill(sim, offer[-1])
+                assert sim.state.skills[offer[-1]] == 1
+        assert came == [3, 5, 7, 9, 13, 15, 17, 19]
+    assert {SKILLS[s].affinity is None for s in offered} == {True, False}  # Weapon skills come too.
+
+
+def test_eng07_d223_two_levels_at_once_never_offer_the_same_skill() -> None:
+    sim = made()
+    waiting = [list(o) for o in sim.state.skill_offers]
+    _to_level(sim, 9)
+    assert sim.state.skill_offers[: len(waiting)] == waiting  # The start's own picks still come first.
+    everything = [s for offer in sim.state.skill_offers for s in offer]
+    assert len(sim.state.skill_offers) == len(waiting) + 4 and len(set(everything)) == len(everything)
+
+
+def test_eng07_d223_a_levels_skill_is_not_called_a_starting_pick() -> None:
+    sim = made()
+    while sim.state.skill_offers:
+        pick_skill(sim, sim.state.skill_offers[0][0])
+    woken = next(a for a in DATA.affinities.basic if a not in sim.state.affinities)
+    sim.state.affinities[woken] = 1
+    sim.state.skill_offers = [[s.id for s in DATA.skills if s.affinity == woken][:3]]
+    assert lessons.first_pick(sim.state, DATA) is None  # Its own one pick waits for the next full rest.
+    sim.emit("style_offered", {"affinity": first_offer_key(woken)})
+    assert lessons.first_pick(sim.state, DATA) == woken
 
 
 # End to end: `session absorb` on the affinity rules.

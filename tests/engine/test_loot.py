@@ -86,7 +86,7 @@ def test_eng09_a_won_fight_pays_xp_for_each_foe_and_searches_the_bodies() -> Non
     assert sim.state.fight is None
     gained = events(sim, "xp_gained")[-1]
     assert gained["kind"] == "foes" and gained["amount"] == DATA.rewards.foe_xp["minion"]
-    assert events(sim, "loot_granted")[-1]["source"] == "Rift Rat's remains"
+    assert events(sim, "loot_granted")[-1]["source"] == "Rift Rat"
     assert sim.state.level >= 1 and sim.state.xp + 100 * (sim.state.level - 1) >= 0
 
 
