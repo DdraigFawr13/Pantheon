@@ -461,6 +461,40 @@ def test_a_lead_goes_with_no_trial_job_or_grudge(other: dict[str, Any]) -> None:
         check_preview(sim.state, DATA, {**ODDS, "follows": sim.state.hooks[-1].id, **other})
 
 
+@pytest.mark.parametrize("hour", [0, 9, 17, 18, 21, 23])
+def test_a_week_ends_on_the_morning_of_its_last_date_from_any_hour(hour: int) -> None:
+    sim = ready()
+    if hour:
+        sim.emit("time_advanced", {"minutes": hour * 60, "span": "hours", "reason": "the day"})
+    weeks.spend(sim, "train lore; work")
+    assert sim.state.minutes == 7 * MINUTES_PER_DAY
+    assert_replays(sim)
+
+
+def test_a_week_cut_to_one_day_late_at_night_is_only_the_sleep() -> None:
+    sim = ready()
+    grudge(sim, 1)
+    sim.emit("time_advanced", {"minutes": 23 * 60, "span": "hours", "reason": "the day"})
+    before = len(of(sim, "time_advanced"))
+    weeks.spend(sim, "train lore; work")
+    assert [p["span"] for p in of(sim, "time_advanced")][before:] == ["rest"]
+    assert sim.state.day == 1
+
+
+def test_a_missed_thread_is_told_in_the_players_words() -> None:
+    sim = ready()
+    call(
+        sim,
+        "register_hook",
+        description="Hask sells her",
+        due_condition="soon",
+        known="A ship leaves",
+        days=3,
+    )
+    said = " ".join(weeks.warnings(sim.state, DATA, 7))
+    assert "A ship leaves. It closes after 4 Seedtide" in said and "Hask" not in said
+
+
 def test_a_healer_cures_in_the_week() -> None:
     sim = ready(purse=20_000)
     injured(sim)

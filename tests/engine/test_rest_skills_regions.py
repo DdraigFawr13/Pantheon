@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.calendar import MINUTES_PER_DAY, REST_MINUTES, SHORT_REST_MINUTES
+from pantheon.engine.calendar import MINUTES_PER_DAY, SHORT_REST_MINUTES
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, OvercomeClaim, OvercomeKind, check_odds
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -81,17 +81,16 @@ def assert_replays(sim: Simulation) -> None:
     assert replay([*getattr(sim, "history", []), *sim.events]) == sim.state
 
 
-# Rest (G-15, D-064 (1)): a full rest is about 6 hours; a short rest about 1 hour.
+# Rest (G-15, D-064 (1)): a full rest ends the next morning (D-223); a short rest about 1 hour.
 
 
-def test_g15_full_rest_takes_six_hours_and_refills_everything() -> None:
+def test_g15_full_rest_takes_the_night_and_refills_everything() -> None:
     sim = make()
     sim.emit("effect_applied", {"kind": "damage", "amount": 20, "source": "hazard:x", "reason": "x"})
     sim.emit("skill_spent", {"skill": "x", "pool": "mana", "cost": 10, "cooldown": 2})
-    before = sim.state.minutes
+    sim.emit("time_advanced", {"minutes": 16 * 60, "span": "hours", "reason": "a long day"})
     call(sim, "advance_time", span="rest", reason="an inn bed")
-    assert REST_MINUTES == 6 * 60
-    assert sim.state.minutes - before == 360
+    assert sim.state.minutes == MINUTES_PER_DAY
     assert sim.state.wounds == 0 and sim.state.mana_spent == 0 and sim.state.cooldowns == {}
     assert_replays(sim)
 

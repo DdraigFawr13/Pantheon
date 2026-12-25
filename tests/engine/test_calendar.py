@@ -7,17 +7,20 @@ import pytest
 
 from pantheon.engine.calendar import (
     DAYS_PER_MONTH,
+    MINUTES_PER_DAY,
     MONTHS,
     clock_value,
     counted_days,
     date_of,
     format_date,
+    hour_of,
 )
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
+from pantheon.narrator.assemble import state_view
 from pantheon.world.schemas import Clock
 from tests.conftest import WORLD as SHARED_WORLD
 
@@ -161,7 +164,7 @@ def test_eng11_rest_takes_time_and_heals() -> None:
     assert sim.state.wounds > 0
     advance(sim, "rest")
     assert sim.state.wounds == 0
-    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
+    assert sim.state.minutes == MINUTES_PER_DAY  # Begun at dawn, it ends at the next one (D-223).
 
 
 def test_eng11_healing_by_rest_takes_the_same_time_and_cannot_repeat() -> None:
@@ -169,15 +172,59 @@ def test_eng11_healing_by_rest_takes_the_same_time_and_cannot_repeat() -> None:
     hurt = apply_tool(sim, "apply_effect", {"kind": "damage", "source": "hazard:fall", "reason": "x"})
     assert hurt.accepted
     assert apply_tool(sim, "apply_effect", {"kind": "heal", "source": "rest", "reason": "slept"}).accepted
-    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
+    assert sim.state.minutes == MINUTES_PER_DAY  # Begun at dawn, it ends at the next one (D-223).
     assert not apply_tool(sim, "advance_time", {"span": "rest", "reason": "again"}).accepted
-    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
+    assert sim.state.minutes == MINUTES_PER_DAY  # Begun at dawn, it ends at the next one (D-223).
+
+
+@pytest.mark.parametrize(
+    ("hour", "wakes"),
+    [(0, 0), (2, 0), (14, 0), (17, 0), (18, 0), (19, 1), (23, 5)],  # Hours after dawn, before and after.
+)
+@pytest.mark.parametrize("tool", ["advance_time", "apply_effect"])
+def test_eng11_a_night_ends_the_next_morning(hour: int, wakes: int, tool: str) -> None:
+    """The date never stayed the same over a night's sleep, and a night ran at least 6 hours (F41, D-223)."""
+    sim = sworn()
+    sim.emit("effect_applied", {"kind": "damage", "amount": 9, "source": "hazard:x", "reason": "x"})
+    if hour:
+        advance(sim, "hours", hour)
+    more = {"span": "rest"} if tool == "advance_time" else {"kind": "heal", "source": "rest"}
+    assert apply_tool(sim, tool, {**more, "reason": "a bed at the inn"}).accepted
+    assert (sim.state.day, sim.state.minutes % MINUTES_PER_DAY) == (1, wakes * 60)
+    assert "in the morning" in hour_of(sim.state.minutes)
+    assert replay(sim.events).minutes == sim.state.minutes
+
+
+def test_eng11_ten_nights_move_the_date_ten_days_from_any_hour() -> None:
+    sim = sworn()
+    for night in range(1, 11):
+        advance(sim, "hours", (night * 5) % 23 + 1)
+        advance(sim, "rest")
+        assert sim.state.day == night
+        sim = next_turn(sim)
+
+
+def test_eng11_a_night_from_an_older_save_keeps_its_six_hours() -> None:
+    old = ("time_advanced", {"minutes": 360, "span": "rest", "reason": "slept"})
+    assert replay([*sworn().events, old]).minutes == 360
+
+
+def test_eng11_the_hour_is_told_in_words() -> None:
+    said = {hour: hour_of(hour * 60 + 59) for hour in range(24)}
+    assert said[0] == "about six in the morning" and said[6] == "about noon" and said[18] == "about midnight"
+    assert said[9] == "about three in the afternoon" and said[12] == "about six in the evening"
+    assert said[15] == "about nine at night" and said[20] == "about two at night, before dawn"
+    assert len(set(said.values())) == 24
+    assert not any(c.isdigit() for text in said.values() for c in text)  # NAR-04: no new number to quote.
+    sim = sworn()
+    assert advance(sim, "hours", 9)["hour"] == "about three in the afternoon"
+    assert state_view(sim.state)["hour"] == "about three in the afternoon"
 
 
 def test_eng11_rest_without_wounds_only_passes_time() -> None:
     sim = sworn()
     advance(sim, "rest")
-    assert sim.state.minutes == 6 * 60  # A full rest is about 6 hours (G-15, D-064).
+    assert sim.state.minutes == MINUTES_PER_DAY  # Begun at dawn, it ends at the next one (D-223).
     assert not any(type_ == "effect_applied" for type_, _ in sim.events)
 
 
