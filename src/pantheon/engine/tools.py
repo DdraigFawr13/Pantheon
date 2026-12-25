@@ -131,7 +131,7 @@ from pantheon.engine.progression import (
     settle_levels,
 )
 from pantheon.engine.rare import RareUse
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, Foe, GameState, Hook
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, Foe, GameState, Hook, Shard
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -2651,21 +2651,28 @@ def _buy_shard(sim: Simulation, args: BuyShard) -> dict[str, Any]:
     return {"skill": skill.id, "paid": format_cp(price), "purse": format_cp(state.purse_cp)}
 
 
+def shard_price(state: GameState, data: GameData, shard: Shard) -> int | None:
+    """G-37: what the Tallyhouse pays, in copper: half the list price (world/economy.md). None: not bought."""
+    sale = data.rewards.shard_sale
+    prices = sale.fragment_cp if shard.fragment else sale.shard_cp
+    if shard.rarity not in prices:
+        return None
+    perk = data.crafts.perks.get(state.profession or "")  # The Merchant's Haggler (D-123).
+    share = perk.shard_sale_percent if perk and perk.shard_sale_percent is not None else sale.buy_percent
+    return prices[shard.rarity] * share // 100
+
+
 def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
-    """G-37: the Tallyhouse buys shards and fragments at half the list price (world/economy.md)."""
-    state, sale = sim.state, sim.rules.data.rewards.shard_sale
+    """The Tallyhouse buys a shard or a fragment (`shard_price`)."""
+    state = sim.state
     if state.fight is not None:
         raise Rejected("nobody trades in a fight")
     if args.index >= len(state.shards):
         raise Rejected("there is no such shard")
     shard = state.shards[args.index]
-    prices = sale.fragment_cp if shard.fragment else sale.shard_cp
-    kind = "fragment" if shard.fragment else "shard"
-    if shard.rarity not in prices:
+    kind, paid = "fragment" if shard.fragment else "shard", shard_price(state, sim.rules.data, shard)
+    if paid is None:
         raise Rejected(f"a {shard.rarity} {kind} is not sold openly; no Tallyhouse buys it")
-    perk = sim.rules.data.crafts.perks.get(state.profession or "")  # The Merchant's Haggler (D-123).
-    share = perk.shard_sale_percent if perk and perk.shard_sale_percent is not None else sale.buy_percent
-    paid = prices[shard.rarity] * share // 100
     sim.emit("shard_used", {"index": args.index})
     sim.emit("currency_changed", {"delta_cp": paid, "reason": f"sold a {shard.rarity} {shard.target} {kind}"})
     return {"paid": format_cp(paid), "purse": format_cp(state.purse_cp)}

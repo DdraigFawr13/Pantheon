@@ -57,8 +57,9 @@ def after_standing_gain(sim: Simulation, entity: str, kind: str, direction: str,
     gods = gods_of_entity(data, entity)
     if entity not in data.god_ids():
         slight = data.rewards.standing["slight"]
+        people = next((f.name for f in data.factions if f.id == entity), entity).removeprefix("The ")
         for god_id in gods:
-            change_standing(sim, god_id, slight, f"a deed for {entity}, one of its peoples")
+            change_standing(sim, god_id, slight, f"a deed for the {people}")
     ready = [g for g in gods if can_notice(state, data, g)]
     if ready:  # One offer at most: the higher Standing, then the first id (Notice ties).
         notice(sim, min(ready, key=lambda g: (-state.standing.get(g, 0), g)))

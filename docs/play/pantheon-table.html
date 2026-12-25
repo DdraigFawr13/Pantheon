@@ -1967,8 +1967,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       li.append(el("strong", null, `${p.name} · ${p.region}`), el("div", "sub", p.description));
       return li;
     }), "No new places yet."));
-    const standing = card("Standing");
-    standing.append(list(words(s.standing).map(([e, v]) => `${e[0].toUpperCase() + e.slice(1)} ${v > 0 ? "+" : ""}${v}`), "No one knows your name yet."));
+    const standing = card("Standing", "", "How much gods and groups like you, from -100 to 100. With a group, it changes how they treat you in the story, but no roll and no price. With a god, it opens that god's Oath.");
+    standing.append(list((s.standing_list || []).map((x) => { const li = el("li", null, `${x.name} ${x.value > 0 ? "+" : ""}${x.value} · ${x.word}`); li.append(el("div", "sub", x.about)); return li; }), ""));
     const rumours = card("Rumours");
     rumours.append(list(s.rumours || [], "No rumours heard."));
     const empty = [];
@@ -1979,7 +1979,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       keep(hooks, s.hooks, "Threads", ""),
       keep(people, s.cast, "People", ""),
       keep(places, s.places, "Places", ""),
-      keep(standing, words(s.standing), "Standing", ""),
+      keep(standing, s.standing_list, "Standing", ""),
       keep(rumours, s.rumours, "Rumours", ""),
     ].filter(Boolean));
     if ((s.clocks || []).length) {
