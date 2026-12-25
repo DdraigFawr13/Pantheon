@@ -114,6 +114,7 @@ from pantheon.engine.preview import (
 from pantheon.engine.preview import trial as trial_preview
 from pantheon.engine.progression import (
     absorb_shard,
+    can_decline,
     carry_paths,
     choose_evolution,
     evolution_options,
@@ -194,6 +195,7 @@ from pantheon.ui.cli.app import (
     RITES_HINT,
     UNWRITTEN_WARNING,
     create_timeline,
+    declined_words,
     element_id,
     home_step,
     hook_lines,
@@ -1667,7 +1669,9 @@ class Session:
             due.append("profession: " + ", ".join(data.professions.all()))
         if state.skill_offers:
             names = known_skills(state, data)
-            due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
+            none = [DECLINE] if can_decline(state) else []
+            listed = [f"{o} ({names[o].rarity})" for o in state.skill_offers[0]]
+            due.append("skill: " + ", ".join([*listed, *none]))
         if state.discovery_offer is not None:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
         if state.lesson_offer:
@@ -1754,6 +1758,9 @@ class Session:
             )
             for option in groups[-1]["options"]:
                 option |= offer_text(state, data, option["id"])
+            if can_decline(state):
+                none = {"id": DECLINE, "name": "Learn none", "detail": declined_words(state, data)}
+                groups[-1]["options"].append(none)
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(

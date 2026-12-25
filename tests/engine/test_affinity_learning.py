@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import affinity, lessons, mixes
-from pantheon.engine.progression import absorb_shard, level_up, pick_skill
+from pantheon.engine import affinity, mixes
+from pantheon.engine.progression import absorb_shard, first_pick, level_up, pick_skill
 from pantheon.engine.state import CP_PER_SP, GameState, first_offer_key, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.narrator.loop import SCRIBE_TOOLS
@@ -291,9 +291,9 @@ def test_eng07_d223_a_levels_skill_is_not_called_a_starting_pick() -> None:
     woken = next(a for a in DATA.affinities.basic if a not in sim.state.affinities)
     sim.state.affinities[woken] = 1
     sim.state.skill_offers = [[s.id for s in DATA.skills if s.affinity == woken][:3]]
-    assert lessons.first_pick(sim.state, DATA) is None  # Its own one pick waits for the next full rest.
+    assert first_pick(sim.state, DATA) is None  # Its own one pick waits for the next full rest.
     sim.emit("style_offered", {"affinity": first_offer_key(woken)})
-    assert lessons.first_pick(sim.state, DATA) == woken
+    assert first_pick(sim.state, DATA) == woken
 
 
 # End to end: `session absorb` on the affinity rules.

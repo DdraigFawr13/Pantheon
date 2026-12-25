@@ -32,9 +32,9 @@ from pantheon.engine import (
     lasting,
     legend_back,
     legend_rolls,
-    lessons,
     offers,
     own,
+    own_paths,
     past,
     rare,
     rare_field,
@@ -77,7 +77,14 @@ from pantheon.engine.oaths import (
 from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_name, path_style
 from pantheon.engine.preview import chance, new_weave, preview_text, reason_lines
-from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
+from pantheon.engine.progression import (
+    can_decline,
+    choose_evolution,
+    evolution_options,
+    first_pick,
+    offer_missed_picks,
+    pick_skill,
+)
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import (
@@ -365,9 +372,17 @@ def skill_offer_title(state: GameState, data: GameData) -> str:
     """Who offers a skill: the class, or on the affinity rules the awake affinities (MA.S1)."""
     if not affinity.on(state):
         return "Your class offers a skill"
-    if (name := lessons.first_pick(state, data)) is not None:
+    if (name := first_pick(state, data)) is not None:
         return f"Pick your one starting skill for {data.affinities.label(name)}"
     return "Your affinities offer a skill"
+
+
+def declined_words(state: GameState, data: GameData) -> str:
+    """What the player gives up with "Learn none" (D-232): only what a full rest alone offers can come again,
+    and a town teaches the rest."""
+    if set(state.skill_offers[0]) <= {s.id for s in own_paths.rest_skills(data)}:
+        return "May be offered again after a later full rest"
+    return "Can still be learned from teachers in towns"
 
 
 def trial_name(state: GameState) -> str:
@@ -1104,6 +1119,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[bold]Offered:[/bold] your own new skill, {skill(p['skill'])}")
             case "discovery_offered":
                 lines.append(f"[bold]Discovery:[/bold] your practice opens a new skill, {skill(p['skill'])}")
+            case "skill_offer_declined":
+                lines.append(f"Skills turned down: {', '.join(skill(s) for s in p['skills'])}")
             case "discovery_declined":
                 lines.append(f"Discovery declined: {skill(p['skill'])}")
             case "branch_offered":
@@ -1726,6 +1743,8 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     names = known_skills(sim.state, data)
     while sim.state.skill_offers:
         options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
+        if can_decline(sim.state):
+            options.append((DECLINE, "Learn none"))
         pick_skill(sim, _pick(ask, console, skill_offer_title(sim.state, data), options))
     if sim.state.discovery_offer is not None:
         found = names[sim.state.discovery_offer]

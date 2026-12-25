@@ -222,15 +222,15 @@ Approved 2026-12-25 (D-232; evidence for each note in `docs/playtests/2026-12-25
 - S2 changed spells (`weave-once`, `weave-words`): a known weave goes at once from the choices and when typed again; each weave says what it gives, what must be true of the foe and which forms take it. **Built 2026-12-25** (D-232 "S2 as built").
 - S3 the page (`sent-note`, `small-words`): a note changes the screen's version and shows where the player typed; the three lines of text. **Waits on:** nothing of S2's any more; not beside MF9.S2b's or S3's page work. **Built 2026-12-25** (D-232 "S3 as built").
 - S4 the narrator (`best-move`, `clever-pay`): a rule for a fight's choices, and `start_fight` told what a weakened foe was, so XP and loot follow that. One narrator check (`eval` skill) covers both. **Waits on:** MF9.S2b (it pays gear for elites from the same loot code).
-- S5 skill offers (`offer-none`, `fighter-start`): "none of these" at a full rest, usable skills first, and an attack in every starting pick that can have one. **Waits on:** nothing.
+- S5 skill offers (`offer-none`, `fighter-start`): "none of these" at a full rest, usable skills first, and an attack in every starting pick that can have one. **Built 2026-12-25** (D-232 "S5 as built").
 
-S1, S2 and S5 can run side by side. That the player chooses how to face the Trial goes into MF8.S10's design. Later, not planned: opening a fight and making the first move in one turn.
+That the player chooses how to face the Trial goes into MF8.S10's design. Later, not planned: opening a fight and making the first move in one turn.
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
 ## Next playtests
 
-The owner asked for more angles after the fixes (2026-12-25). The four below and their order are Proposed; the owner may swap, add or drop any. They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
+The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
 
 1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question.
 2. **Peaceful talker:** avoids fights and wins with words, trades and people. Do levels and rewards work without combat?
