@@ -149,6 +149,7 @@ from pantheon.engine.tools import (
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
+from pantheon.narrator import foe_moves
 from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
@@ -953,6 +954,10 @@ class Session:
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
             if gone := limits.burnt(run.sim.state):  # Push Your Luck (D-216).
                 out(f"Burnt out until a full rest: {escape(', '.join(gone))}. Suggest none of them.")
+            if "fight_move" not in self.offered(pending, run):  # The foes' next moves are known (D-232).
+                assert self.world.data is not None
+                if shown := foe_moves.words(run.sim.state, self.world.data):
+                    out(escape(shown))
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
             elif run.outcomes:

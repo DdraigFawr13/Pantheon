@@ -386,8 +386,14 @@ class Foe(BaseModel):
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
     swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
+    was: str | None = None  # Its threat before the character's plan weakened it (D-232).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
     left_by: dict[str, str] = Field(default_factory=dict)  # Condition or `OWN` + key to its skill (MF7).
+
+    @property
+    def worth(self) -> str:
+        """The threat it pays and counts as, from before a clever plan (D-232). It fights by `threat`."""
+        return self.was or self.threat
 
     @property
     def away(self) -> bool:

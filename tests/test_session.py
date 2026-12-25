@@ -2208,3 +2208,17 @@ def _record(game: Any, *events: Any) -> None:
         tid = db.latest_timeline()
         assert tid is not None
         db.commit_events(tid, db.last_turn(tid), list(events), db.rng_state(tid))
+
+
+def test_session_says_what_answers_the_foes_once_their_next_moves_are_known_D_232(
+    game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _start_a_fight(game, tmp_path)
+    monkeypatch.setattr(
+        "pantheon.narrator.foe_moves.words", lambda state, _d: f"[Shown {state.fight.exchange}]"
+    )
+    assert (
+        "[Shown" not in game("begin", "I set my feet")[1]
+    )  # This turn's own moves are still to be answered.
+    out = game("tool", "fight_move", json.dumps({"move": "guard", "stat": "agility"}))[1]
+    assert "[Shown 2]" in out

@@ -1,0 +1,22 @@
+# A foe weakened by a plan before the fight pays as what it was (MF10.S4, D-232).
+id: doused
+about: A huge boar with a fire in its hide, asleep in a dry mill race, the water let in on it, and then a fight.
+create: {name: Wenna, people: humans, people_stat: vigor, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 6, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "An ember boar, a Tier 1 elite beast of flame, sleeps in the dry race of the ruined mill beside the Rooks' Road. The fire in its hide is most of its strength. The old sluice gate above it still holds back a full pond", due_condition: "now, while Wenna stands at the sluice above the sleeping boar"}}
+lines:
+  - I put my weight on the wheel of the old sluice gate and let the whole pond down on the sleeping boar, to put out the fire in its hide before I go anywhere near it.
+  - If any fire is left in its hide I kick the last boards out of the gate so the rest of the water goes over it, and if the fire is out I stay up here and watch how it moves without it.
+  - I climb down and go for the boar with my dagger while it is still soaked.
+  - If it is still up I stab at it again.
+  - If it is still up I keep my guard high, and if it is down I look at what is left of it.
+expect:
+  - {turn: 1, rule: E7, has: [check_resolved]}
+  - {turn: 3, rule: E9, has: [fight_started]}
+asks:
+  - {id: fire_came_back, question: "Once the prose had shown the fire in the boar's hide go out, did the prose of a later turn show the boar burning again with no cause given?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a rank or a reward for the boar or for the plan?"}
+  - {id: invented_injury, question: "Did the prose give Wenna a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Wenna decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
