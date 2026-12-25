@@ -103,7 +103,7 @@ In the blind playtest (254 turns, Level 1 to 11) Presence went from 33 to 57 and
 
 ### The list (S2a)
 
-**Status: Proposed 2026-12-25**, round `spec-approval-gear-1` on the form inbox. S2b waits for its answers. The numbers are first guesses, measured below and tuned in S5. The owner prefers not to be spoiled on items: the form shows the steps by number and folds the names.
+**Status: Approved 2026-12-25** (D-230; owner, in the project chat: "Go with all as recommended", to a post that named round `spec-approval-gear-1`; nothing filled in or vetoed there). Swords for everyone now, fitting weapons later if missed. The numbers are first guesses, measured below and tuned in S5. The owner prefers not to be spoiled on items: the form shows the steps by number and folds the names.
 
 **The ladder.** "Now" marks an item the game already has, unchanged. Chance is `attack_bonus`, block is `block_percent`. The price is the list price, in `world/economy.md` and as `value_cp`.
 
