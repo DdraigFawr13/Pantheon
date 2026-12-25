@@ -1042,6 +1042,30 @@ def bind_card(use: Use) -> Card:
     return card(_lead(use), does, (say, rolls), facts_of(use, others))
 
 
+NO_ATTACK = "This is your first move of the turn. It is not an attack: no foe loses HP from it."
+NOTHING_GAINED = "By itself it gains you nothing: the second move is the one that you had anyway."
+
+
+def _to_change(use: Use) -> list[str]:
+    """That a move like Tailwind is worth more changed, with the changes of its own affinity that it takes."""
+    if not affinity.on(use.state):
+        return []
+    names = [
+        e.name
+        for e in use.data.effects
+        if e.affinity == use.skill.affinity
+        and affinity.signature(e)
+        and e.kind not in ("extra_move", "story")
+        and effects.carries(use.skill, e.kind)
+    ]
+    if not names:
+        return []
+    return [
+        "It is made to be changed. In a fight, type what else it should do, such as "
+        f"{listed(names, 'or')}. You get that and your second move."
+    ]
+
+
 def _move_card(use: Use) -> Card:
     if use.has("sure_flee"):
         does = ["You get out of the fight.", "It always works. You don't roll for it.", *lines(use)]
@@ -1049,7 +1073,11 @@ def _move_card(use: Use) -> Card:
     if use.acts:  # A step: no roll, and the character stays.
         does = lines(use)
         if use.has("extra_move"):
+            does.append(NO_ATTACK)
             does.append("You then make a second move, before the foes attack.")
+            if all(a.kind == "extra_move" for a in use.acts):  # Tailwind and its like (D-240).
+                does.append(NOTHING_GAINED)
+                does += _to_change(use)
             when = "In a fight."
         else:
             when = _STILL if not use.has("slip") else MOVE_COST

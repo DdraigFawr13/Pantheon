@@ -95,6 +95,15 @@ def past_full(state: GameState) -> str:
     return f"Your XP bar is full. {more}, and counts once you pass your {called} and reach Level {up}."
 
 
+def after_fight(state: GameState) -> str:
+    """What the page says under a full XP bar in a fight: the level waits for its end (D-080, D-240)."""
+    if state.fight is None or not state.level or not state.level % LEVELS_A_TIER:
+        return ""
+    return (
+        "Your XP bar is full. You level up after this fight." if state.xp >= xp_to_next(state.level) else ""
+    )
+
+
 def trial(state: GameState, data: GameData) -> list[str]:
     """The lines behind the words Ascension Trial or Crossing, as `engine/trials.py` runs it."""
     rules = data.trial
@@ -119,6 +128,12 @@ def _loss(state: GameState, data: GameData) -> str:
 _PLAIN_HELP = (
     "Once each, something of yours can make a step easier: a person who likes you, an Oath, a title, a vow "
     "you kept, good gear you wear, or a plan you type yourself."
+)
+
+
+GET_READY = (
+    "Get ready first. Once it starts you can't rest, store a spell or draw a rune. To do one of these, back "
+    "off now."
 )
 
 
@@ -157,6 +172,7 @@ def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
         "about": card(
             scene,
             [
+                GET_READY,
                 win,
                 _PLAIN_HELP,
                 duel,
@@ -239,7 +255,9 @@ def trial_now(state: GameState, rules: Rules) -> dict[str, Any] | None:
     if trials.can_leave(state):
         terms = trial_fight.terms(state, rules)
         rule = _foe_words(terms)
-        ways.append({"id": "fight", "label": f"Fight {terms.foe}", "odds": terms.odds.words, "rule": rule})
+        ways.append(
+            {"id": "fight", "label": f"Fight {terms.foe}", "odds": f"{terms.odds.words} to hit", "rule": rule}
+        )
         ways.append({"id": "leave", "label": f"Leave the {trials.long_name(state)}", "odds": "free"})
     if trials.can_yield(state, data):
         lost = trials.price(state, data)

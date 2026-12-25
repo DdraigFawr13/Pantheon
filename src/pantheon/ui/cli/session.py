@@ -40,6 +40,7 @@ from pantheon.engine import (
     foe_hp,
     gear,
     home,
+    jobs,
     lasting,
     legend_back,
     legend_people,
@@ -225,6 +226,7 @@ from pantheon.ui.cli.app import (
     offer_choices,
     offer_start,
     offer_terms,
+    pick_place,
     promised,
     recovery_line,
     retire_card,
@@ -245,7 +247,7 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import option_card, resting
+from pantheon.ui.cli.fight_cards import option_card, resting, whose_odds
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -858,6 +860,7 @@ class Session:
                 and (
                     option not in self._side(self.shown_path, tid, last).get("shown", [])
                     or offers.asks_first(chosen)
+                    or jobs.last_chance(state, data, chosen)
                 )
             ):
                 preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
@@ -887,7 +890,7 @@ class Session:
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
             locked = self._locked(pending, chosen)
-            if needs_preview(locked, state):
+            if needs_preview(locked, state) or jobs.last_chance(state, data, locked):
                 pending.preview = locked
             else:
                 pending.chosen_check = locked  # A Routine check rolls at once (D-051).
@@ -1091,7 +1094,8 @@ class Session:
                     f"[yellow]{escape(self.reject(pending, name, refusal_words(exc), args))}[/yellow]"
                 )
                 return
-            if needs_preview(locked, run.sim.state):
+            last = jobs.last_chance(run.sim.state, self.world.data, locked)  # It could lose the job (D-240).
+            if needs_preview(locked, run.sim.state) or last:
                 pending.preview = locked
             else:
                 self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
@@ -1780,8 +1784,11 @@ class Session:
                 "(`session choose point <stat>`, between any two turns)"
             )
 
-    def choice_groups(self, state: GameState) -> list[dict[str, Any]]:
-        """The same choices as `choices_due`, with display names, so the page can ask them all at once."""
+    def choice_groups(
+        self, state: GameState, events_of: Sequence[dict[str, Any]] = ()
+    ) -> list[dict[str, Any]]:
+        """The same choices as `choices_due`, with display names, so the page can ask them all at once.
+        `events_of` is the run's log, which tells a skill pick's place among those that came with it."""
         assert self.world.data is not None
         data = self.world.data
         groups: list[dict[str, Any]] = []
@@ -1832,7 +1839,7 @@ class Session:
             names = known_skills(state, data)
             group(
                 "skill",
-                skill_offer_title(state, data),
+                skill_offer_title(state, data) + pick_place(state, events_of),
                 [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
             )
             for option in groups[-1]["options"]:
@@ -2328,14 +2335,15 @@ class Session:
         terms = offer_terms(state, self.world)
         options, rules = [], rules_for(self.world)
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
-            odds = (odds_text(state, self.world, action) + promised(state, self.world, action)).strip()
+            whose = whose_odds(state, self.world.data, action.check)
+            odds = odds_text(state, self.world, action) + whose + promised(state, self.world, action)
             now = option_card(state, rules, action)
             options.append(
                 {
                     "n": number,
                     "label": action.label,
                     "tag": _pill(self.world.data, action.tag),
-                    "odds": odds,
+                    "odds": odds.strip(),
                     "why": reason_lines(state, self.world.data, action.check, bare=False)
                     if action.check is not None
                     else [],
@@ -2497,7 +2505,7 @@ class Session:
             else renown_cost(state.renown)
             if state.unwritten
             else 0,
-            "xp_full": tier_cards.past_full(state),
+            "xp_full": tier_cards.past_full(state) or tier_cards.after_fight(state),
             "hp": state.hp,
             "max_hp": state.max_hp,
             "max_mana": state.max_mana,
@@ -2557,7 +2565,11 @@ class Session:
                 for t in [next((t for t in data.titles if t.id == key), None)]
             ],
             "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
-            "hooks": [dated(h) for h in state.hooks if h.shown and not h.resolved],
+            "hooks": [
+                f"{dated(h)} ({missed})" if (missed := jobs.missed_words(state, data, h.job)) else dated(h)
+                for h in state.hooks
+                if h.shown and not h.resolved
+            ],
             "story_now": story_cards.under_way(state, data),
             "stories_done": story_cards.past(state, data),
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
@@ -2578,7 +2590,7 @@ class Session:
                 else None
             ),
             "choices_due": self.choices_due(state),
-            "choice_groups": self.choice_groups(state),
+            "choice_groups": self.choice_groups(state, events_of=logged),
             "rolled": rolls.card(state, data, begun=bool(rows)),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,

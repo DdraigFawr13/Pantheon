@@ -380,6 +380,7 @@ class Rune(Joined):
 
     ON_WEAPON = True
     SAYS = ""  # What it does, as the sheet and the narrator read it, with the row's numbers.
+    COUNTS = ""  # What uses it up in a fight, for the page to count down (D-240).
 
     def no_use(self, state: GameState, data: GameData, row: OwnThing, target: str) -> str | None:
         return f"{row.name} is drawn already" if _on(state, row) else None
@@ -401,7 +402,12 @@ class Rune(Joined):
         return f"{said} It lasts until your next full rest." if _on(state, row) else ""
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
-        return [row.name] if _on(state, row) and self._left(state, row) else []
+        if not _on(state, row) or not (left := self._left(state, row)):
+            return []
+        if not self.COUNTS:
+            return [row.name]
+        counted = self.COUNTS if left == 1 else self.COUNTS.replace("attack", "attacks", 1)
+        return [f"{row.name}: {left} {counted} left"]
 
     def _left(self, state: GameState, row: OwnThing) -> int:
         """How often it still works in this fight."""
@@ -415,6 +421,7 @@ class Rune(Joined):
 
 
 class EdgeRune(Rune):
+    COUNTS = "attack"
     SAYS = (
         "The first {times} attacks you make with your weapon in each fight do {hits} more hit on a Triumph "
         "or a Success."
@@ -476,6 +483,7 @@ class FrostRune(Rune):
 class StormRune(Rune):
     SHOCKED = "storm_rune"  # On a foe: the exchange in which it touched the rune.
     ON_WEAPON = False
+    COUNTS = "attack on you"
     SAYS = (
         "The first {times} attacks on you in each fight leave that foe Confused on the turn after: its "
         "attack then misses you 1 time in 2."
