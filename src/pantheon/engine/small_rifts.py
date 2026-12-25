@@ -176,6 +176,7 @@ def _stir(sim: Simulation, rules: JobRules, small: SmallRift) -> None:
         {
             "clock": clock.id,
             "name": clock.name,
+            "was": value,
             "value": value + 1,
             "segments": clock.segments,
             "neglected": True,
@@ -213,7 +214,7 @@ def close(sim: Simulation, small: SmallRift, reason: str) -> dict[str, Any]:
     engage_clock(sim, rules, f"{rift.name} closed")
     theme = _theme(data, small.theme)
     sim.emit("rumour_recorded", {"text": fill(theme.rumour_closed, {"name": rift.name, "town": small.town})})
-    paid = roll_loot(sim, CORE_LOOT, f"rift_core:{rift.id}", rift.affinity)
+    paid = roll_loot(sim, CORE_LOOT, f"{rift.name}'s core", rift.affinity)
     found = _rare_find(sim, rules, small)
     return {"rift": rift.id, "closed": True, "rank": small.rank, "loot": paid, **found}
 

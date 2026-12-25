@@ -182,9 +182,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
         f for f in fight.foes if f.hits_left <= 0 and not f.extra and not f.settled
     ]
     paid = [
-        roll_loot(sim, f"foe:{f.threat}", f"{f.name}'s remains")
-        for f in fallen
-        if f"foe:{f.threat}" in data.rewards.loot
+        roll_loot(sim, f"foe:{f.threat}", f.name) for f in fallen if f"foe:{f.threat}" in data.rewards.loot
     ]
     for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
@@ -192,18 +190,18 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
             continue
         if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent:
             item = sim.rng.choose_distinct("loot", kind.drops, 1)[0]
-            sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{foe.name}'s remains"})
+            sim.emit("item_changed", {"item": item, "quantity": 1, "reason": foe.name})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
     paying = [f for f in fallen if f"foe:{f.threat}" in data.rewards.loot]
     for _ in range(talents.extra_loot_rolls(sim.state, data) if paying else 0):  # Windfall (D-156).
         paid.append(roll_loot(sim, f"foe:{paying[0].threat}", talents.label(sim.state, data)))
     for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
-            paid.append(roll_loot(sim, f"foe:{foe.threat}", f"{foe.name}'s remains"))
+            paid.append(roll_loot(sim, f"foe:{foe.threat}", foe.name))
     chance = data.rewards.elite_shard_percent
     for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
         if chance and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:
-            random_skill_shard(sim, foe.affinity, "uncommon", f"{foe.name}'s remains")
+            random_skill_shard(sim, foe.affinity, "uncommon", foe.name)
     return paid
 
 

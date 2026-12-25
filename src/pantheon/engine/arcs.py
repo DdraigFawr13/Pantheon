@@ -133,6 +133,7 @@ def run_effects(sim: Simulation, effects: BeatEffects, cause: str, reason: str, 
                 {
                     "clock": clock.id,
                     "name": clock.name,
+                    "was": value,
                     "value": new_value,
                     "segments": clock.segments,
                     "neglected": False,

@@ -857,6 +857,16 @@ def _tougher(p: dict[str, Any]) -> list[str]:
     return [f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."]
 
 
+def _found_on(source: str) -> str:
+    """Where loot came from, in the player's words. A turn saved before MF8.S6 holds a rift's id, or calls
+    everyone who fell "remains", also one who lives."""
+    if source.startswith("rift_floor:"):
+        return f"floor {source.rsplit(':', 1)[1]} of the rift"
+    if source.startswith("bounty:"):
+        return f'the bounty "{source.removeprefix("bounty:")}"'
+    return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -1206,8 +1216,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "shrine_recorded":
                 lines.append(f"Last shrine: {p['name']}")
             case "clock_advanced":
-                state = "[bold]has filled[/bold]" if p["filled"] else "moves"
-                lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}")
+                was = p.get("was")  # Not on a turn from before MF8.S6.
+                eased = was is not None and p["value"] < was
+                state = "[bold]has filled[/bold]" if p["filled"] else "eases" if eased else "moves"
+                before = f", was {was}" if was is not None else ""
+                lines.append(f"{p['name']} {state}: {p['value']} of {p['segments']}{before}")
             case "petition_resolved" if "trial_after" in p:
                 when = format_date(date_of(p["trial_after"]))
                 god = names["god"].get(str(p.get("god", "")), "The god")
@@ -1232,13 +1245,17 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "creature_learned" if p["how"] == "study":
                 lines.append(f"[bold]Studied:[/bold] {p['name']}")
             case "loot_granted":
-                lines.append(f"[bold]Loot[/bold] from {p['source']}:")
+                found = _found_on(p["source"])
+                found = f"the {found[4:]}" if found.startswith("The ") else found
+                lines.append(f"[bold]Loot[/bold] from {found}:")
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
-                lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({p['reason']})")
+                lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
-                lines.append(f"{sign}{p['quantity']} {p['item'].replace('_', ' ')} ({p['reason']})")
+                lines.append(
+                    f"{sign}{p['quantity']} {p['item'].replace('_', ' ')} ({_found_on(p['reason'])})"
+                )
             case "item_equipped":
                 lines.append(f"Equipped: {p['item'].replace('_', ' ')} ({p['slot']})")
             case "item_unequipped":
