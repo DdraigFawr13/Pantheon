@@ -16,7 +16,7 @@ from pantheon.narrator.loop import take_turn
 from pantheon.storage.db import Database, EventRecord
 from tests.conftest import WORLD
 from tests.engine.test_own import CANON, awake
-from tests.narrator.test_loop import PROSE, SUGGEST, LLMReply, MockClient, call, tools
+from tests.narrator.test_loop import MockClient, call, tools
 from tests.test_session import SUGGEST as SUGGESTED
 from tests.test_session import Game
 
@@ -80,14 +80,14 @@ def test_every_skill_used_with_no_roll_skips_the_preview_and_no_check_does() -> 
     assert not any(never_rolls(DATA, {**RUNE, "purpose": p.id}) for p in DATA.purposes)
 
 
-def test_the_api_loop_uses_it_and_tells_the_narrator() -> None:
+def test_the_api_loop_uses_it_and_the_hard_check_beside_it_waits() -> None:
+    """The check used to be dropped unasked beside a spell with no roll; since D-240 it is previewed."""
     sim = awake(EDGE)
     both = tools(call("cast", **RUNE), call("request_check", **CLIMB))
-    client = MockClient([both, LLMReply(text=PROSE), SUGGEST])
+    client = MockClient([both])
     done = take_turn(client, WORLD, CANON, sim.state, sim.rng.state(), [], "I draw it.", 1, locks={})
-    kinds = [kind for kind, _ in done.events]
-    assert done.preview is None and "skill_spent" in kinds and "check_resolved" not in kinds
-    assert len(client.calls) == 3 and "weapon" in str(client.calls[1]["messages"][-1]["content"]).lower()
+    assert done.preview is not None and done.preview["difficulty"] == "hard" and done.events == []
+    assert done.first == [("cast", RUNE)] and done.state.mana < sim.state.mana
 
 
 def test_a_weaves_rule_says_what_must_be_true_of_the_foe() -> None:

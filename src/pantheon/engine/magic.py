@@ -8,7 +8,7 @@ names the skill, the move, the target and a foe's element (ENG-01, NAR-04, GAME-
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from pantheon.engine import affinity, bestiary, foe_hp, own_paths, rare_story, talents
@@ -525,9 +525,10 @@ def leave_marks(sim: Simulation, found: list[tuple[Foe, Condition, str | None]])
             apply_condition(sim, foe, known.then, known.then_exchanges, tag=said, back=True)
 
 
-def bolt_targets(fight: Fight, target: str, count: int) -> list[Foe]:
-    """A Bolt's extra targets: the lowest-id standing foes other than its target (Build rules, Fights)."""
-    return [f for f in fight.reachable if f.id != target][:count]
+def bolt_targets(fight: Fight, target: str, count: int, named: Sequence[str] = ()) -> list[Foe]:
+    """A Bolt's extra targets: the foes the player named (D-240), then the lowest-id standing ones other than
+    its target (Build rules, Fights)."""
+    return fight.others(target, named)[:count]
 
 
 def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:

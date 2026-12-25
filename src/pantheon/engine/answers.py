@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 ASKED = "asked"  # On the fight: the skill, target, result, the Talent called on with it and the stat.
 # What an answer may not bring along: it is the end of a move that is already made.
-EXTRAS = ("rare", "trait", "talent", "weave", "order", "long", "item", "ally_trait")
+EXTRAS = ("rare", "trait", "talent", "weave", "order", "long", "item", "ally_trait", "also")
 PRICES = ("overspend", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
 
 
@@ -37,6 +37,7 @@ class Asked:
     outcome: Outcome
     act: str | None
     stat: str | None = None  # The one it rolled; a save from before foes had HP doesn't say.
+    also: tuple[str, ...] = ()  # The other foes the player named (D-240).
 
 
 def asked(state: GameState) -> Asked | None:
@@ -45,7 +46,8 @@ def asked(state: GameState) -> Asked | None:
     if held is None:
         return None
     skill, target, outcome, act, *stat = held.split("|")
-    return Asked(skill, target, Outcome(outcome), act or None, stat[0] if stat else None)
+    also = tuple(stat[1].split()) if len(stat) > 1 else ()
+    return Asked(skill, target, Outcome(outcome), act or None, stat[0] if stat else None, also)
 
 
 def chips(state: GameState, data: GameData) -> list[str]:
@@ -115,8 +117,9 @@ def ask(
 ) -> dict[str, Any]:
     """The roll is clean: the move stops here until the player has chosen."""
     state, data = sim.state, sim.rules.data
-    held = Asked(skill.id, target, outcome, act, stat)
-    note(sim, ASKED, "|".join((held.skill, held.target, held.outcome.value, held.act or "", stat)))
+    held = Asked(skill.id, target, outcome, act, stat, sim.also)
+    named = [" ".join(held.also)] if held.also else []
+    note(sim, ASKED, "|".join((held.skill, held.target, held.outcome.value, held.act or "", stat, *named)))
     own.between(sim, opened)  # Its events come before those the second half reads.
     assert state.fight is not None
     foe = next(f for f in state.fight.foes if f.id == target)
@@ -141,6 +144,7 @@ def answer(sim: Simulation, args: FightMove) -> dict[str, Any]:
     assert held is not None
     skill = check(sim.state, sim.rules.data, args, held)
     note(sim, ASKED, None)
+    sim.also = held.also
     choose(sim, skill, str(args.choice))
     done = resolve_exchange(
         sim, "attack", held.target, held.outcome, skill, held.act, opened=opened, stat=held.stat

@@ -141,6 +141,9 @@ class Magnet(Path):
             return []
         return [Spend(pull.effect.name, "", 0, int(pull.params["hits"]))]
 
+    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+        return doing(acts, "pull") is not None
+
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """Pull In crashes a foe that was magnetised before this hit into the next one that is."""
         foe, words = blow.foe, []
@@ -148,9 +151,8 @@ class Magnet(Path):
             return []
         if doing(blow.acts, "pull") is not None and foe.own.get(MAGNET):
             mark(sim, PULLED)
-            other = next(
-                (f for f in fight_of(sim.state).reachable if f is not foe and f.own.get(MAGNET)), None
-            )
+            near = fight_of(sim.state).others(foe.id, sim.also)
+            other = next((f for f in near if f.own.get(MAGNET)), None)
             if other is not None:
                 words.append(f"{foe.name} crashes into {other.name}.")
                 lose(sim, other, row.params["crash"], "the crash")

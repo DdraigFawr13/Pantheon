@@ -107,6 +107,10 @@ def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
     raise AssertionError("weights add up to the roll's range")  # pragma: no cover
 
 
+# What the narrator is told of an ambush (D-240).
+CAUGHT = "No foe has seen the character coming, so none strikes in the first exchange."
+
+
 def intent_label(data: GameData, intent_id: str, kind: str | None = None) -> str:
     """How an intent shows: the foe kind's own words for it (D-116), else the shared label."""
     own = data.foe_of(kind)
@@ -225,10 +229,11 @@ def start_fight(
             if creature and n != (len(listed) - 1 if more is not None else None)
         ],
     )
-    if ally is None:
-        return {"foes": len(drawn)}
-    grew = f"{listed[-1][0]} is there too" if more is not None else "every foe has more HP than usual"
-    return {"foes": len(drawn), "note": f"{ally['name']} fights beside the character, so {grew}."}
+    notes = [f"{CAUGHT} The next move is free of blows, so offer ways to use it."] if ambush else []
+    if ally is not None:
+        grew = f"{listed[-1][0]} is there too" if more is not None else "every foe has more HP than usual"
+        notes.append(f"{ally['name']} fights beside the character, so {grew}.")
+    return {"foes": len(drawn), **({"note": " ".join(notes)} if notes else {})}
 
 
 def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
@@ -291,6 +296,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
         or has_effect(data, foe, "no_blow")
     )  # Held, frightened, asleep.
     stopped = stopped or rare_field.out_of_reach(state)  # D-208.
+    stopped = stopped or (state.fight is not None and state.fight.caught)  # D-240.
     if intent.damage_percent == 0 or stopped:
         return 0
     percent = _points(state, data, foe)
@@ -653,7 +659,7 @@ def _bolt_extras(
     assert state.fight is not None
     ids, words, dropped = [], [], 0
     count = (size["extra_targets"] if skill.form == "bolt" else 0) + extra_count(state, sim.rules.data, skill)
-    for other in bolt_targets(state.fight, target, count):
+    for other in bolt_targets(state.fight, target, count, sim.also):
         ids.append(other.id)
         got, why = _land(sim, other, 0 if _guarded(sim.rules.data, other) else 1, skill, {"source": "bolt"})
         dropped += 1 if got.hits and not other.hp else 0
@@ -666,7 +672,7 @@ def _carry(sim: Simulation, felled: Foe, spare: int) -> tuple[int, str]:
     that foe's guard (D-080 (3)). Returns (foes it dropped, the summary words)."""
     fight = sim.state.fight
     assert fight is not None
-    other = next((f for f in fight.reachable if f.id != felled.id), None)
+    other = next(iter(fight.others(felled.id, sim.also)), None)
     if other is None or spare <= 0:
         return 0, ""
     hits = max(0, spare - (1 if _guarded(sim.rules.data, other) else 0))
@@ -771,17 +777,34 @@ def would_spend(
 
 
 def would_pull(
-    state: GameState, data: GameData, foe: Foe, skill: Skill | None
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None, named: Sequence[str] = ()
 ) -> tuple[list[Foe], Tie | None]:
     """For the preview: the foes a success on this one also costs 1 hit, through a tie, and the tie the
     skill puts on (MP2.S8)."""
     assert state.fight is not None
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
-    made = effects.knot(state.fight, foe, acts)
+    made = effects.knot(state.fight, foe, acts, named)
     tie = made or state.fight.tie
     pulls = effects.pulled(state.fight, tie, [foe.id] if hits else [])
     return pulls, made
+
+
+def further_targets(state: GameState, data: GameData, skill: Skill | None) -> int:
+    """How many foes besides its target an attack or a Bind with this skill hits or marks by count: the places
+    the player may name foes for (D-240). Not what takes every foe, nor a foe picked at random."""
+    if skill is None or skill.form not in (*effects.HIT_FORMS, "bind"):
+        return 0
+    most = 0 if own_paths.no_hit(data, skill) else extra_count(state, data, skill)
+    if skill.form == "bind":
+        return most
+    if skill.form == "bolt" and not own_paths.no_hit(data, skill):
+        most += size_of(state, data, skill.id)["extra_targets"]
+    acts = effects.active(state, data, skill)
+    counts = [int(a.params["foes"]) - (a.kind == "tie") for a in acts if a.kind in ("chain", "spread", "tie")]
+    one_more = any(a.kind == "throw" for a in acts) or own.goes_on(state, data, skill, acts)
+    one_more = one_more or adapted_talents.second_target_left(state, data)
+    return max(most, *counts, int(one_more), 0)
 
 
 def would_answer(state: GameState, data: GameData, skill: Skill) -> tuple[bool, Foe | None]:
@@ -889,7 +912,7 @@ def _attack(
         dropped += felled
         words += execute_words
         left = foe.hp if felled else left
-        for other, a in effects.chain_targets(state.fight, foe, acts):
+        for other, a in effects.chain_targets(state.fight, foe, acts, sim.also):
             got, why_chain = _land(
                 sim, other, 0 if _guarded(data, other) else 1, skill, {"source": "chain", "tag": a.tag}
             )
@@ -1010,7 +1033,8 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
         reads = {"foe": foe.id, "name": foe.name, "sense_bonus": size["sense_bonus"]}
         sim.emit("form_applied", {**applied, **reads})
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
-    extra = bolt_targets(state.fight, foe.id, extra_count(state, data, skill))  # An extra_target Talent.
+    more = extra_count(state, data, skill)  # An extra_target Talent.
+    extra = bolt_targets(state.fight, foe.id, more, sim.also)
     seen = effects.facts(data, foe, state.fight)
     acts = effects.active(state, data, skill)
     exile = effects.exiling(acts)  # It takes the place of the hold (MP2.S9).
@@ -1091,6 +1115,7 @@ def foretell(
     outcome: Outcome,
     skill: Skill | None = None,
     stat: str | None = None,
+    also: Sequence[str] = (),
 ) -> tuple[GameState, dict[str, int]]:
     """What an attack with this result would do, for its preview: the commit's own code on a copy (GAME-02).
     Returns the state right after the attack, and what each foe that would then still attack does, in points
@@ -1098,15 +1123,15 @@ def foretell(
     sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
     fight = sim.state.fight
     assert fight is not None
+    sim.also = tuple(also)
     rare_foes.begin(sim, "attack")
     acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
     with sim.rolling(stat):
         *_, acting = _attack_move(sim, target, outcome, skill, None, acting)
     effects.share(sim, 0)
     acting = rare_foes.acting(sim, "attack", [f for f in acting if f.hp])
-    return sim.state, {
-        f.id: _blow_percent(sim, f) for f in acting if not has_effect(rules.data, f, "no_blow")
-    }
+    able = [f for f in acting if not has_effect(rules.data, f, "no_blow")]
+    return sim.state, {f.id: _blow_percent(sim, f) for f in able}
 
 
 def foretell_long(
@@ -1337,6 +1362,8 @@ def resolve_exchange(
         words += [f"{f.name} can't get past the others to strike." for f in kept_off]
         acting = [f for f in acting if f not in elsewhere and f not in kept_off and f not in felled_too]
         hitters = [f for f in near if f not in felled_too]
+    if ended is None and acting and state.fight.caught:
+        words.append("No foe had seen the character coming, so none strikes back this turn.")
     if ended is None:
         block, said = own.block(sim, block, own.act_of(move, skill))  # MP3.
         words += said if hitters else []

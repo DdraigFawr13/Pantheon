@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import jobs, own_story
+from pantheon.engine import first_names, jobs, own_story
 from pantheon.engine.hooks import add_engine_hook, told_today
 from pantheon.engine.state import GameState, Hook, Npc
 from pantheon.engine.timeline import Rejected, Simulation
@@ -170,6 +170,7 @@ def _next(sim: Simulation) -> WrittenPerson | None:
     """One picked at random of those this game has not heard of, else the one heard of longest ago."""
     state = sim.state
     near = [p for p in _unmet(state, sim.rules.data) if p.tier <= state.tier + MAX_TIERS_ABOVE]
+    near = [p for p in near if not first_names.clashes(state, p.name)]  # D-240.
     fresh = [p for p in near if p.id not in state.written_heard]
     if fresh:
         return fresh[sim.rng.roll("companion", len(fresh)) - 1]

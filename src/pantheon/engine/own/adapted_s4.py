@@ -80,8 +80,11 @@ class HeavyCut(_More):
 
 
 class Cleave(Joined):
+    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+        return skill.id == row.id
+
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        others = [f for f in fight_of(sim.state).reachable if f is not blow.foe]
+        others = fight_of(sim.state).others(blow.foe.id, sim.also)
         if blow.felled and others:
             lose(sim, others[0], row.params["hits"], row.name)
         return []

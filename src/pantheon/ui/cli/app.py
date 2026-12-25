@@ -8,7 +8,7 @@ import os
 import re
 import secrets
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import cache, partial
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -2264,6 +2264,7 @@ class Game:
         previewed: bool,
         breaks: str | None = None,
         trial: Literal["", "open", "fight"] = "",
+        first: Sequence[tuple[str, dict[str, Any]]] = (),
     ) -> TurnOutcome:
         with self.console.status("The world answers..."):
             return take_turn(
@@ -2282,6 +2283,7 @@ class Game:
                 seed=self.db.seed(self.tid),
                 locks=self.locks,
                 previewed=previewed,
+                first=first,
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
                 breaks=breaks,
                 owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
@@ -2290,13 +2292,14 @@ class Game:
                 trial=trial,
             )
 
-    def show_preview(self, check: dict[str, Any]) -> None:
+    def show_preview(self, check: dict[str, Any], state: GameState | None = None) -> None:
         """A check's odds and the reasons for them, before it rolls (NAR-08, D-188)."""
         assert self.world.data is not None
-        self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
-        for line in reason_lines(self.state, self.world.data, check):
+        state = state or self.state
+        self.console.print(f"Preview: {escape(preview_text(state, self.world.data, check))}")
+        for line in reason_lines(state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
-        for line in woven_lines(self.state, self.world.data, check):
+        for line in woven_lines(state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
         if stakes := offers.stakes(check):
             self.console.print(f"  At stake: {escape(stakes)}.")
@@ -2312,9 +2315,10 @@ class Game:
         self.console.print("You back off. Nothing was rolled or saved.")
         return False
 
-    def _go_ahead(self, check: dict[str, Any]) -> bool:
-        """Show what waits and ask; with no yes, nothing has happened."""
-        self.show_preview(check)
+    def _go_ahead(self, check: dict[str, Any], state: GameState | None = None) -> bool:
+        """Show what waits and ask; with no yes, nothing has happened. `state`: the turn so far, for the
+        odds."""
+        self.show_preview(check, state)
         self.console.print("  Nothing has been rolled yet.")
         if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
             return True
@@ -2342,10 +2346,12 @@ class Game:
         )
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
-            if not self._go_ahead(outcome.preview):
+            if not self._go_ahead(outcome.preview, outcome.state):
                 return
             spent = (outcome.tokens_in, outcome.tokens_cached, outcome.tokens_out)
-            outcome = self._take(player_input, turn, outcome.preview, previewed=True, breaks=breaks)
+            outcome = self._take(
+                player_input, turn, outcome.preview, previewed=True, breaks=breaks, first=outcome.first
+            )
         record = TurnRecord(
             turn,
             player_input,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import pickle
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from string import capwords
 from typing import Any, Literal
 
@@ -786,6 +786,18 @@ class Fight(BaseModel):
         if self.rare.get("fall_upward"):
             return []
         return [f for f in self.standing if not (f.away or f.far or f.walled or f.blown or f.under or f.ours)]
+
+    def others(self, target: str | None, named: Sequence[str] = ()) -> list[Foe]:
+        """The foes within reach besides the target, for a move that hits more than one: those the player
+        named first, in that order, then the rest in fight order (D-240)."""
+        first = {foe: place for place, foe in enumerate(named)}
+        found = [f for f in self.reachable if f.id != target]
+        return sorted(found, key=lambda f: first.get(f.id, len(first)))
+
+    @property
+    def caught(self) -> bool:
+        """The first exchange after an ambush: no foe has seen the character, so none strikes (D-240)."""
+        return self.ambush and self.exchange == 1
 
 
 class FightDeeds(BaseModel):

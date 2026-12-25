@@ -104,7 +104,7 @@ def _damage(state: GameState, rules: Rules, target: str, outcome: Outcome, check
     foe = next(f for f in copy.fight.foes if f.id == target)
     foe.hp = foe.max_hp = foe.max_hp * 100
     skill = skill_data(state, rules.data, check.get("skill"))
-    after, _ = foretell(copy, rules, target, outcome, skill, check.get("stat"))
+    after, _ = foretell(copy, rules, target, outcome, skill, check.get("stat"), check.get("also") or ())
     assert after.fight is not None
     return foe.hp - next(f for f in after.fight.foes if f.id == target).hp
 

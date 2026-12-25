@@ -88,7 +88,7 @@ def _throw(sim: Simulation, foe: Foe, a: Active) -> tuple[int, str]:
     """The foe is thrown into the next one, which loses hits; its guard does not help."""
     fight = sim.state.fight
     assert fight is not None
-    other = next((f for f in fight.reachable if f.id != foe.id), None)
+    other = next(iter(fight.others(foe.id, sim.also)), None)
     if other is None:
         return 0, ""
     took = foe_hp.land(sim, other, int(a.params["hits"]), source=SOURCE, tag=a.effect.name).damage
