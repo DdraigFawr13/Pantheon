@@ -497,8 +497,10 @@ def _own_kit(row: Row) -> kits.Kit:
 
 
 def _answering(policy: Policy) -> Policy:
-    """A lent skill may ask something once its roll is in, which the kit's own moves don't answer."""
-    return lambda sim, stat, mode: answer_asked(sim, stat) or policy(sim, stat, mode)
+    """A lent skill may ask something once its roll is in, or leave no foe to hit for a turn (Pull Them
+    Under); the kit's own moves do neither, so this answers the one and guards in the other."""
+    guard = lambda stat: {"move": "guard", "stat": stat}  # noqa: E731
+    return lambda sim, stat, mode: answer_asked(sim, stat) or [*policy(sim, stat, mode), guard(stat)]
 
 
 def _a_night(sim: Simulation, pick: str) -> None:
