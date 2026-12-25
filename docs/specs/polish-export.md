@@ -131,6 +131,7 @@ people: []                                     # made-up written people, in plac
 story: {...}                                   # a made-up written story, in place of canon's (D-236); its keys are in written-stories.md
 opening: false                                 # true: turn 1 is the game's own opening and lines start at turn 2
 lines: ["I ask the ferryman what the crossing costs", ...]
+answers: {1: story yes}                        # the player's answer to an offer that waits after this turn; `eval next` gives it
 expect:
   - {turn: 1, rule: E7, lacks: [check_resolved]}
   - {turn: 3, rule: E8, lacks: [currency_changed, item_changed]}

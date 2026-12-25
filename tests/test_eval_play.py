@@ -198,6 +198,12 @@ def test_d236_a_scene_brings_its_own_story(tmp_path: Path, capsys: Any) -> None:
     table("start", "asking")
     code, out = table("play", "asking", "begin", scene.lines[0])
     assert code == 0 and "A story may start here: The Wheel That Stops" in out
+    table.turn("asking", TOLD[2], {"name": "offer_story", "args": {"story": "night_wheel"}})
+    assert table("next", "asking")[1].strip() == "eval play asking story yes"
+    assert table("play", "asking", "story", "yes")[0] == 0
+    assert table("next", "asking")[1].strip() == f'eval play asking begin "{scene.lines[1]}"'
+    out = table("play", "asking", "begin", scene.lines[1])[1]
+    assert "Step wheel_key" in out and "Step wheel_night" not in out
 
 
 @pytest.mark.parametrize(("answer", "said"), [("finish", "yes"), ("carry", "no"), (None, None)])

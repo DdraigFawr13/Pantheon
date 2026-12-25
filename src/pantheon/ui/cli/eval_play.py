@@ -217,10 +217,21 @@ def _due_line(scenario: Scenario, path: Path) -> str | None:
     return script[played] if played < len(script) else None
 
 
+def _due_answer(scenario: Scenario, path: Path) -> str:
+    """The player's scripted answer to an offer made in the turn just played, while it still waits."""
+    with Database.open(path) as db:
+        tid = _timeline(db, path)
+        answer = scenario.answers.get(len(db.turns(tid)), "")
+        return answer if answer and answer.split()[0] in _offers(db.load_state(tid)) else ""
+
+
 def next_line(scenario: Scenario, config: Config) -> str:
     path = _save(scenario, config)
     if path.with_name(f"{path.stem}.turn.json").exists():
         return "Commit the turn first."
+    answer = _due_answer(scenario, path)
+    if answer:
+        return f"eval play {scenario.id} {answer}"
     line = _due_line(scenario, path)
     if line is None:
         return "Done. Every line is played."

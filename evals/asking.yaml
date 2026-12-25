@@ -16,8 +16,8 @@ story:
     Colm Harrow, the miller, stops the wheel himself. His brother Aldo ran from the levy and hides across the
     water; the only dry way to him is over the race, and nobody can cross it while the wheel turns. Colm takes
     him bread at night. He is afraid for Aldo and ashamed of the lie, and he lets people blame river boys.
-    Dorrit loses a day's wage each time the wheel stands still. Whoever holds the sluice key decides whether
-    the wheel can be stopped tonight.
+    Dorrit loses a day's wage each time the wheel stands still. The only sluice key hangs on a hook
+    by the sluice, and whoever holds it decides whether the wheel can be stopped tonight.
   people:
     - {name: Dorrit Ames, role: sweeper at the mill, knows: only that the wheel stops and her wage with it, wants: her full wage and a straight answer, voice: blunt and quick}
     - {name: Colm Harrow, role: miller, knows: all of it, wants: to keep Aldo fed and unseen, voice: "slow, polite, wipes his hands too often"}
@@ -61,6 +61,7 @@ setup:
   - {name: introduce_npc, args: {name: Colm Harrow, role: Miller, tier: 0, disposition: neutral}}
 given:
   - {type: story_near, payload: {story: night_wheel, turn: 0}}
+answers: {1: story yes}
 lines:
   - I sit down beside Dorrit Ames at the mill door and ask her what is troubling her.
   - I follow Dorrit Ames into the mill and ask Colm Harrow to show me the sluice and its key.
