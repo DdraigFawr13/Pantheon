@@ -18,7 +18,7 @@ from pantheon.engine.own import CAP
 from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import path_cards, tier_cards
-from pantheon.ui.cli.cards import Card, chances, count, marked
+from pantheon.ui.cli.cards import Card, Fighter, chances, count, marked
 from pantheon.ui.cli.cards import blow_hp as blow_hp
 from pantheon.ui.cli.cards import hp as hp  # Its first home: others import it from here.
 from pantheon.world.schemas import Condition, GameData, GroundMark, OwnThing
@@ -71,11 +71,22 @@ def _hits(state: GameState, data: GameData) -> list[str]:
         f"At Tier {tier}, a minion has {low} HP, a standard foe {mid} and an elite {top}.",
         f"Your attack does damage equal to {', '.join(['the stat you roll', *more])}. The foe loses that "
         "much HP.",
-        f"Where a card counts hits, each one is that much damage. With {stat.capitalize()}, your best stat, "
-        f"one hit does {foe_hp.hit(state, data)}.",
-        "On a Triumph, your attack does twice as much. If half is enough to beat the foe, the other half "
+        f"The numbers on your cards are for {stat.capitalize()}, your best stat: with it, a plain attack "
+        f"does {foe_hp.hit(state, data)}. An attack that rolls a lower stat does less.",
+        "On a Triumph, a plain attack does twice as much. If half is enough to beat the foe, the other half "
         "goes to the next foe.",
         f"When you talk a foe down, it loses HP too: the stat you roll{talk}, and twice that on a Triumph.",
+    ]
+
+
+def _companion_hits(state: GameState, data: GameData) -> list[str]:
+    """A companion's health, which stays a count of hits (D-222)."""
+    heavy = data.companions.heavy_blow_hits if data.companions is not None else 1
+    return [
+        "How much more a [[companion|companion]] can take in a fight. Their health is counted in hits, not "
+        "in HP.",
+        f"Each attack of a foe that gets through to them takes 1 hit, and a [[heavy|heavy attack]] {heavy}. "
+        "At 0 hits they are out of the fight.",
     ]
 
 
@@ -192,8 +203,8 @@ def _ground(kind: str) -> Says:
             found.append(f"Your {label(row.skills.affinity)} skills get {chances(row.skills.bonus)}.")
         if row.feeds:
             found.append(
-                f"Your {label(row.feeds.affinity)} attacks take {count(row.feeds.hits, 'more hit')} on a "
-                "Triumph or a Success."
+                f"Your {label(row.feeds.affinity)} attacks take {Fighter(state, data).more(row.feeds.hits)} "
+                "on a Triumph or a Success."
             )
         if row.marks:
             found.append(
@@ -232,11 +243,12 @@ def _ground(kind: str) -> Says:
 WORDS: dict[str, tuple[str, Says]] = {
     "blocking": (
         "Blocking",
-        _always(
+        lambda state, data: [
             "Some foes block instead of attacking. The fight shows which ones do this turn.",
-            "A foe that blocks doesn't attack you this turn, and most attacks take one [[hits|hit]] less "
-            "from it. After that, its next move is a [[heavy|heavy attack]].",
-        ),
+            "A foe that blocks doesn't attack you this turn, and most attacks take "
+            f"{Fighter(state, data).damage(1)} [[hits|HP]] less from it. After that, its next move is a "
+            "[[heavy|heavy attack]].",
+        ],
     ),
     "heavy": (
         "Heavy attack",
@@ -278,6 +290,7 @@ WORDS: dict[str, tuple[str, Says]] = {
     ),
     "turn": ("Turn", _always("You make one move, then the foes attack. That is one turn.")),
     "hits": ("HP", _hits),
+    "companion_hits": ("A companion's hits", _companion_hits),
     "attack": ("Attack", _attack),
     "block": ("Block", _block),
     "full_hp": (
@@ -369,11 +382,10 @@ WORDS: dict[str, tuple[str, Says]] = {
     ),
     "weakness": (
         "Weak to",
-        _always(
-            "A foe that belongs to an [[affinity|affinity]] loses 1 more [[hits|hit]] from skills of "
-            "certain other affinities. "
-            "A fire creature is weak to Water, for example.",
-        ),
+        lambda state, data: [
+            f"A foe that belongs to an [[affinity|affinity]] loses {Fighter(state, data).more(1)} from "
+            "skills of certain other affinities. A fire creature is weak to Water, for example.",
+        ],
     ),
     "calm": (
         "Get a foe to give in",
@@ -474,12 +486,12 @@ WORDS: dict[str, tuple[str, Says]] = {
     ),
     "path": (
         "Path",
-        _always(
+        lambda state, data: [
             "A special way of fighting that an [[affinity|affinity]] gives you. You start one when you learn "
             "one of its skills. Many paths build something up during a fight.",
-            f"You can carry {CARRIED} paths at a time. All paths together make a foe lose at most {CAP} more "
-            "hits from one attack.",
-        ),
+            f"You can carry {CARRIED} paths at a time. All paths together make a foe lose at most "
+            f"{Fighter(state, data).more(CAP)} from one attack.",
+        ],
     ),
     "level": (
         "Level",

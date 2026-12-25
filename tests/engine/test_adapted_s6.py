@@ -31,6 +31,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
 THREE = (*TWO, {**HOUND, "threat": "elite"})
 MINE = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s6")
+ONE = DATA.combat.hit_hp_at(1)  # HP in one hit, with `even_hits`.
 SKILLS = {s.id: s for s in DATA.skills if s.id in {row["id"] for row in MINE.skills}}
 FORMS = {"ward": "guard", "move": "flee", "bolt": "attack"}
 
@@ -139,8 +140,8 @@ def test_each_card_reads_plainly_and_matches_the_engine(force: Any, skill: str) 
     if SKILLS[skill].form != "bolt":
         return
     words = cards.as_text(made)
-    first = re.search(r"The foe you choose loses (\d) hits?\.", words)
-    base, others = int(first[1]) if first else 0, "One other foe loses 1 hit." in words
+    first = re.search(r"The foe you choose loses (\d+) HP\.", words)
+    base, others = int(first[1]) / ONE if first else 0, f"One other foe loses {ONE} HP." in words
     for outcome, plus, cost in (
         (HIT, 0, 0),
         (Outcome.TRIUMPH, 1, 0),

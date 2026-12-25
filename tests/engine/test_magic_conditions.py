@@ -238,5 +238,5 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
     )
     assert salamander["intent_note"] == "Held: it can't do this"
     assert "element" not in hound and "intent_note" not in hound
-    burning = "[[burning|Burning]] (this turn): loses 1 hit when a turn ends"
+    burning = "[[burning|Burning]] (this turn): loses HP when a turn ends"
     assert hound["condition_list"] == [{"name": "burning", "left": 1, "line": burning}]

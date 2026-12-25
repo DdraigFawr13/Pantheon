@@ -305,7 +305,7 @@ def test_eng12_the_words_for_hp_give_the_characters_own_numbers() -> None:
     assert glossary.WORDS["hits"][0] == "HP"
     assert "At Tier 1, a minion has 32 HP, a standard foe 64 and an elite 96." in said
     assert "the stat you roll, plus 5 for your Dagger, plus 2 for Level 1 (2 for each level)" in said
-    assert f"With Presence, your best stat, one hit does {size}." in said
+    assert f"are for Presence, your best stat: with it, a plain attack does {size}." in said
 
 
 def test_eng05_a_level_says_what_the_attack_does_now() -> None:

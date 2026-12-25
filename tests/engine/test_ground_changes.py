@@ -215,7 +215,7 @@ def test_a_storm_hit_does_one_more_on_wet_ground(force: Any) -> None:
         dry = taken(hit(stood(skill), skill))
         sim = lay(stood(skill), "wet")
         args = {"move": "attack", "skill": skill, "stat": "intellect", "target": "f1"}
-        assert ("Wet ground: 1 hit more." in move_rule(sim.state, DATA, args)) is bool(more)
+        assert ("Wet ground: 32 more HP." in move_rule(sim.state, DATA, args)) is bool(more)
         done = hit(sim, skill)
         assert taken(done) == dry + more
         assert ("Wet ground: 1 hit more." in done["result"]["summary"]) is bool(more)
@@ -373,7 +373,7 @@ def test_through_the_ice_breaks_it(force: Any, slips: Dice) -> None:
     assert taken(hit(sim, "through_the_ice")) == 2  # An Uncommon Strike's 2.
     lay(sim, "icy")
     args = {"move": "attack", "skill": "through_the_ice", "stat": "agility", "target": "f1"}
-    assert "Through the Ice: +2 hits" in move_rule(sim.state, DATA, args)
+    assert "Through the Ice: +64 HP" in move_rule(sim.state, DATA, args)
     done = hit(armed(sim), "through_the_ice")
     assert taken(done) == 4 and ground(sim) is None
     assert "The ice is gone." in done["result"]["summary"] and "The ice is gone" in lines(done)

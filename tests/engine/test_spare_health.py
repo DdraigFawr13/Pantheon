@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import effects
+from pantheon.engine import effects, foe_hp
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState, Shell, replay
 from pantheon.engine.timeline import Simulation
@@ -329,7 +329,10 @@ def test_a_throw_ends_the_shell_for_two_hits(force: Any, skill: str) -> None:
     assert "You have no shell to throw off." in move_rule(sim.state, DATA, use)
     assert taken(hit(sim, skill)) == 1  # A plain hit without one.
     wear(sim, "layer_on", 4)
-    assert "A success now throws off your Armour Up shell for 2 hits more." in move_rule(sim.state, DATA, use)
+    two = 2 * foe_hp.hit(sim.state, DATA)
+    assert f"A success now throws off your Armour Up shell for {two} more HP." in move_rule(
+        sim.state, DATA, use
+    )
     done = hit(armed(sim), skill)
     assert taken(done) == 3 and shell(sim) is None
     assert "throws off the Armour Up shell for 2 hits more." in done["result"]["summary"]

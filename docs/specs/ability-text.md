@@ -27,13 +27,13 @@
 | Skill, discovery, lesson and Talent picks | The whole card |
 | Professions (15) and other long lists | Name and lead; a tap opens the card |
 | Skill list and stats on the Character tab | Lead (stats: the bar), cost, kind of move; a tap opens the card |
-| A choice in a fight | Only what the move does now: the result table with hits worked out for these foes, and what it spends |
+| A choice in a fight | Only what the move does now: the result table with HP worked out for these foes, and what it spends |
 
 ## Writing standard
 
 - State the rule literally: who does what, when, and by how much. No story language, no figure of speech, no flavour line.
 - **The check:** someone who has never played can say exactly what happens from the card alone. Each slice gives its new sentence patterns and hand-written cards to a fresh agent that has only the card text, with questions whose answers come from the engine. A wrong or "not settled" answer is a wording bug.
-- One word for one thing: "attack" (never blow or strike), "block" (never guard or ward), "turn" (never exchange), "foe", "hits", "move". "Can't attack", not "held".
+- One word for one thing: "attack" (never blow or strike), "block" (never guard or ward), "turn" (never exchange), "foe", "HP" (never hits, see "HP, not hits"), "move". "Can't attack", not "held".
 - Name the actor: "the foe you choose", not "it", when two things could be meant.
 - Give the character's own numbers ("you heal 5 HP"), rounded as the engine rounds, and the percent only where the HP is approximate.
 - A bonus to a roll is "5 more chances in 100 to succeed", never "+5 on its checks". The odds of a move stay in words (D-080 (18)).
@@ -157,3 +157,15 @@ One fresh reader took the 27 cards; what it could read two ways was reworded.
 - Inquisitor: canon says "a foe you have studied". In play it is every attack on every foe from turn 2.
 - Sellsword: only attacks count toward the bonus, or end it.
 - `world/power_tiers.md` gives a bonus with a favoured god's affinities. No rule runs it, so no card says it.
+
+## HP, not hits (MF9.S4, 2026-12-25)
+
+The rules still count hits (D-222); a card says what they come to for this character: "The foe you choose loses 35 HP." No card writes the number itself.
+
+- **How to write it:** a card's maker is a `Sized` (`ui/cli/cards.py`: a skill's `Use`, a path's `Of`, a Talent's `Held`, or a plain `Fighter`). `takes(n)` gives "35 HP", `more(n)` "35 more HP", `damage(n)` the bare number. All follow `engine/foe_hp.py`, so a change to the damage rule changes every card.
+- **Which stat:** what the move itself does takes the stat rolled, which a fight choice knows; elsewhere it is the best stat, and the word's pop-up says so. What comes later (a turn's end, a trap, an answer to an attack) takes the best stat: pass `later=True`.
+- **A foe's own size:** a foe made to attack another, or finished below some HP, uses `foes(n)`, sized for a foe of the character's Tier, followed by `ATTACKER` or `LIMIT`, which say that other Tiers differ.
+- **Still counted in hits:** a companion's health. It is written with `companion_hits`, whose word opens what it means.
+- "Good hit" stays the name of a Triumph or a Success. "Attack one foe and hit others too" stays: it is no amount.
+- **The check:** `tests/test_cards_in_hp_d222.py` searches every skill, path, rarer ability, Talent, class, Oath and glossary card for a counted hit.
+- One fresh reader had 17 cards and the pop-ups, and answered 7 questions on HP, all right. Three lines it could read two ways are fixed.

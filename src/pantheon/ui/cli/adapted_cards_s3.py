@@ -9,14 +9,13 @@ from collections.abc import Callable
 from typing import Any
 
 from pantheon.engine.own.adapted_s3 import BLEEDING, DISARMED, HostATeacher
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances, listed
+from pantheon.ui.cli.cards import LIMIT, MOVE_COST, Card, also, card, chances, listed
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
     block_card,
     condition_word,
     facts_of,
-    hits_word,
 )
 
 type Lines = Callable[[Use, dict[str, Any]], list[str]]
@@ -48,7 +47,7 @@ def _unseen(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"The foe you choose can't see you for {_turns(p['turns'])}. While it can't see you, it can't attack "
         "you.",
-        f"If you attack that foe in this time, it loses {p['hits']} more [[hits|hit]] on a Triumph or a "
+        f"If you attack that foe in this time, it loses {use.more(p['hits'])} on a Triumph or a "
         "Success. After that attack it can see you again, even if you rolled a Failure.",
         f"{NO_ROLL} You stay in the fight.",
     ]
@@ -58,7 +57,7 @@ def _no_harm(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"From this turn on, each attack on you misses 1 time in {p['chance']}, at random.",
         f"From this turn on, your rolls to [[calm|get a foe to give in]] get {chances(p['settle'])}.",
-        "Both end when you make a foe lose a hit, with an attack or with a [[condition|condition]] such as "
+        "Both end when you make a foe lose HP, with an attack or with a [[condition|condition]] such as "
         "Burning. Getting a foe to give in doesn't end them, and your [[companion|companion's]] attacks "
         "don't either.",
     ]
@@ -66,7 +65,7 @@ def _no_harm(use: Use, p: dict[str, Any]) -> list[str]:
 
 def _mercy(use: Use, p: dict[str, Any]) -> list[str]:
     return [
-        f"You can only use this on a foe with {hits_word(p['left'])} left.",
+        f"You can only use this on a foe with {use.foes(p['left'])} or less left. {LIMIT}",
         f"That foe is out of the fight, even if it is [[blocking|blocking]]. {NO_ROLL}",
         "An [[elite|elite]] foe is the exception: you roll, and it works only on a Triumph or a Success.",
         f"You heal {use.hp(p['heals'])} HP.",
@@ -110,9 +109,10 @@ def _boil(use: Use, p: dict[str, Any]) -> list[str]:
     turns = _turns(p["turns"])
     return [
         f"You can only use this on a foe that is {condition_word(use.data, BLEEDING)}.",
-        f"For {turns}, the foe loses {hits_word(p['hits'])} at the end of each turn in which it attacks.",
+        f"For {turns}, the foe loses {use.takes(p['hits'], later=True)} at the end of each turn in which it "
+        "attacks.",
         f"In the same turns, its attacks do {p['more']} % more damage to you.",
-        "The skill takes no hits by itself, and it doesn't stop the foe from attacking this turn.",
+        "The foe loses no HP right away, and it doesn't stop the foe from attacking this turn.",
     ]
 
 
@@ -182,7 +182,7 @@ def _boil_the_blood(use: Use) -> Card:
         ("success_at_cost", "failure"), "Nothing happens"
     )
     return card(
-        "Make a Bleeding foe lose hits when it attacks.",
+        "Make a Bleeding foe lose HP when it attacks.",
         _boil(use, _own(use)),
         ("Your [[roll|roll]] decides if this happens:", rolls),
         facts_of(use, f"{MOVE_COST} The foes still attack you."),
@@ -195,7 +195,7 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
         "Stop one foe from attacking you, and make your next attack on it stronger.", _unseen, OTHERS
     ),
     "do_no_harm": _block("Block, and make attacks miss you until you hurt a foe.", _no_harm),
-    "final_mercy": _sure("Finish a foe that has 1 hit left, and heal.", _mercy, OTHERS),
+    "final_mercy": _sure("Finish a foe that has little HP left, and heal.", _mercy, OTHERS),
     "move_by_thought": _move_by_thought,
     "marching_song": _marching_song,
     "big_finish": _block("Block, and get a second try at a later roll.", _finish),

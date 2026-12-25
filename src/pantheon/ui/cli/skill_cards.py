@@ -22,7 +22,21 @@ from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.ui.cli import own_lines
-from pantheon.ui.cli.cards import MOVE_COST, OUTCOME_NAMES, Card, card, chances, count, listed, plain
+from pantheon.ui.cli.cards import (
+    ATTACKER,
+    LIMIT,
+    MOVE_COST,
+    OUTCOME_NAMES,
+    Card,
+    Fighter,
+    Sized,
+    card,
+    chances,
+    count,
+    listed,
+    once,
+    plain,
+)
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.ui.cli.story_text import HELPS, SAYS
 from pantheon.ui.cli.words import limit_words, sheet_words, skill_words
@@ -98,8 +112,9 @@ def _first(text: str) -> str:
     return text[0].upper() + text[1:]
 
 
-def hits_word(n: int) -> str:
-    return count(n, "[[hits|hit]]", "[[hits|hits]]")
+def companion_hits(n: int) -> str:
+    """A companion's health, which still counts in hits (D-222)."""
+    return count(n, "[[companion_hits|hit]]", "[[companion_hits|hits]]")
 
 
 def condition_word(data: GameData, name: str) -> str:
@@ -124,13 +139,14 @@ def _at_the_end(data: GameData, name: str, n: int) -> str:
 
 
 @dataclass(frozen=True)
-class Use:
-    """A skill in this character's hands, for the patterns."""
+class Use(Sized):
+    """A skill in this character's hands, for the patterns; `stat` is what the move rolls, once chosen."""
 
     state: GameState
     data: GameData
     skill: Skill
     acts: list[Active]
+    stat: str | None = None
 
     def has(self, kind: str) -> bool:
         return any(a.kind == kind for a in self.acts)
@@ -189,7 +205,7 @@ def _lasting(n: int) -> str:
 
 def _more_hits(use: Use, a: Active) -> list[str]:
     when = _when(use, a)
-    return [f"{when}it loses {count(int(a.params['hits']), 'more hit')}."] if when else []
+    return [f"{when}it loses {use.more(int(a.params['hits']))}."] if when else []
 
 
 def _bonus_line(use: Use, stat: str, amount: int, n: int) -> str:
@@ -232,7 +248,7 @@ def _trigger(use: Use, a: Active) -> list[str]:
         when = time.replace(" and ", " or ")
         return [f"If an attack would take you to [[zero_hp|0 HP]] {when}, you are left with {left} HP "
                 "instead, or with what you had if that was less. This works once."]  # fmt: skip
-    said = [f"loses {hits_word(int(p['hits']))}"] if p.get("hits") else []
+    said = [f"loses {use.takes(int(p['hits']), later=True)}"] if p.get("hits") else []
     n, name = use.longer(p.get("exchanges", 0)), condition_word(use.data, str(p.get("condition", "")))
     if p.get("condition") and _costs_hits(use.data, str(p["condition"])):
         said.append(f"is {name} for {count(n, 'turn')}, starting with the turn of its attack")
@@ -254,7 +270,7 @@ def _slip(use: Use, a: Active) -> list[str]:
 def _retaliate(use: Use, a: Active) -> list[str]:
     time, does = span(int(a.params["exchanges"])), []
     if a.params["hits"]:
-        does.append(f"loses {hits_word(int(a.params['hits']))}")
+        does.append(f"loses {use.takes(int(a.params['hits']), later=True)}")
     if name := str(a.params.get("condition", "")):
         turns = _at_the_end(use.data, name, use.longer(a.params["turns"]))
         does += [f"is {condition_word(use.data, name)} {turns}"] if turns else []
@@ -267,16 +283,17 @@ def _narrow(use: Use, a: Active) -> list[str]:
 
 
 def _deflect(use: Use, a: Active) -> list[str]:
-    n, hits = int(a.params["blows"]), hits_word(int(a.params["hits"]))
+    n, hits = int(a.params["blows"]), use.foes(int(a.params["hits"]))
     which = "each attack" if _long(n) else "the first attack" if n == 1 else f"each of the first {n} attacks"
     each = "" if _long(n) else " each turn"
     return [_first(f"{span(int(a.params['exchanges']))}, {which} on you{each} hits another foe instead, "
-                   f"which loses {hits}. If there is no other foe, the attacker loses it.")]  # fmt: skip
+                   f"which loses {hits}. If there is no other foe, the attacker loses it. "
+                   f"{ATTACKER}")]  # fmt: skip
 
 
 def _tether(use: Use, a: Active) -> list[str]:
-    return [f"For the rest of the fight, the foe loses {hits_word(int(a.params['hits']))} at the end of each "
-            "turn in which an attack takes HP from you."]  # fmt: skip
+    return [f"For the rest of the fight, the foe loses {use.takes(int(a.params['hits']), later=True)} "
+            "at the end of each turn in which an attack takes HP from you."]  # fmt: skip
 
 
 def _regrow(use: Use, a: Active) -> list[str]:
@@ -285,7 +302,7 @@ def _regrow(use: Use, a: Active) -> list[str]:
     per = f" for each foe that is {condition_word(use.data, a.params['per'])}" if a.params.get("per") else ""
     said = [f"You heal {use.hp(a.params['percent'])} HP{per} at the end of {when}."]
     if a.params.get("ally"):
-        said.append(f"Your companion gets {hits_word(int(a.params['ally']))} back each time too.")
+        said.append(f"Your companion gets {companion_hits(int(a.params['ally']))} back each time too.")
     return said
 
 
@@ -304,7 +321,7 @@ def _cleanse(use: Use, a: Active) -> list[str]:
 
 def _summon(use: Use, a: Active) -> list[str]:
     n, foe = int(a.params["exchanges"]), "the first foe on the list that is still in the fight"
-    return [f"At the end of {span(n)}, {foe} loses {hits_word(int(a.params['hits']))}."
+    return [f"At the end of {span(n)}, {foe} loses {use.takes(int(a.params['hits']), later=True)}."
             .replace("At the end of for the rest", "At the end of each turn, for the rest")]  # fmt: skip
 
 
@@ -319,27 +336,27 @@ def _chain(use: Use, a: Active) -> list[str]:
     n = int(a.params["foes"])
     who = "One other foe that has" if n == 1 else f"Up to {n} other foes that have"
     same = "It" if n == 1 else "One of them"
-    both = f" {same} can be the other foe above, which then loses 2 hits." if _others(use) else ""
-    lose = "loses 1 hit" if n == 1 else "lose 1 hit each"
+    both = f" {same} can be the other foe above, which then loses {use.takes(2)}." if _others(use) else ""
+    lose = f"loses {use.takes(1)}" if n == 1 else f"lose {use.takes(1)} each"
     return [f"{who} a [[condition|condition]] {lose}.{both}"]
 
 
 def _drain(use: Use, a: Active) -> list[str]:
-    heal = f"you heal {use.hp(a.params['percent'])} HP for each hit that the foe you choose loses."
+    heal = f"you heal {use.hp(a.params['percent'])} HP for every {use.damage(1)} HP, or part of it, that "
+    heal += "the foe you choose loses."
     return [_first(f"{_when(use, a)}{heal}")]
 
 
 def _detonate(use: Use, a: Active) -> list[str]:
     name, per = condition_word(use.data, str(a.params["condition"])), int(a.params["hits_per"])
-    return [f"If the foe is already {name}, it loses {count(per, 'more hit')} for each turn it would still "
-            f"have been {name}, counting this turn, up to {a.params['max']} more. It is then no longer "
-            f"{name}."]  # fmt: skip
+    return [f"If the foe is already {name}, it loses {use.more(per)} for each turn it would still "
+            f"have been {name}, counting this turn, up to {use.damage(int(a.params['max']))} more. It "
+            f"is then no longer {name}."]  # fmt: skip
 
 
 def _execute(use: Use, a: Active) -> list[str]:
-    most = int(a.params["at_most"])
-    left = "only 1 hit" if most == 1 else f"{most} hits or fewer"
-    return [f"If that leaves the foe with {left}, it is out of the fight."]
+    left = use.foes(int(a.params["at_most"]))
+    return [f"If that leaves the foe with {left} or less, it is out of the fight. {LIMIT}"]
 
 
 def _things(use: Use, a: Active, n: int) -> str:
@@ -363,8 +380,8 @@ def _charge(use: Use, a: Active) -> list[str]:
 def _release(use: Use, a: Active) -> list[str]:
     row = use.data.counts[str(a.params["count"])]
     each = f"[[count_{a.params['count']}|{row.one}]]"
-    return [f"The foe loses 1 more hit for each {each} you have. This uses them up, but never more than it "
-            "takes to put the foe out of the fight."]  # fmt: skip
+    return [f"The foe loses {use.more(1)} for each {each} you have. This uses them up, but never more "
+            "than it takes to put the foe out of the fight."]  # fmt: skip
 
 
 def _side(use: Use, side: dict[str, Any], first: str) -> list[str]:
@@ -398,8 +415,8 @@ def _side(use: Use, side: dict[str, Any], first: str) -> list[str]:
         said.append(f"you get 1 {word} at the end of each turn, up to {data.counts[stock].max}")
     if stock := side.get("spend"):
         word, hit = data.counts[stock].one, "a [[good_hit|good hit]]"
-        said.append(f"{hit} uses up 1 {word} to make the foe lose 1 more hit, if the foe has a hit left to "
-                    f"lose. When you have none left, you change back to {first}")  # fmt: skip
+        said.append(f"{hit} uses up 1 {word} to make the foe lose {use.more(1)}, if the foe is still "
+                    f"in the fight. When you have none left, you change back to {first}")  # fmt: skip
     if side.get("sure_flee"):
         said.append("you can [[get_away|run away]] without a roll")
     bars = {
@@ -448,15 +465,15 @@ def _shell(use: Use, a: Active) -> list[str]:
 
 
 def _shed(use: Use, a: Active) -> list[str]:
-    more = count(int(a.params["hits"]), "more hit")
+    more = use.more(int(a.params["hits"]))
     return [f"If you have a [[shell|shell]], you lose it and the foe loses {more}. If the foe is out of the "
-            "fight without those hits, you keep the shell."]  # fmt: skip
+            "fight without that, you keep the shell."]  # fmt: skip
 
 
 def _answer(use: Use, a: Active) -> list[str]:
     kind = "a [[heavy|heavy attack]]" if a.params["intent"] == "heavy" else "an attack"
     return [f"The first foe that makes {kind} on you this turn does no damage with it and loses "
-            f"{hits_word(int(a.params['hits']))}."]  # fmt: skip
+            f"{use.takes(int(a.params['hits']), later=True)}."]  # fmt: skip
 
 
 def _foresee(use: Use, a: Active) -> list[str]:
@@ -470,8 +487,8 @@ def _tie(use: Use, a: Active) -> list[str]:
         "each of the others", "the others get", "the others are"
     )  # fmt: skip
     passes = {
-        "hits": f"Once in each turn, when your attack makes one of them lose hits, {rest} loses 1 hit. This "
-                "attack counts too.",
+        "hits": f"Once in each turn, when your attack makes one of them lose HP, {rest} loses "
+                f"{use.takes(1)}. This attack counts too.",
         "conditions": f"When you give one of them a [[condition|condition]], {get} it too, for as "
                       "many turns.",
         "bleeding": f"When you make one of them {condition_word(use.data, 'bleeding')}, {are} too, "
@@ -488,19 +505,21 @@ def _later(use: Use, a: Active) -> list[str]:
     if p["does"] == "pay":
         return [f"{when}, or when the fight ends, you lose {use.hp(p['amount'])} HP, but never your last HP."]
     who = "every foe" if p.get("all") else "the first foe on the list that is still in the fight"
-    said = [f"{when}, {who} loses {hits_word(int(p['amount']))}, even if it is blocking."]
+    said = [f"{when}, {who} loses {use.takes(int(p['amount']), later=True)}, even if it is blocking."]
     if p.get("per_guard"):
-        said.append(f"Each turn you block until then makes it {p['per_guard']} more, up to {p['to']}.")
+        said.append("Each turn you block until then makes it "
+                    f"{use.damage(int(p['per_guard']), later=True)} HP more, up to "
+                    f"{use.damage(int(p['to']), later=True)} HP.")  # fmt: skip
     return [*said, "You can't use this skill again until that happens."]
 
 
 def _hasten(use: Use, a: Active) -> list[str]:
-    return ["Skills you used earlier that will make foes lose hits or heal you on a later turn do it now."]
+    return ["Skills you used earlier that will make foes lose HP or heal you on a later turn do it now."]
 
 
 def _pass_debt(use: Use, a: Active) -> list[str]:
     return ["If one of your skills will take HP from you on a later turn, it no longer does, and the foe "
-            f"loses {count(int(a.params['hits']), 'more hit')}."]  # fmt: skip
+            f"loses {use.more(int(a.params['hits']))}."]  # fmt: skip
 
 
 def _away(use: Use, a: Active) -> list[str]:
@@ -540,8 +559,8 @@ def _body(use: Use, a: Active) -> list[str]:
             p["every"], f"every {p['every']} turns"
         )
         said.append(
-            "While it is there, the first foe on the list that is still in the fight loses 1 hit at the "
-            f"end of {often}."
+            "While it is there, the first foe on the list that is still in the fight loses "
+            f"{use.takes(1, later=True)} at the end of {often}."
         )
     if p.get("fallen"):
         said.append("You can't use this until a foe has fallen in the fight.")
@@ -557,8 +576,8 @@ def _mend_body(use: Use, a: Active) -> list[str]:
 def _spend_body(use: Use, a: Active) -> list[str]:
     who = "every other foe" if a.params.get("others") else "the foe"
     n = int(a.params["hits"])
-    return [f"If your {a.params['noun']} is with you, it is gone and {who} loses "
-            f"{count(n, 'hit' if a.params.get('others') else 'more hit')}."]  # fmt: skip
+    lost = use.takes(n) if a.params.get("others") else use.more(n)
+    return [f"If your {a.params['noun']} is with you, it is gone and {who} loses {lost}."]
 
 
 def _lay(use: Use, a: Active) -> list[str]:
@@ -581,7 +600,7 @@ def _worst(use: Use, a: Active) -> list[str]:
 
 
 def _throw(use: Use, a: Active) -> list[str]:
-    return [f"The foe is thrown into the next foe, which loses {hits_word(int(a.params['hits']))}, even if "
+    return [f"The foe is thrown into the next foe, which loses {use.takes(int(a.params['hits']))}, even if "
             "it is blocking."]  # fmt: skip
 
 
@@ -646,7 +665,7 @@ LINES: dict[str, Callable[[Use, Active], list[str]]] = {
 
 _FOR_FOE = {  # What a condition is for, by its rule.
     "no_blow": "stop it from attacking",
-    "lose_hit": "make it lose a hit each turn",
+    "lose_hit": "make it lose HP each turn",
     "half_blow": "weaken its attacks",
     "no_guard": "stop it from blocking well",
     "slowed": "weaken its attacks",
@@ -655,16 +674,16 @@ _FOR_FOE = {  # What a condition is for, by its rule.
 }
 _FOR = {
     "slip": "take no damage",
-    "retaliate": "make foes that attack you lose hits",
+    "retaliate": "make foes that attack you lose HP",
     "drain": "heal",
     "regrow": "heal over time",
     "sustain": "survive an attack that would take you to 0 HP",
     "cleanse": "stop being Exhausted or Strained",
     "extra_move": "make a second move",
     "chain": "hit other foes that have a condition",
-    "tether": "make it lose hits when you are hurt",
+    "tether": "make it lose HP when you are hurt",
     "execute": "finish it if it is nearly out",
-    "summon": "call something that makes foes lose hits",
+    "summon": "call something that makes foes lose HP",
     "charge": "build up for a later attack",
     "stance": "change how you fight",
     "shell": "protect yourself from later attacks",
@@ -701,7 +720,7 @@ def _purposes(use: Use) -> list[str]:
             effect = _FOR_FOE[known.effect] if known is not None else ""
             found.append(effect if foe and a.kind != "field" and not p.get("all") else _of_all(effect))
         elif a.kind == "later":
-            found.append({"hits": "make a foe lose hits later", "heal": "heal later"}.get(p["does"], ""))
+            found.append({"hits": "make a foe lose HP later", "heal": "heal later"}.get(p["does"], ""))
         elif a.kind == "trigger":
             found.append(_FOR["sustain" if p["on"] == "downed" else "retaliate"])
         elif a.kind == "spread":
@@ -725,7 +744,7 @@ def _of_all(effect: str) -> str:
 
 
 def _more_when(use: Use, a: Active) -> str:
-    """When an attack takes more hits than the card's number, for the lead."""
+    """When an attack takes more HP than the card's number, for the lead."""
     if a.kind == "extra_hit":
         return (
             plain(_when(use, a))
@@ -755,7 +774,7 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
     ), "", ""  # fmt: skip
     if form in ATTACKS:
         first = "attack one foe"
-        first += " for more hits than usual" if hits > use.data.combat.attack_hits["success"] else ""
+        first += " for more damage than usual" if hits > use.data.combat.attack_hits["success"] else ""
         last = "hit others too" if others else ""
         when = next((w for a in use.acts if (w := _more_when(use, a))), "")
     elif form == "bind":
@@ -769,7 +788,7 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
         last = ""
     said = f"{_first(listed([w for w in (first, *wants[:2], last) if w]))}."
     more = "even more" if hits > use.data.combat.attack_hits["success"] else "more"
-    return f"{said} It loses {more} hits if {when}." if when else said
+    return f"{said} It loses {more} HP if {when}." if when else said
 
 
 # The whole card ---------------------------------------------------------------------------------------------
@@ -787,46 +806,75 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     return _with_story(use, made) if skill.id in SAYS and written(state, skill) is None else made
 
 
-def rule_card(state: GameState, data: GameData, skill: Skill) -> Card:
-    """What the rules alone say of a skill with a use in a fight."""
-    use = in_use(state, data, skill)
+def rule_card(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Card:
+    """What the rules alone say of a skill with a use in a fight; `stat` is what the move rolls, if known."""
+    use = in_use(state, data, skill, stat)
     build = {"mend": _mend_card, "bind": bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
     made = (written(state, skill) or form)(use)
     branch = _from_branch(use, made["does"])  # An attack with a card of its own has not said this.
-    return {**made, "does": [*made["does"], *branch, *long_lines(state, data, skill)]}
+    return once({**made, "does": [*made["does"], *branch, *long_lines(use)]})
 
 
-def in_own_hp(state: GameState, data: GameData, text: str) -> str:
-    """The text with each percent of the character's full HP, and of what sizes a blow, as HP, as a card
-    names it."""
+def in_own_hp(state: GameState, data: GameData, text: str, stat: str | None = None) -> str:
+    """The text with each percent of the character's full HP, of what sizes a blow, and each hit of a foe's,
+    as HP, as a card names it."""
     less = r"(\d+) % of the HP usual for your Tier"
     text = re.sub(less, lambda m: f"about {blow_hp(state, data, int(m[1]))} HP", text)
     text = re.sub(r"(\d+) % of your max HP", lambda m: f"about {hp(state, int(m[1]))} HP", text)
-    return text.replace(" %", "\u00a0%")
+    return _hits_in_hp(Fighter(state, data, stat), text).replace(" %", "\u00a0%")
 
 
-def long_lines(state: GameState, data: GameData, skill: Skill) -> list[str]:
+def _hits_in_hp(hers: Sized, text: str) -> str:
+    """A long version's text from the data, which counts hits, with what each foe loses in HP. What comes at a
+    turn's end or answers an attack is `later` (`Sized`); a hit by another foe is that foe's size."""
+    text = text.replace("fewest hits left", "least HP left")
+    text = text.replace("The first hit it loses does not", "The first time it loses HP does not")
+    text = re.sub(r"(\d+) hits? back", lambda m: f"{companion_hits(int(m[1]))} back", text)
+    if "hits another foe" in text:
+        stray = r"(another foe.*?, which loses) (\d+) hits?"
+        text = re.sub(stray, lambda m: f"{m[1]} {hers.foes(int(m[2]))}", text) + f" {ATTACKER}"
+    later = r"((?:each foe that attacks you|each turn one foe)[^.:]*? loses) (\d+) hits?"
+    text = re.sub(later, lambda m: f"{m[1]} {hers.takes(int(m[2]), later=True)}", text, flags=re.I)
+    text = re.sub(
+        r"(\d+) hits?( at the end of)", lambda m: f"{hers.takes(int(m[1]), later=True)}{m[2]}", text
+    )
+    text = re.sub(r"\b(\d+) hits?\b", lambda m: hers.takes(int(m[1])), text)
+    return re.sub(r"(loses) (\d+) more\b", lambda m: f"{m[1]} {hers.more(int(m[2]))}", text)
+
+
+def long_lines(use: Use) -> list[str]:
     """A skill's long version (D-210): one line on what it is, and one for each of its turns."""
+    state, data, skill = use.state, use.data, use.skill
     if skill.long is None:
         return []
     return [
         "Once a fight you can cast the long version instead, for the same cost. It takes 2 turns.",
         f"Long version, turn 1: you don't roll. {in_own_hp(state, data, skill.long.casting.says)} {RUSH}",
         "Long version, turn 2: you roll. On a Triumph or a Success: "
-        f"{in_own_hp(state, data, skill.long.lands.says)} On a Success at a cost, each number of hits and "
-        "turns is 1 smaller, but never 0. On a Failure you can try again next turn.",
+        f"{in_own_hp(state, data, skill.long.lands.says, use.stat)} {_at_a_cost(use)}On a Failure you "
+        "can try again next turn.",
         "You can put off turn 2 by blocking, for up to 2 turns. A heavy attack that costs you HP on a turn "
         "you don't block ends it, and you get half its cost back.",
     ]
 
 
+def _at_a_cost(use: Use) -> str:
+    """What a Success at a cost takes off a long version: a hit from what it does at once, and a turn."""
+    assert use.skill.long is not None
+    part, one = use.skill.long.lands, use.damage(1)
+    less = [f"a foe that would lose more than {one} HP at once loses {one} HP less"] * (
+        part.hits + part.aimed > 1
+    )
+    return f"On a Success at a cost, {listed([*less, 'each number of turns is 1 smaller, but never 0'])}. "
+
+
 RUSH = "The next attack of one foe becomes a [[heavy|heavy attack]]."
 
 
-def in_use(state: GameState, data: GameData, skill: Skill) -> Use:
+def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Use:
     acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
-    return Use(state, data, skill, acts)
+    return Use(state, data, skill, acts, stat)
 
 
 def lines(use: Use) -> list[str]:
@@ -836,7 +884,7 @@ def lines(use: Use) -> list[str]:
 
 
 def _others(use: Use) -> int:
-    """The other foes an attack reaches for 1 hit each, as `combat._bolt_extras` counts them."""
+    """The other foes an attack reaches for one hit each, as `combat._bolt_extras` counts them."""
     size = size_of(use.state, use.data, use.skill.id)
     return (size["extra_targets"] if use.skill.form == "bolt" else 0) + extra_count(
         use.state, use.data, use.skill
@@ -870,7 +918,11 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
         *_from_branch(use, mine),
         *mine,
         *(
-            [f"{others} other foes lose 1 hit each." if others > 1 else "One other foe loses 1 hit."]
+            [
+                f"{others} other foes lose {use.takes(1)} each."
+                if others > 1
+                else f"One other foe loses {use.takes(1)}."
+            ]
             * bool(others)
         ),
         *own,
@@ -882,29 +934,29 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
         more.insert(0, "If the foe is [[blocking|blocking]], that doesn't protect it.")
     elif any(own_lines.needs_a_hit(a) for a in use.acts):
         more.append(
-            "If the foe is [[blocking|blocking]], it loses hits, and the rest happens, only on a Triumph."
+            "If the foe is [[blocking|blocking]], it loses HP, and the rest happens, only on a Triumph."
         )
     elif grows:  # A hit the block takes away brings none of the skill's extra ones either.
-        more.append("If the foe is [[blocking|blocking]], it loses hits only on a Triumph.")
-    does = [f"The foe you choose loses {hits_word(hits)}.", *more]
+        more.append("If the foe is [[blocking|blocking]], it loses HP only on a Triumph.")
+    does = [f"The foe you choose loses {use.takes(hits)}.", *more]
     plus, cost = table["triumph"] - table["success"], table["success_at_cost"]
     but = ", or none if it is blocking" if through else ""
     if len(more) > int(through):
         rolls = {
-            "triumph": f"All of it, and the foe you choose loses {count(plus, 'more hit')}",
+            "triumph": f"All of it, and the foe you choose loses {use.damage(plus)} more HP",
             "success": "All of it",
-            "success_at_cost": f"The foe you choose loses {count(cost, 'hit')}{but}. Nothing else happens",
+            "success_at_cost": f"The foe you choose loses {use.damage(cost)} HP{but}. Nothing else happens",
             "failure": "Nothing happens",
         }
         say = "Your [[roll|roll]] decides how much of this happens:"
     else:
         rolls = {
-            "triumph": f"The foe loses {count(hits + plus, 'hit')}",
-            "success": f"The foe loses {count(hits, 'hit')}",
-            "success_at_cost": f"The foe loses {count(cost, 'hit')}{but}",
-            "failure": "The foe loses no hits",
+            "triumph": f"The foe loses {use.damage(hits + plus)} HP",
+            "success": f"The foe loses {use.damage(hits)} HP",
+            "success_at_cost": f"The foe loses {use.damage(cost)} HP{but}",
+            "failure": "The foe loses no HP",
         }
-        say = "Your [[roll|roll]] decides how many hits it loses:"
+        say = "Your [[roll|roll]] decides how much HP it loses:"
     return card(lead or _lead(use, hits, others), does, (say, rolls), facts_of(use, MOVE_COST))
 
 
@@ -1071,12 +1123,13 @@ def companion_facts(use: Use) -> list[tuple[str, str]]:
     attacks = f"each of the next {rule.blows} attacks" if many else "the next attack"
     turns = span(rule.exchanges) if rule.exchanges else ""
     said = {
-        "mend": f"gets {hits_word(rule.hits)} back",
-        "raise": f"gets up again with {hits_word(rule.hits)} if it is out of the fight, once in each fight",
-        "shield": f"loses 1 hit fewer to {attacks} on it",
-        "take": f"loses no hits to {attacks} on it. You take {rule.percent} % of the damage instead",
+        "mend": f"gets {companion_hits(rule.hits)} back",
+        "raise": f"gets up again with {companion_hits(rule.hits)} if it is out of the fight, once in each "
+        "fight",
+        "shield": f"loses 1 [[companion_hits|hit]] fewer to {attacks} on it",
+        "take": f"isn't hurt by {attacks} on it. You take {rule.percent} % of the damage instead",
         "steady": f"gets {chances(rule.amount)} on its attacks, {turns}",
-        "sharpen": f"makes foes lose 1 more hit with its attacks, {turns}",
+        "sharpen": f"does twice as much damage with its attacks, {turns}",
         "again": "makes one more move this turn",
     }.get(rule.part)
     if said is None:

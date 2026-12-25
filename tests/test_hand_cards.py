@@ -19,6 +19,7 @@ from tests.test_skill_cards import CARDS, _choice, facing, foe, lost_hp, use
 SKILLS = {s.id for s in DATA.skills}
 DOES = {e.params["does"] for e in DATA.effects if e.kind == "own"}
 assert DATA.rare_skills is not None
+HP = 60 * DATA.combat.hit_hp_at(1)  # What each foe here begins with.
 RARE = {s.id: s for s in DATA.rare_skills.skills if s.live}
 
 
@@ -86,9 +87,9 @@ def test_d211_every_rarer_ability_has_a_card_in_plain_words(skill: str) -> None:
 # The rarer abilities against the engine ---------------------------------------------------------------------
 
 
-def _hits_lost(sim: Simulation) -> list[int]:
+def _hp_lost(sim: Simulation) -> list[int]:
     assert sim.state.fight is not None
-    return [60 - f.hits_left for f in sim.state.fight.foes]
+    return [HP - f.hp for f in sim.state.fight.foes]
 
 
 def _number(pattern: str, text: str) -> int:
@@ -97,16 +98,16 @@ def _number(pattern: str, text: str) -> int:
     return int(found[1])
 
 
-def test_d211_pocket_embers_and_swing_a_foe_take_the_hits_the_card_says() -> None:
+def test_d211_pocket_embers_and_swing_a_foe_take_the_hp_the_card_says() -> None:
     sim = ready("pocket_embers", foe(), foe(2, "guard"))
-    n = _number(r"every foe loses (\d+) hit", rare_text(sim.state, "pocket_embers"))
+    n = _number(r"every foe loses (\d+) HP", rare_text(sim.state, "pocket_embers"))
     call(sim, "pocket_embers")
-    assert _hits_lost(sim) == [n, n]
+    assert _hp_lost(sim) == [n, n]
     sim = ready("swing_a_foe", foe(), foe(2, "guard"), foe(3))
-    n = _number(r"Each loses (\d+) hit", rare_text(sim.state, "swing_a_foe"))
+    n = _number(r"Each loses (\d+) HP", rare_text(sim.state, "swing_a_foe"))
     begun = len(sim.events)
     call(sim, "swing_a_foe", target="f1", other="f2")
-    assert _hits_lost(sim) == [n, n, 0]
+    assert _hp_lost(sim) == [n, n, 0]
     alone = facing(None, foe(3))
     use(alone, None, None, "item")
     assert lost_hp(sim, begun) == lost_hp(alone, 0), "only the third foe attacks"
@@ -160,18 +161,18 @@ def test_d211_foes_stay_quiet_for_as_many_turns_as_the_card_says(skill: str, arg
 def test_d211_what_comes_down_later_comes_when_the_card_says_and_blocking_saves_you() -> None:
     for skill, last in (("falling_star", 3), ("fall_upward", 2), ("gathering_storm", 4)):
         text = rare_text(somebody(), skill)
-        hits = _number(r"[Ee]very foe loses (\d+) hit", text)
+        hits = _number(r"[Ee]very foe loses (\d+) HP", text)
         for act in ("item", "guard"):
             sim = ready(skill, foe(intent="guard"))
             call_free(sim, skill)
             for turn in range(1, last + 1):
                 assert sim.state.fight is not None
                 sim.state.fight.foes[0].intent = "guard"
-                assert _hits_lost(sim) == [0], (skill, turn)
+                assert _hp_lost(sim) == [0], (skill, turn)
                 begun = len(sim.events)
                 last_act = act if turn == last else "item"
                 use(sim, None, Outcome.FAILURE if last_act == "guard" else None, last_act)
-            assert _hits_lost(sim) == [hits], (skill, text)
+            assert _hp_lost(sim) == [hits], (skill, text)
             if skill != "gathering_storm":
                 own = _number(r"you lose (\d+) HP too", text)
                 assert lost_hp(sim, begun) == (own if act == "item" else 0), (skill, act)
@@ -187,9 +188,9 @@ def call_free(sim: Simulation, skill: str) -> None:
 def test_d211_one_law_costs_who_breaks_it_what_the_card_says() -> None:
     sim = ready("one_law", foe(), foe(2))
     text = rare_text(sim.state, "one_law")
-    hits, mine = _number(r"did it loses (\d+) hit", text), _number(r"you lose (\d+) HP", text)
+    hits, mine = _number(r"did it loses (\d+) HP", text), _number(r"you lose (\d+) HP", text)
     call(sim, "one_law", choice="striking")
-    assert _hits_lost(sim) == [hits, 0]
+    assert _hp_lost(sim) == [hits, 0]
     sim = ready("one_law", foe(intent="guard"))
     call(sim, "one_law", choice="guarding")
     assert sim.state.fight is not None

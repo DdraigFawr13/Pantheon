@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from pantheon.ui.cli.cards import Card, chances
-from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, hits_word, span
+from pantheon.ui.cli.cards import LIMIT, Card, chances
+from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, span
 
 
 def _own(use: Use) -> dict[str, Any]:
@@ -29,8 +29,8 @@ def _static_dart(use: Use) -> Card:
 
 def _snarl(use: Use) -> Card:
     return attack_card(use, "Attack one foe, and scare it away if it is nearly beaten.", [
-        f"If the foe then has {hits_word(_own(use)['left'])} left, it runs away. It is out of the fight, "
-        "alive, and counts as beaten.",
+        f"If the foe then has {use.foes(_own(use)['left'])} or less left, it runs away. It is out of the "
+        f"fight, alive, and counts as beaten. {LIMIT}",
         "An [[elite|elite]] foe doesn't run, and neither does a foe on the last floor of a [[rift|rift]].",
     ])  # fmt: skip
 

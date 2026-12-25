@@ -24,7 +24,7 @@ _LEADS = {  # What each base class is for. Assumed wording (D-211).
     "marshal": "A leader who makes a companion fight better.",
     "fistsworn": "A fighter who uses fists and wears no armour.",
     "spellblade": "A fighter who uses both a sword and spells.",
-    "cutpurse": "A thief whose surprise attacks take more hits from a foe.",
+    "cutpurse": "A thief whose surprise attacks do more damage.",
     "wayfinder": "A scout and archer who knows the wild.",
     "inquisitor": "An investigator who attacks better after the first turn of a fight.",
     "riftwalker": "A traveller who uses magic to move from place to place.",
@@ -123,7 +123,8 @@ def _with_a_companion(data: GameData, base: BaseClass) -> list[str]:
             "instead. You turn this on and off with a button."
         ],
         "edge": [
-            f"{beside} you can give them back {count(helps.hits, '[[hits|hit]]', '[[hits|hits]]')} along "
+            f"{beside} you can give them back "
+            f"{count(helps.hits, '[[companion_hits|hit]]', '[[companion_hits|hits]]')} along "
             f"with your move. It costs {helps.mana} [[mana|mana]], and you can do it once each [[turn|turn]]."
         ],
         "rally": [
@@ -184,8 +185,8 @@ def _surprise(state: GameState, data: GameData, row: Trait) -> list[str]:
     times = {2: "twice", 3: "three times"}[row.ambush_hit_multiplier]
     return [
         "When you start a fight with a [[surprise|surprise attack]], your first [[attack|attack]] gets "
-        f"{chances(row.ambush_attack_bonus)}, and if it takes [[hits|hits]] from the "
-        f"foe, it takes {times} as many. Your later attacks are normal."
+        f"{chances(row.ambush_attack_bonus)}, and if it takes [[hits|HP]] from the "
+        f"foe, it takes {times} as much. Your later attacks are normal."
     ]
 
 

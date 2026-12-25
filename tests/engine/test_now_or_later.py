@@ -436,7 +436,7 @@ def test_the_preview_says_what_the_turn_does(force: Any) -> None:
     ward(sim, "delayed_blast")
     ward(sim, "borrow_strength")
     assert "Detonate: Delayed Blast lands now on a clean hit" in said("detonate")
-    assert "Pass the Debt: +2 hits if you owe a debt, and you pay nothing" in said("pass_the_debt")
+    assert "Pass the Debt: +64 HP if you owe a debt, and you pay nothing" in said("pass_the_debt")
     up = _panel(sim.state)["effects"]
     assert "Delayed Blast: at the end of this turn the first foe loses 3 hits" in up
     assert "Borrow Strength: in 3 turns you pay 10 % HP, never your last" in up

@@ -16,7 +16,7 @@ from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import weavable, weave_takers, woven_cost
 from pantheon.engine.traits import skill_data
-from pantheon.ui.cli.cards import Card, as_text, card, count, listed
+from pantheon.ui.cli.cards import Card, as_text, card, listed
 from pantheon.ui.cli.skill_cards import ATTACKS, LINES, healing, in_use, span
 from pantheon.ui.cli.words import move_rule
 from pantheon.world.schemas import GameData, Skill
@@ -55,10 +55,10 @@ def _gives(state: GameState, data: GameData, skill: Skill, ids: Sequence[str], o
         now = f"you heal {more} HP more with this skill." if more else "it adds nothing here."
         return " ".join([now, *LINES[kind](use, act)])
     if kind == "blood_price":
-        hit = f", and the foe loses {count(int(p['hits']), 'more hit')}" if skill.form in ATTACKS else ""
+        hit = f", and the foe loses {use.more(int(p['hits']))}" if skill.form in ATTACKS else ""
         return f"you pay for the skill with HP{hit}."
     said = {
-        "extra_hit": f"the foe loses {count(int(p.get('hits', 1)), 'more hit')}.",
+        "extra_hit": f"the foe loses {use.more(int(p.get('hits', 1)))}.",
         "ignore_guard": "if the foe is [[blocking|blocking]], that doesn't protect it.",
         "extra_move": "you then make a second move, before the foes attack.",
         "sure_flee": "you get out of the fight for certain.",
@@ -77,7 +77,7 @@ def _works(data: GameData, skill: Skill, ids: Sequence[str]) -> str:
     if skill.form in ATTACKS:
         worn = {row.kind for i in _woven(data, skill, ids).effects if (row := data.effect_of(i)) is not None}
         shut = skill.form == "bolt" and "extra_hit" in kinds and "ignore_guard" not in worn
-        more = " If the foe is [[blocking|blocking]], it loses hits only on a Triumph." if shut else ""
+        more = " If the foe is [[blocking|blocking]], it loses HP only on a Triumph." if shut else ""
         return f"{these} on a Triumph or a Success.{more}"
     if skill.form == "bind":
         return f"{these} on a Triumph or a Success."

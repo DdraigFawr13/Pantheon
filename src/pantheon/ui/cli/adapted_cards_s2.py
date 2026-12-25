@@ -7,14 +7,13 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count
+from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
     block_results,
     condition_word,
     facts_of,
-    hits_word,
     span,
 )
 
@@ -35,7 +34,7 @@ def _also(rows: list[tuple[str, str]], more: str) -> list[tuple[str, str]]:
 
 
 def _attack(use: Use, lead: str, does: Sequence[str]) -> Card:
-    """An attack that does no hits by itself."""
+    """An attack that does no damage by itself."""
     results = {
         "triumph": "All of it",
         "success": "All of it",
@@ -54,7 +53,7 @@ def _smoke_burst(use: Use) -> Card:
         [
             f"You can only use it on a foe that is {burning}.",
             f"That foe stops Burning. Every foe is {blinded} {span(_params(use)['exchanges'])}.",
-            "No foe loses [[hits|hits]] from this.",
+            "No foe loses [[hits|HP]] from this.",
         ],
     )
 
@@ -76,7 +75,7 @@ def _snowball(use: Use) -> Card:
     does = [
         "The foe you choose can't hurt you with its attack this turn.",
         f"{SURE} You stay in the fight.",
-        "The foe loses no [[hits|hits]] from this.",
+        "The foe loses no [[hits|HP]] from this.",
     ]
     others = f"{MOVE_COST} The other foes still attack you."
     thrown = "Or throw it at someone, which makes them laugh or makes them angry."
@@ -104,7 +103,7 @@ def _call_lightning(use: Use) -> Card:
         [
             f"A storm cloud stays for {params['turns']} turns, this one included.",
             f"At the end of the second and the fourth of those turns, the foe you chose loses "
-            f"{hits_word(params['hits'])}, but only if you didn't attack on that turn.",
+            f"{use.takes(params['hits'], later=True)}, but only if you didn't attack on that turn.",
             "You can choose another foe with any later move. If the foe you chose is gone, the lightning "
             "goes to the next one.",
             f"{SURE} You stay in the fight.",
@@ -124,8 +123,8 @@ def _lift_and_drop(use: Use) -> Card:
         "Stop one foe from attacking, then drop it.",
         [
             "The foe you choose goes up into the air. It can't attack or block next turn.",
-            f"At the end of next turn it falls. It loses {hits_word(params['hits'])}, and it is {prone} "
-            "on the turn after.",
+            f"At the end of next turn it falls. It loses {use.takes(params['hits'], later=True)}, and it is "
+            f"{prone} on the turn after.",
             "If a skill stopped this foe from attacking in the last 3 turns, it falls at once instead.",
         ],
     )
@@ -139,8 +138,8 @@ def _step_into_stone(use: Use) -> Card:
         "Avoid every attack this turn, then hit harder.",
         [
             "You step into rock or earth. No attack can hurt you this turn.",
-            f"Your next attack takes {count(params['hits'], 'more hit')} from the foe on a Triumph or a "
-            "Success. On any other result that hit is lost.",
+            f"Your next attack takes {use.more(params['hits'])} from the foe on a Triumph or a "
+            "Success. On any other result you get nothing extra.",
             "Use it again on the very next turn to stay inside for that turn too. You pay the cost again.",
             SURE,
         ],
@@ -152,7 +151,7 @@ def _step_into_stone(use: Use) -> Card:
 def _razor_edge(use: Use) -> Card:
     does = [
         "For the rest of the fight, each time you roll a Triumph on an attack, the foe loses "
-        f"{count(_params(use)['hits'], 'more [[hits|hit]]')}.",
+        f"{use.more(_params(use)['hits'])}.",
         "You get this on any result of this turn's roll, even a Failure.",
     ]
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
@@ -170,7 +169,7 @@ def _healing_berries(use: Use) -> Card:
             f"Eat one to heal {use.hp(params['heal'])} HP. {SURE}",
             "In a fight you can use one berry each turn, and you still make your move on that turn.",
             "In a fight you can give that berry to your [[companion|companion]] instead. They get back 1 "
-            "hit.",
+            "[[companion_hits|hit]].",
         ],
         None,
         [("Cost", "One berry"), ("When", "In a fight or outside one.")],

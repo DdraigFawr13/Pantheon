@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pantheon.engine.own.parts import LOCK
 from pantheon.ui.cli.adapted_cards_s6 import numbers
 from pantheon.ui.cli.cards import Card, count
-from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, hits_word, span
+from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, span
 
 ORDINAL = {2: "second", 3: "third"}
 
@@ -44,8 +44,8 @@ def _same_thought(use: Use) -> Card:
     return block_card(use, "Block, then have a companion do what you do.", [
         f"For the {p['turns']} turns after this one, your companion does what you do. If you have no "
         "companion in the fight, a wolf does it.",
-        f"If your attack on one of those turns makes a foe lose a hit, that foe loses "
-        f"{count(p['hits'], 'more hit')} at the end of the turn.",
+        f"If your attack on one of those turns makes a foe lose HP, that foe loses "
+        f"{use.more(p['hits'], later=True)} at the end of the turn.",
         "If you block on one of those turns, one foe's attack hits your companion and does nothing to you or "
         "to it.",
         f"On each of those turns in which you heal in any way, you heal {use.hp(p['heal'])} HP more.",
@@ -59,7 +59,7 @@ def _four_seasons(use: Use) -> Card:
         "with any move. You can have each season once. If you choose none on a later turn, you "
         "get the first season below that you haven't had.",
         f"Spring: you heal {use.hp(p['heal'])} HP at once.",
-        f"Summer: one foe loses {hits_word(p['hits'])} at the end of the turn.",
+        f"Summer: one foe loses {use.takes(p['hits'], later=True)} at the end of the turn.",
         "Autumn: no foe can block this turn.",
         "Winter: no foe's attack reaches you this turn.",
     ])  # fmt: skip
@@ -68,8 +68,8 @@ def _four_seasons(use: Use) -> Card:
 def _circling_crows(use: Use) -> Card:
     p = numbers(use)
     return attack_card(use, "Attack one foe, then hurt the weakest foe each turn.", [
-        f"Crows stay {span(p['turns'])}. At the end of each of those turns, the foe with the fewest hits "
-        f"left loses {hits_word(p['hits'])}.",
+        f"Crows stay {span(p['turns'])}. At the end of each of those turns, the foe with the least HP "
+        f"left loses {use.takes(p['hits'], later=True)}.",
         f"Each foe that falls while they are there makes them stay {count(p['longer'], 'turn')} longer. "
         "A foe that gives up doesn't.",
     ])  # fmt: skip
@@ -79,8 +79,7 @@ def _half_light(use: Use) -> Card:
     p = numbers(use)
     return block_card(use, "Block, then attack harder and be safe by turns.", [
         f"The {p['turns']} turns after this one are light, dark, light, dark.",
-        f"In a light turn, an attack of yours that makes a foe lose a hit does "
-        f"{count(p['hits'], 'more hit')}.",
+        f"In a light turn, an attack of yours that makes a foe lose HP takes {use.more(p['hits'])}.",
         "In a dark turn, no foe's attack reaches you, and you can't attack. You can make any other move.",
     ])  # fmt: skip
 

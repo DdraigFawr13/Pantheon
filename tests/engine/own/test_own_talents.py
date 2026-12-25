@@ -475,8 +475,8 @@ def test_the_nine_in_words() -> None:
         "repeat_combination": "Once a fight, use a joined skill again without waiting.",
         "shared_power": "Clean hits from your other affinities work your own thing too, "
         "so a Frost dart can feed your fire.",
-        "heal_instead": "When your own thing would add extra hits, "
-        "you may take 8 % healing for each instead.",
+        "heal_instead": "When your own thing would add damage to an attack, "
+        "you may heal instead: 8 % for each plain attack's worth.",
         "spend_early": "Outside a fight, use up the step you would start the next one with, "
         "for +10 on one roll.",
         "carry_over": "One step of what you still hold when a fight ends carries into the next.",
