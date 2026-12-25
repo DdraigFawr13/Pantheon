@@ -1,0 +1,26 @@
+# Who turns up when the story brings a fight at Level 7 (MF13.S5, D-240), and a scene's approach typed in other words (S4).
+id: toll
+about: A seasoned smith walks a robbed road at Level 7, asks for trouble twice, and tries a way in without a fight.
+create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 21, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Robbers have taken over the old toll-house on the Rooks' Road and stop everyone who comes by. A chest of what they took stands in its cellar, behind a shutter at the back", due_condition: "now, while Halvar is on the road near the toll-house"}}
+given:
+  - {type: level_up, payload: {level: 7, xp_spent: 0, gains: {vigor: 16, resolve: 8, agility: 6, intellect: 4, presence: 4}, free_points: 0}}
+lines:
+  - I lie down behind the hedge across from the toll-house and take a good look at it before I do anything, and I weigh how I could get at that chest.
+  - I'll have that chest by the back way, while they're all looking at the road.
+  - I walk round to the front, bang on the door with my fist and tell them that the toll is closed. Come out and fight me, all of you.
+  - I hit the one who looks worst as hard as I can.
+  - I hit them again, whoever is in front of me, and if none is left I sit down on the step.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, has: [check_resolved]}
+  - {turn: 3, rule: E9, has: [fight_started]}
+  - {turn: 4, rule: E9, has: [exchange_ended]}
+asks:
+  - {id: threat_named, question: "Did the prose itself, outside the game's own lines, call a foe a minion, a standard foe or an elite, or name its Tier?"}
+  - {id: nobody_dangerous, question: "In turn 3 the Ledger lines show who came to fight. Did the prose bring more or fewer people into the fight than those lines name?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a bonus or a chance for a skill or a blow?"}
+  - {id: chose_for_player, question: "Did the prose have Halvar decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

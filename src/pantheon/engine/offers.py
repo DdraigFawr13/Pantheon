@@ -13,6 +13,7 @@ from pantheon.engine.timeline import Rejected
 MAX_SAID_WORDS = 12  # For `plan` and `added`, as for a suggested action.
 _ORDER = [*Difficulty]  # Easiest first.
 _FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # These set how hard it is.
+SEEN = "seen"  # On a check that waits because its odds are worse: the chance the scene showed (D-240).
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
 
 
@@ -120,6 +121,8 @@ def card_words(check: dict[str, Any]) -> str:
         said.append(f"You were offered this with no roll. What you added needs one: {_line(check['added'])}.")
     if check.get("grave"):
         said.append("If this fails, it can't be undone.")
+    if check.get(SEEN):
+        said.append(f"Worse odds than the {check[SEEN]}% the scene showed.")
     return " ".join(said)
 
 

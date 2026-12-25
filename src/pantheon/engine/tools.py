@@ -1151,7 +1151,8 @@ class FightMove(_Args):
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
-        "added to this one use. One in `known_weaves` goes at once. Any other, without confirmed, does "
+        "added to this one use, and only when the player named the change, asked for just what it does or "
+        "picked a choice that has it. One in `known_weaves` goes at once. Any other, without confirmed, does "
         "nothing yet: the engine returns the price to show.",
     )
     confirmed: bool = Field(
@@ -1271,7 +1272,8 @@ class Cast(_Warned):
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
-        "added to this one use. One in `known_weaves` goes at once. Any other, without confirmed, does "
+        "added to this one use, and only when the player named the change, asked for just what it does or "
+        "picked a choice that has it. One in `known_weaves` goes at once. Any other, without confirmed, does "
         "nothing yet: the engine returns the price to show.",
     )
     confirmed: bool = Field(

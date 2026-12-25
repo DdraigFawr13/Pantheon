@@ -786,12 +786,34 @@ def violence_line(state: GameState, default: str) -> str:
 
 
 def offers_line(state: GameState, player_input: str) -> str:
-    """What the last scene offered with no roll, so that the word is kept (MF8.S4). Empty when nothing was."""
-    free = offers.free(state)
-    if not free or player_input.startswith("["):
+    """What the last scene offered with no roll, so that the word is kept (MF8.S4), and what it gave odds for,
+    so that a move in other words keeps its terms (D-240). Empty when there was neither."""
+    if player_input.startswith("["):
         return ""
     if offers.picked(state, player_input):
         return "[The last scene offered this move with no roll, so nothing rolls for it.]"
+    return "\n".join(filter(None, [_free_line(state), _weighed_line(state)]))
+
+
+def _weighed_line(state: GameState) -> str:
+    if state.fight is not None or state.in_trial:
+        return ""
+    listed = "; ".join(
+        f"{action.label} ({check['stat']}, {check['difficulty']}, Tier {check['challenge_tier']}, {seen}%)"
+        for n, seen in state.odds_seen.items()
+        if n <= len(state.suggested) and (check := (action := state.suggested[n - 1]).check) is not None
+    )
+    if not listed:
+        return ""
+    return (
+        f"[Offered last scene with these odds: {listed}. If the player's move is one of these in other "
+        "words, its check keeps that stat, difficulty and Tier, unless they changed how it is done.]"
+    )
+
+
+def _free_line(state: GameState) -> str:
+    if not (free := offers.free(state)):
+        return ""
     listed = "; ".join(label for _, label in free)
     return (
         f"[Offered last scene with no roll: {listed}. If the player's move is one of these in other words, "

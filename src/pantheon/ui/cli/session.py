@@ -107,17 +107,19 @@ from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_missed, path_name
 from pantheon.engine.preview import (
     ODDS_MARKER,
+    ask_first,
     chance,
     lock,
-    needs_preview,
     never_rolls,
     new_weave,
     preview_text,
     reason_lines,
     reasons,
     settle,
+    shown_event,
     stamp_odds,
     strip_markers,
+    worse_than,
 )
 from pantheon.engine.progression import (
     absorb_shard,
@@ -851,13 +853,13 @@ class Session:
         self.alive(state)
         data = self.world.data
         state = self.ready_state(tid, state)
+        assert data is not None
         chosen = None
         breaks = None
         preview_only = False
         price_first = False
-        tap = WEAVE_TAP.fullmatch(player_input.strip()) if option is None and data else None
+        tap = WEAVE_TAP.fullmatch(player_input.strip()) if option is None else None
         if tap is not None:  # A known weave's row: its price and odds were on it, so it rolls (MA.S4).
-            assert data is not None
             try:
                 chosen = weave_move(state, data, int(tap.group(1)))
             except Rejected as exc:
@@ -877,6 +879,7 @@ class Session:
                     option not in self._side(self.shown_path, tid, last).get("shown", [])
                     or offers.asks_first(chosen)
                     or jobs.last_chance(state, data, chosen)
+                    or worse_than(state, data, chosen, action.label) is not None
                 )
             ):
                 preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
@@ -906,9 +909,8 @@ class Session:
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
             locked = self._locked(pending, chosen)
-            if needs_preview(locked, state) or jobs.last_chance(state, data, locked):
-                pending.preview = locked
-            else:
+            pending.preview = ask_first(state, data, locked, player_input)
+            if pending.preview is None:
                 pending.chosen_check = locked  # A Routine check rolls at once (D-051).
         elif price_first and chosen is not None and self.still_works(chosen):
             pending.chosen_check, pending.preview = None, chosen
@@ -1132,10 +1134,8 @@ class Session:
                     f"[yellow]{escape(self.reject(pending, name, refusal_words(exc), args))}[/yellow]"
                 )
                 return
-            last = jobs.last_chance(run.sim.state, self.world.data, locked)  # It could lose the job (D-240).
-            if needs_preview(locked, run.sim.state) or last:
-                pending.preview = locked
-            else:
+            pending.preview = ask_first(run.sim.state, self.world.data, locked, pending.player_input)
+            if pending.preview is None:
                 self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
                 run = self.replay(pending)
             self.save_pending(pending)
@@ -1333,14 +1333,14 @@ class Session:
         else:
             narration, shown = self.stamp_odds(pending.narration, run.sim.state)
             if shown:  # So the page can say why, long after this step (D-188).
-                run.sim.emit("odds_shown", {"actions": shown})
+                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown))
         if pending.narration is None or not run.sim.suggested:
             wayback.ensure(run.sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
             trial_fight.ensure(run.sim)
             if trials.ensure(run.sim):  # And a Trial its approaches, with their odds (MF8.S10).
                 told = f"{narration}\n\n{trials.offer_lines(run.sim.state)}"
                 narration, shown = self.stamp_odds(told, run.sim.state)
-                run.sim.emit("odds_shown", {"actions": shown})
+                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown))
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
