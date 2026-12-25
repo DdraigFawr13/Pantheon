@@ -300,12 +300,21 @@ def test_d236_what_happens_needs_no_proof() -> None:
 IN_A_ROW = shape("row", {"a": "", "b": "beat.row_a", "c": "beat.row_b"}, ("one", "two"))
 TWO_THEN_ONE = shape("pair", {"a": "", "b": "", "c": "beat.pair_a and beat.pair_b"}, ("one",))
 SINGLE = shape("single", {"a": ""}, ("one", "two", "three"))
+KNOWING = shape("knowing", {"a": "", "b": "beat.knowing_a and truth.who"}, ("one", "two"))
+KNOWING = KNOWING.model_copy(
+    update={
+        "endings": (
+            KNOWING.endings[0].model_copy(update={"id": "knew", "when": "beat.knowing_b"}),
+            KNOWING.endings[0],
+        )
+    }
+)
 
 
 def walk(arc: Arc) -> set[str]:
     """Every order of outcomes, driven by `stories.settle` itself; the endings reached. Two states that no
     condition of the story tells apart are walked once. Each clock a condition reads is empty or
-    full, and each Standing low or high."""
+    full, each Standing low or high, and each truth not found or found."""
     data = DATA.model_copy(update={"arcs": (arc,)})
     rules = Rules(data, RULES.flag_setters)
     text = " ".join([b.when for b in arc.beats] + [e.when for e in arc.endings])
@@ -315,6 +324,8 @@ def walk(arc: Arc) -> set[str]:
         worlds = [{**w, "clocks": {**w.get("clocks", {}), clock: v}} for w in worlds for v in (0, full)]
     for who in sorted(set(re.findall(r"standing\.(\w+)", text))):
         worlds = [{**w, "standing": {**w.get("standing", {}), who: v}} for w in worlds for v in (-100, 100)]
+    for truth in sorted(set(re.findall(r"truth\.(\w+)", text))):
+        worlds = [{**w, "truths": w.get("truths", []) + v} for w in worlds for v in ([], [truth])]
     exact = {b.id for b in arc.beats if f"beat.{b.id} ==" in text}
     ways_read = set(re.findall(r"way\.(\w+)", text))
 
@@ -332,7 +343,10 @@ def walk(arc: Arc) -> set[str]:
     while todo:
         state = todo.pop()
         for world in worlds:
-            sim = Simulation(state.model_copy(update=world), base.rng, rules, 2)
+            fields = {k: v for k, v in world.items() if k != "truths"}
+            sim = Simulation(state.model_copy(update=fields, deep=True), base.rng, rules, 2)
+            assert sim.state.story is not None
+            sim.state.story.truths = world.get("truths", [])
             stories.settle(sim)
             if sim.state.story is None:
                 ended.add(sim.state.stories[arc.id].ending)
@@ -352,7 +366,9 @@ def walk(arc: Arc) -> set[str]:
     return ended
 
 
-@pytest.mark.parametrize("arc", [*WORLD.data.arcs, FERRY, IN_A_ROW, TWO_THEN_ONE, SINGLE], ids=lambda a: a.id)
+@pytest.mark.parametrize(
+    "arc", [*WORLD.data.arcs, FERRY, IN_A_ROW, TWO_THEN_ONE, SINGLE, KNOWING], ids=lambda a: a.id
+)
 def test_d236_every_path_ends(arc: Arc, uncounted: None) -> None:
     assert walk(arc) == {e.id for e in arc.endings}
 

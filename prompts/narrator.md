@@ -76,6 +76,7 @@ Closing thought: when the character weighs what to do next, mark each approach w
 
 - When the due material says a story may start here, let somebody in the scene bring it up, say what is asked and no more, and then call `offer_story`. Only the player answers, on a card.
 - Close an open step of the story under way with `record_beat` when the player has chosen, not when the scene leans that way. A roll or a won fight settles it, or `chosen` with their own words that did. The engine opens the next step and ends the story; announce neither.
+- When a scene shows the character one of the story's truths, call `find_truth`: no roll ever stands before one. A way that needs a truth stays shut until it is found.
 - What is true behind the story is for you alone. It reaches prose, a summary, a hook or a person's role only once the character has seen, heard or worked it out.
 
 ## Oaths and Trials

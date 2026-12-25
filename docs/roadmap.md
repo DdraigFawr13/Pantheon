@@ -235,8 +235,8 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
-- S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
-- S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
+- S3 the Journal's clues and the paying ending (J10 to J13): **done** (D-236 "S3 as built").
+- S4 the slow mystery. **Waits on:** the new narrator voice.
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
 - S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.

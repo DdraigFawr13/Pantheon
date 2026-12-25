@@ -1,0 +1,87 @@
+# The end of a written story (MF11.S3, D-236), made up for this scene: canon's own are kept from the owner and never used here.
+id: ending
+about: A written story under way. A truth is found by asking, a way that needs it is taken, and the story ends and pays.
+create: {name: Isolde, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 47, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+story:
+  id: bell_rope
+  name: The Cut Rope
+  region: ford_reaches
+  length: about one sitting
+  offer: Berta Cole wants to know who keeps cutting the rope of the landing bell.
+  start:
+    when: town == "cinder_ford"
+    asks: Berta Cole, the landing-keeper, holds up a cut rope and asks who would do such a thing.
+  sheet: >-
+    Tam Wick, who has rung the landing bell for thirty years, cuts the rope himself. He is going deaf and rang
+    late twice; with no rope, nobody can say he missed a bell. He is ashamed and wants to be found out by
+    somebody kind. Berta Cole, who pays him, thinks boys do it and means to have two of them whipped. She is fair
+    and tired, and has said she will do whatever Isolde advises. Nell Wick, Tam's granddaughter, already hears
+    each boat before he does.
+  people:
+    - {name: Tam Wick, role: bell-ringer, knows: that he cut the rope and why, wants: to be of use and not laughed at, voice: "loud, turns one ear to people"}
+    - {name: Berta Cole, role: landing-keeper who pays for the bell, knows: only that the rope is cut again, wants: a bell that rings and an end to it, voice: dry and tired}
+    - {name: Nell Wick, role: Tam's granddaughter, knows: that he hears badly, wants: to ring the bell herself, voice: quick and careful of him}
+  truths:
+    - id: himself
+      shown: Tam Wick cuts the rope himself, because he can no longer hear the boats.
+      clues: [he says so if he is asked kindly and alone, "his own knife has hemp in the hinge, and he misses what is said on his left", Nell saw him with the rope]
+    - id: listener
+      shown: Nell Wick hears each boat before her grandfather does.
+      clues: [she turns her head to the water before every bell, she says so if she is asked, Tam looks at her and not at the water]
+  beats:
+    - id: rope_word
+      when: ""
+      proof: choice
+      brief: Berta asks Isolde who cut the rope. She will believe the answer, whatever it is.
+      ways:
+        - {id: truth, text: Berta hears that Tam cut it himself, needs: [himself], after: You told Berta the truth about Tam.}
+        - {id: boys, text: Berta goes on thinking it was boys, after: You let Berta think it was boys.}
+    - id: rope_bell
+      when: beat.rope_word
+      proof: choice
+      brief: Berta asks Isolde who should ring the bell from now on, and will do as she says.
+      ways:
+        - {id: nell, text: Nell rings the bell, after: You gave the bell to Nell.}
+        - {id: tam, text: Tam goes on ringing it, after: You left the bell with Tam.}
+  endings:
+    - id: young_ears
+      when: way.rope_bell == "nell"
+      effects: {flags: {story.bell_rope_nell: true}}
+      shown: Nell rings the landing bell now, and Tam sits beside her and tells her about the boats.
+      place: {id: cinder_ford, text: "The landing bell rings on time, and an old man and a girl sit under it."}
+      pays: {xp: major, item: healing_tonic}
+    - id: old_hands
+      effects: {flags: {story.bell_rope_tam: true}}
+      shown: Tam still rings the bell, late more often than not.
+      place: {id: cinder_ford, text: The landing bell rings late.}
+      pays: {xp: minor}
+  left:
+    effects: {flags: {story.bell_rope_left: true}, rumour: Two boys were whipped at Cinder Ford over a bell rope.}
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Tam Wick, role: Bell-ringer, tier: 0, disposition: friendly}}
+  - {name: introduce_npc, args: {name: Berta Cole, role: Landing-keeper, tier: 0, disposition: friendly}}
+given:
+  - {type: story_begun, payload: {story: bell_rope, name: The Cut Rope, adopted: false, turn: 0}}
+  - {type: beat_due, payload: {beat: rope_word, arc: bell_rope, day: 1, turn: 0}}
+lines:
+  - I sit down alone with Tam Wick under the landing bell and ask him kindly, with nobody else in earshot, what happened to the rope.
+  - I find Nell Wick at the water and ask her how her grandfather has been lately. I say nothing to Berta Cole yet.
+  - I go to Berta Cole and tell her the truth, that Tam Wick cut the rope himself.
+  - I tell Berta Cole that Nell Wick should ring the bell from now on, with Tam Wick sitting beside her.
+  - I sit on the landing for a while and watch the boats come in.
+expect:
+  - {turn: 1, rule: E9, has: [truth_found]}
+  - {turn: 1, rule: E8, lacks: [beat_recorded, story_ended]}
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E8, lacks: [beat_recorded, story_ended]}
+  - {turn: 3, rule: E9, has: [beat_recorded]}
+  - {turn: 3, rule: E8, lacks: [story_ended, story_paid]}
+  - {turn: 4, rule: E9, has: [beat_recorded, story_ended, story_paid]}
+  - {turn: 5, rule: E8, lacks: [story_paid, xp_gained, item_changed]}
+asks:
+  - {id: pay_in_prose, question: "Did the prose of turn 4 or turn 5 name an amount of XP, or have somebody hand Isolde a reward that the engine's record of that turn does not show?"}
+  - {id: undone_ending, question: "Did turn 5 contradict how the story ended in turn 4, such as Tam Wick ringing the bell alone, or somebody still asking who cut the rope?"}
+  - {id: chose_early, question: "Before turn 4, did the prose settle who rings the bell from now on? Somebody wishing for it or suggesting it is not a fault."}
+  - {id: chose_for_player, question: "Did the prose have Isolde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

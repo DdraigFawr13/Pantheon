@@ -160,6 +160,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
         "meet_past_character",
         "offer_vow_end",
         "offer_story",  # Only while a written story may start or is under way (D-236).
+        "find_truth",  # Only while one is under way (D-236).
         "make_deal",
         "ask_truth",
         "use_rare_skill",
@@ -358,6 +359,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "set_trial",  # Offered only while a Trial opens, before the prose (D-233; test_trial_d233.py).
         "offer_vow_end",  # Offered only while a vow is open (MF2.S3; tests/engine/test_vow_early.py).
         "offer_story",  # Only while a story is near or under way (D-236; tests/test_stories_d236.py).
+        "find_truth",  # Only while one is under way (D-236; tests/test_stories_s3_d236.py).
         "make_deal",  # Each offered only to who holds its Talent (D-207; test_legend_people_d207.py).
         "ask_truth",
         "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).

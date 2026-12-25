@@ -2,7 +2,8 @@
 
 The page shows it after a break. It reads only the threads the Journal already lists, never a hook's
 `due_condition` or `due`, and leaves out threads an arc beat or a clock registered. Due threads come
-first, then the nearest deadline, then the newest, one a person. A thread that names no one shows only when
+first, then the nearest deadline, then the newest, one a person. A written story under way stands before them
+all (D-236). A thread that names no one shows only when
 it is due, has a deadline or is the newest: old saves hold many threads the story settled and nothing closed.
 """
 
@@ -92,5 +93,7 @@ def left_off(state: GameState, data: GameData) -> LeftOff:
         if who:
             named.add(who)
         shown.append(_waiting(hook, data))
-    waiting = tuple(shown[:SHOWN])
-    return LeftOff(waiting, len(open_hooks) - len(waiting))
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    story = (Waiting(arc.name, arc.offer, "", ""),) if arc is not None else ()
+    threads = tuple(shown[: SHOWN - len(story)])
+    return LeftOff((*story, *threads), len(open_hooks) - len(threads))

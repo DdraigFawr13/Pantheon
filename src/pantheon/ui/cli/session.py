@@ -201,6 +201,7 @@ from pantheon.ui.cli import (
     rolls,
     shard_cards,
     standing_text,
+    story_cards,
     tier_cards,
 )
 from pantheon.ui.cli.app import (
@@ -2367,6 +2368,7 @@ class Session:
             and not self.pending_path.exists()
         )
         ended = tier_cards.after_trial(state, data, events)
+        story_end = story_cards.end_card(state, data, events)
         clocks = []
         for clock in data.clocks:
             value = clock_value(state, data, clock.id)
@@ -2556,6 +2558,8 @@ class Session:
             ],
             "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
             "hooks": [dated(h) for h in state.hooks if h.shown and not h.resolved],
+            "story_now": story_cards.under_way(state, data),
+            "stories_done": story_cards.past(state, data),
             "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
@@ -2563,8 +2567,9 @@ class Session:
             "roll": phone.roll_moment(events, state.fight is not None),
             # A Trial's own card waits below its scene, so nothing opens before the scene is read (D-223).
             "trial_end": ended,
-            "moment": phone.big_moment(events, trial=ended is not None),
-            "moment_more": tier_cards.moment(state, data, events) if ended is None else {},
+            "story_end": story_end,  # And so does a story's (D-236).
+            "moment": phone.big_moment(events, card=bool(ended or story_end)),
+            "moment_more": {} if ended or story_end else tier_cards.moment(state, data, events),
             "options": options,
             "offers": offers,
             "oath_clash": (

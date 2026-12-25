@@ -100,3 +100,17 @@ def test_d166_jobs_and_small_rifts_keep_the_pace_and_a_modest_purse() -> None:
     assert abs(both - plain) <= plain * 0.1  # Tier 1 takes as long as it did (D-014).
     assert grind >= plain * 0.9  # Running nothing but small rifts is no shortcut.
     assert coin < 25 and grind_coin < 25  # Silver a session; the Stair's prize in each would give 44.
+
+
+def test_d236_written_stories_hardly_move_the_end_of_level_ten() -> None:
+    """J13: a long story every 100 turns moves it by less than 5 %, and one
+    closed on choices alone pays less a turn than fights do."""
+    sim, data = _sim(), load_data(ROOT / "world" / "data")
+    plain = sim.parse_args(["--no-tier-two"])
+    often = sim.parse_args(["--no-tier-two", "--story-every", "100", "--story-pay", "milestone"])
+    gates = []
+    for args in (plain, often):
+        rng = random.Random(args.seed)
+        gates.append(statistics.mean(sim.play(data, args, rng).turns_to_gate for _ in range(600)))
+    assert 0.95 < gates[1] / gates[0] < 1
+    assert data.rewards.xp["major"] / plain.story_turns < sim.fight_rate(data, plain, 500)
