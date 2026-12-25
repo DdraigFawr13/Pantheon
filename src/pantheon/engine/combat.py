@@ -1276,6 +1276,9 @@ def resolve_exchange(
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
     sim.by = None
+    if act != "open":  # A beaten foe does not strike (D-232). In Take the Hit its blow is the price (D-197).
+        acting = [f for f in acting if f.hits_left]
+        hitters = [f for f in hitters if f.hits_left]
     missed = ground.missed(sim, hitters) if ended is None else []  # MP2.S12.
     words += [ground.missed_words(sim.rules.data, state.fight, f) for f in missed]
     blown = rare_field.missed(sim, [f for f in hitters if f not in missed]) if ended is None else []  # D-208.

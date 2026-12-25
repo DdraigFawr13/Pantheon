@@ -218,7 +218,7 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 
 Approved 2026-12-25 (D-232; evidence for each note in `docs/playtests/2026-12-25-blind-fighter.md`). One PR a slice, each in a fresh thread.
 
-- S1 a beaten foe does not strike (`dead-foe`): `resolve_exchange` drops a foe with nothing left, as `foretell` does. **Waits on:** nothing. Goes before MF9.S3, which edits the same function and then keeps this slice's tests. Moves RULES_VERSION; run the fight benches before and after.
+- S1 a beaten foe does not strike (`dead-foe`): `resolve_exchange` drops a foe with nothing left, as `foretell` does. **Waits on:** nothing. Goes before MF9.S3, which edits the same function and then keeps this slice's tests. Moves RULES_VERSION; run the fight benches before and after. **Built** 2026-12-25 (D-232 "S1 as built").
 - S2 changed spells (`weave-once`, `weave-words`): a known weave goes at once from the choices and when typed again; each weave says what it gives, what must be true of the foe and which forms take it. **Waits on:** nothing. Before MF9.S3 if it can be, since both touch the fight's choices.
 - S3 the page (`sent-note`, `small-words`): a note changes the screen's version and shows where the player typed; the three lines of text. **Waits on:** S2 (same page file), and not beside MF9.S2b's or S3's page work.
 - S4 the narrator (`best-move`, `clever-pay`): a rule for a fight's choices, and `start_fight` told what a weakened foe was, so XP and loot follow that. One narrator check (`eval` skill) covers both. **Waits on:** MF9.S2b (it pays gear for elites from the same loot code).
