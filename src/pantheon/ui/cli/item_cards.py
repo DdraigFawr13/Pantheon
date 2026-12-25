@@ -9,7 +9,7 @@ from __future__ import annotations
 from pantheon.engine import oaths
 from pantheon.engine.state import GameState, Injury
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
-from pantheon.ui.cli.glossary import hp, share
+from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.ui.cli.sheet_cards import CHECK_WHEN
 from pantheon.world.schemas import Condition, GameData, Item, Title
 
@@ -79,7 +79,7 @@ def _weapon(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
 
 
 def _armour(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
-    less = hp(state, item.block_percent + oaths.boon_growth(state, data, item.id))
+    less = blow_hp(state, data, item.block_percent + oaths.boon_growth(state, data, item.id))
     return (
         f"Armour. Each attack on you does about {less} HP less damage.",
         ["This works for as long as you wear it. You don't need to [[block|block]]."],

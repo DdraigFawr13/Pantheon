@@ -355,7 +355,7 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
         if not ally.hits_left or sim.rng.roll("companion", 100) > chance:
             continue
         kin = ally.hits_left <= 1 and rare_story.takes_for_kin(
-            state, ally.npc, combat.blow_percent(state, sim.rules.data, foe)
+            state, sim.rules.data, ally.npc, combat.blow_percent(state, sim.rules.data, foe)
         )
         if held or guarded or ally.take_blows or kin:
             percent = 100 if held or guarded else ally.take_percent if ally.take_blows else 50

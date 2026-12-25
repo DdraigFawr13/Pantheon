@@ -1,0 +1,58 @@
+"""The growth script of MF9 (docs/specs/growth.md J6, D-222): it plays, and it names a row that is off."""
+
+import importlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
+SEEDS = 40  # The full report uses 400 (docs/playtests/growth-*.md).
+
+
+@pytest.fixture
+def growth(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    for name in (
+        "balance_sim",
+        "balance_kits",
+        "balance_growth",
+    ):  # Another test may have loaded one by its path.
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    found = importlib.import_module("balance_growth")
+    monkeypatch.setitem(sys.modules, "balance_growth", found)
+    return found
+
+
+def test_a_level_ten_character_is_felt_to_be_stronger(growth: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    group = "Standard and 2 minions"
+    monkeypatch.setattr(growth, "ROWS", {(group, 1, 1): None, (group, 1, 10): None})
+    low, high = growth.measure(growth.bench.load_rules(), SEEDS).values()
+    assert high["wins"] >= 90 and high["wins"] - low["wins"] >= 20  # 9.7 points apart before D-222.
+    assert high["left"] > low["left"]
+
+
+def test_a_row_off_the_spec_is_named(growth: Any) -> None:
+    rows = {
+        growth.key(row): {"wins": wanted or 50.0, "turns": 3.0, "left": 50.0}
+        for row, wanted in growth.ROWS.items()
+    }
+    assert growth.problems(rows, rows) == []
+    assert "All as asked" in growth.report(rows, rows, 1, "2026-12-25")
+    late, early = growth.key(("Elite", 1, 5)), growth.key(("Elite", 1, 1))
+    now = rows | {late: rows[late] | {"wins": 80.0}, early: rows[early] | {"wins": 70.0}}
+    first, second = growth.problems(now, rows)
+    assert first.startswith(early) and second.startswith(late)
+    assert f"- {second}" in growth.report(now, rows, 1, "2026-12-25")
+
+
+def test_it_writes_and_reads_its_rows(growth: Any, monkeypatch: Any, tmp_path: Path, capsys: Any) -> None:
+    monkeypatch.setattr(growth, "ROWS", {("One standard", 1, 1): None})
+    kept = tmp_path / "rows.json"
+    growth.main(["--runs", "2", "--date", "2026-12-25", "--save", str(kept)])
+    growth.main(["--runs", "2", "--date", "2026-12-25", "--before", str(kept)])
+    (row,) = json.loads(kept.read_text(encoding="utf-8")).values()
+    assert f"| {row['wins']:.1f} % | {row['wins']:.1f} % |" in capsys.readouterr().out

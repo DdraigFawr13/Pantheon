@@ -1,7 +1,7 @@
 """The affinity play types' own balance report (docs/specs/play-types.md, "What it means for balance"; D-180).
 
 The class grading never sees a skill that belongs to no class, so each play type is played here as a kit: a
-level-5 character on the affinity ruleset with the kit's skills at rank 1 and no armour, and a policy written
+level-2 character on the affinity ruleset with the kit's skills at rank 1 and no armour, and a policy written
 for it. The measures and fights are `balance_sim.py`'s own. A kit fails under `FLOOR` wins in any fight, or if
 it beats its affinity's "today" row in none of the seven columns; a score over twice a class bar is listed.
 Run: `uv run python scripts/balance_sim.py --kits --runs 200 --date 2026-12-22 --jobs 4`.
@@ -34,6 +34,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.timeline import Rules, Simulation
 
+LEVEL = 2  # From Level 5 a Tier 1 fight is nearly always won (D-222), which tells no two kits apart.
 FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)
@@ -1064,8 +1065,8 @@ def _plain_luck(rules: Rules) -> Rules:
     )
 
 
-def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
-    """A fresh level-5 character on the affinity ruleset who holds only the kit, at rank 1."""
+def build(rules: Rules, kit: Kit, seed: int, level: int = LEVEL) -> Simulation:
+    """A fresh character on the affinity ruleset who holds only the kit, at rank 1."""
     data = rules.data
     order = [
         kit.stat,
@@ -1083,7 +1084,7 @@ def build(rules: Rules, kit: Kit, seed: int) -> Simulation:
     )  # fmt: skip
     sim.rules = rules
     choose_profession(sim, "merchant")
-    while sim.state.level < bench.LEVEL:
+    while sim.state.level < level:
         level_up(sim)
     sim.state.skill_offers.clear()
     for skill_id in kit.skills:
@@ -1227,7 +1228,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         f"# Affinity play types, {date}",
         "",
         f"Written by `scripts/balance_sim.py --kits` (MP, D-180), rules {bench._version()}: {runs} seeds "
-        f"a row, a level-{bench.LEVEL} character on the affinity ruleset, no armour, rank 1 skills.",
+        f"a row, a level-{LEVEL} character on the affinity ruleset, no armour, rank 1 skills.",
         *(["", note] if note else []),
         "",
         "| Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |",

@@ -117,7 +117,7 @@ def _night_hunter(use: Use) -> Card:
     return attack_card(use, "Attack one foe, and hide if it falls.", [
         "If the foe you choose falls to this attack, you are hidden until an attack of yours next makes a "
         "foe lose a hit.",
-        f"While you are hidden, each attack does about {use.hp(p['defence'])} HP less damage to you.",
+        f"While you are hidden, each attack does about {use.blow_hp(p['defence'])} HP less damage to you.",
         f"The attack that ends your hiding does {count(p['hits'], 'more hit')}.",
     ])  # fmt: skip
 

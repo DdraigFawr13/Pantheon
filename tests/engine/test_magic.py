@@ -4,7 +4,6 @@ Fixture skills stand in for canon (the spec's "Journeys and checks"), so these t
 starter batch's numbers. Each check's outcome is forced, so the rule is tested, not the dice.
 """
 
-import math
 from dataclasses import replace
 from typing import Any
 
@@ -198,7 +197,7 @@ def test_d056_ward_wall_mend_sense_bind_ward_blocks_on_a_failed_roll(force: Any)
 
 
 def _blow(sim: Simulation, percent: int) -> int:
-    return math.ceil(sim.state.max_hp * percent / 100)
+    return DATA.combat.blow_cost(sim.state.tier, percent)
 
 
 def test_d056_ward_wall_mend_sense_bind_wall_holds_and_stands_one_more_exchange(force: Any) -> None:

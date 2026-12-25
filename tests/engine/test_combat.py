@@ -61,7 +61,8 @@ def set_intents(sim: Simulation, intent: str) -> None:
 
 
 def percent_of_hp(sim: Simulation, percent: int) -> int:
-    return math.ceil(sim.state.max_hp * percent / 100)
+    """What a blow of so many points costs (D-222)."""
+    return COMBAT.blow_cost(sim.state.tier, percent)
 
 
 def intent_damage(intent_id: str) -> int:
@@ -195,13 +196,11 @@ def test_eng12_fleeing_by_outcome(outcome: Outcome, escaped: bool, hurt: bool) -
 
 
 def test_eng12_stronger_foes_hit_harder_and_weaker_ones_softer() -> None:
-    gap = COMBAT.tier_gap_damage_percent
-    strike = intent_damage("strike")
-    for tier, percent in ((2, strike + gap), (0, strike - gap)):
+    for tier, hp in ((2, 24), (1, 9), (0, 8)):  # 15 points of the 160, 60 and 50 HP of its tier, rounded up.
         sim = fighting({**HOUND, "tier": tier})
         set_intents(sim, "strike")
         resolve_exchange(sim, "attack", "f1", Outcome.FAILURE)
-        assert sim.state.wounds == percent_of_hp(sim, percent)
+        assert sim.state.wounds == hp
 
 
 def test_eng12_new_intents_are_drawn_each_exchange_from_the_combat_stream_only() -> None:

@@ -836,6 +836,17 @@ def hook_lines(state: GameState) -> list[str]:
     ]
 
 
+def _tougher(p: dict[str, Any]) -> list[str]:
+    """What a level, a Renown step or a new tier does to the character's HP and to what a foe's strike takes
+    (D-222). None for an event from before the game kept it."""
+    if "strike" not in p:
+        return []
+    strike, grown = p["strike"], p.get("max_hp")
+    more = f"Max HP {grown[0]} to {grown[1]}. " if grown else ""
+    worn = " through your armour" if strike.get("armour") else ""
+    return [f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."]
+
+
 def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
     name gods, Oaths and gifts as the player sees them; without it they show ids."""
@@ -872,13 +883,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"+{p['amount']} XP ({p['reason']})")
             case "renown_gained":
                 lines.append(f"[bold]Renown {p['renown']}![/bold] +{p['free_points']} free point")
+                lines += _tougher(p)
             case "crossed":
                 lines.append(f"[bold]Crossed into Tier {p['tier']}[/bold]")
+                lines += _tougher(p)
             case "awakened" if "from_renown" in p:
                 lines.append(f"[bold]The Ledger opens: Level {p['level']}[/bold]")
             case "level_up":
                 gains = ", ".join(f"{s} +{g}" for s, g in p["gains"].items())
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
+                lines += _tougher(p)
             case "effect_applied":
                 sign = "-" if p["kind"] == "damage" else "+"
                 for_skill = p.get("source") in ("blood_price", "surge", "overdrive")  # The reason is its id.

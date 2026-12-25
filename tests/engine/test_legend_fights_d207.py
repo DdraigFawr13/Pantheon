@@ -52,11 +52,11 @@ def test_d207_late_wounds_hurts_one_turn_late(force: Any) -> None:
     assert took > 0 and first["result"]["damage"] == 0 and late.state.hp == late.state.max_hp
     assert "hurts next turn" in first["result"]["summary"]
     assert "No blow lands" not in first["result"]["summary"]
-    due = legend_fights.owed_now(late.state)
+    due = legend_fights.owed_now(late.state, DATA)
     assert abs(due - took) <= 1 and f"Due next: {due} HP" in rule(late)
     struck(late, "guard", "guard")
     assert move(late, move="guard")["result"]["damage"] == due
-    assert legend_fights.owed_now(late.state) == 0
+    assert legend_fights.owed_now(late.state, DATA) == 0
     assert replay(late.events) == late.state
 
 
@@ -65,7 +65,7 @@ def test_d207_late_wounds_from_a_fallen_foe_never_hurt(force: Any) -> None:
     force(FAILURE)
     move(sim, move="guard")
     assert sim.state.fight is not None
-    whole, sim.state.fight.foes[0].hits_left = legend_fights.owed_now(sim.state), 1
+    whole, sim.state.fight.foes[0].hits_left = legend_fights.owed_now(sim.state, DATA), 1
     struck(sim, "strike", "guard")  # A guard would take the hit off.
     force(SUCCESS)
     done = move(sim, move="attack", target="f1")
@@ -78,7 +78,7 @@ def test_d207_late_wounds_are_not_paid_when_the_fight_ends(force: Any, ending: s
     sim = fight(held("late_wounds"), "strike", foes=(HOUND,))
     force(FAILURE)
     move(sim, move="guard")
-    assert sim.state.fight is not None and legend_fights.owed_now(sim.state) > 0
+    assert sim.state.fight is not None and legend_fights.owed_now(sim.state, DATA) > 0
     sim.state.fight.foes[0].hits_left = 1
     force(SUCCESS)
     done = move(sim, move="attack", target="f1") if ending == "won" else move(sim, move="flee")
@@ -95,7 +95,7 @@ def test_d207_late_wounds_from_before_a_turn_spent_downed_are_past(force: Any) -
     assert sim.state.fight is not None
     sim.emit("talent_marked", {"set": {"owed_at": sim.state.fight.exchange - 2}})
     struck(sim, "guard", "guard")
-    assert legend_fights.owed_now(sim.state) == 0
+    assert legend_fights.owed_now(sim.state, DATA) == 0
     assert move(sim, move="guard")["result"]["damage"] == 0
 
 

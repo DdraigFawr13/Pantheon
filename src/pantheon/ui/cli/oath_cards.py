@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from pantheon.engine import oaths
 from pantheon.engine.state import GameState
 from pantheon.ui.cli.cards import Card, card, chances, count
-from pantheon.ui.cli.glossary import hp, share
+from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.world.schemas import GameData, Gift, Oath
 
 _RULE = {  # Each Oath's Burden: what the character must or must not do. Assumed wording (D-211).
@@ -97,7 +97,7 @@ def _boon(state: GameState, data: GameData, gift: Gift) -> str:
     as_blade = (
         f"{blade.name}, a weapon: your [[attack|attacks]] get {chances(blade.attack_bonus + now[blade.id])}"
     )
-    less = hp(state, shield.block_percent + now[shield.id])
+    less = blow_hp(state, data, shield.block_percent + now[shield.id])
     as_shield = f"{shield.name}: each attack on you does about {less} HP less damage"
     if state.boon_choice in oaths.BOON_CHOICES and "held_line" in state.oaths:
         return (

@@ -276,7 +276,7 @@
   "effect_applied",
   {
    "kind": "damage",
-   "amount": 21,
+   "amount": 18,
    "source": "exchange",
    "reason": "blows in the exchange"
   }
@@ -376,7 +376,7 @@
   "effect_applied",
   {
    "kind": "damage",
-   "amount": 16,
+   "amount": 14,
    "source": "exchange",
    "reason": "blows in the exchange"
   }
@@ -466,7 +466,7 @@
   "effect_applied",
   {
    "kind": "damage",
-   "amount": 32,
+   "amount": 27,
    "source": "exchange",
    "reason": "blows in the exchange"
   }
@@ -514,7 +514,7 @@
   "effect_applied",
   {
    "kind": "damage",
-   "amount": 1,
+   "amount": 11,
    "source": "exchange",
    "reason": "blows in the exchange"
   }

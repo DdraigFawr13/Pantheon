@@ -188,8 +188,8 @@ def worsened(state: GameState, data: GameData, act: str | None, outcome: Outcome
 def delay(sim: Simulation, percent: int, blows: dict[str, int], over: bool) -> tuple[int, list[str]]:
     """Late Wounds: what gets through now is owed to the next turn, by each foe's share of it, and what was
     owed lands, but for the foes out of the fight by now. `blows` is what each foe's blow would cost, and
-    `over` that the character has got away, so nothing owed is ever paid. Returns (the percent of max HP that
-    lands now, the words). Marks are in hundredths of a percent."""
+    `over` that the character has got away, so nothing owed is ever paid. Returns (the points that
+    land now, the words). Marks are in hundredths of a point."""
     state = sim.state
     if _held(state, sim.rules.data, "late_wounds") is None:
         return percent, []
@@ -219,14 +219,14 @@ def owes(state: GameState, foe: Foe) -> bool:
     return state.fight is not None and _OWED + foe.id in state.fight.talent_marks
 
 
-def owed_now(state: GameState) -> int:
+def owed_now(state: GameState, data: GameData) -> int:
     """HP that Late Wounds holds back for the next turn, if every foe that struck is still there."""
     fight = state.fight
     if fight is None or fight.talent_marks.get(_OWED_AT) != fight.exchange - 1:
         return 0
     up = {_OWED + f.id for f in fight.standing}
     due = math.ceil(sum(n for k, n in fight.talent_marks.items() if k in up) / 100)
-    return math.ceil(state.max_hp * due / 100)
+    return data.combat.blow_cost(state.tier, due)
 
 
 # A Skill for a Life -----------------------------------------------------------------------------------------
@@ -348,7 +348,7 @@ def now(state: GameState, data: GameData) -> str:
         return f" Nothing is given up yet; you could give up: {', '.join(can_swear_off(state, data))}."
     if fight is None:
         return ""
-    if kind == "late_wounds" and (owed := owed_now(state)):
+    if kind == "late_wounds" and (owed := owed_now(state, data)):
         return f" Due next: {owed} HP, less for each foe out of the fight by then."
     if kind == "no_wasted_blow" and (stored := kept(state, data)):
         return f" Kept now: {_hits(stored)}."

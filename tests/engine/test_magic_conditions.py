@@ -5,7 +5,6 @@ tests pin the rules, not the dice.
 """
 
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -71,8 +70,8 @@ def test_d056_conditions_change_intents_blinded_halves_the_blow(force: Any) -> N
     _put(blind, "f1", "blinded", 1)
     force(Outcome.FAILURE)
     seen, halved = damage(move(plain, move="guard")["events"]), damage(move(blind, move="guard")["events"])
-    assert seen == math.ceil(blind.state.max_hp * 30 / 100)
-    assert halved == math.ceil(blind.state.max_hp * (30 // 2) / 100)
+    assert seen == DATA.combat.blow_cost(1, 30)
+    assert halved == DATA.combat.blow_cost(1, 30 // 2)
 
 
 def test_d056_conditions_change_intents_shaken_foe_does_not_guard(force: Any) -> None:

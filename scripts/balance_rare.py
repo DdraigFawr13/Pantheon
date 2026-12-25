@@ -103,7 +103,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int) -> str:
         f"# All 30 rarer abilities, {date}",
         "",
         f"Written by `scripts/balance_rare.py` (MF4.S5, D-208), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills, two kits each played "
+        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills, two kits each played "
         "its own way and never guarding. A win that leaves the character Downed is not counted. The limit "
         f"is the Talents': {LINE:+.1%} wins over the four fights.",
         "",

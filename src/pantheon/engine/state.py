@@ -19,6 +19,7 @@ STANDING_MIN, STANDING_MAX = -100, 100
 START_SHRINE = "cinder_ford"  # Cinder Ford's shrine counts from the start (world/power_tiers.md, G-45).
 START_REGION = "ford_reaches"  # Every character starts in the Ford Reaches (world/protagonist_seed.md, G-40).
 HP_PER_VIGOR = 2
+HP_PER_STEP = 10  # Max HP for a level, or an Unwritten's Renown step (D-119).
 CP_PER_SP = 100  # The x10 coin ladder: copper, large copper, silver, large silver, gold, large gold (D-150).
 
 type EventRecord = tuple[str, dict[str, Any]]
@@ -37,6 +38,10 @@ def own_copy[M: BaseModel](model: M) -> M:
 
 
 WON = ("victory", "settled")  # Fight results that count as won: a settled one had foes give in (D-189).
+
+
+def tier_at(level: int) -> int:
+    return math.ceil(level / 10)
 
 
 def xp_to_next(level: int) -> int:
@@ -1122,11 +1127,11 @@ class GameState(BaseModel):
 
     @property
     def tier(self) -> int:
-        return math.ceil(self.level / 10) if self.level else self.renown_tier
+        return tier_at(self.level) if self.level else self.renown_tier
 
     @property
     def max_hp(self) -> int:
-        return HP_PER_VIGOR * self.stats.get("vigor", 0) + 10 * self.steps
+        return HP_PER_VIGOR * self.stats.get("vigor", 0) + HP_PER_STEP * self.steps
 
     @property
     def max_mana(self) -> int:
