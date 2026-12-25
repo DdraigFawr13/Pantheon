@@ -22,6 +22,7 @@ from pantheon.engine import (
     home,
     legend_back,
     legend_people,
+    offers,
     past,
     rare_finds,
     rare_story,
@@ -40,7 +41,14 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.talent_days import toll, toll_price, tollable
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import ToolResult, apply_tool, check_preview, check_tool, tool_definitions
+from pantheon.engine.tools import (
+    ToolResult,
+    apply_tool,
+    check_preview,
+    check_said,
+    check_tool,
+    tool_definitions,
+)
 from pantheon.engine.traits import skill_data
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
 from pantheon.memory import budget
@@ -64,7 +72,10 @@ REFEREE_PROMPT = (
     "check it needs), call request_check with job set to its id. If "
     "the player asks a known person for something they could refuse (a favour, a secret, a better deal) and "
     "it matters, call request_check with asks naming them. If the action names a stat in brackets, use that "
-    "stat. Asking a question, talking, looking around and walking somewhere safe are never checks: "
+    "stat. Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
+    "plan makes it easier, say so in plan and without_plan, and the player reads the credit. Set grave only "
+    "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
+    "Asking a question, talking, looking around and walking somewhere safe are never checks: "
     "for those, reply with the single word NONE.]"
 )
 FIGHT_REFEREE_PROMPT = (
@@ -74,6 +85,11 @@ FIGHT_REFEREE_PROMPT = (
     "with no skill); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
+)
+FREE_REFEREE_PROMPT = (
+    "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
+    "happens as offered, and people still answer as they would. Only if the move uses a skill whose own text "
+    "works with no roll, call that skill now; otherwise reply with the single word NONE.]"
 )
 DOWNED_NOTE = (
     "[The character is Downed and cannot act; what the player typed is only what they try. The engine has "
@@ -428,7 +444,7 @@ class _Turn:
     def referee(self, messages: list[dict[str, Any]]) -> None:
         """Roll before any prose exists, so the story has to follow the dice (ENG-02, ENG-04)."""
         in_fight = self.sim.state.fight is not None
-        prompt = FIGHT_REFEREE_PROMPT if in_fight else REFEREE_PROMPT
+        prompt = referee_prompt(self.sim.state, self.sim.said)
         trial = [
             *messages[:-1],
             {"role": "user", "content": f"{messages[-1]['content']}\n\n{prompt}"},
@@ -442,7 +458,7 @@ class _Turn:
                 if gated is None:
                     return  # A Hard check waits for the player before anything rolls (NAR-08).
                 reply = gated
-            offered = set(turn_tools(self.sim.state, ""))
+            offered = set(turn_tools(self.sim.state, self.sim.said))
             results = self.run_tools(reply, offered)
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
@@ -470,6 +486,7 @@ class _Turn:
             if call.name in ("request_check", "cast"):
                 try:  # A refused check fixes nothing; `run_tools` rejects and counts it.
                     check_preview(self.sim.state, self.sim.rules.data, call.args)
+                    check_said(self.sim.state, self.sim.rules.data, self.sim.said, call.args)
                 except (Rejected, ValueError, KeyError, TypeError):
                     calls.append(call)
                     continue
@@ -542,6 +559,13 @@ class _Turn:
             self.run_tools(reply, {"suggest_actions"})
 
 
+def referee_prompt(state: GameState, player_input: str) -> str:
+    """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other."""
+    if state.fight is not None:
+        return FIGHT_REFEREE_PROMPT
+    return FREE_REFEREE_PROMPT if offers.picked(state, player_input) else REFEREE_PROMPT
+
+
 def turn_tools(
     state: GameState,
     player_input: str,
@@ -566,7 +590,10 @@ def turn_tools(
             return ()
         if state.fight is not None:
             return ("fight_move",)
-        return tuple(n for n in REFEREE_TOOLS if n != "use_rare_skill" or state.rare_known)
+        tools: tuple[str, ...] = REFEREE_TOOLS
+        if offers.picked(state, player_input):  # Offered with no roll, so only what never rolls (MF8.S4).
+            tools = ("cast", "use_rare_skill")
+        return tuple(n for n in tools if n != "use_rare_skill" or state.rare_known)
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
         names = tuple(n for n in names if n != "use_rare_skill")

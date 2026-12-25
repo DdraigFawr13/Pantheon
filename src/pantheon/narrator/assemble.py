@@ -30,6 +30,7 @@ from pantheon.engine import (
     lessons,
     limits,
     mixes,
+    offers,
     own,
     own_paths,
     own_talents,
@@ -596,6 +597,21 @@ def violence_line(state: GameState, default: str) -> str:
     return f"[Violence: {level}. {VIOLENCE[level]}]"
 
 
+def offers_line(state: GameState, player_input: str) -> str:
+    """What the last scene offered with no roll, so that the word is kept (MF8.S4). Empty when nothing was."""
+    free = offers.free(state)
+    if not free or player_input.startswith("["):
+        return ""
+    if offers.picked(state, player_input):
+        return "[The last scene offered this move with no roll, so nothing rolls for it.]"
+    listed = "; ".join(label for _, label in free)
+    return (
+        f"[Offered last scene with no roll: {listed}. If the player's move is one of these in other words, "
+        "roll nothing. If they add something to it that needs a roll, name what they added in the check's "
+        "added: the game asks them before it rolls.]"
+    )
+
+
 def latest_rest(
     state: GameState,
     world: World,
@@ -612,5 +628,7 @@ def latest_rest(
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world, turn)
     told = violence_line(state, violence)
+    if offered := offers_line(state, player_input):
+        told = f"{told}\n{offered}"
     asked = f"The player: {player_input}\n\n{reminder(recent)}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"
