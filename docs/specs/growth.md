@@ -203,6 +203,7 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 
 ### MF9.S3a The fight page with HP (a mock-up, no code)
 - A foe's HP bar and number, damage in the odds and after a blow, on a phone. **Waits on:** nothing; can run beside S1 and S2a. The owner approves it.
+- **Mock-up approved** (owner, 2026-12-25): `mockups/fight-hp.html`, https://claude.ai/artifact/GaxtdbJox1aUTMPHx1P3gf, round `mockup-approval-fight-hp-1`. S3 builds it as drawn, on the page and card words of its day. It adds two things to this note, both approved: a beaten foe stays one turn with an empty bar, and each foe's intent says how much HP the character would lose.
 
 ### MF9.S3 Monster HP
 - **Tries:** a fight on the page: bars go down by your damage.
