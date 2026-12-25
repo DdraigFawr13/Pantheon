@@ -83,7 +83,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
+from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -168,7 +168,7 @@ from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls
+from pantheon.ui.cli import glossary, past_games, path_cards, phone, rolls, tier_cards
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
@@ -2134,7 +2134,7 @@ class Session:
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
-                    "insight": state.insight.get(k, 0),
+                    "insight": shown_insight(state, data, k),
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
                 }
@@ -2223,6 +2223,8 @@ class Session:
             if state.profession
             else None,
             "tier": state.tier,
+            "tier_row": tier_cards.row(state),
+            "skills_help": tier_cards.skills_help(state, data),
             "level": state.level,
             "unwritten": state.unwritten,
             "renown": state.renown,
@@ -2296,6 +2298,7 @@ class Session:
             "earlier": phone.earlier_turns(rows),
             "roll": phone.roll_moment(events),
             "moment": phone.big_moment(events),
+            "moment_more": tier_cards.moment(state, data, events),
             "options": options,
             "offers": offers,
             "oath_clash": (
@@ -2320,6 +2323,11 @@ class Session:
         # What each marked word on those cards means, once for all of them (D-211).
         foes = fight["foes"] if fight is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
+        lines += [
+            shown["tier_row"],
+            shown["skills_help"],
+            "[[insight|Insight]]",
+        ]  # Words outside a card (D-223).
         return {**shown, "words": glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])}
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
