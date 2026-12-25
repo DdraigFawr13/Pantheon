@@ -59,7 +59,8 @@ def struck_down_to(sim: Simulation, percent: int, done: dict[str, Any]) -> bool:
     plain = facing(foes=tuple(BRUTE for _ in the(sim).foes))
     whole = sum(blows(plain))
     share = -(-whole * percent // 100) if percent > 100 else whole * percent // 100
-    return hurt(done) in range(sim.state.max_hp * share // 100 - 1, sim.state.max_hp * share // 100 + 2)
+    cost = DATA.combat.blow_cost(1, share)
+    return hurt(done) in range(cost - 1, cost + 2)
 
 
 # All fifteen ------------------------------------------------------------------------------------------------
@@ -381,7 +382,7 @@ def test_give_ground_halves_attacks_and_opens_whoever_makes_one(force: Any) -> N
     the(sim).foes[1].hits_left = 9
     done = move(sim, move="flee", skill="give_ground")
     whole = blow_percent(facing().state, DATA, armed(facing()).state.fight.foes[0])
-    assert hurt(done) == -(-sim.state.max_hp * (whole // 2) // 100)
+    assert hurt(done) == DATA.combat.blow_cost(1, whole // 2)
     first, second = the(sim).foes
     assert first.conditions == {"sundered": 1} and not second.conditions
     assert own.foe_marks(sim.state, DATA, first) and not own.foe_marks(sim.state, DATA, second)
@@ -427,7 +428,7 @@ def test_rolling_fall_takes_most_of_every_attack(force: Any) -> None:
     sim, plain = facing("rolling_fall", foes=TWO), facing(foes=TWO)
     quarter = sum(n * 25 // 100 for n in blows(plain))
     done = step(sim, "rolling_fall")
-    assert hurt(done) == -(-sim.state.max_hp * quarter // 100) > 0
+    assert hurt(done) == DATA.combat.blow_cost(1, quarter) > 0
     assert blows(sim) == blows(plain)
 
 

@@ -114,7 +114,7 @@ def test_d119_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> No
         if result["result"] == "ascend":
             assert trial.state.tier == 1 and trial.state.renown_tier == 1 and trial.state.renown == 1
             assert not trial.state.trial_ready and trial.state.level == 0
-            assert ("crossed", {"tier": 1}) in trial.events
+            assert ("crossed", {"tier": 1, "strike": {"tier": 1, "hp": 9}}) in trial.events
             return
     pytest.fail("no seed in 1 to 59 ascended")
 

@@ -256,7 +256,7 @@ class Numbers(Path):
 @pytest.mark.parametrize(
     ("gives", "percent"),
     [
-        ({}, 60),  # Two heavy blows of 30 %.
+        ({}, 60),  # Two heavy blows of 30 points.
         ({"defence": 10}, 40),
         ({"cut": 10}, 50),  # Off one foe's blow only.
         ({"block": 40}, 36),
@@ -272,8 +272,7 @@ def test_what_a_path_takes_off_the_blows(
     force(MISS)
     sim = one(monkeypatch, Numbers(**gives), foes=(HOUND, WOLF))
     done = move(armed(sim, "heavy"), move="attack", target="f1")
-    whole = sim.state.max_hp
-    want = 1 if percent is None else -(-whole * percent // 100)
+    want = 1 if percent is None else DATA.combat.blow_cost(sim.state.tier, percent)
     assert abs(damage(done["events"]) - want) <= 1
     if "takes" in gives:
         assert "hits nothing." in done["result"]["summary"]

@@ -222,8 +222,7 @@ def _hits_hard(state: GameState, data: GameData, foe: Foe) -> int:
     """How much damage the foe's shown move does, before anything of the character's."""
     if has_effect(data, foe, "no_blow"):
         return 0
-    shown = next(i.damage_percent for i in data.combat.intents if i.id == foe.intent)
-    return shown * data.combat.threats[foe.threat].damage_percent
+    return data.combat.shown_blow(foe.intent, foe.threat, foe.tier)
 
 
 class RideTheLightning(Joined):

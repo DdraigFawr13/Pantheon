@@ -440,14 +440,14 @@ def share_harm(sim: Simulation, amount: int) -> int:
     return left
 
 
-def takes_for_kin(state: GameState, npc: str | None, percent: int) -> bool:
+def takes_for_kin(state: GameState, data: GameData, npc: str | None, percent: int) -> bool:
     """Whether the character takes half of a blow that would bring their kin down beside them. `percent` is
-    the blow's; never one whose half would bring the character down."""
+    the blow's points; never one whose half would bring the character down."""
     return (
         npc is not None
         and state.wonders.kin == npc
         and not state.downed
-        and state.max_hp * percent / 200 < state.hp
+        and data.combat.hp_at(state.tier) * percent / 200 < state.hp
     )
 
 

@@ -156,7 +156,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1) -> str:
         f"# Rarer abilities, time and ground, {date}",
         "",
         f"Written by `scripts/balance_rare_field.py` (MF4.S3, D-208), rules {bench._version()}: {runs} seeds "
-        "a fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The limit is the "
+        "a fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. The limit is the "
         f"Talents': {line:+.1%} wins, {talents.MARGIN:.0%} past the best older Talent. A win that leaves the "
         "character Downed is not counted. At its limit shares what one adds over the fights from one use to "
         "the next, at one fight a day: nobody has measured the real count, and more fights only lower it.",

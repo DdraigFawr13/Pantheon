@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pantheon.engine.state import GameState
+from pantheon.world.schemas import GameData
 
 type Card = dict[str, Any]
 
@@ -38,8 +39,14 @@ def chances(n: int) -> str:
 
 
 def hp(state: GameState, percent: int) -> int:
-    """HP for a percent of the character's full HP, rounded up as the engine rounds it."""
+    """HP for a percent of the character's full HP, rounded up as the engine rounds it: what they heal, pay or
+    are shielded by. For a foe's blow, or what cuts one, it is `blow_hp`."""
     return math.ceil(state.max_hp * percent / 100)
+
+
+def blow_hp(state: GameState, data: GameData, points: int) -> int:
+    """HP for the points of a foe's blow, or of what cuts one (D-222): the same at every level of a tier."""
+    return data.combat.blow_cost(state.tier, points)
 
 
 def count(n: int, one: str, many: str | None = None) -> str:

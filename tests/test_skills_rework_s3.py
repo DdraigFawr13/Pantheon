@@ -158,7 +158,7 @@ def test_s3_slowed_and_weakened_cut_blows_and_help_checks(force: Any) -> None:
         assert named in labels  # Its own line, and it ends with the condition.
         percent = 15 * 150 // 100 - cut  # A strike, elite: 15 % x 150 %, less the cut.
         force(Outcome.FAILURE)
-        assert damage(move(sim, move="guard")["events"]) == -(-sim.state.max_hp * percent // 100)
+        assert damage(move(sim, move="guard")["events"]) == DATA.combat.blow_cost(1, percent)
         sim.emit("condition_ended", {"foe": "f1", "name": "Brute", "condition": condition})
         assert named not in magic.bonuses(sim.state, DATA, None, "attack", "f1")
 

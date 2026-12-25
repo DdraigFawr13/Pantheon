@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from pantheon.engine import own_paths, talent_limits
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
-from pantheon.ui.cli.glossary import hp
+from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.ui.cli.talent_cards import GOOD, GROWS, LIMIT, Held
 
 # Paths ------------------------------------------------------------------------------------------------------
@@ -74,13 +74,14 @@ def _own_from_any(t: Held) -> Card:
 def _own_empty(t: Held) -> Card:
     more = t.extra("While your path is at 0, your attacks", "attack")
     now = more[0][1].split(" At a higher Tier: ")
+    less = blow_hp(t.state, t.data, int(t.p["defence"]))
     return card(
         "While your path has nothing built up, you attack better and take less damage.",
         [
             f"{_PATH} Some paths count something, such as momentum or charge. This Talent works while "
             "you have 0 of it in a fight.",
             f"Your [[attack|attacks]] then get {chances(int(t.p['attack']))}.",
-            f"Each attack on you then does about {hp(t.state, int(t.p['defence']))} HP less damage.",
+            f"Each attack on you then does about {less} HP less damage.",
         ],
         facts=[(GROWS, f"The chances your attacks get: {now[1]}")] if len(now) > 1 else [],
     )

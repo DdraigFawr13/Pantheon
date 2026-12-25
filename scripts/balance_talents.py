@@ -1,7 +1,7 @@
 """The fight Talents' balance report (docs/specs/talents-rework.md, MT.S2; D-197).
 
 Each fight Talent is played on a kit it works with, against the same kit with no Talent and against the fight
-Talents that were there before. A level-5 character on the affinity ruleset, rank 1 skills, no armour; the
+Talents that were there before. A level-2 character on the affinity ruleset, rank 1 skills, no armour; the
 builder and the fights are `balance_kits.py`'s and `balance_sim.py`'s own. A Talent wins too much if it adds
 more than `MARGIN` to the wins that the best older Talent adds.
 The Talents for an affinity's own things (MP3.S13, D-199) each play on kits of `own_kits/`, against the same
@@ -659,7 +659,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, only: str = "") ->
         f"# {'Rarer abilities' if only == 'rare' else 'Fight Talents'}, {date}",
         "",
         f"Written by `scripts/balance_talents.py` (MT.S2, D-197), rules {bench._version()}: {runs} seeds a "
-        "fight, a level-5 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
+        "fight, a level-2 character on the affinity ruleset, no armour, rank 1 skills. The best older Talent "
         f"adds {best:+.1%} wins; a new one wins too much past {best + MARGIN:+.1%}. A win that leaves the "
         "character Downed is not counted. A kit that wins nearly every fight cannot show "
         "a gain, so most rows use the weakest kit.",

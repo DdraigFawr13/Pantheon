@@ -259,7 +259,8 @@ def _blow_percent(sim: Simulation, foe: Foe) -> int:
 
 
 def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
-    """What the foe's shown blow costs, in percent of max HP, before the character's own block."""
+    """What the foe's shown blow costs, before the character's own block, in points: percents of the HP that
+    `blow_hp` gives the character's tier (D-222)."""
     table = data.combat
     intent = next(i for i in table.intents if i.id == foe.intent)
     stopped = (
@@ -274,9 +275,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     stopped = stopped or rare_field.out_of_reach(state)  # D-208.
     if intent.damage_percent == 0 or stopped:
         return 0
-    gap = foe.tier - state.tier
-    percent = max(table.tier_gap_damage_percent, intent.damage_percent + gap * table.tier_gap_damage_percent)
-    percent = percent * table.threats[foe.threat].damage_percent // 100  # Minions hit softer (D-080 (2)).
+    percent = _points(state, data, foe)
     trait = trait_of(state, data)
     fight = state.fight
     if trait and fight and fight.cursed == foe.id:
@@ -297,10 +296,23 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     return adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, percent))
 
 
+def _points(state: GameState, data: GameData, foe: Foe) -> int:
+    """The foe's own blow, before anything cuts it (D-222): sized by its threat (minions hit softer, D-080
+    (2)) and its tier's HP, to the nearest point, a half rounded down. From a tier above, it has a cap."""
+    table = data.combat
+    size, whole = table.shown_blow(foe.intent, foe.threat, foe.tier), 100 * table.hp_at(state.tier)
+    points = max(1, (2 * size + whole - 1) // (2 * whole))
+    if foe.tier > state.tier:
+        most = state.max_hp * table.blow_cap_percent // 100
+        points = min(points, max(1, 100 * most // table.hp_at(state.tier)))
+    return points
+
+
 def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:
     """The blows land. A `hold` keeps their harm for later (MP2.S10), else a shell goes first (MP2.S7).
     Returns the HP lost, and the words for what is held."""
-    whole = own.cap(sim.state, sim.rules.data, math.ceil(sim.state.max_hp * percent / 100))
+    state, data = sim.state, sim.rules.data
+    whole = own.cap(state, data, data.combat.blow_cost(state.tier, percent))
     amount, held = effects.withhold(sim, whole)
     return _lose(sim, effects.soak(sim, amount), "exchange", reason), held
 
@@ -1057,8 +1069,8 @@ def foretell(
     state: GameState, rules: Rules, target: str | None, outcome: Outcome, skill: Skill | None = None
 ) -> tuple[GameState, dict[str, int]]:
     """What an attack with this result would do, for its preview: the commit's own code on a copy (GAME-02).
-    Returns the state right after the attack, and what each foe that would then still attack does, in percent
-    of max HP."""
+    Returns the state right after the attack, and what each foe that would then still attack does, in points
+    (`blow_percent`)."""
     sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
     fight = sim.state.fight
     assert fight is not None

@@ -18,6 +18,7 @@ from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import path_cards, tier_cards
 from pantheon.ui.cli.cards import Card, chances, count, marked
+from pantheon.ui.cli.cards import blow_hp as blow_hp
 from pantheon.ui.cli.cards import hp as hp  # Its first home: others import it from here.
 from pantheon.world.schemas import Condition, GameData, GroundMark, OwnThing
 
@@ -80,7 +81,7 @@ def _condition(row: Condition) -> Says:
     """A condition's meaning, from its rule."""
 
     def says(state: GameState, data: GameData) -> list[str]:
-        cut = f"Each of its attacks does about {hp(state, row.blow_cut)} HP less damage to you."
+        cut = f"Each of its attacks does about {blow_hp(state, data, row.blow_cut)} HP less damage to you."
         surer = f"Your moves against it get {chances(row.check_bonus)}."
         lines = {
             "no_blow": ["The foe can't attack or block."],
@@ -177,7 +178,7 @@ def _ground(kind: str) -> Says:
         if row.guard_heals:
             found.append(f"Each turn you block, you heal {hp(state, row.guard_heals)} HP.")
         if row.guard_defence:
-            less = hp(state, row.guard_defence)
+            less = blow_hp(state, data, row.guard_defence)
             found.append(f"Each turn you block, each attack does about {less} HP less damage to you.")
         if row.strikers:
             found.append(

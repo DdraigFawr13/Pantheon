@@ -1736,7 +1736,9 @@ class Trait(_Strict):
 class Combat(_Strict):
     threats: dict[str, Threat]
     intents: tuple[Intent, ...]
-    tier_gap_damage_percent: int = Field(ge=0)
+    blow_hp: dict[int, int]
+    blow_hp_more: int = Field(ge=0)
+    blow_cap_percent: int = Field(gt=0, le=100)
     max_foes: int = Field(gt=0)
     max_tier_above: int = Field(ge=0)
     attack_hits: dict[str, int]
@@ -1757,6 +1759,26 @@ class Combat(_Strict):
             if intent.then is not None and intent.then not in ids:
                 raise ValueError(f"intent {intent.id}: then names no intent ({intent.then})")
         return self
+
+    @model_validator(mode="after")
+    def _blow_hp_has_every_tier(self) -> Combat:
+        if sorted(self.blow_hp) != list(range(len(self.blow_hp))) or min(self.blow_hp.values(), default=0) < 1:
+            raise ValueError("blow_hp names every tier from 0 up, each with 1 HP or more")
+        return self
+
+    def hp_at(self, tier: int) -> int:
+        """The HP that a blow's points are percents of, at this tier (D-222)."""
+        last = max(self.blow_hp)
+        return self.blow_hp[min(tier, last)] + self.blow_hp_more * max(0, tier - last)
+
+    def blow_cost(self, tier: int, points: int) -> int:
+        """The HP that a blow of these points takes from a character of this tier, rounded up."""
+        return -(-self.hp_at(tier) * points // 100)
+
+    def shown_blow(self, intent: str, threat: str, tier: int) -> int:
+        """How hard a foe's shown move hits, only to set foes beside each other: 0 for one that is no blow."""
+        shown = next(i.damage_percent for i in self.intents if i.id == intent)
+        return shown * self.threats[threat].damage_percent * self.hp_at(tier)
 
 
 type Act = Literal["strike", "cover", "tend", "back"]
